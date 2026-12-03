@@ -1,0 +1,11 @@
+# Documentation
+
+`README.md` and `docs/` are part of the repository, not a changelog: they describe what the code does now. A change that alters behaviour, options, commands, file layout, workflow shape or validation updates the pages that describe it in the same commit.
+
+- Update `README.md` when the status, the "Where to read" table, or anything it says about a command, option or feature changes.
+- Update the matching `docs/*.md` page and every page that links to it. Remove sentences the change made false, and keep examples, file names, anchors and counts in step with the code.
+- Update a subproject README (for example `features/README.md` or `crates/scaffold-release/baseline/README.md`) when its own table or explanation changes.
+- Historical records keep their wording: `archive/`, dated design documents and release notes describe a past state. A correction there is a separate note, not a rewrite.
+- Run `rumdl check` on the Markdown you touched, and open the links or anchors you changed.
+
+A change with stale documentation is incomplete, the same way a change without its test or its rendered file is.

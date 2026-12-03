@@ -53,7 +53,7 @@ Respect these, in this order of use:
 3. Keep changes scoped to the request. Report unrelated findings once, at the end.
 4. Commit in small, atomic steps, as [commits.md](.agents/rules/commits.md) says.
 5. Run the [validation commands](.agents/rules/validation.md) before finishing.
-6. Update `README.md` or the matching `docs/*.md` when behaviour, commands or layout change.
+6. Keep the documentation current: update `README.md` and the matching `docs/*.md` when behaviour, commands, options or layout change ([docs rule](.agents/rules/docs.md)).
 
 ## Rules
 
@@ -61,6 +61,7 @@ These files are part of these instructions. Read the ones your change touches.
 
 - [Shared agent artifacts](.agents/rules/agent-artifacts.md)
 - [Commits](.agents/rules/commits.md)
+- [Documentation](.agents/rules/docs.md)
 - [Rendered files](.agents/rules/rendered-files.md)
 - [CI failures](.agents/rules/failures.md)
 - [CI scripts](.agents/rules/ci-scripts.md)

@@ -62,6 +62,7 @@ These files are part of these instructions. Read the ones your change touches.
 - [Shared agent artifacts](.agents/rules/agent-artifacts.md)
 - [Commits](.agents/rules/commits.md)
 - [Rendered files](.agents/rules/rendered-files.md)
+- [CI failures](.agents/rules/failures.md)
 - [CI scripts](.agents/rules/ci-scripts.md)
 - [Validation commands](.agents/rules/validation.md)
 - [Pull requests](.agents/rules/pull-requests.md)

@@ -1,0 +1,49 @@
+# The feature suite (features/*.feature) against the Rust build, as a reusable workflow so that ci.yml runs one definition on the Linux targets
+# on every change and on macOS on main. SCAFFOLD_SKIP_TAGS (see features/README.md) exists for a scenario that one build cannot pass.
+name: features-rust
+
+on:
+  workflow_call:
+    inputs:
+      os:
+        description: The runner label.
+        required: true
+        type: string
+      target:
+        description: The target name, for the check.
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  features:
+    name: Features (Rust) ${{ inputs.target }}
+    runs-on: ${{ inputs.os }}
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+      SCAFFOLD_VERSION: 0.0.1-ci.${{ github.run_number }}
+      SCAFFOLD_BIN: ${{ github.workspace }}/target/debug/pantheon-scaffold
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        with:
+          version: 2026.10.25
+          install: false
+          cache: false
+      - name: Install the pinned tools from the lock file
+        run: mise install --locked
+      # rustup is preinstalled on GitHub-hosted runners. The version must match rust-toolchain.toml.
+      - name: Install the Rust toolchain
+        run: |
+          rustup toolchain install 1.96.1 --profile minimal
+          rustup default 1.96.1
+      - name: Build the Rust runner
+        run: cargo build -p scaffold-cli --locked
+      - name: Run the features against the Rust build
+        run: mise x -- cargo test -p scaffold-features --locked

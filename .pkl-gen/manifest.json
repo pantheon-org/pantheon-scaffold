@@ -107,19 +107,19 @@
     },
     ".github/workflows/pr-auto-rebase.yml": {
       "class": "owned",
-      "hash": "9ebc90d92ba3b61a65449bbfa1f6dd4b96b192793537fa8a57727d10866f7d99"
+      "hash": "e68e324e0ebc9f67abd439a14f75db560b87b00267d5ffe1e838326b54ccfe08"
     },
     ".github/workflows/release-automerge.yml": {
       "class": "owned",
-      "hash": "e302c9815454212ba867b2946812f93336ba4c7452df0256430bfbd8246881e8"
+      "hash": "ffb08758f129e32a2d85986920bd1c903079dcd5d846a0a9f23fdf7940d86221"
     },
     ".github/workflows/release-bump.yml": {
       "class": "owned",
-      "hash": "d84902de1dea6c7abe4dba5f26632efd9eb5d9eb2d7a05490ecd4568414f0cef"
+      "hash": "3b96a0b82640aae225de60073a626198c3a1500532d38207b468a29a35239dc0"
     },
     ".github/workflows/release-please.yml": {
       "class": "owned",
-      "hash": "6a31318c8c3f398d5aca20e0b315644ac10fbd3d8dc0ae8df06730cbcad152f7"
+      "hash": "baf867f49e8b8579b7b2d25a95ef8784626226a294c905926d11a786c2353677"
     },
     ".github/workflows/rust-ci.yml": {
       "class": "owned",

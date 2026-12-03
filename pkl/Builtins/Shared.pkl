@@ -39,17 +39,42 @@ function installToolchain(toolchain: String, components: String?): Steps.Step = 
       "rustup toolchain install \(toolchain) --profile minimal --component \(components)\nrustup default \(toolchain)\n"
 }
 
+/// The mint step: a short-lived installation token for the App of `options.appName`, from its client id and private key.
 function mintToken(opts: Config.Options): Steps.Step = new {
-  name = "Mint pantheon-ai-bot token"
+  name = "Mint \(opts.appName) token"
   id = "app-token"
   uses = Pins.createGithubAppToken
   `with` = new Mapping {
-    ["client-id"] = opts.appClientId
-    ["private-key"] = "${{ secrets.GH_APP_PRIVATE_KEY }}"
+    ["client-id"] = opts.appClientIdValue()
+    ["private-key"] = "${{ secrets.\(opts.appPrivateKeySecret) }}"
     ["permission-contents"] = "write"
     ["permission-pull-requests"] = "write"
   }
 }
+
+/// The key of the job-level `env` value the guard reads. A step `if:` cannot read `secrets`, so the secrets are tested once, here.
+local const appConfigured: String = "APP_CONFIGURED"
+
+/// The first step of a job that `guardApp` guards: a notice, and the job's other steps skip through their `if`.
+function appNotConfiguredStep(opts: Config.Options): Steps.Step = new {
+  `if` = "env.\(appConfigured) != 'true'"
+  run = "echo \"::notice::\(opts.appName) app not configured, nothing done\""
+}
+
+/// Keeps a run green while the App's secrets are absent (`options.appCredentials = "optional"`), the way All Lights Green's release.yml does (issue
+/// #183): a job-level `env` value tests the secrets, a first step says the App is not configured, and every other step runs only when it is. A step
+/// that already has an `if` keeps it, joined with `&&`. `required` (the default) returns the job unchanged, so the run fails at the mint step.
+function guardApp(opts: Config.Options, job: Jobs.Job): Jobs.Job =
+  if (opts.appCredentials != "optional")
+    job
+  else
+    let (condition = "env.\(appConfigured) == 'true'")
+    let (original = job.steps.toList())
+      (job) {
+        env = (job.env ?? new Mapping {}) { [appConfigured] = opts.appConfiguredExpression() }
+        steps = (List(appNotConfiguredStep(opts)) + original.map((s) ->
+          (s) { `if` = if (s.`if` == null) condition else "\(condition) && \(s.`if`)" })).toListing()
+      }
 
 checkoutScripts: Steps.Step = new {
   name = "Checkout scripts"

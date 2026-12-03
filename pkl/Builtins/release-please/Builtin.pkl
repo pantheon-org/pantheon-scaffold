@@ -5,6 +5,7 @@ module pantheon.scaffold.builtins.ReleasePlease
 import "../../Config.pkl"
 import "../../GenFiles.pkl"
 import "../../Steps.pkl"
+import "../../Jobs.pkl"
 import "../../Workflows.pkl"
 import "../../Pins.pkl"
 import "../Shared.pkl"
@@ -26,9 +27,9 @@ function workflow(opts: Config.Options): Workflows.Workflow =
         release-please is told not to create the GitHub Release itself, because cargo-dist
         creates it and fails if one exists. Ported from pantheon-org/tekhne.
 
-        Uses the pantheon-ai-bot App token because pushes made with GITHUB_TOKEN do not
+        Uses the \#(opts.appName) App token because pushes made with GITHUB_TOKEN do not
         trigger other workflows, so the tag would never start release.yml.
-        Needs the org secret GH_APP_PRIVATE_KEY.
+        Needs the secret \#(opts.appPrivateKeySecret).
         """#
       else if (shape == "draft") #"""
         Keeps one rolling release PR up to date on every push to main (the version, plus
@@ -38,8 +39,8 @@ function workflow(opts: Config.Options): Workflows.Workflow =
         which builds the assets and publishes the draft as a pre-release with
         .github/scripts/publish-release.sh.\#(versionNote)
 
-        Uses the pantheon-ai-bot App token because a tag created with GITHUB_TOKEN does not
-        trigger other workflows. Needs the org secret GH_APP_PRIVATE_KEY.
+        Uses the \#(opts.appName) App token because a tag created with GITHUB_TOKEN does not
+        trigger other workflows. Needs the secret \#(opts.appPrivateKeySecret).
         """#
       else if (opts.ecosystem == "rust") #"""
         Keeps one rolling release PR up to date on every push to main (version bump in
@@ -49,16 +50,16 @@ function workflow(opts: Config.Options): Workflows.Workflow =
         There is no cargo-dist here, so release-please may create the GitHub Release.
         Ported from pantheon-org/tekhne.
 
-        Uses the pantheon-ai-bot App token because a tag created with GITHUB_TOKEN does not
-        trigger other workflows. Needs the org secret GH_APP_PRIVATE_KEY.
+        Uses the \#(opts.appName) App token because a tag created with GITHUB_TOKEN does not
+        trigger other workflows. Needs the secret \#(opts.appPrivateKeySecret).
         """#
       else #"""
         Keeps one rolling release PR up to date on every push to main (the version, plus
         CHANGELOG.md, from conventional commits). When that PR is merged the same run
         creates the vX.Y.Z tag and the GitHub Release.
 
-        Uses the pantheon-ai-bot App token because a tag created with GITHUB_TOKEN does not
-        trigger other workflows. Needs the org secret GH_APP_PRIVATE_KEY.
+        Uses the \#(opts.appName) App token because a tag created with GITHUB_TOKEN does not
+        trigger other workflows. Needs the secret \#(opts.appPrivateKeySecret).
         """#
     name = "Release Please"
     on = new Mapping<String, Any?> {
@@ -71,7 +72,7 @@ function workflow(opts: Config.Options): Workflows.Workflow =
       ["cancel-in-progress"] = false
     }
     jobs {
-      ["release-please"] {
+      ["release-please"] = Shared.guardApp(opts, new Jobs.Job {
         name = "Update release PR and tag releases"
         `timeout-minutes` = 5
         steps {
@@ -96,7 +97,7 @@ function workflow(opts: Config.Options): Workflows.Workflow =
             }
           }
         }
-      }
+      })
     }
   }
 

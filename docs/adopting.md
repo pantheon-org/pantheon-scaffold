@@ -289,13 +289,35 @@ It deletes the manifest and the runner's folders under `.pkl-gen/`, deletes the 
 
 ## Tokens and secrets
 
-Most rendered workflows use no secret: they use the built-in `GITHUB_TOKEN` with the permissions they declare. Three need more. `release-please.yml`, `pr-auto-rebase.yml` and `release-automerge.yml` mint a short-lived token from a GitHub App, so that the tag, the pull requests and the merges they make start other workflows (a tag pushed with `GITHUB_TOKEN` would not start `release.yml`).
+Most rendered workflows use no secret: they use the built-in `GITHUB_TOKEN` with the permissions they declare. The ones that mint a short-lived token from a GitHub App are `pr-auto-rebase.yml`, `release-automerge.yml`, `release-please.yml`, `release-bump.yml` (when `versionFile` is set) and the consumer `upgrade-scaffold.yml`, so that the tag, the pull requests and the merges they make start other workflows (a tag pushed with `GITHUB_TOKEN` would not start `release.yml`).
 
-| For these three workflows | You need |
+| For every workflow that mints the App token | You need |
 |---|---|
 | A GitHub App installed on the repository, with contents and pull-requests write | the App's private key, available to the repository as the secret `GH_APP_PRIVATE_KEY` |
 
-**The App is the organisation's.** The three workflows carry the client id of the `pantheon-org` App in the file. A repository outside that organisation cannot use them unchanged: the client id is not an option of the package today. Without the key, each of these jobs stops at the token step before it does anything.
+**The App is an option.** The default is the organisation's `pantheon-ai-bot` App. A repository outside that organisation, or one with its own App,
+points the workflows at it in `scaffold.pkl`:
+
+| Option | Default | What it sets |
+|---|---|---|
+| `appName` | `pantheon-ai-bot` | The App's name in the mint step's name, in the header of each workflow that uses the token, and in the upgrade pull request's commit identity |
+| `appClientId` | the org App's client id | The public client id the mint step passes, while `appClientIdSecret` is unset |
+| `appClientIdSecret` | unset | The name of the secret that holds the client id. When set, the mint step reads it from there and `appClientId` is not written to the files |
+| `appPrivateKeySecret` | `GH_APP_PRIVATE_KEY` | The name of the secret that holds the private key |
+| `appCredentials` | `required` | `optional` adds the "not configured" guard below |
+
+Without the key, a `required` job stops at the token step before it does anything. A repository whose App or secrets do not exist yet sets
+`appCredentials = "optional"`: a job-level `env` value tests the secrets, because a step `if:` cannot read `secrets`, a first step says the App is not
+configured, and every later step runs only when both exist, so the run ends green until they are set.
+
+```pkl
+options {
+  appName = "all-lights-green"
+  appClientIdSecret = "RELEASE_APP_CLIENT_ID"
+  appPrivateKeySecret = "RELEASE_APP_PRIVATE_KEY"
+  appCredentials = "optional"
+}
+```
 
 `release.yml` itself is written by `cargo-dist`, not by the package, and has its own permissions. `dist-check.yml` only checks that it is current.
 

@@ -35,7 +35,7 @@ Each workflow is compared with the pinned `pantheon-adr` copy under the P.1 rule
 
 - `Step.continue-on-error`, used by the Plumber action step.
 - `Workflow.onComment`, a comment on the `on:` line. `conventional-commits.yml` needs it when `options.conventionalCommitsEvent` is `pull_request_target`: `on: # zizmor: ignore[dangerous-triggers] ...` is a comment that zizmor itself reads. With the default, `pull_request`, there is no comment. The renderer fails if the comment is set and there is no `on:` line to put it on.
-- `Options.appClientId`, the client id of the GitHub App that `pr-auto-rebase` and `release-automerge` mint their token from. A public identifier, not a secret. The default is the org's `pantheon-ai-bot` App, as the four repositories use it today.
+- `Options.appClientId`, the client id of the GitHub App that `pr-auto-rebase` and `release-automerge` mint their token from. A public identifier, not a secret. The default is the org's `pantheon-ai-bot` App, as the four repositories use it today. Since issue #183 it sits with `appName` (the App's name in the mint step, the headers and the upgrade commit identity), `appClientIdSecret` (read the client id from a secret instead), `appPrivateKeySecret` (the private key's secret name) and `appCredentials = "optional"` (the "not configured" guard): see [adopting.md](adopting.md#tokens-and-secrets).
 - Two pins in `Pins.pkl`: `actions/create-github-app-token` v3.3.0 and `getplumber/plumber` v0.7.16, each the commit of a release tag (checked against GitHub).
 
 ### Comments that a tool acts on

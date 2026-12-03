@@ -41,9 +41,23 @@ class Options {
   runnerVersion: String?
   /// `all` builds, lints and tests with `--all-features`, as the library repository does. Read by the hook steps and by rust-ci.yml.
   features: ("default"|"all") = "default"
-  /// The client id of the GitHub App the pr-auto-rebase and release-automerge workflows mint their token from (a public identifier, not a
-  /// secret). The default is the org's pantheon-ai-bot App, as the four repositories use it today.
+  /// The name of the GitHub App that the workflows mint a token from. It names the mint step, the header of each workflow that uses the token,
+  /// and the commit identity of the upgrade pull request (`<name>[bot]`, see `appBot()`). The default is the org's pantheon-ai-bot App, as the
+  /// four repositories use it today.
+  appName: String = "pantheon-ai-bot"
+  /// The client id of that App (a public identifier, not a secret); the default is the org's pantheon-ai-bot App. Read only while
+  /// `appClientIdSecret` is null: a repository that keeps the id in a secret sets that instead, and this one is not written to the files.
   appClientId: String = "Iv23ligzn16vkDCWfHgc"
+  /// The name of the repository secret that holds the client id, for a repository that keeps the id out of the file (a repository outside the
+  /// organisation, with its own App). When set, the mint step reads `secrets.<name>` instead of `appClientId`, and the guard tests it too.
+  appClientIdSecret: String?
+  /// The name of the repository secret that holds the App's private key. The default is the org secret the four repositories use.
+  appPrivateKeySecret: String = "GH_APP_PRIVATE_KEY"
+  /// Whether the workflows need the App's credentials. `required` (the default) fails the run at the mint step when they are absent, so a
+  /// repository that means to use the App hears about it. `optional`: a job-level `env` value tests the secrets, a first step says the App is not
+  /// configured, and every later step runs only when both exist, so the run ends green with nothing done until they are set. The default keeps
+  /// the four repositories' files unchanged; a repository that cannot read the organisation secret sets `optional` and its own secrets.
+  appCredentials: ("required"|"optional") = "required"
   /// Whether the repository builds a binary released with cargo-dist (the `binary` toggle). Needs `crateName`. Owns dist-workspace.toml,
   /// .github/actionlint.yaml, .github/scripts/tag-release.sh, .github/zizmor.yml and the external release.yml. Without a binary there is no
   /// generated release.yml, so release-please does not tag the crate itself and zizmor has no config file to read. It defaults on for
@@ -125,6 +139,20 @@ class Options {
 
   /// `releaseShape`, or the shape that follows from `binary`.
   function resolvedReleaseShape(): String = releaseShape ?? (if (binary) "cargo-dist" else "published")
+
+  /// The login the App commits as: the App name and GitHub's `[bot]` suffix (`pantheon-ai-bot[bot]`).
+  function appBot(): String = "\(appName)[bot]"
+
+  /// The value the mint step passes as `client-id`: the secret when `appClientIdSecret` is set, otherwise the literal `appClientId`.
+  function appClientIdValue(): String =
+    if (appClientIdSecret != null) "${{ secrets.\(appClientIdSecret) }}" else appClientId
+
+  /// The job-level `env` expression that is true when the App's secrets exist. A step `if:` cannot read `secrets`, so the guard reads this.
+  function appConfiguredExpression(): String =
+    if (appClientIdSecret != null)
+      "${{ secrets.\(appClientIdSecret) != '' && secrets.\(appPrivateKeySecret) != '' }}"
+    else
+      "${{ secrets.\(appPrivateKeySecret) != '' }}"
 
   /// `toolchain`, or an error that says why it is needed. Read by the Rust builtins that name it.
   function requireToolchain(): String = toolchain ?? throw(missingToolchainMessage())

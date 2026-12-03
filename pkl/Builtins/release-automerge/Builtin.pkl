@@ -6,6 +6,7 @@ import "../../Config.pkl"
 import "../../GenFiles.pkl"
 import "../../Steps.pkl"
 import "../../Values.pkl"
+import "../../Jobs.pkl"
 import "../../Workflows.pkl"
 import "../Shared.pkl"
 
@@ -18,19 +19,19 @@ function workflow(opts: Config.Options): Workflows.Workflow =
   new {
     header =
       if (scheduled) #"""
-        Squash-merges the open release-please PR under the pantheon-ai-bot App token, so the
+        Squash-merges the open release-please PR under the \#(opts.appName) App token, so the
         push to main fires release-please.yml, which then tags the version. Merging the
         release PR is the go for a release, so this runs only by hand (Run workflow) unless
         the repository variable \#(Values.releaseAutomergeVariable) is set to true: then the
         Monday schedule merges the release PR when there is one, which is only when there are
         releasable commits. A scheduled run with the variable off ends with a notice in the
-        run summary and merges nothing. Needs the org secret GH_APP_PRIVATE_KEY.
+        run summary and merges nothing. Needs the secret \#(opts.appPrivateKeySecret).
         """#
       else #"""
         Mondays: squash-merges the open release-please PR so a release lands without a
-        human clicking merge. The merge runs under the pantheon-ai-bot App token so the
+        human clicking merge. The merge runs under the \#(opts.appName) App token so the
         push to main fires release-please.yml, which then tags the version.
-        Ported from pantheon-org/tekhne. Needs the org secret GH_APP_PRIVATE_KEY.
+        Ported from pantheon-org/tekhne. Needs the secret \#(opts.appPrivateKeySecret).
         """#
     name = "Release Auto-merge"
     on = new Mapping<String, Any?> {
@@ -43,7 +44,7 @@ function workflow(opts: Config.Options): Workflows.Workflow =
       ["cancel-in-progress"] = false
     }
     jobs {
-      ["automerge"] {
+      ["automerge"] = Shared.guardApp(opts, new Jobs.Job {
         name = "Merge open release PR"
         `timeout-minutes` = 5
         steps {
@@ -77,7 +78,7 @@ function workflow(opts: Config.Options): Workflows.Workflow =
             run = "bash .github/scripts/release-automerge.sh"
           })
         }
-      }
+      })
     }
   }
 

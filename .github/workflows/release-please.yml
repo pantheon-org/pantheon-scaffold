@@ -8,7 +8,7 @@
 # comment on it.
 #
 # Uses the pantheon-ai-bot App token because a tag created with GITHUB_TOKEN does not
-# trigger other workflows. Needs the org secret GH_APP_PRIVATE_KEY.
+# trigger other workflows. Needs the secret GH_APP_PRIVATE_KEY.
 name: Release Please
 'on':
   push:

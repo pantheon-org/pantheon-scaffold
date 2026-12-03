@@ -5,7 +5,7 @@
 # default GITHUB_TOKEN) re-triggers the required checks on the new head.
 # Ported from pantheon-org/tekhne.
 #
-# Needs the org secret GH_APP_PRIVATE_KEY to be available to this repository and
+# Needs the secret GH_APP_PRIVATE_KEY to be available to this repository and
 # the App installed on it with contents and pull-requests write.
 name: Auto-rebase PR branches
 'on':

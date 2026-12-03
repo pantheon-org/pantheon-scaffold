@@ -4,6 +4,7 @@ module pantheon.scaffold.builtins.PrAutoRebase
 
 import "../../Config.pkl"
 import "../../GenFiles.pkl"
+import "../../Jobs.pkl"
 import "../../Workflows.pkl"
 import "../Shared.pkl"
 
@@ -13,11 +14,11 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
     The `main` ruleset requires linear history and a strict "branches must be up
     to date" status-check policy, so every push to `main` marks all open PRs as
     BEHIND and blocks them until rebased. This workflow rebases those branches
-    onto the latest `main` using the pantheon-ai-bot App token, which (unlike the
+    onto the latest `main` using the \#(opts.appName) App token, which (unlike the
     default GITHUB_TOKEN) re-triggers the required checks on the new head.
     Ported from pantheon-org/tekhne.
 
-    Needs the org secret GH_APP_PRIVATE_KEY to be available to this repository and
+    Needs the secret \#(opts.appPrivateKeySecret) to be available to this repository and
     the App installed on it with contents and pull-requests write.
     """#
   name = "Auto-rebase PR branches"
@@ -31,7 +32,7 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
     ["cancel-in-progress"] = true
   }
   jobs {
-    ["rebase"] {
+    ["rebase"] = Shared.guardApp(opts, new Jobs.Job {
       name = "Rebase behind PR branches"
       `timeout-minutes` = 5
       steps {
@@ -46,7 +47,7 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
           run = "bash .github/scripts/auto-rebase.sh"
         }
       }
-    }
+    })
   }
 }
 

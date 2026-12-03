@@ -1,0 +1,82 @@
+//! The shared agent artifacts: rules live once under `.agents/rules/`, the root `AGENTS.md` is the common file, and every agent's
+//! entry point reaches the same rules. A new rule that is not wired into `AGENTS.md` and `CLAUDE.md` fails here instead of being
+//! silently missed by one agent.
+
+use std::fs;
+
+use scaffold_package_tests::pkg::{read, root};
+
+fn rules() -> Vec<String> {
+    let dir = root().join(".agents/rules");
+    let mut names: Vec<String> = fs::read_dir(&dir)
+        .unwrap_or_else(|e| panic!("{}: {e}", dir.display()))
+        .flatten()
+        .filter(|e| e.path().extension().is_some_and(|x| x == "md"))
+        .map(|e| e.file_name().to_string_lossy().into_owned())
+        .collect();
+    names.sort();
+    names
+}
+
+fn is_symlink(relative: &str) -> bool {
+    fs::symlink_metadata(root().join(relative))
+        .unwrap_or_else(|e| panic!("{relative}: {e}"))
+        .file_type()
+        .is_symlink()
+}
+
+#[test]
+fn the_root_agents_file_is_the_common_file_and_not_a_symlink() {
+    let metadata = fs::symlink_metadata(root().join("AGENTS.md")).expect("AGENTS.md exists");
+    assert!(
+        metadata.file_type().is_file(),
+        "AGENTS.md must be the common file at the root, not a symlink"
+    );
+    let text = read("AGENTS.md");
+    assert!(text.contains("## Rules"), "{text}");
+}
+
+#[test]
+fn every_rule_under_agents_rules_is_reachable_by_every_agent() {
+    let rules = rules();
+    assert!(!rules.is_empty(), ".agents/rules holds no rule");
+    let agents = read("AGENTS.md");
+    let claude = read("CLAUDE.md");
+    let opencode = read("opencode.jsonc");
+    assert!(
+        claude.contains("@AGENTS.md"),
+        "CLAUDE.md must import the common AGENTS.md"
+    );
+    assert!(
+        opencode.contains("\".agents/rules/*.md\""),
+        "opencode.jsonc must load every rule with the glob"
+    );
+    for rule in rules {
+        let path = format!(".agents/rules/{rule}");
+        assert!(
+            agents.contains(&format!("({path})")),
+            "AGENTS.md does not link {path}"
+        );
+    }
+}
+
+#[test]
+fn the_tool_specific_directories_are_symlinks_to_the_shared_artifact_directories() {
+    for (link, target) in [
+        (".claude/rules", ".agents/rules"),
+        (".claude/skills", ".agents/skills"),
+        (".claude/agents", ".agents/agents"),
+        (".opencode/agents", ".agents/agents"),
+    ] {
+        assert!(is_symlink(link), "{link} must be a symlink");
+        let resolved = fs::canonicalize(root().join(link)).expect("the target exists");
+        assert_eq!(
+            resolved,
+            fs::canonicalize(root().join(target)).expect("the target exists"),
+            "{link} must point at {target}"
+        );
+    }
+    for dir in [".agents/rules", ".agents/skills", ".agents/agents"] {
+        assert!(root().join(dir).is_dir(), "{dir} must exist");
+    }
+}

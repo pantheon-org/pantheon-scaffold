@@ -1,0 +1,69 @@
+# Scaffold Agent Collaboration Guide
+
+This is the common instruction file for every agent working in this repository. The domain rules live in `.agents/rules/`; read them before working.
+
+## Project Purpose
+
+- Define the GitHub CI/CD of the `pantheon-*` repositories in pkl, as Builtins, and render it from one `scaffold.pkl` per repository.
+- Keep a small Rust runner (`pantheon-scaffold`) that renders, checks, upgrades and detaches those files, and sets up new projects (`init`, `migrate`).
+- Prefer small, targeted edits over broad rewrites. Read `README.md` for the current status.
+
+## Engineering Principles
+
+Respect these, in this order of use:
+
+- TDD
+- BDD
+- KISS, where it applies
+- YAGNI, where it applies
+- DRY, where it applies
+- SOLID, where it applies
+
+## Language Preference
+
+- The project's code is Rust. Write all new code in Rust.
+- GitHub Actions scripts are Shell scripts under `.github/scripts/`.
+- No tool or test of this repository is TypeScript any more. `runner/` holds only `package.json`, which Phase 8 of `docs/ts-tooling-rust-port.md` deletes with the bun pin (history: `docs/runner-file-sort.md`). Do not add to it. Write new work in Rust.
+
+## Repository Map
+
+- `crates/scaffold-cli`: the runner binary.
+- `crates/scaffold-core`: shared library code.
+- `crates/scaffold-release`: release tooling (build, smoke, promote, pins).
+- `crates/scaffold-features`: the cucumber harness for `features/`.
+- `features/`: black-box behaviour of the runner, written as `.feature` files.
+- `pkl/`: the package. `pkl/Builtins/<name>/` is one Builtin. `pkl/PklProject` holds the package version.
+- `presets/`: this repository's own Presets, applied by `scaffold.pkl`.
+- `scaffold.pkl`: this repository, rendered by its own scaffold.
+- `runner/`: only `package.json` is left (see Language Preference).
+- `docs/`: design and process documents. `README.md` has the reading table.
+- `archive/`: retired work, with its own `README.md`. Do not extend it.
+- `.context/`: gitignored working notes. Keep it out of every commit.
+- `AGENTS.md`: this common instruction file, at the repository root.
+- `.agents/rules/`: the domain rules, one file each; they are part of these instructions.
+- `.agents/skills/`: shared skill definitions, one folder per skill with a `SKILL.md`.
+- `.agents/agents/`: shared agent definitions, one Markdown file per agent.
+- `CLAUDE.md`: Claude Code's entry point; it imports `AGENTS.md`, and `.claude/rules` is a symlink to `.agents/rules`.
+- `opencode.jsonc`: OpenCode's own project configuration; it loads this file and `.agents/rules/*.md`.
+
+## Agent Workflow
+
+1. Read the relevant doc under `docs/` before changing the code or Builtin it describes.
+2. Write the test or feature first (TDD, BDD), then the change.
+3. Keep changes scoped to the request. Report unrelated findings once, at the end.
+4. Commit in small, atomic steps, as [commits.md](.agents/rules/commits.md) says.
+5. Run the [validation commands](.agents/rules/validation.md) before finishing.
+6. Update `README.md` or the matching `docs/*.md` when behaviour, commands or layout change.
+
+## Rules
+
+These files are part of these instructions. Read the ones your change touches.
+
+- [Shared agent artifacts](.agents/rules/agent-artifacts.md)
+- [Commits](.agents/rules/commits.md)
+- [Rendered files](.agents/rules/rendered-files.md)
+- [CI scripts](.agents/rules/ci-scripts.md)
+- [Validation commands](.agents/rules/validation.md)
+- [Pull requests](.agents/rules/pull-requests.md)
+- [Git hooks](.agents/rules/git-hooks.md)
+- [Safety constraints](.agents/rules/safety.md)

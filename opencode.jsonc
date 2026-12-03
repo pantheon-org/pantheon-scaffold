@@ -1,0 +1,22 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  // OpenCode has its own project configuration, separate from Claude Code's
+  // .claude/settings.json. It loads the common AGENTS.md by discovery and every
+  // domain rule from .agents/rules/, so every agent reads the same version.
+  "instructions": [".agents/rules/*.md"],
+  "skills": ["./.agents/skills"],
+  // Keep large generated folders out of the file watcher.
+  "watcher": {
+    "ignore": [
+      "target/**",
+      ".pkl-gen/cache/**",
+      ".rumdl_cache/**",
+      "mutants.out*/**"
+    ]
+  },
+  // The repository publishes tags and releases once; ask before either leaves the machine.
+  "permissions": [
+    { "action": "shell", "resource": "git push *", "effect": "ask" },
+    { "action": "shell", "resource": "gh release *", "effect": "ask" }
+  ]
+}

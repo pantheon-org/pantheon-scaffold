@@ -106,45 +106,36 @@ jobs:
         if: github.event_name != 'pull_request'
         run: mise x -- cargo mutants --package scaffold-core --package scaffold-cli --package scaffold-release --jobs 2
 
-  # The features (features/*.feature), run against the Rust build: every scenario, nothing skipped. SCAFFOLD_SKIP_TAGS (see features/README.md)
-  # exists for a scenario that one build cannot pass.
+  # The features (features/*.feature), run against the Rust build: every scenario, nothing skipped. One definition lives in
+  # features-rust.yml, because the matrix is not the same on every event. On a pull request they run on the two Linux targets only: they test
+  # behaviour that does not depend on the platform, and macOS arm64 runners queue for minutes. Every target still builds its release binary
+  # and runs the smoke suite on every pull request (rust-binary), so the platform-specific gate is unchanged, and main runs the features on
+  # macOS too, so a platform difference is still caught before a release. A target added later follows the same rule: rust-binary on every
+  # change, and this on main until its runners are not the bottleneck.
   features-rust:
     name: Features (Rust) ${{ matrix.target }}
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
         include:
           - { os: ubuntu-latest, target: linux-x64 }
           - { os: ubuntu-24.04-arm, target: linux-arm64 }
-          - { os: macos-latest, target: darwin-arm64 }
     permissions:
       contents: read
-    env:
-      GITHUB_TOKEN: ${{ github.token }}
-      SCAFFOLD_VERSION: 0.0.1-ci.${{ github.run_number }}
-      SCAFFOLD_BIN: ${{ github.workspace }}/target/debug/pantheon-scaffold
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
-        with:
-          version: 2026.10.25
-          install: false
-          cache: false
-      - name: Install the pinned tools from the lock file
-        run: mise install --locked
-      # rustup is preinstalled on GitHub-hosted runners. The version must match rust-toolchain.toml.
-      - name: Install the Rust toolchain
-        run: |
-          rustup toolchain install 1.96.1 --profile minimal
-          rustup default 1.96.1
-      - name: Build the Rust runner
-        run: cargo build -p scaffold-cli --locked
-      - name: Run the features against the Rust build
-        run: mise x -- cargo test -p scaffold-features --locked
+    uses: ./.github/workflows/features-rust.yml
+    with:
+      os: ${{ matrix.os }}
+      target: ${{ matrix.target }}
+
+  features-rust-macos:
+    name: Features (Rust) darwin-arm64
+    if: github.event_name != 'pull_request'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/features-rust.yml
+    with:
+      os: macos-latest
+      target: darwin-arm64
 
   # What a repository renders must not change by accident: this repository, the fixtures and an option matrix (55 configurations) are rendered
   # with the Rust runner and compared with a frozen snapshot of exit codes, file hashes and the manifest hash, made from main at 1259a90.

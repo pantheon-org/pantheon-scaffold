@@ -1,0 +1,23 @@
+amends "@PACKAGE@/Config.pkl"
+import "@PACKAGE@/Builtins.pkl"
+
+options {
+  ecosystem = "typescript"
+  runnerVersion = "0.1.9"
+  miseTasks {
+    new { name = "lint" }
+    new { name = "test"; token = true }
+    new { name = "mutation"; pullRequest = true }
+  }
+  miseInstallTask = "install"
+}
+
+workflows { ...Builtins.standardWorkflows(options) }
+
+files {
+  ...Builtins.standardFiles(options)
+  ...Builtins.baseFiles(options)
+  ...Builtins.toolingFiles(options)
+  ...Builtins.miseFiles(options)
+  ...Builtins.hkFiles(options)
+}

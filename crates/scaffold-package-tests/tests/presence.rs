@@ -36,7 +36,7 @@ fn the_registry_of_builtin_names_in_shared_pkl_is_the_list_of_folders_under_pkl_
         .collect();
     names.sort();
     assert_eq!(names, folders());
-    assert_eq!(folders().len(), 30);
+    assert_eq!(folders().len(), 31);
 }
 
 // What leaving each builtin out removes from the full render (skills and binary on), read from the render and checked against what the builtin
@@ -148,6 +148,9 @@ fn expected() -> Vec<Expected> {
             paths(&[".mise/conf.d/repo.toml", "mise.lock", "mise.toml"]),
             false,
         ),
+        // Not rendered until options.miseTasks lists a task (the full render here does not), so leaving it out changes nothing; mise_ci.rs
+        // renders it.
+        e("mise-ci", &[], vec![], false),
         e(
             "plumber",
             &[],

@@ -15,6 +15,19 @@ const schemaVersion: Int = 2
 /// The oldest runner that can render this package. Raise it by hand in the release that needs a newer runner.
 const requiresRunner: String = "0.0.0"
 
+/// One mise task of the mise-ci workflow. The job id and the job name are the task name, so a ruleset can require the check by name.
+class MiseTask {
+  /// The mise task to run, written as mise spells it (`lint`, `test`). It is the job id and the job name, so it follows GitHub's job id rule:
+  /// letters, digits, `-` and `_`, starting with a letter or `_`. A task name with a colon or a slash is not allowed.
+  name: String
+  /// Whether the job's token is passed to the task as `GH_TOKEN`, for a task that reads the repository's settings (plumber does). Every other
+  /// task gets no token. The token reaches mise's own downloads through the action either way, which avoids the anonymous rate limit.
+  token: Boolean = false
+  /// Whether the task runs on pull requests only and takes the base branch as `origin/<base>` (`mise run <task> "origin/<base>"`), for a task
+  /// such as mutation testing. Such a job checks out the whole history, whatever `miseFetchDepth` says, so the base branch is there.
+  pullRequest: Boolean = false
+}
+
 /// One LLM provider of the pr-agent review: a model, the repository secret that holds its key, and the variable pr-agent or litellm reads the key from.
 class Provider {
   /// The litellm model id, for example `provider/model-name`. The first provider of `prAgentProviders` is the primary model, the rest are fallbacks.
@@ -41,6 +54,16 @@ class Options {
   runnerVersion: String?
   /// `all` builds, lints and tests with `--all-features`, as the library repository does. Read by the hook steps and by rust-ci.yml.
   features: ("default"|"all") = "default"
+  /// The mise tasks the mise-ci workflow runs, one job each, in this order. Empty, the builtin renders nothing: a repository whose gates are
+  /// mise tasks lists them here. The job is named after the task, so a ruleset can require it. Any ecosystem can use it, and it can sit beside
+  /// rust-ci.
+  miseTasks: Listing<MiseTask> = new {}
+  /// The mise task that installs what the other tasks use, run before each task (`mise run <install>`). Null runs no install step; `install` is
+  /// the common name.
+  miseInstallTask: String? = null
+  /// How many commits the checkout fetches. 0 takes the whole history, which a task that reads the history (a version stamp from `git describe`)
+  /// needs. A `pullRequest` task always takes the whole history.
+  miseFetchDepth: Int = 1
   /// The name of the GitHub App that the workflows mint a token from. It names the mint step, the header of each workflow that uses the token,
   /// and the commit identity of the upgrade pull request (`<name>[bot]`, see `appBot()`). The default is the org's pantheon-ai-bot App, as the
   /// four repositories use it today.

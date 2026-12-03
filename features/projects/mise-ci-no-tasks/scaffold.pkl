@@ -1,0 +1,8 @@
+amends "@PACKAGE@/Config.pkl"
+import "@PACKAGE@/Builtins.pkl"
+
+options { ecosystem = "typescript"; runnerVersion = "0.1.9" }
+
+workflows { ...Builtins.standardWorkflows(options) }
+
+files { ...Builtins.standardFiles(options) }

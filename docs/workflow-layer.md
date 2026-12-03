@@ -29,6 +29,22 @@ The folder is named after the builtin's key in `standardWorkflows` (`rust-ci`, `
 
 `Builtins.workflowFiles(options)` renders the four config files and `.github/pull_request_template.md`, byte for byte from `pantheon-adr` at `1e2fd46`. A repository that is not Rust gets generic variants of `.github/pull_request_template.md`, `.github/labels.txt` and `.plumber.yaml` instead: they carry no cargo command, `rust` label, cargo-dist or rustup source. The scripts these workflows call stay in `Builtins.toolingFiles()` (phase 3).
 
+## The mise-ci Builtin
+
+`rust-ci` runs cargo, so a repository whose gates are mise tasks had no CI Builtin. `Builtins.miseCi(options)` is the counterpart for any language: it renders `.github/workflows/mise-ci.yml`, one job for each entry of `options.miseTasks`, and the job id and name are the task name, so a ruleset can require each check by name.
+
+| Option | What it does |
+|---|---|
+| `miseTasks` | The tasks, in order. Each is a `name` plus `token` (pass `github.token` as `GH_TOKEN`, for a task such as plumber) and `pullRequest` (run on pull requests only, as `mise run <task> "origin/<base>"`, for mutation testing). |
+| `miseInstallTask` | The task each job runs before its own task (`mise run <install>`). Null, no install step. |
+| `miseFetchDepth` | The checkout's commit count. 0 takes the whole history, for a task that reads it (`git describe`); a `pullRequest` task always takes the whole history. |
+
+Each job trusts the repository for mise (`MISE_TRUSTED_CONFIG_PATHS`), installs the pinned tools with `mise-action` at the version in `Tools.pkl`, and passes `GITHUB_TOKEN` to the action, so mise's downloads do not hit the anonymous rate limit. The job token reaches a task only when the task flags `token`. A task name is also a GitHub job id, so it is checked at render time (letters, digits, `-` and `_`, starting with a letter or `_`), and `options.miseTasks` set while `"mise-ci"` is left out with `options.without` is an error.
+
+The builtin renders nothing until `miseTasks` lists a task. It is not part of the merged `testing` recipe: its jobs come from the repository's own tasks, while the recipe merges the checks every repository has. A Rust repository can keep `rust-ci` and add `mise-ci` beside it.
+
+Checked by `crates/scaffold-package-tests/tests/mise_ci.rs` (the workflow's jobs, names, token, base-ref path, install step, pins and option errors, and `actionlint`) and `features/mise-ci.feature` (the same through the runner).
+
 Each workflow is compared with the pinned `pantheon-adr` copy under the P.1 rule, job ids and job names are compared (the required status checks depend on them), and `actionlint` runs over the render.
 
 ### What the typed model gained

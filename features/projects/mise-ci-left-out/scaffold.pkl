@@ -1,0 +1,11 @@
+amends "@PACKAGE@/Config.pkl"
+import "@PACKAGE@/Builtins.pkl"
+
+options {
+  ecosystem = "typescript"
+  runnerVersion = "0.1.9"
+  miseTasks { new { name = "lint" } }
+  without { "mise-ci" }
+}
+
+workflows { ...Builtins.standardWorkflows(options) }

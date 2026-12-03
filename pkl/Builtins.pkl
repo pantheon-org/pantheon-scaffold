@@ -140,12 +140,17 @@ function agnix(opts: Config.Options): Workflows.Workflow = agnixBuiltin.workflow
 /// version.
 function aislop(): Workflows.Workflow = aislopBuiltin.workflow()
 
-/// How many workflows the repository would have as separate files: the keys of `standardWorkflows`, with the merged `analysis` key counted as the tools it
-/// holds. Only the keys are read, never the workflows: a workflow that cannot be built for these options (audit-skill without `skillName`) must not fail here.
+/// How many workflows the repository would have as separate files: the keys of `standardWorkflows`, with a merged recipe's key counted as the builtins
+/// it holds. Only the keys are read, never the workflows: a workflow that cannot be built for these options (audit-skill without `skillName`) must not
+/// fail here.
 local function workflowUnits(opts: Config.Options): Int =
   let (keys = standardWorkflows(opts).keys.toList())
   let (p = Presence.forOptions(opts))
-  if (keys.contains("analysis")) keys.length - 1 + Recipes.analysisTools.count((t) -> p.has(t)) else keys.length
+  let (recipes = List(
+    Pair("analysis", Recipes.analysisTools),
+    Pair("testing", Recipes.testingTools)
+  ).filter((r) -> keys.contains(r.first)))
+  keys.length - recipes.length + recipes.map((r) -> r.second.count((t) -> p.has(t))).fold(0, (a, b) -> a + b)
 
 /// The github-actions entry excludes every workflow file the package renders (`exclude-paths`): the runner owns them, so a Dependabot bump of a
 /// pin in one is drift, and `check` exits 4. Their pins move through Pins.pkl and `upgrade`. Workflows the repository writes itself are still updated.
@@ -218,6 +223,7 @@ function parameterisedFiles(opts: Config.Options): Mapping<String, GenFiles.GenF
 function standardWorkflows(opts: Config.Options): Mapping<String, Workflows.Workflow> =
   let (p = Presence.forOptions(opts))
   let (analysisMerged = opts.workflowLayout.getOrNull("analysis") == "merged")
+  let (testingMerged = opts.workflowLayout.getOrNull("testing") == "merged")
   new {
     when (!analysisMerged && p.has("plumber")) { ["plumber"] = plumber() }
     when (p.has("sync-labels")) { ["sync-labels"] = syncLabels() }
@@ -232,11 +238,12 @@ function standardWorkflows(opts: Config.Options): Mapping<String, Workflows.Work
     when (!analysisMerged && p.has("aislop")) { ["aislop"] = aislop() }
     when (analysisMerged && Recipes.analysisTools.any((t) -> p.has(t))) { ["analysis"] = Recipes.analysis(opts, p) }
     when (p.has("pr-agent") && opts.resolvedReviewBot() == "pr-agent") { ["pr-agent"] = prAgent(opts) }
-    when (p.has("rust-ci")) { ["rust-ci"] = rustCi(opts) }
+    when (testingMerged && Recipes.testingTools.any((t) -> p.has(t))) { ["testing"] = Recipes.testing(opts, p) }
+    when (!testingMerged && p.has("rust-ci")) { ["rust-ci"] = rustCi(opts) }
     when (p.has("cargo-deny")) { ["cargo-deny"] = cargoDeny(opts) }
-    when (p.has("inline-scripts")) { ["inline-scripts"] = inlineScripts() }
+    when (!testingMerged && p.has("inline-scripts")) { ["inline-scripts"] = inlineScripts() }
     when (opts.skills && p.has("audit-skill")) { ["audit-skill"] = auditSkill(opts) }
-    when (p.has("scaffold-check")) { ["scaffold-check"] = scaffoldCheck() }
+    when (!testingMerged && p.has("scaffold-check")) { ["scaffold-check"] = scaffoldCheck() }
     when (opts.binary && p.has("release")) { ["dist-check"] = distCheck() }
   }
 

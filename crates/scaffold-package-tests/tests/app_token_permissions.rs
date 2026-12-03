@@ -1,4 +1,4 @@
-//! Every step that mints a token of the GitHub App names the permissions it asks for, and only one workflow asks for `workflows`.
+//! Every step that mints a token of the GitHub App names the permissions it asks for, and only the workflows in `MAY_WRITE_WORKFLOWS` ask for `workflows`.
 //!
 //! The App is shared: a permission granted to it applies to every installation, and a mint step that passes no `permission-*` input gets every permission the
 //! installation holds. So a new permission on the App is safe only if each mint step, here and in what the Builtins render for other repositories, asks for
@@ -10,8 +10,12 @@ use scaffold_package_tests::workflow::{Workflow, uses_of};
 use serde_json::Value;
 
 const MINT: &str = "actions/create-github-app-token@";
-/// The one workflow that may ask for the `workflows` permission: it pushes the rendered workflow files of a pin update.
-const MAY_WRITE_WORKFLOWS: &str = ".github/workflows/update-pins.yml";
+/// The workflows that may ask for the `workflows` permission: one pushes the rendered workflow files of a pin update, the other rebases a pull
+/// request whose branch changes a workflow file (GitHub refuses that update without the permission).
+const MAY_WRITE_WORKFLOWS: [&str; 2] = [
+    ".github/workflows/pr-auto-rebase.yml",
+    ".github/workflows/update-pins.yml",
+];
 
 /// The `permission-*` inputs of a mint step.
 fn asked(step: &Value) -> Vec<String> {
@@ -51,7 +55,8 @@ fn check(name: &str, steps: &[Value], may_write_workflows: bool) {
         if !may_write_workflows {
             assert!(
                 !asked.contains(&"permission-workflows".to_owned()),
-                "{name}: only {MAY_WRITE_WORKFLOWS} may ask for the workflows permission"
+                "{name}: only {} may ask for the workflows permission",
+                MAY_WRITE_WORKFLOWS.join(", ")
             );
         }
     }
@@ -70,7 +75,7 @@ fn every_mint_step_of_the_workflows_of_this_repository_names_its_permissions() {
         }
         let steps = mint_steps(&Workflow::load(&name));
         seen += steps.len();
-        check(&name, &steps, name == MAY_WRITE_WORKFLOWS);
+        check(&name, &steps, MAY_WRITE_WORKFLOWS.contains(&name.as_str()));
     }
     assert!(
         seen >= 5,
@@ -97,7 +102,7 @@ fn every_mint_step_that_the_builtins_render_for_other_repositories_names_its_per
         };
         let steps = mint_steps(&workflow);
         seen += steps.len();
-        check(path, &steps, false);
+        check(path, &steps, MAY_WRITE_WORKFLOWS.contains(&path.as_str()));
     }
     assert!(
         seen >= 3,

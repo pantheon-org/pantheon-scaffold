@@ -19,7 +19,9 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
     Ported from pantheon-org/tekhne.
 
     Needs the secret \#(opts.appPrivateKeySecret) to be available to this repository and
-    the App installed on it with contents and pull-requests write.
+    the App installed on it with contents, pull-requests and workflows write: GitHub
+    refuses to update a pull request branch that changes a workflow file without the
+    workflows permission.
     """#
   name = "Auto-rebase PR branches"
   on = new Mapping<String, Any?> {
@@ -36,7 +38,9 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
       name = "Rebase behind PR branches"
       `timeout-minutes` = 5
       steps {
-        Shared.mintToken(opts)
+        (Shared.mintToken(opts)) {
+          `with` { ["permission-workflows"] = "write" }
+        }
         Shared.checkoutScripts
         new {
           name = "Rebase behind, non-draft PRs"

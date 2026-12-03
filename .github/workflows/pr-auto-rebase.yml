@@ -6,7 +6,9 @@
 # Ported from pantheon-org/tekhne.
 #
 # Needs the secret GH_APP_PRIVATE_KEY to be available to this repository and
-# the App installed on it with contents and pull-requests write.
+# the App installed on it with contents, pull-requests and workflows write: GitHub
+# refuses to update a pull request branch that changes a workflow file without the
+# workflows permission.
 name: Auto-rebase PR branches
 'on':
   push:
@@ -32,6 +34,7 @@ jobs:
         private-key: ${{ secrets.GH_APP_PRIVATE_KEY }}
         permission-contents: write
         permission-pull-requests: write
+        permission-workflows: write
     - name: Checkout scripts
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:

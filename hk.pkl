@@ -11,9 +11,9 @@ local preCommit = new Mapping<String, Step> {
         shell = "sh -c"
         check = "command -v actionlint >/dev/null 2>&1 && actionlint {{files}}"
     }
-    // Every pkl module of the package must evaluate.
+    // Every changed pkl module of the package must evaluate, including the builtins under pkl/Builtins/.
     ["pkl-eval"] {
-        glob = List("pkl/*.pkl")
+        glob = List("pkl/*.pkl", "pkl/**/*.pkl")
         shell = "sh -c"
         check = "command -v pkl >/dev/null 2>&1 && for f in {{files}}; do pkl eval \"$f\" > /dev/null || exit 1; done"
     }

@@ -13,13 +13,16 @@ Where it is heading:
 - `init` sets up a new project, and `migrate` brings an existing one under the scaffold.
 - The first pass covers the four Rust repositories: `pantheon-adr`, `pantheon-journal`, `pantheon-skill-auditor` and `pantheon-agentic-harness-dev-kit`.
 
-Dropped for now: repository governance (rulesets, merge settings and drift checks), pklr, Windows, GitLab and `self-update`.
+The repository rulesets are kept as importable files in [`.github/rulesets/`](.github/rulesets/README.md); they are applied by hand, and drift is not checked.
+
+Dropped for now: the rest of repository governance (merge settings and drift checks), pklr, Windows, GitLab and `self-update`.
 
 ## Where to read
 
 | To | Read |
 |---|---|
 | Adopt, upgrade or leave the scaffold | [docs/adopting.md](docs/adopting.md) |
+| Apply the repository rulesets (branch and tag protection) | [.github/rulesets/README.md](.github/rulesets/README.md) |
 | Start a new project under the scaffold (`init`) | [docs/init.md](docs/init.md) |
 | See what an existing project would change (`migrate`, in release 0.1.8 and later) | [docs/migrate.md](docs/migrate.md) |
 | What `migrate` found in the four `pantheon-*` repositories | [docs/migrate-dry-runs.md](docs/migrate-dry-runs.md) |

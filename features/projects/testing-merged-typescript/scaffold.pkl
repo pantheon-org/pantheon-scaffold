@@ -1,0 +1,14 @@
+amends "@PACKAGE@/Config.pkl"
+import "@PACKAGE@/Builtins.pkl"
+
+options { ecosystem = "typescript"; runnerVersion = "0.1.9"; workflowLayout { ["testing"] = "merged" } }
+
+workflows { ...Builtins.standardWorkflows(options) }
+
+files {
+  ...Builtins.standardFiles(options)
+  ...Builtins.baseFiles(options)
+  ...Builtins.toolingFiles(options)
+  ...Builtins.miseFiles(options)
+  ...Builtins.hkFiles(options)
+}

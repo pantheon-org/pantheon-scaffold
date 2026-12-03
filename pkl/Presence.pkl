@@ -43,7 +43,7 @@ const builtinNames: List<String> = List(
 
 /// The workflow recipes `options.workflowLayout` takes: groups of builtins that can be rendered as one workflow (`Builtins/Recipes.pkl`). A recipe is not
 /// a builtin, so it is not in `builtinNames` and `options.without` does not take it.
-const workflowRecipes: List<String> = List("analysis")
+const workflowRecipes: List<String> = List("analysis", "testing")
 
 /// The builtins that need a Rust toolchain and the Cargo ecosystem. `ecosystem = "typescript"` leaves them out as if `options.without` named
 /// them, so a repository that is not Rust writes no `toolchain`, no Rust file and no cargo entry in `dependabot.yml`.

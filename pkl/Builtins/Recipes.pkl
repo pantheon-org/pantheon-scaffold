@@ -11,11 +11,18 @@ import "../Workflows.pkl"
 import "Shared.pkl"
 import "agnix/Builtin.pkl" as agnixBuiltin
 import "aislop/Builtin.pkl" as aislopBuiltin
+import "inline-scripts/Builtin.pkl" as inlineScriptsBuiltin
 import "plumber/Builtin.pkl" as plumberBuiltin
+import "rust-ci/Builtin.pkl" as rustCiBuiltin
+import "scaffold-check/Builtin.pkl" as scaffoldCheckBuiltin
 import "zizmor/Builtin.pkl" as zizmorBuiltin
 
 /// The builtins the `analysis` recipe merges, in the order of their jobs.
 const analysisTools: List<String> = List("zizmor", "agnix", "aislop", "plumber")
+
+/// The builtins the `testing` recipe merges, in the order of their jobs. Only builtins that run on pull requests and pushes of main and hold no
+/// path filter: a trigger set and a `paths` filter belong to the workflow file, not to a job, so `audit-skill` and `dist-check` stay separate.
+const testingTools: List<String> = List("rust-ci", "inline-scripts", "scaffold-check")
 
 /// A pull request cancels its own older run. Every other run has its own group, so a push to main or a schedule run is never replaced by a newer one.
 local analysisConcurrency: Mapping<String, Any> = new Mapping {
@@ -36,6 +43,14 @@ local function jobsWithOwnScope(w: Workflows.Workflow): Mapping<String, Jobs.Job
       }
     }
   ).toMapping()
+
+/// The job as it runs on a workflow that also runs on push: only on a pull request. The job's own condition is kept, in brackets, because it can hold `||`.
+local function onlyOnPullRequest(job: Jobs.Job): Jobs.Job =
+  (job) {
+    `if` =
+      if (job.`if` == null) "github.event_name == 'pull_request'"
+      else "github.event_name == 'pull_request' && (\(job.`if`))"
+  }
 
 /// The job as it runs on the schedule of another job of the workflow: not at all. The job's own condition is kept, in brackets, because it can hold `||`.
 local function notOnSchedule(job: Jobs.Job): Jobs.Job =
@@ -76,5 +91,32 @@ function analysis(opts: Config.Options, p: Presence.Present): Workflows.Workflow
     jobs = Shared.compose(parts.map((s) ->
       let (own = jobsWithOwnScope(s.second))
       Pair(s.first, if (anySchedule && !hasSchedule.apply(s)) own.toMap().mapValues((_, j) -> notOnSchedule(j)).toMapping() else own)
+    ))
+  }
+
+/// One workflow with the jobs of rust-ci, inline-scripts and scaffold-check, for the builtins that are present (`options.without` and the ecosystem:
+/// a repository that is not Rust has no rust-ci, and the workflow holds the two checks it does have). Each job keeps its id, its name and its steps,
+/// so the status checks keep their names. Permissions and `env` that a builtin set on its workflow move onto its job, and the workflow holds only
+/// `contents: read`. The trigger is the pull request and push of main that the first two run on; scaffold-check is a pull request check, so its job
+/// keeps that condition. Call it only when at least one tool is present: a workflow with no jobs is not valid.
+function testing(opts: Config.Options, p: Presence.Present): Workflows.Workflow =
+  let (all = List(
+    Pair("rust-ci", rustCiBuiltin.workflow(opts)),
+    Pair("inline-scripts", inlineScriptsBuiltin.workflow()),
+    Pair("scaffold-check", scaffoldCheckBuiltin.workflow())
+  ))
+  let (parts = all.filter((s) -> p.has(s.first)))
+  new Workflows.Workflow {
+    header =
+      "The build, test, lint and render checks of this repository, one job per check: \(parts.map((s) -> s.first).join(", ")).\n"
+        + "Each check's own notes follow.\n\n"
+        + parts.map((s) -> "\(s.first)\n\n\(s.second.header ?? "")").join("\n\n").trim()
+    name = "testing"
+    on = Shared.mainTriggers()
+    permissions = Shared.readOnly
+    concurrency = Shared.concurrencyPerRef
+    jobs = Shared.compose(parts.map((s) ->
+      let (own = jobsWithOwnScope(s.second))
+      Pair(s.first, if (s.second.on.containsKey("push")) own else own.toMap().mapValues((_, j) -> onlyOnPullRequest(j)).toMapping())
     ))
   }

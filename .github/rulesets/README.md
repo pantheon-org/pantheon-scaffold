@@ -1,0 +1,145 @@
+# Repository rulesets
+
+GitHub rulesets for this repository, kept as files you can import. GitHub does not read this folder: each one is applied by hand in the
+repository's settings, and nothing applies them automatically.
+
+| File | What it protects | Why |
+|---|---|---|
+| `protect-main.json` | `main`: changes only through a pull request whose required checks pass, with the branch up to date; no force push, no deletion, squash merges only | Nothing reaches `main` without the gates, and a merged commit is one `main` has actually tested |
+| `protect-all-tags.json` | Every tag: only the release App can create, move or delete one | Every tag is a release made from a merged release pull request (see [release-process.md](../../docs/release-process.md)) |
+
+`crates/scaffold-package-tests/tests/rulesets.rs` keeps both files parseable and keeps the required checks in step with the job names in
+`.github/workflows/`: renaming a job without renaming its entry here fails that test, which is cheaper than a pull request that waits for a check
+that never reports.
+
+## Protect main
+
+The ruleset targets the default branch, `main`, with no bypass. While it is active:
+
+- Nobody can push to `main` directly. Every change comes through a pull request.
+- A pull request merges only when the checks below pass on its latest commit, with the branch up to date with `main`.
+- No approval is needed (the repository has one person with write access), but every review comment must be resolved.
+- Only squash merges are allowed, as [commits.md](../../.agents/rules/commits.md) says.
+- Nobody can force-push to `main` or delete it.
+
+| Required check | Workflow | Job |
+|---|---|---|
+| `Build, test, lint` | `.github/workflows/rust-ci.yml` | `build-test` |
+| `Cargo Deny` | `.github/workflows/cargo-deny.yml` | `cargo-deny` |
+| `Conventional Commit Title` | `.github/workflows/conventional-commits.yml` | `title` |
+| `Inline Scripts` | `.github/workflows/inline-scripts.yml` | `inline-scripts` |
+| `Plumber Score` | `.github/workflows/plumber.yml` | `plumber` |
+| `Scaffold check` | `.github/workflows/scaffold-check.yml` | `check` |
+| `agnix` | `.github/workflows/agnix.yml` | `agnix` |
+| `aislop quality gate` | `.github/workflows/aislop.yml` | `quality-gate` |
+| `zizmor` | `.github/workflows/zizmor.yml` | `zizmor` |
+
+Every one of those workflows runs on every pull request, with no `paths` filter, so a required check never waits for a run that will not happen.
+
+**Require branches to be up to date** (`strict_required_status_checks_policy`) is what makes `pr-auto-rebase.yml` necessary: every push to
+`main` marks open pull requests behind, and the workflow rebases them under the App token. That token asks for `contents`, `pull-requests` and
+`workflows` write, because GitHub refuses to update a branch whose diff changes a workflow file without the `workflows` permission.
+
+### Checks that are not required, and why
+
+- The `ci` workflow is skipped on a pull request that changes only Markdown (`paths-ignore` in `.github/workflows/ci.yml`), so `Checks`,
+  `Baseline render`, `Mutation tests`, `Features (Rust) …` and `Rust binary …` cannot be required without making a documentation-only pull request
+  unmergeable. `Build, test, lint` runs the same format, clippy, build and test steps, and `Cargo Deny` covers the dependency gate.
+- `PR Agent` is an advisory review, skipped cleanly when no provider key is set; it must not decide whether a pull request merges.
+- `Rust binary darwin-arm64` and `Features (Rust) darwin-arm64` run, but are not required: macOS arm64 runners queue for minutes, and the
+  darwin feature suite runs on `main` only (see `.github/workflows/ci.yml`).
+- `commit-types` and `sync-labels` are path-filtered and do not run on every pull request.
+
+### Import it
+
+1. Open the repository on GitHub.
+2. Click **Settings** (under the repository name).
+3. In the left sidebar, under "Code, planning, and automation", open **Rules**, then click **Rulesets**.
+4. Open the **New ruleset** dropdown and click **Import a ruleset**.
+5. Choose `.github/rulesets/protect-main.json` from your clone.
+6. Check the form GitHub shows:
+   - **Ruleset name** is "Protect main" and **Enforcement status** is **Active**.
+   - **Target branches** lists **Default**.
+   - **Bypass list** is empty.
+   - **Branch rules** has **Restrict deletions**, **Require a pull request before merging** (required approvals 0,
+     **Require conversation resolution before merging** ticked), **Require status checks to pass** (**Require branches to be up to date before
+     merging** ticked, with the nine checks above listed) and **Block force pushes** ticked.
+7. Click **Create**. This replaces the existing "Protect main" ruleset if there is one.
+
+### Check it worked
+
+1. On the **Rulesets** page, "Protect main" is listed as **Active** beside "Protect all tags".
+2. A push straight to `main` is refused, with a message naming the ruleset.
+3. The next pull request shows the nine checks as required, and merges once they pass.
+4. Run `gh api repos/pantheon-org/pantheon-scaffold/rulesets` and see the imported ruleset.
+
+### Undo it
+
+On the **Rulesets** page, open "Protect main", then either set **Enforcement status** to **Disabled** and **Save changes**, or use the menu
+beside its name and **Delete ruleset**. If a gate is stuck and you need to merge now, add yourself under **Bypass list** for the duration,
+then remove yourself.
+
+## Protect all tags
+
+The ruleset targets all tags and restricts creating, updating and deleting them. While it is active, nobody can create, move or delete a tag
+(you, a workflow, or a GitHub release that would make a new tag) except the release App, which is its one bypass actor. `release-please.yml`
+tags each release with the App's token.
+
+The file has no bypass actor: an App's actor id belongs to whoever created the App, so it is added by hand after the import (step 7 below).
+The App is the organisation's `pantheon-ai-bot` (or the App named by `options.appName` in `scaffold.pkl`).
+
+### Import it
+
+1. Open the repository on GitHub.
+2. Click **Settings** (under the repository name).
+3. In the left sidebar, under "Code, planning, and automation", open **Rules**, then click **Rulesets**.
+4. Open the **New ruleset** dropdown and click **Import a ruleset**.
+5. Choose `.github/rulesets/protect-all-tags.json` from your clone.
+6. Check the form GitHub shows:
+   - **Ruleset name** is "Protect all tags" and **Enforcement status** is **Active**.
+   - **Target tags** lists **All tags**.
+   - **Tag protections** has **Restrict creations**, **Restrict updates** and **Restrict deletions** ticked.
+   - **Bypass list** is empty.
+7. Under **Bypass list**, click **Add bypass**, choose the release App, click **Add selected**, and leave it set to **Always allow**.
+8. Click **Create**. This replaces the existing "Protect release tags" ruleset if there is one.
+
+### Check it worked
+
+1. On the **Rulesets** page, "Protect all tags" is listed as **Active**, with the release App as its only bypass.
+2. A tag you push yourself is refused, with a message naming the ruleset.
+3. The next release creates its tag and draft release as before.
+
+### If a release goes wrong
+
+A wrong tag can be moved or deleted only by a bypass actor, and you are not one. To fix it:
+
+1. Open "Protect all tags", add yourself under **Bypass list**, and **Save changes**.
+2. Delete the tag (`git push origin --delete refs/tags/vX.Y.Z`) or move it (`git tag --force vX.Y.Z <commit>`, then
+   `git push --force origin refs/tags/vX.Y.Z`).
+3. If its GitHub release was made, delete it: `gh release delete vX.Y.Z`.
+4. Remove yourself from the **Bypass list** and **Save changes**.
+
+A release that stopped half-way (a tag without its GitHub release) needs none of this: start the Release workflow by hand (Actions, Release,
+Run workflow) and it finishes it.
+
+### Undo it
+
+On the **Rulesets** page, open "Protect all tags", then either set **Enforcement status** to **Disabled** and **Save changes**, or use the menu
+beside its name and **Delete ruleset**.
+
+## What this repository needs
+
+The rulesets are only half of the settings; these are the rest:
+
+- **The App** installed on this repository with `contents`, `pull-requests` and `workflows` write. The workflows that mint its token are
+  `release-please.yml`, `pr-auto-rebase.yml`, `release-automerge.yml`, `release-bump.yml` and the consumer `upgrade-scaffold.yml`; the
+  permission is declared per step, so a step asks only for what it uses. [adopting.md](../../docs/adopting.md#tokens-and-secrets) lists the
+  options (`appName`, `appClientId`, `appClientIdSecret`, `appPrivateKeySecret`, `appCredentials`) and the secrets they name.
+- **The App as the one bypass** of the tag ruleset, added after the import as above; without it the next release cannot create its tag.
+- **The key secret** available to the workflows that mint the token (`GH_APP_PRIVATE_KEY` by default), and the App installed on the
+  repository. A repository that cannot read the organisation secret sets `appCredentials = "optional"` so its runs stay green until the
+  secrets exist.
+- **The `update-pins` Environment** with the App's key, so the pin update workflow's write token is minted only from `main`. See
+  [workflow-layer.md](../../docs/workflow-layer.md).
+- **The nine checks above** as job names in the workflows. A job that is renamed must be renamed in `protect-main.json` too; the test fails
+  until it is.

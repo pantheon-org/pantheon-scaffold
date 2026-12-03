@@ -84,6 +84,9 @@ jobs:
   # mutates only the code its diff touches; every push to main runs the full set, so a survivor elsewhere cannot hide.
   # cargo-mutants fails on any surviving mutant (stricter than the 90 percent of the plan); a justified survivor is excluded
   # by name in .cargo/mutants.toml, with the reason beside it.
+  # A diff that touches no mutated Rust source adds no mutant, so the job skips everything after checkout: a pkl, docs or test
+  # change reports green in seconds instead of installing cargo-mutants and running the whole set again. The install itself is
+  # cached by version, so a run that does mutate pays it once per runner, not once per push.
   mutation:
     name: Mutation tests
     runs-on: ubuntu-latest
@@ -92,33 +95,56 @@ jobs:
       contents: read
     env:
       GITHUB_TOKEN: ${{ github.token }}
-      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      # On a push, `before` is the previous head; on a new branch it is all zeros, and the step below runs the full set.
+      BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 0
+      - name: Decide whether the diff can add a mutant
+        id: diff
+        run: |
+          if [ -z "$BASE_SHA" ] || [ "$BASE_SHA" = 0000000000000000000000000000000000000000 ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          elif git diff --name-only "$BASE_SHA"...HEAD -- crates/scaffold-core/src crates/scaffold-cli/src crates/scaffold-release/src .cargo/mutants.toml | grep -q .; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "No mutated Rust source changed: mutation testing is skipped." >> "$GITHUB_STEP_SUMMARY"
+          fi
       - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        if: steps.diff.outputs.run == 'true'
         with:
           version: 2026.10.25
           install: false
           cache: false
       - name: Install the pinned tools from the lock file
+        if: steps.diff.outputs.run == 'true'
         run: mise install --locked
       - name: Install the Rust toolchain
+        if: steps.diff.outputs.run == 'true'
         run: |
           rustup toolchain install 1.96.1 --profile minimal --component rustfmt,clippy
           rustup default 1.96.1
+      - name: Cache cargo-mutants
+        id: cache
+        if: steps.diff.outputs.run == 'true'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cargo/bin/cargo-mutants
+          key: cargo-mutants-27.1.0-${{ runner.os }}
       # mise has no macOS arm64 build of cargo-mutants, so it is built from source at a pinned version.
       - name: Install cargo-mutants
+        if: steps.diff.outputs.run == 'true' && steps.cache.outputs.cache-hit != 'true'
         run: cargo install cargo-mutants --version 27.1.0 --locked
       - name: Mutation-test the code this pull request changes
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && steps.diff.outputs.run == 'true'
         run: |
           git diff "$BASE_SHA"...HEAD > "$RUNNER_TEMP/pr.diff"
           mise x -- cargo mutants --package scaffold-core --package scaffold-cli --package scaffold-release --jobs 2 --in-diff "$RUNNER_TEMP/pr.diff"
       - name: Mutation-test the whole Rust core
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && steps.diff.outputs.run == 'true'
         run: mise x -- cargo mutants --package scaffold-core --package scaffold-cli --package scaffold-release --jobs 2
 
   # The features (features/*.feature), run against the Rust build: every scenario, nothing skipped. One definition lives in

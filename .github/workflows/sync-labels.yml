@@ -1,6 +1,6 @@
-# Creates the labels Dependabot applies (see .github/dependabot.yml). Dependabot
-# cannot create labels itself and comments on its PRs when one is missing.
-# Edit .github/labels.txt to add a label; this runs on push to main or on demand.
+# Creates the labels in .github/labels.txt. Dependabot cannot create labels
+# itself and comments on its PRs when one is missing. Edit .github/labels.txt
+# to add a label; this runs on push to main or on demand.
 name: Sync Labels
 'on':
   push:

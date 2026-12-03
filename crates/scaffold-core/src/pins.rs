@@ -281,7 +281,7 @@ mod tests {
 
     fn pkl(v: &str, sum: Option<&str>) -> String {
         format!(
-            "{}\n\noptions {{ toolchain = \"1.96.1\" }}\n",
+            "{}\n\noptions {{ ecosystem = \"rust\"; toolchain = \"1.96.1\" }}\n",
             amends(v, sum)
         )
     }
@@ -634,7 +634,7 @@ mod tests {
 
     fn with_imports(v: &str, sum: Option<&str>, imports: &[String]) -> String {
         format!(
-            "{}\n{}\n\noptions {{ toolchain = \"1.96.1\" }}\n",
+            "{}\n{}\n\noptions {{ ecosystem = \"rust\"; toolchain = \"1.96.1\" }}\n",
             amends(v, sum),
             imports.join("\n")
         )

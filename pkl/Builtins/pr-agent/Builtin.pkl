@@ -99,7 +99,9 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
 
 /// The files of this builtin that `parameterisedFiles()` renders: `.pr_agent.toml`, with the review instructions that `.coderabbit.yaml` carries,
 /// and the skill folder in its ignore list only when `skills` is on (audit-skill covers it).
-function parameterisedFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> = new {
+function parameterisedFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
+  let (rustInstructions = if (opts.ecosystem == "rust") "\n      In crates/**/*.rs, flag unwrap/expect/panic in non-test code, unchecked indexing, and\n      public API changes without matching docs or tests." else "")
+  new {
   [".pr_agent.toml"] = new GenFiles.GenFile {
     content = """
       # pr-agent settings, read from the default branch. The workflow that runs it is .github/workflows/pr-agent.yml.
@@ -108,9 +110,7 @@ function parameterisedFiles(opts: Config.Options): Mapping<String, GenFiles.GenF
       [pr_reviewer]
       extra_instructions = \"\"\"
       Every third-party action in .github/workflows must be pinned by commit SHA (or image digest).
-      Flag mutable tags, overly broad permissions, and secrets exposed to untrusted triggers.
-      In crates/**/*.rs, flag unwrap/expect/panic in non-test code, unchecked indexing, and
-      public API changes without matching docs or tests.
+      Flag mutable tags, overly broad permissions, and secrets exposed to untrusted triggers.\(rustInstructions)
       \"\"\"
 
       [ignore]
@@ -121,5 +121,5 @@ function parameterisedFiles(opts: Config.Options): Mapping<String, GenFiles.GenF
 }
 
 local function ignoreGlobs(opts: Config.Options): String =
-  let (globs = List("target/**", "**/*.lock", "Cargo.lock"))
+  let (globs = if (opts.ecosystem == "rust") List("target/**", "**/*.lock", "Cargo.lock") else List("**/*.lock"))
   (if (opts.skills) List("skills/\(opts.requireSkillName())/**") + globs else globs).map((g) -> "\"\(g)\"").join(", ")

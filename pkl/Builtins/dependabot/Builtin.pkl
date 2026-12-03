@@ -9,30 +9,33 @@ import "../../Pins.pkl"
 /// The github-actions entry excludes every workflow file the package renders (`exclude-paths`): the runner owns them, so a Dependabot bump of a
 /// pin in one is drift, and `check` exits 4. Their pins move through Pins.pkl and `upgrade`. Workflows the repository writes itself are still updated.
 /// When nothing is left outside that list the entry is left out (`options.dependabotGithubActions`, `Options.githubActionsUpdates()`): Dependabot
-/// fails with `dependency_file_not_found` on an entry that has nothing to scan.
-function file(opts: Config.Options, workflowNames: List<String>, workflowLeftOut: Boolean): GenFiles.GenFile =
-  let (entry = opts.githubActionsUpdates(workflowLeftOut))
+/// fails with `dependency_file_not_found` on an entry that has nothing to scan. The cargo entry is there only while a Rust builtin is present
+/// or the repository has a binary (`cargo`), so a repository that is not Rust gets no Cargo entry and no Cargo wording; with neither entry the
+/// file is not rendered at all (`Builtins.analysisFiles`). `actions` is whether the github-actions entry is rendered.
+function file(opts: Config.Options, workflowNames: List<String>, cargo: Boolean, actions: Boolean): GenFiles.GenFile =
   new GenFiles.GenFile {
     content =
       commentBlock(
-        intro(entry) + "\n\n" + cargoCaveat(opts) + (if (entry) "" else "\n\n" + noEntryNote) + (if (opts.binary && entry) distNote else "")
+        intro(cargo, actions) + (if (cargo) "\n\n" + cargoCaveat(opts) else "") + (if (actions) "" else "\n\n" + noEntryNote) + (if (opts.binary && actions) distNote else "")
       ) + yamlConfig.renderValue(new Dynamic {
         version = 2
         updates = new Listing {
-          new Dynamic {
-            `package-ecosystem` = "cargo"
-            directory = "/"
-            schedule = new Dynamic { interval = "weekly"; day = "monday" }
-            `open-pull-requests-limit` = 5
-            cooldown = new Dynamic { `default-days` = 7 }
-            when (!opts.gitDependencyIgnore.isEmpty) {
-              ignore = opts.gitDependencyIgnore.toList().map((n) -> new Dynamic { `dependency-name` = n }).toListing()
+          when (cargo) {
+            new Dynamic {
+              `package-ecosystem` = "cargo"
+              directory = "/"
+              schedule = new Dynamic { interval = "weekly"; day = "monday" }
+              `open-pull-requests-limit` = 5
+              cooldown = new Dynamic { `default-days` = 7 }
+              when (!opts.gitDependencyIgnore.isEmpty) {
+                ignore = opts.gitDependencyIgnore.toList().map((n) -> new Dynamic { `dependency-name` = n }).toListing()
+              }
+              labels = new Listing { "dependencies"; "rust" }
+              `commit-message` = new Dynamic { prefix = "chore"; `prefix-development` = "chore"; include = "scope" }
+              groups = new Dynamic { `cargo-minor-patch` = dependabotGroup.apply("cargo") }
             }
-            labels = new Listing { "dependencies"; "rust" }
-            `commit-message` = new Dynamic { prefix = "chore"; `prefix-development` = "chore"; include = "scope" }
-            groups = new Dynamic { `cargo-minor-patch` = dependabotGroup.apply("cargo") }
           }
-          when (entry) {
+          when (actions) {
             new Dynamic {
               `package-ecosystem` = "github-actions"
               directory = "/"
@@ -55,19 +58,26 @@ function file(opts: Config.Options, workflowNames: List<String>, workflowLeftOut
       })
   }
 
-/// The first paragraph of the header.
-local function intro(entry: Boolean): String =
-  if (entry) #"""
+/// The first paragraph of the header, for the entries the file has.
+local function intro(cargo: Boolean, actions: Boolean): String =
+  if (cargo && actions) #"""
     Keeps Cargo dependencies and the SHA-pinned GitHub Actions current. Minor and
     patch bumps are grouped into one weekly PR per ecosystem to cut review noise;
     major bumps are raised individually so breaking changes are reviewed alone.
     Ported from pantheon-org/tekhne.
     """#
-  else #"""
+  else if (cargo) #"""
     Keeps Cargo dependencies current. Minor and patch bumps are grouped into one
     weekly PR to cut review noise; major bumps are raised individually so breaking
     changes are reviewed alone. Ported from pantheon-org/tekhne.
     """#
+  else if (actions) #"""
+    Keeps the SHA-pinned GitHub Actions current. Minor and patch bumps are grouped
+    into one weekly PR to cut review noise; major bumps are raised individually so
+    breaking changes are reviewed alone. There is no cargo entry: the scaffold
+    renders no Rust builtin for this repository. Ported from pantheon-org/tekhne.
+    """#
+  else ""
 
 /// The Cargo caveat of the header: the dev-kit crates are pinned by tag, or the two git dependencies are ignored.
 local function cargoCaveat(opts: Config.Options): String =

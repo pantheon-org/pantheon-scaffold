@@ -2,9 +2,17 @@
 @ModuleInfo { minPklVersion = "0.32.0" }
 module pantheon.scaffold.builtins.Gitignore
 
+import "../../Config.pkl"
 import "../../GenFiles.pkl"
 
-/// The verbatim file of this builtin that `verbatimFiles()` renders.
-function verbatimFiles(): Mapping<String, GenFiles.GenFile> = new {
-  [".gitignore"] = new GenFiles.GenFile { content = read("assets/gitignore").text }
+/// The verbatim file of this builtin that `verbatimFiles()` renders. The language-specific build folders follow the ecosystem.
+function verbatimFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> = new {
+  [".gitignore"] = new GenFiles.GenFile {
+    content = read(
+      if (opts.ecosystem == "rust") "assets/gitignore"
+      else if (opts.ecosystem == "typescript") "assets/gitignore.typescript"
+      else if (opts.ecosystem == "python") "assets/gitignore.python"
+      else "assets/gitignore.go"
+    ).text
+  }
 }

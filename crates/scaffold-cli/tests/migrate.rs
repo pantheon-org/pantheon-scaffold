@@ -291,11 +291,12 @@ fn an_existing_scaffold_pkl_is_refused_and_left_alone() {
 #[test]
 fn a_missing_toolchain_is_a_usage_error_that_names_migrate() {
     let s = clean();
-    let r = s.run(&[]);
+    let r = s.run(&["--ecosystem", "rust"]);
     assert_eq!(r.code, 2, "{} {}", r.out, r.err);
     assert!(
-        r.err
-            .contains("migrate needs --toolchain, for example --toolchain 1.96.1"),
+        r.err.contains(
+            "migrate needs --toolchain with --ecosystem rust, for example --toolchain 1.96.1"
+        ),
         "{}",
         r.err
     );

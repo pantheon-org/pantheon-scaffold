@@ -39,7 +39,7 @@ The per-repo file is read by mise together with `mise.toml`. For a tool listed i
 
 ### Pins (decision q14, option A)
 
-The specifiers are the ones the four repositories use today. `actionlint`, `zizmor`, `rumdl` and `agnix` are exact and come from `pkl/Tools.pkl` (one place, so a workflow in phase 4 can read the same value). `hk`, `pkl`, `yq`, `jq` and `shellcheck` stay `latest`, and the committed `mise.lock` pins what they resolve to. `rust` comes from `options.toolchain`.
+The specifiers are the ones the four repositories use today. `actionlint`, `zizmor`, `rumdl` and `agnix` are exact and come from `pkl/Tools.pkl` (one place, so a workflow in phase 4 can read the same value). `hk`, `pkl`, `yq`, `jq` and `shellcheck` stay `latest`, and the committed `mise.lock` pins what they resolve to. `rust` comes from `options.requireToolchain()`, and the entry exists only while a Rust builtin is present.
 
 The runner is pinned at the version of the package that rendered the file, because the two are released together. The version is read from the package URI (with or without the pinned `::sha256:` part). A package loaded from a folder has no version, so set `options.runnerVersion` there, otherwise rendering fails with a message that says so.
 

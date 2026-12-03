@@ -11,6 +11,7 @@ function parameterisedFiles(opts: Config.Options): Mapping<String, GenFiles.GenF
   [".coderabbit.yaml"] = new GenFiles.GenFile {
     template = read("assets/coderabbit.yaml.j2").text
     context = new Mapping {
+      ["rust"] = opts.ecosystem == "rust"
       ["skills"] = opts.skills
       ["skill"] = if (opts.skills) opts.requireSkillName() else ""
     }

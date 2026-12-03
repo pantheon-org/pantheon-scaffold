@@ -77,7 +77,7 @@ function toolingFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
     when (p.has("commit-types")) { ...commitTypesBuiltin.toolingFiles() }
     when (p.has("release-automerge")) { ...releaseAutomergeBuiltin.toolingFiles() }
     when (p.has("sync-labels")) { ...syncLabelsBuiltin.toolingFiles() }
-    when (p.has("rumdl")) { ...rumdlBuiltin.toolingFiles(p) }
+    when (p.has("rumdl")) { ...rumdlBuiltin.toolingFiles(opts, p) }
     when (p.has("claude-settings")) { ...claudeSettingsBuiltin.toolingFiles() }
   }
 
@@ -118,10 +118,10 @@ function conventionalCommits(opts: Config.Options): Workflows.Workflow = convent
 function workflowFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
   let (p = Presence.forOptions(opts))
   new {
-    when (p.has("plumber")) { ...plumberBuiltin.workflowFiles() }
-    when (p.has("sync-labels")) { ...syncLabelsBuiltin.workflowFiles() }
+    when (p.has("plumber")) { ...plumberBuiltin.workflowFiles(opts) }
+    when (p.has("sync-labels")) { ...syncLabelsBuiltin.workflowFiles(opts) }
     when (p.has("commit-types")) { ...commitTypesBuiltin.workflowFiles() }
-    when (p.has("pull-request-template")) { ...pullRequestTemplateBuiltin.workflowFiles() }
+    when (p.has("pull-request-template")) { ...pullRequestTemplateBuiltin.workflowFiles(opts) }
   }
 
 /// Keeps one rolling release pull request up to date and tags releases, under the App token so the tag starts the release workflow. With a
@@ -149,20 +149,30 @@ local function workflowUnits(opts: Config.Options): Int =
 
 /// The github-actions entry excludes every workflow file the package renders (`exclude-paths`): the runner owns them, so a Dependabot bump of a
 /// pin in one is drift, and `check` exits 4. Their pins move through Pins.pkl and `upgrade`. Workflows the repository writes itself are still updated.
-function dependabot(opts: Config.Options): GenFiles.GenFile =
-  let (rendered = standardWorkflows(opts).keys.toList())
-  // A workflow the repository would get by default but left out with `without` is probably the repository's own file, outside the exclusion list.
-  // Units, not keys, are counted: a merged workflow is one key for several builtins, and leaving one of them out lowers only the count of units.
-  let (workflowLeftOut = workflowUnits(opts) < workflowUnits((opts) { without = new Listing {} }))
-  dependabotBuiltin.file(opts, rendered, workflowLeftOut)
+/// The cargo entry is there only while a Rust builtin is present (`Presence.hasRust()`) or the repository has a binary, so a repository
+/// that is not Rust has no Cargo entry and no Cargo wording. Null when the file would have no entry at all: no cargo entry and no
+/// github-actions entry.
+function dependabot(opts: Config.Options): GenFiles.GenFile? =
+  let (p = Presence.forOptions(opts))
+  let (cargo = p.hasRust() || opts.binary)
+  let (actions = opts.githubActionsUpdates(workflowLeftOut(opts)))
+  if (cargo || actions) dependabotBuiltin.file(opts, standardWorkflows(opts).keys.toList(), cargo, actions) else null
+
+/// Whether `without` leaves out a workflow the repository would otherwise get. Units, not keys, are counted: a merged workflow is one key
+/// for several builtins, and leaving one of them out lowers only the count of units. The default is counted with a placeholder toolchain when
+/// a Rust repository left its Rust builtins out (the count does not read a step, so the placeholder never reaches a file).
+local function workflowLeftOut(opts: Config.Options): Boolean =
+  let (defaults = if (opts.ecosystem == "rust" && opts.toolchain == null) (opts) { toolchain = "0.0.0" } else opts)
+  workflowUnits(opts) < workflowUnits((defaults) { without = new Listing {} })
 
 /// The config files that go with the wave B builtins: .agnix.toml (the first line depends on whether the repository has a skill), dependabot.yml,
 /// and, for a repository with a binary, .github/zizmor.yml (the variant with the extra entry for action.yml when there is a composite action).
 function analysisFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
   let (p = Presence.forOptions(opts))
+  let (dependabotFile = if (p.has("dependabot")) dependabot(opts) else null)
   new {
     when (p.has("agnix")) { ...agnixBuiltin.analysisFiles(opts) }
-    when (p.has("dependabot")) { [".github/dependabot.yml"] = dependabot(opts) }
+    when (dependabotFile != null) { [".github/dependabot.yml"] = dependabotFile as GenFiles.GenFile }
     when (p.has("zizmor")) { ...zizmorBuiltin.analysisFiles(opts) }
   }
 
@@ -177,7 +187,7 @@ function upgradeWorkflow(opts: Config.Options): Workflows.Workflow = upgradeBuil
 function verbatimFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
   let (p = Presence.forOptions(opts))
   new {
-    when (p.has("gitignore")) { ...gitignoreBuiltin.verbatimFiles() }
+    when (p.has("gitignore")) { ...gitignoreBuiltin.verbatimFiles(opts) }
     when (opts.binary) {
       when (p.has("actionlint")) { ...actionlintBuiltin.verbatimFiles() }
       when (p.has("release")) { ...releaseBuiltin.verbatimFiles() }

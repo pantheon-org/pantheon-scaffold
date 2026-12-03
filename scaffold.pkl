@@ -10,6 +10,7 @@ import "presets/rust-ci.pkl" as rustCi
 import "presets/scaffold-check.pkl" as scaffoldCheck
 
 options {
+  ecosystem = "rust"
   toolchain = "1.96.1"
   skills = false
   binary = false

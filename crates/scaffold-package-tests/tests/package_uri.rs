@@ -93,7 +93,10 @@ fn render_through_package(consumer_body: &str, pin_checksum: bool) -> Value {
 
 #[test]
 fn a_package_loaded_from_a_package_uri_reports_that_uri_and_the_runner_reads_its_version_from_it() {
-    let json = render_through_package(r#"options { toolchain = "1.96.1" }"#, false);
+    let json = render_through_package(
+        r#"options { ecosystem = "rust"; toolchain = "1.96.1" }"#,
+        false,
+    );
     assert_eq!(json["packageUri"], uri());
     assert_eq!(
         package_version_of(json["packageUri"].as_str()).unwrap(),
@@ -113,7 +116,7 @@ fn a_package_loaded_from_a_local_folder_has_no_package_uri() {
 fn a_file_marked_remove_on_detach_reaches_the_contract_and_an_unmarked_one_does_not_carry_the_key()
 {
     let json = render_through_package(
-        "options { toolchain = \"1.96.1\" }\nfiles { [\"up.txt\"] { content = \"x\\n\"; removeOnDetach = true }\n[\"b.txt\"] { content = \"y\\n\" } }",
+        "options { ecosystem = \"rust\"; toolchain = \"1.96.1\" }\nfiles { [\"up.txt\"] { content = \"x\\n\"; removeOnDetach = true }\n[\"b.txt\"] { content = \"y\\n\" } }",
         false,
     );
     let file = |path: &str| {
@@ -131,7 +134,10 @@ fn a_file_marked_remove_on_detach_reaches_the_contract_and_an_unmarked_one_does_
 #[test]
 fn a_consumer_that_pins_the_package_with_its_checksum_still_gets_a_package_uri_the_runner_can_read_the_version_from()
  {
-    let json = render_through_package(r#"options { toolchain = "1.96.1" }"#, true);
+    let json = render_through_package(
+        r#"options { ecosystem = "rust"; toolchain = "1.96.1" }"#,
+        true,
+    );
     let uri = json["packageUri"].as_str().unwrap();
     assert!(
         regex::Regex::new(r"::sha256:[0-9a-f]{64}#/Config\.pkl$")
@@ -148,7 +154,7 @@ fn a_consumer_that_pins_the_package_with_its_checksum_still_gets_a_package_uri_t
 /// The runner pin in the rendered mise.toml is the version of the package that rendered it, with no runnerVersion option set.
 fn the_mise_builtin_pins_the_runner_at_the_package_version(pin_checksum: bool) {
     let json = render_through_package(
-        "import \"@@BUILTINS@@\"\noptions { toolchain = \"1.96.1\" }\nfiles { ...Builtins.miseFiles(options) }",
+        "import \"@@BUILTINS@@\"\noptions { ecosystem = \"rust\"; toolchain = \"1.96.1\" }\nfiles { ...Builtins.miseFiles(options) }",
         pin_checksum,
     );
     let mise = json["files"]

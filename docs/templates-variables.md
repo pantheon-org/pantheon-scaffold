@@ -10,14 +10,14 @@ versions, already there) or in a new `pkl/Values.pkl` (everything else), and rea
 
 | Template | Variable | Defined in today | Proposed home |
 | --- | --- | --- | --- |
-| `mise.toml.tmpl` | `toolchain` | `Options.toolchain` | unchanged |
+| `mise.toml.tmpl` | `toolchain` | `Options.requireToolchain()` (only while a Rust builtin is present) | unchanged |
 | | `actionlint`, `zizmor`, `rumdl`, `agnix` | `Tools.pkl` | unchanged |
 | | `runner` | computed in `mise/Builtin.pkl` | unchanged |
 | | `minimumReleaseAge` | `Tools.pkl` | unchanged |
 | | `lockfilePlatforms` (a list, joined in the template) | `Tools.pkl` | unchanged |
 | `hk.pkl.tmpl`, `hk.shared.pkl.tmpl` | `hkVersion` (3 uses, two files) | `Tools.hkConfigVersion` | unchanged |
 | | `allFeatures` (boolean, replaces `@@FEATURES@@`) | `Options.features` | unchanged |
-| `rust-toolchain.toml.tmpl` | `toolchain` | `Options.toolchain` | unchanged |
+| `rust-toolchain.toml.tmpl` | `toolchain` | `Options.requireToolchain()` | unchanged |
 | `tag-release.sh.tmpl` | `crate` | `Options.requireCrateName` | unchanged |
 | `security-binary.md.tmpl` | `crate`, `skills` (boolean), `skill` | `Options` | unchanged |
 | `coderabbit.yaml.tmpl` | `skills` (boolean), `skill` | `Options` | unchanged |

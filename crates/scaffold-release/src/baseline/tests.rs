@@ -538,7 +538,7 @@ fn a_matrix_configuration_is_written_the_way_the_typescript_writes_it() {
     );
     assert_eq!(
         base,
-        "amends \"file:///the/tree/pkl/Config.pkl\"\nimport \"file:///the/tree/pkl/Builtins.pkl\"\noptions {\n  toolchain = \"1.96.1\"\n  skillName = \"demo-skill\"\n  crateName = \"demo\"\n  runnerVersion = \"0.1.9\"\n  skills = true\n  binary = true\n  features = \"default\"\n  compositeAction = false\n}\nworkflows { ...Builtins.standardWorkflows(options) }\nfiles {\n  ...Builtins.standardFiles(options)\n  ...Builtins.baseFiles(options)\n  ...Builtins.toolingFiles(options)\n  ...Builtins.miseFiles(options)\n  ...Builtins.hkFiles(options)\n}\n"
+        "amends \"file:///the/tree/pkl/Config.pkl\"\nimport \"file:///the/tree/pkl/Builtins.pkl\"\noptions {\n  ecosystem = \"rust\"\n  toolchain = \"1.96.1\"\n  skillName = \"demo-skill\"\n  crateName = \"demo\"\n  runnerVersion = \"0.1.9\"\n  skills = true\n  binary = true\n  features = \"default\"\n  compositeAction = false\n}\nworkflows { ...Builtins.standardWorkflows(options) }\nfiles {\n  ...Builtins.standardFiles(options)\n  ...Builtins.baseFiles(options)\n  ...Builtins.toolingFiles(options)\n  ...Builtins.miseFiles(options)\n  ...Builtins.hkFiles(options)\n}\n"
     );
     let old = snapshot::matrix_text(
         "m-skills-false-binary-false-composite-true-features-all",

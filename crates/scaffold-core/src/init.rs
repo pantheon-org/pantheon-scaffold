@@ -14,9 +14,47 @@ impl std::fmt::Display for InitError {
 }
 impl std::error::Error for InitError {}
 
+/// The language ecosystem of the project, which decides whether `init` needs a Rust toolchain.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Ecosystem {
+    /// The Rust Builtins are rendered and `--toolchain` is required.
+    Rust,
+    /// The default: a repository that is not Rust. No Rust Builtins, no toolchain, and `binary` is refused.
+    #[default]
+    TypeScript,
+    /// Reserved for a repository that is not Rust. It renders the same set as `typescript` for now.
+    Python,
+    /// Reserved for a repository that is not Rust. It renders the same set as `typescript` for now.
+    Go,
+}
+
+impl Ecosystem {
+    /// The value written to `scaffold.pkl` and taken by `--ecosystem`.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Ecosystem::Rust => "rust",
+            Ecosystem::TypeScript => "typescript",
+            Ecosystem::Python => "python",
+            Ecosystem::Go => "go",
+        }
+    }
+
+    /// The ecosystem named on the command line, or `None`.
+    pub fn parse(value: &str) -> Option<Ecosystem> {
+        match value {
+            "rust" => Some(Ecosystem::Rust),
+            "typescript" => Some(Ecosystem::TypeScript),
+            "python" => Some(Ecosystem::Python),
+            "go" => Some(Ecosystem::Go),
+            _ => None,
+        }
+    }
+}
+
 /// What the project asks for. Everything else is the same for every project.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct InitOptions {
+    pub ecosystem: Ecosystem,
     pub toolchain: String,
     pub binary: bool,
     pub crate_name: Option<String>,
@@ -73,16 +111,33 @@ pub fn validate(opts: &InitOptions) -> Result<(), InitError> {
 
 /// `validate`, with the name of the command that was run in the message: `migrate` takes the same options as `init`.
 pub fn validate_for(command: &str, opts: &InitOptions) -> Result<(), InitError> {
-    if opts.toolchain.is_empty() {
-        return refuse(format!(
-            "{command} needs --toolchain, for example --toolchain 1.96.1"
-        ));
-    }
-    if parse_semver(&opts.toolchain).is_none() {
-        return refuse(format!(
-            "--toolchain {:?} is not a version like 1.96.1",
-            opts.toolchain
-        ));
+    match opts.ecosystem {
+        Ecosystem::Rust => {
+            if opts.toolchain.is_empty() {
+                return refuse(format!(
+                    "{command} needs --toolchain with --ecosystem rust, for example --toolchain 1.96.1"
+                ));
+            }
+            if parse_semver(&opts.toolchain).is_none() {
+                return refuse(format!(
+                    "--toolchain {:?} is not a version like 1.96.1",
+                    opts.toolchain
+                ));
+            }
+        }
+        Ecosystem::TypeScript | Ecosystem::Python | Ecosystem::Go => {
+            let ecosystem = opts.ecosystem.as_str();
+            if !opts.toolchain.is_empty() {
+                return refuse(format!(
+                    "{command} does not take --toolchain with --ecosystem {ecosystem}: a repository that is not Rust has no Rust toolchain. Leave it out, or use --ecosystem rust."
+                ));
+            }
+            if opts.binary {
+                return refuse(format!(
+                    "{command} does not take --binary with --ecosystem {ecosystem}: cargo-dist releases a Rust binary. Leave it out, or use --ecosystem rust."
+                ));
+            }
+        }
     }
     match (opts.binary, &opts.crate_name) {
         (true, None) => return refuse("--binary needs --crate-name"),
@@ -169,7 +224,13 @@ pub fn config_text_with(
     validate(opts)?;
     let (base, runner) = locate(package)?;
     let join = |module: &str| format!("{base}/{module}");
-    let mut options = format!("  toolchain = \"{}\"\n", opts.toolchain);
+    let mut options = match opts.ecosystem {
+        Ecosystem::Rust => format!(
+            "  ecosystem = \"rust\"\n  toolchain = \"{}\"\n",
+            opts.toolchain
+        ),
+        other => format!("  ecosystem = \"{}\"\n", other.as_str()),
+    };
     if let Some(runner) = runner {
         options.push_str(&format!("  runnerVersion = \"{runner}\"\n"));
     }
@@ -237,6 +298,7 @@ mod tests {
 
     fn opts() -> InitOptions {
         InitOptions {
+            ecosystem: Ecosystem::Rust,
             toolchain: "1.96.1".into(),
             ..InitOptions::default()
         }
@@ -271,7 +333,7 @@ mod tests {
         assert_eq!(
             config_text(&opts(), &release()).unwrap(),
             format!(
-                "// Written by `pantheon-scaffold init`. From here on `pantheon-scaffold upgrade` edits the amends line and the imports of the package, and everything else is yours.\namends \"{pkg}#/Config.pkl\"\n\nimport \"{pkg}#/Builtins.pkl\"\n\noptions {{\n  toolchain = \"1.96.1\"\n  skills = false\n  binary = false\n}}\n\n{COMPOSITION}"
+                "// Written by `pantheon-scaffold init`. From here on `pantheon-scaffold upgrade` edits the amends line and the imports of the package, and everything else is yours.\namends \"{pkg}#/Config.pkl\"\n\nimport \"{pkg}#/Builtins.pkl\"\n\noptions {{\n  ecosystem = \"rust\"\n  toolchain = \"1.96.1\"\n  skills = false\n  binary = false\n}}\n\n{COMPOSITION}"
             )
         );
     }
@@ -281,7 +343,7 @@ mod tests {
         assert_eq!(
             config_text(&opts(), &local()).unwrap(),
             format!(
-                "// Written by `pantheon-scaffold init`. From here on `pantheon-scaffold upgrade` edits the amends line and the imports of the package, and everything else is yours.\namends \"/work/pkl/Config.pkl\"\n\nimport \"/work/pkl/Builtins.pkl\"\n\noptions {{\n  toolchain = \"1.96.1\"\n  runnerVersion = \"0.2.0\"\n  skills = false\n  binary = false\n}}\n\n{COMPOSITION}"
+                "// Written by `pantheon-scaffold init`. From here on `pantheon-scaffold upgrade` edits the amends line and the imports of the package, and everything else is yours.\namends \"/work/pkl/Config.pkl\"\n\nimport \"/work/pkl/Builtins.pkl\"\n\noptions {{\n  ecosystem = \"rust\"\n  toolchain = \"1.96.1\"\n  runnerVersion = \"0.2.0\"\n  skills = false\n  binary = false\n}}\n\n{COMPOSITION}"
             )
         );
     }
@@ -297,7 +359,7 @@ mod tests {
         };
         let text = config_text(&o, &release()).unwrap();
         assert!(
-            text.contains("options {\n  toolchain = \"1.96.1\"\n  skills = true\n  skillName = \"my-skill\"\n  binary = true\n  crateName = \"my-tool\"\n}"),
+            text.contains("options {\n  ecosystem = \"rust\"\n  toolchain = \"1.96.1\"\n  skills = true\n  skillName = \"my-skill\"\n  binary = true\n  crateName = \"my-tool\"\n}"),
             "{text}"
         );
     }
@@ -335,6 +397,79 @@ mod tests {
             count_package_imports(dir.path(), "scaffold.pkl").unwrap(),
             1
         );
+    }
+
+    #[test]
+    fn a_repository_that_is_not_rust_writes_its_ecosystem_and_no_toolchain() {
+        for (ecosystem, name) in [
+            (Ecosystem::TypeScript, "typescript"),
+            (Ecosystem::Python, "python"),
+            (Ecosystem::Go, "go"),
+        ] {
+            let o = InitOptions {
+                ecosystem,
+                ..InitOptions::default()
+            };
+            assert_eq!(validate(&o), Ok(()), "{name}");
+            let text = config_text(&o, &release()).unwrap();
+            assert!(
+                text.contains(&format!(
+                    "options {{\n  ecosystem = \"{name}\"\n  skills = false\n  binary = false\n}}\n"
+                )),
+                "{name}: {text}"
+            );
+            assert!(!text.contains("toolchain"), "{name}: {text}");
+        }
+    }
+
+    #[test]
+    fn a_repository_that_is_not_rust_refuses_a_toolchain_and_a_binary_with_the_reason_and_the_way_out()
+     {
+        let with = |ecosystem: Ecosystem, toolchain: &str, binary: bool| InitOptions {
+            ecosystem,
+            toolchain: toolchain.into(),
+            binary,
+            ..InitOptions::default()
+        };
+        assert_eq!(
+            problem(&with(Ecosystem::TypeScript, "1.96.1", false)),
+            "init does not take --toolchain with --ecosystem typescript: a repository that is not Rust has no Rust toolchain. Leave it out, or use --ecosystem rust."
+        );
+        assert_eq!(
+            problem(&with(Ecosystem::Python, "1.96.1", false)),
+            "init does not take --toolchain with --ecosystem python: a repository that is not Rust has no Rust toolchain. Leave it out, or use --ecosystem rust."
+        );
+        assert_eq!(
+            problem(&with(Ecosystem::Go, "", true)),
+            "init does not take --binary with --ecosystem go: cargo-dist releases a Rust binary. Leave it out, or use --ecosystem rust."
+        );
+        assert_eq!(
+            validate_for("migrate", &with(Ecosystem::TypeScript, "1.96.1", false))
+                .unwrap_err()
+                .to_string(),
+            "migrate does not take --toolchain with --ecosystem typescript: a repository that is not Rust has no Rust toolchain. Leave it out, or use --ecosystem rust."
+        );
+    }
+
+    #[test]
+    fn a_repository_that_is_not_rust_still_takes_a_skill_because_a_skill_is_not_rust() {
+        let o = InitOptions {
+            ecosystem: Ecosystem::TypeScript,
+            skills: true,
+            skill_name: Some("my-skill".into()),
+            ..InitOptions::default()
+        };
+        assert_eq!(validate(&o), Ok(()));
+        let text = config_text(&o, &release()).unwrap();
+        assert!(text.contains("  ecosystem = \"typescript\"\n  skills = true\n  skillName = \"my-skill\"\n  binary = false\n"), "{text}");
+    }
+
+    #[test]
+    fn the_ecosystem_names_parse_and_print_the_same_way() {
+        for name in ["rust", "typescript", "python", "go"] {
+            assert_eq!(Ecosystem::parse(name).unwrap().as_str(), name);
+        }
+        assert_eq!(Ecosystem::parse("other"), None);
     }
 
     #[test]
@@ -430,10 +565,16 @@ mod tests {
     #[test]
     fn the_message_names_the_command_that_was_run() {
         assert_eq!(
-            validate_for("migrate", &InitOptions::default())
-                .unwrap_err()
-                .to_string(),
-            "migrate needs --toolchain, for example --toolchain 1.96.1"
+            validate_for(
+                "migrate",
+                &InitOptions {
+                    ecosystem: Ecosystem::Rust,
+                    ..InitOptions::default()
+                }
+            )
+            .unwrap_err()
+            .to_string(),
+            "migrate needs --toolchain with --ecosystem rust, for example --toolchain 1.96.1"
         );
     }
 
@@ -487,11 +628,15 @@ mod tests {
     #[test]
     fn the_toolchain_is_required_and_must_be_a_version() {
         assert_eq!(
-            problem(&InitOptions::default()),
-            "init needs --toolchain, for example --toolchain 1.96.1"
+            problem(&InitOptions {
+                ecosystem: Ecosystem::Rust,
+                ..InitOptions::default()
+            }),
+            "init needs --toolchain with --ecosystem rust, for example --toolchain 1.96.1"
         );
         for bad in ["stable", "1.96", "v1.96.1x", " 1.96.1"] {
             let o = InitOptions {
+                ecosystem: Ecosystem::Rust,
                 toolchain: bad.into(),
                 ..InitOptions::default()
             };
@@ -607,7 +752,17 @@ mod tests {
 
     #[test]
     fn a_config_is_refused_when_the_options_are_not_valid() {
-        assert!(config_text(&InitOptions::default(), &release()).is_err());
+        let rust_without_a_toolchain = InitOptions {
+            ecosystem: Ecosystem::Rust,
+            ..InitOptions::default()
+        };
+        assert!(config_text(&rust_without_a_toolchain, &release()).is_err());
+        let typescript_with_a_toolchain = InitOptions {
+            ecosystem: Ecosystem::TypeScript,
+            toolchain: "1.96.1".into(),
+            ..InitOptions::default()
+        };
+        assert!(config_text(&typescript_with_a_toolchain, &release()).is_err());
     }
 
     #[test]

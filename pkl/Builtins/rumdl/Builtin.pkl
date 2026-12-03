@@ -2,17 +2,20 @@
 @ModuleInfo { minPklVersion = "0.32.0" }
 module pantheon.scaffold.builtins.Rumdl
 
+import "../../Config.pkl"
 import "../../GenFiles.pkl"
 import "../../Presence.pkl"
 import "../../Values.pkl"
 import "../Shared.pkl"
 
 /// The file of this builtin that `toolingFiles()` renders. The hint in its first line names `mise run lint` only when the mise builtin is present.
-function toolingFiles(p: Presence.Present): Mapping<String, GenFiles.GenFile> = new {
+/// Only a Rust repository excludes its `target/` build folder.
+function toolingFiles(opts: Config.Options, p: Presence.Present): Mapping<String, GenFiles.GenFile> = new {
   [".rumdl.toml"] = new GenFiles.GenFile {
     template = read("assets/rumdl.toml.j2").text
     context = new Mapping {
       ["present"] = p.presentFlags
+      ["rust"] = opts.ecosystem == "rust"
       ["disabled"] = Values.rumdlDisabled
       ["prTemplatePath"] = Values.prTemplatePath
     }

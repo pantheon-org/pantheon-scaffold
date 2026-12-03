@@ -13,7 +13,7 @@ const TOOLS: [&str; 4] = ["zizmor", "agnix", "aislop", "plumber"];
 fn render(options: &str) -> Value {
     let text = format!(
         "amends \"file://{root}/pkl/Config.pkl\"\nimport \"file://{root}/pkl/Builtins.pkl\"\n\
-         options {{ toolchain = \"1.96.1\"; runnerVersion = \"0.4.0\"; skills = false; binary = false; {options} }}\n\
+         options {{ ecosystem = \"rust\"; toolchain = \"1.96.1\"; runnerVersion = \"0.4.0\"; skills = false; binary = false; {options} }}\n\
          workflows {{ ...Builtins.standardWorkflows(options) }}\nfiles {{ ...Builtins.standardFiles(options) }}\n",
         root = root().to_string_lossy()
     );
@@ -26,7 +26,7 @@ fn render(options: &str) -> Value {
 fn error_of(options: &str) -> String {
     let text = format!(
         "amends \"file://{root}/pkl/Config.pkl\"\nimport \"file://{root}/pkl/Builtins.pkl\"\n\
-         options {{ toolchain = \"1.96.1\"; runnerVersion = \"0.4.0\"; skills = false; binary = false; {options} }}\n\
+         options {{ ecosystem = \"rust\"; toolchain = \"1.96.1\"; runnerVersion = \"0.4.0\"; skills = false; binary = false; {options} }}\n\
          workflows {{ ...Builtins.standardWorkflows(options) }}\n",
         root = root().to_string_lossy()
     );
@@ -244,7 +244,7 @@ fn a_layout_value_that_is_not_a_layout_is_refused() {
 fn merged_with_preset(workflows_expr: &str) -> Result<Value, String> {
     let text = format!(
         "amends \"file://{root}/pkl/Config.pkl\"\nimport \"file://{root}/pkl/Builtins.pkl\"\nimport \"file://{root}/pkl/Presets.pkl\"\n\
-         options {{ toolchain = \"1.96.1\"; runnerVersion = \"0.4.0\"; skills = false; binary = false; workflowLayout {{ [\"analysis\"] = \"merged\" }} }}\n\
+         options {{ ecosystem = \"rust\"; toolchain = \"1.96.1\"; runnerVersion = \"0.4.0\"; skills = false; binary = false; workflowLayout {{ [\"analysis\"] = \"merged\" }} }}\n\
          workflows = {workflows_expr}\n",
         root = root().to_string_lossy()
     );

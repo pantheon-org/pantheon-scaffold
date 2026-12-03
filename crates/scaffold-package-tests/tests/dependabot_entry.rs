@@ -10,7 +10,7 @@ use scaffold_package_tests::pkg::{eval, file, read, root};
 use scaffold_package_tests::repo::temp_dir;
 use serde_json::Value;
 
-const TEMPLATE: &str = "amends \"file://@ROOT@/pkl/Config.pkl\"\nimport \"file://@ROOT@/pkl/Builtins.pkl\"\noptions {\n  toolchain = \"1.96.1\"\n  runnerVersion = \"0.4.0\"\n  skills = false\n  @CRATE@\n  @EXTRA@\n  without { @LIST@ }\n}\nworkflows { ...Builtins.standardWorkflows(options) }\nfiles { ...Builtins.standardFiles(options) }\n";
+const TEMPLATE: &str = "amends \"file://@ROOT@/pkl/Config.pkl\"\nimport \"file://@ROOT@/pkl/Builtins.pkl\"\noptions {\n  ecosystem = \"rust\"; toolchain = \"1.96.1\"\n  runnerVersion = \"0.4.0\"\n  skills = false\n  @CRATE@\n  @EXTRA@\n  without { @LIST@ }\n}\nworkflows { ...Builtins.standardWorkflows(options) }\nfiles { ...Builtins.standardFiles(options) }\n";
 
 fn render(extra: &str, without: &[&str]) -> Result<Value, String> {
     let list = without

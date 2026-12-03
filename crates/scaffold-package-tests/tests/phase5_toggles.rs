@@ -43,7 +43,7 @@ fn config(t: &Toggles) -> (tempfile::TempDir, PathBuf) {
     ]
     .join("\n  ");
     let text = format!(
-        "amends \"file://{root}/pkl/Config.pkl\"\nimport \"file://{root}/pkl/Builtins.pkl\"\noptions {{\n  toolchain = \"1.96.1\"\n  {names}\n  skills = {skills}\n  binary = {binary}\n  features = \"{features}\"\n  compositeAction = {composite}\n}}\nworkflows {{ ...Builtins.standardWorkflows(options) }}\nfiles {{ ...Builtins.standardFiles(options) }}\n",
+        "amends \"file://{root}/pkl/Config.pkl\"\nimport \"file://{root}/pkl/Builtins.pkl\"\noptions {{\n  ecosystem = \"rust\"; toolchain = \"1.96.1\"\n  {names}\n  skills = {skills}\n  binary = {binary}\n  features = \"{features}\"\n  compositeAction = {composite}\n}}\nworkflows {{ ...Builtins.standardWorkflows(options) }}\nfiles {{ ...Builtins.standardFiles(options) }}\n",
         root = root().display(),
         skills = t.skills,
         binary = t.binary,

@@ -28,7 +28,7 @@ pub fn config(
     std::fs::write(
         &path,
         format!(
-            "amends \"file://{root}/pkl/Config.pkl\"\nimport \"file://{root}/pkl/Builtins.pkl\"\n{imports}\noptions {{\n  toolchain = \"1.96.1\"\n  runnerVersion = \"0.1.9\"\n  skillName = \"demo-skill\"\n  crateName = \"demo\"\n  {extra}\n  without {{ {list} }}\n}}\n{composition}\n",
+            "amends \"file://{root}/pkl/Config.pkl\"\nimport \"file://{root}/pkl/Builtins.pkl\"\n{imports}\noptions {{\n  ecosystem = \"rust\"; toolchain = \"1.96.1\"\n  runnerVersion = \"0.1.9\"\n  skillName = \"demo-skill\"\n  crateName = \"demo\"\n  {extra}\n  without {{ {list} }}\n}}\n{composition}\n",
             root = root().display()
         ),
     )

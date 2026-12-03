@@ -23,7 +23,7 @@ function workflow(opts: Config.Options): Workflows.Workflow =
       steps {
         Shared.checkout
         new { name = "Check toolchain versions"; run = "bash .github/scripts/check-toolchain-version.sh" }
-        Shared.installToolchain(opts.toolchain, "rustfmt,clippy")
+        Shared.installToolchain(opts.requireToolchain(), "rustfmt,clippy")
         new { name = "Format check"; run = "cargo fmt --all --check" }
         new { name = "Clippy"; run = "cargo clippy --workspace --all-targets \(features)--locked -- -D warnings" }
         new { name = "Build"; run = "cargo build --workspace \(features)--locked" }

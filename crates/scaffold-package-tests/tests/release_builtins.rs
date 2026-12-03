@@ -33,7 +33,7 @@ fn try_render(extra: &str, without: &[&str]) -> Result<BTreeMap<String, Rendered
     std::fs::write(
         &config,
         format!(
-            "amends \"file://{root}/pkl/Config.pkl\"\nimport \"file://{root}/pkl/Builtins.pkl\"\noptions {{\n  toolchain = \"1.96.1\"\n  runnerVersion = \"0.1.9\"\n  skills = false\n  {crate_name}\n  {extra}\n  without {{ {list} }}\n}}\n{COMPOSITION}\n",
+            "amends \"file://{root}/pkl/Config.pkl\"\nimport \"file://{root}/pkl/Builtins.pkl\"\noptions {{\n  ecosystem = \"rust\"; toolchain = \"1.96.1\"\n  runnerVersion = \"0.1.9\"\n  skills = false\n  {crate_name}\n  {extra}\n  without {{ {list} }}\n}}\n{COMPOSITION}\n",
             root = root().display()
         ),
     )

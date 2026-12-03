@@ -3,12 +3,13 @@
 Written for the owner of a repository that already has its own workflows and files. `pantheon-scaffold migrate` compares what the standard set would render with what the repository has, and lists the difference. It is in release 0.1.8 and later (not in 0.1.7). `--write` is refused while a file has drifted, unless you add `--as-presets`, which keeps each drifted file as a Preset, or `--accept-builtins`, which replaces each one with the Builtin's file (both below). Turning a difference into a smaller Preset, such as a changed `timeout-minutes`, is task 5.4b and is not built yet.
 
 ```sh
-pantheon-scaffold migrate --toolchain 1.96.1            # lists every file, writes nothing
-pantheon-scaffold migrate --toolchain 1.96.1 --write    # writes scaffold.pkl and the new files
-mise lock                                               # then commit
+pantheon-scaffold migrate                          # a repository that is not Rust: lists every file, writes nothing
+pantheon-scaffold migrate --write                  # writes scaffold.pkl and the new files
+pantheon-scaffold migrate --ecosystem rust --toolchain 1.96.1   # a Rust repository
+mise lock                                          # then commit
 ```
 
-It takes the same options as [`init`](init.md) (`--toolchain` is required; set `--composite-action`, `--git-dependency-ignore` and `--features all` too when the repository does, or `dependabot.yml`, `audit-skill.yml`, `zizmor.yml` and `rust-ci.yml` will show as drifted for that reason) and needs `mise` and the `gh` CLI for the same reason: it pins a verified release.
+It takes the same options as [`init`](init.md) (`--ecosystem` defaults to `typescript`, or `rust` when `--toolchain` is given; with a Rust repository set `--composite-action`, `--git-dependency-ignore` and `--features all` too when the repository does, or `dependabot.yml`, `audit-skill.yml`, `zizmor.yml` and `rust-ci.yml` will show as drifted for that reason) and needs `mise` and the `gh` CLI for the same reason: it pins a verified release.
 
 ## What the report says
 
@@ -63,7 +64,7 @@ It is for first adoption. It does not change files a manifest already records, a
 | Code | When |
 |---|---|
 | 0 | A report was produced (even with drift), or `--write` finished. |
-| 2 | `--toolchain` is missing or an option does not fit (for example `--binary` without `--crate-name`, or `--accept-builtins` with `--as-presets`). |
+| 2 | `--ecosystem rust` without `--toolchain`, `--toolchain` with a repository that is not Rust, or an option does not fit (for example `--binary` without `--crate-name`, or `--accept-builtins` with `--as-presets`). |
 | 3 | `scaffold.pkl` already exists, or `--write` was asked while a file has drifted (and neither `--as-presets` nor `--accept-builtins`), or `--accept-builtins --write` found that git cannot hold what it would replace, or the render would be refused. Nothing is written. |
 | 1 | An error: the release could not be verified, a file could not be read, or the Presets would not reproduce a file. |
 

@@ -1,6 +1,6 @@
 # Feature toggles and the files they own
 
-Phase 5. The toggles are the options `skills`, `binary`, `features` and `compositeAction` (decision 74). This page lists what each one owns, wave by wave as it is built.
+Phase 5. The toggles are the options `skills`, `binary`, `features` and `compositeAction` (decision 74). `options.ecosystem` is not a toggle: it decides which Builtins a repository starts with, and it sets the `binary` and `skills` defaults. This page lists what each one owns, wave by wave as it is built.
 
 ## Wave A: the verbatim files
 
@@ -8,7 +8,7 @@ Phase 5. The toggles are the options `skills`, `binary`, `features` and `composi
 
 | File | When | Source |
 |---|---|---|
-| `.gitignore` | always | `pkl/Builtins/gitignore/assets/gitignore`: `target/` (the form three repositories use, decision 74), `.context/` and `.pkl-gen/cache/` (the runner's package cache, which must not be committed, decision 87). The three binary repositories gain one line, and the library repository changes `/target` to `target/` and gains the same line |
+| `.gitignore` | always | `pkl/Builtins/gitignore/assets/gitignore` for Rust: `target/`, `.context/` and `.pkl-gen/cache/` (the runner's package cache, which must not be committed, decision 87). A repository that is not Rust gets the same two runner lines plus its own build folders: `node_modules/`, `dist/` and `coverage/` for TypeScript, `__pycache__/` and `.venv/` for Python, `dist/` for Go. The three binary repositories gain one line, and the library repository changes `/target` to `target/` and gains the same line |
 | `.github/actionlint.yaml` | `binary` | byte for byte from `pantheon-adr` at 1e2fd46 (identical in `pantheon-journal` and `pantheon-skill-auditor`) |
 | `dist-workspace.toml` | `binary` | the pantheon-adr file with two action commits changed to the ones the repositories' `release.yml` uses (wave D, decision 85) |
 | `.github/workflows/release.yml` | `binary` | class `external`: listed with no content, so the runner never writes, hashes or deletes it. `dist generate` writes it. The drift check against `dist generate --check` is wave D |
@@ -41,10 +41,12 @@ The four toggles are options of `scaffold.pkl`: `skills`, `binary`, `features` a
 
 | Toggle | Needs | On | What flipping it changes |
 |---|---|---|---|
-| `skills` | `skillName` | `true` | Removes `audit-skill.yml`. Changes `.coderabbit.yaml` or `.pr_agent.toml` (the skill lines), `SECURITY.md` (the skill line), `.agnix.toml` and `agnix.yml` (comment wording, decision 74) |
-| `binary` | `crateName` | `true` | Removes `dist-workspace.toml`, `.github/actionlint.yaml`, `.github/scripts/tag-release.sh`, `.github/workflows/dist-check.yml`, `.github/zizmor.yml` and the external `release.yml`. Changes `dependabot.yml` (no ignore of the artifact actions), `release-please.yml` (no tag step), `zizmor.yml` (no config) and `SECURITY.md` (the library text) |
+| `skills` | `skillName` | on with `ecosystem = "rust"`, off otherwise | Removes `audit-skill.yml`. Changes `.coderabbit.yaml` or `.pr_agent.toml` (the skill lines), `SECURITY.md` (the skill line), `.agnix.toml` and `agnix.yml` (comment wording, decision 74) |
+| `binary` | `crateName` | on with `ecosystem = "rust"`, off otherwise | Removes `dist-workspace.toml`, `.github/actionlint.yaml`, `.github/scripts/tag-release.sh`, `.github/workflows/dist-check.yml`, `.github/zizmor.yml` and the external `release.yml`. Changes `dependabot.yml` (no ignore of the artifact actions), `release-please.yml` (no tag step), `zizmor.yml` (no config) and `SECURITY.md` (the library text) |
 | `features` | none | `default` | `all` changes `rust-ci.yml` only (and the hook steps, which are not part of the standard files) |
 | `compositeAction` | none | `false` | `true` changes `audit-skill.yml` (the repository's own action), `zizmor.yml` and `.github/zizmor.yml` (which also scan `action.yml`) |
+
+`options.ecosystem` decides what a repository starts with. `rust` renders `rust-ci`, `rust-toolchain` and `cargo-deny` and needs `toolchain`; `typescript` (the default) does not. `python` and `go` reserve the value and render the same non-Rust set as `typescript` for now. In a repository that is not Rust, `mise.toml` has no `rust` tool, `dependabot.yml` has no cargo entry and `hk.shared.pkl` has no Rust steps. It also gets the generic variants of the files that name a language: `SECURITY.md`, `.github/pull_request_template.md`, `.github/labels.txt` (no `rust` label) and `.plumber.yaml` (no cargo-dist or rustup source), `.agnix.toml` and `.rumdl.toml` drop the `target/**` exclusion, and `.pr_agent.toml` / `.coderabbit.yaml` leave out `Cargo.lock`, `target/**` and the `crates/**/*.rs` instruction. `dependabot.yml` is left out entirely when it would have no entry at all (no cargo entry and no github-actions entry).
 
 The release options are not toggles, and they remove nothing: `releaseShape` (`cargo-dist`, `published` or `draft`, default from `binary`), `releaseAutomerge` (`variable` or `always`), `versionFile` with `versionCommitScope`, and `seedReleaseConfig`. A second option, `conventionalCommitsEvent` (`pull_request` or `pull_request_target`, default `pull_request`), picks the event of `conventional-commits.yml` and changes only its trigger and header. `releaseShape` selects the header of `release-please.yml`, `draft` adds `publish-release.sh`, `versionFile` adds `release-bump.yml` and `release-bump.sh` (the `release-bump` builtin; it needs `releaseShape = "draft"`), and the seeds `release-please-config.json` and `.release-please-manifest.json` come with `release-please` unless `seedReleaseConfig` is false. An option combination that cannot work stops the render with an error that names the options, whichever builtin is rendered. See [adopting.md](adopting.md#releasing-with-release-please). `workflowLayout` is not a toggle either: it removes nothing and changes the shape of the workflows of a group of builtins (`merged` or `separate`, default `separate`; [workflow-layer.md](workflow-layer.md#the-merged-analysis-workflow)).
 
@@ -99,7 +101,7 @@ Checks: the two new assertions in `crates/scaffold-package-tests/tests/release_w
 
 ## Decision 86: Dependabot leaves the two artifact actions of release.yml alone
 
-The `github-actions` entry exists only when something is left for it to scan (`options.dependabotGithubActions`, `"auto"` by default): its `exclude-paths` lists every workflow the package renders, so with `binary = false`, no composite action, a release shape other than `draft` and no workflow Builtin left out, nothing is left and Dependabot would fail with `dependency_file_not_found`. `"on"` and `"off"` force it. The header of the file says which case it is, and `crates/scaffold-package-tests/tests/dependabot_entry.rs` covers the cases.
+The `github-actions` entry exists only when something is left for it to scan (`options.dependabotGithubActions`, `"auto"` by default): its `exclude-paths` lists every workflow the package renders, so with `binary = false`, no composite action, a release shape other than `draft` and no workflow Builtin left out, nothing is left and Dependabot would fail with `dependency_file_not_found`. `"on"` and `"off"` force it. The cargo entry exists only while a Rust Builtin is present or the repository has a binary, so a repository that is not Rust has neither entry and `dependabot.yml` is not rendered at all. The header of the file says which case it is, and `crates/scaffold-package-tests/tests/dependabot_entry.rs` and `ecosystem.rs` cover the cases.
 
 With `binary`, the `github-actions` entry of the rendered `dependabot.yml` has an `ignore` list for `actions/upload-artifact` and `actions/download-artifact`, and the header says why. cargo-dist is the only writer of `release.yml`: those two commits change in `dist-workspace.toml`, followed by `dist generate`. Without `binary` there is no such entry. In the three binary repositories this is a recorded difference from their own `dependabot.yml`.
 

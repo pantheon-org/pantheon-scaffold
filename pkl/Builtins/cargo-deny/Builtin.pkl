@@ -30,7 +30,7 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
       `timeout-minutes` = 10
       steps {
         Shared.checkout
-        Shared.installToolchain(opts.toolchain, null)
+        Shared.installToolchain(opts.requireToolchain(), null)
         new { name = "Check dependencies"; run = "bash .github/scripts/cargo-deny.sh" }
       }
     }

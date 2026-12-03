@@ -4,6 +4,7 @@ import "../../../../pkl/Builtins.pkl"
 
 // A repository like the library repository (pantheon-agentic-harness-dev-kit): no binary, no skill, all features.
 options {
+  ecosystem = "rust"
   toolchain = "1.96.1"
   binary = false
   skills = false

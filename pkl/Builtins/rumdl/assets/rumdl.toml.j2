@@ -8,7 +8,7 @@
 [global]
 disable = [{% for r in disabled %}"{{ r }}"{% if not loop.last %}, {% endif %}{% endfor %}]
 include = ["**/*.md"]
-exclude = ["target/**"]
+exclude = [{% if rust %}"target/**"{% endif %}]
 
 [MD010]
 code-blocks = false

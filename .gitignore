@@ -10,3 +10,4 @@ dist/
 .tmp/
 archive/spikes/pkl-s1-spike/out/
 mutants.out*/
+.osgrep

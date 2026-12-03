@@ -113,10 +113,50 @@ macro_rules! workflow {
 
 workflow!(plumber, "plumber");
 workflow!(sync_labels, "sync-labels");
-workflow!(pr_auto_rebase, "pr-auto-rebase");
 workflow!(release_automerge, "release-automerge");
 workflow!(commit_types, "commit-types");
 workflow!(conventional_commits, "conventional-commits");
+
+/// The one line the package adds to `pr-auto-rebase.yml` on top of the pinned pantheon-adr copy: the mint step asks for the `workflows` permission,
+/// because GitHub refuses to update a pull request branch that changes a workflow file without it (issue #183). It is removed by content, so the rest
+/// of the file is still compared with the pinned copy.
+const AUTO_REBASE_ADDED: &str = "permission-workflows: write";
+
+fn without_line(text: &str, needle: &str) -> String {
+    text.lines()
+        .filter(|line| line.trim() != needle)
+        .collect::<Vec<_>>()
+        .join("\n")
+        + "\n"
+}
+
+#[test]
+fn pr_auto_rebase_equals_the_pinned_pantheon_adr_copy_except_for_the_workflows_permission() {
+    let text = rendered("pr-auto-rebase");
+    assert!(
+        text.contains(AUTO_REBASE_ADDED),
+        "the App token asks for workflows write: {text}"
+    );
+    let result = compare_workflows(
+        &unpin(&upstream("pr-auto-rebase")),
+        &unpin(&without_line(text, AUTO_REBASE_ADDED)),
+    )
+    .unwrap();
+    assert!(result.equal, "{:?}", result.differences);
+    assert!(result.duplicate_keys.is_empty());
+}
+
+#[test]
+fn pr_auto_rebase_keeps_every_comment_a_tool_acts_on_and_its_job_ids() {
+    assert_eq!(
+        compare_directives(&upstream("pr-auto-rebase"), rendered("pr-auto-rebase")),
+        Vec::<String>::new()
+    );
+    assert_eq!(
+        jobs(rendered("pr-auto-rebase")),
+        jobs(&upstream("pr-auto-rebase"))
+    );
+}
 
 #[test]
 fn the_zizmor_ignore_comment_on_the_pull_request_target_trigger_is_rendered_on_the_on_line() {

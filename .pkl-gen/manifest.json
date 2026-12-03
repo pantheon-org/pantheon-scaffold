@@ -107,7 +107,7 @@
     },
     ".github/workflows/pr-auto-rebase.yml": {
       "class": "owned",
-      "hash": "e68e324e0ebc9f67abd439a14f75db560b87b00267d5ffe1e838326b54ccfe08"
+      "hash": "3742eff63c3f100ca6b0b8808be2ba423e97200e57171e6df5bf9fefcfea51bf"
     },
     ".github/workflows/release-automerge.yml": {
       "class": "owned",

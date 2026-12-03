@@ -2,9 +2,13 @@
 @ModuleInfo { minPklVersion = "0.32.0" }
 module pantheon.scaffold.builtins.PullRequestTemplate
 
+import "../../Config.pkl"
 import "../../GenFiles.pkl"
 
-/// The verbatim file of this builtin that `workflowFiles()` renders.
-function workflowFiles(): Mapping<String, GenFiles.GenFile> = new {
-  [".github/pull_request_template.md"] = new GenFiles.GenFile { content = read("assets/pull_request_template.md").text }
+/// The verbatim file of this builtin that `workflowFiles()` renders. The Rust template names its cargo checks; every other ecosystem gets a
+/// generic checklist.
+function workflowFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> = new {
+  [".github/pull_request_template.md"] = new GenFiles.GenFile {
+    content = if (opts.ecosystem == "rust") read("assets/pull_request_template.md").text else read("assets/pull_request_template.non-rust.md").text
+  }
 }

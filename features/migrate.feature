@@ -15,9 +15,20 @@ Feature: migrate
 
   They were written ahead of the command (plan task 5.2) and pass since task 5.3. The TypeScript runner has no migrate.
 
+  Scenario: migrate with no ecosystem defaults to typescript and renders no Rust files
+    Given the project "migrate-mixed"
+    When I run "migrate --root <repo> --allow-local-package <package>"
+    Then the exit code is 0
+    And the output contains "per-repo   rust-toolchain.toml"
+    And the output contains "new        mise.toml"
+    And the output does not contain "new        .github/workflows/rust-ci.yml"
+    And the output does not contain "new        .github/workflows/cargo-deny.yml"
+    And the output does not contain "new        .github/dependabot.yml"
+    And the file "scaffold.pkl" does not exist
+
   Scenario: the dry run classifies every file and writes nothing
     Given the project "migrate-mixed"
-    When I run "migrate --root <repo> --allow-local-package <package> --toolchain 1.96.1"
+    When I run "migrate --root <repo> --allow-local-package <package> --ecosystem rust --toolchain 1.96.1"
     Then the exit code is 0
     And the output contains "identical  rust-toolchain.toml"
     And the output contains "identical  .github/workflows/sync-labels.yml"
@@ -80,11 +91,11 @@ Feature: migrate
     And the error contains "scaffold.pkl already exists"
     And the file "scaffold.pkl" has the content "mine\n"
 
-  Scenario: migrate needs a toolchain
+  Scenario: migrate needs a toolchain only for the Rust ecosystem
     Given a new empty repository
-    When I run "migrate --root <repo> --allow-local-package <package>"
+    When I run "migrate --root <repo> --allow-local-package <package> --ecosystem rust"
     Then the exit code is 2
-    And the error contains "migrate needs --toolchain, for example --toolchain 1.96.1"
+    And the error contains "migrate needs --toolchain with --ecosystem rust, for example --toolchain 1.96.1"
 
   Scenario: the report is the same when it is run twice
     Given the project "migrate-mixed"
@@ -121,7 +132,7 @@ Feature: migrate
     And the output contains "Wrote scaffold.pkl and "
     And the output contains "Next: run mise lock, then commit."
     And the file "scaffold.pkl" exists
-    And the file ".github/workflows/sync-labels.yml" contains "# Creates the labels Dependabot applies"
+    And the file ".github/workflows/sync-labels.yml" contains "# Creates the labels in .github/labels.txt"
     And the file "README.md" has the content "# Example\n"
     When I run "check <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
@@ -146,7 +157,7 @@ Feature: migrate
     And the file "presets/aislop.pkl" contains "// What differed when this was written:"
     And the file "presets/aislop.pkl" contains "timeout-minutes: 20"
     And the file ".github/workflows/aislop.yml" contains "timeout-minutes: 20"
-    And the file ".github/workflows/sync-labels.yml" contains "# Creates the labels Dependabot applies"
+    And the file ".github/workflows/sync-labels.yml" contains "# Creates the labels in .github/labels.txt"
     And the file "README.md" has the content "# Example\n"
     When I run "check <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0

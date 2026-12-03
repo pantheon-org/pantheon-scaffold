@@ -3,6 +3,7 @@
 @ModuleInfo { minPklVersion = "0.32.0" }
 module pantheon.scaffold.builtins.Plumber
 
+import "../../Config.pkl"
 import "../../GenFiles.pkl"
 import "../../Workflows.pkl"
 import "../../Pins.pkl"
@@ -73,14 +74,15 @@ function workflow(): Workflows.Workflow = new {
   }
 }
 
-/// The verbatim configuration the workflow reads.
-function workflowFiles(): Mapping<String, GenFiles.GenFile> = new {
+/// The verbatim configuration the workflow reads. Only a Rust repository trusts the cargo-dist and rustup URLs in it.
+function workflowFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> = new {
   [".plumber.yaml"] = new GenFiles.GenFile {
     template = read("assets/plumber.yaml.j2").text
     context = new Mapping {
+      ["rust"] = opts.ecosystem == "rust"
       ["trustedOwners"] = Values.plumberTrustedOwners
       ["trustedActions"] = Values.plumberTrustedActions
-      ["trustedUrls"] = Values.plumberTrustedUrls
+      ["trustedUrls"] = if (opts.ecosystem == "rust") Values.plumberTrustedUrls else List()
     }
   }
 }

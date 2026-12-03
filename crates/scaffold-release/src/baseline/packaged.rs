@@ -207,7 +207,9 @@ fn compare_set(tree: &Path, work: &Path, set: &Set, out: &mut dyn Write) -> Resu
     } = set;
     let dir = work.join(name);
     std::fs::create_dir_all(&dir).map_err(io_error(&dir))?;
-    let common = format!("toolchain = \"1.96.1\"\n  runnerVersion = \"0.1.9\"\n  {body}");
+    let common = format!(
+        "ecosystem = \"rust\"\n  toolchain = \"1.96.1\"\n  runnerVersion = \"0.1.9\"\n  {body}"
+    );
     let composition = "workflows { ...Builtins.standardWorkflows(options) }\nfiles {\n  ...Builtins.standardFiles(options)\n  ...Builtins.baseFiles(options)\n  ...Builtins.toolingFiles(options)\n  ...Builtins.miseFiles(options)\n  ...Builtins.hkFiles(options)\n}\n";
     let tree_text = tree.display();
     std::fs::write(dir.join("scaffold.pkl"), format!("amends \"{base}#/Config.pkl\"\nimport \"{base}#/Builtins.pkl\"\noptions {{\n  {common}\n}}\n{composition}")).map_err(io_error(&dir))?;

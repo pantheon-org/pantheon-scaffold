@@ -29,7 +29,7 @@ The Rust CI workflow gives its job 15 minutes. Yours needs 30.
    import "PKG#/Builtins.pkl"
    import "presets/ci.pkl" as ci
 
-   options { toolchain = "1.96.1"; skills = false; binary = false }
+   options { ecosystem = "rust"; toolchain = "1.96.1"; skills = false; binary = false }
 
    presets { "presets/ci.pkl" }
 

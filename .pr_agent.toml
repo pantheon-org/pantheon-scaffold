@@ -5,8 +5,8 @@
 extra_instructions = """
 Every third-party action in .github/workflows must be pinned by commit SHA (or image digest).
 Flag mutable tags, overly broad permissions, and secrets exposed to untrusted triggers.
-In crates/**/*.rs, flag unwrap/expect/panic in non-test code, unchecked indexing, and
-public API changes without matching docs or tests.
+      In crates/**/*.rs, flag unwrap/expect/panic in non-test code, unchecked indexing, and
+      public API changes without matching docs or tests.
 """
 
 [ignore]

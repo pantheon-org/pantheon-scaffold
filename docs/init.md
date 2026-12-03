@@ -1,12 +1,15 @@
 # `init`: putting a new project under the scaffold
 
-Written for the owner of a new Rust repository. `pantheon-scaffold init` writes `scaffold.pkl` once and renders the standard set into the repository. For a project that already has its own workflows and files, use [`migrate`](migrate.md) (it lists the differences and does not write over a file that differs, and is in release 0.1.8 and later); `init` refuses to overwrite anything. It needs the runner of release 0.1.7 or later.
+Written for the owner of a new repository. `pantheon-scaffold init` writes `scaffold.pkl` once and renders the standard set into the repository. It starts a repository that is not Rust (`typescript` is the default); a Rust repository names its ecosystem with `--ecosystem rust`. For a project that already has its own workflows and files, use [`migrate`](migrate.md) (it lists the differences and does not write over a file that differs, and is in release 0.1.8 and later); `init` refuses to overwrite anything. It needs the runner of release 0.1.7 or later.
 
 ```sh
-pantheon-scaffold init --toolchain 1.96.1            # shows what it would do, writes nothing
-pantheon-scaffold init --toolchain 1.96.1 --write    # writes scaffold.pkl and the files
+pantheon-scaffold init                               # a TypeScript project: shows what it would do, writes nothing
+pantheon-scaffold init --write                       # writes scaffold.pkl and the files
+pantheon-scaffold init --ecosystem rust --toolchain 1.96.1 --write   # a Rust project
 mise lock                                            # records the checksums of the tools, then commit
 ```
+
+`--toolchain` without `--ecosystem` still names a Rust project, so the older `init --toolchain 1.96.1` command keeps working. `python` and `go` are accepted values that reserve the ecosystem and render the same non-Rust set as `typescript` for now.
 
 `init` needs `mise` and the `gh` CLI, signed in to GitHub, like `upgrade`: it downloads the release's `checksums.txt` and checks its attestation before it pins anything.
 
@@ -14,35 +17,38 @@ mise lock                                            # records the checksums of 
 
 | Option | Meaning |
 |---|---|
-| `--toolchain <x.y.z>` | **Required.** The Rust toolchain every file that names one uses. |
+| `--ecosystem <rust\|typescript\|python\|go>` | The language of the repository. The default is `typescript`, or `rust` when `--toolchain` is given. `rust` renders the Rust Builtins (`rust-ci`, `rust-toolchain`, `cargo-deny`) and needs `--toolchain`; every other value leaves them out and needs no toolchain. `python` and `go` render the same set as `typescript` for now. |
+| `--toolchain <x.y.z>` | The Rust toolchain every file that names one uses. Required with `--ecosystem rust`, and refused with any other value. |
 | `--package-version <x.y.z>` | The release to use. Without it, the newest stable release that is not a draft and not on the known-bad list (what `latest` prints). A known-bad release is refused even when named. |
-| `--binary --crate-name <name>` | The repository releases a binary with cargo-dist. Both are needed together. |
-| `--skills --skill-name <name>` | The repository carries a skill. Both are needed together. |
+| `--binary --crate-name <name>` | The repository releases a binary with cargo-dist. Both are needed together, and only with `--ecosystem rust`. |
+| `--skills --skill-name <name>` | The repository carries a skill. Both are needed together. A repository that is not Rust can carry one. |
 | `--composite-action` | The repository is the skill auditor itself: its own action runs the audit, and zizmor also scans `action.yml`. |
 | `--git-dependency-ignore <name>` | A git dependency Dependabot cannot resolve and must leave alone. Repeat it for each one. Names hold letters, digits, dots, dashes and underscores, and are given once. |
 | `--features <default\|all>` | The package's `features` option. `all` makes the Rust CI workflow and the hooks build, lint and test with `--all-features`, and adds a "Build with default features" step to the workflow. `default` is the package's default and writes nothing, so the config is the same as without the flag. The last one given wins. It is not cargo's list of features: `--features foo,bar` is refused. Only `init` and `migrate` read it. |
 | `--write` | Write. Without it `init` is a dry run. |
 | `--root <dir>` | The repository, default the current directory. |
 
-Both toggles are written out in `scaffold.pkl` (`skills = false`, `binary = false` unless you turn them on), because the package turns them on by default.
+Both toggles are written out in `scaffold.pkl` (`skills = false`, `binary = false` unless you turn them on). They default on for `ecosystem = "rust"` and off otherwise, so the written values are explicit.
 
 ## What it does
 
 1. Picks the release and verifies it, as above. Any failure stops here with exit 1 and nothing is written.
 2. Builds the text of `scaffold.pkl` and evaluates it against the package, in a scratch folder, so the package itself says what it would render.
-3. Dry run: prints the config and the list of files the render would write, then `dry run: init would write scaffold.pkl and 41 file(s). Run again with --write to write them.`
+3. Dry run: prints the config and the list of files the render would write, then `dry run: init would write scaffold.pkl and N file(s). Run again with --write to write them.`
 4. With `--write`: writes `scaffold.pkl` (never over an existing one), then renders. A failure after that removes `scaffold.pkl` again.
 
 A dry run may leave pkl's download cache in `.pkl-gen/cache/`, as `render --dry-run` does. It is ignored by the `.gitignore` the render writes.
 
 ## What `scaffold.pkl` holds
 
+A repository that is not Rust:
+
 ```pkl
 amends "package://.../pantheon-scaffold@0.1.6::sha256:<checksum>#/Config.pkl"
 
 import "package://.../pantheon-scaffold@0.1.6::sha256:<checksum>#/Builtins.pkl"
 
-options { toolchain = "1.96.1"; skills = false; binary = false }
+options { ecosystem = "typescript"; skills = false; binary = false }
 
 workflows { ...Builtins.standardWorkflows(options) }
 
@@ -55,6 +61,8 @@ files {
 }
 ```
 
+A Rust repository writes `ecosystem = "rust"` and `toolchain = "1.96.1"` instead of `ecosystem = "typescript"`.
+
 That is the whole standard set. From here on only `upgrade` edits the amends line and the imports of the package, and everything else is yours: to change what a Builtin renders, use a Preset ([presets.md](presets.md)).
 
 ## When it refuses (exit 3)
@@ -65,7 +73,7 @@ That is the whole standard set. From here on only `upgrade` edits the amends lin
 | `refused N file(s), nothing was written:` followed by the files | The render would overwrite a file that is there and differs, such as a `.gitignore` or `deny.toml` you wrote. Nothing is written, not even `scaffold.pkl`. These are the files `migrate` is for. |
 | the known-bad message of `render` | The release you named is on the known-bad list. |
 
-A usage mistake (no `--toolchain`, `--binary` without `--crate-name`, and so on) exits 2 with the usage text.
+A usage mistake (`--ecosystem rust` without `--toolchain`, `--toolchain` with a repository that is not Rust, `--binary` without `--crate-name`, and so on) exits 2 with the usage text.
 
 ## For working on the package itself
 

@@ -10,14 +10,24 @@ import "../Shared.pkl"
 function parameterisedFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> = new {
   ["SECURITY.md"] = new GenFiles.GenFile {
     `class` = "seed"
-    template = if (opts.binary) read("assets/security-binary.md.j2").text else null
-    content = if (opts.binary) null else read("assets/security-library.md").text
-    context = if (opts.binary)
-      new Mapping {
-        ["crate"] = opts.requireCrateName()
-        ["skills"] = opts.skills
-        ["skill"] = if (opts.skills) opts.requireSkillName() else ""
-      }
-    else null
+    // The binary text names the crate, the Rust library text names the dev-kit crates, and every other ecosystem gets a generic scope.
+    template =
+      if (opts.binary) read("assets/security-binary.md.j2").text
+      else if (opts.ecosystem == "rust") null
+      else read("assets/security-other.md.j2").text
+    content = if (opts.binary) null else if (opts.ecosystem == "rust") read("assets/security-library.md").text else null
+    context =
+      if (opts.binary)
+        new Mapping {
+          ["crate"] = opts.requireCrateName()
+          ["skills"] = opts.skills
+          ["skill"] = if (opts.skills) opts.requireSkillName() else ""
+        }
+      else if (opts.ecosystem != "rust")
+        new Mapping {
+          ["skills"] = opts.skills
+          ["skill"] = if (opts.skills) opts.requireSkillName() else ""
+        }
+      else null
   }
 }

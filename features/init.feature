@@ -49,12 +49,32 @@ Feature: init
     And the file "mise.toml" does not exist
     And the file ".gitignore" has the content "target/\n"
 
-  Scenario: init needs a toolchain
+  Scenario: init defaults to typescript, and only a Rust project needs --toolchain
     Given a new empty repository
     When I run "init --root <repo> --allow-local-package <package>"
-    Then the exit code is 2
-    And the error contains "init needs --toolchain, for example --toolchain 1.96.1"
+    Then the exit code is 0
+    And the output contains 'ecosystem = "typescript"'
+    And the output does not contain "rust-toolchain.toml"
     And the file "scaffold.pkl" does not exist
+    When I run "init --root <repo> --allow-local-package <package> --ecosystem rust"
+    Then the exit code is 2
+    And the error contains "init needs --toolchain with --ecosystem rust, for example --toolchain 1.96.1"
+    And the file "scaffold.pkl" does not exist
+
+  Scenario: init for a repository that is not Rust writes no toolchain and no Rust files
+    Given a new empty repository
+    When I run "init --root <repo> --allow-local-package <package> --write"
+    Then the exit code is 0
+    And the file "scaffold.pkl" contains 'ecosystem = "typescript"'
+    And the file "scaffold.pkl" does not contain "toolchain"
+    And the file "scaffold.pkl" does not contain "binary = true"
+    And the file "rust-toolchain.toml" does not exist
+    And the file ".github/workflows/rust-ci.yml" does not exist
+    And the file ".github/workflows/cargo-deny.yml" does not exist
+    And the file ".github/dependabot.yml" does not exist
+    And the file "mise.toml" does not contain "rust ="
+    When I run "check <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    Then the exit code is 0
 
   Scenario: a binary needs a crate name, and with one the config and the binary files are written
     Given a new empty repository

@@ -4,6 +4,7 @@
 //! `freshness`, `latest` and `upgrade`.
 
 use scaffold_core::config_name::{CONFIG_NAME, refuse_old_name, refuse_old_name_in_root};
+use scaffold_core::init::Ecosystem;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
@@ -30,8 +31,8 @@ pub const USAGE: &str = "usage (exit codes: 0 ok, 1 error, 2 usage, 3 refused, 4
   pantheon-scaffold latest [--include-prereleases] [--url <url>] [--root <dir>] [--attempts <n>]
   pantheon-scaffold freshness [--url <url>] [--max-age-days <n>] [--attempts <n>]
   pantheon-scaffold upgrade <version> [--root <dir>] [--config <file>] [--dry-run] [--force] [--no-render]
-  pantheon-scaffold init --toolchain <x.y.z> [--package-version <x.y.z>] [--binary --crate-name <name>] [--skills --skill-name <name>] [--composite-action] [--git-dependency-ignore <name>]... [--features <default|all>] [--write] [--root <dir>] [--cache-dir <dir>] [--allow-local-package <dir>] [--attempts <n>]
-  pantheon-scaffold migrate --toolchain <x.y.z> [--package-version <x.y.z>] [--binary --crate-name <name>] [--skills --skill-name <name>] [--composite-action] [--git-dependency-ignore <name>]... [--features <default|all>] [--write] [--as-presets | --accept-builtins] [--root <dir>] [--cache-dir <dir>] [--allow-local-package <dir>] [--attempts <n>]";
+  pantheon-scaffold init [--ecosystem <rust|typescript|python|go>] [--toolchain <x.y.z>] [--package-version <x.y.z>] [--binary --crate-name <name>] [--skills --skill-name <name>] [--composite-action] [--git-dependency-ignore <name>]... [--features <default|all>] [--write] [--root <dir>] [--cache-dir <dir>] [--allow-local-package <dir>] [--attempts <n>]
+  pantheon-scaffold migrate [--ecosystem <rust|typescript|python|go>] [--toolchain <x.y.z>] [--package-version <x.y.z>] [--binary --crate-name <name>] [--skills --skill-name <name>] [--composite-action] [--git-dependency-ignore <name>]... [--features <default|all>] [--write] [--as-presets | --accept-builtins] [--root <dir>] [--cache-dir <dir>] [--allow-local-package <dir>] [--attempts <n>]";
 
 /// The default age limit of `freshness`, in days.
 pub const MAX_AGE_DAYS: u64 = 30;
@@ -51,6 +52,8 @@ pub struct Flags {
     pub cache_dir: Option<PathBuf>,
     pub local: Vec<PathBuf>,
     pub attempts: u32,
+    /// `--ecosystem`, when it is given. Without it, `init` and `migrate` use `rust` if a toolchain is given and `typescript` otherwise.
+    pub ecosystem: Option<Ecosystem>,
     pub toolchain: Option<String>,
     pub package_version: Option<String>,
     pub crate_name: Option<String>,
@@ -118,6 +121,7 @@ pub fn parse_flags(args: &[String], cwd: &Path) -> Result<Flags, String> {
         cache_dir: None,
         local: Vec::new(),
         attempts: 3,
+        ecosystem: None,
         toolchain: None,
         package_version: None,
         crate_name: None,
@@ -162,6 +166,7 @@ pub fn parse_flags(args: &[String], cwd: &Path) -> Result<Flags, String> {
             | "--allow-local-package"
             | "--cache-dir"
             | "--config"
+            | "--ecosystem"
             | "--toolchain"
             | "--package-version"
             | "--crate-name"
@@ -177,6 +182,13 @@ pub fn parse_flags(args: &[String], cwd: &Path) -> Result<Flags, String> {
                     "--root" => f.root = resolve(cwd, value),
                     "--cache-dir" => f.cache_dir = Some(resolve(cwd, value)),
                     "--config" => f.config = Some(value.clone()),
+                    "--ecosystem" => {
+                        f.ecosystem = Some(Ecosystem::parse(value).ok_or_else(|| {
+                            format!(
+                                "--ecosystem must be rust, typescript, python or go, not {value:?}"
+                            )
+                        })?)
+                    }
                     "--toolchain" => f.toolchain = Some(value.clone()),
                     "--package-version" => f.package_version = Some(value.clone()),
                     "--crate-name" => f.crate_name = Some(value.clone()),
@@ -463,7 +475,14 @@ fn prepare(
     io: &mut Io,
 ) -> Result<Result<Prepared, i32>, String> {
     use scaffold_core::init::{InitOptions, config_text, validate_for};
+    // Without --ecosystem, --toolchain names a Rust project and a bare invocation is the default, typescript.
+    let ecosystem = flags.ecosystem.unwrap_or(if flags.toolchain.is_some() {
+        Ecosystem::Rust
+    } else {
+        Ecosystem::TypeScript
+    });
     let request = InitOptions {
+        ecosystem,
         toolchain: flags.toolchain.clone().unwrap_or_default(),
         binary: flags.binary,
         crate_name: flags.crate_name.clone(),
@@ -1637,7 +1656,7 @@ mod tests {
         std::fs::write(
             dir.path().join("scaffold.pkl"),
             format!(
-                "amends \"{package}/Config.pkl\"\noptions {{ toolchain = \"1.96.1\" }}\npresets {{ \"presets/ci.pkl\" }}\nfiles {{ [\"a.txt\"] = new {{ content = \"one\\n\" }} }}\n"
+                "amends \"{package}/Config.pkl\"\noptions {{ ecosystem = \"rust\"; toolchain = \"1.96.1\" }}\npresets {{ \"presets/ci.pkl\" }}\nfiles {{ [\"a.txt\"] = new {{ content = \"one\\n\" }} }}\n"
             ),
         )
         .expect("the test setup works");
@@ -1804,6 +1823,8 @@ mod tests {
     #[test]
     fn init_reads_its_options() {
         let f = flags(&[
+            "--ecosystem",
+            "rust",
             "--toolchain",
             "1.96.1",
             "--package-version",
@@ -1816,6 +1837,7 @@ mod tests {
             "--binary",
             "--skills",
         ]);
+        assert_eq!(f.ecosystem, Some(Ecosystem::Rust));
         assert_eq!(f.toolchain.as_deref(), Some("1.96.1"));
         assert_eq!(f.package_version.as_deref(), Some("0.2.0"));
         assert_eq!(f.crate_name.as_deref(), Some("c"));
@@ -1824,10 +1846,17 @@ mod tests {
         let d = flags(&[]);
         assert!(!(d.write || d.binary || d.skills));
         assert_eq!(
-            (d.toolchain, d.package_version, d.crate_name, d.skill_name),
-            (None, None, None, None)
+            (
+                d.ecosystem,
+                d.toolchain,
+                d.package_version,
+                d.crate_name,
+                d.skill_name
+            ),
+            (None, None, None, None, None)
         );
         for option in [
+            "--ecosystem",
             "--toolchain",
             "--package-version",
             "--crate-name",
@@ -1835,6 +1864,22 @@ mod tests {
         ] {
             assert_eq!(flag_error(&[option]), format!("{option} needs a value"));
         }
+    }
+
+    #[test]
+    fn the_ecosystem_is_rust_typescript_python_or_go_and_nothing_else() {
+        for (name, ecosystem) in [
+            ("rust", Ecosystem::Rust),
+            ("typescript", Ecosystem::TypeScript),
+            ("python", Ecosystem::Python),
+            ("go", Ecosystem::Go),
+        ] {
+            assert_eq!(flags(&["--ecosystem", name]).ecosystem, Some(ecosystem));
+        }
+        assert_eq!(
+            flag_error(&["--ecosystem", "elixir"]),
+            "--ecosystem must be rust, typescript, python or go, not \"elixir\""
+        );
     }
 
     #[test]
@@ -1884,12 +1929,20 @@ mod tests {
     }
 
     #[test]
-    fn init_without_a_toolchain_or_with_a_bad_request_is_a_usage_error_that_shows_the_usage() {
+    fn init_defaults_to_typescript_and_only_the_rust_ecosystem_needs_a_toolchain() {
         let dir = tempfile::tempdir().expect("a directory");
         let (code, out, err) = init_in(dir.path(), &[]);
+        assert_eq!((code, err.as_str()), (EXIT_OK, ""));
+        assert!(out.contains("ecosystem = \"typescript\""), "{out}");
+        assert!(!out.contains("rust-toolchain.toml"), "{out}");
+        assert!(!out.contains("rust-ci.yml"), "{out}");
+
+        let (code, out, err) = init_in(dir.path(), &["--ecosystem", "rust"]);
         assert_eq!((code, out.as_str()), (EXIT_USAGE, ""));
         assert!(
-            err.starts_with("init needs --toolchain, for example --toolchain 1.96.1\nusage"),
+            err.starts_with(
+                "init needs --toolchain with --ecosystem rust, for example --toolchain 1.96.1\nusage"
+            ),
             "{err}"
         );
         let (code, _, err) = init_in(dir.path(), &["--toolchain", "1.96.1", "--binary"]);

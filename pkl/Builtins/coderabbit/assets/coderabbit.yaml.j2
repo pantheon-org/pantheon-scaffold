@@ -26,9 +26,13 @@ reviews:
     # Covered by the Audit Skill workflow; avoid a second opinion on the same diff.
     - "!skills/{{ skill }}/**"
 {% endif %}
+{% if rust %}
     - "!target/**"
+{% endif %}
     - "!**/*.lock"
+{% if rust %}
     - "!Cargo.lock"
+{% endif %}
 
   path_instructions:
     - path: ".github/workflows/**"
@@ -36,10 +40,12 @@ reviews:
         Every third-party action must be pinned by commit SHA (or image digest).
         Flag mutable tags, overly broad permissions, and secrets exposed to
         untrusted triggers.
+{% if rust %}
     - path: "crates/**/*.rs"
       instructions: |
         Flag unwrap/expect/panic in non-test code, unchecked indexing, and
         public API changes without matching docs or tests.
+{% endif %}
 
 chat:
   auto_reply: true

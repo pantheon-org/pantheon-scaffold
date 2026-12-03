@@ -1,6 +1,6 @@
 # Adopting pantheon-scaffold in a repository
 
-How to put one Rust repository under the scaffold, keep it there, and take it out again. Written for the owner of a repository. Everything below was run in the Phase 7 proof, against scratch clones of the real repositories, with the published release ([proof-report-0.1.3.md](../archive/proof/docs/proof-report-0.1.3.md)).
+How to put one repository under the scaffold, keep it there, and take it out again. Written for the owner of a repository, Rust or not. Everything below was run in the Phase 7 proof, against scratch clones of the real Rust repositories, with the published release ([proof-report-0.1.3.md](../archive/proof/docs/proof-report-0.1.3.md)).
 
 **Status.** No repository has adopted the package yet. Adopting stays the decision of each repository's owner. Check the release you pick: some early releases are on the known-bad list (see "Choosing a version").
 
@@ -79,6 +79,7 @@ amends "package://github.com/pantheon-org/pantheon-scaffold/releases/download/vV
 import "package://github.com/pantheon-org/pantheon-scaffold/releases/download/vVERSION/pantheon-scaffold@VERSION::sha256:SUM#/Builtins.pkl"
 
 options {
+  ecosystem = "rust"
   toolchain = "1.96.1"
   crateName = "my-crate"
   skillName = "my-skill"
@@ -95,6 +96,8 @@ files {
 ```
 
 `upgrade` moves the version and the checksum in both places, so you edit them by hand only this once.
+
+A repository that is not Rust writes `ecosystem = "typescript"` (the default, so it may be left out) and no `toolchain`, `crateName` or `skillName` unless it has them. `python` and `go` reserve the value and render the same set as `typescript` for now.
 
 ### 4. Look before you write, then render
 
@@ -116,8 +119,10 @@ Commit the result, including `.pkl-gen/manifest.json` (what the runner knows it 
 
 | Option | Default | What it changes |
 |---|---|---|
-| `skills` | `true`, needs `skillName` | adds `audit-skill.yml`, and the skill lines of `.coderabbit.yaml` or `.pr_agent.toml`, `SECURITY.md` and the `agnix` files |
-| `binary` | `true`, needs `crateName` | adds `dist-workspace.toml`, `dist-check.yml`, `tag-release.sh`, the dist lint config, and the artifact-action ignore in `dependabot.yml` |
+| `ecosystem` | `"typescript"` | The language of the repository. `"rust"` renders the Rust Builtins (`rust-ci`, `rust-toolchain`, `cargo-deny`) and needs `toolchain`; `"typescript"`, `"python"` and `"go"` leave them out, so a repository that is not Rust needs no toolchain and writes no Rust file, no cargo entry in `dependabot.yml` and no Rust in `mise.toml`. `"python"` and `"go"` reserve the value and render the same set as `"typescript"` for now. It also defaults `skills` and `binary` |
+| `toolchain` | unset | the Rust toolchain every file that names one uses. Required while a Rust Builtin is present, and refused with an ecosystem that is not `"rust"` |
+| `skills` | on for `"rust"`, off otherwise; needs `skillName` | adds `audit-skill.yml`, and the skill lines of `.coderabbit.yaml` or `.pr_agent.toml`, `SECURITY.md` and the `agnix` files |
+| `binary` | on for `"rust"`, off otherwise; needs `crateName` | adds `dist-workspace.toml`, `dist-check.yml`, `tag-release.sh`, the dist lint config, and the artifact-action ignore in `dependabot.yml` |
 | `features` | `"default"` | `"all"` builds and tests with `--all-features` |
 | `compositeAction` | `false` | the repository's own `action.yml` is audited and scanned |
 | `releaseShape` | follows `binary` (`"cargo-dist"` with a binary, otherwise `"published"`) | how a release is made: `"draft"` makes release-please create a draft that your own release workflow publishes (see [Releasing with release-please](#releasing-with-release-please)); it cannot be used with `binary` |
@@ -139,6 +144,7 @@ A toggle that needs a name and has none stops the render with an error that name
 
 ```pkl
 options {
+  ecosystem = "rust"
   toolchain = "1.96.1"
   without { "plumber"; "aislop" }
 }
@@ -147,6 +153,7 @@ options {
 What it does:
 
 - The aggregators (`standardWorkflows`, `standardFiles`, `baseFiles`, `toolingFiles(options)`, `workflowFiles(options)`, `miseFiles`, `hkFiles` and the others) skip a left-out builtin and keep the order of the rest. `dependabot.yml` stops excluding workflow files that are not rendered. With `without` empty the render is what it was.
+- `options.ecosystem` also leaves builtins out: `typescript` (the default), `python` and `go` act as if `rust-ci`, `rust-toolchain` and `cargo-deny` were in `without`, so naming one of them is allowed and no `toolchain` is needed.
 - It affects only the aggregators. A single builtin function (`Builtins.rustCi(options)`) renders whatever you pass it, and not spreading an aggregator is not leaving its builtins out. A Preset cannot remove a builtin; `without` does.
 - A name that is not a builtin, an empty name, or a name listed twice stops the render with an error that lists the builtins.
 - A builtin that cannot work without another fails with an error that names both and the way out. `commit-types` needs `conventional-commits`, and `rust-ci` needs `rust-toolchain` and `cargo-deny`, because its `check-toolchain-version.sh` reads their files. Leave the dependent out too, or keep the other.
@@ -230,6 +237,8 @@ It verifies the new release's attestation first, then rewrites the `amends` line
 **In the release after 0.4.2 `conventional-commits.yml` starts on `pull_request`.** GitHub blocks `pull_request_target` on public repositories by default, in brownouts from November 2026 and for good from 2 December 2026, and the title check needs no token, so the option `conventionalCommitsEvent` now defaults to `pull_request`. A repository that wants the old trigger sets `conventionalCommitsEvent = "pull_request_target"` and, as GitHub asks, allows that event in an Actions event policy. The check keeps its job name. A `pull_request` run uses the workflow file of the pull request branch, not the base branch's. If your `scaffold.pkl` calls `Builtins.conventionalCommits()` itself, it must now pass the options: `Builtins.conventionalCommits(options)`. The next `scaffold-check` run shows the changed workflow, and `render` writes it.
 
 **In the release that ships `reviewBot`, pr-agent replaces CodeRabbit by default, and a repository that already has a `.coderabbit.yaml` keeps it.** The default `reviewBot = "auto"` renders pr-agent (`pr-agent.yml` and `.pr_agent.toml`) and no `.coderabbit.yaml`, unless the runner finds a `.coderabbit.yaml` at the repository root, and then it keeps rendering CodeRabbit. A repository that wants to stay on CodeRabbit whatever the file does sets `reviewBot = "coderabbit"`; one that wants to move to pr-agent sets `reviewBot = "pr-agent"`, and the next `render` deletes the `.coderabbit.yaml` it wrote. pr-agent needs a provider key as a repository secret before it does anything: with none, the workflow posts a notice and stops. `init` and `migrate` have no review-bot flag, so a new repository gets `auto`, and `migrate` leaves a repository that has a `.coderabbit.yaml` on CodeRabbit.
+
+**In the release that ships `options.ecosystem`, `typescript` is the default and a Rust repository names its ecosystem.** A `scaffold.pkl` with `toolchain` but no `ecosystem` is refused: `options.toolchain is set but options.ecosystem is "typescript"`. Add `ecosystem = "rust"` beside `toolchain`; the files of that repository are then what they were before. A repository that wants the Rust Builtins out sets `binary` and `skills` explicitly if it still needs them, because outside Rust they now default off. `python` and `go` reserve the value and render the same set as `typescript` for now. `init` and `migrate` infer `rust` from `--toolchain`, so the older commands keep working; a bare `init` now starts a `typescript` project.
 
 Releases before 0.1.5 had two `upgrade` bugs, and they are on the known-bad list. If you are on 0.1.3 or earlier, the old runner moves only the `amends` line: edit the `Builtins.pkl` import to the new version by hand before the first `upgrade`. If you are on 0.1.2, 0.1.3 or 0.1.4, the render at the end of `upgrade` is refused for `mise.toml` (exit 3), because the old runner did not record its pin edit: read the refusal, check that the only difference is the runner pin, and run `render --force`.
 

@@ -26,8 +26,16 @@ class Provider {
 }
 
 class Options {
-  /// The Rust toolchain, one source for every file that names it.
-  toolchain: String
+  /// The language ecosystem of the repository. `typescript` (the default), `python` and `go` leave the Rust Builtins out: `rust-ci`,
+  /// `rust-toolchain` and `cargo-deny`, so a repository that is not Rust writes no `toolchain` and no `without`, and its `mise.toml`,
+  /// `dependabot.yml` and `hk.shared.pkl` carry no Rust. `python` and `go` render the same non-Rust set as `typescript` for now: they
+  /// reserve the value and its future Builtins, and change nothing else. `rust` renders those three and needs `toolchain`. The ecosystem
+  /// also defaults `binary` and `skills`: both on for `rust`, both off otherwise. `options.without` and the ecosystem are what leave a
+  /// Builtin out.
+  ecosystem: ("rust"|"typescript"|"python"|"go") = "typescript"
+  /// The Rust toolchain, one source for every file that names it. Required while a Rust Builtin is present (`rust-ci`, `rust-toolchain`,
+  /// `cargo-deny`) and refused while the ecosystem is not `rust`. Read through `requireToolchain()`.
+  toolchain: String?
   /// The runner version pinned in mise.toml. Left unset it is read from the version of the package that rendered the file, because the
   /// runner and the package are released together. A package loaded from a folder has no version, so set this to use the mise builtin there.
   runnerVersion: String?
@@ -38,11 +46,13 @@ class Options {
   appClientId: String = "Iv23ligzn16vkDCWfHgc"
   /// Whether the repository builds a binary released with cargo-dist (the `binary` toggle). Needs `crateName`. Owns dist-workspace.toml,
   /// .github/actionlint.yaml, .github/scripts/tag-release.sh, .github/zizmor.yml and the external release.yml. Without a binary there is no
-  /// generated release.yml, so release-please does not tag the crate itself and zizmor has no config file to read.
-  binary: Boolean = true
+  /// generated release.yml, so release-please does not tag the crate itself and zizmor has no config file to read. It defaults on for
+  /// `ecosystem = "rust"` and off otherwise, because cargo-dist releases a Rust binary; setting it on outside `rust` is an error.
+  binary: Boolean = ecosystem == "rust"
   /// Whether the repository carries a skill (the `skills` toggle). Needs `skillName`. Owns audit-skill.yml, the skill lines of .coderabbit.yaml
-  /// and SECURITY.md, and the wording of the agnix files.
-  skills: Boolean = true
+  /// and SECURITY.md, and the wording of the agnix files. It defaults on for `ecosystem = "rust"` and off otherwise; a repository that is
+  /// not Rust and carries a skill sets `skills = true` and `skillName`.
+  skills: Boolean = ecosystem == "rust"
   /// Whether the repository has its own composite action, action.yml, which zizmor then scans too (the `compositeAction` toggle).
   compositeAction: Boolean = false
   /// The crate whose Cargo.toml release-please bumps. Named by the header of release-please.yml, tag-release.sh and SECURITY.md. Needed when `binary` is on.
@@ -115,6 +125,13 @@ class Options {
 
   /// `releaseShape`, or the shape that follows from `binary`.
   function resolvedReleaseShape(): String = releaseShape ?? (if (binary) "cargo-dist" else "published")
+
+  /// `toolchain`, or an error that says why it is needed. Read by the Rust builtins that name it.
+  function requireToolchain(): String = toolchain ?? throw(missingToolchainMessage())
+
+  /// Why `toolchain` is needed, and the way out. Read by the Rust builtins and by `Presence.pkl`, so the two cannot say different things.
+  function missingToolchainMessage(): String =
+    "options.toolchain is required while a Rust Builtin is present: rust-toolchain.toml, .github/workflows/rust-ci.yml, .github/workflows/cargo-deny.yml and mise.toml name it. Set toolchain, set ecosystem = \"rust\", or leave \"rust-ci\", \"rust-toolchain\" and \"cargo-deny\" out with options.without."
 
   /// `skillName`, or an error that says why it is needed. Read by the builtins that name the skill folder.
   function requireSkillName(): String =

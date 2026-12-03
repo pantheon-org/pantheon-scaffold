@@ -15,13 +15,14 @@ import "../Shared.pkl"
 function files(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
   let (p = Presence.forOptions(opts))
   let (runner = opts.runnerVersion ?? packageVersion ?? throw("runnerVersion is not set and the package version cannot be read from a package URI: set options.runnerVersion when the package is loaded from a folder"))
+  let (toolchain = if (p.hasRust()) opts.requireToolchain() else "")
     new {
       ["mise.toml"] = new GenFiles.GenFile {
         template = read("assets/mise.toml.j2").text
         context = new Mapping {
           ["present"] = p.presentFlags
           ["tools"] = p.toolFlags
-          ["toolchain"] = opts.toolchain
+          ["toolchain"] = toolchain
           ["actionlint"] = Tools.actionlint
           ["zizmor"] = Tools.zizmor
           ["rumdl"] = Tools.rumdl

@@ -2,6 +2,7 @@
 @ModuleInfo { minPklVersion = "0.32.0" }
 module pantheon.scaffold.builtins.SyncLabels
 
+import "../../Config.pkl"
 import "../../GenFiles.pkl"
 import "../../Workflows.pkl"
 import "../Shared.pkl"
@@ -9,9 +10,9 @@ import "../Shared.pkl"
 /// Creates the labels Dependabot applies, from .github/labels.txt.
 function workflow(): Workflows.Workflow = new {
   header = #"""
-    Creates the labels Dependabot applies (see .github/dependabot.yml). Dependabot
-    cannot create labels itself and comments on its PRs when one is missing.
-    Edit .github/labels.txt to add a label; this runs on push to main or on demand.
+    Creates the labels in .github/labels.txt. Dependabot cannot create labels
+    itself and comments on its PRs when one is missing. Edit .github/labels.txt
+    to add a label; this runs on push to main or on demand.
     """#
   name = "Sync Labels"
   on = new Mapping<String, Any?> {
@@ -49,7 +50,9 @@ function toolingFiles(): Mapping<String, GenFiles.GenFile> = new {
   [".github/scripts/sync-labels.sh"] = new GenFiles.GenFile { content = read("assets/sync-labels.sh").text; executable = true }
 }
 
-/// The verbatim file of this builtin that `workflowFiles()` renders.
-function workflowFiles(): Mapping<String, GenFiles.GenFile> = new {
-  [".github/labels.txt"] = new GenFiles.GenFile { content = read("assets/labels.txt").text }
+/// The verbatim file of this builtin that `workflowFiles()` renders. The Rust label exists only in the Rust set.
+function workflowFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> = new {
+  [".github/labels.txt"] = new GenFiles.GenFile {
+    content = if (opts.ecosystem == "rust") read("assets/labels.txt").text else read("assets/labels.non-rust.txt").text
+  }
 }

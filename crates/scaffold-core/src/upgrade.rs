@@ -482,7 +482,7 @@ mod tests {
 
     fn amends(v: &str, sum: &str) -> String {
         format!(
-            "amends \"package://github.com/pantheon-org/pantheon-scaffold/releases/download/v{v}/pantheon-scaffold@{v}::sha256:{sum}#/Config.pkl\"\n\noptions {{ toolchain = \"1.96.1\" }}\n"
+            "amends \"package://github.com/pantheon-org/pantheon-scaffold/releases/download/v{v}/pantheon-scaffold@{v}::sha256:{sum}#/Config.pkl\"\n\noptions {{ ecosystem = \"rust\"; toolchain = \"1.96.1\" }}\n"
         )
     }
 
@@ -1466,7 +1466,7 @@ mod tests {
             dir.path(),
             "scaffold.pkl",
             &format!(
-                "{first_line}\n{}\n\noptions {{ toolchain = \"1.96.1\" }}\n",
+                "{first_line}\n{}\n\noptions {{ ecosystem = \"rust\"; toolchain = \"1.96.1\" }}\n",
                 import_line("0.1.0", &h('a'))
             ),
         );

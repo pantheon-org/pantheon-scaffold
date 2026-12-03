@@ -9,6 +9,6 @@ import "../../GenFiles.pkl"
 function baseFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> = new {
   ["rust-toolchain.toml"] = new GenFiles.GenFile {
     template = read("assets/rust-toolchain.toml.j2").text
-    context = new Mapping { ["toolchain"] = opts.toolchain }
+    context = new Mapping { ["toolchain"] = opts.requireToolchain() }
   }
 }

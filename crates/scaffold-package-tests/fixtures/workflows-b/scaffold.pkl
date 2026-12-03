@@ -4,6 +4,7 @@ import "../../../../pkl/Builtins.pkl"
 
 // A repository like pantheon-adr: a binary, a skill, the crate adr, and git dependencies that Dependabot must leave alone.
 options {
+  ecosystem = "rust"
   toolchain = "1.96.1"
   crateName = "adr"
   gitDependencyIgnore { "pahdk-core"; "pahdk-install" }

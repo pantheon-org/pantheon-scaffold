@@ -177,7 +177,7 @@ function analysisFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> 
     context = new Mapping {
       ["skills"] = opts.skills
       ["target"] = Values.agnixTarget
-      ["exclude"] = Values.agnixExclude
+      ["exclude"] = if (opts.ecosystem == "rust") Values.agnixExclude else Values.agnixExclude.filter((e) -> e.path != "target/**")
       ["disabledRuleLines"] = Values.agnixDisabledRuleLines
     }
   }

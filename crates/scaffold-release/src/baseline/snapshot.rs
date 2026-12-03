@@ -282,7 +282,10 @@ fn quoted_list(items: &[&str]) -> String {
 
 /// The text of a matrix configuration.
 fn matrix_config(opts: &Opts, tree: &Path, api: Api) -> String {
-    let mut lines = vec![r#"toolchain = "1.96.1""#.to_owned()];
+    let mut lines = vec![
+        r#"ecosystem = "rust""#.to_owned(),
+        r#"toolchain = "1.96.1""#.to_owned(),
+    ];
     if let Some(v) = opts.skill_name {
         lines.push(format!("skillName = \"{v}\""));
     }

@@ -78,7 +78,7 @@ fn trusted(contract: &Value) -> BTreeSet<String> {
 /// The upgrade workflow is not in `standardWorkflows`: a repository adds it itself, so it is rendered here on its own.
 fn upgrade_workflow() -> String {
     let text = format!(
-        "amends \"file://{r}/pkl/Config.pkl\"\nimport \"file://{r}/pkl/Builtins.pkl\"\noptions {{\n  toolchain = \"1.96.1\"\n  runnerVersion = \"0.4.0\"\n  skills = false\n  binary = false\n}}\nworkflows {{ [\"upgrade\"] = Builtins.upgradeWorkflow(options) }}\n",
+        "amends \"file://{r}/pkl/Config.pkl\"\nimport \"file://{r}/pkl/Builtins.pkl\"\noptions {{\n  ecosystem = \"rust\"; toolchain = \"1.96.1\"\n  runnerVersion = \"0.4.0\"\n  skills = false\n  binary = false\n}}\nworkflows {{ [\"upgrade\"] = Builtins.upgradeWorkflow(options) }}\n",
         r = root().to_string_lossy()
     );
     let dir = temp_dir();

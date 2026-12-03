@@ -3,6 +3,7 @@ amends "../../../../pkl/Config.pkl"
 import "../../../../pkl/Builtins.pkl"
 
 options {
+  ecosystem = "rust"
   toolchain = "1.96.1"
   features = "all"
 }

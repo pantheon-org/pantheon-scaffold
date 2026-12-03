@@ -100,9 +100,13 @@ Decision 74 settles how four more files are handled: `.gitignore` (the `target/`
 
 The `pr-agent` Builtin is the review bot of a repository that does not choose CodeRabbit (`options.reviewBot`, `options.prAgentProviders`): `pr-agent.yml`, a docker step pinned by digest, and `.pr_agent.toml`. It has no upstream copy to compare with, so it is checked by structure tests (`crates/scaffold-package-tests/tests/review_bot.rs`). Its live behaviour is **unverified** until a pull request has run it with a key set; see [feature-toggles.md](feature-toggles.md#the-review-bot).
 
-## The merged analysis workflow
+## Merged workflows (recipes)
 
-By default every builtin is one workflow file. `options.workflowLayout` changes that for a group of builtins, by recipe name. The only recipe is `analysis`: with `workflowLayout { ["analysis"] = "merged" }` the package renders `analysis.yml`, one workflow with a job for each of zizmor, agnix, aislop and plumber, in place of `zizmor.yml`, `agnix.yml`, `aislop.yml` and `plumber.yml`. Nothing changes for a repository that does not set it. The code is `pkl/Builtins/Recipes.pkl`, an internal module: a recipe is not a builtin, so it has no name in `options.without`.
+By default every builtin is one workflow file. `options.workflowLayout` changes that for a group of builtins, by recipe name. The recipes are `analysis` and `testing`: with `workflowLayout { ["analysis"] = "merged" }` the package renders `analysis.yml`, one workflow with a job for each of zizmor, agnix, aislop and plumber, in place of `zizmor.yml`, `agnix.yml`, `aislop.yml` and `plumber.yml`; with `workflowLayout { ["testing"] = "merged" }` it renders `testing.yml`, one workflow with a job for each of rust-ci, inline-scripts and scaffold-check, in place of those three files. Nothing changes for a repository that does not set it. The code is `pkl/Builtins/Recipes.pkl`, an internal module: a recipe is not a builtin, so it has no name in `options.without`.
+
+A recipe holds only builtins that share the workflow's trigger set and have no path filter, because those belong to the workflow file, not to a job. That is why `audit-skill` and `dist-check` stay separate files even though they are checks: their `paths` filters would otherwise make them run on every change.
+
+### The analysis recipe
 
 | What | In the merged workflow |
 |---|---|
@@ -116,6 +120,22 @@ By default every builtin is one workflow file. `options.workflowLayout` changes 
 | Switching | Changing the layout and rendering deletes the files that drop out and writes the new one, under the same rules as `without` (a file edited by hand is not deleted). |
 
 How it is checked: `features/analysis.feature` (the behaviour through the runner) and `crates/scaffold-package-tests/tests/analysis_workflow.rs` (the merged jobs against the four separate workflows: ids, names, steps, permissions, `if` strings; `actionlint`; Dependabot; `Shared.compose`). Merged mode has no row in the baseline matrix, so the 61-configuration baseline shows that the default is unchanged and nothing about the merged render.
+
+### The testing recipe
+
+`workflowLayout { ["testing"] = "merged" }` renders `testing.yml`, one workflow with a job for each of `rust-ci`, `inline-scripts` and `scaffold-check`, in place of `rust-ci.yml`, `inline-scripts.yml` and `scaffold-check.yml`.
+
+| What | In the merged workflow |
+|---|---|
+| Switching a check off | `options.without`, by the check's name (`rust-ci`, `inline-scripts`, `scaffold-check`). With all three left out no `testing.yml` is rendered. A repository whose ecosystem is not Rust has no `rust-ci`, so the recipe holds the two checks it does have. |
+| Job ids and names | The same as the separate workflows (`build-test` named `Build, test, lint`, `inline-scripts` named `Inline Scripts`, `check` named `Scaffold check`), so the names of the required status checks do not change. The workflow is named `testing`. |
+| Triggers | The pull request and push of main that `rust-ci` and `inline-scripts` share. `scaffold-check` is a pull-request check, so its job keeps `github.event_name == 'pull_request'`; the other two run on both. |
+| Permissions and `env` | The workflow holds `contents: read` only; a builtin's workflow-level permissions and `env` move onto its job, and a job that had its own keeps them. `scaffold-check` keeps its `contents: read` and `GITHUB_TOKEN`. |
+| Concurrency | `Shared.concurrencyPerRef`, the same as `rust-ci` and `inline-scripts` in the separate layout: a newer run on the same ref cancels an older one. |
+| Dependabot | `dependabot.yml` lists `testing.yml` in `exclude-paths`; a check left out with `without` counts as a workflow the repository may keep itself. |
+| Presets | The three workflow keys are not in the mapping; amend a job of `testing` ([presets.md](presets.md#rules-and-limits)). |
+
+How it is checked: `features/testing.feature` (the behaviour through the runner, including a repository that is not Rust and switching from separate to merged) and `crates/scaffold-package-tests/tests/testing_workflow.rs` (the merged jobs against the separate workflows: ids, names, steps, permissions, the `scaffold-check` condition, `actionlint`, the recipe list, Dependabot). The default stays separate, so the 61-configuration baseline does not show the merged render.
 
 ## Wave C: keeping pins current, and proposing upgrades
 

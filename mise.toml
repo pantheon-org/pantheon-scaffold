@@ -11,3 +11,9 @@ pkl = "0.32.2"
 # Same toolchain as rust-toolchain.toml and the rustup step in .github/workflows/ci.yml. mise cannot lock it, so the
 # workflows set MISE_DISABLE_TOOLS=rust and `mise install --locked` skips it.
 rust = { version = "1.96.1" }
+# Shell linter: actionlint's shellcheck integration and the hk hook both run it. Pinned exactly, like actionlint, so a
+# new release cannot fail a commit that did not touch a shell script.
+shellcheck = "0.11.0"
+# Shell formatter: the hk pre-commit hook checks and fixes `.github/scripts/*.sh`. Pinned exactly so the formatting a
+# commit produces does not change with a new release.
+shfmt = "3.14.1"

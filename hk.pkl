@@ -17,6 +17,19 @@ local preCommit = new Mapping<String, Step> {
         shell = "sh -c"
         check = "command -v pkl >/dev/null 2>&1 && for f in {{files}}; do pkl eval \"$f\" > /dev/null || exit 1; done"
     }
+    // Shell formatting of the scripts this repository owns. The package's assets are byte-for-byte pantheon-adr's, so shfmt must not
+    // rewrite them. `hk check` reports a diff; the pre-commit hook rewrites the file.
+    ["shfmt"] {
+        glob = List(
+            ".github/scripts/apply-pin-update.sh",
+            ".github/scripts/changed-paths.sh",
+            ".github/scripts/collect-pin-update.sh",
+            ".github/scripts/open-pin-pull-request.sh"
+        )
+        shell = "sh -c"
+        check = "command -v shfmt >/dev/null 2>&1 && shfmt -i 2 -sr -d {{files}}"
+        fix = "command -v shfmt >/dev/null 2>&1 && shfmt -i 2 -sr -w {{files}}"
+    }
 }
 
 hooks {

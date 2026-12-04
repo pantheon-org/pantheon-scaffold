@@ -64,15 +64,40 @@ Every one of those workflows runs on every pull request, with no `paths` filter,
    - **Bypass list** is empty.
    - **Branch rules** has **Restrict deletions**, **Require a pull request before merging** (required approvals 0,
      **Require conversation resolution before merging** ticked), **Require status checks to pass** (**Require branches to be up to date before
-     merging** ticked, with the nine checks above listed) and **Block force pushes** ticked.
-7. Click **Create**. This replaces the existing "Protect main" ruleset if there is one.
+     merging** ticked, with the checks above listed) and **Block force pushes** ticked.
+7. Click **Create**. An import creates a ruleset; it does not update one that is already applied. To change an applied ruleset,
+   see [Update an applied ruleset](#update-an-applied-ruleset).
+
+### Update an applied ruleset
+
+An import is create-only: GitHub does not replace a ruleset that already has the same name, so importing a changed file fails or
+creates a second ruleset. To apply a change to one that is already active:
+
+- **Edit it in the UI** (recommended for a small change such as a new required check). Open **Rulesets**, open **Protect main**,
+  edit the **Require status checks to pass** rule, add or remove the check and **Save changes**. Protection stays on, and fields
+  the JSON file does not model are left as the applied ruleset has them.
+
+- **Update it with the API.** The file is the request body for `PUT /repos/{owner}/{repo}/rulesets/{id}`:
+
+  ```bash
+  id=$(gh api repos/pantheon-org/pantheon-scaffold/rulesets --jq '.[] | select(.name == "Protect main") | .id')
+  gh api --method PUT "repos/pantheon-org/pantheon-scaffold/rulesets/$id" --input .github/rulesets/protect-main.json
+  ```
+
+  The API returns fields the file does not carry (today `dismissal_restriction`, `require_extra_approval_for_unattributed_changes`
+  and `required_reviewers` in the pull request rule), so a PUT can set them to the file's defaults. Read the response after it. For
+  **Protect all tags** the file deliberately has no bypass actor: a PUT removes the release App, so add it back under **Bypass
+  list**.
+
+- **Delete and import it again** (the fallback). Delete the applied ruleset, then import the file. Protection is off between the
+  two steps, so do it when no pull request is open.
 
 ### Check it worked
 
 1. On the **Rulesets** page, "Protect main" is listed as **Active** beside "Protect all tags".
 2. A push straight to `main` is refused, with a message naming the ruleset.
-3. The next pull request shows the nine checks as required, and merges once they pass.
-4. Run `gh api repos/pantheon-org/pantheon-scaffold/rulesets` and see the imported ruleset.
+3. The next pull request shows those checks as required, and merges once they pass.
+4. Run `gh api repos/pantheon-org/pantheon-scaffold/rulesets` and see the applied ruleset.
 
 ### Undo it
 
@@ -102,7 +127,7 @@ The App is the organisation's `pantheon-ai-bot` (or the App named by `options.ap
    - **Tag protections** has **Restrict creations**, **Restrict updates** and **Restrict deletions** ticked.
    - **Bypass list** is empty.
 7. Under **Bypass list**, click **Add bypass**, choose the release App, click **Add selected**, and leave it set to **Always allow**.
-8. Click **Create**. This replaces the existing "Protect release tags" ruleset if there is one.
+8. Click **Create**. An import does not update an applied ruleset; to change one, see [Update an applied ruleset](#update-an-applied-ruleset) and keep the App bypass.
 
 ### Check it worked
 
@@ -142,5 +167,5 @@ The rulesets are only half of the settings; these are the rest:
   secrets exist.
 - **The `update-pins` Environment** with the App's key, so the pin update workflow's write token is minted only from `main`. See
   [workflow-layer.md](../../docs/workflow-layer.md).
-- **The nine checks above** as job names in the workflows. A job that is renamed must be renamed in `protect-main.json` too; the test fails
+- **The checks above** as job names in the workflows. A job that is renamed must be renamed in `protect-main.json` too; the test fails
   until it is.

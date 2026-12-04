@@ -1,5 +1,5 @@
 //! Reading and writing the pins `upgrade` moves: the package version and checksum in `scaffold.pkl`, and the runner version
-//! in `mise.toml`. Ported from `runner/src/pins.ts`.
+//! in `.mise.toml`. Ported from `runner/src/pins.ts`.
 //!
 //! The TypeScript matches the section form of the runner's `mise.toml` entry with a look-ahead pattern, which the `regex`
 //! crate does not have, so that one form is found by reading the lines. Everything else is a plain pattern.
@@ -8,6 +8,9 @@ use std::path::Path;
 
 /// The mise tool key the runner binary is installed under.
 pub const RUNNER_TOOL: &str = "github:pantheon-org/pantheon-scaffold";
+
+/// The file the package owns and the runner pin lives in. `mise.toml` is the repository's own, seeded once.
+pub const MISE_CONFIG: &str = ".mise.toml";
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct PinError(pub String);
@@ -54,7 +57,7 @@ fn import_pattern() -> &'static regex::Regex {
     &RE
 }
 
-/// Where the runner's version sits in `mise.toml`: the span of the version text.
+/// Where the runner's version sits in `.mise.toml`: the span of the version text.
 struct ToolHit {
     version: std::ops::Range<usize>,
 }
@@ -141,11 +144,11 @@ fn tool_match(mise: &str) -> Result<ToolHit, PinError> {
     let mut hits = tool_hits(mise);
     match hits.len() {
         0 => Err(PinError(format!(
-            "mise.toml: no {RUNNER_TOOL} entry with a version"
+            "{MISE_CONFIG}: no {RUNNER_TOOL} entry with a version"
         ))),
         1 => Ok(hits.remove(0)),
         _ => Err(PinError(format!(
-            "mise.toml: more than one {RUNNER_TOOL} entry, the runner will not guess which to change"
+            "{MISE_CONFIG}: more than one {RUNNER_TOOL} entry, the runner will not guess which to change"
         ))),
     }
 }
@@ -174,7 +177,7 @@ fn only_amends<'t>(text: &'t str, file: &str) -> Result<regex::Captures<'t>, Pin
 pub fn read_pins(root: &Path, config: &str) -> Result<Pins, PinError> {
     let pkl = read_text(root, config)?;
     let amends = only_amends(&pkl, config)?;
-    let mise = read_text(root, "mise.toml")?;
+    let mise = read_text(root, MISE_CONFIG)?;
     let tool = tool_match(&mise)?;
     Ok(Pins {
         package_version: amends[4].to_owned(),
@@ -247,7 +250,7 @@ pub fn moved_imports(text: &str, next: &NewPins) -> Result<Option<(String, usize
 pub fn write_pins(root: &Path, config: &str, next: &NewPins) -> Result<(), PinError> {
     check_next(next)?;
     let pkl = read_text(root, config)?;
-    let mise = read_text(root, "mise.toml")?;
+    let mise = read_text(root, MISE_CONFIG)?;
     only_amends(&pkl, config)?;
     let tool = tool_match(&mise)?;
     let version = next.version;
@@ -259,8 +262,8 @@ pub fn write_pins(root: &Path, config: &str, next: &NewPins) -> Result<(), PinEr
     );
     std::fs::write(root.join(config), new_pkl.as_bytes())
         .map_err(|e| PinError(format!("{config}: {e}")))?;
-    std::fs::write(root.join("mise.toml"), new_mise)
-        .map_err(|e| PinError(format!("mise.toml: {e}")))
+    std::fs::write(root.join(MISE_CONFIG), new_mise)
+        .map_err(|e| PinError(format!("{MISE_CONFIG}: {e}")))
 }
 
 #[cfg(test)]
@@ -293,7 +296,7 @@ mod tests {
     fn repo(v: &str, sum: Option<&str>) -> tempfile::TempDir {
         let dir = tempfile::tempdir().unwrap();
         put(dir.path(), "scaffold.pkl", &pkl(v, sum));
-        put(dir.path(), "mise.toml", &mise(v));
+        put(dir.path(), MISE_CONFIG, &mise(v));
         dir
     }
 
@@ -333,7 +336,7 @@ mod tests {
         let dir = repo("0.1.0", Some(&h('a')));
         write(dir.path(), "0.2.0", &h('c')).unwrap();
         assert_eq!(get(dir.path(), "scaffold.pkl"), pkl("0.2.0", Some(&h('c'))));
-        assert_eq!(get(dir.path(), "mise.toml"), mise("0.2.0"));
+        assert_eq!(get(dir.path(), MISE_CONFIG), mise("0.2.0"));
     }
 
     #[test]
@@ -358,14 +361,14 @@ mod tests {
         let dir = repo("0.1.0", Some(&h('a')));
         put(
             dir.path(),
-            "mise.toml",
+            MISE_CONFIG,
             &format!(
                 "[tools]\n\"{RUNNER_TOOL}\" = {{ version = \"0.1.0\", version_prefix = \"v\" }}\n"
             ),
         );
         write(dir.path(), "0.2.0", &h('c')).unwrap();
         assert_eq!(
-            get(dir.path(), "mise.toml"),
+            get(dir.path(), MISE_CONFIG),
             format!(
                 "[tools]\n\"{RUNNER_TOOL}\" = {{ version = \"0.2.0\", version_prefix = \"v\" }}\n"
             )
@@ -399,21 +402,21 @@ mod tests {
     #[test]
     fn a_mise_toml_without_the_runner_tool_or_with_two_is_an_error() {
         let none = repo("0.1.0", None);
-        put(none.path(), "mise.toml", "[tools]\nbun = \"1.4.2\"\n");
+        put(none.path(), MISE_CONFIG, "[tools]\nbun = \"1.4.2\"\n");
         assert_eq!(
             error(read_pins(none.path(), "scaffold.pkl")),
-            format!("mise.toml: no {RUNNER_TOOL} entry with a version")
+            format!("{MISE_CONFIG}: no {RUNNER_TOOL} entry with a version")
         );
         let two = repo("0.1.0", None);
         put(
             two.path(),
-            "mise.toml",
+            MISE_CONFIG,
             &format!("{}\"{RUNNER_TOOL}\" = \"0.1.0\"\n", mise("0.1.0")),
         );
         assert_eq!(
             error(read_pins(two.path(), "scaffold.pkl")),
             format!(
-                "mise.toml: more than one {RUNNER_TOOL} entry, the runner will not guess which to change"
+                "{MISE_CONFIG}: more than one {RUNNER_TOOL} entry, the runner will not guess which to change"
             )
         );
     }
@@ -430,14 +433,14 @@ mod tests {
         put(only_pkl.path(), "scaffold.pkl", &pkl("0.1.0", None));
         assert_eq!(
             error(read_pins(only_pkl.path(), "scaffold.pkl")),
-            format!("mise.toml not found in {}", only_pkl.path().display())
+            format!("{MISE_CONFIG} not found in {}", only_pkl.path().display())
         );
     }
 
     #[test]
     fn nothing_is_written_when_one_of_the_two_files_cannot_be_rewritten() {
         let dir = repo("0.1.0", Some(&h('a')));
-        put(dir.path(), "mise.toml", "[tools]\nbun = \"1.4.2\"\n");
+        put(dir.path(), MISE_CONFIG, "[tools]\nbun = \"1.4.2\"\n");
         let before = get(dir.path(), "scaffold.pkl");
         assert!(write(dir.path(), "0.2.0", &h('c')).is_err());
         assert_eq!(get(dir.path(), "scaffold.pkl"), before);
@@ -448,7 +451,7 @@ mod tests {
         let dir = repo("0.1.0", Some(&h('a')));
         let before = (
             get(dir.path(), "scaffold.pkl"),
-            get(dir.path(), "mise.toml"),
+            get(dir.path(), MISE_CONFIG),
         );
         assert_eq!(
             write(dir.path(), "latest", &h('c')),
@@ -469,7 +472,7 @@ mod tests {
         assert_eq!(
             (
                 get(dir.path(), "scaffold.pkl"),
-                get(dir.path(), "mise.toml")
+                get(dir.path(), MISE_CONFIG)
             ),
             before
         );
@@ -486,10 +489,10 @@ mod tests {
     fn the_section_form_of_the_runner_pin_is_read_and_rewritten_and_nothing_else_with_a_version_line_is_touched()
      {
         let dir = repo("0.1.0", Some(&h('a')));
-        put(dir.path(), "mise.toml", &section("0.1.0", ""));
+        put(dir.path(), MISE_CONFIG, &section("0.1.0", ""));
         assert_eq!(pins(dir.path()).runner_version, "0.1.0");
         write(dir.path(), "0.2.0", &h('c')).unwrap();
-        assert_eq!(get(dir.path(), "mise.toml"), section("0.2.0", ""));
+        assert_eq!(get(dir.path(), MISE_CONFIG), section("0.2.0", ""));
     }
 
     #[test]
@@ -497,12 +500,12 @@ mod tests {
         let dir = repo("0.1.0", Some(&h('a')));
         put(
             dir.path(),
-            "mise.toml",
+            MISE_CONFIG,
             &section("0.1.0", "version_prefix = \"v\"\n"),
         );
         write(dir.path(), "0.2.0", &h('c')).unwrap();
         assert_eq!(
-            get(dir.path(), "mise.toml"),
+            get(dir.path(), MISE_CONFIG),
             section("0.2.0", "version_prefix = \"v\"\n")
         );
     }
@@ -512,12 +515,12 @@ mod tests {
         let dir = repo("0.1.0", Some(&h('a')));
         put(
             dir.path(),
-            "mise.toml",
+            MISE_CONFIG,
             &format!("[tools.\"{RUNNER_TOOL}\"]\nversion = \"0.1.0\""),
         );
         write(dir.path(), "0.2.0", &h('c')).unwrap();
         assert_eq!(
-            get(dir.path(), "mise.toml"),
+            get(dir.path(), MISE_CONFIG),
             format!("[tools.\"{RUNNER_TOOL}\"]\nversion = \"0.2.0\"")
         );
     }
@@ -527,13 +530,13 @@ mod tests {
         let dir = repo("0.1.0", Some(&h('a')));
         put(
             dir.path(),
-            "mise.toml",
+            MISE_CONFIG,
             &format!("[tools.\"{RUNNER_TOOL}\"] \t\n \tversion\t=   \"0.1.0\"\n"),
         );
         assert_eq!(pins(dir.path()).runner_version, "0.1.0");
         write(dir.path(), "0.2.0", &h('c')).unwrap();
         assert_eq!(
-            get(dir.path(), "mise.toml"),
+            get(dir.path(), MISE_CONFIG),
             format!("[tools.\"{RUNNER_TOOL}\"] \t\n \tversion\t=   \"0.2.0\"\n")
         );
     }
@@ -543,12 +546,12 @@ mod tests {
         let dir = repo("0.1.0", Some(&h('a')));
         put(
             dir.path(),
-            "mise.toml",
+            MISE_CONFIG,
             &format!("[tools.\"{RUNNER_TOOL}\"]\n# used to be 0.1.0\nversion = \"0.1.0\"\n"),
         );
         write(dir.path(), "0.2.0", &h('c')).unwrap();
         assert_eq!(
-            get(dir.path(), "mise.toml"),
+            get(dir.path(), MISE_CONFIG),
             format!("[tools.\"{RUNNER_TOOL}\"]\n# used to be 0.1.0\nversion = \"0.2.0\"\n")
         );
     }
@@ -558,18 +561,18 @@ mod tests {
         let dir = repo("0.1.0", Some(&h('a')));
         put(
             dir.path(),
-            "mise.toml",
+            MISE_CONFIG,
             &format!("[tools.\"{RUNNER_TOOL}\"]\nversion = \"\"\nversion = \"0.1.0\"\n"),
         );
         assert_eq!(pins(dir.path()).runner_version, "0.1.0");
         write(dir.path(), "0.2.0", &h('c')).unwrap();
         assert_eq!(
-            get(dir.path(), "mise.toml"),
+            get(dir.path(), MISE_CONFIG),
             format!("[tools.\"{RUNNER_TOOL}\"]\nversion = \"\"\nversion = \"0.2.0\"\n")
         );
         put(
             dir.path(),
-            "mise.toml",
+            MISE_CONFIG,
             &format!("[tools.\"{RUNNER_TOOL}\"]\nversion = \"\"\n"),
         );
         assert!(
@@ -582,7 +585,7 @@ mod tests {
         let none = repo("0.1.0", None);
         put(
             none.path(),
-            "mise.toml",
+            MISE_CONFIG,
             &format!(
                 "[tools.\"{RUNNER_TOOL}\"]\nversion_prefix = \"v\"\n\n[env]\nversion = \"9.9.9\"\n"
             ),
@@ -593,7 +596,7 @@ mod tests {
         let two = repo("0.1.0", None);
         put(
             two.path(),
-            "mise.toml",
+            MISE_CONFIG,
             &format!(
                 "{}\n[tools]\n\"{RUNNER_TOOL}\" = \"0.1.0\"\n",
                 section("0.1.0", "")
@@ -606,7 +609,7 @@ mod tests {
     fn two_sections_for_the_runner_are_an_error() {
         let dir = repo("0.1.0", None);
         let one = format!("[tools.\"{RUNNER_TOOL}\"]\nversion = \"0.1.0\"\n");
-        put(dir.path(), "mise.toml", &format!("{one}\n{one}"));
+        put(dir.path(), MISE_CONFIG, &format!("{one}\n{one}"));
         assert!(error(read_pins(dir.path(), "scaffold.pkl")).contains("more than one"));
     }
 
@@ -615,7 +618,7 @@ mod tests {
         let dir = repo("0.1.0", None);
         put(
             dir.path(),
-            "mise.toml",
+            MISE_CONFIG,
             "[tools.\"github:other/tool\"]\nversion = \"1.0.0\"\n",
         );
         assert!(

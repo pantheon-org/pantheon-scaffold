@@ -253,15 +253,21 @@ fn rumdl_toml_names_mise_run_lint_only_when_mise_is_present_and_keeps_the_pull_r
     );
 }
 
-// ---- mise.toml ----
+// ---- the mise files: the owned pins and the seeded repository config ----
 
-fn mise(without: &[&str]) -> String {
+/// The owned `.mise.toml` of a render with these builtins left out.
+fn mise_pins(without: &[&str]) -> String {
+    text(&render(without, ""), ".mise.toml").to_owned()
+}
+
+/// The seeded `mise.toml` of a render with these builtins left out.
+fn mise_seed(without: &[&str]) -> String {
     text(&render(without, ""), "mise.toml").to_owned()
 }
 
 /// The tool keys of the [tools] table, in file order.
 fn tool_keys(t: &str) -> Vec<String> {
-    let table: toml::Table = t.parse().expect("mise.toml parses");
+    let table: toml::Table = t.parse().expect(".mise.toml parses");
     table["tools"].as_table().unwrap().keys().cloned().collect()
 }
 
@@ -289,12 +295,14 @@ fn expect_tidy(t: &str, label: &str) {
     let table_header = Regex::new(r"^\[.+\]$").unwrap();
     let empty_or_table = Regex::new(r"^(\[.*|)$").unwrap();
     let lines: Vec<&str> = t.split('\n').collect();
+    let mut first_table_seen = false;
     for (i, l) in lines.iter().enumerate() {
         let next = lines.get(i + 1).copied().unwrap_or("");
         if table_header.is_match(l) {
+            first_table_seen = true;
             assert!(!empty_or_table.is_match(next), "{label}: empty table {l}");
         }
-        if l.starts_with('#') {
+        if l.starts_with('#') && first_table_seen {
             assert!(
                 !empty_or_table.is_match(next),
                 "{label}: orphan comment at line {}",
@@ -344,17 +352,28 @@ fn strings(list: &[&str]) -> Vec<String> {
 }
 
 #[test]
-fn by_default_mise_toml_pins_the_eleven_tools_and_has_the_five_tasks_the_env_and_both_hooks() {
-    let t = mise(&[]);
+fn by_default_the_owned_mise_file_pins_the_eleven_tools_and_holds_the_settings_env_and_both_hooks()
+{
+    let t = mise_pins(&[]);
     assert_eq!(tool_keys(&t), strings(&ALL_TOOLS));
+    assert_eq!(table_names(&t), ["tools", "settings", "env", "hooks"]);
+    assert!(t.contains("HK_MISE"), "HK_MISE");
+    assert!(t.contains("postinstall"), "postinstall");
+    assert!(t.contains("enter = \"mise install -q\""), "enter stays");
+    assert!(
+        t.contains("\"github:pantheon-org/pantheon-scaffold\" ="),
+        "the runner pin"
+    );
+    expect_tidy(&t, "pins default");
+}
+
+#[test]
+fn by_default_the_seeded_mise_file_holds_the_five_tasks_and_no_scaffold_pin_or_policy() {
+    let t = mise_seed(&[]);
     assert_eq!(tasks_of(&t), strings(&ALL_TASKS));
     assert_eq!(
         table_names(&t),
         [
-            "tools",
-            "settings",
-            "env",
-            "hooks",
             "tasks.setup",
             "tasks.lint",
             "tasks.lint-fix",
@@ -362,25 +381,35 @@ fn by_default_mise_toml_pins_the_eleven_tools_and_has_the_five_tasks_the_env_and
             "tasks.check"
         ]
     );
-    expect_tidy(&t, "default");
+    assert!(t.contains("Seeded once"), "the header says seeded once");
+    assert!(!t.contains("github:pantheon-org/pantheon-scaffold"));
+    assert!(!t.contains("[settings]"));
+    assert!(!t.contains("lockfile ="));
+    assert!(!t.contains("HK_MISE"));
+    assert!(!t.contains("postinstall"));
+    assert!(
+        t.ends_with('\n') && !t.ends_with("\n\n"),
+        "ends in one newline"
+    );
 }
 
 fn mise_case(without: &[&str], tools: Vec<String>, tasks: &[&str], env: bool, postinstall: bool) {
-    let t = mise(without);
-    assert_eq!(tool_keys(&t), tools);
-    assert_eq!(tasks_of(&t), strings(tasks));
-    assert_eq!(t.contains("HK_MISE"), env, "HK_MISE");
-    assert_eq!(t.contains("postinstall"), postinstall, "postinstall");
-    assert!(t.contains("enter = \"mise install -q\""), "enter stays");
+    let pins = mise_pins(without);
+    let seed = mise_seed(without);
+    assert_eq!(tool_keys(&pins), tools);
+    assert_eq!(tasks_of(&seed), strings(tasks));
+    assert_eq!(pins.contains("HK_MISE"), env, "HK_MISE");
+    assert_eq!(pins.contains("postinstall"), postinstall, "postinstall");
+    assert!(pins.contains("enter = \"mise install -q\""), "enter stays");
     assert!(
-        t.contains("\"github:pantheon-org/pantheon-scaffold\" ="),
+        pins.contains("\"github:pantheon-org/pantheon-scaffold\" ="),
         "the runner pin stays"
     );
-    expect_tidy(&t, &without.join(","));
+    expect_tidy(&pins, &without.join(","));
 }
 
 #[test]
-fn mise_toml_with_hk_left_out_pins_10_tools_and_keeps_the_tasks_of_what_is_present() {
+fn mise_with_hk_left_out_pins_10_tools_and_keeps_the_tasks_of_what_is_present() {
     mise_case(
         &["hk"],
         all_tools_except(&["hk"]),
@@ -391,8 +420,7 @@ fn mise_toml_with_hk_left_out_pins_10_tools_and_keeps_the_tasks_of_what_is_prese
 }
 
 #[test]
-fn mise_toml_with_hk_and_inline_scripts_left_out_pins_9_tools_and_keeps_the_tasks_of_what_is_present()
- {
+fn mise_with_hk_and_inline_scripts_left_out_pins_9_tools_and_keeps_the_tasks_of_what_is_present() {
     mise_case(
         &["hk", "inline-scripts"],
         all_tools_except(&["hk", "yq"]),
@@ -403,7 +431,7 @@ fn mise_toml_with_hk_and_inline_scripts_left_out_pins_9_tools_and_keeps_the_task
 }
 
 #[test]
-fn mise_toml_with_hk_and_actionlint_left_out_pins_8_tools_and_keeps_the_tasks_of_what_is_present() {
+fn mise_with_hk_and_actionlint_left_out_pins_8_tools_and_keeps_the_tasks_of_what_is_present() {
     mise_case(
         &["hk", "actionlint"],
         all_tools_except(&["hk", "actionlint", "shellcheck"]),
@@ -414,7 +442,7 @@ fn mise_toml_with_hk_and_actionlint_left_out_pins_8_tools_and_keeps_the_tasks_of
 }
 
 #[test]
-fn mise_toml_with_rumdl_left_out_pins_10_tools_and_keeps_the_tasks_of_what_is_present() {
+fn mise_with_rumdl_left_out_pins_10_tools_and_keeps_the_tasks_of_what_is_present() {
     mise_case(
         &["rumdl"],
         all_tools_except(&["rumdl"]),
@@ -425,12 +453,12 @@ fn mise_toml_with_rumdl_left_out_pins_10_tools_and_keeps_the_tasks_of_what_is_pr
 }
 
 #[test]
-fn mise_toml_with_rust_ci_left_out_pins_11_tools_and_keeps_the_tasks_of_what_is_present() {
+fn mise_with_rust_ci_left_out_pins_11_tools_and_keeps_the_tasks_of_what_is_present() {
     mise_case(&["rust-ci"], all_tools_except(&[]), &ALL_TASKS, true, true);
 }
 
 #[test]
-fn mise_toml_with_rust_ci_and_rust_toolchain_left_out_pins_10_tools_and_keeps_the_tasks_of_what_is_present()
+fn mise_with_rust_ci_and_rust_toolchain_left_out_pins_10_tools_and_keeps_the_tasks_of_what_is_present()
  {
     mise_case(
         &["rust-ci", "rust-toolchain"],
@@ -442,7 +470,7 @@ fn mise_toml_with_rust_ci_and_rust_toolchain_left_out_pins_10_tools_and_keeps_th
 }
 
 #[test]
-fn mise_toml_with_zizmor_left_out_pins_10_tools_and_keeps_the_tasks_of_what_is_present() {
+fn mise_with_zizmor_left_out_pins_10_tools_and_keeps_the_tasks_of_what_is_present() {
     mise_case(
         &["zizmor"],
         all_tools_except(&["zizmor"]),
@@ -453,7 +481,7 @@ fn mise_toml_with_zizmor_left_out_pins_10_tools_and_keeps_the_tasks_of_what_is_p
 }
 
 #[test]
-fn mise_toml_with_agnix_left_out_pins_10_tools_and_keeps_the_tasks_of_what_is_present() {
+fn mise_with_agnix_left_out_pins_10_tools_and_keeps_the_tasks_of_what_is_present() {
     mise_case(
         &["agnix"],
         all_tools_except(&["github:agent-sh/agnix"]),
@@ -465,13 +493,17 @@ fn mise_toml_with_agnix_left_out_pins_10_tools_and_keeps_the_tasks_of_what_is_pr
 
 #[test]
 fn jq_goes_only_when_all_five_of_its_owners_are_left_out() {
-    assert!(tool_keys(&mise(&["agnix", "inline-scripts"])).contains(&"jq".to_owned()));
+    assert!(tool_keys(&mise_pins(&["agnix", "inline-scripts"])).contains(&"jq".to_owned()));
     assert!(
-        tool_keys(&mise(&["agnix", "inline-scripts", "release-automerge"]))
-            .contains(&"jq".to_owned())
+        tool_keys(&mise_pins(&[
+            "agnix",
+            "inline-scripts",
+            "release-automerge"
+        ]))
+        .contains(&"jq".to_owned())
     );
     assert!(
-        !tool_keys(&mise(&[
+        !tool_keys(&mise_pins(&[
             "agnix",
             "inline-scripts",
             "release-automerge",
@@ -485,11 +517,11 @@ fn jq_goes_only_when_all_five_of_its_owners_are_left_out() {
 #[test]
 fn the_rust_comment_names_check_toolchain_version_sh_only_with_rust_ci_and_the_actionlint_comment_names_zizmor_only_with_zizmor()
  {
-    assert!(mise(&[]).contains("check-toolchain-version.sh"));
-    let no_ci = mise(&["rust-ci"]);
+    assert!(mise_pins(&[]).contains("check-toolchain-version.sh"));
+    let no_ci = mise_pins(&["rust-ci"]);
     assert!(!no_ci.contains("check-toolchain-version.sh"));
     assert!(no_ci.contains("# Same toolchain as rust-toolchain.toml.\nrust = "));
-    let no_zizmor = mise(&["zizmor"]);
+    let no_zizmor = mise_pins(&["zizmor"]);
     assert!(!no_zizmor.contains("like zizmor"));
     assert!(
         no_zizmor.contains("# so a new release cannot fail a commit that did not touch a rule.")
@@ -497,15 +529,15 @@ fn the_rust_comment_names_check_toolchain_version_sh_only_with_rust_ci_and_the_a
 }
 
 #[test]
-fn real_mise_reads_a_reduced_mise_toml_and_lists_the_tools_that_are_left() {
+fn real_mise_reads_a_reduced_mise_file_and_lists_the_tools_that_are_left() {
     let holder = temp_dir();
     let dir = holder.path();
     std::fs::create_dir(dir.join("data")).unwrap();
     let empty = dir.join("empty.toml");
     std::fs::write(&empty, "").unwrap();
     std::fs::write(
-        dir.join("mise.toml"),
-        mise(&["hk", "inline-scripts", "rumdl", "agnix"]),
+        dir.join(".mise.toml"),
+        mise_pins(&["hk", "inline-scripts", "rumdl", "agnix"]),
     )
     .unwrap();
     let output = Command::new("mise")
@@ -675,7 +707,7 @@ fn hk_shared_pkl_with_rumdl_actionlint_rust_ci_and_rust_toolchain_left_out_has_t
 }
 
 // ---- text that names another builtin ----
-const MISE_LINE: &str = "Tools are pinned in mise.toml; HK_MISE=1 runs each hook under `mise x`.";
+const MISE_LINE: &str = "Tools are pinned in .mise.toml; HK_MISE=1 runs each hook under `mise x`.";
 
 #[test]
 fn the_hk_files_say_where_tools_are_pinned_only_when_mise_is_present() {
@@ -707,7 +739,7 @@ fn the_zizmor_workflow_header_runs_zizmor_through_mise_and_says_it_is_pinned_the
  {
     let path = ".github/workflows/zizmor.yml";
     let full = render(&[], "");
-    assert!(text(&full, path).contains("(zizmor is pinned in mise.toml)"));
+    assert!(text(&full, path).contains("(zizmor is pinned in .mise.toml)"));
     assert!(text(&full, path).contains("mise exec -- zizmor --min-severity high"));
     let no_mise = render(&["mise"], "");
     assert!(!text(&no_mise, path).contains("mise"));

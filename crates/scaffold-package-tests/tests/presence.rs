@@ -145,7 +145,7 @@ fn expected() -> Vec<Expected> {
         e(
             "mise",
             &[],
-            paths(&[".mise/conf.d/repo.toml", "mise.lock", "mise.toml"]),
+            paths(&[".mise.toml", "mise.lock", "mise.toml"]),
             false,
         ),
         // Not rendered until options.miseTasks lists a task (the full render here does not), so leaving it out changes nothing; mise_ci.rs
@@ -252,9 +252,10 @@ fn every_builtin_has_an_entry_in_the_table_of_what_leaving_it_out_removes() {
     assert_eq!(names, folders());
 }
 
-// mise.toml, hk.shared.pkl, the seeded hk.pkl, .rumdl.toml and the zizmor workflow header read which builtins are present and change too;
+// .mise.toml, mise.toml, hk.shared.pkl, the seeded hk.pkl, .rumdl.toml and the zizmor workflow header read which builtins are present and change too;
 // presence_templates.rs asserts exactly how.
-const READ_PRESENCE: [&str; 5] = [
+const READ_PRESENCE: [&str; 6] = [
+    ".mise.toml",
     "mise.toml",
     "hk.shared.pkl",
     "hk.pkl",
@@ -375,6 +376,7 @@ fn leaving_out_a_builtin_that_another_needs_fails_and_names_both_with_the_way_ou
 fn mise_and_hk_are_not_hard_requirements_a_repository_can_supply_mise_toml_and_hk_pkl_itself() {
     let r = render(&["mise", "hk"], "");
     assert!(!r.contains_key("mise.toml"));
+    assert!(!r.contains_key(".mise.toml"));
     assert!(!r.contains_key("hk.shared.pkl"));
     assert!(r.contains_key(&wf("scaffold-check.yml")));
     assert!(r.contains_key(&wf("rust-ci.yml")));

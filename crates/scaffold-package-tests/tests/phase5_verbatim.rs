@@ -52,9 +52,9 @@ fn actionlint_yaml_is_byte_for_byte_the_pinned_pantheon_adr_file_owned_and_not_e
 // Decision 85: Dependabot bumped upload-artifact and download-artifact inside the generated release.yml on 04-11-2026 and
 // dist-workspace.toml, which tells dist which commits to write, was not changed, so `dist generate --check` fails on the repositories' main.
 // The file is rendered with the two commits release.yml uses, v7.0.2 and v8.0.2, and is otherwise the pantheon-adr file (blob e08f6a7 at
-// 1e2fd46).
+// 1e2fd46), except the comment that names where cargo-dist is pinned: that moved to `.mise.toml` when the pin file was split out.
 #[test]
-fn dist_workspace_toml_is_the_pantheon_adr_file_with_exactly_the_two_action_commits_that_release_yml_uses()
+fn dist_workspace_toml_is_the_pantheon_adr_file_with_exactly_the_two_action_commits_and_the_pin_file_comment()
  {
     let upstream =
         read("crates/scaffold-package-tests/upstream/phase5/pantheon-adr/dist-workspace.toml");
@@ -72,7 +72,8 @@ fn dist_workspace_toml_is_the_pantheon_adr_file_with_exactly_the_two_action_comm
             "3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c",
             "9000827ccba6bdab643e8b6fd33ac0654aef8333",
             1,
-        );
+        )
+        .replacen("pinned in mise.toml", "pinned in .mise.toml", 1);
     assert_eq!(content(&BINARY, "dist-workspace.toml"), expected);
     assert_eq!(file(&BINARY, "dist-workspace.toml")["class"], "owned");
     assert_eq!(mode(&BINARY, "dist-workspace.toml"), "0644");

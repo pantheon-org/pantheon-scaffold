@@ -33,19 +33,13 @@ fn assets() -> Vec<Asset> {
     found
 }
 
-/// The one named exception: a seed with comments and an empty [tools] table, so there is no value to pass (docs/templates-variables.md,
-/// question 2).
-const STATIC_STRUCTURED: [&str; 1] = ["mise/mise-repo.toml"];
-
 #[test]
-fn every_toml_yaml_and_json_asset_a_builtin_ships_is_a_jinja_template_apart_from_the_one_named_exception()
- {
+fn every_toml_yaml_and_json_asset_a_builtin_ships_is_a_jinja_template() {
     let structured = Regex::new(r"\.(toml|ya?ml|json)$").unwrap();
     let plain: Vec<String> = assets()
         .iter()
         .filter(|a| structured.is_match(&a.file))
         .map(|a| format!("{}/{}", a.builtin, a.file))
-        .filter(|name| !STATIC_STRUCTURED.contains(&name.as_str()))
         .collect();
     assert_eq!(plain, Vec::<String>::new());
     assert!(!assets().is_empty(), "the builtins ship assets");

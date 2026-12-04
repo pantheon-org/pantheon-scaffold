@@ -1,4 +1,4 @@
-/// Versions of the tools the shared mise.toml pins, in one place so that anything else that names the same tool (a workflow, in phase 4)
+/// Versions of the tools the shared .mise.toml pins, in one place so that anything else that names the same tool (a workflow, in phase 4)
 /// reads the same value. Tools the four repositories keep at `latest` are not listed: they stay `latest` and mise.lock pins them
 /// (decision q14 of phase 3).
 @ModuleInfo { minPklVersion = "0.32.0" }

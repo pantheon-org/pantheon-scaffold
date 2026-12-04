@@ -151,7 +151,7 @@ fn a_consumer_that_pins_the_package_with_its_checksum_still_gets_a_package_uri_t
     );
 }
 
-/// The runner pin in the rendered mise.toml is the version of the package that rendered it, with no runnerVersion option set.
+/// The runner pin in the rendered .mise.toml is the version of the package that rendered it, with no runnerVersion option set.
 fn the_mise_builtin_pins_the_runner_at_the_package_version(pin_checksum: bool) {
     let json = render_through_package(
         "import \"@@BUILTINS@@\"\noptions { ecosystem = \"rust\"; toolchain = \"1.96.1\" }\nfiles { ...Builtins.miseFiles(options) }",
@@ -161,8 +161,8 @@ fn the_mise_builtin_pins_the_runner_at_the_package_version(pin_checksum: bool) {
         .as_array()
         .unwrap()
         .iter()
-        .find(|f| f["path"] == "mise.toml")
-        .expect("a mise.toml");
+        .find(|f| f["path"] == ".mise.toml")
+        .expect("a .mise.toml");
     assert!(
         mise["template"]
             .as_str()

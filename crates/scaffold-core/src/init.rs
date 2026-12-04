@@ -387,7 +387,7 @@ mod tests {
         );
         put(
             dir.path(),
-            "mise.toml",
+            ".mise.toml",
             &format!("[tools]\n\"{RUNNER_TOOL}\" = \"0.2.0\"\n"),
         );
         let pins = read_pins(dir.path(), "scaffold.pkl").unwrap();

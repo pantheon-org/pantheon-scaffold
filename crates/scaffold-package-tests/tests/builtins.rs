@@ -117,12 +117,13 @@ fn the_only_pin_is_checkout_at_its_release_tag() {
 }
 
 /// Non-circular byte fidelity: the git blob hash of what pkl renders must equal the blob hash of the pinned upstream file. This is the
-/// five TypeScript tests, one for each entry of `blobs.json`.
+/// four TypeScript tests for the files that are still byte for byte pantheon-adr's. `check-toolchain-version.sh` is no longer one of them:
+/// it reads the rust pin from the owned `.mise.toml`, so the test below checks that difference instead.
 #[test]
 fn each_verbatim_file_renders_byte_for_byte_as_the_pinned_pantheon_adr_file() {
     let blobs = upstream_json("blobs.json");
     let blobs = blobs.as_object().expect("blobs.json is an object");
-    assert_eq!(blobs.len(), 5);
+    assert_eq!(blobs.len(), 4);
     for (path, blob) in blobs {
         assert_eq!(
             git_blob_sha(content(&SLICE, path)),
@@ -131,4 +132,14 @@ fn each_verbatim_file_renders_byte_for_byte_as_the_pinned_pantheon_adr_file() {
         );
         assert!(file(&SLICE, path).is_object());
     }
+}
+
+#[test]
+fn check_toolchain_version_sh_reads_the_rust_pin_from_the_owned_mise_file_and_falls_back_for_this_repo()
+ {
+    let text = content(&SLICE, ".github/scripts/check-toolchain-version.sh");
+    assert!(text.contains("mise_file=.mise.toml"), "{text}");
+    assert!(text.contains("mise_file=mise.toml"), "{text}");
+    assert!(text.contains("\"$mise_file\" | head -n 1"), "{text}");
+    assert!(text.contains("expect \"$mise_file\""), "{text}");
 }

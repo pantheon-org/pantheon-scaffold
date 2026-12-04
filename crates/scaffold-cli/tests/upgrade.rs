@@ -82,7 +82,7 @@ fn setup(checksums: Option<String>) -> Setup {
     });
     let repo = tempfile::tempdir().unwrap();
     std::fs::write(repo.path().join("scaffold.pkl"), amends("0.1.0", &h('a'))).unwrap();
-    std::fs::write(repo.path().join("mise.toml"), mise_toml("0.1.0")).unwrap();
+    std::fs::write(repo.path().join(".mise.toml"), mise_toml("0.1.0")).unwrap();
     Setup { bin, repo, base }
 }
 
@@ -154,7 +154,7 @@ fn upgrade_verifies_the_release_rewrites_the_pins_refreshes_mise_and_re_renders(
     assert!(r.out.contains("0.1.0 -> 0.2.0"), "{}", r.out);
     assert!(r.out.ends_with("upgraded 0.1.0 -> 0.2.0"), "{}", r.out);
     assert_eq!(s.get("scaffold.pkl"), amends("0.2.0", &h('c')));
-    assert_eq!(s.get("mise.toml"), mise_toml("0.2.0"));
+    assert_eq!(s.get(".mise.toml"), mise_toml("0.2.0"));
     let calls = s.calls();
     assert!(
         calls[0].starts_with("gh attestation verify ")
@@ -199,7 +199,7 @@ fn a_config_that_the_new_package_cannot_evaluate_stops_the_upgrade_before_anythi
     );
     assert!(r.err.contains(message), "{}", r.err);
     assert_eq!(s.get("scaffold.pkl"), amends("0.1.0", &h('a')));
-    assert_eq!(s.get("mise.toml"), mise_toml("0.1.0"));
+    assert_eq!(s.get(".mise.toml"), mise_toml("0.1.0"));
     assert!(
         s.calls()
             .iter()
@@ -300,7 +300,7 @@ fn a_preset_that_no_longer_fits_is_put_back_with_the_config_and_nothing_is_chang
     assert!(r.err.contains(message), "{}", r.err);
     assert_eq!(s.get("presets/ci.pkl"), preset);
     assert_eq!(s.get("scaffold.pkl"), amends("0.1.0", &h('a')));
-    assert_eq!(s.get("mise.toml"), mise_toml("0.1.0"));
+    assert_eq!(s.get(".mise.toml"), mise_toml("0.1.0"));
     assert!(
         s.calls()
             .iter()
@@ -338,7 +338,7 @@ fn the_exit_code_of_the_re_render_is_the_exit_code_of_upgrade() {
         r.err,
         "upgrade: the pins are updated, but the render exited 3. Fix what it reports and run render again."
     );
-    assert_eq!(s.get("mise.toml"), mise_toml("0.2.0"));
+    assert_eq!(s.get(".mise.toml"), mise_toml("0.2.0"));
 }
 
 #[test]
@@ -357,7 +357,7 @@ fn dry_run_verifies_and_lists_the_change_and_writes_and_runs_nothing_else() {
         "{}",
         r.out
     );
-    assert_eq!(s.get("mise.toml"), mise_toml("0.1.0"));
+    assert_eq!(s.get(".mise.toml"), mise_toml("0.1.0"));
     assert!(s.calls().iter().all(|c| c.starts_with("gh")));
 }
 
@@ -384,7 +384,7 @@ fn a_release_that_cannot_be_fetched_fails_closed_with_exit_1() {
     let r = s.run(&["upgrade", "0.2.0", "--root", &s.root()], &[]);
     assert_eq!(r.code, 1);
     assert!(r.err.contains("could not fetch"), "{}", r.err);
-    assert_eq!(s.get("mise.toml"), mise_toml("0.1.0"));
+    assert_eq!(s.get(".mise.toml"), mise_toml("0.1.0"));
 }
 
 #[test]
@@ -401,7 +401,7 @@ fn a_missing_version_an_unknown_option_and_a_version_that_is_not_one() {
 fn a_config_named_with_config_is_used_and_force_allows_going_back() {
     let s = setup(default_checksums());
     std::fs::write(s.repo.path().join("other.pkl"), amends("0.3.0", &h('a'))).unwrap();
-    std::fs::write(s.repo.path().join("mise.toml"), mise_toml("0.3.0")).unwrap();
+    std::fs::write(s.repo.path().join(".mise.toml"), mise_toml("0.3.0")).unwrap();
     let refused = s.run(
         &[
             "upgrade",

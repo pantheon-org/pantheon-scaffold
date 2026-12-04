@@ -16,7 +16,8 @@ use crate::manifest::{
     sha256,
 };
 use crate::pins::{
-    NewPins, PinError, RUNNER_TOOL, count_package_imports, moved_imports, read_pins, write_pins,
+    MISE_CONFIG, NewPins, PinError, RUNNER_TOOL, count_package_imports, moved_imports, read_pins,
+    write_pins,
 };
 use crate::semver::{compare_semver, parse_semver};
 
@@ -227,8 +228,8 @@ fn restore(saved: &[Backup]) -> Vec<String> {
     failed
 }
 
-/// The manifest entry of `mise.toml` when it is an owned file whose text still matches, so the pin edit can be recorded
-/// there and the render that follows does not read it as a hand edit. A `mise.toml` that was edited by hand, a seeded one,
+/// The manifest entry of `.mise.toml` when it is an owned file whose text still matches, so the pin edit can be recorded
+/// there and the render that follows does not read it as a hand edit. A `.mise.toml` that was edited by hand, a seeded one,
 /// or no manifest: nothing is recorded, and the render judges the file as it did before.
 struct Seal {
     manifest: Manifest,
@@ -236,16 +237,16 @@ struct Seal {
 }
 
 fn sealed_mise(root: &Path) -> Result<Option<Seal>, UpgradeError> {
-    let mise = root.join("mise.toml");
-    // A repository with no manifest reads as an empty one, which has no entry for mise.toml, so nothing is sealed.
+    let mise = root.join(MISE_CONFIG);
+    // A repository with no manifest reads as an empty one, which has no entry for .mise.toml, so nothing is sealed.
     let manifest = read_manifest(root)?;
     let text = String::from_utf8_lossy(
-        &std::fs::read(&mise).map_err(|e| UpgradeError(format!("mise.toml: {e}")))?,
+        &std::fs::read(&mise).map_err(|e| UpgradeError(format!("{MISE_CONFIG}: {e}")))?,
     )
     .into_owned();
     Ok(manifest
         .files
-        .get("mise.toml")
+        .get(MISE_CONFIG)
         .filter(|e| {
             e.class == FileClass::Owned && e.hash.as_deref() == Some(sha256(&text).as_str())
         })
@@ -258,10 +259,10 @@ fn record_seal(root: &Path, seal: Seal) -> Result<(), UpgradeError> {
         mut manifest,
         entry,
     } = seal;
-    let text = std::fs::read(root.join("mise.toml"))
-        .map_err(|e| UpgradeError(format!("mise.toml: {e}")))?;
+    let text = std::fs::read(root.join(MISE_CONFIG))
+        .map_err(|e| UpgradeError(format!("{MISE_CONFIG}: {e}")))?;
     manifest.files.insert(
-        "mise.toml".to_owned(),
+        MISE_CONFIG.to_owned(),
         ManifestEntry {
             hash: Some(sha256(&String::from_utf8_lossy(&text))),
             ..entry
@@ -344,7 +345,10 @@ pub fn upgrade(
             "{config}: {from} -> {to}, checksum {}...{imports_note}",
             &checksum[..12]
         ),
-        format!("mise.toml: {RUNNER_TOOL} {} -> {to}", pins.runner_version),
+        format!(
+            "{MISE_CONFIG}: {RUNNER_TOOL} {} -> {to}",
+            pins.runner_version
+        ),
     ];
     for m in &moves {
         let imports = match m.imports {
@@ -367,7 +371,7 @@ pub fn upgrade(
     let lock = acquire_lock(root, &opts.lock)?;
     let mut saved = vec![
         backup(root.join(config)),
-        backup(root.join("mise.toml")),
+        backup(root.join(MISE_CONFIG)),
         backup(root.join("mise.lock")),
         backup(root.join(MANIFEST_PATH)),
     ];
@@ -404,7 +408,7 @@ pub fn upgrade(
     Ok(report(Some(code), false))
 }
 
-/// Writes the pins, runs `mise install` and `mise lock`, checks what the lock recorded, and records the new `mise.toml` in
+/// Writes the pins, runs `mise install` and `mise lock`, checks what the lock recorded, and records the new `.mise.toml` in
 /// the manifest. Any failure is an error for the caller to undo.
 fn move_pins_and_refresh_mise(
     root: &Path,
@@ -414,7 +418,7 @@ fn move_pins_and_refresh_mise(
     presets: &[PresetMove],
     deps: &dyn Deps,
 ) -> Result<(), UpgradeError> {
-    // The package owns mise.toml when it renders it, so the pin edit below must not look like a hand edit to the render that follows.
+    // The package owns .mise.toml when it renders it, so the pin edit below must not look like a hand edit to the render that follows.
     let seal = sealed_mise(root)?;
     write_pins(root, config, &NewPins { version, checksum })?;
     for m in presets {
@@ -454,7 +458,7 @@ fn move_pins_and_refresh_mise(
     };
     if !problems.is_empty() {
         return Err(UpgradeError(format!(
-            "mise lock recorded the wrong runner for some platforms, so the pins and the lock file were put back:\n  {}\nLimit the platforms in mise.toml: [settings] lockfile_platforms = [\"linux-x64\", \"linux-arm64\", \"macos-arm64\"]",
+            "mise lock recorded the wrong runner for some platforms, so the pins and the lock file were put back:\n  {}\nLimit the platforms in .mise.toml: [settings] lockfile_platforms = [\"linux-x64\", \"linux-arm64\", \"macos-arm64\"]",
             problems.join("\n  ")
         )));
     }
@@ -493,7 +497,7 @@ mod tests {
     fn repo(v: &str) -> tempfile::TempDir {
         let dir = tempfile::tempdir().unwrap();
         put(dir.path(), "scaffold.pkl", &amends(v, &h('a')));
-        put(dir.path(), "mise.toml", &mise(v));
+        put(dir.path(), MISE_CONFIG, &mise(v));
         put(dir.path(), "mise.lock", "# lock for 0.1.0\n");
         dir
     }
@@ -597,7 +601,7 @@ mod tests {
     fn snapshot(root: &Path) -> (String, String, String) {
         (
             get(root, "scaffold.pkl"),
-            get(root, "mise.toml"),
+            get(root, MISE_CONFIG),
             get(root, "mise.lock"),
         )
     }
@@ -651,7 +655,7 @@ mod tests {
         let f = fake();
         let r = run(dir.path(), &f, "0.2.0").unwrap();
         assert_eq!(get(dir.path(), "scaffold.pkl"), amends("0.2.0", &h('c')));
-        assert_eq!(get(dir.path(), "mise.toml"), mise("0.2.0"));
+        assert_eq!(get(dir.path(), MISE_CONFIG), mise("0.2.0"));
         assert_eq!(
             calls(&f),
             [
@@ -864,7 +868,7 @@ mod tests {
             "presets/elsewhere.pkl",
             &preset_text("0.1.0", &h('a')),
         );
-        put(dir.path(), "mise.toml", &mise("0.1.0"));
+        put(dir.path(), MISE_CONFIG, &mise("0.1.0"));
         put(dir.path(), "mise.lock", "# lock\n");
         let f = fake();
         let o = UpgradeOptions {
@@ -918,7 +922,7 @@ mod tests {
                     "scaffold.pkl: 0.1.0 -> 0.2.0, checksum {}...",
                     &h('c')[..12]
                 ),
-                format!("mise.toml: {RUNNER_TOOL} 0.1.0 -> 0.2.0"),
+                format!("{MISE_CONFIG}: {RUNNER_TOOL} 0.1.0 -> 0.2.0"),
             ]
         );
     }
@@ -1110,7 +1114,7 @@ mod tests {
         );
         assert!(message.contains("mise.lock failed:"), "{message}");
         assert_eq!(
-            get(dir.path(), "mise.toml"),
+            get(dir.path(), MISE_CONFIG),
             mise("0.1.0"),
             "the other files were still put back"
         );
@@ -1180,7 +1184,7 @@ mod tests {
         };
         let r = run(dir.path(), &f, "0.2.0").unwrap();
         assert_eq!(r.render_exit, Some(3));
-        assert_eq!(get(dir.path(), "mise.toml"), mise("0.2.0"));
+        assert_eq!(get(dir.path(), MISE_CONFIG), mise("0.2.0"));
         assert_eq!(get(dir.path(), "scaffold.pkl"), amends("0.2.0", &h('c')));
     }
 
@@ -1196,7 +1200,7 @@ mod tests {
             message,
             "the pins are updated, but the render could not be started (No such file or directory)"
         );
-        assert_eq!(get(dir.path(), "mise.toml"), mise("0.2.0"));
+        assert_eq!(get(dir.path(), MISE_CONFIG), mise("0.2.0"));
     }
 
     #[test]
@@ -1296,7 +1300,7 @@ mod tests {
     #[test]
     fn a_repository_whose_pins_cannot_be_found_is_an_error_before_anything_is_fetched() {
         let dir = repo("0.1.0");
-        put(dir.path(), "mise.toml", "[tools]\nbun = \"1.4.2\"\n");
+        put(dir.path(), MISE_CONFIG, "[tools]\nbun = \"1.4.2\"\n");
         let f = fake();
         assert!(
             run(dir.path(), &f, "0.2.0")
@@ -1356,7 +1360,7 @@ mod tests {
         let message = run(dir.path(), &f, "0.2.0").unwrap_err().to_string();
         assert!(message.contains("is held by process"), "{message}");
         assert!(!calls(&f).iter().any(|c| c.starts_with("exec")));
-        assert_eq!(get(dir.path(), "mise.toml"), mise("0.1.0"));
+        assert_eq!(get(dir.path(), MISE_CONFIG), mise("0.1.0"));
     }
 
     #[test]
@@ -1565,19 +1569,19 @@ mod tests {
             dir.path(),
             &[
                 (
-                    "mise.toml",
+                    MISE_CONFIG,
                     FileClass::Owned,
-                    sha256(&get(dir.path(), "mise.toml")),
+                    sha256(&get(dir.path(), MISE_CONFIG)),
                 ),
                 ("other.txt", FileClass::Owned, h('e')),
             ],
         );
         run(dir.path(), &fake(), "0.2.0").unwrap();
         assert_eq!(
-            read_hash(dir.path(), "mise.toml"),
-            Some(sha256(&get(dir.path(), "mise.toml")))
+            read_hash(dir.path(), MISE_CONFIG),
+            Some(sha256(&get(dir.path(), MISE_CONFIG)))
         );
-        assert!(get(dir.path(), "mise.toml").contains(&format!("\"{RUNNER_TOOL}\" = \"0.2.0\"")));
+        assert!(get(dir.path(), MISE_CONFIG).contains(&format!("\"{RUNNER_TOOL}\" = \"0.2.0\"")));
         assert_eq!(read_hash(dir.path(), "other.txt"), Some(h('e')));
         assert_eq!(
             crate::manifest::read_manifest(dir.path())
@@ -1594,19 +1598,19 @@ mod tests {
         manifest_of(
             dir.path(),
             &[(
-                "mise.toml",
+                MISE_CONFIG,
                 FileClass::Owned,
-                sha256(&get(dir.path(), "mise.toml")),
+                sha256(&get(dir.path(), MISE_CONFIG)),
             )],
         );
-        let old = read_hash(dir.path(), "mise.toml");
+        let old = read_hash(dir.path(), MISE_CONFIG);
         put(
             dir.path(),
-            "mise.toml",
-            &format!("{}# a hand edit\n", get(dir.path(), "mise.toml")),
+            MISE_CONFIG,
+            &format!("{}# a hand edit\n", get(dir.path(), MISE_CONFIG)),
         );
         run(dir.path(), &fake(), "0.2.0").unwrap();
-        assert_eq!(read_hash(dir.path(), "mise.toml"), old);
+        assert_eq!(read_hash(dir.path(), MISE_CONFIG), old);
     }
 
     #[test]
@@ -1619,9 +1623,9 @@ mod tests {
         manifest_of(
             seeded.path(),
             &[(
-                "mise.toml",
+                MISE_CONFIG,
                 FileClass::Seed,
-                sha256(&get(seeded.path(), "mise.toml")),
+                sha256(&get(seeded.path(), MISE_CONFIG)),
             )],
         );
         let before = get(seeded.path(), ".pkl-gen/manifest.json");
@@ -1635,9 +1639,9 @@ mod tests {
         manifest_of(
             dir.path(),
             &[(
-                "mise.toml",
+                MISE_CONFIG,
                 FileClass::Owned,
-                sha256(&get(dir.path(), "mise.toml")),
+                sha256(&get(dir.path(), MISE_CONFIG)),
             )],
         );
         let manifest = get(dir.path(), ".pkl-gen/manifest.json");

@@ -4,6 +4,8 @@ The runner is installed through mise from the GitHub release, with the checksums
 
 ## `mise.toml`
 
+Add this to your `mise.toml` before adopting the scaffold. The first render writes the same settings into the owned `.mise.toml`, which wins a conflict, so the duplicate may be removed from `mise.toml` afterwards.
+
 ```toml
 [settings]
 lockfile = true
@@ -26,4 +28,4 @@ The runner is built for `linux-x64`, `linux-arm64` and `macos-arm64` (glibc Linu
 
 - `pantheon-scaffold upgrade` checks the runner's lock entries after `mise lock`. A platform the runner is not built for, or the wrong asset for one it is, fails the upgrade and puts the pins and the lock file back, with the setting to add (see [runner-upgrade.md](runner-upgrade.md)).
 - The release pipeline's `verify-release` job installs the published release as a consumer with exactly this setting, and checks that the lock names only the three runner binaries (see [release-process.md](release-process.md)).
-- The `mise.toml` that the package renders for a repository carries the setting (the tooling layer, [tooling-layer.md](tooling-layer.md)).
+- The `.mise.toml` that the package owns for a repository carries the setting (the tooling layer, [tooling-layer.md](tooling-layer.md)). `mise.toml` is the repository's own file.

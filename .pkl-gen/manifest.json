@@ -55,7 +55,7 @@
     },
     ".github/scripts/check-toolchain-version.sh": {
       "class": "owned",
-      "hash": "7eefdca1e9a032710087ab3e50c5195c45d0144cea7768d185164dafa5996feb"
+      "hash": "2295b7552a43199597882ef6c5ae6d8b806bdebb9d3abf85c7d6f62ee5b95612"
     },
     ".github/scripts/publish-release.sh": {
       "class": "owned",
@@ -135,7 +135,7 @@
     },
     ".github/workflows/zizmor.yml": {
       "class": "owned",
-      "hash": "ea71ebac5cacdcab5ef636909d97c54c6051f37dd1212c5cfa3d1e63233249a8"
+      "hash": "e9cdcba631d9c4794f568b86204818473051afd8a73e811174c60ca6102b0cba"
     },
     ".gitignore": {
       "class": "owned",

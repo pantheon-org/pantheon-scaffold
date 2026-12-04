@@ -4,10 +4,13 @@ use serde::{Deserialize, Serialize};
 
 pub const SUPPORTED_SCHEMA_VERSION: u32 = 2;
 
-/// The schema the pkl package is held to, compiled in so the runner needs no file next to it.
-const SCHEMA: &str = include_str!("../../../contract.schema.json");
+/// The schema the pkl package is held to, compiled in so the runner needs no file next to it. It is generated from the types
+/// below by `examples/render-contract-schema.rs`; `contract_drift` fails when the committed file is not what the generator
+/// writes ([docs/contract-drift.md](../../../docs/contract-drift.md)).
+pub(crate) const SCHEMA: &str = include_str!("../../../contract.schema.json");
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(rename_all = "lowercase")]
 pub enum FileClass {
     Owned,
@@ -16,6 +19,7 @@ pub enum FileClass {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub enum Mode {
     #[serde(rename = "0644")]
     Regular,
@@ -24,6 +28,7 @@ pub enum Mode {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ContractFile {
     pub path: String,
@@ -42,6 +47,7 @@ pub struct ContractFile {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub struct Pin {
     pub action: String,
@@ -50,6 +56,7 @@ pub struct Pin {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub struct EscapeHatch {
     pub uses: u64,
@@ -57,12 +64,14 @@ pub struct EscapeHatch {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub struct Requires {
     pub runner: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub struct SecurityBuiltin {
     pub name: String,
@@ -70,6 +79,7 @@ pub struct SecurityBuiltin {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Contract {
     pub schema_version: u32,

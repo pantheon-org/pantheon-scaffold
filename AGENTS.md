@@ -53,7 +53,11 @@ Respect these, in this order of use:
 3. Keep changes scoped to the request. Report unrelated findings once, at the end.
 4. Commit in small, atomic steps, as [commits.md](.agents/rules/commits.md) says.
 5. Run the [validation commands](.agents/rules/validation.md) before finishing.
-6. Keep the documentation current: update `README.md` and the matching `docs/*.md` when behaviour, commands, options or layout change ([docs rule](.agents/rules/docs.md)).
+6. Keep `README.md`, this file (`AGENTS.md`) and the matching `docs/*.md` current: update them in the same commit when behaviour, commands, options or layout change ([docs rule](.agents/rules/docs.md)). `README.md` and `AGENTS.md` are read first by every person and every agent; a stale one is a wrong instruction, not a cosmetic issue.
+
+## Guarded invariants
+
+- **The contract.** `contract.schema.json` is generated from the `serde` types in `crates/scaffold-core/src/contract.rs`, and `pkl/Config.pkl` renders the document. Change the types, run `cargo run -p scaffold-core --example render-contract-schema --features schema`, and commit the file it writes; never edit the schema by hand. The `contract_drift` and `contract_schema` tests, the `contract-schema` hook step and the `Contract schema drift` CI job fail on drift ([docs/contract-drift.md](docs/contract-drift.md)).
 
 ## Rules
 

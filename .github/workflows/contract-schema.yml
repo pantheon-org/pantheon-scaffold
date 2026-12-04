@@ -1,0 +1,64 @@
+name: contract-schema
+
+# contract.schema.json is the one JSON document the pkl package renders and the runner reads (docs/contract-drift.md). The schema,
+# the package's renderer and the runner's `serde` types are three copies of one shape, and a change to one that the others do not
+# follow is drift: it is silent until a released package and a released runner meet. This workflow runs both guards on every pull
+# request and every push to main, with no path filter, so `Contract schema drift` can be a required check: a required check must never
+# wait for a run that will not happen (see .github/rulesets/README.md).
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # mise cannot lock Rust, so `mise install --locked` must skip it; the job installs it with rustup (rust-toolchain.toml).
+  MISE_DISABLE_TOOLS: rust
+
+jobs:
+  contract-schema:
+    name: Contract schema drift
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        with:
+          version: 2026.10.25
+          install: false
+          cache: false
+      - name: Install the pinned tools from the lock file
+        run: mise install --locked
+      # rustup is preinstalled on GitHub-hosted runners. The version must match rust-toolchain.toml.
+      - name: Install the Rust toolchain
+        run: |
+          rustup toolchain install 1.96.1 --profile minimal
+          rustup default 1.96.1
+      - name: Check the schema against the runner's contract types and the generator
+        run: |
+          mise x -- cargo test -p scaffold-core --lib contract_drift --features schema --locked
+          mise x -- cargo test -p scaffold-core --lib contract_schema --features schema --locked
+      - name: Regenerate the schema and fail on a diff
+        run: |
+          mise x -- cargo run --locked -p scaffold-core --example render-contract-schema --features schema
+          if [ -n "$(git status --porcelain -- contract.schema.json)" ]; then
+            echo "::error::contract.schema.json is stale. Run the generator locally and commit it."
+            git diff HEAD -- contract.schema.json
+            exit 1
+          fi
+      - name: Lint the generator
+        run: mise x -- cargo clippy -p scaffold-core --all-targets --features schema --locked -- -D warnings
+      - name: Check the schema against the package's renderer
+        run: mise x -- cargo test -p scaffold-package-tests --test contract_schema --locked

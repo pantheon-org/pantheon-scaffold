@@ -1,6 +1,6 @@
 # Documentation
 
-`README.md` and `docs/` are part of the repository, not a changelog: they describe what the code does now. A change that alters behaviour, options, commands, file layout, workflow shape or validation updates the pages that describe it in the same commit.
+`README.md` and `docs/` are part of the repository, not a changelog: they describe what the code does now. `AGENTS.md` is part of the same set: it is the common instruction file every agent reads, so a change to the layout, commands or rules updates it in the same commit. A change that alters behaviour, options, commands, file layout, workflow shape or validation updates the pages that describe it in the same commit.
 
 - Update `README.md` when the status, the "Where to read" table, or anything it says about a command, option or feature changes.
 - Update the matching `docs/*.md` page and every page that links to it. Remove sentences the change made false, and keep examples, file names, anchors and counts in step with the code.

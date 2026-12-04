@@ -43,9 +43,15 @@ tar_file="${1:?usage: apply-pin-update.sh <pin-update.tar> <sha256> <out dir> [-
 expected="${2:?usage: apply-pin-update.sh <pin-update.tar> <sha256> <out dir> [--check-only]}"
 out="${3:?usage: apply-pin-update.sh <pin-update.tar> <sha256> <out dir> [--check-only]}"
 mode="${4:-apply}"
-[ "$mode" = apply ] || [ "$mode" = --check-only ] || { echo "usage: the fourth argument is --check-only or nothing" >&2; exit 2; }
+[ "$mode" = apply ] || [ "$mode" = --check-only ] || {
+  echo "usage: the fourth argument is --check-only or nothing" >&2
+  exit 2
+}
 
-fail() { echo "refused: $*" >&2; exit 1; }
+fail() {
+  echo "refused: $*" >&2
+  exit 1
+}
 
 sha256() {
   if command -v sha256sum > /dev/null; then sha256sum "$1" | cut -d' ' -f1; else shasum -a 256 "$1" | cut -d' ' -f1; fi
@@ -102,29 +108,36 @@ uses_shas() { grep -E "^[ $tab]*(-[ $tab]+)?uses:" "$1" | grep -oE '@[0-9a-f]{40
 while IFS= read -r path; do
   [ -n "$path" ] || continue
   case "$path" in
-    pkl/Pins.pkl | .pkl-gen/manifest.json) ;;
-    .github/workflows/*.yml)
-      [[ "$path" =~ ^\.github/workflows/[A-Za-z0-9._-]+\.yml$ ]] || fail "$path is not a workflow name this script accepts"
-      jq -e --arg p "$path" '.files[$p].class == "owned"' "$manifest" > /dev/null || fail "$path is not a workflow that main's manifest lists as owned (a hand-written workflow, or a new one)" ;;
-    *) fail "$path is outside the list of files a pin update may change" ;;
+  pkl/Pins.pkl | .pkl-gen/manifest.json) ;;
+  .github/workflows/*.yml)
+    [[ "$path" =~ ^\.github/workflows/[A-Za-z0-9._-]+\.yml$ ]] || fail "$path is not a workflow name this script accepts"
+    jq -e --arg p "$path" '.files[$p].class == "owned"' "$manifest" > /dev/null || fail "$path is not a workflow that main's manifest lists as owned (a hand-written workflow, or a new one)"
+    ;;
+  *) fail "$path is outside the list of files a pin update may change" ;;
   esac
   { [ -f "$path" ] && [ ! -L "$path" ] && [ ! -x "$path" ]; } || fail "$path is not a regular, non-executable file on main"
   [ "$(wc -c < "$tree/$path")" -le "$max_bytes" ] || fail "$path is larger than $max_bytes bytes"
   case "$path" in
-    pkl/Pins.pkl)
-      cmp -s <(sed -E 's/sha = "[0-9a-f]{40}"; version = "[^"]*"/sha = "<pin>"; version = "<pin>"/' "$tree/$path") \
-        <(sed -E 's/sha = "[0-9a-f]{40}"; version = "[^"]*"/sha = "<pin>"; version = "<pin>"/' "$path") \
-        || fail "pkl/Pins.pkl differs from main in more than the sha and version of its pins" ;;
-    .pkl-gen/manifest.json)
-      cmp -s <(jq -S 'del(.files[].hash)' "$tree/$path") <(jq -S 'del(.files[].hash)' "$path") \
-        || fail "the manifest differs from main in more than its hashes" ;;
-    .github/workflows/*)
-      cmp -s <(mask_uses < "$tree/$path") <(mask_uses < "$path") || fail "$path differs from main in more than the pins of its uses: lines"
-      allowed_shas="$( { [ -f "$new_pins" ] && pin_shas "$new_pins"; uses_shas "$path"; } | LC_ALL=C sort -u)"
-      while IFS= read -r sha; do
-        [ -n "$sha" ] || continue
-        printf '%s\n' "$allowed_shas" | grep -qx "$sha" || fail "$path uses the commit $sha, which is neither in the new pkl/Pins.pkl nor in main's file"
-      done < <(uses_shas "$tree/$path") ;;
+  pkl/Pins.pkl)
+    cmp -s <(sed -E 's/sha = "[0-9a-f]{40}"; version = "[^"]*"/sha = "<pin>"; version = "<pin>"/' "$tree/$path") \
+      <(sed -E 's/sha = "[0-9a-f]{40}"; version = "[^"]*"/sha = "<pin>"; version = "<pin>"/' "$path") ||
+      fail "pkl/Pins.pkl differs from main in more than the sha and version of its pins"
+    ;;
+  .pkl-gen/manifest.json)
+    cmp -s <(jq -S 'del(.files[].hash)' "$tree/$path") <(jq -S 'del(.files[].hash)' "$path") ||
+      fail "the manifest differs from main in more than its hashes"
+    ;;
+  .github/workflows/*)
+    cmp -s <(mask_uses < "$tree/$path") <(mask_uses < "$path") || fail "$path differs from main in more than the pins of its uses: lines"
+    allowed_shas="$({
+      [ -f "$new_pins" ] && pin_shas "$new_pins"
+      uses_shas "$path"
+    } | LC_ALL=C sort -u)"
+    while IFS= read -r sha; do
+      [ -n "$sha" ] || continue
+      printf '%s\n' "$allowed_shas" | grep -qx "$sha" || fail "$path uses the commit $sha, which is neither in the new pkl/Pins.pkl nor in main's file"
+    done < <(uses_shas "$tree/$path")
+    ;;
   esac
 done < "$work/listed.txt"
 

@@ -21,7 +21,10 @@ out="${1:?usage: collect-pin-update.sh <out dir> <freshness.json> [<summary.md>]
 freshness="${2:?usage: collect-pin-update.sh <out dir> <freshness.json> [<summary.md>]}"
 summary="${3:-}"
 
-[ -f "$freshness" ] || { echo "refused: there is no freshness record at $freshness" >&2; exit 1; }
+[ -f "$freshness" ] || {
+  echo "refused: there is no freshness record at $freshness" >&2
+  exit 1
+}
 
 allowed='^(pkl/Pins\.pkl|\.pkl-gen/manifest\.json|\.github/workflows/[A-Za-z0-9._-]+\.yml)$'
 stage="$(mktemp -d)"
@@ -33,11 +36,20 @@ while IFS= read -r -d '' entry; do
   status="${entry:0:2}"
   path="${entry:3}"
   case "$status" in
-    ' M' | 'M ' | 'MM') ;;
-    *) echo "refused: $status $path (only modified files may change)" >&2; exit 1 ;;
+  ' M' | 'M ' | 'MM') ;;
+  *)
+    echo "refused: $status $path (only modified files may change)" >&2
+    exit 1
+    ;;
   esac
-  [[ "$path" =~ $allowed ]] || { echo "refused: $path is outside the list of files a pin update may change" >&2; exit 1; }
-  { [ -f "$path" ] && [ ! -L "$path" ]; } || { echo "refused: $path is not a regular file" >&2; exit 1; }
+  [[ "$path" =~ $allowed ]] || {
+    echo "refused: $path is outside the list of files a pin update may change" >&2
+    exit 1
+  }
+  { [ -f "$path" ] && [ ! -L "$path" ]; } || {
+    echo "refused: $path is not a regular file" >&2
+    exit 1
+  }
   mkdir -p "$stage/tree/$(dirname "$path")"
   cp "$path" "$stage/tree/$path"
   printf '%s\n' "$path" >> "$stage/changed.txt"

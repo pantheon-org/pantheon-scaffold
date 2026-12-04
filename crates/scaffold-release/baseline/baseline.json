@@ -1661,8 +1661,8 @@
    ".github/workflows/scaffold-check.yml 644 e8bfb4da84619d2b0a2826e34ad318bbaf2ec74936f6d6aa983afb0bbcc95876",
    ".github/workflows/sync-labels.yml 644 29e0b2bf0cfdb640483053f2678edd9885b7f055609bbb898f4ead6990f0410e",
    ".github/workflows/zizmor.yml 644 b7ef7df36c7f2d3bd2dd7133402a1038e427525f1bbbcea0142ee60b25ed45dc",
-   ".gitignore 644 e528710b6974dbaea42d866102b2868f80eafa5befc55ab5b1c9c418210a6028",
-   ".pkl-gen/manifest.json 644 a9cd2327dcb95a0e12cc3aaf43a47bf6dc77ac72fc802e981387cbdb698e06c4",
+   ".gitignore 644 921fc74abc2d4ba871210c752b2521d59393e84b4c915ea468eeacac72e36aa9",
+   ".pkl-gen/manifest.json 644 60f9bbb00268358a5ca1d74ef1fb74a99cc81b1aa77e77f1fdbc224e7a2a503c",
    ".plumber.yaml 644 9d7292fe2b754293a547ba3db4ddfcf5bbc12a9d4f95b5de6209f9441bd39188",
    ".pr_agent.toml 644 302c7c108dce0bf019d45f3b1300629115f4bf4676a99ccb0978c06c0ee0a153",
    ".release-please-manifest.json 644 b9c66e0126774ab9fa34536f15972438356e7035724a2c0f0ca3b125967e6399",
@@ -1671,7 +1671,7 @@
    "release-please-config.json 644 a55806ded9141ec0d51a7ef98be7c17a7265f0632ac762012f6a41d2899f07da",
    "rust-toolchain.toml 644 4d0674575b116a100c7d0ad754308dc6dea178b4808c760afc43136db967c7a6"
   ],
-  "manifest": "a9cd2327dcb95a0e12cc3aaf43a47bf6dc77ac72fc802e981387cbdb698e06c4"
+  "manifest": "60f9bbb00268358a5ca1d74ef1fb74a99cc81b1aa77e77f1fdbc224e7a2a503c"
  },
  "w-hk-and-mise": {
   "codes": [

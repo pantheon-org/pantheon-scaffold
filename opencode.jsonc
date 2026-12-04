@@ -5,13 +5,18 @@
   // domain rule from .agents/rules/, so every agent reads the same version.
   "instructions": [".agents/rules/*.md"],
   "skills": ["./.agents/skills"],
+  // Put local worktrees in the project, and keep the nested checkouts out of Git.
+  "worktree": {
+    "directory": ".opencode/worktrees"
+  },
   // Keep large generated folders out of the file watcher.
   "watcher": {
     "ignore": [
       "target/**",
       ".pkl-gen/cache/**",
       ".rumdl_cache/**",
-      "mutants.out*/**"
+      "mutants.out*/**",
+      ".opencode/worktrees/**"
     ]
   },
   // The repository publishes tags and releases once; ask before either leaves the machine.

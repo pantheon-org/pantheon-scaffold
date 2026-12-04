@@ -139,7 +139,7 @@
     },
     ".gitignore": {
       "class": "owned",
-      "hash": "e528710b6974dbaea42d866102b2868f80eafa5befc55ab5b1c9c418210a6028"
+      "hash": "921fc74abc2d4ba871210c752b2521d59393e84b4c915ea468eeacac72e36aa9"
     },
     ".plumber.yaml": {
       "class": "owned",
@@ -171,7 +171,7 @@
     }
   },
   "presets": {
-    "presets/gitignore.pkl": "d2e7af9b8f6371081a9d8db6a369b808558d2e870a37c45910ff5834c967d36b",
+    "presets/gitignore.pkl": "0970083c5f8a8739d04a3f49c1f1ceb5b27348aa5e18f878d210aedba70fd8aa",
     "presets/own-deny.pkl": "d38d4d58785dc046fb7ebb4a9eb0d8fcf9a7b7b31d584befbd893f65d8f0d2e9",
     "presets/rust-ci.pkl": "906c03a06a8f40148b0e34b7a7751c79595e08d4a3e7d12808df1082d78b15b7",
     "presets/scaffold-check.pkl": "542c0c97a66c87113c388d47067fef6c08502a092d28ff6f86e869ffa4f81aa4"

@@ -135,9 +135,11 @@ fn each_verbatim_file_renders_byte_for_byte_as_the_pinned_pantheon_adr_file() {
 }
 
 #[test]
-fn check_toolchain_version_sh_reads_the_rust_pin_from_the_owned_mise_file() {
+fn check_toolchain_version_sh_reads_the_rust_pin_from_the_owned_mise_file_and_falls_back_for_this_repo()
+ {
     let text = content(&SLICE, ".github/scripts/check-toolchain-version.sh");
-    assert!(text.contains("' .mise.toml | head -n 1"), "{text}");
-    assert!(text.contains("expect \".mise.toml\""), "{text}");
-    assert!(!text.contains("' mise.toml | head -n 1"), "{text}");
+    assert!(text.contains("mise_file=.mise.toml"), "{text}");
+    assert!(text.contains("mise_file=mise.toml"), "{text}");
+    assert!(text.contains("\"$mise_file\" | head -n 1"), "{text}");
+    assert!(text.contains("expect \"$mise_file\""), "{text}");
 }

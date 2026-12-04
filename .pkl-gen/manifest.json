@@ -55,7 +55,7 @@
     },
     ".github/scripts/check-toolchain-version.sh": {
       "class": "owned",
-      "hash": "598566c523f89194ee35c1b4d4f8429b31bfecd89e4df10f420a04999190a830"
+      "hash": "2295b7552a43199597882ef6c5ae6d8b806bdebb9d3abf85c7d6f62ee5b95612"
     },
     ".github/scripts/publish-release.sh": {
       "class": "owned",

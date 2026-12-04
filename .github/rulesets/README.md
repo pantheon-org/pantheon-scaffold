@@ -26,6 +26,7 @@ The ruleset targets the default branch, `main`, with no bypass. While it is acti
 |---|---|---|
 | `Build, test, lint` | `.github/workflows/rust-ci.yml` | `build-test` |
 | `Cargo Deny` | `.github/workflows/cargo-deny.yml` | `cargo-deny` |
+| `Contract schema drift` | `.github/workflows/contract-schema.yml` | `contract-schema` |
 | `Conventional Commit Title` | `.github/workflows/conventional-commits.yml` | `title` |
 | `Inline Scripts` | `.github/workflows/inline-scripts.yml` | `inline-scripts` |
 | `Plumber Score` | `.github/workflows/plumber.yml` | `plumber` |

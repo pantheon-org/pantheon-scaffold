@@ -30,6 +30,7 @@ Dropped for now: the rest of repository governance (merge settings and drift che
 | Cut or promote a release, and the accepted risks | [docs/release-process.md](docs/release-process.md) |
 | Why git-cliff does not replace release-please (yet) | [docs/git-cliff-evaluation.md](docs/git-cliff-evaluation.md) |
 | Install the runner, and what `upgrade`, `render`, `check` and `detach` do | [docs/runner-install.md](docs/runner-install.md), [docs/runner-upgrade.md](docs/runner-upgrade.md), [docs/runner-lifecycle.md](docs/runner-lifecycle.md), [docs/runner-safety.md](docs/runner-safety.md) |
+| Change the contract (generated from the Rust types), or check that the schema, the runner and the package agree | [docs/contract-drift.md](docs/contract-drift.md) |
 | Run `check` in CI | [docs/check-in-ci.md](docs/check-in-ci.md) |
 | Run the repository's mise tasks as CI checks (`mise-ci`) | [docs/workflow-layer.md](docs/workflow-layer.md#the-mise-ci-builtin) |
 | Keep the repository's own `mise.toml` while the scaffold owns the pins | [docs/tooling-layer.md](docs/tooling-layer.md#wave-b-misetoml-and-misetoml) |

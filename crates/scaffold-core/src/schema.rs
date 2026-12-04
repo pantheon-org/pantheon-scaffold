@@ -1,6 +1,7 @@
 //! A small JSON Schema validator for the subset `contract.schema.json` uses: type, const, enum, required, properties,
-//! additionalProperties (boolean), items, pattern, minLength and minimum. It has no schema dependency by design, and
-//! reports the same messages, in the same order, as `runner/src/schema.ts`.
+//! additionalProperties (boolean), items, pattern, minLength and minimum. It has no schema dependency by design: `schemars` is
+//! only the optional `schema` feature that generates the file, and it is not compiled into the runner. The validator reports
+//! the same messages, in the same order, as `runner/src/schema.ts`.
 
 use serde_json::Value;
 

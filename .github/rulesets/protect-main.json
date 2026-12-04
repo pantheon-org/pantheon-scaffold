@@ -30,6 +30,7 @@
         "required_status_checks": [
           { "context": "Build, test, lint" },
           { "context": "Cargo Deny" },
+          { "context": "Contract schema drift" },
           { "context": "Conventional Commit Title" },
           { "context": "Inline Scripts" },
           { "context": "Plumber Score" },

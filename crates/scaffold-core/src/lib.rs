@@ -5,6 +5,10 @@
 
 pub mod config_name;
 pub mod contract;
+#[cfg(test)]
+mod contract_drift;
+#[cfg(feature = "schema")]
+pub mod contract_schema;
 pub mod guard;
 pub mod lock;
 pub mod manifest;

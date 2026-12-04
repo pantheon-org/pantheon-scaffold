@@ -30,6 +30,15 @@ local preCommit = new Mapping<String, Step> {
         check = "command -v shfmt >/dev/null 2>&1 && shfmt -i 2 -sr -d {{files}}"
         fix = "command -v shfmt >/dev/null 2>&1 && shfmt -i 2 -sr -w {{files}}"
     }
+    // contract.schema.json is generated from the contract types, and it is the one document the package and the runner share. A change to
+    // the types, the generator, the schema or the renderer must keep the four in step, or a released package and a released runner meet a
+    // document one of them cannot read (docs/contract-drift.md). `fix` regenerates and stages the schema; `check` fails when it is stale.
+    ["contract-schema"] {
+        glob = List("contract.schema.json", "scaffold.pkl", "crates/scaffold-core/src/contract.rs", "crates/scaffold-core/src/contract_schema.rs", "crates/scaffold-core/src/contract_drift.rs", "crates/scaffold-core/src/schema.rs", "crates/scaffold-core/examples/render-contract-schema.rs", "crates/scaffold-package-tests/tests/contract_schema.rs", "pkl/*.pkl", "pkl/**/*.pkl")
+        shell = "sh -c"
+        check = "command -v cargo >/dev/null 2>&1 && cargo test -q -p scaffold-core --lib contract_drift --features schema --locked && cargo test -q -p scaffold-package-tests --test contract_schema --locked"
+        fix = "command -v cargo >/dev/null 2>&1 && cargo run -q --locked -p scaffold-core --example render-contract-schema --features schema && cargo test -q -p scaffold-core --lib contract_drift --features schema --locked && cargo test -q -p scaffold-package-tests --test contract_schema --locked"
+    }
 }
 
 hooks {

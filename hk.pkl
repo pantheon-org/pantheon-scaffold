@@ -36,8 +36,8 @@ local preCommit = new Mapping<String, Step> {
     ["contract-schema"] {
         glob = List("contract.schema.json", "scaffold.pkl", "crates/scaffold-core/src/contract.rs", "crates/scaffold-core/src/contract_schema.rs", "crates/scaffold-core/src/contract_drift.rs", "crates/scaffold-core/src/schema.rs", "crates/scaffold-core/examples/render-contract-schema.rs", "crates/scaffold-package-tests/tests/contract_schema.rs", "pkl/*.pkl", "pkl/**/*.pkl")
         shell = "sh -c"
-        check = "command -v cargo >/dev/null 2>&1 && cargo test -q -p scaffold-core --lib contract_drift --features schema --locked && cargo test -q -p scaffold-package-tests --test contract_schema --locked"
-        fix = "command -v cargo >/dev/null 2>&1 && cargo run -q --locked -p scaffold-core --example render-contract-schema --features schema && cargo test -q -p scaffold-core --lib contract_drift --features schema --locked && cargo test -q -p scaffold-package-tests --test contract_schema --locked"
+        check = "command -v cargo >/dev/null 2>&1 && cargo test -q -p scaffold-core --lib contract_drift --features schema --locked && cargo test -q -p scaffold-core --lib contract_schema --features schema --locked && cargo test -q -p scaffold-package-tests --test contract_schema --locked"
+        fix = "command -v cargo >/dev/null 2>&1 && cargo run -q --locked -p scaffold-core --example render-contract-schema --features schema && cargo test -q -p scaffold-core --lib contract_drift --features schema --locked && cargo test -q -p scaffold-core --lib contract_schema --features schema --locked && cargo test -q -p scaffold-package-tests --test contract_schema --locked"
     }
 }
 

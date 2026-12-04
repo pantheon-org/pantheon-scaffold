@@ -21,6 +21,7 @@ The contract guard runs inside the workspace tests. `contract.schema.json` is ge
 ```bash
 cargo run -p scaffold-core --example render-contract-schema --features schema
 cargo test -p scaffold-core --lib contract_drift --features schema --locked
+cargo test -p scaffold-core --lib contract_schema --features schema --locked
 cargo test -p scaffold-package-tests --test contract_schema --locked
 ```
 

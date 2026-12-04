@@ -43,6 +43,8 @@ The tests are two layers, on purpose:
   validates a fully populated document and reads it back. A hand edit of the schema fails here even without the generator.
 - `contract_drift::the_committed_schema_is_what_the_generator_writes` (with `--features schema`) compares the committed file with
   the generator's output, so a type change that was not regenerated fails. The message names the command to run.
+- `contract_schema`'s unit tests (with `--features schema`) cover the normalisation branches, including the empty type list that
+  no current field produces, so a mutant in the generator is caught rather than missed.
 
 ## The package side
 
@@ -74,13 +76,15 @@ needs a row in the table and a decision.
   `Contract schema drift` is a required check of `protect-main.json`. It runs both guards with `--features schema`, regenerates the
   schema and fails if `contract.schema.json` is not what the generator writes, and lints the generator. The ruleset is applied by
   hand ([.github/rulesets/README.md](../.github/rulesets/README.md)); the workflow reports on every pull request whether or not the
-  ruleset has been re-imported.
+  ruleset has been re-imported. The mutation job also runs `scaffold-core` with `--features schema`: the generator is behind the
+  feature, and without it cargo-mutants cannot see the generator and every mutant there is missed.
 - **The workspace tests.** `cargo test --workspace` runs the package guard and the committed-schema guard. The staleness test needs
   the feature, so run it as below when changing a type.
 
 ```bash
 cargo run -p scaffold-core --example render-contract-schema --features schema
 cargo test -p scaffold-core --lib contract_drift --features schema --locked
+cargo test -p scaffold-core --lib contract_schema --features schema --locked
 cargo test -p scaffold-package-tests --test contract_schema --locked
 ```
 

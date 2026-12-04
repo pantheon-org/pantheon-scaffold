@@ -140,3 +140,49 @@ fn at<'a>(value: &'a mut Value, path: &[&str]) -> &'a mut Value {
     }
     current
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_type_that_is_only_null_loses_its_type() {
+        let mut schema = json!({ "type": ["null"] });
+        normalise(&mut schema);
+        assert!(schema.get("type").is_none());
+    }
+
+    #[test]
+    fn a_nullable_type_keeps_the_real_one() {
+        let mut schema = json!({ "type": ["string", "null"] });
+        normalise(&mut schema);
+        assert_eq!(schema["type"], json!("string"));
+    }
+
+    #[test]
+    fn a_type_list_without_null_keeps_its_list() {
+        let mut schema = json!({ "type": ["string", "integer"] });
+        normalise(&mut schema);
+        assert_eq!(schema["type"], json!(["string", "integer"]));
+    }
+
+    #[test]
+    fn format_is_removed_and_nested_schemas_are_normalised() {
+        let mut schema = json!({
+            "type": "object",
+            "properties": {
+                "a": { "type": ["string", "null"], "format": "uint32" },
+                "b": {
+                    "type": "array",
+                    "items": { "type": ["integer", "null"], "format": "uint64" }
+                }
+            },
+            "additionalProperties": { "type": ["boolean", "null"], "format": "x" }
+        });
+        normalise(&mut schema);
+        assert!(schema["properties"]["a"].get("format").is_none());
+        assert_eq!(schema["properties"]["a"]["type"], json!("string"));
+        assert_eq!(schema["properties"]["b"]["items"]["type"], json!("integer"));
+        assert_eq!(schema["additionalProperties"]["type"], json!("boolean"));
+    }
+}

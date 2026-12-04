@@ -46,8 +46,10 @@ jobs:
         run: |
           rustup toolchain install 1.96.1 --profile minimal
           rustup default 1.96.1
-      - name: Check the schema against the runner's contract types
-        run: mise x -- cargo test -p scaffold-core --lib contract_drift --features schema --locked
+      - name: Check the schema against the runner's contract types and the generator
+        run: |
+          mise x -- cargo test -p scaffold-core --lib contract_drift --features schema --locked
+          mise x -- cargo test -p scaffold-core --lib contract_schema --features schema --locked
       - name: Regenerate the schema and fail on a diff
         run: |
           mise x -- cargo run --locked -p scaffold-core --example render-contract-schema --features schema

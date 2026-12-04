@@ -142,10 +142,15 @@ jobs:
         if: github.event_name == 'pull_request' && steps.diff.outputs.run == 'true'
         run: |
           git diff "$BASE_SHA"...HEAD > "$RUNNER_TEMP/pr.diff"
-          mise x -- cargo mutants --package scaffold-core --package scaffold-cli --package scaffold-release --jobs 2 --in-diff "$RUNNER_TEMP/pr.diff"
+          # `scaffold-core` with the `schema` feature: the generator in contract_schema.rs is behind it, and without the feature
+          # cargo-mutants cannot see it (every mutant there is missed).
+          mise x -- cargo mutants --package scaffold-core --features schema --jobs 2 --in-diff "$RUNNER_TEMP/pr.diff"
+          mise x -- cargo mutants --package scaffold-cli --package scaffold-release --jobs 2 --in-diff "$RUNNER_TEMP/pr.diff"
       - name: Mutation-test the whole Rust core
         if: github.event_name != 'pull_request' && steps.diff.outputs.run == 'true'
-        run: mise x -- cargo mutants --package scaffold-core --package scaffold-cli --package scaffold-release --jobs 2
+        run: |
+          mise x -- cargo mutants --package scaffold-core --features schema --jobs 2
+          mise x -- cargo mutants --package scaffold-cli --package scaffold-release --jobs 2
 
   # The features (features/*.feature), run against the Rust build: every scenario, nothing skipped. One definition lives in
   # features-rust.yml, because the matrix is not the same on every event. On a pull request they run on the two Linux targets only: they test

@@ -16,5 +16,8 @@ function apply(files: Mapping<String, GenFiles.GenFile>): Mapping<String, GenFil
       mutants.out*/
       .osgrep
 
+      # OpenCode worktrees are full checkouts of this repository.
+      .opencode/worktrees/
+
       """
   })

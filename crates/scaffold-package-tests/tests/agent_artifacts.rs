@@ -80,3 +80,19 @@ fn the_tool_specific_directories_are_symlinks_to_the_shared_artifact_directories
         assert!(root().join(dir).is_dir(), "{dir} must exist");
     }
 }
+
+#[test]
+fn opencode_worktrees_live_in_an_ignored_project_directory() {
+    let opencode = read("opencode.jsonc");
+    assert!(
+        opencode.contains("\"worktree\"") && opencode.contains("\".opencode/worktrees\""),
+        "opencode.jsonc must set worktree.directory to .opencode/worktrees"
+    );
+    let gitignore = read(".gitignore");
+    assert!(
+        gitignore
+            .lines()
+            .any(|line| line.trim() == ".opencode/worktrees/"),
+        ".gitignore must ignore .opencode/worktrees/: a worktree there is a full checkout"
+    );
+}

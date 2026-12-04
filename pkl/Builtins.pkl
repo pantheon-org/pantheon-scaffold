@@ -21,6 +21,7 @@ import "Builtins/pr-agent/Builtin.pkl" as prAgentBuiltin
 import "Builtins/security/Builtin.pkl" as securityBuiltin
 import "Builtins/hk/Builtin.pkl" as hkBuiltin
 import "Builtins/mise/Builtin.pkl" as miseBuiltin
+import "Builtins/mise-ci/Builtin.pkl" as miseCiBuiltin
 import "Builtins/gitignore/Builtin.pkl" as gitignoreBuiltin
 import "Builtins/pull-request-template/Builtin.pkl" as pullRequestTemplateBuiltin
 import "Builtins/claude-settings/Builtin.pkl" as claudeSettingsBuiltin
@@ -51,6 +52,10 @@ function cargoDeny(opts: Config.Options): Workflows.Workflow = cargoDenyBuiltin.
 /// Format, lint, build and test the Rust workspace. With `features = "all"` (the library repository) clippy, the build and the tests run with
 /// `--all-features`, and an extra step builds with the default features.
 function rustCi(opts: Config.Options): Workflows.Workflow = rustCiBuiltin.workflow(opts)
+
+/// One job per mise task, named after the task, for any language. It renders nothing until `options.miseTasks` lists a task, and it sits beside
+/// rust-ci rather than replacing it.
+function miseCi(opts: Config.Options): Workflows.Workflow = miseCiBuiltin.workflow(opts)
 
 /// A run block in a workflow or composite action may hold at most 15 lines of code.
 function inlineScripts(): Workflows.Workflow = inlineScriptsBuiltin.workflow()
@@ -240,6 +245,7 @@ function standardWorkflows(opts: Config.Options): Mapping<String, Workflows.Work
     when (p.has("pr-agent") && opts.resolvedReviewBot() == "pr-agent") { ["pr-agent"] = prAgent(opts) }
     when (testingMerged && Recipes.testingTools.any((t) -> p.has(t))) { ["testing"] = Recipes.testing(opts, p) }
     when (!testingMerged && p.has("rust-ci")) { ["rust-ci"] = rustCi(opts) }
+    when (p.has("mise-ci") && !opts.miseTasks.isEmpty) { ["mise-ci"] = miseCi(opts) }
     when (p.has("cargo-deny")) { ["cargo-deny"] = cargoDeny(opts) }
     when (!testingMerged && p.has("inline-scripts")) { ["inline-scripts"] = inlineScripts() }
     when (opts.skills && p.has("audit-skill")) { ["audit-skill"] = auditSkill(opts) }

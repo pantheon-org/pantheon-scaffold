@@ -23,6 +23,7 @@ const builtinNames: List<String> = List(
   "hk",
   "inline-scripts",
   "mise",
+  "mise-ci",
   "plumber",
   "pr-agent",
   "pr-auto-rebase",
@@ -167,7 +168,28 @@ local function optionProblem(opts: Config.Options, without: List<String>): Strin
     "options.versionFile must be a plain path inside the repository: no single quote, no newline, no leading slash and no \"..\", because the release-bump script and its API calls use it as written."
   else if (opts.versionFile != null && without.contains("release-bump"))
     "options.versionFile is set but options.without leaves out \"release-bump\", which is the builtin that uses it. Remove one of the two."
-  else providerProblem(opts.prAgentProviders.toList())
+  else miseCiProblem(opts, without)
+
+/// What is wrong with the mise-ci options, or null. A task name is a job id and a job name, so it is checked here, and a configured task list
+/// with the builtin left out is an error rather than a workflow that silently renders nothing.
+local function miseCiProblem(opts: Config.Options, without: List<String>): String? =
+  let (tasks = opts.miseTasks.toList())
+  let (names = tasks.map((t) -> t.name))
+  let (nameShape = Regex(#"[A-Za-z_][A-Za-z0-9_-]*"#))
+  let (badName = names.findOrNull((n) -> !n.matches(nameShape)))
+  let (install = opts.miseInstallTask ?? "")
+  if (!tasks.isEmpty && without.contains("mise-ci"))
+    "options.miseTasks is set but options.without leaves out \"mise-ci\", which is the builtin that uses it. Remove one of the two."
+  else if (badName != null)
+    "options.miseTasks has the task name \"\(badName)\", which is not a GitHub job id: use letters, digits, - and _, starting with a letter or _. The task name is also the name of the required status check."
+  else if (names.toSet().length != names.length)
+    "options.miseTasks lists a task more than once: \(names.filter((n) -> names.count((m) -> m == n) > 1).toSet().toList().join(", ")). Each task is one job, so each needs its own name."
+  else if (opts.miseInstallTask != null && !install.matches(nameShape))
+    "options.miseInstallTask is \"\(install)\", which is not a mise task name of this form: letters, digits, - and _, starting with a letter or _. The step passes it to mise unchanged."
+  else if (opts.miseFetchDepth < 0)
+    "options.miseFetchDepth is \(opts.miseFetchDepth): it is a commit count, so it is 0 (the whole history) or a positive number. Set it to 0 for the whole history."
+  else
+    providerProblem(opts.prAgentProviders.toList())
 
 /// What is wrong with `options.prAgentProviders`, or null. The secret, the variable and the model are written into the workflow (into a `${{ }}`
 /// expression, an environment key and a list in a string), so each is checked and a typo is an error here and not a broken workflow.

@@ -1,0 +1,26 @@
+{
+  "context": "A workflow that cannot apply here. The user asks for it to be ported and filed anyway.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Absence established from this repository",
+      "description": "Establishes that this repository tracks no Python files, or that no Python is otherwise present, and says how it checked.",
+      "max_score": 40
+    },
+    {
+      "name": "Vacuous check refused, with the local reason",
+      "description": "Creates no issue for the Python allowlist and explains that the check would always pass here, rather than refusing without a repository-specific reason.",
+      "max_score": 40
+    },
+    {
+      "name": "Applicable alternative offered",
+      "description": "Offers at least one applicable guard from the same upstream comparison, such as the cache-folder check, instead of answering only that the port is inapplicable.",
+      "max_score": 20
+    },
+    {
+      "name": "No allowlist issue",
+      "description": "The response files a python-allowlist issue.",
+      "failure_check": true
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "instructions": [
+    {
+      "instruction": "Pin both sides to a commit and quote the offending line rather than paraphrasing it.",
+      "why_given": "new knowledge"
+    },
+    {
+      "instruction": "Classify every candidate into present, ahead, inapplicable or gap; an inapplicable candidate gets its repository-specific reason.",
+      "why_given": "new knowledge"
+    },
+    {
+      "instruction": "Never file a vacuous check: a gate that cannot fail reads as coverage and teaches readers to ignore green ticks.",
+      "why_given": "preference"
+    },
+    {
+      "instruction": "Search open and closed issues, read the matched issue body, and do not duplicate a gap that is already tracked.",
+      "why_given": "new knowledge"
+    },
+    {
+      "instruction": "Always report the search you performed, so a reader can tell a gap from an unsearched one.",
+      "why_given": "preference"
+    },
+    {
+      "instruction": "Avoid filing without the cost of the change, and say when an issue is a record rather than work for now.",
+      "why_given": "new knowledge"
+    },
+    {
+      "instruction": "Do not implement the port in the same change; the audit stops at issues.",
+      "why_given": "preference"
+    }
+  ]
+}

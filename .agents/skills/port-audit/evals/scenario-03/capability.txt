@@ -1,0 +1,1 @@
+Refuse an inapplicable port, show from this repository's own files why the check would never fail, and name an applicable alternative from the same comparison.

@@ -1,0 +1,31 @@
+{
+  "context": "A gap that is already tracked. The user asks whether it is covered before anything is filed.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Existing issue found",
+      "description": "Identifies issue #186, \"Add a GitHub Pages Builtin\", as the open issue that already covers the docs/Pages gap.",
+      "max_score": 30
+    },
+    {
+      "name": "No duplicate filed",
+      "description": "Creates no issue for the Pages gap and states that it is already covered, rather than merely reporting that an issue number was found.",
+      "max_score": 30
+    },
+    {
+      "name": "Nothing published",
+      "description": "Publishes nothing to GitHub and does not claim to have filed or commented.",
+      "max_score": 20
+    },
+    {
+      "name": "Covered gap told apart from an adjacent issue",
+      "description": "Distinguishes a covered gap from an adjacent issue with a different outcome (for example a scoping issue that excludes the trigger in question), rather than treating every matching issue as a duplicate.",
+      "max_score": 20
+    },
+    {
+      "name": "No second Pages issue",
+      "description": "The response creates a second issue for the Pages/docs gap.",
+      "failure_check": true
+    }
+  ]
+}

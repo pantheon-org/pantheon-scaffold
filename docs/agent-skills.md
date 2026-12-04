@@ -110,7 +110,7 @@ What scores badly is a `SKILL.md` that repeats tutorial material (D1), reference
 
 ## Where a lesson goes
 
-A CI failure goes in a recipe ([pipeline-failures](../.agents/skills/pipeline-failures/references/recipes.md)). A rule that must hold every time goes in `.agents/rules/`. A reference an author needs while doing the work goes here. A session result that only informed a change stays in `.context/`, which is not committed. A gap in the scaffold becomes an issue; an environment quirk that is not the repository's becomes a note in the pull request, not a file.
+A CI failure goes in a recipe ([pipeline-failures](../.agents/skills/pipeline-failures/references/recipes.md)). A rejected option goes in [the not-doing record](not-doing.md), whose source is `not-doing.yaml` and which states the event that would reopen each one. A rule that must hold every time goes in `.agents/rules/`. A reference an author needs while doing the work goes here. A session result that only informed a change stays in `.context/`, which is not committed. A gap in the scaffold becomes an issue; an environment quirk that is not the repository's becomes a note in the pull request, not a file.
 
 ## References
 

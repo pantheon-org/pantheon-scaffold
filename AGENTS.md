@@ -29,7 +29,7 @@ Respect these, in this order of use:
 
 - `crates/scaffold-cli`: the runner binary.
 - `crates/scaffold-core`: shared library code.
-- `crates/scaffold-release`: release tooling (build, smoke, promote, pins).
+- `crates/scaffold-release`: the repository's own maintenance tooling (build, smoke, promote, pins, the not-doing page).
 - `crates/scaffold-features`: the cucumber harness for `features/`.
 - `features/`: black-box behaviour of the runner, written as `.feature` files.
 - `pkl/`: the package. `pkl/Builtins/<name>/` is one Builtin. `pkl/PklProject` holds the package version.

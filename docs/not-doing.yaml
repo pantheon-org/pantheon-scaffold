@@ -1,0 +1,87 @@
+# Decisions considered and not taken. `not-doing.md` is rendered from this file; edit here, then run:
+#   cargo run -p scaffold-release -- not-doing render
+# Shape: docs/not-doing.schema.json. Every entry needs a reopen_if: the event that would make it false.
+version: 1
+entries:
+  - id: no-codeql-for-rust
+    what: CodeQL code scanning for this repository
+    why: >-
+      CodeQL has no Rust support, so it could only scan the workflows and the
+      actions, which zizmor, plumber and cargo-deny already cover. #212 tracks
+      CodeQL for the TypeScript and Python ecosystems the package can render.
+    decided: "2026-12-04"
+    status: active
+    reopen_if: >-
+      CodeQL ships Rust support, or a TypeScript or Python repository adopts
+      the scaffold.
+    decided_in:
+      text: "#213"
+      url: https://github.com/pantheon-org/pantheon-scaffold/pull/213
+    review_by: "2027-06-01"
+
+  - id: no-python-allowlist
+    what: A python-allowlist Builtin
+    why: >-
+      This repository tracks no Python and the package's Python ecosystem has no
+      consumer, so the gate would scan nothing and pass on every run. A gate
+      that cannot fail reads as coverage.
+    decided: "2026-12-04"
+    status: active
+    reopen_if: >-
+      A repository adopts ecosystem = "python", or a tracked .py file appears
+      anywhere.
+    decided_in:
+      text: "#213"
+      url: https://github.com/pantheon-org/pantheon-scaffold/pull/213
+    review_by: "2027-06-01"
+
+  - id: no-agent-definition-for-port-audit
+    what: A dedicated agent definition beside the port-audit skill
+    why: >-
+      The skill already is the procedure, so a second copy would drift. The work
+      is short and interactive rather than parallel, and an agent holding write
+      tools could file issues unprompted, which the skill's "only when asked"
+      rule exists to prevent.
+    decided: "2026-12-04"
+    status: active
+    reopen_if: >-
+      A batch audit of several repositories needs one fresh context and a
+      read-only toolset per repository at the same time.
+    decided_in:
+      text: "#213"
+      url: https://github.com/pantheon-org/pantheon-scaffold/pull/213
+    review_by: "2027-06-01"
+
+  - id: one-eval-format
+    what: Keeping both the skill-creator eval layout and the auditor's
+    why: >-
+      The auditor does not read the plugin layout (prompt.md, case.yaml,
+      graders/), and the same scenarios converted to its scenario-NN form scored
+      17 of 20 on D9 where the plugin layout scored 4. Two descriptions of one
+      test drift apart, and the auditor's is the one that gates a merge.
+    decided: "2026-12-04"
+    status: active
+    reopen_if: >-
+      The auditor learns to read the plugin layout, or a tool that reads only
+      that layout becomes a gate here.
+    decided_in:
+      text: "#213"
+      url: https://github.com/pantheon-org/pantheon-scaffold/pull/213
+    review_by: "2027-06-01"
+
+  - id: no-chronological-learnings-log
+    what: A dated log of everything learned
+    why: >-
+      It is unsearchable, it duplicates git history, and it invites entries
+      nobody needs. A rejected option belongs in this page, a fixed failure in
+      the recipe book, a rule that must hold every time in .agents/rules, and
+      current behaviour in docs.
+    decided: "2026-12-04"
+    status: active
+    reopen_if: >-
+      This page stops being found, for example once it holds more than about
+      twenty entries.
+    decided_in:
+      text: "#216"
+      url: https://github.com/pantheon-org/pantheon-scaffold/pull/216
+    review_by: "2027-06-01"

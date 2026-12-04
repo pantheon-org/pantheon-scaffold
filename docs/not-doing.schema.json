@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/pantheon-org/pantheon-scaffold/docs/not-doing.schema.json",
+  "title": "Not-doing record",
+  "description": "The shape of docs/not-doing.yaml. Validated by scaffold-release before the page is rendered.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "entries"],
+  "properties": {
+    "version": { "type": "integer", "const": 1 },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "what", "why", "decided", "status", "reopen_if", "decided_in"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 3,
+            "pattern": "^[a-z][a-z0-9-]*$"
+          },
+          "what": { "type": "string", "minLength": 8 },
+          "why": { "type": "string", "minLength": 20 },
+          "decided": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["active", "superseded", "expired"]
+          },
+          "reopen_if": { "type": "string", "minLength": 15 },
+          "review_by": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "superseded_by": { "type": "string", "minLength": 3 },
+          "expired_because": { "type": "string", "minLength": 3 },
+          "decided_in": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["text", "url"],
+            "properties": {
+              "text": { "type": "string", "minLength": 1 },
+              "url": {
+                "type": "string",
+                "pattern": "^(https?://[^ ]+|[A-Za-z0-9._/-]+)$"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

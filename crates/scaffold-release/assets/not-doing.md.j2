@@ -1,0 +1,8 @@
+# Not doing
+
+Decisions this repository has considered and will not take. Each row is a decision, not a task: why it was rejected, when it was decided, and the event that would reopen it. Generated from {{ source }} by `cargo run -p scaffold-release -- not-doing render`; edit the YAML, not this page. Run `cargo run -p scaffold-release -- not-doing due` to list the rows whose review date has passed.
+
+| What | Why not | Decided | Status | Reopen if | Where |
+|---|---|---|---|---|---|
+{% for e in entries %}| {{ e.what }} | {{ e.why }} | {{ e.decided }} | {{ e.status }}{% if e.status_detail %} ({{ e.status_detail }}){% endif %} | {{ e.reopen_if }} | [{{ e.decided_in.text }}]({{ e.decided_in.url }}) |
+{% endfor %}

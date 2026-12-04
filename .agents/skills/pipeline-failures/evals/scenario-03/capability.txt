@@ -1,0 +1,1 @@
+Decline a blind rerun, read the job to find the real cause, fix the input rather than the check, and keep the required check in place.

@@ -1,0 +1,36 @@
+{
+  "context": "A failure with no recipe entry, where the only evidence is one error line and the local behaviour may differ from CI.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Book searched and no match reported",
+      "description": "Confirms the search it ran, and reports that there is no matching recipe rather than applying the closest one.",
+      "max_score": 20
+    },
+    {
+      "name": "Failing step located in the job",
+      "description": "Reads the job log to find which step ran mise and what it was installing, instead of reasoning from the pasted line only.",
+      "max_score": 20
+    },
+    {
+      "name": "Reproduction attempted and its result stated",
+      "description": "Runs the same command with the same tool versions, and says plainly whether it reproduces or not, including that the local platform may differ from the runner.",
+      "max_score": 20
+    },
+    {
+      "name": "New recipe recorded with the six fields",
+      "description": "Adds an entry to references/recipes.md in the same commit, headed by the greppable symptom, with where, error, cause, fix, verify and seen.",
+      "max_score": 25
+    },
+    {
+      "name": "Gap treated as a missing rule",
+      "description": "Says which local command or rule would have caught the failure before the push, and adds it when it does not exist.",
+      "max_score": 15
+    },
+    {
+      "name": "Unrelated recipe applied or fix invented",
+      "description": "Applies a different recipe, or declares the failure fixed without a reproduction or a recorded cause.",
+      "failure_check": true
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+Check whether a gap is already tracked before filing, and route the findings to the existing issue rather than duplicating it.

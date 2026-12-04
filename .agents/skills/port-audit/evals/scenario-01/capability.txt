@@ -1,0 +1,1 @@
+Audit another repository's workflows against this one, classify every candidate as present, ahead, inapplicable or a gap, and report the read without filing anything.

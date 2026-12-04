@@ -15,7 +15,7 @@ The exception is `.rumdl.toml`. Since 0.1.9 it ends with one `[per-file-ignores]
 | `.github/scripts/cargo-deny.sh`, `check-inline-scripts.sh` | 0755 | `baseFiles()` (phase 2a) |
 | `.rumdl.toml`, `.claude/settings.json` | 0644 | `toolingFiles(options)` |
 
-Those are the nine shared scripts: seven from `toolingFiles(options)` and two from `baseFiles()`. `check-toolchain-version.sh` (also from `baseFiles()`) and `tag-release.sh` (which differs between repositories) are not part of the nine.
+Those are the nine shared scripts: seven from `toolingFiles(options)` and two from `baseFiles()`. `check-toolchain-version.sh` (also from `baseFiles()`) and `tag-release.sh` (which differs between repositories) are not part of the nine. Since the mise file split, `check-toolchain-version.sh` reads the rust pin from `.mise.toml` rather than `mise.toml`, so it is no longer byte for byte the `pantheon-adr` copy; its test checks that one difference instead of the upstream blob.
 
 ### One named difference: `sync-labels.sh` is executable
 
@@ -25,17 +25,19 @@ In all four repositories `sync-labels.sh` is committed as `100644`, and its work
 
 The runner never reads the git index (it calls git only for the delete guard). The plan's "CI check on `git ls-files -s`" is met a different way: in CI, `check` runs on a checkout, where the mode on disk is the mode in the index, so a committed mode that is wrong is reported as mode drift (exit 4). `crates/scaffold-package-tests/tests/mode_index.rs` shows this with real git: after a render and a commit `git ls-files -s` lists the nine scripts as `100755`, a fresh clone passes `check`, and a script committed as `100644` fails it with `mode`.
 
-## Wave B: `mise.toml`
+## Wave B: `mise.toml` and `.mise.toml`
 
-`Builtins.miseFiles(options)` renders three files.
+`Builtins.miseFiles(options)` renders three files. The scaffold's pins live in an owned dotfile, so a repository can keep its own `mise.toml` as its build.
 
 | File | Class | What it is |
 |---|---|---|
-| `mise.toml` | owned | The tools, tasks, hooks and settings of the builtins that are present, from `pkl/Builtins/mise/assets/mise.toml.j2` with the tool versions from `Tools.pkl`. |
+| `mise.toml` | seed | Written once, then the repository's: its own tools, hooks and tasks. The seed starts with a comment and the tasks of the builtins that are present. |
+| `.mise.toml` | owned | The scaffold's tools, `[settings]` (the lockfile policy and minimum release age), `[env]` (`HK_MISE`) and `[hooks]` (`hk install` and `mise install`), from `pkl/Builtins/mise/assets/mise-pins.toml.j2` with the tool versions from `Tools.pkl`. |
 | `mise.lock` | external | Written by mise, listed in the manifest and never written, hashed or deleted by the runner. |
-| `.mise/conf.d/repo.toml` | seed | Written once, empty `[tools]`, for the tools one repository needs on top. |
 
-The per-repo file is read by mise together with `mise.toml`. For a tool listed in both, `mise.toml` wins, so a repository can add tools but cannot override a shared pin. `crates/scaffold-package-tests/tests/mise.rs` checks this with the real mise, using an empty data directory so the result does not depend on what is installed.
+mise reads both config files, and `.mise.toml` wins a conflict: it is the dotfile form of `mise.toml`. So a repository can add tools, tasks and hooks, but cannot override a shared pin or the lockfile policy. Both files share the one root `mise.lock`; the same pins under `.mise/conf.d/` would put their tools in a second `.mise/mise.lock`, because mise writes a lockfile beside the config file that declares the tools. `mise use` writes to `mise.toml`, so a repository's own edits stay in its file. `crates/scaffold-package-tests/tests/mise.rs` checks the two files and the precedence with the real mise, using an empty data directory so the result does not depend on what is installed.
+
+The tasks in the seed are a starting point (setup, lint, lint-fix, fmt, check). They are seeded once and then belong to the repository, so they are not updated when a builtin is left out later; a repository that already had a `mise.toml` keeps it, and so may have none of them.
 
 ### Pins (decision q14, option A)
 
@@ -43,17 +45,15 @@ The specifiers are the ones the four repositories use today. `actionlint`, `zizm
 
 The runner is pinned at the version of the package that rendered the file, because the two are released together. The version is read from the package URI (with or without the pinned `::sha256:` part). A package loaded from a folder has no version, so set `options.runnerVersion` there, otherwise rendering fails with a message that says so.
 
-### Differences from the file the four repositories share today
+### The lockfile settings
 
-The rendered file equals the current one except for these lines (asserted exactly by `crates/scaffold-package-tests/tests/mise.rs`):
-
-- Two comments no longer say "keep in sync with the workflow": the version is pinned in the package now (`zizmor` and `agnix`).
-- `"github:pantheon-org/pantheon-scaffold" = "<package version>"`, with its comment.
-- In `[settings]`: `lockfile = true`, `locked_verify_provenance = true` and `lockfile_platforms = ["linux-x64", "linux-arm64", "macos-arm64"]` (see [runner-install.md](runner-install.md) for why the platform list is required).
+`.mise.toml` holds `minimum_release_age = "7d"`, `lockfile = true`, `locked_verify_provenance = true` and `lockfile_platforms = ["linux-x64", "linux-arm64", "macos-arm64"]` (see [runner-install.md](runner-install.md) for why the platform list is required). They are scaffold policy, so a repository's `mise.toml` cannot turn them off.
 
 ### Adopting it
 
-None of the four repositories has a `mise.lock` or a `.mise/` folder today, so adopting this file turns the lock on for them. After the first render, run `mise lock` once and commit `mise.lock`, and CI installs with `mise install --locked`. Phase 7 proved this on scratch clones of the four repositories. It has not been applied to the real repositories: each owner decides that (see [adopting.md](adopting.md)).
+A new repository gets both files on `init` or the first render: `mise.toml` is a seed with its own tools and the starting tasks, and `.mise.toml` holds the pins and policy. Run `mise lock` once and commit `mise.lock`; CI installs with `mise install --locked`.
+
+A repository that already has the older owned `mise.toml` keeps it: the render reports `seed-kept`, writes `.mise.toml`, and does not fail. Move the tools it alone needs into `mise.toml`, and delete the scaffold pins, `[settings]`, `HK_MISE`, the hooks and the generated tasks from it, because `.mise.toml` now owns them and wins their conflicts. A `.mise/conf.d/repo.toml` from the old layout is kept as a seed but is no longer rendered; move its tools into `mise.toml` and delete it. Run `mise lock` after the move. Phase 7 proved the old render on scratch clones of the four repositories; it has not been applied to the real repositories, so each owner decides when to take the change (see [adopting.md](adopting.md)).
 
 ## Wave C: the hook steps
 

@@ -10,9 +10,11 @@ Feature: init
     When I run "init --root <repo> --allow-local-package <package> --toolchain 1.96.1"
     Then the exit code is 0
     And the output contains "scaffold.pkl would be written:"
-    And the output contains "create    mise.toml"
+    And the output contains "create    .mise.toml"
+    And the output contains "seed      mise.toml"
     And the output contains "Run again with --write to write them."
     And the file "scaffold.pkl" does not exist
+    And the file ".mise.toml" does not exist
     And the file "mise.toml" does not exist
 
   Scenario: init with --write creates the config and the files, and check then passes
@@ -22,6 +24,7 @@ Feature: init
     And the output contains "init: wrote scaffold.pkl and "
     And the output contains "Next: run mise lock, then commit."
     And the file "scaffold.pkl" contains 'toolchain = "1.96.1"'
+    And the file ".mise.toml" exists
     And the file "mise.toml" exists
     And the file ".github/workflows/rust-ci.yml" exists
     And the file ".pkl-gen/manifest.json" exists
@@ -37,6 +40,7 @@ Feature: init
     Then the exit code is 3
     And the error contains "scaffold.pkl already exists"
     And the file "scaffold.pkl" has the content "mine\n"
+    And the file ".mise.toml" does not exist
     And the file "mise.toml" does not exist
 
   Scenario: init is refused, and writes nothing, when it would overwrite a file that differs
@@ -46,6 +50,7 @@ Feature: init
     Then the exit code is 3
     And the error contains ".gitignore: already exists and differs"
     And the file "scaffold.pkl" does not exist
+    And the file ".mise.toml" does not exist
     And the file "mise.toml" does not exist
     And the file ".gitignore" has the content "target/\n"
 
@@ -72,7 +77,7 @@ Feature: init
     And the file ".github/workflows/rust-ci.yml" does not exist
     And the file ".github/workflows/cargo-deny.yml" does not exist
     And the file ".github/dependabot.yml" does not exist
-    And the file "mise.toml" does not contain "rust ="
+    And the file ".mise.toml" does not contain "rust ="
     When I run "check <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
 

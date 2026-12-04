@@ -1,11 +1,10 @@
-//! Ported from `runner/test/mise.test.ts`: the mise files the package renders, against the pinned mise.toml of the repositories, and real
-//! mise reading them. The last test needs `mise` on the PATH.
+//! Ported from `runner/test/mise.test.ts`: the mise files the package renders, and real mise reading them. The owned `.mise.toml` holds the
+//! scaffold pins, settings, env and hooks; `mise.toml` is seeded once for the repository's own tools and tasks. The last test needs `mise` on
+//! the PATH.
 
 use regex::Regex;
 use scaffold_core::lockcheck::SUPPORTED_PLATFORMS;
-use scaffold_package_tests::pkg::{
-    content, eval, file, fixture, git_blob_sha, line_diff, mode, read, render,
-};
+use scaffold_package_tests::pkg::{content, eval, file, fixture, mode, render};
 use scaffold_package_tests::repo::temp_dir;
 use serde_json::Value;
 use std::process::Command;
@@ -13,12 +12,8 @@ use std::sync::LazyLock;
 
 static CONTRACT: LazyLock<Value> = LazyLock::new(|| render("mise"));
 
-fn upstream() -> String {
-    read("crates/scaffold-package-tests/upstream/mise.toml")
-}
-
 #[test]
-fn the_mise_files_are_the_owned_mise_toml_the_external_mise_lock_and_the_seeded_per_repo_config() {
+fn the_mise_files_are_the_owned_pins_the_seeded_repo_config_and_the_external_lock() {
     let mut classes: Vec<String> = CONTRACT["files"]
         .as_array()
         .unwrap()
@@ -34,11 +29,7 @@ fn the_mise_files_are_the_owned_mise_toml_the_external_mise_lock_and_the_seeded_
     classes.sort();
     assert_eq!(
         classes,
-        [
-            "external:mise.lock",
-            "owned:mise.toml",
-            "seed:.mise/conf.d/repo.toml"
-        ]
+        ["external:mise.lock", "owned:.mise.toml", "seed:mise.toml"]
     );
     assert!(file(&CONTRACT, "mise.lock").get("content").is_none());
     for f in CONTRACT["files"].as_array().unwrap() {
@@ -48,47 +39,8 @@ fn the_mise_files_are_the_owned_mise_toml_the_external_mise_lock_and_the_seeded_
 }
 
 #[test]
-fn the_pinned_upstream_copy_is_the_pantheon_adr_mise_toml_at_1e2fd46_git_blob_16c264c() {
-    assert_eq!(
-        git_blob_sha(&upstream()),
-        "16c264c54f1408330819ecd81131de90eb9b49e4"
-    );
-}
-
-#[test]
-fn mise_toml_differs_from_the_repositories_current_file_only_by_the_named_additions_and_the_two_comments()
- {
-    let (removed, added) = line_diff(&upstream(), content(&CONTRACT, "mise.toml"));
-    assert_eq!(
-        removed,
-        [
-            "# Workflow security linter. Keep in sync with `version` in",
-            "# .github/workflows/zizmor.yml.",
-            "# Lints skill frontmatter and agent files. Keep in sync with AGNIX_VERSION in",
-            "# .github/workflows/agnix.yml.",
-        ]
-    );
-    assert_eq!(
-        added,
-        [
-            "# Workflow security linter. Pinned in the scaffold package (Tools.pkl).",
-            "# Lints skill frontmatter and agent files. Pinned in the scaffold package (Tools.pkl).",
-            "# The scaffold runner, released together with the package that rendered this file.",
-            "\"github:pantheon-org/pantheon-scaffold\" = \"0.1.2\"",
-            "# Record every tool in mise.lock with its checksum, and refuse a tool whose provenance",
-            "# attestation does not verify. Limited to the platforms the runner is built for: with no",
-            "# list mise locks every platform and names the package zip for the ones with no runner.",
-            "lockfile = true",
-            "locked_verify_provenance = true",
-            "lockfile_platforms = [\"linux-x64\", \"linux-arm64\", \"macos-arm64\"]",
-        ]
-    );
-}
-
-#[test]
-fn the_tool_specifiers_are_the_ones_the_repositories_use_today_exact_stays_exact_and_latest_stays_latest_decision_q14_option_a()
- {
-    let text = content(&CONTRACT, "mise.toml");
+fn the_owned_file_pins_the_shared_tools_and_holds_the_lockfile_policy_the_env_and_the_hooks() {
+    let text = content(&CONTRACT, ".mise.toml");
     for pin in [
         "actionlint = \"1.7.12\"",
         "zizmor = \"1.32.0\"",
@@ -99,16 +51,51 @@ fn the_tool_specifiers_are_the_ones_the_repositories_use_today_exact_stays_exact
         "yq = \"latest\"",
         "jq = \"latest\"",
         "shellcheck = \"latest\"",
+        "\"github:pantheon-org/pantheon-scaffold\" =",
         "minimum_release_age = \"7d\"",
+        "lockfile = true",
+        "locked_verify_provenance = true",
     ] {
         assert!(text.contains(pin), "{pin}");
+    }
+    for line in [
+        "HK_MISE = \"1\"",
+        "postinstall = \"hk install\"",
+        "enter = \"mise install -q\"",
+    ] {
+        assert!(text.contains(line), "{line}");
+    }
+}
+
+#[test]
+fn the_seeded_repo_file_holds_the_tasks_and_no_scaffold_pin_or_policy() {
+    let text = content(&CONTRACT, "mise.toml");
+    assert!(text.contains("Seeded once"));
+    for task in [
+        "[tasks.setup]",
+        "[tasks.lint]",
+        "[tasks.lint-fix]",
+        "[tasks.fmt]",
+        "[tasks.check]",
+    ] {
+        assert!(text.contains(task), "{task}");
+    }
+    for absent in [
+        "\"github:pantheon-org/pantheon-scaffold\" =",
+        "lockfile = true",
+        "minimum_release_age",
+        "HK_MISE",
+        "postinstall",
+        "actionlint =",
+    ] {
+        assert!(!text.contains(absent), "{absent}");
     }
 }
 
 #[test]
 fn lockfile_platforms_is_exactly_the_platforms_the_runner_is_built_for() {
     let line = Regex::new(r"lockfile_platforms = \[(.*)\]").unwrap();
-    let text = content(&CONTRACT, "mise.toml");
+    let text = content(&CONTRACT, ".mise.toml");
     let listed: Vec<String> = line.captures(text).expect("a lockfile_platforms line")[1]
         .split(',')
         .map(|s| s.trim().replace('"', ""))
@@ -123,17 +110,9 @@ fn lockfile_platforms_is_exactly_the_platforms_the_runner_is_built_for() {
 #[test]
 fn the_toolchain_option_reaches_the_rust_entry() {
     assert!(
-        content(&CONTRACT, "mise.toml")
+        content(&CONTRACT, ".mise.toml")
             .contains("rust = { version = \"1.96.1\", components = \"rustfmt,clippy\" }")
     );
-}
-
-#[test]
-fn the_seeded_per_repo_config_says_what_it_is_for_and_holds_no_tools() {
-    let seed = content(&CONTRACT, ".mise/conf.d/repo.toml");
-    assert!(Regex::new(r"(?i)seeded once").unwrap().is_match(seed));
-    assert!(seed.contains("[tools]"));
-    assert!(!Regex::new(r#"(?m)^[a-z"].*="#).unwrap().is_match(seed));
 }
 
 #[test]
@@ -143,28 +122,27 @@ fn using_the_mise_builtin_without_a_runner_version_and_not_as_a_released_package
     assert!(error.contains("runnerVersion"), "{error}");
 }
 
-/// Decision 29 with the real mise: the per-repo file adds tools, and the owned file wins a conflict. The data directory is empty and only the
-/// tools the config asks for are listed (--current), so the result does not depend on what is installed on the machine.
+/// Decision 29 with the real mise: the repository's `mise.toml` adds its own tool, and the owned `.mise.toml` wins a conflict. The data
+/// directory is empty and only the tools the config asks for are listed (`--current`), so the result does not depend on what is installed.
 #[test]
-fn real_mise_reads_both_files_adds_the_repos_own_tool_and_lets_the_owned_mise_toml_win_a_conflict()
-{
+fn real_mise_reads_both_files_and_lets_the_owned_pins_win_a_conflict() {
     let holder = temp_dir();
     let dir = holder.path();
-    std::fs::create_dir_all(dir.join(".mise/conf.d")).unwrap();
     std::fs::create_dir(dir.join("data")).unwrap();
     let empty = dir.join("empty.toml");
     std::fs::write(&empty, "").unwrap();
-    std::fs::write(dir.join("mise.toml"), content(&CONTRACT, "mise.toml")).unwrap();
-    // The seed ends with an empty [tools] section, so a repository adds its tools right after it.
+    // The owned pins win the `jq` conflict; `tokei` is the repository's own.
     std::fs::write(
-        dir.join(".mise/conf.d/repo.toml"),
-        format!(
-            "{}jq = \"1.6\"\ntokei = \"13.0.0\"\n",
-            content(&CONTRACT, ".mise/conf.d/repo.toml")
-        ),
+        dir.join(".mise.toml"),
+        "[tools]\njq = \"1.8.2\"\n[settings]\nlockfile_platforms = [\"linux-x64\"]\n",
     )
     .unwrap();
-    // MISE_DISABLE_TOOLS is cleared because the workflows set it to skip Rust in the locked install, and this test needs Rust listed.
+    std::fs::write(
+        dir.join("mise.toml"),
+        "[tools]\njq = \"1.6\"\ntokei = \"13.0.0\"\n",
+    )
+    .unwrap();
+    // MISE_DISABLE_TOOLS is cleared because the workflows set it to skip Rust in the locked install, and this test needs the full list.
     let output = Command::new("mise")
         .args(["ls", "--current", "--json"])
         .current_dir(dir)
@@ -191,8 +169,8 @@ fn real_mise_reads_both_files_adds_the_repos_own_tool_and_lets_the_owned_mise_to
     };
     let source = |name: &str| -> String {
         let path = tools[name][0]["source"]["path"].as_str().unwrap();
-        if path.ends_with("/.mise/conf.d/repo.toml") {
-            ".mise/conf.d/repo.toml".to_owned()
+        if path.ends_with("/.mise.toml") {
+            ".mise.toml".to_owned()
         } else if path.ends_with("/mise.toml") {
             "mise.toml".to_owned()
         } else {
@@ -201,13 +179,11 @@ fn real_mise_reads_both_files_adds_the_repos_own_tool_and_lets_the_owned_mise_to
     };
     assert_eq!(
         (requested("jq"), source("jq")),
-        ("latest".to_owned(), "mise.toml".to_owned())
+        ("1.8.2".to_owned(), ".mise.toml".to_owned())
     );
     assert_eq!(
         (requested("tokei"), source("tokei")),
-        ("13.0.0".to_owned(), ".mise/conf.d/repo.toml".to_owned())
+        ("13.0.0".to_owned(), "mise.toml".to_owned())
     );
-    assert_eq!(requested("rust"), "1.96.1");
-    assert_eq!(requested("github:pantheon-org/pantheon-scaffold"), "0.1.2");
-    assert_eq!(tools.len(), 12);
+    assert_eq!(tools.len(), 2);
 }

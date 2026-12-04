@@ -13,7 +13,7 @@
 # Scans .github only: the workflows and dependabot.yml. The action's default
 # input is the whole repository, which this gate does not need to cover.
 #
-# Run it locally with the same findings (zizmor is pinned in mise.toml):
+# Run it locally with the same findings (zizmor is pinned in .mise.toml):
 #   GH_TOKEN=$(gh auth token) mise exec -- zizmor --min-severity high .github
 name: zizmor
 'on':

@@ -1473,7 +1473,7 @@ mod tests {
         )
         .unwrap();
         std::fs::write(
-            repo.path().join("mise.toml"),
+            repo.path().join(".mise.toml"),
             "[tools]\n\"github:pantheon-org/pantheon-scaffold\" = \"0.1.0\"\n",
         )
         .unwrap();
@@ -1965,7 +1965,8 @@ mod tests {
             ),
             "{out}"
         );
-        assert!(out.contains("\ncreate    mise.toml\n"), "{out}");
+        assert!(out.contains("\ncreate    .mise.toml\n"), "{out}");
+        assert!(out.contains("\nseed      mise.toml\n"), "{out}");
         assert!(out.contains("\nseed      hk.pkl\n"), "{out}");
         assert!(
             out.trim_end()
@@ -1988,7 +1989,8 @@ mod tests {
         let dir = tempfile::tempdir().expect("a directory");
         let (code, out, err) = init_in(dir.path(), &["--toolchain", "1.96.1", "--write"]);
         assert_eq!((code, err.as_str()), (EXIT_OK, ""));
-        assert!(out.contains("create    mise.toml\n"), "{out}");
+        assert!(out.contains("create    .mise.toml\n"), "{out}");
+        assert!(out.contains("seed      mise.toml\n"), "{out}");
         assert!(
             out.trim_end()
                 .ends_with("Next: run mise lock, then commit."),
@@ -1997,6 +1999,7 @@ mod tests {
         assert!(out.contains("init: wrote scaffold.pkl and "), "{out}");
         for file in [
             "scaffold.pkl",
+            ".mise.toml",
             "mise.toml",
             "rust-toolchain.toml",
             ".pkl-gen/manifest.json",
@@ -2024,6 +2027,7 @@ mod tests {
             "mine\n"
         );
         assert!(!dir.path().join("mise.toml").exists());
+        assert!(!dir.path().join(".mise.toml").exists());
     }
 
     #[test]
@@ -2040,6 +2044,7 @@ mod tests {
         }
         assert!(!dir.path().join("scaffold.pkl").exists());
         assert!(!dir.path().join("mise.toml").exists());
+        assert!(!dir.path().join(".mise.toml").exists());
     }
 
     #[test]

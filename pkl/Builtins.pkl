@@ -86,9 +86,10 @@ function toolingFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
     when (p.has("claude-settings")) { ...claudeSettingsBuiltin.toolingFiles() }
   }
 
-/// mise.toml, owned by the runner, and the files around it: mise.lock (written by mise, so external) and a per-repository mise config,
-/// seeded once. mise reads both config files, the second adds tools, and for a tool listed in both mise.toml wins (decision 29, checked
-/// against real mise in crates/scaffold-package-tests/tests/mise.rs). The tool pins come from Tools.pkl and the runner pin from the package version.
+/// .mise.toml, owned by the runner, holds the scaffold pins, settings, env and hooks; mise.toml is seeded once and belongs to the repository;
+/// mise.lock is written by mise, so external. mise reads both config files, and for a tool or setting listed in both .mise.toml wins
+/// (decision 29, checked against real mise in crates/scaffold-package-tests/tests/mise.rs). The tool pins come from Tools.pkl and the runner
+/// pin from the package version.
 function miseFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
   if (Presence.forOptions(opts).has("mise")) miseBuiltin.files(opts) else new Mapping {}
 

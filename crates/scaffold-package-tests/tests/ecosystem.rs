@@ -58,7 +58,7 @@ fn the_default_is_typescript_and_it_renders_no_rust_no_toolchain_and_no_dependab
         !has(&files, ".github/workflows/audit-skill.yml"),
         "{files:?}"
     );
-    let mise = content(&typescript, "mise.toml");
+    let mise = content(&typescript, ".mise.toml");
     assert!(!mise.contains("rust ="), "{mise}");
     assert!(!mise.contains("1.96.1"), "{mise}");
     let gitignore = content(&typescript, ".gitignore");

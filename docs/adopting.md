@@ -10,8 +10,8 @@ A `scaffold.pkl` in your repository says which options you use. The runner rende
 
 | Kind | Meaning | Examples |
 |---|---|---|
-| **Owned** | The runner writes it, and refuses to overwrite a hand edit | the standard workflows, `mise.toml`, `.rumdl.toml`, the nine shared scripts, `hk.shared.pkl` |
-| **Seeded** | Written once if it does not exist, then yours | `hk.pkl`, `SECURITY.md`, `.mise/conf.d/repo.toml` |
+| **Owned** | The runner writes it, and refuses to overwrite a hand edit | the standard workflows, `.mise.toml`, `.rumdl.toml`, the nine shared scripts, `hk.shared.pkl` |
+| **Seeded** | Written once if it does not exist, then yours | `mise.toml`, `hk.pkl`, `SECURITY.md` |
 | **External** | Listed so it is known, never written by the runner | `mise.lock`, and `release.yml` written by `cargo-dist` |
 
 To change what the package renders without giving up the rest of a Builtin, use a Preset: [presets.md](presets.md).
@@ -39,7 +39,7 @@ Below, `VERSION` stands for the version you picked, for example `0.1.5`. Version
 
 ### 1. Install the runner with mise
 
-Add this to your `mise.toml` (create it if you have none). The first render replaces `mise.toml` with the package's, which already carries these lines. Your own tools move to `.mise/conf.d/repo.toml`, which mise reads together with `mise.toml`.
+Add this to your `mise.toml` (create it if you have none). It installs the runner before the first render. The first render then writes `.mise.toml` with the same settings and the runner pin; `.mise.toml` wins a conflict, so you can remove the duplicate lines from `mise.toml` afterwards. Your own tools stay in `mise.toml`.
 
 ```toml
 [settings]
@@ -119,7 +119,7 @@ Commit the result, including `.pkl-gen/manifest.json` (what the runner knows it 
 
 | Option | Default | What it changes |
 |---|---|---|
-| `ecosystem` | `"typescript"` | The language of the repository. `"rust"` renders the Rust Builtins (`rust-ci`, `rust-toolchain`, `cargo-deny`) and needs `toolchain`; `"typescript"`, `"python"` and `"go"` leave them out, so a repository that is not Rust needs no toolchain and writes no Rust file, no cargo entry in `dependabot.yml` and no Rust in `mise.toml`. `"python"` and `"go"` reserve the value and render the same set as `"typescript"` for now. It also defaults `skills` and `binary` |
+| `ecosystem` | `"typescript"` | The language of the repository. `"rust"` renders the Rust Builtins (`rust-ci`, `rust-toolchain`, `cargo-deny`) and needs `toolchain`; `"typescript"`, `"python"` and `"go"` leave them out, so a repository that is not Rust needs no toolchain and writes no Rust file, no cargo entry in `dependabot.yml` and no Rust in `.mise.toml` and no `fmt` task in `mise.toml`. `"python"` and `"go"` reserve the value and render the same set as `"typescript"` for now. It also defaults `skills` and `binary` |
 | `toolchain` | unset | the Rust toolchain every file that names one uses. Required while a Rust Builtin is present, and refused with an ecosystem that is not `"rust"` |
 | `skills` | on for `"rust"`, off otherwise; needs `skillName` | adds `audit-skill.yml`, and the skill lines of `.coderabbit.yaml` or `.pr_agent.toml`, `SECURITY.md` and the `agnix` files |
 | `binary` | on for `"rust"`, off otherwise; needs `crateName` | adds `dist-workspace.toml`, `dist-check.yml`, `tag-release.sh`, the dist lint config, and the artifact-action ignore in `dependabot.yml` |
@@ -157,14 +157,14 @@ What it does:
 - It affects only the aggregators. A single builtin function (`Builtins.rustCi(options)`) renders whatever you pass it, and not spreading an aggregator is not leaving its builtins out. A Preset cannot remove a builtin; `without` does.
 - A name that is not a builtin, an empty name, or a name listed twice stops the render with an error that lists the builtins.
 - A builtin that cannot work without another fails with an error that names both and the way out. `commit-types` needs `conventional-commits`, and `rust-ci` needs `rust-toolchain` and `cargo-deny`, because its `check-toolchain-version.sh` reads their files. Leave the dependent out too, or keep the other.
-- `mise` and `hk` are not on that list, because you can supply `mise.toml` and `hk.pkl` yourself. If you leave `mise` out, `scaffold-check`, `release`, `upgrade` and the toolchain check of `rust-ci` still read `mise.toml` and the runner pin in it, so write your own.
-- What stays reads what is left out. `mise.toml` pins only the tools a present builtin needs, and has only the tasks, env and hooks of the builtins that are present; `hk.shared.pkl` holds only the steps of the builtins that are present; and text that names another builtin (the `mise run lint` hint in `.rumdl.toml`, the zizmor header, the hk comments) appears only when it is true. `.rumdl.toml` keeps its ignore for the pull request template whatever is left out, because it does nothing when that file is absent. The owners and the full list are in [feature-toggles.md](feature-toggles.md#presence-inside-templates-what-a-left-out-builtin-changes-in-the-files-that-stay).
+- `mise` and `hk` are not on that list, because you can supply `.mise.toml` and `hk.pkl` yourself. If you leave `mise` out, `scaffold-check`, `release`, `upgrade` and the toolchain check of `rust-ci` still read `.mise.toml` and the runner pin in it, so write your own.
+- What stays reads what is left out. `.mise.toml` pins only the tools a present builtin needs, and has only the env and hooks of the builtins that are present; the seeded `mise.toml` keeps its own tasks; `hk.shared.pkl` holds only the steps of the builtins that are present; and text that names another builtin (the `mise run lint` hint in `.rumdl.toml`, the zizmor header, the hk comments) appears only when it is true. `.rumdl.toml` keeps its ignore for the pull request template whatever is left out, because it does nothing when that file is absent. The owners and the full list are in [feature-toggles.md](feature-toggles.md#presence-inside-templates-what-a-left-out-builtin-changes-in-the-files-that-stay).
 
 In a repository that already uses the scaffold, leaving a builtin out is a render like any other:
 
 - Its owned files are deleted on the next `render` when they are tracked, unedited and the tree is clean. A file you edited by hand makes the render refuse (exit 3, "it is not deleted"), and `--force` deletes it together with your edit.
-- A seeded file is never deleted or re-rendered. Leaving out `hk` removes `hk.shared.pkl`, and also the `hk` pin, the `setup` and `check` tasks, `HK_MISE` and the hooks from `mise.toml`. It keeps `hk.pkl`, which still imports the file that is gone: delete `hk.pkl` yourself, or, to keep your own `hk.pkl`, add `hk = "latest"` to `.mise/conf.d/repo.toml`. Leaving out `rust-ci` or `rumdl` removes their steps from `hk.shared.pkl` but keeps a `hk.pkl` of yours that calls them by name, and that breaks: edit your `hk.pkl`. The same goes for `SECURITY.md`.
-- `mise.lock` belongs to mise and is not touched: run `mise lock` after you change `mise.toml`, and so after you change `options.without`, because dropping or adding a tool changes the file. A `mise.toml` you edited by hand is refused on the next render (exit 3), as any owned file is.
+- A seeded file is never deleted or re-rendered. Leaving out `hk` removes `hk.shared.pkl`, and also the `hk` pin, `HK_MISE` and the hooks from `.mise.toml`. The `setup` and `check` tasks are in the seeded `mise.toml`, so they stay; delete them yourself if you want them gone. It keeps `hk.pkl`, which still imports the file that is gone: delete `hk.pkl` yourself, or, to keep your own `hk.pkl`, add `hk = "latest"` to `mise.toml`. Leaving out `rust-ci` or `rumdl` removes their steps from `hk.shared.pkl` but keeps a `hk.pkl` of yours that calls them by name, and that breaks: edit your `hk.pkl`. The same goes for `SECURITY.md`.
+- `mise.lock` belongs to mise and is not touched: run `mise lock` after you change `.mise.toml` or `mise.toml`, and so after you change `options.without`, because dropping or adding a tool changes the file. A `.mise.toml` you edited by hand is refused on the next render (exit 3), as any owned file is.
 - Putting a builtin back writes its files again.
 
 Checks: `crates/scaffold-package-tests/tests/presence.rs` (what each of the 28 builtins removes when it is left out, the errors, and the cases above in a scratch git repository) and `features/without.feature`.
@@ -174,11 +174,11 @@ Checks: `crates/scaffold-package-tests/tests/presence.rs` (what each of the 28 b
 Expect these, all of which were checked in the proof against the four repositories:
 
 - **Workflows are rewritten from data.** The triggers, permissions, steps and every `run:` script are equal. Layout changes, the key `on` is quoted, and explanatory comments inside the file are dropped. A warning comment you rely on (for example "do not rename this job, the ruleset matches it") is lost, so keep that note somewhere else.
-- **`mise.toml`** changes by about ten lines added and four removed: the lock settings, the runner pin, and the tool comments.
+- **`.mise.toml`** is new and owned: the lock settings, the runner pin, the shared tools, `HK_MISE` and the hooks. **`mise.toml`** is seeded once and then yours; an existing one is kept as it is (`seed-kept`).
 - **`hk.pkl`** is the one file with a one-off migration (below).
 - **`.gitignore`**, **`dist-workspace.toml`** and **`dependabot.yml`** change in the ways the plan decided (decisions 74, 85, 86 and 87).
 - **`sync-labels.sh`** becomes executable (a mode change only).
-- **New files:** `hk.shared.pkl`, `.mise/conf.d/repo.toml`, `scaffold-check.yml` and, with `binary`, `dist-check.yml`.
+- **New files:** `hk.shared.pkl`, `.mise.toml`, `scaffold-check.yml` and, with `binary`, `dist-check.yml`.
 
 ## One-off: `hk.pkl`
 
@@ -239,6 +239,8 @@ It verifies the new release's attestation first, then rewrites the `amends` line
 **In the release that ships `reviewBot`, pr-agent replaces CodeRabbit by default, and a repository that already has a `.coderabbit.yaml` keeps it.** The default `reviewBot = "auto"` renders pr-agent (`pr-agent.yml` and `.pr_agent.toml`) and no `.coderabbit.yaml`, unless the runner finds a `.coderabbit.yaml` at the repository root, and then it keeps rendering CodeRabbit. A repository that wants to stay on CodeRabbit whatever the file does sets `reviewBot = "coderabbit"`; one that wants to move to pr-agent sets `reviewBot = "pr-agent"`, and the next `render` deletes the `.coderabbit.yaml` it wrote. pr-agent needs a provider key as a repository secret before it does anything: with none, the workflow posts a notice and stops. `init` and `migrate` have no review-bot flag, so a new repository gets `auto`, and `migrate` leaves a repository that has a `.coderabbit.yaml` on CodeRabbit.
 
 **In the release that ships `options.ecosystem`, `typescript` is the default and a Rust repository names its ecosystem.** A `scaffold.pkl` with `toolchain` but no `ecosystem` is refused: `options.toolchain is set but options.ecosystem is "typescript"`. Add `ecosystem = "rust"` beside `toolchain`; the files of that repository are then what they were before. A repository that wants the Rust Builtins out sets `binary` and `skills` explicitly if it still needs them, because outside Rust they now default off. `python` and `go` reserve the value and render the same set as `typescript` for now. `init` and `migrate` infer `rust` from `--toolchain`, so the older commands keep working; a bare `init` now starts a `typescript` project.
+
+**In the release that ships the mise file split, `mise.toml` becomes a seed and `.mise.toml` is a new owned file.** The first render writes `.mise.toml` with the scaffold pins, the lockfile settings, `HK_MISE` and the hooks, and reports `seed-kept mise.toml`: your `mise.toml` is not overwritten and becomes yours. Move the tools it alone needs into `mise.toml`, and delete the scaffold pins, `[settings]`, `HK_MISE`, the hooks and the generated tasks from it, because `.mise.toml` now owns them and wins a conflict. A `.mise/conf.d/repo.toml` from the old layout is kept as a seed but is no longer rendered: move its tools into `mise.toml` and delete it. The runner pin moves to `.mise.toml`, and `upgrade` edits that file from then on. Run `mise lock` once after the move and commit `mise.lock`.
 
 Releases before 0.1.5 had two `upgrade` bugs, and they are on the known-bad list. If you are on 0.1.3 or earlier, the old runner moves only the `amends` line: edit the `Builtins.pkl` import to the new version by hand before the first `upgrade`. If you are on 0.1.2, 0.1.3 or 0.1.4, the render at the end of `upgrade` is refused for `mise.toml` (exit 3), because the old runner did not record its pin edit: read the refusal, check that the only difference is the runner pin, and run `render --force`.
 

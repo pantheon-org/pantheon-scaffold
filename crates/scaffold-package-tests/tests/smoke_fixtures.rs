@@ -37,7 +37,7 @@ fn the_phase_3_fixtures_render_the_same_19_files_with_the_default_and_with_all_f
         ".github/scripts/check-toolchain-version.sh",
         ".github/scripts/release-automerge.sh",
         ".github/scripts/sync-labels.sh",
-        ".mise/conf.d/repo.toml",
+        ".mise.toml",
         ".rumdl.toml",
         "deny.toml",
         "hk.pkl",

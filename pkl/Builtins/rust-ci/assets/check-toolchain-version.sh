@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Fails unless every place that names the Rust toolchain agrees with
 # rust-toolchain.toml, the single source of truth:
-#   - mise.toml                       rust = { version = "X.Y.Z", ... }
+#   - .mise.toml                      rust = { version = "X.Y.Z", ... }
 #   - .github/workflows/rust-ci.yml   rustup toolchain install / default X.Y.Z
 #   - .github/workflows/cargo-deny.yml  the same two lines
 #   - Cargo.toml                      rust-version = "X.Y" (the major.minor of X.Y.Z)
@@ -24,8 +24,8 @@ expect() { # label, found, wanted
   fi
 }
 
-mise=$(sed -nE 's/^rust *=.*version *= *"([^"]+)".*/\1/p' mise.toml | head -n 1)
-expect "mise.toml" "$mise" "$channel"
+mise=$(sed -nE 's/^rust *=.*version *= *"([^"]+)".*/\1/p' .mise.toml | head -n 1)
+expect ".mise.toml" "$mise" "$channel"
 
 for workflow in .github/workflows/rust-ci.yml .github/workflows/cargo-deny.yml; do
   versions=$(sed -nE 's/^ *rustup (toolchain install|default) ([^ ]+).*/\2/p' "$workflow")

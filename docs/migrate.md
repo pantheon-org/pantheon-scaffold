@@ -41,7 +41,7 @@ Before it writes anything, `migrate` evaluates the new config with the Presets a
 
 ## Replacing drifted files: `--accept-builtins`
 
-Use it when the drift is only age: the repository has an older `dependabot.yml`, an older pin or an older `mise.toml`, and you want the package's file.
+Use it when the drift is only age: the repository has an older `dependabot.yml`, an older pin or an older `.mise.toml`, and you want the package's file.
 
 ```sh
 pantheon-scaffold migrate --toolchain 1.96.1 --accept-builtins           # lists the drift, checks git, writes nothing

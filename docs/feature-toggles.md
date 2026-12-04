@@ -46,13 +46,13 @@ The four toggles are options of `scaffold.pkl`: `skills`, `binary`, `features` a
 | `features` | none | `default` | `all` changes `rust-ci.yml` only (and the hook steps, which are not part of the standard files) |
 | `compositeAction` | none | `false` | `true` changes `audit-skill.yml` (the repository's own action), `zizmor.yml` and `.github/zizmor.yml` (which also scan `action.yml`) |
 
-`options.ecosystem` decides what a repository starts with. `rust` renders `rust-ci`, `rust-toolchain` and `cargo-deny` and needs `toolchain`; `typescript` (the default) does not. `python` and `go` reserve the value and render the same non-Rust set as `typescript` for now. In a repository that is not Rust, `mise.toml` has no `rust` tool, `dependabot.yml` has no cargo entry and `hk.shared.pkl` has no Rust steps. It also gets the generic variants of the files that name a language: `SECURITY.md`, `.github/pull_request_template.md`, `.github/labels.txt` (no `rust` label) and `.plumber.yaml` (no cargo-dist or rustup source), `.agnix.toml` and `.rumdl.toml` drop the `target/**` exclusion, and `.pr_agent.toml` / `.coderabbit.yaml` leave out `Cargo.lock`, `target/**` and the `crates/**/*.rs` instruction. `dependabot.yml` is left out entirely when it would have no entry at all (no cargo entry and no github-actions entry).
+`options.ecosystem` decides what a repository starts with. `rust` renders `rust-ci`, `rust-toolchain` and `cargo-deny` and needs `toolchain`; `typescript` (the default) does not. `python` and `go` reserve the value and render the same non-Rust set as `typescript` for now. In a repository that is not Rust, `.mise.toml` has no `rust` tool, `mise.toml` has no `fmt` task, `dependabot.yml` has no cargo entry and `hk.shared.pkl` has no Rust steps. It also gets the generic variants of the files that name a language: `SECURITY.md`, `.github/pull_request_template.md`, `.github/labels.txt` (no `rust` label) and `.plumber.yaml` (no cargo-dist or rustup source), `.agnix.toml` and `.rumdl.toml` drop the `target/**` exclusion, and `.pr_agent.toml` / `.coderabbit.yaml` leave out `Cargo.lock`, `target/**` and the `crates/**/*.rs` instruction. `dependabot.yml` is left out entirely when it would have no entry at all (no cargo entry and no github-actions entry).
 
 The release options are not toggles, and they remove nothing: `releaseShape` (`cargo-dist`, `published` or `draft`, default from `binary`), `releaseAutomerge` (`variable` or `always`), `versionFile` with `versionCommitScope`, and `seedReleaseConfig`. A second option, `conventionalCommitsEvent` (`pull_request` or `pull_request_target`, default `pull_request`), picks the event of `conventional-commits.yml` and changes only its trigger and header. `releaseShape` selects the header of `release-please.yml`, `draft` adds `publish-release.sh`, `versionFile` adds `release-bump.yml` and `release-bump.sh` (the `release-bump` builtin; it needs `releaseShape = "draft"`), and the seeds `release-please-config.json` and `.release-please-manifest.json` come with `release-please` unless `seedReleaseConfig` is false. An option combination that cannot work stops the render with an error that names the options, whichever builtin is rendered. See [adopting.md](adopting.md#releasing-with-release-please). `workflowLayout` is not a toggle either: it removes nothing and changes the shape of the workflows of a group of builtins (`merged` or `separate`, default `separate`; the recipes are `analysis` and `testing`, [workflow-layer.md](workflow-layer.md#merged-workflows-recipes)).
 
 A toggle that needs a name and does not get one stops the render with an error that names the option and the way out: `options.skillName is required when options.skills is true ... Set skillName, or set skills = false.` Turning `skills` or `binary` off needs no name.
 
-A toggle stays inside the builtins it switches: `binary` off does not leave `actionlint` out of `mise.toml` or the hook steps, and `skills` off does not leave `agnix` out. `options.without` is separate: it names whole builtins ([adopting.md](adopting.md#leaving-builtins-out-optionswithout)). A name that a toggle already removes (`audit-skill` with `skills = false`, `release` with `binary = false`) is allowed and changes nothing.
+A toggle stays inside the builtins it switches: `binary` off does not leave `actionlint` out of `.mise.toml` or the hook steps, and `skills` off does not leave `agnix` out. `options.without` is separate: it names whole builtins ([adopting.md](adopting.md#leaving-builtins-out-optionswithout)). A name that a toggle already removes (`audit-skill` with `skills = false`, `release` with `binary = false`) is allowed and changes nothing.
 
 The external `release.yml` is never written, hashed or deleted, so turning `binary` off leaves a `release.yml` that `dist generate` wrote. Removing it is the repository's own change.
 
@@ -113,7 +113,7 @@ Checks: `crates/scaffold-package-tests/tests/phase5_dependabot.rs`, the adjusted
 
 `options.without` leaves whole builtins out ([adopting.md](adopting.md#leaving-builtins-out-optionswithout)). A few files that stay mention or pin what another builtin
 provides, so they change too. A template reads two mappings that `Presence.pkl` builds from the same `Present` value: `present["rumdl"]` (every builtin) and
-`tools["jq"]` (every tool `mise.toml` pins). The subscript form is the only one that works, because builtin names have hyphens, and a name that does not
+`tools["jq"]` (every tool `.mise.toml` pins). The subscript form is the only one that works, because builtin names have hyphens, and a name that does not
 exist is an error, not a false.
 
 ### Which builtins own which tool
@@ -122,7 +122,7 @@ A tool is present if any of its owners is. An owner is a builtin that needs the 
 workflow `run:` block has its own `jq` and `yq` there. `crates/scaffold-package-tests/tests/presence_templates.rs` compares this table with `Presence.toolOwners` and fails when a
 script names a tool outside its comments whose builtin is not an owner.
 
-| Tool in `mise.toml` | Owners | Why |
+| Tool in `.mise.toml` | Owners | Why |
 |---|---|---|
 | `rust` | `rust-toolchain`, `rust-ci` | the channel, and `cargo fmt`, clippy and test |
 | `actionlint` | `actionlint` | the `actionlint` hook step |
@@ -142,34 +142,36 @@ functions that take no `options` keep their text, because making them conditiona
 
 | Where | Names | Treatment |
 |---|---|---|
-| `mise.toml`: the `check-toolchain-version.sh` comment | `rust-ci` | conditional |
-| `mise.toml`: "like zizmor" in the actionlint comment | `zizmor` | conditional |
-| `hk.shared.pkl` and the seeded `hk.pkl`: "Tools are pinned in mise.toml" | `mise` | conditional |
+| `.mise.toml`: the `check-toolchain-version.sh` comment | `rust-ci` | conditional |
+| `.mise.toml`: "like zizmor" in the actionlint comment | `zizmor` | conditional |
+| `hk.shared.pkl` and the seeded `hk.pkl`: "Tools are pinned in .mise.toml" | `mise` | conditional |
 | `hk.shared.pkl`: "matching the rust-ci workflow" | `rust-ci` | conditional |
 | `.rumdl.toml`: the `mise run lint` hint | `mise` | conditional |
-| the `zizmor` workflow header: `mise exec -- zizmor` and "pinned in mise.toml" | `mise` | conditional |
+| the `zizmor` workflow header: `mise exec -- zizmor` and "pinned in .mise.toml" | `mise` | conditional |
 | `.rumdl.toml`: the ignore of the pull request template | `pull-request-template` | kept: it does nothing when the file is absent, and protects a repository's own template |
 | `actionlint.yaml`, `zizmor.yml`, `plumber.yaml`: ignores and notes about the cargo-dist `release.yml` | `release` | kept: harmless entries for a file that does not exist |
-| `dist-workspace.toml`: "pinned in mise.toml" | `mise` | kept: it was already untrue (cargo-dist is run with `mise x aqua:...`) |
+| `dist-workspace.toml`: "pinned in .mise.toml" | `mise` | kept: cargo-dist is run with `mise x aqua:...`, not through the pin |
 | the headers of `commit-types`, `conventional-commits`, `sync-labels`, `plumber` | each other, `dependabot`, `release-please` | kept: workflow functions without `options` |
-| `pull_request_template.md`, `check-toolchain-version.sh`, `auto-rebase.sh`, `release-automerge.sh`: verbatim assets | `rust-ci`, `mise`, `release-please`, `pr-auto-rebase` | kept: verbatim |
+| `pull_request_template.md`, `auto-rebase.sh`, `release-automerge.sh`: verbatim assets | `mise`, `release-please`, `pr-auto-rebase` | kept: verbatim |
+| `check-toolchain-version.sh` | `rust-ci` | no longer verbatim: it reads the rust pin from `.mise.toml` |
 
 ### Couplings the package does not enforce
 
 These stay exceptions, like `mise` and `hk` in [adopting.md](adopting.md#leaving-builtins-out-optionswithout): `release-please` expects `release` to create the GitHub
-Release when `binary` is on, `release-automerge` merges what `release-please` opens, and `rust-ci`, `scaffold-check` and `upgrade` need a `mise.toml` that pins
+Release when `binary` is on, `release-automerge` merges what `release-please` opens, and `rust-ci`, `scaffold-check` and `upgrade` need a `.mise.toml` that pins
 the toolchain or the runner.
 
 ### What leaving some builtins out does to the files that stay
 
-- **`hk` left out** means no hooks at all: `mise.toml` loses the `hk` pin, the `setup` and `check` tasks, `HK_MISE` and `postinstall`, and `yq` and `shellcheck`
-  go too unless `inline-scripts` or `actionlint` is present. A repository that keeps its own `hk.pkl` adds `hk = "latest"` to `.mise/conf.d/repo.toml`: mise
-  reads that file too, and `mise.toml` wins only for a tool listed in both.
+- **`hk` left out** means no hooks at all: `.mise.toml` loses the `hk` pin, `HK_MISE` and `postinstall`, and `yq` and `shellcheck`
+  go too unless `inline-scripts` or `actionlint` is present. The `setup` and `check` tasks are in the seeded `mise.toml`, so they stay until you delete them.
+  A repository that keeps its own `hk.pkl` adds `hk = "latest"` to `mise.toml`.
 - **`rust-ci` left out** drops the `clippy` and `test` steps, and the pre-push hook has no steps; real `hk validate` accepts that. **`rust-ci` and
-  `rust-toolchain` left out** also drop `rustfmt`, the `rust` pin and the `fmt` task. **`rumdl` left out** drops its step, pin and the `lint` tasks.
+  `rust-toolchain` left out** also drop `rustfmt` and the `rust` pin; the `fmt` task is in the seeded `mise.toml`, so it stays until you delete it. **`rumdl` left out**
+  drops its step and pin; the `lint` tasks are in the seed and stay until you delete them.
 - **`mise` left out** drops the sentences about mise from the hk files, `.rumdl.toml` and the `zizmor` header, and the header then runs `zizmor` directly.
 - A seeded `hk.pkl` is never re-rendered, so a step that goes can break an `hk.pkl` of yours that calls it by name. `mise.lock` is not touched: run `mise lock`
-  after changing `options.without`. A `mise.toml` edited by hand is refused on the next render.
-- `Presets.amendContext` refuses the keys `present` and `tools`: the package sets them from `options.without`, so `mise.toml` cannot disagree with the files
+  after changing `options.without`. A `.mise.toml` edited by hand is refused on the next render.
+- `Presets.amendContext` refuses the keys `present` and `tools`: the package sets them from `options.without`, so `.mise.toml` cannot disagree with the files
   that are rendered. Change `options.without` instead.
 - `crates/scaffold-release/baseline` freezes six configurations with builtins left out (`w-*`), so a later change to these files shows as a difference.

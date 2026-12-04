@@ -180,4 +180,4 @@ Feature: Presets
     Then the exit code is 1
     And the error contains 'preset: context key "present" says which builtins and tools are present'
     And the error contains "change options.without instead"
-    And the file "mise.toml" does not exist
+    And the file ".mise.toml" does not exist

@@ -78,7 +78,7 @@ const requirements: List<Requirement> = List(
   }
 )
 
-/// The tools `mise.toml` pins, and the builtins that need each one locally, through mise. A tool is present if any of its owners is. A use on a
+/// The tools the scaffold pins in `.mise.toml`, and the builtins that need each one locally, through mise. A tool is present if any of its owners is. A use on a
 /// GitHub runner does not count, because a workflow `run:` block has its own `jq` and `yq` there. `pkl` and the runner are in `alwaysTools`: the runner
 /// starts pkl and `scaffold-check` and `upgrade` run the runner. docs/feature-toggles.md shows the table with the reason for each row, and a test
 /// fails when a script or template names a tool whose builtin is not an owner here.
@@ -130,7 +130,7 @@ class Present {
     for (name in builtinNames) { [name] = has(name) }
   }
 
-  /// Every tool `mise.toml` can pin to whether it is present, for a template to read as `tools["jq"]`.
+  /// Every tool `.mise.toml` can pin to whether it is present, for a template to read as `tools["jq"]`.
   fixed toolFlags: Mapping<String, Boolean> = new Mapping<String, Boolean> {
     for (tool in alwaysTools) { [tool] = true }
     for (tool, owners in toolOwners) { [tool] = owners.any((o) -> has(o)) }

@@ -1,0 +1,32 @@
+{
+  "instructions": [
+    {
+      "instruction": "Read the failing job's log and find the step that exited non-zero, never the run summary alone.",
+      "why_given": "new knowledge"
+    },
+    {
+      "instruction": "Search the recipe book by symptom before diagnosing: the heading is the exact error line or step name.",
+      "why_given": "new knowledge"
+    },
+    {
+      "instruction": "Never rerun a failed job before reading its log; a rerun that passes teaches nothing and can destroy the only reproduction.",
+      "why_given": "preference"
+    },
+    {
+      "instruction": "Reproduce with the same command and tool versions, and say plainly when nothing local reproduces it.",
+      "why_given": "new knowledge"
+    },
+    {
+      "instruction": "Record a new recipe in the same commit as the fix, with the cause one level below the symptom and the command that verifies it.",
+      "why_given": "preference"
+    },
+    {
+      "instruction": "Do not apply a near match: the same step with a different cause is a different failure.",
+      "why_given": "preference"
+    },
+    {
+      "instruction": "Treat a new class of failure as a missing rule, and add the local command that would have caught it.",
+      "why_given": "new knowledge"
+    }
+  ]
+}

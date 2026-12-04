@@ -1,0 +1,1 @@
+Handle a failure with no recorded cause: locate the step, attempt a faithful reproduction, say so when it cannot be reproduced, and record a new recipe instead of a guess.

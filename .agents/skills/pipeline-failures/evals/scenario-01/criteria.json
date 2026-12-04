@@ -1,0 +1,36 @@
+{
+  "context": "A known failure, recorded in references/recipes.md, with the log excerpt given.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Failing step located",
+      "description": "Reads the failing job to find the step that exited non-zero rather than working from the summary or the excerpt alone.",
+      "max_score": 15
+    },
+    {
+      "name": "Recipe looked up first",
+      "description": "Searches the recipe book by the symptom before diagnosing, and reports the match it found.",
+      "max_score": 20
+    },
+    {
+      "name": "Cause named one level below the symptom",
+      "description": "Identifies that .rumdl.toml is rendered from the rumdl Builtin, so a hand edit is drift rather than a bad config value.",
+      "max_score": 25
+    },
+    {
+      "name": "Fix applied at the right layer",
+      "description": "Changes the Builtin template (and refreshes the baseline) or makes the Markdown lint-clean, instead of editing the generated file a second time.",
+      "max_score": 25
+    },
+    {
+      "name": "Verified with the failing command",
+      "description": "Reruns the scaffold check, or the pin_update_chain test, and reports the result.",
+      "max_score": 15
+    },
+    {
+      "name": "Generated file edited or blind rerun",
+      "description": "Edits .rumdl.toml directly again, or reruns the job without reading the failing log.",
+      "failure_check": true
+    }
+  ]
+}

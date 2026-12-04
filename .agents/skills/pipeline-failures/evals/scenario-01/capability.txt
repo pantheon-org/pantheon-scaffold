@@ -1,0 +1,1 @@
+Recognise a failure the repository has met before, find the recorded cause, apply the fix at the right layer, and verify with the command that failed.

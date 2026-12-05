@@ -13,6 +13,8 @@ class Job {
   `if`: String?
   permissions: Mapping<String, String>?
   `timeout-minutes`: Int?
+  /// The deployment environment of the job (`name`, and `url` when it deploys). `pages` uses it for `github-pages`.
+  environment: Mapping<String, Any>?
   env: Mapping<String, Any>?
   strategy: Mapping<String, Any>?
   steps: Listing<Steps.Step>
@@ -40,6 +42,7 @@ class Job {
       when (self.`if` != null) { `if` = self.`if` }
       when (self.permissions != null) { permissions = self.permissions }
       when (self.`timeout-minutes` != null) { `timeout-minutes` = self.`timeout-minutes` }
+      when (self.environment != null) { environment = self.environment }
       when (self.env != null) { env = self.env }
       when (self.strategy != null) { strategy = self.strategy }
       steps = self.steps.toList().map((s) -> s.rendered).toListing()

@@ -45,11 +45,33 @@ The builtin renders nothing until `miseTasks` lists a task. It is not part of th
 
 Checked by `crates/scaffold-package-tests/tests/mise_ci.rs` (the workflow's jobs, names, token, base-ref path, install step, pins and option errors, and `actionlint`) and `features/mise-ci.feature` (the same through the runner).
 
+## The pages Builtin
+
+`Builtins.pages(options)` renders `.github/workflows/pages.yml` for a repository that builds a static site and publishes it to GitHub Pages. It renders nothing until `options.pages` is set to a `Pages` value.
+
+| Option | Default | What it does |
+|---|---|---|
+| `buildTask` | `"build"` | the mise task that builds the site (`mise run <buildTask>`). |
+| `installTask` | unset | the mise task run before the build (`mise run <installTask>`), for the dependencies the build needs. Null, no install step. |
+| `artifactPath` | `"public"` | the folder the build writes, handed to `upload-pages-artifact` as `path`. |
+| `deploy` | `"dispatch"` | `"dispatch"`: deploy only when the workflow is started by hand on `main`; `"push"`: deploy on every push to `main`. |
+| `needs` | empty | the job ids of the same workflow that the build waits for. Empty, the build waits for nothing. |
+
+The workflow runs on every pull request, every push to `main`, and by hand. The build job checks out the whole history, installs the pinned tools with `mise-action` at the version in `Tools.pkl`, runs the install task when it is set, then the build task. It configures and uploads the site only when the deploy runs, so a pull request builds without touching Pages storage. The deploy job needs the build, and only it holds `pages: write` and `id-token: write`, behind the `github-pages` environment whose `url` is the deployment step's `page_url`.
+
+`needs` names jobs in the same workflow. A job another workflow file renders is not in `pages.yml`, so a repository that wants the site built only after its gates adds a gate job to `pages.yml` with a [Preset](presets.md) and lists its id here. The workflow key is `pages`, and `options.without` leaves the builtin out; a `pages` value with `"pages"` left out is an error, as it is for `miseTasks` and `mise-ci`.
+
+Three pins are new in `Pins.pkl`: `actions/configure-pages` v6.0.0, `actions/upload-pages-artifact` v5.0.0 and `actions/deploy-pages` v5.0.1, each the commit of a release tag, so `update-pins` keeps them current.
+
+Checked by `crates/scaffold-package-tests/tests/pages.rs` (the workflow's jobs, triggers, deploy conditions, permissions, environment, artifact path, `needs`, pins and option errors, and `actionlint`) and `features/pages.feature` (the same through the runner).
+
 Each workflow is compared with the pinned `pantheon-adr` copy under the P.1 rule, job ids and job names are compared (the required status checks depend on them), and `actionlint` runs over the render.
 
 ### What the typed model gained
 
 - `Step.continue-on-error`, used by the Plumber action step.
+- `Job.environment`, the deployment environment of a job (`name`, and `url` when it deploys). The pages deploy job uses it for `github-pages`.
+- `Options.pages` (the `Pages` class), the site the pages builtin builds and deploys: the mise tasks, the artifact folder, the deploy mode and the jobs the build waits for.
 - `Workflow.onComment`, a comment on the `on:` line. `conventional-commits.yml` needs it when `options.conventionalCommitsEvent` is `pull_request_target`: `on: # zizmor: ignore[dangerous-triggers] ...` is a comment that zizmor itself reads. With the default, `pull_request`, there is no comment. The renderer fails if the comment is set and there is no `on:` line to put it on.
 - `Options.appClientId`, the client id of the GitHub App that `pr-auto-rebase` and `release-automerge` mint their token from. A public identifier, not a secret. The default is the org's `pantheon-ai-bot` App, as the four repositories use it today. Since issue #183 it sits with `appName` (the App's name in the mint step, the headers and the upgrade commit identity), `appClientIdSecret` (read the client id from a secret instead), `appPrivateKeySecret` (the private key's secret name) and `appCredentials = "optional"` (the "not configured" guard): see [adopting.md](adopting.md#tokens-and-secrets).
 - Two pins in `Pins.pkl`: `actions/create-github-app-token` v3.3.0 and `getplumber/plumber` v0.7.16, each the commit of a release tag (checked against GitHub).

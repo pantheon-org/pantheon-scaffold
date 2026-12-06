@@ -123,7 +123,7 @@
     },
     ".github/workflows/rust-ci.yml": {
       "class": "owned",
-      "hash": "4d53599f550c17bf31d92999d1739172a7278a8828323a2dd8bc3471edf6e048"
+      "hash": "d0468924ddab6929de7792d57a7f8dced5f1ef35d4ab44ae90ebe45e4410e759"
     },
     ".github/workflows/scaffold-check.yml": {
       "class": "owned",
@@ -143,7 +143,7 @@
     },
     ".plumber.yaml": {
       "class": "owned",
-      "hash": "9d7292fe2b754293a547ba3db4ddfcf5bbc12a9d4f95b5de6209f9441bd39188"
+      "hash": "6cf9498daed9bb8919d3aa7492b4326de65ca676ec56fff4fde19701fd6d1815"
     },
     ".pr_agent.toml": {
       "class": "owned",

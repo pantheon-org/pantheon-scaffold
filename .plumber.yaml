@@ -26,6 +26,7 @@ github:
         - peter-evans/create-or-update-comment # PR comment upsert (agnix.yml)
         - zizmorcore/zizmor-action # Workflow security scan (zizmor.yml); published by the zizmor project's own org, pinned by SHA
         - jdx/mise-action # mise setup (the workflows that install the pinned tools); published by the mise project, pinned by SHA in Pins.pkl
+        - Swatinem/rust-cache # Cargo registry and target cache (rust-ci.yml); published by its maintainer, pinned by SHA in Pins.pkl
     pipelineMustNotExecuteUnverifiedScripts:
       enabled: true
       trustedUrls:

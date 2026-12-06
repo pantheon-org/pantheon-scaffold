@@ -169,7 +169,20 @@ local function optionProblem(opts: Config.Options, without: List<String>): Strin
     "options.versionFile must be a plain path inside the repository: no single quote, no newline, no leading slash and no \"..\", because the release-bump script and its API calls use it as written."
   else if (opts.versionFile != null && without.contains("release-bump"))
     "options.versionFile is set but options.without leaves out \"release-bump\", which is the builtin that uses it. Remove one of the two."
-  else pagesProblem(opts, without)
+  else plumberProblem(opts, without)
+
+/// What is wrong with the Plumber score gate, or null. A minimum score is a percentage of the points, and one set with the builtin left out is an
+/// error rather than a gate that silently never renders.
+local function plumberProblem(opts: Config.Options, without: List<String>): String? =
+  let (points = opts.plumberMinPoints)
+  if (points == null)
+    pagesProblem(opts, without)
+  else if (points < 0 || points > 100)
+    "options.plumberMinPoints is \(points): the Plumber score runs from 0 to 100 points, so use a whole number from 0 to 100."
+  else if (without.contains("plumber"))
+    "options.plumberMinPoints is set but options.without leaves out \"plumber\", which is the builtin that uses it. Remove one of the two."
+  else
+    pagesProblem(opts, without)
 
 /// What is wrong with the pages options, or null. `pages` is a toggle: a value renders the workflow, null renders nothing. A value with the
 /// builtin left out is an error rather than a workflow that silently never renders, and a `needs` entry is a job id, so a typo cannot make a

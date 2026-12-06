@@ -33,6 +33,7 @@ The step definitions are in `crates/scaffold-features/tests/features.rs`. They s
 | `encoding.feature` | An owned file whose line endings became CRLF (a recorded gap, see below), and a file name with an accented letter. |
 | `mise-ci.feature` | `options.miseTasks`: one job per task, named after the task, with the install step, the token on the tasks that ask for it, a pull-request-only task against the base branch, and the option errors. |
 | `pages.feature` | `options.pages`: the build on every change, the deploy by hand on main or on every push to main, the `github-pages` environment and the deploy-only permissions, and the option errors. |
+| `plumber-gate.feature` | `options.plumberMinPoints`: the action's own score gate switched back on beside the Critical gate, and the option errors (a score outside 0 to 100, plumber left out). |
 
 `--version` is checked against `SCAFFOLD_VERSION` (default `0.0.0`, which is what a build without a version prints). CI sets it to the version it built.
 

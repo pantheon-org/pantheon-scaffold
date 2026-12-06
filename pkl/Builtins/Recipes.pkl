@@ -69,7 +69,7 @@ function analysis(opts: Config.Options, p: Presence.Present): Workflows.Workflow
     Pair("zizmor", zizmorBuiltin.workflow(opts)),
     Pair("agnix", agnixBuiltin.workflow(opts)),
     Pair("aislop", aislopBuiltin.workflow()),
-    Pair("plumber", plumberBuiltin.workflow())
+    Pair("plumber", plumberBuiltin.workflow(opts))
   ))
   let (parts = all.filter((s) -> p.has(s.first)))
   let (hasSchedule = (s: Pair<String, Workflows.Workflow>) -> s.second.on.containsKey("schedule"))

@@ -104,8 +104,9 @@ function miseFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
 function hkFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
   if (Presence.forOptions(opts).has("hk")) hkBuiltin.files(opts) else new Mapping {}
 
-/// The CI/CD security scan of the repository's workflows (Plumber). Only a Critical finding blocks a pull request.
-function plumber(): Workflows.Workflow = plumberBuiltin.workflow()
+/// The CI/CD security scan of the repository's workflows (Plumber). Only a Critical finding blocks a pull request, unless `options.plumberMinPoints`
+/// sets a minimum score that blocks too.
+function plumber(opts: Config.Options): Workflows.Workflow = plumberBuiltin.workflow(opts)
 
 /// Creates the labels Dependabot applies, from .github/labels.txt.
 function syncLabels(): Workflows.Workflow = syncLabelsBuiltin.workflow()
@@ -236,7 +237,7 @@ function standardWorkflows(opts: Config.Options): Mapping<String, Workflows.Work
   let (analysisMerged = opts.workflowLayout.getOrNull("analysis") == "merged")
   let (testingMerged = opts.workflowLayout.getOrNull("testing") == "merged")
   new {
-    when (!analysisMerged && p.has("plumber")) { ["plumber"] = plumber() }
+    when (!analysisMerged && p.has("plumber")) { ["plumber"] = plumber(opts) }
     when (p.has("sync-labels")) { ["sync-labels"] = syncLabels() }
     when (p.has("pr-auto-rebase")) { ["pr-auto-rebase"] = prAutoRebase(opts) }
     when (p.has("release-automerge")) { ["release-automerge"] = releaseAutomerge(opts) }

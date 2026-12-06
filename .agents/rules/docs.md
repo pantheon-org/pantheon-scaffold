@@ -9,3 +9,5 @@
 - Run `rumdl check` on the Markdown you touched, and open the links or anchors you changed.
 
 A change with stale documentation is incomplete, the same way a change without its test or its rendered file is.
+
+CI checks part of this. The `Docs drift` job fails a pull request that changes the source a page describes without touching the page, using the map in `.github/docs-map.txt` ([docs/docs-drift.md](../../docs/docs-drift.md)). When you add a page that describes code, add it to the map. When a change really needs no documentation (a refactor, a rename, a test-only change), say so in a commit message with a `Docs-Not-Needed: <reason>` line instead of making a throwaway edit.

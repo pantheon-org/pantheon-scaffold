@@ -30,6 +30,7 @@ local preCommit = new Mapping<String, Step> {
         glob = List(
             ".github/scripts/apply-pin-update.sh",
             ".github/scripts/changed-paths.sh",
+            ".github/scripts/check-docs-drift.sh",
             ".github/scripts/collect-pin-update.sh",
             ".github/scripts/open-pin-pull-request.sh"
         )

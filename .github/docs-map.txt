@@ -1,0 +1,13 @@
+# The pages that describe current behaviour, and the source each one describes (.agents/rules/docs.md).
+# One page per line, then its source globs, separated by spaces. `*` and `?` stop at a slash; `**` crosses slashes.
+# A pull request that changes a mapped source without touching its page fails the `Docs drift` job, unless a commit has a
+# `Docs-Not-Needed: <reason>` line or the pull request has the `docs-not-needed` label. Dated design pages and archive/ are not mapped:
+# they keep their wording. See docs/docs-drift.md.
+docs/presets.md crates/scaffold-core/src/presets.rs presets/*.pkl pkl/Presets.pkl features/presets.feature
+docs/migrate.md crates/scaffold-core/src/migrate.rs features/migrate.feature
+docs/runner-upgrade.md crates/scaffold-core/src/upgrade.rs
+docs/contract-drift.md crates/scaffold-core/src/contract*.rs contract.schema.json
+docs/release-process.md .github/workflows/release*.yml release-please-config.json
+docs/check-in-ci.md crates/scaffold-core/src/check.rs
+docs/init.md crates/scaffold-core/src/init.rs
+AGENTS.md hk.pkl mise.toml

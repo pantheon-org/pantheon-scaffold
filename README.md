@@ -32,6 +32,7 @@ Dropped for now: the rest of repository governance (merge settings and drift che
 | Install the runner, and what `upgrade`, `render`, `check` and `detach` do | [docs/runner-install.md](docs/runner-install.md), [docs/runner-upgrade.md](docs/runner-upgrade.md), [docs/runner-lifecycle.md](docs/runner-lifecycle.md), [docs/runner-safety.md](docs/runner-safety.md) |
 | Change the contract (generated from the Rust types), or check that the schema, the runner and the package agree | [docs/contract-drift.md](docs/contract-drift.md) |
 | Run `check` in CI | [docs/check-in-ci.md](docs/check-in-ci.md) |
+| Find out whether a `scaffold.pkl` is valid, without rendering it (`doctor`) | [docs/doctor.md](docs/doctor.md) |
 | Run the repository's mise tasks as CI checks (`mise-ci`) | [docs/workflow-layer.md](docs/workflow-layer.md#the-mise-ci-builtin) |
 | Keep the repository's own `mise.toml` while the scaffold owns the pins | [docs/tooling-layer.md](docs/tooling-layer.md#wave-b-misetoml-and-misetoml) |
 | Change what the package renders for your repository (Presets) | [docs/presets.md](docs/presets.md), the design in [docs/presets-design.md](docs/presets-design.md) |

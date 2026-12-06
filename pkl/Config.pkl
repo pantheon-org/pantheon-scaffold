@@ -8,6 +8,7 @@ import "pkl:reflect"
 import "Pins.pkl"
 import "GenFiles.pkl"
 import "Workflows.pkl"
+import "Presence.pkl"
 
 /// Version of the JSON document. The runner rejects any other value.
 const schemaVersion: Int = 2
@@ -221,6 +222,28 @@ class Options {
 }
 
 options: Options
+
+/// What `pantheon-scaffold doctor` reads. It is hidden, so it is not in the contract and changes no rendered file, and the runner reads each
+/// member on its own (`-x doctor.options`, `-x doctor.builtins`), so an error in one does not hide the other. It holds no rule: `builtins` is
+/// `Presence.forOptions`, which throws the same messages the render would.
+hidden doctor: Dynamic = new Dynamic {
+  // The options a reader asks about, with the defaults made explicit.
+  options = new Dynamic {
+    ecosystem = module.options.ecosystem
+    toolchain = module.options.toolchain
+    skills = module.options.skills
+    binary = module.options.binary
+    features = module.options.features
+    releaseShape = module.options.resolvedReleaseShape()
+    reviewBot = module.options.reviewBot
+    crateName = module.options.crateName
+    skillName = module.options.skillName
+    versionFile = module.options.versionFile
+    without = module.options.without.toList()
+  }
+  // Every builtin to whether it is present, once `options.without` and the ecosystem are applied.
+  builtins = Presence.forOptions(module.options).presentFlags
+}
 
 /// The Preset files this configuration applies, by path under presets/. They are recorded in the contract so the runner can list them,
 /// and hash them as inputs. A file in presets/ that no configuration lists is reported as unused.

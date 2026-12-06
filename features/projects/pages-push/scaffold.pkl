@@ -1,0 +1,10 @@
+amends "@PACKAGE@/Config.pkl"
+import "@PACKAGE@/Builtins.pkl"
+
+options {
+  ecosystem = "typescript"
+  runnerVersion = "0.1.9"
+  pages = new { buildTask = "build"; artifactPath = "public"; deploy = "push" }
+}
+
+workflows { ...Builtins.standardWorkflows(options) }

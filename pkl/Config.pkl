@@ -28,6 +28,23 @@ class MiseTask {
   pullRequest: Boolean = false
 }
 
+/// The GitHub Pages site of the `pages` builtin: the mise tasks that install and build it, the folder the build writes, when it deploys, and
+/// the jobs of the same workflow that the build waits for. Null (the default) renders no `pages.yml`.
+class Pages {
+  /// The mise task that builds the site, passed to `mise run` exactly as written.
+  buildTask: String = "build"
+  /// The mise task that installs what the build uses, run before it (`mise run <install>`). Null runs no install step.
+  installTask: String?
+  /// The folder the build writes, handed to `upload-pages-artifact` as `path`.
+  artifactPath: String = "public"
+  /// `dispatch`: deploy only when the workflow is started by hand on `main`; `push`: deploy on every push to `main`. The build runs on every
+  /// pull request and every push to `main` either way, so a broken build shows before a deploy would.
+  deploy: ("dispatch"|"push") = "dispatch"
+  /// The job ids of the same workflow that the build waits for, for jobs a Preset adds (a gate for the site, for example). Empty waits for
+  /// nothing.
+  needs: Listing<String> = new {}
+}
+
 /// One LLM provider of the pr-agent review: a model, the repository secret that holds its key, and the variable pr-agent or litellm reads the key from.
 class Provider {
   /// The litellm model id, for example `provider/model-name`. The first provider of `prAgentProviders` is the primary model, the rest are fallbacks.
@@ -64,6 +81,9 @@ class Options {
   /// How many commits the checkout fetches. 0 takes the whole history, which a task that reads the history (a version stamp from `git describe`)
   /// needs. A `pullRequest` task always takes the whole history.
   miseFetchDepth: Int = 1
+  /// The static site the `pages` builtin builds and deploys to GitHub Pages. Null (the default) renders no `pages.yml`. Set it to a `Pages`
+  /// value: `pages = new { buildTask = "build"; artifactPath = "public" }`.
+  pages: Pages?
   /// The name of the GitHub App that the workflows mint a token from. It names the mint step, the header of each workflow that uses the token,
   /// and the commit identity of the upgrade pull request (`<name>[bot]`, see `appBot()`). The default is the org's pantheon-ai-bot App, as the
   /// four repositories use it today.

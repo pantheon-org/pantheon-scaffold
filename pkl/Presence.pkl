@@ -24,6 +24,7 @@ const builtinNames: List<String> = List(
   "inline-scripts",
   "mise",
   "mise-ci",
+  "pages",
   "plumber",
   "pr-agent",
   "pr-auto-rebase",
@@ -168,7 +169,32 @@ local function optionProblem(opts: Config.Options, without: List<String>): Strin
     "options.versionFile must be a plain path inside the repository: no single quote, no newline, no leading slash and no \"..\", because the release-bump script and its API calls use it as written."
   else if (opts.versionFile != null && without.contains("release-bump"))
     "options.versionFile is set but options.without leaves out \"release-bump\", which is the builtin that uses it. Remove one of the two."
-  else miseCiProblem(opts, without)
+  else pagesProblem(opts, without)
+
+/// What is wrong with the pages options, or null. `pages` is a toggle: a value renders the workflow, null renders nothing. A value with the
+/// builtin left out is an error rather than a workflow that silently never renders, and a `needs` entry is a job id, so a typo cannot make a
+/// broken `needs` list.
+local function pagesProblem(opts: Config.Options, without: List<String>): String? =
+  let (pages = opts.pages)
+  let (needs = if (pages == null) List() else pages.needs.toList())
+  let (nameShape = Regex(#"[A-Za-z_][A-Za-z0-9_-]*"#))
+  let (badNeed = needs.findOrNull((n) -> !n.matches(nameShape)))
+  if (pages == null)
+    miseCiProblem(opts, without)
+  else if (without.contains("pages"))
+    "options.pages is set but options.without leaves out \"pages\", which is the builtin that uses it. Remove one of the two."
+  else if (pages.buildTask.trim() == "")
+    "options.pages.buildTask is empty: name the mise task that builds the site, for example \"build\"."
+  else if (pages.artifactPath.trim() == "")
+    "options.pages.artifactPath is empty: name the folder the build writes, for example \"public\"."
+  else if (pages.installTask != null && pages.installTask.trim() == "")
+    "options.pages.installTask is empty: leave it out to run no install step, or name the mise task."
+  else if (badNeed != null)
+    "options.pages.needs has the job id \"\(badNeed)\", which is not a GitHub job id: use letters, digits, - and _, starting with a letter or _."
+  else if (needs.toSet().length != needs.length)
+    "options.pages.needs lists a job more than once: \(needs.filter((n) -> needs.count((m) -> m == n) > 1).toSet().toList().join(", ")). Each entry is one job id."
+  else
+    miseCiProblem(opts, without)
 
 /// What is wrong with the mise-ci options, or null. A task name is a job id and a job name, so it is checked here, and a configured task list
 /// with the builtin left out is an error rather than a workflow that silently renders nothing.

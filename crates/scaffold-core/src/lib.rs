@@ -20,6 +20,7 @@ pub mod apply;
 pub mod check;
 pub mod checksums;
 pub mod detach;
+pub mod doctor;
 pub mod equality;
 pub mod freshness;
 pub mod http;

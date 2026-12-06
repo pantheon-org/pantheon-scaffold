@@ -27,6 +27,7 @@ pub const USAGE: &str = "usage (exit codes: 0 ok, 1 error, 2 usage, 3 refused, 4
   pantheon-scaffold contract <scaffold.pkl> [--json] [--cache-dir <dir>] [--allow-local-package <dir>]...
   pantheon-scaffold render <scaffold.pkl> [--root <dir>] [--dry-run] [--force] [--repair] [--strict] [--cache-dir <dir>] [--allow-local-package <dir>]... [--attempts <n>]
   pantheon-scaffold check <scaffold.pkl> [--root <dir>] [--strict] [--cache-dir <dir>] [--allow-local-package <dir>]... [--attempts <n>]
+  pantheon-scaffold doctor [<scaffold.pkl>] [--root <dir>] [--json] [--cache-dir <dir>] [--allow-local-package <dir>]... [--attempts <n>]
   pantheon-scaffold detach [--root <dir>] [--dry-run] [--force]
   pantheon-scaffold latest [--include-prereleases] [--url <url>] [--root <dir>] [--attempts <n>]
   pantheon-scaffold freshness [--url <url>] [--max-age-days <n>] [--attempts <n>]
@@ -272,9 +273,13 @@ pub fn run_with_env(
         io.say(VERSION);
         return EXIT_OK;
     }
+    // `doctor` takes a config path only when the next word is not an option; without one it reads the config in the root.
+    let doctor_config = (cmd == "doctor")
+        .then(|| rest.first().filter(|a| !a.starts_with("--")))
+        .flatten();
     let no_config = matches!(
         cmd.as_str(),
-        "detach" | "freshness" | "latest" | "init" | "migrate"
+        "detach" | "freshness" | "latest" | "init" | "migrate" | "doctor"
     );
     let needs_config = matches!(cmd.as_str(), "contract" | "render" | "check" | "upgrade");
     let config = if no_config { None } else { rest.first() };
@@ -282,7 +287,11 @@ pub fn run_with_env(
         io.complain(USAGE);
         return EXIT_USAGE;
     }
-    let flag_args = if no_config { rest } else { &rest[1..] };
+    let flag_args = if no_config && doctor_config.is_none() {
+        rest
+    } else {
+        &rest[1..]
+    };
     let flags = match parse_flags(flag_args, cwd) {
         Ok(flags) => flags,
         Err(message) => {
@@ -299,6 +308,7 @@ pub fn run_with_env(
             }
             command(cmd, config, cwd, &flags, env, &mut io)
         }
+        "doctor" => finish(run_doctor(doctor_config, cwd, &flags, &mut io), &mut io),
         "detach" => finish(run_detach(&flags, &mut io), &mut io),
         "freshness" => finish(run_freshness(&flags, env, &mut io), &mut io),
         "latest" => finish(run_latest(&flags, env, &mut io), &mut io),
@@ -975,6 +985,59 @@ fn run_detach(flags: &Flags, io: &mut Io) -> Result<i32, String> {
         format!("detached: deleted {deleted} file(s) and removed the manifest, every other file is a plain file now")
     });
     Ok(EXIT_OK)
+}
+
+/// `doctor`: three read-only evaluations of the config (its options, the builtins that are present, the contract), reported as
+/// one document. A problem is pkl's own text, so the command adds no rule. Exit 0 when valid, 1 when not; never 4.
+fn run_doctor(
+    config: Option<&String>,
+    cwd: &Path,
+    flags: &Flags,
+    io: &mut Io,
+) -> Result<i32, String> {
+    use scaffold_core::doctor::{Inputs, build, render_text};
+    use scaffold_core::pkl::{eval_contract_json, eval_expression_json};
+    let path = match config {
+        Some(given) => resolve(cwd, given),
+        None => {
+            refuse_old_name_in_root(&flags.root)?;
+            flags.root.join(CONFIG_NAME)
+        }
+    };
+    refuse_old_name(&path)?;
+    if !path.is_file() {
+        return Err(format!(
+            "{}: there is no {CONFIG_NAME} here. Give the config as the first argument, or set --root to the repository that holds it.",
+            path.display()
+        ));
+    }
+    let options = eval_options(flags);
+    let read = |expression: &str| {
+        let wrapped =
+            format!("new JsonRenderer {{ omitNullProperties = false }}.renderValue({expression})");
+        eval_expression_json(&path, &flags.root, &options, &wrapped).map_err(|e| e.to_string())
+    };
+    let inputs = Inputs {
+        options: read("doctor.options"),
+        builtins: read("doctor.builtins"),
+        contract: eval_contract_json(&path, &flags.root, &options)
+            .map_err(|e| e.to_string())
+            .and_then(|json| {
+                scaffold_core::contract::parse_contract(&json).map_err(|e| e.to_string())
+            }),
+    };
+    let shown = path
+        .strip_prefix(&flags.root)
+        .unwrap_or(&path)
+        .display()
+        .to_string();
+    let report = build(&shown, VERSION, inputs);
+    if flags.json {
+        io.say(&serde_json::to_string(&report).map_err(|e| e.to_string())?);
+    } else {
+        io.say(&render_text(&report));
+    }
+    Ok(if report.valid { EXIT_OK } else { EXIT_ERROR })
 }
 
 fn command(cmd: &str, config: &str, cwd: &Path, flags: &Flags, env: &Env, io: &mut Io) -> i32 {

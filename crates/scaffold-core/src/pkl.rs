@@ -210,12 +210,35 @@ pub fn eval_contract_json(
     cwd: &Path,
     opts: &EvalOptions,
 ) -> Result<serde_json::Value, ContractError> {
+    let out = eval_text(config, cwd, opts, None)?;
+    serde_json::from_str(&out).map_err(|_| ContractError("pkl eval did not print JSON".to_owned()))
+}
+
+/// The value of one expression of the config, as JSON. The expression is the runner's own, never the consumer's: `pkl eval -x`
+/// prints a string raw, so the expression renders its value itself (`new JsonRenderer {}.renderValue(...)`). Read-only like the
+/// contract, with the same attempts and the same refusal to read a local package that was not allowed.
+pub fn eval_expression_json(
+    config: &Path,
+    cwd: &Path,
+    opts: &EvalOptions,
+    expression: &str,
+) -> Result<serde_json::Value, ContractError> {
+    let out = eval_text(config, cwd, opts, Some(expression))?;
+    serde_json::from_str(&out).map_err(|_| ContractError("pkl eval did not print JSON".to_owned()))
+}
+
+/// What pkl printed for the config, or for `expression` of it, retrying only a failed fetch.
+fn eval_text(
+    config: &Path,
+    cwd: &Path,
+    opts: &EvalOptions,
+    expression: Option<&str>,
+) -> Result<String, ContractError> {
     let attempts = opts.attempts.max(1);
     for attempt in 1..=attempts {
-        let run = once(config, cwd, opts, None)?;
+        let run = once(config, cwd, opts, expression)?;
         if run.code == 0 {
-            return serde_json::from_str(&run.out)
-                .map_err(|_| ContractError("pkl eval did not print JSON".to_owned()));
+            return Ok(run.out);
         }
         let fetch = looks_like_fetch_failure(&run.err);
         if !fetch || attempt == attempts {
@@ -283,6 +306,35 @@ mod tests {
 
     fn err(result: Result<serde_json::Value, ContractError>) -> String {
         result.unwrap_err().to_string()
+    }
+
+    #[test]
+    fn an_expression_is_read_with_x_and_its_json_is_returned() {
+        let dir = tempfile::tempdir().unwrap();
+        let body = r#"case "$*" in *"-x doctor.options"*"conf.pkl") echo '{"saw":true}';; *) echo '{"saw":false}';; esac"#;
+        let opts = EvalOptions {
+            binary: fake(dir.path(), body),
+            ..fast()
+        };
+        let json = eval_expression_json(Path::new("conf.pkl"), dir.path(), &opts, "doctor.options")
+            .unwrap();
+        assert_eq!(json["saw"], true);
+    }
+
+    #[test]
+    fn an_expression_that_fails_is_an_error_with_pkls_text() {
+        let dir = tempfile::tempdir().unwrap();
+        let opts = EvalOptions {
+            binary: fake(dir.path(), "echo 'options.x is bad' >&2\nexit 1"),
+            ..fast()
+        };
+        let error = err(eval_expression_json(
+            Path::new("conf.pkl"),
+            dir.path(),
+            &opts,
+            "doctor.builtins",
+        ));
+        assert!(error.contains("options.x is bad"), "{error}");
     }
 
     #[test]

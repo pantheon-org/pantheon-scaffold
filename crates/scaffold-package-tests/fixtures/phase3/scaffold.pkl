@@ -7,6 +7,7 @@ options {
   ecosystem = "rust"
   toolchain = "1.96.1"
   runnerVersion = "0.1.2"
+  plumberComments = false
   features = "default"
 }
 

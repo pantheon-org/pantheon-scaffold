@@ -53,6 +53,30 @@ Two things follow from it, and the header of `plumber.yml` says both: a transien
 
 Checked by `crates/scaffold-package-tests/tests/plumber_gate.rs` (the default is unchanged, the step with the gate on, the Critical step, the header, the unchanged job, the ends of the range, the merged layout, the option errors and `actionlint`) and by `features/plumber-gate.feature`.
 
+## The Plumber findings issue and comment
+
+The gate blocks only a Critical finding, and the rest stays in the Security tab as Code Scanning alerts, which nobody opens during a review. `options.plumberComments` (`true` by default) shows those findings in two more places, as `tekhne` did before the Builtin was ported. The severity model is unchanged: nothing here blocks, and every new step is `continue-on-error`.
+
+| Where | When | What |
+|---|---|---|
+| One rolling issue, `Plumber findings (High, Medium, Low)` | a push to `main` and the weekly schedule, both of which scan the state of `main`; never a pull request, so concurrent pull requests do not fight over one issue | a table of the High, Medium and Low controls with their counts. Refreshed when the body changed, closed when no such finding is left |
+| One comment, `## Plumber`, per pull request | a pull request from the same repository, not from Dependabot | the counts by severity, whether a Critical finding blocks, and the controls (at most 25). Found by its author (`github-actions[bot]`) and heading, and updated in place by the pinned `find-comment` and `create-or-update-comment` actions |
+| A notice | a pull request from a fork or from Dependabot, whose `GITHUB_TOKEN` is read-only | the job says why there is no comment; the findings are in the Security tab |
+
+The steps run after a failed Critical gate (`!cancelled()`), which is when the comment matters most. The job gains `issues: write` and `pull-requests: write` and renders two scripts through `Builtins.toolingFiles(options)`, because the `run:` limit is 15 lines ([ci-scripts.md](../.agents/rules/ci-scripts.md)): `.github/scripts/plumber-file-issues.sh` and `.github/scripts/plumber-assemble-comment.sh`. `plumberComments = false` renders neither, and the job is what it was.
+
+The scripts are new code, not a copy of the `skill-quality-auditor` ones; where those had a gap, they do this instead:
+
+- A missing or unreadable `results.json` is a warning and a clean exit, as the Critical gate treats it. Nothing is filed or closed on a transient scan error, and the comment says that there is no report instead of keeping the findings of an earlier run.
+- The issue is found by its exact title, a marker in its body and a bot author, from `gh issue list --state all`, never by search (which lags, does not index HTML comments reliably and can be hijacked by a person who types the title). The comment is found by author and heading, so a comment that quotes the heading cannot be taken over.
+- A manual close is respected. The marker holds a fingerprint of the set of controls (severity and code, not the counts). A person closes the issue and the next run leaves it closed while the controls are the same; a new control files a new issue. An issue the script closed is marked `none` first, so findings that come back always get a new one.
+- Only controls whose code is a plain identifier reach a table cell, so a `|`, a mention or markup in a report cannot break the table or notify anyone. The issue lists at most 200 controls and the comment 25.
+- Dependabot and fork pull requests get a notice instead of a 403 under `always()`.
+
+What the scripts read from `results.json` is `.plumberScore.counts` (`critical`, `high`, `medium`, `low`) and `.plumberScore.codeLosses` (`code`, `severity`, `count`), the same fields the Critical gate reads. The report has no per-finding file or line that the scripts rely on, so the issue and the comment name the control and link to the Code Scanning alerts for the location. The format of the report is not documented by Plumber, so re-check these fields when `Pins.plumber` moves.
+
+Checked by `crates/scaffold-package-tests/tests/plumber_comments.rs` (the job, the steps and their guards, the option off, the merged layout, the 15-line limit, `actionlint`, and both scripts run against a fake `gh`) and by `features/plumber-comments.feature`. The fixtures that are compared with the pantheon-adr files set `plumberComments = false`.
+
 ## The pages Builtin
 
 `Builtins.pages(options)` renders `.github/workflows/pages.yml` for a repository that builds a static site and publishes it to GitHub Pages. It renders nothing until `options.pages` is set to a `Pages` value.
@@ -158,7 +182,7 @@ A recipe holds only builtins that share the workflow's trigger set and have no p
 |---|---|
 | Switching a tool off | `options.without`, by the tool's name (`zizmor`, `agnix`, `aislop`, `plumber`). The job goes, and the tool's config and script files follow the tool's own presence, as before. With all four left out no `analysis.yml` is rendered. |
 | Job ids and names | The same as the separate workflows (`zizmor`, `agnix`, `quality-gate` named `aislop quality gate`, `plumber` named `Plumber Score`), so the names of the required status checks do not change. The workflow is named `analysis`. |
-| Permissions | The workflow holds `contents: read` only. The write scopes stay on the jobs that need them: agnix (`issues`, `pull-requests`) and plumber (`security-events`). `env` that agnix set on its workflow is on its job. |
+| Permissions | The workflow holds `contents: read` only. The write scopes stay on the jobs that need them: agnix (`issues`, `pull-requests`) and plumber (`security-events`, and `issues` and `pull-requests` while `options.plumberComments` is on). `env` that agnix set on its workflow is on its job. |
 | Schedule | Plumber's weekly schedule is on the workflow. Every other job has `github.event_name != 'schedule'`, joined to its own condition in brackets (agnix: `(github.event_name != 'schedule') && (<its fork guard>)`), so only plumber runs on the schedule. Without plumber there is no schedule and no guard. |
 | Concurrency | A pull request cancels its own older run. Every other run has its own group (`github.run_id`), so a push to main or a schedule run is never replaced by a newer one. This differs from the separate workflows, where aislop, zizmor and plumber cancel an older run on a push too. |
 | Dependabot | `dependabot.yml` lists `analysis.yml` in `exclude-paths`. A tool left out with `without` counts as a workflow the repository may keep itself, as in the separate layout. |

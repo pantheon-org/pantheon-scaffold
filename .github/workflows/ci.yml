@@ -47,6 +47,34 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: bash .github/scripts/changed-paths.sh "$BASE_SHA"
 
+  # A pull request that changes the source a page describes must touch the page (.agents/rules/docs.md, docs/docs-drift.md). It judges only the
+  # pull request's own diff. The `docs-not-needed` label is read from the API when the job runs, so a re-run after adding the label sees it.
+  # It is not a required check of `.github/rulesets/protect-main.json` yet: it joins the ruleset once it has reported cleanly on a few pull requests.
+  docs-drift:
+    name: Docs drift
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Check the pages against the diff
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if gh api "repos/$REPO/issues/$PR_NUMBER/labels" --jq '.[].name' | grep -qx docs-not-needed; then
+            export DOCS_NOT_NEEDED_LABEL=true
+          fi
+          bash .github/scripts/check-docs-drift.sh "$BASE_SHA"
+
   checks:
     name: Checks
     needs: changes

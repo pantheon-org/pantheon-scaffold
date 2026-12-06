@@ -1,0 +1,81 @@
+//! This repository's own `hk.pkl` (hand-written, not rendered) runs the Rust checks the hk Builtin gives a consumer, so a formatting or
+//! lint error is found before the push and not by CI. It mirrors the Builtin's `rustfmt` and `clippy` steps; it leaves the tests to CI,
+//! because the Builtin's `test` step runs the whole workspace and this repository excludes `scaffold-features` (`.agents/rules/validation.md`).
+
+use scaffold_package_tests::pkg::read;
+
+fn own() -> String {
+    read("hk.pkl")
+}
+
+fn shared() -> String {
+    read("pkl/Builtins/hk/assets/hk.shared.pkl.j2")
+}
+
+/// The text from the line that starts `local <name> = new Mapping` to the first closing brace at column 0.
+fn mapping(text: &str, name: &str) -> String {
+    let start = format!("local {name} = new Mapping");
+    let mut body = Vec::new();
+    let mut inside = false;
+    for line in text.lines() {
+        if line.starts_with(&start) {
+            inside = true;
+        }
+        if inside {
+            body.push(line);
+            if line == "}" {
+                break;
+            }
+        }
+    }
+    assert!(!body.is_empty(), "no `{start}` in hk.pkl");
+    body.join("\n")
+}
+
+#[test]
+fn pre_commit_formats_rust_with_the_builtins_rustfmt_step() {
+    let pre = mapping(&own(), "preCommit");
+    assert!(pre.contains(r#"["rustfmt"]"#), "{pre}");
+    assert!(pre.contains(r#"glob = List("*.rs")"#), "{pre}");
+    assert!(
+        pre.contains(r#"check = "cargo fmt --all --check""#),
+        "{pre}"
+    );
+    assert!(pre.contains(r#"fix = "cargo fmt --all""#), "{pre}");
+    // The same commands as the Builtin, so the two cannot say different things.
+    let builtin = shared();
+    assert!(builtin.contains(r#"check = "cargo fmt --all --check""#));
+    assert!(builtin.contains(r#"fix = "cargo fmt --all""#));
+}
+
+#[test]
+fn a_pre_push_hook_runs_clippy_as_the_builtin_does_without_all_features() {
+    let own = own();
+    let push = mapping(&own, "prePush");
+    assert!(push.contains(r#"["clippy"]"#), "{push}");
+    assert!(
+        push.contains(r#"glob = List("*.rs", "Cargo.toml", "Cargo.lock")"#),
+        "{push}"
+    );
+    assert!(
+        push.contains(
+            r#"check = "cargo clippy --workspace --all-targets --locked -- -D warnings""#
+        ),
+        "{push}"
+    );
+    assert!(
+        own.contains(r#"["pre-push"]"#) && own.contains("steps = prePush"),
+        "hk.pkl wires no pre-push hook"
+    );
+    assert!(
+        shared().contains("cargo clippy --workspace --all-targets {% if allFeatures %}--all-features {% endif %}--locked -- -D warnings"),
+        "the Builtin's clippy command changed: update hk.pkl to match"
+    );
+}
+
+#[test]
+fn the_tests_are_left_to_ci() {
+    let push = mapping(&own(), "prePush");
+    assert!(!push.contains(r#"["test"]"#), "{push}");
+    assert!(!push.contains("cargo test"), "{push}");
+}

@@ -5,6 +5,13 @@ import "package://github.com/jdx/hk/releases/download/v1.49.0/hk@1.49.0#/Builtin
 // `fix` is the mutating variant (used by the pre-commit hook, which stages results).
 
 local preCommit = new Mapping<String, Step> {
+    // Rust formatting, as the hk builtin gives a consumer (pkl/Builtins/hk/assets/hk.shared.pkl.j2). `check` reports a diff; the
+    // pre-commit hook rewrites the files and stages them.
+    ["rustfmt"] {
+        glob = List("*.rs")
+        check = "cargo fmt --all --check"
+        fix = "cargo fmt --all"
+    }
     // Workflow mistakes: unknown keys, bad expressions, `needs:` references, shell problems in `run:`.
     ["actionlint"] {
         glob = List(".github/workflows/*.yml", ".github/workflows/*.yaml")
@@ -41,11 +48,23 @@ local preCommit = new Mapping<String, Step> {
     }
 }
 
+// Lint before the push, as the hk builtin's clippy step does. Tests stay with CI: the builtin's `test` step runs the whole workspace, and
+// this repository excludes scaffold-features and needs a built CLI for it (.agents/rules/validation.md).
+local prePush = new Mapping<String, Step> {
+    ["clippy"] {
+        glob = List("*.rs", "Cargo.toml", "Cargo.lock")
+        check = "cargo clippy --workspace --all-targets --locked -- -D warnings"
+    }
+}
+
 hooks {
     ["pre-commit"] {
         fix = true
         stash = "git"
         steps = preCommit
+    }
+    ["pre-push"] {
+        steps = prePush
     }
     ["fix"] {
         fix = true

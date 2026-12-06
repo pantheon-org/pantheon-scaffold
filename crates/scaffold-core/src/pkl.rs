@@ -309,6 +309,35 @@ mod tests {
     }
 
     #[test]
+    fn an_expression_is_read_with_x_and_its_json_is_returned() {
+        let dir = tempfile::tempdir().unwrap();
+        let body = r#"case "$*" in *"-x doctor.options"*"conf.pkl") echo '{"saw":true}';; *) echo '{"saw":false}';; esac"#;
+        let opts = EvalOptions {
+            binary: fake(dir.path(), body),
+            ..fast()
+        };
+        let json = eval_expression_json(Path::new("conf.pkl"), dir.path(), &opts, "doctor.options")
+            .unwrap();
+        assert_eq!(json["saw"], true);
+    }
+
+    #[test]
+    fn an_expression_that_fails_is_an_error_with_pkls_text() {
+        let dir = tempfile::tempdir().unwrap();
+        let opts = EvalOptions {
+            binary: fake(dir.path(), "echo 'options.x is bad' >&2\nexit 1"),
+            ..fast()
+        };
+        let error = err(eval_expression_json(
+            Path::new("conf.pkl"),
+            dir.path(),
+            &opts,
+            "doctor.builtins",
+        ));
+        assert!(error.contains("options.x is bad"), "{error}");
+    }
+
+    #[test]
     fn allowed_resources_lists_the_package_and_https_schemes_only_by_default() {
         assert_eq!(
             allowed_resources(&EvalOptions::default()),

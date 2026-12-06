@@ -400,6 +400,39 @@ mod tests {
     }
 
     #[test]
+    fn a_valid_config_that_leaves_nothing_out_says_none() {
+        let inputs = Inputs {
+            options: Ok(options()),
+            builtins: Ok(json!({"plumber": true})),
+            contract: Ok(contract()),
+        };
+        let text = render_text(&build("scaffold.pkl", "0.5.0", inputs));
+        assert!(text.contains("left out: none"));
+    }
+
+    #[test]
+    fn a_problem_still_shows_what_is_left_out_when_something_is() {
+        let inputs = Inputs {
+            options: Ok(options()),
+            builtins: Ok(builtins()),
+            contract: Err("options.skillName is required".to_owned()),
+        };
+        let text = render_text(&build("scaffold.pkl", "0.5.0", inputs));
+        assert!(text.contains("left out: cargo-deny (ecosystem), plumber (without)"));
+    }
+
+    #[test]
+    fn a_problem_with_nothing_left_out_has_no_left_out_line() {
+        let inputs = Inputs {
+            options: Ok(options()),
+            builtins: Ok(json!({"plumber": true})),
+            contract: Err("options.skillName is required".to_owned()),
+        };
+        let text = render_text(&build("scaffold.pkl", "0.5.0", inputs));
+        assert!(!text.contains("left out"));
+    }
+
+    #[test]
     fn a_pkl_error_is_shown_without_its_stack() {
         let error = "pkl eval failed (exit 1):\n–– Pkl Error ––\noptions.x is 1: use 0.\n\n148 | throw(p)\n    ^^^\nat Presence";
         assert_eq!(headline(error), "options.x is 1: use 0.");

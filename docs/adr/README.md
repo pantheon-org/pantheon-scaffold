@@ -2,7 +2,9 @@
 
 An ADR records one decision that shapes how this repository is built: what was decided, why, what else was weighed and what it costs. How to write one, and when, is the rule [`.agents/rules/adr.md`](../../.agents/rules/adr.md). Start from [template.md](template.md).
 
-ADR-0002 to ADR-0018 were written on 2026-12-06 from the design records, the git history and the code, and are marked `Inferred`. Their dates are the day each decision landed. Where a source gave no alternatives or no reason, the ADR says so.
+ADR-0002 to ADR-0022 were written on 2026-12-06 from the design records, the git history and the code, and are marked `Inferred`. Their dates are the day each decision landed. Where a source gave no alternatives or no reason, the ADR says so.
+
+ADR-0019 to ADR-0022 are `Proposed`: they record what was built, and wait for the owner to confirm the reasons before they become `Accepted`.
 
 Where the other kinds of record live:
 
@@ -35,3 +37,7 @@ Where the other kinds of record live:
 | [0016](0016-build-with-tdd-bdd-features-and-mutation-testing.md) | Build the runner with TDD, black-box cucumber features and mutation testing | Accepted | 2026-11-10 |
 | [0017](0017-adopt-existing-repositories-with-migrate.md) | Adopt existing repositories with `migrate`, and replace stale drift only on a clean git tree | Accepted | 2026-11-13 |
 | [0018](0018-build-release-tooling-in-a-job-with-no-token.md) | Build and run tooling in a job with no token, and apply its output in a job that never runs it | Accepted | 2026-11-15 |
+| [0019](0019-own-the-scaffold-pins-in-a-dotfile-and-keep-mise-toml-for-the-repository.md) | Own the scaffold pins in `.mise.toml` and keep `mise.toml` for the repository | Proposed | 2026-12-04 |
+| [0020](0020-leave-builtins-out-with-options-without.md) | Leave Builtins out with `options.without`, and fail when one that is needed is left out | Proposed | 2026-11-13 |
+| [0021](0021-add-an-opt-in-pages-builtin-with-the-deploy-permissions-in-one-job.md) | Add an opt-in `pages` Builtin that keeps the deploy permissions in one job | Proposed | 2026-12-06 |
+| [0022](0022-add-a-doctor-command-that-shows-the-packages-own-errors.md) | Add a read-only `doctor` command that shows the package's own errors | Proposed | 2026-12-06 |

@@ -39,6 +39,7 @@ Dropped for now: the rest of repository governance (merge settings and drift che
 | See what the package renders | [docs/tooling-layer.md](docs/tooling-layer.md), [docs/workflow-layer.md](docs/workflow-layer.md), [docs/feature-toggles.md](docs/feature-toggles.md) |
 | See where each Builtin lives (`pkl/Builtins/<name>/`) | [docs/workflow-layer.md](docs/workflow-layer.md#where-the-builtins-live) |
 | Add or grade an agent skill, and the B it must reach | [docs/agent-skills.md](docs/agent-skills.md) |
+| Why the repository is built the way it is (architecture decisions), and how to record a new one | [docs/adr/README.md](docs/adr/README.md) |
 | What we decided not to do, and what would reopen it | [docs/not-doing.md](docs/not-doing.md) |
 | See the evidence for a release | [archive/proof/docs/proof-report-0.1.3.md](archive/proof/docs/proof-report-0.1.3.md), [archive/proof/docs/security-dossier-0.1.5.md](archive/proof/docs/security-dossier-0.1.5.md) |
 | See what changed in the refocus, and what was dropped | [docs/refocus-2026-11-10.md](docs/refocus-2026-11-10.md) |

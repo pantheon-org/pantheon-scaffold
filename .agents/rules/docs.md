@@ -5,6 +5,7 @@
 - Update `README.md` when the status, the "Where to read" table, or anything it says about a command, option or feature changes.
 - Update the matching `docs/*.md` page and every page that links to it. Remove sentences the change made false, and keep examples, file names, anchors and counts in step with the code.
 - Update a subproject README (for example `features/README.md` or `crates/scaffold-release/baseline/README.md`) when its own table or explanation changes.
+- Add an ADR when a change makes or reverses an architectural decision, and supersede rather than rewrite an accepted one ([adr.md](adr.md)).
 - Historical records keep their wording: `archive/`, dated design documents and release notes describe a past state. A correction there is a separate note, not a rewrite.
 - Run `rumdl check` on the Markdown you touched, and open the links or anchors you changed.
 

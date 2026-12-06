@@ -37,6 +37,7 @@ Respect these, in this order of use:
 - `scaffold.pkl`: this repository, rendered by its own scaffold.
 - `runner/`: only `package.json` is left (see Language Preference).
 - `docs/`: design and process documents. `README.md` has the reading table.
+- `docs/adr/`: architecture decision records, one file per decision, with an index in `docs/adr/README.md`. The [ADR rule](.agents/rules/adr.md) says when and how to write one.
 - `archive/`: retired work, with its own `README.md`. Do not extend it.
 - `.context/`: gitignored working notes. Keep it out of every commit.
 - `AGENTS.md`: this common instruction file, at the repository root.
@@ -51,9 +52,10 @@ Respect these, in this order of use:
 1. Read the relevant doc under `docs/` before changing the code or Builtin it describes.
 2. Write the test or feature first (TDD, BDD), then the change.
 3. Keep changes scoped to the request. Report unrelated findings once, at the end.
-4. Commit in small, atomic steps, as [commits.md](.agents/rules/commits.md) says.
-5. Run the [validation commands](.agents/rules/validation.md) before finishing.
-6. Keep `README.md`, this file (`AGENTS.md`) and the matching `docs/*.md` current: update them in the same commit when behaviour, commands, options or layout change ([docs rule](.agents/rules/docs.md)). `README.md` and `AGENTS.md` are read first by every person and every agent; a stale one is a wrong instruction, not a cosmetic issue.
+4. When a change makes an architectural decision, record it as an ADR in the same change, as [adr.md](.agents/rules/adr.md) says. Read `docs/adr/README.md` first: the decision may already be recorded, or you may be reversing one.
+5. Commit in small, atomic steps, as [commits.md](.agents/rules/commits.md) says.
+6. Run the [validation commands](.agents/rules/validation.md) before finishing.
+7. Keep `README.md`, this file (`AGENTS.md`) and the matching `docs/*.md` current: update them in the same commit when behaviour, commands, options or layout change ([docs rule](.agents/rules/docs.md)). `README.md` and `AGENTS.md` are read first by every person and every agent; a stale one is a wrong instruction, not a cosmetic issue.
 
 ## Guarded invariants
 
@@ -63,6 +65,7 @@ Respect these, in this order of use:
 
 These files are part of these instructions. Read the ones your change touches.
 
+- [Architecture decisions](.agents/rules/adr.md)
 - [Shared agent artifacts](.agents/rules/agent-artifacts.md)
 - [Commits](.agents/rules/commits.md)
 - [Documentation](.agents/rules/docs.md)

@@ -4,7 +4,7 @@ An ADR records one decision that shapes how this repository is built: what was d
 
 ADR-0002 to ADR-0022 were written on 2026-12-06 from the design records, the git history and the code, and are marked `Inferred`. Their dates are the day each decision landed. Where a source gave no alternatives or no reason, the ADR says so.
 
-ADR-0019 to ADR-0022 are `Proposed`: they record what was built, and wait for the owner to confirm the reasons before they become `Accepted`.
+ADR-0019 to ADR-0023 are `Proposed`: they record what was built, and wait for the owner to confirm the reasons before they become `Accepted`.
 
 Where the other kinds of record live:
 
@@ -41,3 +41,4 @@ Where the other kinds of record live:
 | [0020](0020-leave-builtins-out-with-options-without.md) | Leave Builtins out with `options.without`, and fail when one that is needed is left out | Proposed | 2026-11-13 |
 | [0021](0021-add-an-opt-in-pages-builtin-with-the-deploy-permissions-in-one-job.md) | Add an opt-in `pages` Builtin that keeps the deploy permissions in one job | Proposed | 2026-12-06 |
 | [0022](0022-add-a-doctor-command-that-shows-the-packages-own-errors.md) | Add a read-only `doctor` command that shows the package's own errors | Proposed | 2026-12-06 |
+| [0023](0023-test-the-ci-shell-scripts-with-bats.md) | Test the CI shell scripts with bats | Proposed | 2026-12-06 |

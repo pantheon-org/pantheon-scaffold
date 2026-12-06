@@ -13,7 +13,7 @@ The repository was created on 2026-11-07 after feasibility spikes. Its scope the
 
 The repository does one job: it defines the GitHub CI/CD of the `pantheon-*` repositories in pkl and renders it from one `scaffold.pkl` per repository, in the style of hk's `hk.pkl`. Any workflow, hook or tooling file a repository needs is ported into the package as a **Builtin**, whatever language the repository uses. A repository may add **Presets**, local custom versions of a Builtin ([ADR-0006](0006-customise-builtins-with-presets.md)). A small runner renders the files and keeps them in sync ([ADR-0003](0003-write-the-runner-in-rust-and-evaluate-pkl-with-the-pinned-binary.md)). `init` starts a new project and `migrate` brings an existing one under the scaffold ([ADR-0017](0017-adopt-existing-repositories-with-migrate.md)). The first pass covers `pantheon-adr`, `pantheon-journal`, `pantheon-skill-auditor` and `pantheon-agentic-harness-dev-kit`.
 
-The consumer config was named `pantheon.pkl` until it was renamed `scaffold.pkl` on 2026-11-14 (#120).
+The consumer config file was renamed to `scaffold.pkl` on 2026-11-14 (#120).
 
 ## Alternatives considered
 

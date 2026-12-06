@@ -113,7 +113,7 @@ Decision 74 settled how the four repositories differ, so these builtins take opt
 | `Builtins.zizmor(options)` | `zizmor.yml` | `binary`: reads `.github/zizmor.yml`. `compositeAction`: also scans `action.yml`. The command in the header follows both. |
 | `Builtins.agnix(options)` | `agnix.yml` | `skills`: the first sentence of the header. |
 | `Builtins.aislop()` | `aislop.yml` | nothing |
-| `Builtins.rustCi(options)` | `rust-ci.yml` | `features = "all"`: `--all-features` in clippy, build and test, and an extra build with the default features. |
+| `Builtins.rustCi(options)` | `rust-ci.yml` | `features = "all"`: `--all-features` in clippy, build and test, and an extra build with the default features. Every render has a `Cache cargo` step after the toolchain install: `Swatinem/rust-cache`, pinned in `Pins.pkl`, which caches the cargo registry and `target/`. |
 | `Builtins.analysisFiles(options)` | `.agnix.toml`, `.github/dependabot.yml`, `.github/zizmor.yml` | `skills` (first line of `.agnix.toml`), `gitDependencyIgnore` (the `ignore` list), `binary` and `compositeAction` (which zizmor config, or none). |
 
 ### Options added to the typed model
@@ -132,7 +132,7 @@ Three renders stand for the three kinds of repository, each compared with that r
 - like the library repository (`pantheon-agentic-harness-dev-kit`): no binary, no skill, all features
 - like `pantheon-skill-auditor`: a composite action (its `zizmor.yml` and `.github/zizmor.yml`)
 
-The same `adr`-pinned file is also the file of `pantheon-journal` and `pantheon-skill-auditor` for `agnix`, `aislop` and `rust-ci`. `release-please.yml` differs between the three repositories with a binary only in a comment that names the crate.
+The same `adr`-pinned file is also the file of `pantheon-journal` and `pantheon-skill-auditor` for `agnix`, `aislop` and `rust-ci`. `rust-ci.yml` equals the pinned copy except for the `Cache cargo` step (#234), which the comparison removes first (`without_cargo_cache_step` in `crates/scaffold-package-tests/src/pkg.rs`); the rendered `.plumber.yaml` has one line more for the same reason, next to the `jdx/mise-action` line. `release-please.yml` differs between the three repositories with a binary only in a comment that names the crate.
 
 `actionlint` is run over the rendered workflows of the `adr`-like and the library-like render. Five new pins are each the commit of a release tag.
 

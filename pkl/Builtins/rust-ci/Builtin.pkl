@@ -4,10 +4,11 @@ module pantheon.scaffold.builtins.RustCi
 
 import "../../Config.pkl"
 import "../../GenFiles.pkl"
+import "../../Pins.pkl"
 import "../../Workflows.pkl"
 import "../Shared.pkl"
 
-/// Format, lint, build and test the Rust workspace. With `features = "all"` (the library repository) clippy, the build and the tests run with
+/// Format, lint, build and test the Rust workspace, with the cargo registry and `target/` cached by `Swatinem/rust-cache`. With `features = "all"` (the library repository) clippy, the build and the tests run with
 /// `--all-features`, and an extra step builds with the default features.
 function workflow(opts: Config.Options): Workflows.Workflow =
   let (features = if (opts.features == "all") "--all-features " else "")
@@ -24,6 +25,7 @@ function workflow(opts: Config.Options): Workflows.Workflow =
         Shared.checkout
         new { name = "Check toolchain versions"; run = "bash .github/scripts/check-toolchain-version.sh" }
         Shared.installToolchain(opts.requireToolchain(), "rustfmt,clippy")
+        new { name = "Cache cargo"; uses = Pins.rustCache }
         new { name = "Format check"; run = "cargo fmt --all --check" }
         new { name = "Clippy"; run = "cargo clippy --workspace --all-targets \(features)--locked -- -D warnings" }
         new { name = "Build"; run = "cargo build --workspace \(features)--locked" }

@@ -4,6 +4,7 @@
 use regex::Regex;
 use scaffold_package_tests::pkg::{
     actionlint, content, expect_pins, git_blob_sha, jobs, paths, read, render, root, unpin,
+    without_cargo_cache_step,
 };
 use scaffold_package_tests::{compare_directives, compare_workflows};
 use serde_json::Value;
@@ -105,7 +106,8 @@ fn the_files_each_kind_of_repository_gets() {
 // Each rendering is compared with the pinned copy of the repository it stands for: P.1, the comments a tool acts on, job ids and names.
 
 fn equals_under_p1(contract: &Value, path: &str, upstream: &str) {
-    let result = compare_workflows(&unpin(upstream), &unpin(content(contract, path))).unwrap();
+    let rendered = without_cargo_cache_step(content(contract, path));
+    let result = compare_workflows(&unpin(upstream), &unpin(&rendered)).unwrap();
     assert!(result.equal, "{path}: {:?}", result.differences);
     assert!(result.duplicate_keys.is_empty(), "{path}");
 }

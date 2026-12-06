@@ -151,7 +151,7 @@ functions that take no `options` keep their text, because making them conditiona
 | `.rumdl.toml`: the ignore of the pull request template | `pull-request-template` | kept: it does nothing when the file is absent, and protects a repository's own template |
 | `actionlint.yaml`, `zizmor.yml`, `plumber.yaml`: ignores and notes about the cargo-dist `release.yml` | `release` | kept: harmless entries for a file that does not exist |
 | `dist-workspace.toml`: "pinned in .mise.toml" | `mise` | kept: cargo-dist is run with `mise x aqua:...`, not through the pin |
-| the headers of `commit-types`, `conventional-commits`, `sync-labels`, `plumber` | each other, `dependabot`, `release-please` | kept: workflow functions without `options` |
+| the headers of `commit-types`, `conventional-commits`, `sync-labels`, `plumber` | each other, `dependabot`, `release-please` | kept: workflow functions that do not read the toggles (`plumber` reads only `plumberMinPoints`) |
 | `pull_request_template.md`, `auto-rebase.sh`, `release-automerge.sh`: verbatim assets | `mise`, `release-please`, `pr-auto-rebase` | kept: verbatim |
 | `check-toolchain-version.sh` | `rust-ci` | no longer verbatim: it reads the rust pin from `.mise.toml` |
 

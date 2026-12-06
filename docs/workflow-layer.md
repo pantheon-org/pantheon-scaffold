@@ -20,7 +20,7 @@ The folder is named after the builtin's key in `standardWorkflows` (`rust-ci`, `
 
 | Builtin | Renders | Config file it uses |
 |---|---|---|
-| `Builtins.plumber()` | `.github/workflows/plumber.yml` | `.plumber.yaml` |
+| `Builtins.plumber(options)` | `.github/workflows/plumber.yml` | `.plumber.yaml` |
 | `Builtins.syncLabels()` | `.github/workflows/sync-labels.yml` | `.github/labels.txt` |
 | `Builtins.prAutoRebase(options)` | `.github/workflows/pr-auto-rebase.yml` | none |
 | `Builtins.releaseAutomerge(options)` | `.github/workflows/release-automerge.yml` | none |
@@ -44,6 +44,14 @@ Each job trusts the repository for mise (`MISE_TRUSTED_CONFIG_PATHS`), installs 
 The builtin renders nothing until `miseTasks` lists a task. It is not part of the merged `testing` recipe: its jobs come from the repository's own tasks, while the recipe merges the checks every repository has. A Rust repository can keep `rust-ci` and add `mise-ci` beside it.
 
 Checked by `crates/scaffold-package-tests/tests/mise_ci.rs` (the workflow's jobs, names, token, base-ref path, install step, pins and option errors, and `actionlint`) and `features/mise-ci.feature` (the same through the runner).
+
+## The Plumber score gate
+
+By default only a Critical finding blocks a pull request: the Plumber action runs with `soft-fail` and `continue-on-error`, which switch off its own score gate and keep a transient scan error from failing the job, and a second step reads `results.json` and fails on a Critical finding. `options.plumberMinPoints` (null by default) is for a repository that wants a score under a minimum to block as well. It takes a whole number from 0 to 100 and turns the action's own gate back on: the step gets `min-points` and `soft-fail: 'false'`, and loses `continue-on-error`, because that would hide the failure of the gate it switches on. The Critical step stays, since a Critical finding can leave the score above a minimum below 100.
+
+Two things follow from it, and the header of `plumber.yml` says both: a transient scan error now fails the job too (the action's runtime errors fail even with the score gate satisfied), and `Builtins.plumber` takes `options`, so a `scaffold.pkl` that calls `Builtins.plumber()` by hand calls `Builtins.plumber(options)`. The job id, job name and permissions are the same either way, so the required status check keeps its name, and the merged `analysis` layout carries the gate too. A minimum outside 0 to 100, or one set while `options.without` leaves out `plumber`, stops the render with an error that names the option.
+
+Checked by `crates/scaffold-package-tests/tests/plumber_gate.rs` (the default is unchanged, the step with the gate on, the Critical step, the header, the unchanged job, the ends of the range, the merged layout, the option errors and `actionlint`) and by `features/plumber-gate.feature`.
 
 ## The pages Builtin
 

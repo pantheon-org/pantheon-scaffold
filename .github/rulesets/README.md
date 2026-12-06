@@ -31,6 +31,7 @@ The ruleset targets the default branch, `main`, with no bypass. While it is acti
 | `Inline Scripts` | `.github/workflows/inline-scripts.yml` | `inline-scripts` |
 | `Plumber Score` | `.github/workflows/plumber.yml` | `plumber` |
 | `Scaffold check` | `.github/workflows/scaffold-check.yml` | `check` |
+| `Shell tests` | `.github/workflows/shell-tests.yml` | `shell-tests` |
 | `agnix` | `.github/workflows/agnix.yml` | `agnix` |
 | `aislop quality gate` | `.github/workflows/aislop.yml` | `quality-gate` |
 | `zizmor` | `.github/workflows/zizmor.yml` | `zizmor` |

@@ -1,0 +1,45 @@
+name: shell-tests
+
+# The bats tests of the Shell scripts under .github/scripts/ (tests/shell/README.md). They stub gh and use throwaway git repositories, so they
+# are offline and quick. The workflow runs on every pull request and every push to main, with no path filter, so `Shell tests` can be a
+# required check: a required check must never wait for a run that will not happen (see .github/rulesets/README.md). A change to a script or
+# to the tests is therefore always covered, and any other change finishes in the time it takes to install bats.
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # mise cannot lock Rust, so `mise install --locked` must skip it. No test here needs it.
+  MISE_DISABLE_TOOLS: rust
+
+jobs:
+  shell-tests:
+    name: Shell tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        with:
+          version: 2026.10.25
+          install: false
+          cache: false
+      - name: Install the pinned tools from the lock file
+        run: mise install --locked
+      # check-inline-scripts.sh's tests need mikefarah yq v4 and jq, which GitHub-hosted runners have preinstalled.
+      - name: Run the shell tests
+        run: mise run test:shell

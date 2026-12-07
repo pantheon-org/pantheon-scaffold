@@ -1,0 +1,79 @@
+# Shell script tests
+
+[bats-core](https://github.com/bats-core/bats-core) tests for the Shell scripts under `.github/scripts/`: one `<script>.bats` file per
+script, a shared `test_helper.bash`, and `assets.bats`, which checks that the scripts shipped as Builtin assets are the repository's own.
+[ADR-0023](../../docs/adr/0023-test-the-ci-shell-scripts-with-bats.md) says why.
+
+## Run them
+
+```bash
+mise install --locked                       # pins bats, with the other tools
+mise run test:shell                         # the whole suite, in a few seconds
+bats tests/shell/release-bump.bats          # one file
+bats -f 'tag that is not' tests/shell       # the tests whose name matches
+```
+
+The suite needs `git`, `jq`, `tar` and mikefarah `yq` v4 on the `PATH`; GitHub-hosted runners have them. Without that `yq`, the tests of
+`check-inline-scripts.sh` that parse YAML are skipped and the guard test still runs.
+
+CI runs the suite as the `Shell tests` required check (`.github/workflows/shell-tests.yml`) on every pull request and every push to `main`.
+It is not part of the pre-commit hook: it takes longer than a hook should.
+
+## What a test may use
+
+No test reaches the network or the GitHub API. `common_setup` (from `test_helper.bash`) gives each test:
+
+- a private working directory (`$WORK`, the current directory) and `$HOME`, and `GIT_CONFIG_*` pointing at nothing;
+- a directory of stand-in commands (`$STUBS`) in front of the `PATH`, with `gh` already stubbed to **fail** with exit 99, so a call the test
+  did not expect cannot reach GitHub;
+- `$CALLS_LOG`, one line per stubbed call (`gh pr merge 7 --squash`), for `assert_called` and `refute_called`;
+- `GH_TOKEN`, `GH_REPO`, `GITHUB_STEP_SUMMARY` and `GITHUB_OUTPUT` as the workflows set them (the last two are empty files).
+
+`git`, `jq`, `yq`, `tar` and `base64` are the real ones, because stubbing them would test the stub. `git` runs only in a repository the test
+made (`new_repo`, `commit_all`), and a push goes to a bare repository on disk, never to a URL.
+
+| Helper | Use |
+|---|---|
+| `stub <name> '<body>'` | A command that logs its call and then runs the bash `<body>`, which sees `"$@"` and `$STUB_DIR` for state |
+| `assert_called <text>` / `refute_called <text>` | A stubbed call contained, or did not contain, `<text>` |
+| `assert_output_has <text>` | The output of the last `run` contains `<text>` |
+| `assert_file_has <file> <text>` / `refute_file_has` | A file contains, or does not contain, `<text>` |
+| `new_repo`, `commit_all <msg>`, `write_file <path> [text]` | A throwaway git repository and files in it |
+
+Use `[ ... ]` or the helpers for assertions. A bare `! command` does not fail a bats test, so write `run command` and check `$status`, or
+use `refute_*`.
+
+## Add a test for a new script
+
+1. Create `tests/shell/<script-name>.bats`. Start from a small one such as `sync-labels.bats`:
+
+   ```bash
+   #!/usr/bin/env bats
+
+   setup() {
+     load test_helper
+     common_setup
+     stub gh ':'            # or a body that answers by "$*", see release-automerge.bats
+   }
+
+   @test "my-script: does the thing on the happy path" {
+     run bash "$SCRIPTS/my-script.sh" arg
+     [ "$status" -eq 0 ]
+     assert_called "gh label create arg"
+   }
+   ```
+
+2. Cover the success path and the main failure path at least: bad or missing arguments, a missing tool or file, and a non-zero exit from a
+   command the script calls. Name each test `<script>: <what it does>`.
+
+3. Give the stand-in `gh` an answer for every call the script makes, and no more. If the script needs state between calls, keep it in
+   `$STUB_DIR` (see `agnix-file-issues.bats`).
+
+4. Run `shellcheck -s bats tests/shell/*.bats`, then the suite. To see whether a test can fail, break the script on purpose (drop a flag, flip
+   an exit code) and watch the test go red before you restore it.
+
+A script that cannot be tested without changing it (a hard-coded path, a command that cannot be replaced on the `PATH`) may get the smallest
+refactor that makes it testable, such as reading a path from an environment variable with the current value as the default. Say so in the
+pull request. A change to what a script does is a separate pull request.
+
+A script that is also a Builtin asset must stay byte-identical to the asset, so change both or neither: `assets.bats` fails otherwise.

@@ -39,7 +39,7 @@
     },
     ".github/scripts/auto-rebase.sh": {
       "class": "owned",
-      "hash": "74250ab76f9978e4474a7aa2a937f1a9054be60d72324d9bb8b13e89292d6992"
+      "hash": "920da86fe75ee933130b1b26c47e73fac21b452d8d41dcb0687bb7e71cf1e9a2"
     },
     ".github/scripts/cargo-deny.sh": {
       "class": "owned",

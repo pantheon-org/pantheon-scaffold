@@ -151,7 +151,7 @@
     },
     ".github/workflows/secret-scan.yml": {
       "class": "owned",
-      "hash": "e0dca172f5059f7759a99518658956405c8353dc1aacdda5b8ac9cd35d5fcf2f"
+      "hash": "a6d819d9421ca2c0980f59153e643c10efb0e7843c3784d880f02b99fd0e2bf2"
     },
     ".github/workflows/sync-labels.yml": {
       "class": "owned",

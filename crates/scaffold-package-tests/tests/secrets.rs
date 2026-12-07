@@ -180,6 +180,13 @@ fn the_comment_goes_only_to_a_pull_request_whose_token_can_write_it_and_is_updat
         step(job, "Post or update the secret scan comment")["with"]["edit-mode"],
         "replace"
     );
+    // The pull request's author, not `github.actor`: zizmor 1.32.0's bot-conditions audit crashes on `github.actor == 'dependabot[bot]'` here.
+    assert!(
+        step(job, "Say why there is no comment")["if"]
+            .as_str()
+            .unwrap()
+            .contains("github.event.pull_request.user.login == 'dependabot[bot]'")
+    );
     let gate = step(job, "Fail on findings");
     assert_eq!(
         gate["if"],

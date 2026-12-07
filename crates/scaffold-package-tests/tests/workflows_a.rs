@@ -77,9 +77,8 @@ fn the_one_per_file_ignore_in_the_rendered_rumdl_toml_is_for_the_pull_request_te
         .expect("per-file-ignores")
         .keys()
         .collect();
-    assert_eq!(ignored.len(), 1);
-    assert!(file(&CONTRACT, ignored[0]).is_object());
-    assert_eq!(ignored[0], ".github/pull_request_template.md");
+    assert_eq!(ignored, ["**/pull_request_template*.md"]);
+    assert!(file(&CONTRACT, ".github/pull_request_template.md").is_object());
 }
 
 /// The three tests the TypeScript generated for each of the six workflows.

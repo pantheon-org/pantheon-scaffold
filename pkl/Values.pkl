@@ -39,8 +39,6 @@ const denyAllowGit: List<String> = List("https://github.com/pantheon-org/pantheo
 
 // rumdl (.rumdl.toml)
 const rumdlDisabled: List<String> = List("MD060", "MD032", "MD013", "MD022", "MD024", "MD031", "MD037", "MD040", "MD047")
-/// The pull request template the pull-request-template builtin renders, which rumdl must not hold to MD041.
-const prTemplatePath: String = ".github/pull_request_template.md"
 
 // plumber (.plumber.yaml)
 const plumberTrustedOwners: List<String> = List("actions", "github")

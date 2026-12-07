@@ -6,7 +6,7 @@ module pantheon.scaffold.Tools
 
 const actionlint: String = "1.7.12"
 const zizmor: String = "1.32.0"
-const rumdl: String = "0.2.77"
+const rumdl: String = "0.3.10"
 const agnix: String = "0.56.6"
 
 /// agnix is downloaded by the agnix workflow from its release URL and checked against this SHA-256, so the digest belongs to the version.

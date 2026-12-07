@@ -243,7 +243,7 @@ fn rumdl_toml_names_mise_run_lint_only_when_mise_is_present_and_keeps_the_pull_r
             without.join(",")
         );
         assert!(
-            t.contains("\".github/pull_request_template.md\" = [\"MD041\"]"),
+            t.contains("\"**/pull_request_template*.md\" = [\"MD041\"]"),
             "{}",
             without.join(",")
         );

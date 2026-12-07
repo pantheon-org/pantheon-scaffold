@@ -10,10 +10,21 @@ use std::sync::LazyLock;
 static CONTRACT: LazyLock<Value> = LazyLock::new(|| render("tooling"));
 static PINNED: LazyLock<Value> = LazyLock::new(|| upstream_json("tooling-blobs.json"));
 
-/// The one deliberate difference from pantheon-adr's files: .rumdl.toml ends with this table. The pull request template starts with an
-/// HTML comment and a level 2 heading, so MD041 can never pass for it, and the rendered hook would fail the first commit of every project.
-/// The same text is appended to pkl/Builtins/rumdl/assets/rumdl.toml. Keep it last in the file, because the test below strips it from the end.
-const RUMDL_ADDITION: &str = "\n# The pull request template starts with an HTML comment and a level 2 heading, so MD041 can never pass for it.\n# Every other file is still checked by MD041.\n[per-file-ignores]\n\".github/pull_request_template.md\" = [\"MD041\"]\n";
+/// The two deliberate differences from pantheon-adr's files, both in .rumdl.toml: the scaffold's exclude entries and the MD041 table.
+/// The pull request template starts with an HTML comment and a level 2 heading, so MD041 can never pass for it, and the rendered hook
+/// would fail the first commit of every project. release-please writes the changelog, and retired work keeps its wording, so neither
+/// is linted. The same text is in pkl/Builtins/rumdl/assets/rumdl.toml.j2; the test below reverses both to hash the upstream file.
+const RUMDL_EXCLUDE: &str = "exclude = [\n  # The Rust build folder is generated.\n  \"target/**\",\n  # release-please writes the changelog, so its formatting is not the repository's to change.\n  \"CHANGELOG.md\",\n  # Retired work keeps its wording (.agents/rules/docs.md), so its findings are not fixed in place.\n  \"archive/**\",\n]";
+const RUMDL_IGNORES: &str = "\n# The pull request template starts with an HTML comment and a level 2 heading, so MD041 can never pass for it.\n# The glob covers the two assets the pull-request-template builtin renders, and starts with **/ because a literal\n# path inside a dot-directory does not match in rumdl 0.3.x. Every other file is still checked by MD041.\n[per-file-ignores]\n\"**/pull_request_template*.md\" = [\"MD041\"]\n";
+const RUMDL_UPSTREAM_EXCLUDE: &str = "exclude = [\"target/**\"]";
+
+/// The rendered .rumdl.toml with the scaffold's two changes reversed, so it can be hashed against pantheon-adr's blob.
+fn as_pantheon_adr_rumdl(text: &str) -> String {
+    let text = text
+        .strip_suffix(RUMDL_IGNORES)
+        .expect("the scaffold's per-file-ignores table at the end of .rumdl.toml");
+    text.replacen(RUMDL_EXCLUDE, RUMDL_UPSTREAM_EXCLUDE, 1)
+}
 
 /// The nine scripts the four repos share (baseline SP-0.1): two come from baseFiles, seven from toolingFiles.
 const NINE: [&str; 9] = [
@@ -88,9 +99,9 @@ fn every_file_is_an_owned_file_with_content_and_the_phase_3_files_use_no_escape_
 }
 
 /// The nine TypeScript tests, one for each entry of `tooling-blobs.json`: every file is the pinned pantheon-adr file byte for byte,
-/// and `.rumdl.toml` is that file plus the one per-file-ignores table.
+/// and `.rumdl.toml` is that file with the scaffold's exclude entries and per-file-ignores table.
 #[test]
-fn each_pinned_file_renders_byte_for_byte_as_the_pinned_pantheon_adr_file_and_rumdl_toml_with_its_one_table()
+fn each_pinned_file_renders_byte_for_byte_as_the_pinned_pantheon_adr_file_and_rumdl_toml_with_its_two_changes()
  {
     let pinned = PINNED.as_object().unwrap();
     assert_eq!(pinned.len(), 9);
@@ -101,35 +112,47 @@ fn each_pinned_file_renders_byte_for_byte_as_the_pinned_pantheon_adr_file_and_ru
             assert_eq!(git_blob_sha(text), blob, "{path}");
             continue;
         }
-        assert!(text.ends_with(RUMDL_ADDITION));
-        assert_eq!(text.matches(RUMDL_ADDITION).count(), 1);
-        assert_eq!(
-            git_blob_sha(&text[..text.len() - RUMDL_ADDITION.len()]),
-            blob
-        );
+        assert!(text.contains(RUMDL_EXCLUDE));
+        assert!(text.ends_with(RUMDL_IGNORES));
+        assert_eq!(text.matches(RUMDL_IGNORES).count(), 1);
+        assert_eq!(git_blob_sha(&as_pantheon_adr_rumdl(text)), blob);
     }
 }
 
 #[test]
-fn the_rendered_rumdl_toml_ignores_md041_for_the_pull_request_template_and_nowhere_else() {
+fn the_rendered_rumdl_toml_ignores_md041_for_the_pull_request_templates_and_nowhere_else() {
     let toml = parse_toml(content(&CONTRACT, ".rumdl.toml"));
     let ignores = toml["per-file-ignores"]
         .as_table()
         .expect("per-file-ignores");
     assert_eq!(
         ignores.keys().collect::<Vec<_>>(),
-        [".github/pull_request_template.md"]
+        ["**/pull_request_template*.md"]
     );
     assert_eq!(
-        ignores[".github/pull_request_template.md"]
-            .as_array()
-            .unwrap(),
+        ignores["**/pull_request_template*.md"].as_array().unwrap(),
         &vec![toml::Value::String("MD041".to_owned())]
     );
     let disabled = toml["global"]["disable"]
         .as_array()
         .expect("global.disable");
     assert!(!disabled.iter().any(|r| r.as_str() == Some("MD041")));
+}
+
+#[test]
+fn the_rendered_rumdl_toml_excludes_the_build_folder_the_changelog_and_retired_work() {
+    let toml = parse_toml(content(&CONTRACT, ".rumdl.toml"));
+    let exclude = toml["global"]["exclude"]
+        .as_array()
+        .expect("global.exclude");
+    assert_eq!(
+        exclude,
+        &vec![
+            toml::Value::String("target/**".to_owned()),
+            toml::Value::String("CHANGELOG.md".to_owned()),
+            toml::Value::String("archive/**".to_owned()),
+        ]
+    );
 }
 
 #[test]

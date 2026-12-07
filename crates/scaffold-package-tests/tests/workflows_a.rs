@@ -46,12 +46,13 @@ fn the_pinned_upstream_copies_are_the_pantheon_adr_workflows_at_1e2fd46_identica
 }
 
 #[test]
-fn wave_a_renders_the_six_workflows_and_the_four_config_files_they_use() {
+fn wave_a_renders_the_six_workflows_the_four_config_files_they_use_and_the_betterleaks_seed() {
     let mut got = paths(&CONTRACT);
     got.sort();
     assert_eq!(
         got,
         [
+            ".betterleaks.toml",
             ".github/commit-types.txt",
             ".github/labels.txt",
             ".github/pull_request_template.md",

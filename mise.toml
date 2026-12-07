@@ -4,6 +4,9 @@ locked_verify_provenance = true
 
 [tools]
 actionlint = "1.7.12"
+# Shell test runner: `mise run test:shell` runs the bats suite in tests/shell/ against the scripts in .github/scripts/. Pinned exactly,
+# like shellcheck and shfmt, so a new release cannot change a verdict.
+bats = "1.13.0"
 bun = "1.4.2"
 cargo-deny = "0.20.2"
 hk = "2.10.0"
@@ -17,3 +20,7 @@ shellcheck = "0.11.0"
 # Shell formatter: the hk pre-commit hook checks and fixes `.github/scripts/*.sh`. Pinned exactly so the formatting a
 # commit produces does not change with a new release.
 shfmt = "3.14.1"
+
+[tasks."test:shell"]
+description = "Run the bats tests of .github/scripts/ (tests/shell/, docs: tests/shell/README.md)"
+run = "bats --print-output-on-failure tests/shell"

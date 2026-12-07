@@ -6,6 +6,7 @@ One entry per cause, ordered by the first time this repository met it. Search by
 
 - [`.rumdl.toml was edited by hand since the last render`](#rumdltoml-was-edited-by-hand-since-the-last-render)
 - [`left: N, right: 0` from pin_update_chain](#left-n-right-0-from-pin_update_chain)
+- [`options.toolchain is set but options.ecosystem is "typescript"` in verify-release](#optionstoolchain-is-set-but-optionsecosystem-is-typescript-in-verify-release)
 
 ## `.rumdl.toml was edited by hand since the last render`
 
@@ -24,3 +25,12 @@ One entry per cause, ordered by the first time this repository met it. Search by
 - **Fix:** revert the hand edit and change the builtin, as in the recipe above. Do not weaken the assertion: it is what makes a pin update provably touch only pins.
 - **Verify:** rerun the same test; it passes with `right: 0` and no `refused` line.
 - **Seen:** 04-12-2026, #213.
+
+## `options.toolchain is set but options.ecosystem is "typescript"` in verify-release
+
+- **Where:** `release`, the three `Verify the published release on …` jobs, step "Render the standard workflows and files through the package, check them, and render again". It runs only after the release is published.
+- **Error:** `pkl eval failed (exit 1)` / `options.toolchain is set but options.ecosystem is "typescript": a repository that is not Rust has no Rust toolchain.`
+- **Cause:** the consumer configs that `release.yml` writes with `printf` are not rendered from the package, so a breaking change to the options (here `ecosystem`, #194) does not reach them. The step that only loads the package renders nothing, so it passed with the same options.
+- **Fix:** give every options block in `release.yml` the options the package now requires (`ecosystem = "rust"` beside `toolchain`). A published version stays known bad: list it in `known-bad.json` and release the next patch.
+- **Verify:** `cargo test -p scaffold-package-tests --test release_workflow --locked` evaluates the standard-set options of verify-release against the package in the checkout. Before a release, run the release workflow by hand on the release branch (`docs/release-process.md`, step 3).
+- **Seen:** 07-12-2026, v0.5.0, #260.

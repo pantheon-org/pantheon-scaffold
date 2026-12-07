@@ -51,8 +51,11 @@ impl ScaffoldWorld {
         let binary = std::env::var("SCAFFOLD_BIN").unwrap_or_else(|_| {
             panic!("SCAFFOLD_BIN must name the runner binary to test, for example SCAFFOLD_BIN=dist/pantheon-scaffold-linux-x64")
         });
-        let binary =
-            fs::canonicalize(&binary).unwrap_or_else(|e| panic!("SCAFFOLD_BIN {binary}: {e}"));
+        // Cargo runs the harness from this crate's folder, not from the repository root, so a relative path is resolved against it.
+        let binary = fs::canonicalize(&binary).unwrap_or_else(|e| {
+            let cwd = std::env::current_dir().map_or_else(|_| "?".to_owned(), |d| d.display().to_string());
+            panic!("SCAFFOLD_BIN {binary}: {e}. A relative path is resolved against {cwd}; give an absolute path, for example \"$PWD/target/debug/pantheon-scaffold\"")
+        });
         let checkout = Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../..")
             .canonicalize()

@@ -79,7 +79,7 @@
     },
     ".github/workflows/aislop.yml": {
       "class": "owned",
-      "hash": "447164b34bf4d553959180afd38fe978538141ee0da72d174f0f47967a17fbed"
+      "hash": "c27041feb55fd706b26a9bc88ad351366bd074c3a6a3a5150d15c64bc8f95a00"
     },
     ".github/workflows/cargo-deny.yml": {
       "class": "owned",
@@ -99,7 +99,7 @@
     },
     ".github/workflows/plumber.yml": {
       "class": "owned",
-      "hash": "4222d5a5bcb467ca15ded2423c0cad03a9ee141029afc498c9c2761be041c792"
+      "hash": "f5805ff8acb4eb44a8dc20b62144d1872d374dbf5ca77acab5c96675e4812588"
     },
     ".github/workflows/pr-agent.yml": {
       "class": "owned",
@@ -123,11 +123,11 @@
     },
     ".github/workflows/rust-ci.yml": {
       "class": "owned",
-      "hash": "d0468924ddab6929de7792d57a7f8dced5f1ef35d4ab44ae90ebe45e4410e759"
+      "hash": "99babc4913b6ade2ce0c69ecb12c5f782fd98df443d5f72f564c2252699e24ec"
     },
     ".github/workflows/scaffold-check.yml": {
       "class": "owned",
-      "hash": "e636d1391898eec298a3d056120cd76757cadd72c87c94d7235cd1adc128dc58"
+      "hash": "aa60774816c5f07a359affdeab3c4bf1739c88103b5c562b0b7ff5d84530b275"
     },
     ".github/workflows/sync-labels.yml": {
       "class": "owned",

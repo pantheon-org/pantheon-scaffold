@@ -91,6 +91,22 @@ pub fn without_cargo_cache_step(text: &str) -> String {
     .into_owned()
 }
 
+/// What `release-automerge` renders that the frozen pantheon-adr copy does not have: the checks gate of issue #232 (the job's read permissions, its
+/// 30-minute timeout and `CHECKS_TOKEN`). A comparison with the pinned copy takes them out first;
+/// `release_automerge_reads_the_checks_with_the_workflow_token_and_has_time_to_wait_for_them` (tests/release_builtins.rs) pins what they are. A text
+/// without them is returned unchanged.
+pub fn without_release_checks_gate(text: &str) -> String {
+    let text = Regex::new(
+        r"(?m)^([ ]*)permissions:\n[ ]*contents: read\n[ ]*checks: read\n[ ]*statuses: read\n[ ]*pull-requests: read\n([ ]*)timeout-minutes: 30\n",
+    )
+    .expect("valid")
+    .replace(text, "${2}timeout-minutes: 5\n");
+    Regex::new(r"(?m)^[ ]*CHECKS_TOKEN: \$\{\{ github\.token \}\}\n?")
+        .expect("valid")
+        .replace(&text, "")
+        .into_owned()
+}
+
 /// The package version, from the one `version = "..."` line of `pkl/PklProject`.
 pub fn pkl_project_version() -> String {
     let text = read("pkl/PklProject");

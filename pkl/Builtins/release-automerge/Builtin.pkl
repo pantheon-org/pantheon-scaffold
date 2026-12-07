@@ -46,7 +46,15 @@ function workflow(opts: Config.Options): Workflows.Workflow =
     jobs {
       ["automerge"] = Shared.guardApp(opts, new Jobs.Job {
         name = "Merge open release PR"
-        `timeout-minutes` = 5
+        // The script waits for the release PR's checks to be reported and to finish before it merges (#232).
+        `timeout-minutes` = 30
+        // For the workflow token only, which reads the checks: the App token keeps the permissions it is minted with.
+        permissions = new Mapping {
+          ["contents"] = "read"
+          ["checks"] = "read"
+          ["statuses"] = "read"
+          ["pull-requests"] = "read"
+        }
         steps {
           when (scheduled) {
             new {
@@ -74,6 +82,7 @@ function workflow(opts: Config.Options): Workflows.Workflow =
             env = new Mapping {
               ["GH_TOKEN"] = "${{ steps.app-token.outputs.token }}"
               ["GH_REPO"] = "${{ github.repository }}"
+              ["CHECKS_TOKEN"] = "${{ github.token }}"
             }
             run = "bash .github/scripts/release-automerge.sh"
           })

@@ -42,3 +42,4 @@ Where the other kinds of record live:
 | [0021](0021-add-an-opt-in-pages-builtin-with-the-deploy-permissions-in-one-job.md) | Add an opt-in `pages` Builtin that keeps the deploy permissions in one job | Proposed | 2026-12-06 |
 | [0022](0022-add-a-doctor-command-that-shows-the-packages-own-errors.md) | Add a read-only `doctor` command that shows the package's own errors | Proposed | 2026-12-06 |
 | [0023](0023-test-the-ci-shell-scripts-with-bats.md) | Test the CI shell scripts with bats | Proposed | 2026-12-06 |
+| [0024](0024-gate-the-release-automerge-on-the-release-pull-requests-checks.md) | Gate the release automerge on the release pull request's checks | Proposed | 2026-12-07 |

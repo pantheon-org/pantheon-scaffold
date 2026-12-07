@@ -182,6 +182,25 @@ fn release_automerge_manual_by_default_with_a_notice_when_the_schedule_is_off_to
     assert!(always.contains("cron: 37 8 * * 1"));
 }
 
+/// #232: the script waits for the release PR's checks, so the job has time for them, and it reads them with the workflow token, which
+/// the job lets read checks and statuses. The App token is not asked for a permission the App may not have.
+#[test]
+fn release_automerge_reads_the_checks_with_the_workflow_token_and_has_time_to_wait_for_them() {
+    for extra in [
+        "binary = false",
+        "binary = false; releaseAutomerge = \"always\"",
+    ] {
+        let m = render(extra);
+        let wf = text(&m, ".github/workflows/release-automerge.yml");
+        assert!(wf.contains("timeout-minutes: 30"), "{extra}");
+        assert!(wf.contains("CHECKS_TOKEN: ${{ github.token }}"), "{extra}");
+        for permission in ["checks: read", "statuses: read", "pull-requests: read"] {
+            assert!(wf.contains(permission), "{extra}: {permission}");
+        }
+        assert!(!wf.contains("permission-checks"), "{extra}");
+    }
+}
+
 #[test]
 fn release_bump_renders_only_with_version_file_as_a_workflow_and_a_script_that_name_the_file_and_the_scope()
  {

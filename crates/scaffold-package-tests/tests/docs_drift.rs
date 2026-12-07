@@ -14,13 +14,22 @@ struct Run {
 
 /// Runs the script in `repo` against `base`, with the map at `.github/docs-map.txt` of that repository.
 fn run(repo: &Path, base: &str, label: bool) -> Run {
+    run_by(repo, base, label, None)
+}
+
+/// `run`, with the pull request's author passed as `PR_AUTHOR` when given.
+fn run_by(repo: &Path, base: &str, label: bool, author: Option<&str>) -> Run {
     let mut cmd = Command::new("bash");
     cmd.arg(root().join(".github/scripts/check-docs-drift.sh"))
         .arg(base)
         .current_dir(repo)
-        .env_remove("DOCS_NOT_NEEDED_LABEL");
+        .env_remove("DOCS_NOT_NEEDED_LABEL")
+        .env_remove("PR_AUTHOR");
     if label {
         cmd.env("DOCS_NOT_NEEDED_LABEL", "true");
+    }
+    if let Some(author) = author {
+        cmd.env("PR_AUTHOR", author);
     }
     let out = cmd.output().unwrap();
     Run {
@@ -211,6 +220,37 @@ fn the_label_opts_out() {
     let run = run(repo.path(), &base, true);
     assert_eq!(run.code, 0, "{}", run.out);
     assert!(run.out.contains("label"), "{}", run.out);
+}
+
+#[test]
+fn a_dependabot_pull_request_opts_out() {
+    let (repo, base) = main_repo();
+    change(repo.path(), &[("src/a.rs", "2\n")], "ci(deps): bump a");
+    let run = run_by(repo.path(), &base, false, Some("dependabot[bot]"));
+    assert_eq!(run.code, 0, "{}", run.out);
+    assert!(run.out.contains("Dependabot"), "{}", run.out);
+    assert!(run.out.contains("docs/a.md"), "{}", run.out);
+}
+
+#[test]
+fn another_author_does_not_opt_out() {
+    let (repo, base) = main_repo();
+    change(repo.path(), &[("src/a.rs", "2\n")], "fix: a");
+    let run = run_by(repo.path(), &base, false, Some("someone"));
+    assert_eq!(run.code, 1, "{}", run.out);
+}
+
+#[test]
+fn a_dependabot_pull_request_still_fails_on_a_broken_map() {
+    let (repo, base) = main_repo();
+    change(
+        repo.path(),
+        &[(".github/docs-map.txt", "docs/missing.md src/a.rs\n")],
+        "ci(deps): bump a",
+    );
+    let run = run_by(repo.path(), &base, false, Some("dependabot[bot]"));
+    assert_eq!(run.code, 1, "{}", run.out);
+    assert!(run.out.contains("docs/missing.md"), "{}", run.out);
 }
 
 #[test]

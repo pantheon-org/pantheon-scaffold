@@ -122,8 +122,9 @@ fn the_comment_skips_forks_and_dependabot_and_they_get_a_notice() {
     let guard = notice["if"].as_str().unwrap();
     // The notice is for exactly the pull requests the comment steps skip.
     assert!(guard.contains("head.repo.fork == true"), "{guard}");
+    // The author, not `github.actor`: zizmor's bot-conditions audit flags an `==` on the actor as spoofable.
     assert!(
-        guard.contains("github.actor == 'dependabot[bot]'"),
+        guard.contains("github.event.pull_request.user.login == 'dependabot[bot]'"),
         "{guard}"
     );
     assert!(notice["run"].as_str().unwrap().contains("::notice::"));

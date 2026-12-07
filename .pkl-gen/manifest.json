@@ -107,7 +107,7 @@
     },
     ".github/workflows/plumber.yml": {
       "class": "owned",
-      "hash": "19edd0116926825038385a98f6e378a6bce7c9fc0fe27cee302b5a31794c379c"
+      "hash": "4d94cef61bbbb6e2901e000387ad0714d3f697bd7a184d8e7d20c2c076af53c1"
     },
     ".github/workflows/pr-agent.yml": {
       "class": "owned",

@@ -132,7 +132,7 @@ script names a tool outside its comments whose builtin is not an owner.
 | `hk` | `hk` | the hooks and the `setup` and `check` tasks |
 | `yq` | `hk`, `inline-scripts` | the `yamllint` hook step, and `check-inline-scripts.sh` |
 | `shellcheck` | `actionlint`, `hk` | actionlint shells out to it, and the `shellcheck` hook step |
-| `jq` | `agnix`, `inline-scripts`, `release-automerge`, `release-bump`, `release-please` | the scripts that call it |
+| `jq` | `agnix`, `inline-scripts`, `plumber`, `release-automerge`, `release-bump`, `release-please` | the scripts that call it |
 | `pkl`, the runner | always | the runner starts pkl, and `scaffold-check` and `upgrade` run the runner |
 
 ### Which text is conditional, and which is kept

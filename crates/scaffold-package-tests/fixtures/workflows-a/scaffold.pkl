@@ -2,8 +2,9 @@ amends "../../../../pkl/Config.pkl"
 
 import "../../../../pkl/Builtins.pkl"
 
+// The pantheon-adr files this fixture is compared with have no Plumber findings issue or comment, so the option is off (plumber_comments.rs covers it).
 // The pantheon-adr copy this fixture is compared with schedules the Monday merge unconditionally and starts the title check on pull_request_target.
-options { ecosystem = "rust"; toolchain = "1.96.1"; releaseAutomerge = "always"; conventionalCommitsEvent = "pull_request_target" }
+options { ecosystem = "rust"; toolchain = "1.96.1"; plumberComments = false; releaseAutomerge = "always"; conventionalCommitsEvent = "pull_request_target" }
 
 workflows {
   ["plumber"] = Builtins.plumber(options)

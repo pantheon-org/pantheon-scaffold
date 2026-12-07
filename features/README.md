@@ -35,6 +35,7 @@ The step definitions are in `crates/scaffold-features/tests/features.rs`. They s
 | `mise-ci.feature` | `options.miseTasks`: one job per task, named after the task, with the install step, the token on the tasks that ask for it, a pull-request-only task against the base branch, and the option errors. |
 | `pages.feature` | `options.pages`: the build on every change, the deploy by hand on main or on every push to main, the `github-pages` environment and the deploy-only permissions, and the option errors. |
 | `plumber-gate.feature` | `options.plumberMinPoints`: the action's own score gate switched back on beside the Critical gate, and the option errors (a score outside 0 to 100, plumber left out). |
+| `plumber-comments.feature` | `options.plumberComments`: the Plumber findings issue and the pull request comment, on by default (the job's write permissions and the two scripts), and the job as it was with the option off. |
 
 `--version` is checked against `SCAFFOLD_VERSION` (default `0.0.0`, which is what a build without a version prints). CI sets it to the version it built.
 

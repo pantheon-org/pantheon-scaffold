@@ -83,6 +83,7 @@ function toolingFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
   let (p = Presence.forOptions(opts))
   new {
     when (p.has("agnix")) { ...agnixBuiltin.toolingFiles() }
+    when (p.has("plumber") && opts.plumberComments) { ...plumberBuiltin.toolingFiles() }
     when (p.has("pr-auto-rebase")) { ...prAutoRebaseBuiltin.toolingFiles() }
     when (p.has("commit-types")) { ...commitTypesBuiltin.toolingFiles() }
     when (p.has("release-automerge")) { ...releaseAutomergeBuiltin.toolingFiles() }

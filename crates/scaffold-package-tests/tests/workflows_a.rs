@@ -167,15 +167,16 @@ fn the_zizmor_ignore_comment_on_the_pull_request_target_trigger_is_rendered_on_t
     );
 }
 
-/// The one line the package adds to `.plumber.yaml` on top of the pantheon-adr copy: the trusted `jdx/mise-action` entry (0.4.2). It is
-/// removed by content, not by position, so that the rest of the file is still compared with the pinned copy.
-const PLUMBER_ADDED: &str = "- jdx/mise-action";
+/// The lines the package adds to `.plumber.yaml` on top of the pantheon-adr copy: the trusted `jdx/mise-action` entry (0.4.2) and the trusted
+/// `Swatinem/rust-cache` entry of a Rust repository (#234). They are removed by content, not by position, so that the rest of the file is still
+/// compared with the pinned copy.
+const PLUMBER_ADDED: [&str; 2] = ["- jdx/mise-action", "- Swatinem/rust-cache"];
 
-fn without_lines_containing(text: &str, needle: &str) -> (String, usize) {
+fn without_lines_containing(text: &str, needles: &[&str]) -> (String, usize) {
     let mut kept = String::new();
     let mut removed = 0;
     for line in text.split_inclusive('\n') {
-        if line.contains(needle) {
+        if needles.iter().any(|needle| line.contains(needle)) {
             removed += 1;
         } else {
             kept.push_str(line);
@@ -191,20 +192,24 @@ fn the_four_config_files_are_byte_for_byte_the_pinned_pantheon_adr_files_and_not
     assert_eq!(blobs.len(), 4);
     for (path, blob) in blobs {
         let text = content(&CONTRACT, path);
-        // .plumber.yaml has exactly one line more than the pantheon-adr copy; every other file has none.
+        // .plumber.yaml has exactly two lines more than the pantheon-adr copy; every other file has none.
         let (text, removed) = if path == ".plumber.yaml" {
-            without_lines_containing(text, PLUMBER_ADDED)
+            without_lines_containing(text, &PLUMBER_ADDED)
         } else {
             (text.to_string(), 0)
         };
-        assert_eq!(removed, usize::from(path == ".plumber.yaml"), "{path}");
+        assert_eq!(
+            removed,
+            if path == ".plumber.yaml" { 2 } else { 0 },
+            "{path}"
+        );
         assert_eq!(git_blob_sha(&text), blob.as_str().unwrap(), "{path}");
         assert_eq!(mode(&CONTRACT, path), "0644", "{path}");
     }
 }
 
 #[test]
-fn the_plumber_configuration_trusts_the_mise_action_by_name_and_keeps_the_five_other_trusted_actions()
+fn the_plumber_configuration_trusts_the_mise_and_rust_cache_actions_by_name_and_keeps_the_five_other_trusted_actions()
  {
     let doc = scaffold_package_tests::parse_yaml(content(&CONTRACT, ".plumber.yaml")).unwrap();
     let trusted: Vec<&str> = doc["github"]["controls"]["githubActionMustComeFromAuthorizedSources"]
@@ -223,6 +228,7 @@ fn the_plumber_configuration_trusts_the_mise_action_by_name_and_keeps_the_five_o
             "peter-evans/create-or-update-comment",
             "zizmorcore/zizmor-action",
             "jdx/mise-action",
+            "Swatinem/rust-cache",
         ]
     );
     // The pin check is a separate control and stays on: trusting a name does not trust an unpinned ref.

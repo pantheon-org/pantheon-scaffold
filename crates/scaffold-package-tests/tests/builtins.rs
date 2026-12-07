@@ -2,7 +2,7 @@
 
 use scaffold_package_tests::pkg::{
     asset_path, content, expect_pins, file, git_blob_sha, mode, paths, read, render, unpin,
-    upstream_json,
+    upstream_json, without_cargo_cache_step,
 };
 use scaffold_package_tests::{compare_workflows, parse_toml};
 use serde_json::Value;
@@ -32,7 +32,8 @@ fn yml_equals_the_pinned_copy(name: &str) {
         "crates/scaffold-package-tests/upstream/workflows/{name}.yml"
     ));
     let rendered = content(&SLICE, &format!(".github/workflows/{name}.yml"));
-    let result = compare_workflows(&unpin(&upstream), &unpin(rendered)).unwrap();
+    let rendered = without_cargo_cache_step(rendered);
+    let result = compare_workflows(&unpin(&upstream), &unpin(&rendered)).unwrap();
     assert!(result.equal, "{:?}", result.differences);
     assert!(result.duplicate_keys.is_empty());
 }
@@ -112,8 +113,20 @@ fn the_slice_uses_no_escape_hatch() {
 }
 
 #[test]
-fn the_only_pin_is_checkout_at_its_release_tag() {
-    expect_pins(&SLICE["pins"], &["actions/checkout"]);
+fn the_pins_are_checkout_and_rust_cache_at_their_release_tags() {
+    expect_pins(&SLICE["pins"], &["Swatinem/rust-cache", "actions/checkout"]);
+}
+
+#[test]
+fn rust_ci_caches_cargo_right_after_the_toolchain_install() {
+    let text = content(&SLICE, ".github/workflows/rust-ci.yml");
+    let install = text
+        .find("- name: Install Rust toolchain")
+        .expect("install step");
+    let cache = text.find("- name: Cache cargo\n").expect("cache step");
+    let format = text.find("- name: Format check").expect("format step");
+    assert!(install < cache && cache < format, "{text}");
+    assert_eq!(text.matches("Swatinem/rust-cache@").count(), 1, "{text}");
 }
 
 /// Non-circular byte fidelity: the git blob hash of what pkl renders must equal the blob hash of the pinned upstream file. This is the

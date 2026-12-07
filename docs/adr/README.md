@@ -1,0 +1,43 @@
+# Architecture decision records
+
+An ADR records one decision that shapes how this repository is built: what was decided, why, what else was weighed and what it costs. How to write one, and when, is the rule [`.agents/rules/adr.md`](../../.agents/rules/adr.md). Start from [template.md](template.md).
+
+ADR-0002 to ADR-0022 were written on 2026-12-06 from the design records, the git history and the code, and are marked `Inferred`. Their dates are the day each decision landed. Where a source gave no alternatives or no reason, the ADR says so.
+
+ADR-0019 to ADR-0022 are `Proposed`: they record what was built, and wait for the owner to confirm the reasons before they become `Accepted`.
+
+Where the other kinds of record live:
+
+| It is | It goes in |
+|---|---|
+| A decision taken, with options weighed | here |
+| A decision considered and not taken, and what would reopen it | [not-doing.md](../not-doing.md) |
+| The detailed evidence for a decision | the design record it links ([presets-design.md](../presets-design.md), [templates-design.md](../templates-design.md) and others) |
+| What the code does now | the pages listed in the [README](../../README.md#where-to-read) |
+
+## Index
+
+| ADR | Decision | Status | Date |
+|---|---|---|---|
+| [0001](0001-record-architecture-decisions.md) | Record architecture decisions as ADRs | Accepted | 2026-12-06 |
+| [0002](0002-define-pantheon-ci-cd-as-pkl-builtins.md) | Define the CI/CD of the pantheon repositories as pkl Builtins rendered from one scaffold.pkl | Accepted | 2026-11-10 |
+| [0003](0003-write-the-runner-in-rust-and-evaluate-pkl-with-the-pinned-binary.md) | Write the runner in Rust and evaluate pkl through the pinned pkl binary | Accepted | 2026-11-10 |
+| [0004](0004-port-the-remaining-typescript-tooling-to-rust.md) | Port the remaining TypeScript tooling to Rust and remove bun | Accepted | 2026-11-15 |
+| [0005](0005-generate-the-contract-schema-from-rust-types.md) | Generate the contract schema from the Rust types and guard it against drift | Accepted | 2026-12-04 |
+| [0006](0006-customise-builtins-with-presets.md) | Customise Builtins with Presets | Accepted | 2026-11-11 |
+| [0007](0007-render-builtin-templates-with-minijinja.md) | Render Builtin templates with minijinja in the runner | Accepted | 2026-11-14 |
+| [0008](0008-classify-files-and-guard-writes-and-deletes.md) | Classify rendered files as owned, seed or external, and guard writes and deletes | Accepted | 2026-11-07 |
+| [0009](0009-release-as-a-pre-release-and-promote-separately.md) | Release the package and the runner together as a pre-release, and promote separately | Accepted | 2026-11-07 |
+| [0010](0010-let-release-please-own-versions-and-do-not-adopt-git-cliff.md) | Let release-please own versions and changelog, and do not adopt git-cliff | Accepted | 2026-11-15 |
+| [0011](0011-ship-the-runner-as-native-static-binaries-for-three-targets.md) | Ship the runner as native binaries for three targets, static on Linux | Accepted | 2026-11-11 |
+| [0012](0012-verify-release-provenance-before-upgrade-writes.md) | Verify release provenance before `upgrade` writes anything | Accepted | 2026-11-07 |
+| [0013](0013-keep-agent-rules-skills-and-agents-in-one-place.md) | Keep agent rules, skills and agent definitions in one place under `.agents/` | Accepted | 2026-12-03 |
+| [0014](0014-gate-agent-skills-with-the-skill-auditor.md) | Gate agent skills with the skill auditor, at grade B, in its eval layout | Accepted | 2026-12-04 |
+| [0015](0015-freeze-a-baseline-render-to-catch-unintended-changes.md) | Freeze a baseline render to catch unintended changes in what repositories get | Accepted | 2026-11-16 |
+| [0016](0016-build-with-tdd-bdd-features-and-mutation-testing.md) | Build the runner with TDD, black-box cucumber features and mutation testing | Accepted | 2026-11-10 |
+| [0017](0017-adopt-existing-repositories-with-migrate.md) | Adopt existing repositories with `migrate`, and replace stale drift only on a clean git tree | Accepted | 2026-11-13 |
+| [0018](0018-build-release-tooling-in-a-job-with-no-token.md) | Build and run tooling in a job with no token, and apply its output in a job that never runs it | Accepted | 2026-11-15 |
+| [0019](0019-own-the-scaffold-pins-in-a-dotfile-and-keep-mise-toml-for-the-repository.md) | Own the scaffold pins in `.mise.toml` and keep `mise.toml` for the repository | Proposed | 2026-12-04 |
+| [0020](0020-leave-builtins-out-with-options-without.md) | Leave Builtins out with `options.without`, and fail when one that is needed is left out | Proposed | 2026-11-13 |
+| [0021](0021-add-an-opt-in-pages-builtin-with-the-deploy-permissions-in-one-job.md) | Add an opt-in `pages` Builtin that keeps the deploy permissions in one job | Proposed | 2026-12-06 |
+| [0022](0022-add-a-doctor-command-that-shows-the-packages-own-errors.md) | Add a read-only `doctor` command that shows the package's own errors | Proposed | 2026-12-06 |

@@ -167,14 +167,15 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
   }
 }
 
-/// The verbatim configuration the workflow reads. Only a Rust repository trusts the cargo-dist and rustup URLs in it.
+/// The verbatim configuration the workflow reads. Only a Rust repository trusts the cargo-dist and rustup URLs in it, and the `Swatinem/rust-cache` action.
 function workflowFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> = new {
   [".plumber.yaml"] = new GenFiles.GenFile {
     template = read("assets/plumber.yaml.j2").text
     context = new Mapping {
       ["rust"] = opts.ecosystem == "rust"
       ["trustedOwners"] = Values.plumberTrustedOwners
-      ["trustedActions"] = Values.plumberTrustedActions
+      ["trustedActions"] =
+        if (opts.ecosystem == "rust") Values.plumberTrustedActions + Values.plumberRustTrustedActions else Values.plumberTrustedActions
       ["trustedUrls"] = if (opts.ecosystem == "rust") Values.plumberTrustedUrls else List()
     }
   }

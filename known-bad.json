@@ -19,6 +19,10 @@
     {
       "version": "0.1.4",
       "reason": "for a consumer that renders mise.toml, its upgrade command rewrites the runner pin and the render then refuses mise.toml as edited by hand (exit 3). Use 0.1.5 or later"
+    },
+    {
+      "version": "0.5.0",
+      "reason": "its release verification failed (issue #260), so it stays a pre-release and cannot be promoted. The package is sound; use 0.5.1 or later"
     }
   ]
 }

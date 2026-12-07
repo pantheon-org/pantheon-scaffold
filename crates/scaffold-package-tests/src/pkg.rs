@@ -79,6 +79,18 @@ pub fn unpin(text: &str) -> String {
         .into_owned()
 }
 
+/// The one step `rust-ci` renders that the frozen pantheon-adr copy does not have: the cargo cache of issue #234. A comparison with the pinned copy
+/// removes it first; `rust_ci_caches_cargo_right_after_the_toolchain_install` (tests/builtins.rs) pins where it sits and what it is. The version
+/// comment is optional because a contract has none and a rendered file has one. A text without the step is returned unchanged.
+pub fn without_cargo_cache_step(text: &str) -> String {
+    Regex::new(
+        r"(?m)^[ ]*- name: Cache cargo\n[ ]*uses: Swatinem/rust-cache@[0-9a-f]{40}(?: # v\S+)?\n",
+    )
+    .expect("valid")
+    .replace(text, "")
+    .into_owned()
+}
+
 /// The package version, from the one `version = "..."` line of `pkl/PklProject`.
 pub fn pkl_project_version() -> String {
     let text = read("pkl/PklProject");

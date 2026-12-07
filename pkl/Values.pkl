@@ -51,6 +51,9 @@ const plumberTrustedActions: List<String> = List(
   "peter-evans/create-or-update-comment # PR comment upsert (agnix.yml)",
   "zizmorcore/zizmor-action # Workflow security scan (zizmor.yml); published by the zizmor project's own org, pinned by SHA",
   "jdx/mise-action # mise setup (the workflows that install the pinned tools); published by the mise project, pinned by SHA in Pins.pkl")
+/// Trusted only in a Rust repository, which is the one that renders rust-ci. ADR-007: a new action is blocked by Plumber until it is allowed here.
+const plumberRustTrustedActions: List<String> = List(
+  "Swatinem/rust-cache # Cargo registry and target cache (rust-ci.yml); published by its maintainer, pinned by SHA in Pins.pkl")
 const plumberTrustedUrls: List<String> = List("https://github.com/axodotdev/cargo-dist/releases/download/*", "https://sh.rustup.rs")
 
 // agnix (.agnix.toml)

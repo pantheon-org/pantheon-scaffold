@@ -2,7 +2,8 @@ amends "../../../../pkl/Config.pkl"
 
 import "../../../../pkl/Builtins.pkl"
 
-options { ecosystem = "rust"; toolchain = "1.96.1" }
+// The nine shared scripts of pantheon-adr are what this fixture is compared with: no Plumber findings scripts (plumber_comments.rs covers them).
+options { ecosystem = "rust"; toolchain = "1.96.1"; plumberComments = false }
 
 files {
   ...Builtins.baseFiles(options)

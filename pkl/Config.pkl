@@ -89,6 +89,12 @@ class Options {
   /// runs with `soft-fail` and `continue-on-error`, so only a Critical finding blocks a pull request. A number turns the action's own score gate
   /// back on (`min-points`), so a score under it blocks too, and a transient scan error then fails the job as well. A Critical finding still blocks.
   plumberMinPoints: Int?
+  /// Whether the `plumber` job shows the findings the gate does not block on: one rolling issue for the High, Medium and Low findings of `main`
+  /// (refreshed on a push to main and by the weekly schedule, closed once they are gone) and one comment on each pull request from the same
+  /// repository (updated in place; a fork or Dependabot pull request, whose token is read-only, gets a notice). Needs `issues: write` and
+  /// `pull-requests: write` on the job and renders `plumber-file-issues.sh` and `plumber-assemble-comment.sh` under `.github/scripts/`.
+  /// Set false to keep the findings in the Security tab only.
+  plumberComments: Boolean = true
   /// The name of the GitHub App that the workflows mint a token from. It names the mint step, the header of each workflow that uses the token,
   /// and the commit identity of the upgrade pull request (`<name>[bot]`, see `appBot()`). The default is the org's pantheon-ai-bot App, as the
   /// four repositories use it today.

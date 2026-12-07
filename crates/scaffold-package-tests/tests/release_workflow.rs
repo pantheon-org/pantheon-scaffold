@@ -673,3 +673,44 @@ fn the_release_notes_start_with_the_pre_release_wording_link_the_upgrading_secti
     assert!(promoted.starts_with("Release of "));
     assert!(promoted.contains("docs/adopting.md#upgrading"));
 }
+
+// Issue #260: verify-release wrote `options { toolchain = ... }` without `ecosystem = "rust"`, which the package refuses since `ecosystem`
+// arrived, so v0.5.0 failed its own verification after it was published. The options the job renders the standard set with must evaluate
+// against the package in this checkout and render files, and every options block that names a toolchain names the Rust ecosystem.
+#[test]
+fn the_options_verify_release_renders_the_standard_set_with_are_accepted_by_the_package_in_this_checkout()
+ {
+    let options = Regex::new(r"options \{[^}]*\}").unwrap();
+    let runs = release_runs("verify-release").join("\n");
+    for block in options.find_iter(&runs).map(|m| m.as_str()) {
+        if block.contains("toolchain") {
+            assert!(block.contains("ecosystem = \"rust\""), "{block}");
+        }
+    }
+    let step = WF
+        .steps("verify-release")
+        .iter()
+        .find(|s| run_of(s).contains("standardWorkflows"))
+        .expect("a step that renders the standard set");
+    let block = options
+        .find(run_of(step))
+        .expect("an options block")
+        .as_str();
+    let pkl = scaffold_package_tests::pkg::root().join("pkl");
+    let dir = tempfile::tempdir().unwrap();
+    let config = dir.path().join("standard.pkl");
+    std::fs::write(
+        &config,
+        format!(
+            "amends \"{p}/Config.pkl\"\nimport \"{p}/Builtins.pkl\"\n\n{block}\nworkflows {{ ...Builtins.standardWorkflows(options) }}\nfiles {{ ...Builtins.standardFiles(options) }}\n",
+            p = pkl.display()
+        ),
+    )
+    .unwrap();
+    let contract =
+        scaffold_package_tests::pkg::eval(&config).unwrap_or_else(|e| panic!("{block}: {e}"));
+    assert!(
+        scaffold_package_tests::pkg::paths(&contract)
+            .contains(&".github/workflows/rust-ci.yml".to_owned())
+    );
+}

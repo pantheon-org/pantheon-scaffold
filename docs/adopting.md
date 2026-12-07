@@ -363,7 +363,7 @@ A claim in this guide, and the test or the proof line that shows it. A path is a
 | Rolling back is two steps and ends byte for byte at the old render | Report, wave B ("pin-back"), [runner-upgrade.md](runner-upgrade.md) |
 | `detach` keeps every file, and a `git revert` restores the management | `runner/test/detach.test.ts`; Report, wave B ("detach, then a git revert") |
 | A known-bad version produces a warning, and a refusal with `--strict` | `crates/scaffold-core/src/knownbad.rs` and `crates/scaffold-core/src/preflight.rs` (their tests, which replaced `runner/test/knownbad.test.ts` and `runner/test/preflight.test.ts`), [runner-lifecycle.md](runner-lifecycle.md) |
-| Releases 0.1.0 to 0.1.4 are on the known-bad list | `known-bad.json`, `runner/test/knownbad.test.ts` (the bundled list is a subset of it) |
+| Releases 0.1.0 to 0.1.4, and 0.5.0, are on the known-bad list | `known-bad.json`, `runner/test/knownbad.test.ts` (the bundled list is a subset of it) |
 | Three workflows need the App key secret; the others use only `GITHUB_TOKEN` | [security-dossier-0.1.5.md](../archive/proof/docs/security-dossier-0.1.5.md) (the workflow table); Report, wave C (the three fail closed with a bad key) |
 | `release.yml` is not rendered; `dist-check.yml` checks it | `crates/scaffold-package-tests/tests/phase5_dist.rs`, [feature-toggles.md](feature-toggles.md) (wave D) |
 | A release is built, attested and verified on three platforms before it is published | `crates/scaffold-package-tests/tests/release_workflow.rs`, [release-process.md](release-process.md) |

@@ -1,5 +1,37 @@
 # Changelog
 
+## [0.5.0](https://github.com/pantheon-org/pantheon-scaffold/compare/v0.4.2...v0.5.0) (2026-12-07)
+
+
+### ⚠ BREAKING CHANGES
+
+* **pkl:** add plumberMinPoints to gate the plumber job on a minimum score ([#225](https://github.com/pantheon-org/pantheon-scaffold/issues/225))
+* **pkl:** keep the repository's mise.toml and own the pins in .mise.toml ([#214](https://github.com/pantheon-org/pantheon-scaffold/issues/214))
+* **pkl:** add ecosystem support for non-Rust repositories ([#194](https://github.com/pantheon-org/pantheon-scaffold/issues/194))
+
+### Features
+
+* **cli:** add a doctor command that reports whether a scaffold.pkl is valid ([#231](https://github.com/pantheon-org/pantheon-scaffold/issues/231)) ([49d70a6](https://github.com/pantheon-org/pantheon-scaffold/commit/49d70a6b5272a833381d3a72c7efd25682b16bf3))
+* **contract:** generate the schema from the Rust types and guard it against drift ([#221](https://github.com/pantheon-org/pantheon-scaffold/issues/221)) ([622eba1](https://github.com/pantheon-org/pantheon-scaffold/commit/622eba12086015a7175a3647eb666bca41b614f7))
+* **conventional-commits:** start the title check on pull_request, with an option for pull_request_target ([#164](https://github.com/pantheon-org/pantheon-scaffold/issues/164)) ([e0b1b1e](https://github.com/pantheon-org/pantheon-scaffold/commit/e0b1b1e561971a4c6c908323b38fe1aedf12e60f))
+* **pkl:** add a mise-ci builtin for mise-task gates ([#207](https://github.com/pantheon-org/pantheon-scaffold/issues/207)) ([cf241ef](https://github.com/pantheon-org/pantheon-scaffold/commit/cf241ef5bb276e6cc34c9e2750343fd2a70d6511)), closes [#184](https://github.com/pantheon-org/pantheon-scaffold/issues/184)
+* **pkl:** add a pages builtin for GitHub Pages ([#223](https://github.com/pantheon-org/pantheon-scaffold/issues/223)) ([6107329](https://github.com/pantheon-org/pantheon-scaffold/commit/6107329a0b8ac86d9c2c550c9b7592de592372a1))
+* **pkl:** add ecosystem support for non-Rust repositories ([#194](https://github.com/pantheon-org/pantheon-scaffold/issues/194)) ([51a7e55](https://github.com/pantheon-org/pantheon-scaffold/commit/51a7e55ccf3d6091e264c66c2dd7422ed7fc0c4b))
+* **pkl:** add plumberMinPoints to gate the plumber job on a minimum score ([#225](https://github.com/pantheon-org/pantheon-scaffold/issues/225)) ([2b63640](https://github.com/pantheon-org/pantheon-scaffold/commit/2b63640920422abdc045b707e551bee0353defa1))
+* **pkl:** keep the repository's mise.toml and own the pins in .mise.toml ([#214](https://github.com/pantheon-org/pantheon-scaffold/issues/214)) ([7533f8d](https://github.com/pantheon-org/pantheon-scaffold/commit/7533f8d4405d22842d413a52eddcc99d0c4ce51b))
+* **pkl:** point the workflows at a repository's own GitHub App ([#195](https://github.com/pantheon-org/pantheon-scaffold/issues/195)) ([4f246ac](https://github.com/pantheon-org/pantheon-scaffold/commit/4f246ac58e7886df8e099f37b73eba34f32e1b5b)), closes [#183](https://github.com/pantheon-org/pantheon-scaffold/issues/183)
+* **pkl:** pr-agent as the default review bot, with reviewBot and prAgentProviders options ([#171](https://github.com/pantheon-org/pantheon-scaffold/issues/171)) ([407fb1e](https://github.com/pantheon-org/pantheon-scaffold/commit/407fb1e09cd27fd60dc9cc562ab4df8afbf28205))
+* **pkl:** render the testing checks as one workflow when asked ([#199](https://github.com/pantheon-org/pantheon-scaffold/issues/199)) ([e568757](https://github.com/pantheon-org/pantheon-scaffold/commit/e5687572a220beb8207dcce5cd91901ef01ce8b4)), closes [#183](https://github.com/pantheon-org/pantheon-scaffold/issues/183)
+* **pkl:** render zizmor, agnix, aislop and plumber as one analysis workflow (workflowLayout) ([#176](https://github.com/pantheon-org/pantheon-scaffold/issues/176)) ([eebbe0a](https://github.com/pantheon-org/pantheon-scaffold/commit/eebbe0aa4e6b69a02aef6be44ea3be9a96ae9740))
+* **runner:** read requires.runner on its own when pkl fails, so an older runner is told to upgrade ([#178](https://github.com/pantheon-org/pantheon-scaffold/issues/178)) ([39139b2](https://github.com/pantheon-org/pantheon-scaffold/commit/39139b238c650205958c6698bf5bb682c914a1a5))
+* **rust-ci:** cache the cargo registry and target with rust-cache ([#242](https://github.com/pantheon-org/pantheon-scaffold/issues/242)) ([702eb62](https://github.com/pantheon-org/pantheon-scaffold/commit/702eb62b8c7ebd691872f2dab18f039446b48e82))
+
+
+### Bug Fixes
+
+* **baseline:** mask pinned actions in what a snapshot hashes, so a pin move needs no refresh ([#166](https://github.com/pantheon-org/pantheon-scaffold/issues/166)) ([1c85d20](https://github.com/pantheon-org/pantheon-scaffold/commit/1c85d204b09bfd98fad166edc12d6bb45bdb641b))
+* **pkl:** let pr-auto-rebase rebase a pull request that changes workflows ([#200](https://github.com/pantheon-org/pantheon-scaffold/issues/200)) ([f1e2328](https://github.com/pantheon-org/pantheon-scaffold/commit/f1e2328c604cf4c8033720b36c1fb03417dd2888)), closes [#183](https://github.com/pantheon-org/pantheon-scaffold/issues/183)
+
 ## [0.4.2](https://github.com/pantheon-org/pantheon-scaffold/compare/v0.4.1...v0.4.2) (2026-11-16)
 
 

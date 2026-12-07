@@ -11,6 +11,9 @@ bun = "1.4.2"
 cargo-deny = "0.20.2"
 hk = "2.10.0"
 pkl = "0.32.2"
+# Markdown linter: `rumdl check .` is the Markdown step of .agents/rules/validation.md and the seed's lint task. Pinned exactly, like
+# actionlint and shellcheck, so a new release cannot change a verdict; the version matches pkl/Tools.pkl, which pins it for a consumer.
+rumdl = "0.3.10"
 # Same toolchain as rust-toolchain.toml and the rustup step in .github/workflows/ci.yml. mise cannot lock it, so the
 # workflows set MISE_DISABLE_TOOLS=rust and `mise install --locked` skips it.
 rust = { version = "1.96.1" }

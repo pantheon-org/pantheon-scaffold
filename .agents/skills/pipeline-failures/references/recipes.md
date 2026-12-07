@@ -7,6 +7,7 @@ One entry per cause, ordered by the first time this repository met it. Search by
 - [`.rumdl.toml was edited by hand since the last render`](#rumdltoml-was-edited-by-hand-since-the-last-render)
 - [`left: N, right: 0` from pin_update_chain](#left-n-right-0-from-pin_update_chain)
 - [`options.toolchain is set but options.ecosystem is "typescript"` in verify-release](#optionstoolchain-is-set-but-optionsecosystem-is-typescript-in-verify-release)
+- [`'bot-conditions' audit failed` from zizmor](#bot-conditions-audit-failed-from-zizmor)
 
 ## `.rumdl.toml was edited by hand since the last render`
 
@@ -34,3 +35,12 @@ One entry per cause, ordered by the first time this repository met it. Search by
 - **Fix:** give every options block in `release.yml` the options the package now requires (`ecosystem = "rust"` beside `toolchain`). A published version stays known bad: list it in `known-bad.json` and release the next patch.
 - **Verify:** `cargo test -p scaffold-package-tests --test release_workflow --locked` evaluates the standard-set options of verify-release against the package in the checkout. Before a release, run the release workflow by hand on the release branch (`docs/release-process.md`, step 3).
 - **Seen:** 07-12-2026, v0.5.0, #260.
+
+## `'bot-conditions' audit failed` from zizmor
+
+- **Where:** `zizmor`, step "Run zizmor" (the zizmor action).
+- **Error:** `'bot-conditions' audit failed on file://.github/workflows/<name>.yml` / `failed to locate subfeature ... github\.actor\s+==\s+'dependabot\[bot\]'`, and the job exits 1 with no finding listed.
+- **Cause:** zizmor 1.32.0 crashes, rather than reports, on an `if:` that compares `github.actor == 'dependabot[bot]'` inside parentheses with `||`. The `!=` form in a plain `&&` chain is fine.
+- **Fix:** test the pull request's author instead, `github.event.pull_request.user.login == 'dependabot[bot]'`, as the Plumber and secret-scan notice steps do. It is also the check that a bot name in `github.actor` cannot spoof. Change the Builtin and render; the frozen baseline moves in that workflow and the manifest.
+- **Verify:** `zizmor --offline --min-severity high .github/workflows/<name>.yml` (pip `zizmor==1.32.0`, the version in `pkl/Tools.pkl`) reports no findings instead of the audit error.
+- **Seen:** 07-12-2026, the `secrets` Builtin's first pull request.

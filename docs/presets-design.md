@@ -27,7 +27,6 @@ A **Builtin** is a function in `Builtins.pkl` that returns a `Workflow` or a `Ge
 - A function passed as a parameter is called with `.apply(x)`, not `f(x)` (E13).
 - Amending a `Listing` appends. A Preset cannot replace one step in place with plain amending, so `amendStep` finds it by name (built in task 4.2, with a scenario for the missing-step error). A step without a `name` cannot be targeted.
 - The `raw` escape hatch is counted as "uses" by the quality gate. A Preset that uses it counts too; this is unchanged.
-
 - **A Preset that imports the package by address would break at the next `upgrade`** (found while writing [presets.md](presets.md), 11-11-2026): pkl stops with `Module version conflict` when a Preset imports another version of the package than the config (tested with two copies of the package). Fixed in task 4.5: `upgrade` moves the package imports in the files under `presets/` with the config, evaluates the config as it now reads before `mise` runs, and puts every file back on failure. This replaced the evaluation of a copy next to the config that task 4.3 built, which could not see moved Presets, and so a dry run no longer evaluates.
 
 ## Rejected

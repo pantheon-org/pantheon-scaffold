@@ -46,12 +46,13 @@ fn the_pinned_upstream_copies_are_the_pantheon_adr_workflows_at_1e2fd46_identica
 }
 
 #[test]
-fn wave_a_renders_the_six_workflows_and_the_four_config_files_they_use() {
+fn wave_a_renders_the_six_workflows_the_four_config_files_they_use_and_the_betterleaks_seed() {
     let mut got = paths(&CONTRACT);
     got.sort();
     assert_eq!(
         got,
         [
+            ".betterleaks.toml",
             ".github/commit-types.txt",
             ".github/labels.txt",
             ".github/pull_request_template.md",
@@ -76,9 +77,8 @@ fn the_one_per_file_ignore_in_the_rendered_rumdl_toml_is_for_the_pull_request_te
         .expect("per-file-ignores")
         .keys()
         .collect();
-    assert_eq!(ignored.len(), 1);
-    assert!(file(&CONTRACT, ignored[0]).is_object());
-    assert_eq!(ignored[0], ".github/pull_request_template.md");
+    assert_eq!(ignored, ["**/pull_request_template*.md"]);
+    assert!(file(&CONTRACT, ".github/pull_request_template.md").is_object());
 }
 
 /// The three tests the TypeScript generated for each of the six workflows.

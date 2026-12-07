@@ -22,12 +22,12 @@ class Pin {
 }
 
 checkout: Pin = new { action = "actions/checkout"; sha = "3d3c42e5aac5ba805825da76410c181273ba90b1"; version = "v7.0.1" }
-miseAction: Pin = new { action = "jdx/mise-action"; sha = "3277a0f272901982804abc53abd93520db809be4"; version = "v5.4.0" }
+miseAction: Pin = new { action = "jdx/mise-action"; sha = "7e2b3c3d1450331892809a84e22e30e3f52c1e92"; version = "v5.5.0" }
 createGithubAppToken: Pin = new { action = "actions/create-github-app-token"; sha = "f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc"; version = "v3.4.0" }
-plumber: Pin = new { action = "getplumber/plumber"; sha = "a8e7aed044e37c1ec5c7e30b2bcb2bf9a4746fc3"; version = "v0.7.24" }
+plumber: Pin = new { action = "getplumber/plumber"; sha = "e18ebae58440cee6258b2d0b4cd079047d640c62"; version = "v0.7.29" }
 releasePleaseAction: Pin = new { action = "googleapis/release-please-action"; sha = "45996ed1f6d02564a971a2fa1b5860e934307cf7"; version = "v5.0.0" }
 zizmorAction: Pin = new { action = "zizmorcore/zizmor-action"; sha = "1b4550e929643b8b26a62303c6bd64814271a4f1"; version = "v0.9.2" }
-setupNode: Pin = new { action = "actions/setup-node"; sha = "949feb2413d6458794dcd2491c4babbbce0c15c1"; version = "v7.1.0" }
+setupNode: Pin = new { action = "actions/setup-node"; sha = "8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce"; version = "v7.2.0" }
 findComment: Pin = new { action = "peter-evans/find-comment"; sha = "b30e6a3c0ed37e7c023ccd3f1db5c6c0b0c23aad"; version = "v4.0.0" }
 createOrUpdateComment: Pin = new { action = "peter-evans/create-or-update-comment"; sha = "e8674b075228eee787fea43ef493e45ece1004c9"; version = "v5.0.0" }
 rustCache: Pin = new { action = "Swatinem/rust-cache"; sha = "d1527c8f67ef9af357290475d4af4b0fab8f12e0"; version = "v2.9.3" }

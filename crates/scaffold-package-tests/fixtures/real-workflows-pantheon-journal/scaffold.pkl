@@ -8,6 +8,8 @@ options {
   toolchain = "1.96.1"
   // The repository uses CodeRabbit and the package default is pr-agent, so its .coderabbit.yaml is compared with the repository's own copy.
   reviewBot = "coderabbit"
+  // These four repositories have no Plumber findings issue or comment, and this fixture renders no scripts for them.
+  plumberComments = false
   skillName = "journal-entry-creator"
   crateName = "journal"
   gitDependencyIgnore { "pahdk-core"; "pahdk-install" }

@@ -9,16 +9,10 @@ use scaffold_core::equality::{compare_workflows, parse_yaml};
 use serde_json::Value;
 
 /// Documents (by name) where the parsers differ on purpose, and why.
-const KNOWN_DIFFERENCES: &[(&str, &str)] = &[
-    (
-        "snippet:tab-after-colon",
-        "`a:<TAB>1`: Bun accepts a tab after the colon, saphyr refuses it. YAML 1.2 allows it, but no workflow uses it, and GitHub's own parser rejects tabs.",
-    ),
-    (
-        "snippet:large-int",
-        "An integer past 2^53: Bun reads a double and prints 12345678901234567000, saphyr keeps the exact 12345678901234567168. The two numbers are the same double, only the text of a difference message changes.",
-    ),
-];
+const KNOWN_DIFFERENCES: &[(&str, &str)] = &[(
+    "snippet:large-int",
+    "An integer past 2^53: Bun reads a double and prints 12345678901234567000, saphyr keeps the exact 12345678901234567168. The two numbers are the same double, only the text of a difference message changes.",
+)];
 
 fn is_known(name: &str) -> bool {
     KNOWN_DIFFERENCES.iter().any(|(n, _)| *n == name)

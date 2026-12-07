@@ -21,6 +21,8 @@
 # Not checked, and accepted: source that no line maps, and a page that is touched only to satisfy the check.
 
 set -euo pipefail
+# The map's globs are split on whitespace below and must stay globs: without -f, bash would expand them against the checkout first.
+set -f
 
 base="${1:-}"
 map="${2:-.github/docs-map.txt}"

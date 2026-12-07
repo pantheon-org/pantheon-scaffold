@@ -19,7 +19,8 @@
 set -euo pipefail
 
 branch="${BRANCH:-chore/update-pins}"
-remote="${REMOTE:-https://github.com/${REPO:?REPO is needed}.git}"
+: "${REPO:?REPO is needed}"
+remote="${REMOTE:-https://github.com/$REPO.git}"
 summary="${SUMMARY:?SUMMARY is needed}"
 bot_name="pantheon-ai-bot[bot]"
 bot_email="pantheon-ai-bot[bot]@users.noreply.github.com"

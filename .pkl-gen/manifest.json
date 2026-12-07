@@ -39,7 +39,7 @@
     },
     ".github/scripts/auto-rebase.sh": {
       "class": "owned",
-      "hash": "74250ab76f9978e4474a7aa2a937f1a9054be60d72324d9bb8b13e89292d6992"
+      "hash": "920da86fe75ee933130b1b26c47e73fac21b452d8d41dcb0687bb7e71cf1e9a2"
     },
     ".github/scripts/cargo-deny.sh": {
       "class": "owned",
@@ -47,7 +47,7 @@
     },
     ".github/scripts/check-commit-types.sh": {
       "class": "owned",
-      "hash": "8171624c888fb01c3316f6423fa23dfda530d4703d9ca7a9ee485081aab0e207"
+      "hash": "867bf1c34c6416da24867145660b5fbe63f9f34563d68c7fc5e9aff7c76184d1"
     },
     ".github/scripts/check-inline-scripts.sh": {
       "class": "owned",

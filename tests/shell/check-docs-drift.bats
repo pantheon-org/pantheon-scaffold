@@ -48,10 +48,7 @@ setup() {
 }
 
 @test "check-docs-drift: **/ also matches no folder at all" {
-  # Known bug, reported in the pull request and left unfixed here (tests only): the loop over ${globs[$i]} is unquoted, so bash expands each
-  # glob against the files of the checkout before glob_to_regex sees it. Here `src/b/**/*.rs` becomes `src/b/deep/y.rs`, and a new
-  # src/b/top.rs is not judged. Remove this skip when the script reads the globs with `set -f` or `read -ra`.
-  skip "known bug: the map's globs are expanded against the checkout"
+  # `src/b/deep/y.rs` is already in the checkout: the glob `src/b/**/*.rs` must still be read as a glob, not expanded against it (#251).
   write_file src/b/top.rs
   commit_all top
   run bash "$SCRIPTS/check-docs-drift.sh" "$BASE" map.txt

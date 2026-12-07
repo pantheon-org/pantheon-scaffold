@@ -14,7 +14,10 @@ set -euo pipefail
 # Candidates: open, non-draft PRs, excluding the release-please PR
 # (release-please regenerates and force-pushes its own branch on every
 # push to main, so rebasing it here would race with that workflow).
-mapfile -t prs < <(
+# gh runs in a plain command substitution, not a process substitution, so
+# set -e stops the script when the list fails (an expired token) instead
+# of reading it as no candidates.
+list="$(
   gh pr list --state open --limit 100 \
     --json number,isDraft,author,headRefName \
     -q '.[]
@@ -22,7 +25,8 @@ mapfile -t prs < <(
         | select(.author.login != "app/github-actions")
         | select((.headRefName | startswith("release-please--")) | not)
         | .number'
-)
+)"
+mapfile -t prs < <(printf '%s' "$list")
 
 if [ "${#prs[@]}" -eq 0 ]; then
   echo "No candidate PRs to rebase."

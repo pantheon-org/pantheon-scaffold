@@ -4,11 +4,11 @@
 setup() {
   load test_helper
   common_setup
-  # PRS: the numbers gh lists. BEHIND_<n>: what the compare API says for PR n ("fail" makes it error). REBASE_FAILS: PR numbers whose rebase fails.
-  export PRS="" REBASE_FAILS=""
+  # PRS: the numbers gh lists. BEHIND_<n>: what the compare API says for PR n ("fail" makes it error). REBASE_FAILS: PR numbers whose rebase fails. LIST_FAILS: gh pr list fails.
+  export PRS="" REBASE_FAILS="" LIST_FAILS=""
   stub gh '
 case "$1 $2" in
-  "pr list") for n in $PRS; do echo "$n"; done ;;
+  "pr list") [ -z "$LIST_FAILS" ] || exit 1; for n in $PRS; do echo "$n"; done ;;
   "pr view") echo "branch-$3" ;;
   "api repos/owner/name/compare/main...branch-"*)
     n="${2##*branch-}"; var="BEHIND_$n"
@@ -60,4 +60,11 @@ esac'
 @test "auto-rebase: fails when GITHUB_STEP_SUMMARY is not set" {
   run env -u GITHUB_STEP_SUMMARY bash "$SCRIPTS/auto-rebase.sh"
   [ "$status" -ne 0 ]
+}
+
+@test "auto-rebase: fails when the pull requests cannot be listed" {
+  PRS=1 LIST_FAILS=1 run bash "$SCRIPTS/auto-rebase.sh"
+  [ "$status" -ne 0 ]
+  [[ "$output" != *"No candidate PRs to rebase."* ]]
+  refute_called "update-branch"
 }

@@ -18,6 +18,7 @@ const builtinNames: List<String> = List(
   "coderabbit",
   "commit-types",
   "conventional-commits",
+  "ctxharness",
   "dependabot",
   "gitignore",
   "hk",

@@ -221,10 +221,11 @@ fn with_dist_ignore(upstream: &str) -> String {
 // The package also tells Dependabot to leave the workflow files it renders alone (`exclude-paths`), which the repositories' own files do not
 // have. The list is every standard workflow of the repository's options, in the order of Builtins.standardWorkflows, not only the files this
 // fixture renders.
-const STANDARD: [&str; 15] = [
+const STANDARD: [&str; 16] = [
     "plumber",
     "sync-labels",
     "secret-scan",
+    "agent-docs",
     "pr-auto-rebase",
     "release-automerge",
     "commit-types",

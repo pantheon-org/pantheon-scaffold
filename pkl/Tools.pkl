@@ -23,6 +23,9 @@ const kingfisherSha256: String = "825a5e89cdf6c0d52e85bf029061f76ad6ba7cc6e55406
 /// aislop is run by the aislop workflow as an inline npx version, which Dependabot does not read, so it is bumped here, by hand.
 const aislop: String = "0.17.0"
 
+/// ctxharness is run by the agent-docs workflow as an inline npx version, which Dependabot does not read, so it is bumped here, by hand.
+const ctxharness: String = "0.6.0"
+
 /// The version of hk's own pkl config package, which hk.pkl amends and the shared steps module imports for its types.
 const hkConfigVersion: String = "1.49.0"
 

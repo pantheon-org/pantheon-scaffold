@@ -116,6 +116,21 @@ Not done yet, from the issue: a betterleaks pre-commit step in the `hk` Builtin,
 
 Checked by `crates/scaffold-package-tests/tests/secrets.rs` (the files, triggers, permissions, pins, comment guards, the kingfisher conditions and `actionlint`) and `tests/shell/betterleaks-scan.bats` and `tests/shell/betterleaks-assemble-comment.bats` (the scripts, with betterleaks stubbed).
 
+## The ctxharness Builtin
+
+`Builtins.agentDocs()` renders `.github/workflows/agent-docs.yml` for every repository, so a path the agent docs (`AGENTS.md`, `CLAUDE.md`) name that was renamed or deleted is reported on the pull request that moved it ([issue #239](https://github.com/pantheon-org/pantheon-scaffold/issues/239)). It replaces the hand-kept `ai-hygiene.yml` copies of four consumers with one rendered file. It is advisory: the job never fails the build and is not a required check. Its one job, `ctxharness`, runs on every pull request and push to `main`, and runs [ctxharness](https://ctxharness.bruniaux.com) twice through `.github/scripts/ctxharness-report.sh`:
+
+| Step | What it checks |
+|---|---|
+| `ctxharness scan` | Every path that each agent doc that exists names between backticks exists. The doc is scanned as a copy, in a folder of the checkout that is removed at the end, with each name listed in `.ctxharness-ignore` un-backticked first, because scan reads globs, file extensions and gitignored folders as paths and has no ignore option of its own |
+| `ctxharness run` | The assertions in `.ctxharness.yml`, when it exists. The seed has one, a token budget per agent doc; add one for a claim scan cannot check, such as a version |
+
+The script writes the report, `PASS`, `DRIFT` or `SKIPPED` with both outputs in collapsed blocks, to the job summary, and on a pull request from the same repository, not from Dependabot, to one comment found by its hidden `<!-- ctxharness-report -->` marker and updated in place by the pinned `find-comment` and `create-or-update-comment` actions, as the secret scan comment is. Both comment steps continue on error, so a failed API call loses only the comment. A pull request from a fork or from Dependabot has a read-only token, so it gets a notice instead. The job holds `pull-requests: write`; the workflow reads contents only.
+
+ctxharness runs as `npx --yes ctxharness@<version>`, directly and not through a mise task, with the version pinned by hand in `pkl/Tools.pkl` (`ctxharness`), because Dependabot does not read an inline npx version. `Builtins.toolingFiles(options)` renders the script; `Builtins.standardFiles(options)` seeds `.ctxharness.yml` and `.ctxharness-ignore`, which belong to the repository. The workflow key is `agent-docs`, and `without { "ctxharness" }` leaves the builtin out. The aislop gate stays as it is, blocking and with no comment: thoroc chose to keep aislop out of this report.
+
+Checked by `crates/scaffold-package-tests/tests/ctxharness.rs` (the files, triggers, permissions, the pin, the comment guards, that nothing can fail the job, and `actionlint`) and `tests/shell/ctxharness-report.bats` (the script, with ctxharness stubbed).
+
 Each workflow is compared with the pinned `pantheon-adr` copy under the P.1 rule, job ids and job names are compared (the required status checks depend on them), and `actionlint` runs over the render.
 
 ### What the typed model gained

@@ -1,0 +1,88 @@
+#!/usr/bin/env bats
+# shellcheck disable=SC2016
+
+setup() {
+  load test_helper
+  common_setup
+  export CTXHARNESS_VERSION=1.2.3 RUN_URL="https://example.test/run/1"
+  printf 'version: 1\n' > .ctxharness.yml
+  printf 'See `docs/a.md` and `*.bats`.\n' > AGENTS.md
+}
+
+# A stand-in for npx: `scan` prints the doc it was given and exits with $SCAN_EXIT; `run` prints a line and exits with $RUN_EXIT.
+stub_ctxharness() {
+  stub npx 'case "$3" in
+    scan) echo "Tip: .ctxharness.yml found"; echo "Scanning $4"; cat "$4"; exit "${SCAN_EXIT:-0}" ;;
+    run) printf "\033[32m✓ All 1 assertion passed\033[0m\n"; exit "${RUN_EXIT:-0}" ;;
+  esac'
+}
+
+@test "ctxharness-report: writes a PASS report with the pinned version when scan and run pass" {
+  stub_ctxharness
+  run bash "$SCRIPTS/ctxharness-report.sh" comment.md
+  [ "$status" -eq 0 ]
+  assert_called "npx --yes ctxharness@1.2.3 scan .ctxharness-scan/AGENTS.md"
+  assert_called "npx --yes ctxharness@1.2.3 run --config .ctxharness.yml --no-trend"
+  refute_called "CLAUDE.md"
+  assert_file_has comment.md "<!-- ctxharness-report -->"
+  assert_file_has comment.md "## Agent docs"
+  assert_file_has comment.md "**PASS**: ctxharness 1.2.3"
+  assert_file_has comment.md "([run](https://example.test/run/1))"
+  assert_file_has comment.md "Scanning AGENTS.md"
+  assert_file_has comment.md "✓ All 1 assertion passed"
+  refute_file_has comment.md "Tip:"
+  refute_file_has comment.md $'\033'
+  assert_file_has "$GITHUB_STEP_SUMMARY" "## Agent docs"
+  [ ! -e .ctxharness-scan ]
+}
+
+@test "ctxharness-report: un-backticks the ignored names in the copy it scans, and leaves the doc alone" {
+  printf '# globs\n*.bats   # an extension\n\n' > .ctxharness-ignore
+  stub_ctxharness
+  run bash "$SCRIPTS/ctxharness-report.sh" comment.md
+  [ "$status" -eq 0 ]
+  assert_file_has comment.md 'See `docs/a.md` and *.bats.'
+  assert_file_has AGENTS.md 'and `*.bats`.'
+}
+
+@test "ctxharness-report: reports DRIFT and warns, but still exits 0, when scan finds a missing path" {
+  stub_ctxharness
+  SCAN_EXIT=1 run bash "$SCRIPTS/ctxharness-report.sh" comment.md
+  [ "$status" -eq 0 ]
+  assert_file_has comment.md "**DRIFT**"
+  assert_output_has "::warning::ctxharness reported agent-doc drift"
+}
+
+@test "ctxharness-report: reports DRIFT when an assertion fails" {
+  stub_ctxharness
+  RUN_EXIT=1 run bash "$SCRIPTS/ctxharness-report.sh" comment.md
+  [ "$status" -eq 0 ]
+  assert_file_has comment.md "**DRIFT**"
+}
+
+@test "ctxharness-report: scans without running assertions when there is no config" {
+  rm .ctxharness.yml
+  stub_ctxharness
+  run bash "$SCRIPTS/ctxharness-report.sh" comment.md
+  [ "$status" -eq 0 ]
+  refute_called " run "
+  assert_file_has comment.md "**PASS**"
+  refute_file_has comment.md "ctxharness run)"
+}
+
+@test "ctxharness-report: skips without calling ctxharness when there is nothing to check" {
+  rm .ctxharness.yml AGENTS.md
+  stub npx 'exit 99'
+  run bash "$SCRIPTS/ctxharness-report.sh" comment.md
+  [ "$status" -eq 0 ]
+  refute_called "npx"
+  assert_file_has comment.md "**SKIPPED**"
+  assert_output_has "::notice::"
+}
+
+@test "ctxharness-report: fails as a usage error without CTXHARNESS_VERSION" {
+  unset CTXHARNESS_VERSION
+  run bash "$SCRIPTS/ctxharness-report.sh" comment.md
+  [ "$status" -ne 0 ]
+  assert_output_has "CTXHARNESS_VERSION is required"
+}

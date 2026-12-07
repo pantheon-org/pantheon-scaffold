@@ -8,8 +8,10 @@ Build a binary, name it in `SCAFFOLD_BIN`, and run the harness. It needs `pkl` a
 
 ```bash
 cargo build -p scaffold-cli
-SCAFFOLD_BIN=target/debug/pantheon-scaffold cargo test -p scaffold-features
+SCAFFOLD_BIN="$PWD/target/debug/pantheon-scaffold" cargo test -p scaffold-features
 ```
+
+Give `SCAFFOLD_BIN` as an absolute path. Cargo runs the harness from `crates/scaffold-features/`, so a path relative to the repository root is not found and every scenario fails at its first step.
 
 CI builds the runner and runs the features on `linux-x64`, `linux-arm64` and `darwin-arm64`; a release binary is built by `scaffold-release build-rust` and checked by `scaffold-release smoke`.
 

@@ -7,11 +7,15 @@ cargo fmt --all --check
 cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo build --workspace --locked
 cargo test --workspace --exclude scaffold-features --locked
-cargo build -p scaffold-cli && SCAFFOLD_BIN=target/debug/pantheon-scaffold cargo test -p scaffold-features
+cargo build -p scaffold-cli && SCAFFOLD_BIN="$PWD/target/debug/pantheon-scaffold" cargo test -p scaffold-features
 bash .github/scripts/check-toolchain-version.sh
 mise run test:shell
 rumdl check .
 ```
+
+`SCAFFOLD_BIN` must be an absolute path: cargo runs the feature harness from `crates/scaffold-features/`, so `target/debug/pantheon-scaffold` would not be found and every scenario would fail at its first step. CI sets it to `${{ github.workspace }}/target/debug/pantheon-scaffold`.
+
+The workspace tests run real tools from the PATH: `pkl`, `hk`, `mise`, `shellcheck` and `actionlint`. Without them a handful of tests fail, and not every failure names the tool (the hook test reports exit code 127 when `shellcheck` is missing). `mise install --locked`, with mise activated in the shell, puts every one of them on the PATH at the pinned version. Add `--no-fail-fast` to see every failing test binary in one run: without it, cargo stops at the first one. The `package_uri` tests run `pkl project package`, which asks github.com whether the version is already published; behind a TLS-intercepting proxy, copy the proxy's CA bundle into `~/.pkl/cacerts/` so pkl trusts it.
 
 `rumdl` (config in `.rumdl.toml`) is pinned in `mise.toml` (0.3.10), so `mise install --locked` installs the version these commands expect. Rust is 1.96.1. The version is named in `rust-toolchain.toml`, `mise.toml` (or `.mise.toml` where the package owns the pins) and the rustup steps in `.github/workflows/ci.yml`, and the three must agree; `check-toolchain-version.sh` reads `.mise.toml` when it exists and `mise.toml` otherwise, and fails CI when they disagree. Other tools are pinned in `mise.toml` (`mise install --locked`).
 

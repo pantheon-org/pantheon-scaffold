@@ -93,3 +93,12 @@ push_branch() {
   [ "$status" -ne 0 ]
   assert_output_has "GH_TOKEN is needed"
 }
+
+@test "open-pin-pull-request: fails before pushing when REPO is missing and REMOTE is set" {
+  echo new > pkl/Pins.pkl
+  run env -u REPO bash "$SCRIPTS/open-pin-pull-request.sh"
+  [ "$status" -ne 0 ]
+  assert_output_has "REPO is needed"
+  run git --git-dir="$REMOTE" rev-parse -q --verify chore/update-pins
+  [ "$status" -ne 0 ]
+}

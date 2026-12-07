@@ -14,6 +14,8 @@
 # A pull request opts out of the check, for a refactor, a rename or a test-only change, in one of two ways:
 #   - a `Docs-Not-Needed: <reason>` trailer, at the start of a line in the message of any commit of the pull request. The reason is required.
 #   - the `docs-not-needed` label, which the job reads from the API and passes as DOCS_NOT_NEEDED_LABEL=true.
+# A pull request opened by Dependabot (PR_AUTHOR=dependabot[bot]) is skipped the same way: it only moves a version or a pin, which no
+# page describes, and a commit or label on its branch would stop Dependabot from rebasing it.
 # Neither hides a broken map: a mapped page that does not exist, or a line with no glob, fails whatever the pull request says.
 #
 # Not checked, and accepted: source that no line maps, and a page that is touched only to satisfy the check.
@@ -132,6 +134,11 @@ fi
 if [ -n "$reason" ]; then
   echo "Docs-Not-Needed: $reason"
   printf 'Skipped, these pages were not touched: %s\n' "${drifted[@]%%:*}"
+  exit 0
+fi
+if [ "${PR_AUTHOR:-}" = 'dependabot[bot]' ]; then
+  echo "A Dependabot pull request only moves versions or pins. Skipped, these pages were not touched:"
+  printf '  %s\n' "${drifted[@]%%:*}"
   exit 0
 fi
 if [ "${DOCS_NOT_NEEDED_LABEL:-}" = true ]; then

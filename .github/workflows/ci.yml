@@ -1,13 +1,12 @@
 name: ci
 
 on:
+  # Every pull request runs the cheap `changes` job and the Markdown check, because a Markdown-only change is exactly what that check
+  # exists for (issue #246). The build, features and baseline jobs still skip through the outputs of `changes`, which is what issue #150
+  # wanted. The push below has no filter: it is the post-merge safety net, and it catches what a Markdown change can still break
+  # (crates/scaffold-package-tests/tests/config_name.rs reads every tracked file).
   pull_request:
     branches: [main]
-    # A pull request that changes only Markdown cannot break the builds or the features, so it skips them (issue #150). main has no
-    # required status checks, so a skipped run cannot block a merge. The push below has no filter: it is the post-merge safety net, and
-    # it catches what a Markdown change can still break (crates/scaffold-package-tests/tests/config_name.rs reads every tracked file).
-    paths-ignore:
-      - "**.md"
   push:
     branches: [main]
 
@@ -75,6 +74,29 @@ jobs:
             export DOCS_NOT_NEEDED_LABEL=true
           fi
           bash .github/scripts/check-docs-drift.sh "$BASE_SHA"
+
+  # A Markdown-only pull request is the one case every other job skips, so this job has no `if` and no `needs`. rumdl is pinned in
+  # mise.toml and reads .rumdl.toml, which leaves out CHANGELOG.md and archive/ (issue #246). A push to main runs it too, so a stale
+  # main is seen before the next pull request adds to it.
+  markdown:
+    name: Markdown
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+        with:
+          version: 2026.10.25
+          install: false
+          cache: false
+      - name: Install the pinned tools from the lock file
+        run: mise install --locked
+      - name: Lint the Markdown
+        run: mise x -- rumdl check .
 
   checks:
     name: Checks

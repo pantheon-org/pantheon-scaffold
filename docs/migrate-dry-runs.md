@@ -54,7 +54,9 @@ No file is a divergence. Counting the cosmetic `/target`, nothing in the four re
 ## Findings, not fixed here
 
 1. **`migrate --write --as-presets` exits 1 on all four repositories.** The Preset for `plumber.yml` holds the repository's file, and the package's pin check (`versions.rs`) refuses a `uses:` line whose commit is not one of the package's pins: `no version known for getplumber/plumber@<commit>`. Any repository with an older pin than the package hits this. The check exists so a pin never loses its version comment; how a verbatim Preset should treat an older pin is a design choice.
+
 2. **`migrate` and `init` have no `--features` option.** The package has `features = "all"`, and the dev-kit needs it.
+
 3. **There is no way to accept the package's file for a drifted file.** `migrate --write` refuses while a file drifted, and `--as-presets` keeps the old file. For stale drift, the wanted outcome is to replace the file with the Builtin's and record the difference. That is a mode `migrate` does not have yet.
 
    *Note, 13-11-2026:* `migrate --accept-builtins` now exists (see [migrate.md](migrate.md#replacing-drifted-files---accept-builtins) and [migrate-accept-builtins-design.md](migrate-accept-builtins-design.md)). The dry runs above were not re-run. The one file that drifts because of a missing option (the dev-kit's `rust-ci.yml`) needs `--features all`.

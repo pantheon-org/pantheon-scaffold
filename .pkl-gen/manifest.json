@@ -47,7 +47,7 @@
     },
     ".github/scripts/check-commit-types.sh": {
       "class": "owned",
-      "hash": "8171624c888fb01c3316f6423fa23dfda530d4703d9ca7a9ee485081aab0e207"
+      "hash": "867bf1c34c6416da24867145660b5fbe63f9f34563d68c7fc5e9aff7c76184d1"
     },
     ".github/scripts/check-inline-scripts.sh": {
       "class": "owned",

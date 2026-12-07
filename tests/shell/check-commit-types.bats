@@ -48,11 +48,9 @@ setup() {
   assert_output_has "no pattern='...' assignment"
 }
 
-@test "check-commit-types: fails when the list holds no types" {
+@test "check-commit-types: exits 2 when the list holds no types" {
   echo "# only a comment" > types.txt
   run bash "$SCRIPTS/check-commit-types.sh" types.txt gate.yml
-  # The script means to exit 2 with "no types in <file>", but `set -e` and pipefail stop it at the empty grep, so it exits 1 without a
-  # message. This asserts only what holds either way: it fails, and it never reports OK.
-  [ "$status" -ne 0 ]
-  [[ "$output" != *"check-commit-types OK"* ]]
+  [ "$status" -eq 2 ]
+  assert_output_has "no types in types.txt"
 }

@@ -57,6 +57,14 @@
       "class": "owned",
       "hash": "2295b7552a43199597882ef6c5ae6d8b806bdebb9d3abf85c7d6f62ee5b95612"
     },
+    ".github/scripts/plumber-assemble-comment.sh": {
+      "class": "owned",
+      "hash": "9f8c20510fa1d4097ba06c4119e379411e44b117e0450b15421de77743ce5a32"
+    },
+    ".github/scripts/plumber-file-issues.sh": {
+      "class": "owned",
+      "hash": "dc9bcc28e75c60ecbb98db7fe21142b1d012fafde26eb27861a8649d894c95da"
+    },
     ".github/scripts/publish-release.sh": {
       "class": "owned",
       "hash": "07501b39efac842a00bebe3241c1b1453c6033c3633b5c4563dd3d49bb3931a5"
@@ -99,7 +107,7 @@
     },
     ".github/workflows/plumber.yml": {
       "class": "owned",
-      "hash": "4222d5a5bcb467ca15ded2423c0cad03a9ee141029afc498c9c2761be041c792"
+      "hash": "4d94cef61bbbb6e2901e000387ad0714d3f697bd7a184d8e7d20c2c076af53c1"
     },
     ".github/workflows/pr-agent.yml": {
       "class": "owned",

@@ -5,6 +5,10 @@
       "class": "owned",
       "hash": "13b326e825933e49cef5736af6351738aa28a08621b1b79722a2297c4dcdf580"
     },
+    ".betterleaks.toml": {
+      "class": "seed",
+      "hash": "a255d1b12c93631e972f70d3a80b402083db6e8b4b81fbf57e841ddafb4cec6a"
+    },
     ".claude/settings.json": {
       "class": "owned",
       "hash": "90d8f96f0c1a1a3bbf0142b85b941c1e5a022e490f608033fe57c40575f992ad"
@@ -15,7 +19,7 @@
     },
     ".github/dependabot.yml": {
       "class": "owned",
-      "hash": "69caad37b668b3e63c98e4a13962d760cb1117a46c4a93d752390137319aa177"
+      "hash": "bc5c4a03b258761d20f7137543f7e14b57de3eb2287c55cf675a3ed697363efc"
     },
     ".github/labels.txt": {
       "class": "owned",
@@ -40,6 +44,14 @@
     ".github/scripts/auto-rebase.sh": {
       "class": "owned",
       "hash": "920da86fe75ee933130b1b26c47e73fac21b452d8d41dcb0687bb7e71cf1e9a2"
+    },
+    ".github/scripts/betterleaks-assemble-comment.sh": {
+      "class": "owned",
+      "hash": "961ec28ac0f0c461fe13112c1832700af5cc23be385a2508dea6a884e813dbb9"
+    },
+    ".github/scripts/betterleaks-scan.sh": {
+      "class": "owned",
+      "hash": "3c3b5797cdf53839ca2d47343d2639a209e43f6efdf7ddb40864e826db453c89"
     },
     ".github/scripts/cargo-deny.sh": {
       "class": "owned",
@@ -136,6 +148,10 @@
     ".github/workflows/scaffold-check.yml": {
       "class": "owned",
       "hash": "aa60774816c5f07a359affdeab3c4bf1739c88103b5c562b0b7ff5d84530b275"
+    },
+    ".github/workflows/secret-scan.yml": {
+      "class": "owned",
+      "hash": "e0dca172f5059f7759a99518658956405c8353dc1aacdda5b8ac9cd35d5fcf2f"
     },
     ".github/workflows/sync-labels.yml": {
       "class": "owned",

@@ -35,7 +35,7 @@ fn nine() -> Vec<String> {
 }
 
 #[test]
-fn the_tooling_files_are_the_nine_shared_scripts_check_toolchain_version_sh_the_two_configs_and_the_base_files()
+fn the_tooling_files_are_the_nine_shared_scripts_check_toolchain_version_sh_the_secret_scan_scripts_the_two_configs_and_the_base_files()
  {
     let mut got = paths(&CONTRACT);
     got.sort();
@@ -47,6 +47,8 @@ fn the_tooling_files_are_the_nine_shared_scripts_check_toolchain_version_sh_the_
             ".github/scripts/agnix-file-issues.sh",
             ".github/scripts/agnix-introduced-errors.sh",
             ".github/scripts/auto-rebase.sh",
+            ".github/scripts/betterleaks-assemble-comment.sh",
+            ".github/scripts/betterleaks-scan.sh",
             ".github/scripts/cargo-deny.sh",
             ".github/scripts/check-commit-types.sh",
             ".github/scripts/check-inline-scripts.sh",

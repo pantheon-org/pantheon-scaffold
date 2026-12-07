@@ -97,6 +97,25 @@ Three pins are new in `Pins.pkl`: `actions/configure-pages` v6.0.0, `actions/upl
 
 Checked by `crates/scaffold-package-tests/tests/pages.rs` (the workflow's jobs, triggers, deploy conditions, permissions, environment, artifact path, `needs`, pins and option errors, and `actionlint`) and `features/pages.feature` (the same through the runner).
 
+## The secrets Builtin
+
+`Builtins.secretScan()` renders `.github/workflows/secret-scan.yml` for every repository, of any ecosystem, so a credential that reaches a commit through `--no-verify`, the web editor or a bot is found before the pull request merges ([issue #240](https://github.com/pantheon-org/pantheon-scaffold/issues/240)). It has two jobs, because the two scanners do different work:
+
+| Job | When | What it does |
+|---|---|---|
+| `betterleaks`, the gate | every pull request and push to `main`; the weekly schedule and a manual run | Scans the commits the pull request or push adds (`BASE..HEAD`), and falls back to every commit reachable from the head when the base is empty, all zeros (a new branch) or not in the clone (a force push). The schedule and a manual run scan the whole history. Any finding fails the job. Offline and fast |
+| `kingfisher`, the audit | a push to `main`, the weekly schedule and a manual run; never a pull request | Scans the whole history and checks each finding against its provider's API. A secret that is still live fails the job (exit 205); other findings are a warning (exit 200). It stays off pull requests because a full-history scan grows with the repository, and validation sends every candidate credential to its provider |
+
+On a pull request from the same repository, not from Dependabot, the `betterleaks` job posts one `## Secret scan` comment: PASS, FAIL with a table of rule, file, line and commit (at most 50 rows), or ERROR when betterleaks did not finish. It is found by its author and heading and updated in place by the pinned `find-comment` and `create-or-update-comment` actions, as the Plumber and agnix comments are. A pull request from a fork or from Dependabot has a read-only token, so it gets a notice instead. The comment steps run before the gate fails the job (`!cancelled()`). The job holds `pull-requests: write`; `kingfisher` reads contents only.
+
+Neither scanner runs through a third-party action: each pinned release is downloaded from its public URL and checked against a SHA-256 in `pkl/Tools.pkl` (`betterleaks`, `betterleaksSha256`, `kingfisher`, `kingfisherSha256`; bump the version and its digest together). Both checkouts fetch the whole history and keep no credentials. Findings are redacted in the log, the JSON report and the comment, and the comment never reads the secret or the matched text.
+
+`Builtins.toolingFiles(options)` renders the two scripts the `betterleaks` job runs, because the `run:` limit is 15 lines ([ci-scripts.md](../.agents/rules/ci-scripts.md)): `.github/scripts/betterleaks-scan.sh` (the range, the run, and `outcome` as `clean`, `leaks` or `error`) and `.github/scripts/betterleaks-assemble-comment.sh`. `Builtins.standardFiles(options)` seeds `.betterleaks.toml`, which extends betterleaks' built-in rules and holds the repository's allow-list; the scan passes it with `--config`, since betterleaks does not load it from the target on its own. The workflow key is `secret-scan`, and `options.without` leaves the builtin out.
+
+Not done yet, from the issue: a betterleaks pre-commit step in the `hk` Builtin, which needs betterleaks pinned in `.mise.toml` and `mise.lock`. Until then the scan runs in CI only.
+
+Checked by `crates/scaffold-package-tests/tests/secrets.rs` (the files, triggers, permissions, pins, comment guards, the kingfisher conditions and `actionlint`) and `tests/shell/betterleaks-scan.bats` and `tests/shell/betterleaks-assemble-comment.bats` (the scripts, with betterleaks stubbed).
+
 Each workflow is compared with the pinned `pantheon-adr` copy under the P.1 rule, job ids and job names are compared (the required status checks depend on them), and `actionlint` runs over the render.
 
 ### What the typed model gained

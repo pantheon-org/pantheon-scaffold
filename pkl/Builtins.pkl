@@ -46,6 +46,7 @@ import "Builtins/inline-scripts/Builtin.pkl" as inlineScriptsBuiltin
 import "Builtins/rust-ci/Builtin.pkl" as rustCiBuiltin
 import "Builtins/cargo-deny/Builtin.pkl" as cargoDenyBuiltin
 import "Builtins/plumber/Builtin.pkl" as plumberBuiltin
+import "Builtins/secrets/Builtin.pkl" as secretsBuiltin
 
 /// Checks the dependency tree against deny.toml.
 function cargoDeny(opts: Config.Options): Workflows.Workflow = cargoDenyBuiltin.workflow(opts)
@@ -84,6 +85,7 @@ function toolingFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
   new {
     when (p.has("agnix")) { ...agnixBuiltin.toolingFiles() }
     when (p.has("plumber") && opts.plumberComments) { ...plumberBuiltin.toolingFiles() }
+    when (p.has("secrets")) { ...secretsBuiltin.toolingFiles() }
     when (p.has("pr-auto-rebase")) { ...prAutoRebaseBuiltin.toolingFiles() }
     when (p.has("commit-types")) { ...commitTypesBuiltin.toolingFiles() }
     when (p.has("release-automerge")) { ...releaseAutomergeBuiltin.toolingFiles() }
@@ -109,6 +111,10 @@ function hkFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
 /// sets a minimum score that blocks too.
 function plumber(opts: Config.Options): Workflows.Workflow = plumberBuiltin.workflow(opts)
 
+/// The scan for committed secrets: betterleaks gates pull requests and pushes to main on the commits they add and comments on the pull request;
+/// kingfisher scans the whole history on a push to main, weekly and by hand.
+function secretScan(): Workflows.Workflow = secretsBuiltin.workflow()
+
 /// Creates the labels Dependabot applies, from .github/labels.txt.
 function syncLabels(): Workflows.Workflow = syncLabelsBuiltin.workflow()
 
@@ -133,6 +139,7 @@ function workflowFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> 
   new {
     when (p.has("plumber")) { ...plumberBuiltin.workflowFiles(opts) }
     when (p.has("sync-labels")) { ...syncLabelsBuiltin.workflowFiles(opts) }
+    when (p.has("secrets")) { ...secretsBuiltin.seedFiles() }
     when (p.has("commit-types")) { ...commitTypesBuiltin.workflowFiles() }
     when (p.has("pull-request-template")) { ...pullRequestTemplateBuiltin.workflowFiles(opts) }
   }
@@ -240,6 +247,7 @@ function standardWorkflows(opts: Config.Options): Mapping<String, Workflows.Work
   new {
     when (!analysisMerged && p.has("plumber")) { ["plumber"] = plumber(opts) }
     when (p.has("sync-labels")) { ["sync-labels"] = syncLabels() }
+    when (p.has("secrets")) { ["secret-scan"] = secretScan() }
     when (p.has("pr-auto-rebase")) { ["pr-auto-rebase"] = prAutoRebase(opts) }
     when (p.has("release-automerge")) { ["release-automerge"] = releaseAutomerge(opts) }
     when (opts.versionFile != null && p.has("release-bump")) { ["release-bump"] = releaseBump(opts) }

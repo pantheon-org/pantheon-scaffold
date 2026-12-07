@@ -13,6 +13,13 @@ const agnix: String = "0.56.6"
 /// The digest was taken from a tarball whose build attestation verified against agnix's release workflow.
 const agnixSha256: String = "3228e88286c44da93bd591cc6358549c4a3d685b44c9d64625955d668528a155"
 
+/// betterleaks and kingfisher are downloaded by the secret-scan workflow from their release URLs and checked against these SHA-256 digests (of
+/// the linux x64 archives), so each digest belongs to its version. The digests are the ones GitHub shows on each release's assets.
+const betterleaks: String = "1.10.1"
+const betterleaksSha256: String = "c174b42d7aa60caf58c0c3e555c0e4bed01fe6b0d99a412bce777b5af4ce913e"
+const kingfisher: String = "2.20.0"
+const kingfisherSha256: String = "825a5e89cdf6c0d52e85bf029061f76ad6ba7cc6e55406c6eb9f68572ee6b774"
+
 /// aislop is run by the aislop workflow as an inline npx version, which Dependabot does not read, so it is bumped here, by hand.
 const aislop: String = "0.17.0"
 

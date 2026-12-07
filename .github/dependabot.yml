@@ -41,6 +41,7 @@ updates:
   exclude-paths:
   - .github/workflows/plumber.yml
   - .github/workflows/sync-labels.yml
+  - .github/workflows/secret-scan.yml
   - .github/workflows/pr-auto-rebase.yml
   - .github/workflows/release-automerge.yml
   - .github/workflows/release-bump.yml

@@ -37,6 +37,7 @@ const builtinNames: List<String> = List(
   "rust-ci",
   "rust-toolchain",
   "scaffold-check",
+  "secrets",
   "security",
   "sync-labels",
   "upgrade",
@@ -92,7 +93,7 @@ const toolOwners: Map<String, List<String>> = Map(
   "hk", List("hk"),
   "yq", List("hk", "inline-scripts"),
   "shellcheck", List("actionlint", "hk"),
-  "jq", List("agnix", "inline-scripts", "plumber", "release-automerge", "release-bump", "release-please")
+  "jq", List("agnix", "inline-scripts", "plumber", "release-automerge", "release-bump", "release-please", "secrets")
 )
 
 const alwaysTools: List<String> = List("pkl", "runner")

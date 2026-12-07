@@ -22,7 +22,7 @@ Respect these, in this order of use:
 ## Language Preference
 
 - The project's code is Rust. Write all new code in Rust.
-- GitHub Actions scripts are Shell scripts under `.github/scripts/`.
+- GitHub Actions scripts are Shell scripts under `.github/scripts/`, each with a bats test in `tests/shell/`.
 - No tool or test of this repository is TypeScript any more. `runner/` holds only `package.json`, which Phase 8 of `docs/ts-tooling-rust-port.md` deletes with the bun pin (history: `docs/runner-file-sort.md`). Do not add to it. Write new work in Rust.
 
 ## Repository Map
@@ -31,6 +31,7 @@ Respect these, in this order of use:
 - `crates/scaffold-core`: shared library code.
 - `crates/scaffold-release`: the repository's own maintenance tooling (build, smoke, promote, pins, the not-doing page).
 - `crates/scaffold-features`: the cucumber harness for `features/`.
+- `tests/shell/`: bats tests of the Shell scripts in `.github/scripts/`, one `.bats` file per script (`mise run test:shell`; [how to write one](tests/shell/README.md)).
 - `features/`: black-box behaviour of the runner, written as `.feature` files.
 - `pkl/`: the package. `pkl/Builtins/<name>/` is one Builtin. `pkl/PklProject` holds the package version.
 - `presets/`: this repository's own Presets, applied by `scaffold.pkl`.

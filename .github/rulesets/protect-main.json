@@ -35,6 +35,7 @@
           { "context": "Inline Scripts" },
           { "context": "Plumber Score" },
           { "context": "Scaffold check" },
+          { "context": "Shell tests" },
           { "context": "agnix" },
           { "context": "aislop quality gate" },
           { "context": "zizmor" }

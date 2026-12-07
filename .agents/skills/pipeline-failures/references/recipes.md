@@ -8,6 +8,7 @@ One entry per cause, ordered by the first time this repository met it. Search by
 - [`left: N, right: 0` from pin_update_chain](#left-n-right-0-from-pin_update_chain)
 - [`options.toolchain is set but options.ecosystem is "typescript"` in verify-release](#optionstoolchain-is-set-but-optionsecosystem-is-typescript-in-verify-release)
 - [`'bot-conditions' audit failed` from zizmor](#bot-conditions-audit-failed-from-zizmor)
+- [`.gitignore: was edited by hand since the last render`](#gitignore-was-edited-by-hand-since-the-last-render)
 
 ## `.rumdl.toml was edited by hand since the last render`
 
@@ -44,3 +45,12 @@ One entry per cause, ordered by the first time this repository met it. Search by
 - **Fix:** test the pull request's author instead, `github.event.pull_request.user.login == 'dependabot[bot]'`, as the Plumber and secret-scan notice steps do. It is also the check that a bot name in `github.actor` cannot spoof. Change the Builtin and render; the frozen baseline moves in that workflow and the manifest.
 - **Verify:** `zizmor --offline --min-severity high .github/workflows/<name>.yml` (pip `zizmor==1.32.0`, the version in `pkl/Tools.pkl`) reports no findings instead of the audit error.
 - **Seen:** 07-12-2026, the `secrets` Builtin's first pull request.
+
+## `.gitignore: was edited by hand since the last render`
+
+- **Where:** `Scaffold check`, step "Check that the scaffold files match the render"; also the `Test` step of `Build, test, lint`, which renders and diffs.
+- **Error:** `drift in 1 of 44 owned file(s):` / `.gitignore: different`, or `refused 1 file(s), nothing was written: .gitignore: was edited by hand since the last render (use --force to overwrite)`, with `left: 3` / `right: 0` in `pin_update_chain`.
+- **Cause:** `.gitignore` in this repository is owned by the scaffold, and its extra entries come from `presets/gitignore.pkl`, the repository's own Preset amending the Builtin's file. Editing `.gitignore` directly changes a file the scaffold owns, so `check` reports drift and the re-render refuses to overwrite it.
+- **Fix:** remove or add the entry in `presets/gitignore.pkl`, then render with `--force` once, because the on-disk copy has drifted: `cargo run -p scaffold-cli -- render scaffold.pkl --allow-local-package pkl --force`. Do not touch `.gitignore` itself. The root render is one of the 61 frozen baseline configurations, so refresh the snapshot in the same commit and name it in the history in `crates/scaffold-release/baseline/README.md`; expect 1 configuration changed (the root render) in `.gitignore` and the manifest hash.
+- **Verify:** `cargo run -q -p scaffold-cli --locked -- check scaffold.pkl --allow-local-package pkl` reports `check ok: 44 owned file(s) match the render`; `cargo test -p scaffold-package-tests --test pin_update_chain --locked` passes; `scaffold-release baseline compare crates/scaffold-release/baseline/baseline.json /tmp/candidate` reports 0 differences.
+- **Seen:** 07-12-2026, #275.

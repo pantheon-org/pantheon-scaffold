@@ -14,7 +14,6 @@ function apply(files: Mapping<String, GenFiles.GenFile>): Mapping<String, GenFil
       .tmp/
       archive/spikes/pkl-s1-spike/out/
       mutants.out*/
-      .osgrep
 
       # OpenCode worktrees are full checkouts of this repository.
       .opencode/worktrees/

@@ -1788,8 +1788,8 @@
    ".github/workflows/secret-scan.yml 644 810732f4e0f6ebc85969b7bf321747408b662b2f96de7510b562f13c73d4271b",
    ".github/workflows/sync-labels.yml 644 29e0b2bf0cfdb640483053f2678edd9885b7f055609bbb898f4ead6990f0410e",
    ".github/workflows/zizmor.yml 644 b7ef7df36c7f2d3bd2dd7133402a1038e427525f1bbbcea0142ee60b25ed45dc",
-   ".gitignore 644 921fc74abc2d4ba871210c752b2521d59393e84b4c915ea468eeacac72e36aa9",
-   ".pkl-gen/manifest.json 644 0f77a48cad405e637dc6e4acda59aa63e4a47fb4e259b18807c1ad6b257b97b1",
+   ".gitignore 644 c1e117ffa1d9d45919134dcf7b09f9020b1fdd58a5d158c06302f6540740b758",
+   ".pkl-gen/manifest.json 644 ee44e918ac0e7e89f911b74a6a4469f9234b0ce9e2fd6de8544ac9756d1c23be",
    ".plumber.yaml 644 6cf9498daed9bb8919d3aa7492b4326de65ca676ec56fff4fde19701fd6d1815",
    ".pr_agent.toml 644 302c7c108dce0bf019d45f3b1300629115f4bf4676a99ccb0978c06c0ee0a153",
    ".release-please-manifest.json 644 b9c66e0126774ab9fa34536f15972438356e7035724a2c0f0ca3b125967e6399",
@@ -1798,7 +1798,7 @@
    "release-please-config.json 644 a55806ded9141ec0d51a7ef98be7c17a7265f0632ac762012f6a41d2899f07da",
    "rust-toolchain.toml 644 4d0674575b116a100c7d0ad754308dc6dea178b4808c760afc43136db967c7a6"
   ],
-  "manifest": "0f77a48cad405e637dc6e4acda59aa63e4a47fb4e259b18807c1ad6b257b97b1"
+  "manifest": "ee44e918ac0e7e89f911b74a6a4469f9234b0ce9e2fd6de8544ac9756d1c23be"
  },
  "w-hk-and-mise": {
   "codes": [

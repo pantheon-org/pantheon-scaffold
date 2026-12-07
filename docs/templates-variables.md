@@ -45,7 +45,7 @@ versions, already there) or in a new `pkl/Values.pkl` (everything else), and rea
 | | `allow-git` dev-kit URL | yes | `denyAllowGit` (`Values.pkl`) | removed when published; today's `own-deny` preset becomes a context change |
 | | `yanked`, `multiple-versions`, `wildcards`, `unknown-*` | no | in the template | policy |
 | `rumdl.toml` | `disable` rule list | yes | `rumdlDisabled` (`Values.pkl`) | per-repository taste |
-| | `per-file-ignores` path | yes | `prTemplatePath` | couples to the `pull-request-template` builtin (presence part 2) |
+| | `exclude` list | no | in the template | release-please owns the changelog and retired work keeps its wording, so neither is linted |
 | | `include`, `exclude`, `MD010` | no | in the template | structure |
 | `plumber.yaml` | `trustedGithubActions` list | yes | `plumberTrustedActions` (`Values.pkl`) | tracks which workflows the repo uses; a test fails when a used action is neither official, same-org nor listed |
 | | `trustedUrls` list, `trustedOwners` list | yes | `plumberTrustedUrls`, `plumberTrustedOwners` | same |

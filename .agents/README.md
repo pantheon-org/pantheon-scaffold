@@ -18,5 +18,5 @@ Do not copy a rule, skill or agent into a tool-specific directory. Add it here a
 
 ## Tool documentation
 
-- OpenCode: https://opencode.ai/docs
-- Claude Code: https://code.claude.com/docs/en/overview
+- OpenCode: <https://opencode.ai/docs>
+- Claude Code: <https://code.claude.com/docs/en/overview>

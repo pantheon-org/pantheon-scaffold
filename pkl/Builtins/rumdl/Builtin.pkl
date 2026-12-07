@@ -17,7 +17,6 @@ function toolingFiles(opts: Config.Options, p: Presence.Present): Mapping<String
       ["present"] = p.presentFlags
       ["rust"] = opts.ecosystem == "rust"
       ["disabled"] = Values.rumdlDisabled
-      ["prTemplatePath"] = Values.prTemplatePath
     }
   }
 }

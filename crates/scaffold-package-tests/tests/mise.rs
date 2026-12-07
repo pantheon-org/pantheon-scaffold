@@ -44,7 +44,7 @@ fn the_owned_file_pins_the_shared_tools_and_holds_the_lockfile_policy_the_env_an
     for pin in [
         "actionlint = \"1.7.12\"",
         "zizmor = \"1.32.0\"",
-        "rumdl = \"0.2.77\"",
+        "rumdl = \"0.3.10\"",
         "\"github:agent-sh/agnix\" = \"0.56.6\"",
         "hk = \"latest\"",
         "pkl = \"latest\"",

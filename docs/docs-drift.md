@@ -27,6 +27,8 @@ A refactor, a rename or a test-only change does not need a throwaway docs edit. 
 - **A trailer:** a line at the start of a line in any commit message of the pull request, `Docs-Not-Needed: <reason>`. The reason is required: a trailer without one does not opt out, and the failure says so. The words inside a sentence are not a trailer.
 - **The label:** `docs-not-needed` on the pull request. The job reads the labels from the API when it runs, so after adding the label, re-run the job. The label has to exist in the repository; create it once with `gh label create docs-not-needed`.
 
+A pull request opened by Dependabot is skipped without either. It only moves a version or a pin, which no page describes, and a commit or a label on its branch would stop Dependabot from rebasing it. The job passes the author to the script as `PR_AUTHOR`.
+
 The job prints the pages it skipped and the reason, so an opt-out is visible in the log. Neither way hides a broken map.
 
 ## Known limits

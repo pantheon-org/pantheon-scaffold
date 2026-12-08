@@ -34,6 +34,7 @@ const builtinNames: List<String> = List(
   "release-automerge",
   "release-bump",
   "release-please",
+  "rulesets",
   "rumdl",
   "rust-ci",
   "rust-toolchain",
@@ -94,7 +95,7 @@ const toolOwners: Map<String, List<String>> = Map(
   "hk", List("hk"),
   "yq", List("hk", "inline-scripts"),
   "shellcheck", List("actionlint", "hk"),
-  "jq", List("agnix", "inline-scripts", "plumber", "release-automerge", "release-bump", "release-please", "secrets")
+  "jq", List("agnix", "inline-scripts", "plumber", "release-automerge", "release-bump", "release-please", "rulesets", "secrets")
 )
 
 const alwaysTools: List<String> = List("pkl", "runner")
@@ -171,7 +172,15 @@ local function optionProblem(opts: Config.Options, without: List<String>): Strin
     "options.versionFile must be a plain path inside the repository: no single quote, no newline, no leading slash and no \"..\", because the release-bump script and its API calls use it as written."
   else if (opts.versionFile != null && without.contains("release-bump"))
     "options.versionFile is set but options.without leaves out \"release-bump\", which is the builtin that uses it. Remove one of the two."
-  else plumberProblem(opts, without)
+  else rulesetsProblem(opts, without)
+
+/// What is wrong with the `rulesets` option, or null. A value with the builtin left out is an error rather than a workflow that silently
+/// never renders, as it is for `pages` and `miseTasks`.
+local function rulesetsProblem(opts: Config.Options, without: List<String>): String? =
+  if (opts.rulesets && without.contains("rulesets"))
+    "options.rulesets is true but options.without leaves out \"rulesets\", which is the builtin that uses it. Remove one of the two."
+  else
+    plumberProblem(opts, without)
 
 /// What is wrong with the Plumber score gate, or null. A minimum score is a percentage of the points, and one set with the builtin left out is an
 /// error rather than a gate that silently never renders.

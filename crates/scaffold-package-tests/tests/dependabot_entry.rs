@@ -206,7 +206,7 @@ fn the_header_has_its_four_variants_and_none_claims_what_the_file_does_not_do() 
 #[test]
 fn this_repositorys_options_render_the_committed_dependabot_yml_so_check_stays_clean() {
     let contract = render(
-        "binary = false; crateName = \"pantheon-scaffold\"; releaseShape = \"draft\"; versionFile = \"pkl/PklProject\"; versionCommitScope = \"pkl\"; releaseAutomerge = \"always\"; features = \"default\"",
+        "binary = false; crateName = \"pantheon-scaffold\"; releaseShape = \"draft\"; versionFile = \"pkl/PklProject\"; versionCommitScope = \"pkl\"; releaseAutomerge = \"always\"; features = \"default\"; rulesets = true",
         &[],
     )
     .unwrap();

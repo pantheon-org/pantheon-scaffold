@@ -13,7 +13,7 @@ Where it is heading:
 - `init` sets up a new project, and `migrate` brings an existing one under the scaffold.
 - The first pass covers the four Rust repositories: `pantheon-adr`, `pantheon-journal`, `pantheon-skill-auditor` and `pantheon-agentic-harness-dev-kit`.
 
-The repository rulesets are kept as importable files in [`.github/rulesets/`](.github/rulesets/README.md); they are applied by hand, and drift is not checked.
+The repository rulesets are kept as importable files in [`.github/rulesets/`](.github/rulesets/README.md); they are applied by hand, and the `rulesets` workflow (rendered here from `options.rulesets = true`) compares them with the live rulesets on `main` and weekly and warns when they drift.
 
 Dropped for now: the rest of repository governance (merge settings and drift checks), pklr, Windows, GitLab and `self-update`.
 

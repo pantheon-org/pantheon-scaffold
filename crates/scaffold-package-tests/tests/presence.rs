@@ -36,7 +36,7 @@ fn the_registry_of_builtin_names_in_shared_pkl_is_the_list_of_folders_under_pkl_
         .collect();
     names.sort();
     assert_eq!(names, folders());
-    assert_eq!(folders().len(), 34);
+    assert_eq!(folders().len(), 35);
 }
 
 // What leaving each builtin out removes from the full render (skills and binary on), read from the render and checked against what the builtin
@@ -224,6 +224,9 @@ fn expected() -> Vec<Expected> {
             ],
             true,
         ),
+        // Not rendered until options.rulesets is true (the full render here does not set it), so leaving it out changes nothing; rulesets.rs
+        // renders it.
+        e("rulesets", &[], vec![], false),
         e("rumdl", &[], paths(&[".rumdl.toml"]), false),
         e(
             "rust-ci",

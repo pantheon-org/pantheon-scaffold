@@ -15,7 +15,7 @@
     },
     ".ctxharness-ignore": {
       "class": "seed",
-      "hash": "c1f1a2ef411b7623fde98f3bb2f99f89d7ced09f13d23d6a17853be0ce66ee9c"
+      "hash": "a20259232ea1b39c529b6adf5eda0b93c6e94448c59b4904a2571be248bc31a0"
     },
     ".ctxharness.yml": {
       "class": "seed",
@@ -27,7 +27,7 @@
     },
     ".github/dependabot.yml": {
       "class": "owned",
-      "hash": "c20f8d76d6f21fb51b8d5e20a20a1aa5389abe8e0d3ffc56408d4a722a9b48bd"
+      "hash": "2e277ce6525f125a34e8bdc7d41f07083f9e18a8244f4a72f51d95d4c546eb9c"
     },
     ".github/labels.txt": {
       "class": "owned",
@@ -72,6 +72,10 @@
     ".github/scripts/check-inline-scripts.sh": {
       "class": "owned",
       "hash": "5ba496d995929538be926ee53a7b62705d3f3e92dab7f62a81916e68f3e81491"
+    },
+    ".github/scripts/check-rulesets.sh": {
+      "class": "owned",
+      "hash": "dc0164ef3f5579cf79ffc86b262bda9796eeee930a84d6b61569ba99d46bc97b"
     },
     ".github/scripts/check-toolchain-version.sh": {
       "class": "owned",
@@ -157,6 +161,10 @@
       "class": "owned",
       "hash": "baf867f49e8b8579b7b2d25a95ef8784626226a294c905926d11a786c2353677"
     },
+    ".github/workflows/rulesets.yml": {
+      "class": "owned",
+      "hash": "5c6cc61bb72d1db0f7a87ea6fffe93ff4385017a7896723d0e839a40b4be486f"
+    },
     ".github/workflows/rust-ci.yml": {
       "class": "owned",
       "hash": "99babc4913b6ade2ce0c69ecb12c5f782fd98df443d5f72f564c2252699e24ec"
@@ -191,7 +199,7 @@
     },
     ".release-please-manifest.json": {
       "class": "seed",
-      "hash": "1c565d961ba3c4994d0febd549d766f013e85181d5b65278f7c8a6d42adaebe5"
+      "hash": "42c794befbe6e119efb8b5c2ab0a19a609fa50e63f4b8a958a9c2c049e6c624c"
     },
     ".rumdl.toml": {
       "class": "owned",

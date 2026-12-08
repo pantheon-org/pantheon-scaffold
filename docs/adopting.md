@@ -134,6 +134,7 @@ Commit the result, including `.pkl-gen/manifest.json` (what the runner knows it 
 | `reviewBot` | `"auto"` | the review bot: `"pr-agent"`, `"coderabbit"`, or `"auto"` (pr-agent, unless the repository already has a `.coderabbit.yaml`). See [feature-toggles.md](feature-toggles.md#the-review-bot) |
 | `prAgentProviders` | Gemini, Mistral, Cerebras | the LLM providers of the pr-agent workflow, in order: the first is the primary model, the rest are fallbacks. One is valid |
 | `pages` | unset | renders `.github/workflows/pages.yml`: a mise task builds a static site and it is deployed to GitHub Pages by hand on `main` (`deploy = "dispatch"`, the default) or on every push to `main` (`deploy = "push"`). Set `buildTask`, `installTask`, `artifactPath` and `needs` too: see [workflow-layer.md](workflow-layer.md#the-pages-builtin) |
+| `rulesets` | `false` | renders `.github/workflows/rulesets.yml` and `.github/scripts/check-rulesets.sh`, which compare every file under `.github/rulesets/` with the live repository rulesets on a push to `main`, weekly and by hand, and warn about each difference. It never fails a run. The live comparison needs the `RULESET_READ_TOKEN` secret (a fine-grained token with Administration: read); without it the files are validated only. See [workflow-layer.md](workflow-layer.md#the-rulesets-builtin) |
 | `plumberMinPoints` | unset | the minimum Plumber score, 0 to 100, below which `plumber.yml` fails. Unset, only a Critical finding blocks. Set, the Plumber action runs without `soft-fail` and with `min-points`, so a score under it blocks too, and so does a transient scan error. See [workflow-layer.md](workflow-layer.md#the-plumber-score-gate) |
 | `plumberComments` | `true` | shows the High, Medium and Low findings that the gate does not block on: one rolling issue for what is on `main` and one comment on each pull request from the same repository. It widens the `plumber` job to `issues: write` and `pull-requests: write` and renders `plumber-file-issues.sh` and `plumber-assemble-comment.sh` under `.github/scripts/`. `false` keeps the findings in the Security tab only. See [workflow-layer.md](workflow-layer.md#the-plumber-findings-issue-and-comment) |
 | `without` | empty | builtins left out, by name (next section) |
@@ -170,7 +171,7 @@ In a repository that already uses the scaffold, leaving a builtin out is a rende
 - `mise.lock` belongs to mise and is not touched: run `mise lock` after you change `.mise.toml` or `mise.toml`, and so after you change `options.without`, because dropping or adding a tool changes the file. A `.mise.toml` you edited by hand is refused on the next render (exit 3), as any owned file is.
 - Putting a builtin back writes its files again.
 
-Checks: `crates/scaffold-package-tests/tests/presence.rs` (what each of the 28 builtins removes when it is left out, the errors, and the cases above in a scratch git repository) and `features/without.feature`.
+Checks: `crates/scaffold-package-tests/tests/presence.rs` (what each of the 34 builtins removes when it is left out, the errors, and the cases above in a scratch git repository) and `features/without.feature`.
 
 ## What the render changes in a real repository
 
@@ -346,10 +347,25 @@ options {
 
 `release.yml` itself is written by `cargo-dist`, not by the package, and has its own permissions. `dist-check.yml` only checks that it is current.
 
+### Reading the live rulesets
+
+`options.rulesets` renders a check that compares the files under `.github/rulesets/` with the live repository rulesets
+(`docs/workflow-layer.md#the-rulesets-builtin`). The REST rulesets endpoints need **Administration: read**, which the default
+`GITHUB_TOKEN` cannot have, so it reads a fine-grained personal access token from a secret:
+
+1. Create a fine-grained token for the repository with **Administration: read** and no other permission.
+2. Add it as a repository secret named `RULESET_READ_TOKEN` (**Settings**, **Secrets and variables**, **Actions**, **New repository
+   secret**).
+3. Leave it unset while you set the rest up: the job warns once that the live comparison was skipped, still parses the files, and stays
+   green.
+
+The token is read on every `push` to `main`, the weekly schedule and a manual run, and by nothing else.
+
 ## What the package does not do
 
 - It does not write `release.yml` (it checks it, with `binary`).
-- It does not manage your source, your `Cargo.toml` or your branch rules.
+- It does not manage your source, your `Cargo.toml` or your branch rules. `options.rulesets` compares the files you keep under
+  `.github/rulesets/` with the live rulesets and only warns: applying a ruleset stays a change in the repository's settings.
 - It does not give you a second reviewer. Security approval of the release workflow is not obtained, and the Phase 7 sign-off is not independent: [proof-report-0.1.3.md](../archive/proof/docs/proof-report-0.1.3.md), [security-dossier-0.1.5.md](../archive/proof/docs/security-dossier-0.1.5.md).
 - It has no runner for Intel Macs, Windows or musl Linux.
 

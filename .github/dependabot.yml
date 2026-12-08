@@ -41,6 +41,7 @@ updates:
   exclude-paths:
   - .github/workflows/plumber.yml
   - .github/workflows/sync-labels.yml
+  - .github/workflows/rulesets.yml
   - .github/workflows/secret-scan.yml
   - .github/workflows/agent-docs.yml
   - .github/workflows/pr-auto-rebase.yml

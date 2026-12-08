@@ -48,6 +48,7 @@ import "Builtins/cargo-deny/Builtin.pkl" as cargoDenyBuiltin
 import "Builtins/plumber/Builtin.pkl" as plumberBuiltin
 import "Builtins/secrets/Builtin.pkl" as secretsBuiltin
 import "Builtins/ctxharness/Builtin.pkl" as ctxharnessBuiltin
+import "Builtins/rulesets/Builtin.pkl" as rulesetsBuiltin
 
 /// Checks the dependency tree against deny.toml.
 function cargoDeny(opts: Config.Options): Workflows.Workflow = cargoDenyBuiltin.workflow(opts)
@@ -92,6 +93,7 @@ function toolingFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
     when (p.has("commit-types")) { ...commitTypesBuiltin.toolingFiles() }
     when (p.has("release-automerge")) { ...releaseAutomergeBuiltin.toolingFiles() }
     when (p.has("sync-labels")) { ...syncLabelsBuiltin.toolingFiles() }
+    when (p.has("rulesets") && opts.rulesets) { ...rulesetsBuiltin.toolingFiles() }
     when (p.has("rumdl")) { ...rumdlBuiltin.toolingFiles(opts, p) }
     when (p.has("claude-settings")) { ...claudeSettingsBuiltin.toolingFiles() }
   }
@@ -123,6 +125,10 @@ function agentDocs(): Workflows.Workflow = ctxharnessBuiltin.workflow()
 
 /// Creates the labels Dependabot applies, from .github/labels.txt.
 function syncLabels(): Workflows.Workflow = syncLabelsBuiltin.workflow()
+
+/// Compares the repository rulesets kept in `.github/rulesets/` with the live rulesets, on main and weekly, and warns on drift
+/// (`options.rulesets`). Advisory: it never fails a run.
+function rulesets(opts: Config.Options): Workflows.Workflow = rulesetsBuiltin.workflow(opts)
 
 /// Rebases open pull request branches that are behind main, under the App token so the required checks run again on the new head.
 function prAutoRebase(opts: Config.Options): Workflows.Workflow = prAutoRebaseBuiltin.workflow(opts)
@@ -254,6 +260,7 @@ function standardWorkflows(opts: Config.Options): Mapping<String, Workflows.Work
   new {
     when (!analysisMerged && p.has("plumber")) { ["plumber"] = plumber(opts) }
     when (p.has("sync-labels")) { ["sync-labels"] = syncLabels() }
+    when (p.has("rulesets") && opts.rulesets) { ["rulesets"] = rulesets(opts) }
     when (p.has("secrets")) { ["secret-scan"] = secretScan() }
     when (p.has("ctxharness")) { ["agent-docs"] = agentDocs() }
     when (p.has("pr-auto-rebase")) { ["pr-auto-rebase"] = prAutoRebase(opts) }

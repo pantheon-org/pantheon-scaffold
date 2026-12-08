@@ -46,7 +46,7 @@ fn nine() -> Vec<String> {
 }
 
 #[test]
-fn the_tooling_files_are_the_nine_shared_scripts_check_toolchain_version_sh_the_secret_scan_scripts_the_two_configs_and_the_base_files()
+fn the_tooling_files_are_the_nine_shared_scripts_check_toolchain_version_sh_the_secret_scan_scripts_the_ctxharness_script_the_two_configs_and_the_base_files()
  {
     let mut got = paths(&CONTRACT);
     got.sort();
@@ -64,6 +64,7 @@ fn the_tooling_files_are_the_nine_shared_scripts_check_toolchain_version_sh_the_
             ".github/scripts/check-commit-types.sh",
             ".github/scripts/check-inline-scripts.sh",
             ".github/scripts/check-toolchain-version.sh",
+            ".github/scripts/ctxharness-report.sh",
             ".github/scripts/release-automerge.sh",
             ".github/scripts/sync-labels.sh",
             ".rumdl.toml",

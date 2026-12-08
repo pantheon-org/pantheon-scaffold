@@ -13,13 +13,21 @@
       "class": "owned",
       "hash": "90d8f96f0c1a1a3bbf0142b85b941c1e5a022e490f608033fe57c40575f992ad"
     },
+    ".ctxharness-ignore": {
+      "class": "seed",
+      "hash": "c1f1a2ef411b7623fde98f3bb2f99f89d7ced09f13d23d6a17853be0ce66ee9c"
+    },
+    ".ctxharness.yml": {
+      "class": "seed",
+      "hash": "18691edb7a44780f206c568ffd9b900d26d29a593ae2db0de4c6dc4db1d51fce"
+    },
     ".github/commit-types.txt": {
       "class": "owned",
       "hash": "bc9e90682efbc9550906b64f751057852d7be1f5e2263f646f7b17b4a23aec11"
     },
     ".github/dependabot.yml": {
       "class": "owned",
-      "hash": "bc5c4a03b258761d20f7137543f7e14b57de3eb2287c55cf675a3ed697363efc"
+      "hash": "c20f8d76d6f21fb51b8d5e20a20a1aa5389abe8e0d3ffc56408d4a722a9b48bd"
     },
     ".github/labels.txt": {
       "class": "owned",
@@ -69,6 +77,10 @@
       "class": "owned",
       "hash": "2295b7552a43199597882ef6c5ae6d8b806bdebb9d3abf85c7d6f62ee5b95612"
     },
+    ".github/scripts/ctxharness-report.sh": {
+      "class": "owned",
+      "hash": "db9ac6a35faf0f65c7073a5741141f7e563e8850277c9fd7cd970f8fb81f3514"
+    },
     ".github/scripts/plumber-assemble-comment.sh": {
       "class": "owned",
       "hash": "9f8c20510fa1d4097ba06c4119e379411e44b117e0450b15421de77743ce5a32"
@@ -92,6 +104,10 @@
     ".github/scripts/sync-labels.sh": {
       "class": "owned",
       "hash": "1c0e401120d79ce1d65de0c98f0306905cd343e391e93f2bbe054b50ef4143ad"
+    },
+    ".github/workflows/agent-docs.yml": {
+      "class": "owned",
+      "hash": "5903f6f342994a25178d9c5598bfe6cce77f810f3f9af6b50b8a29b42ca0bcbe"
     },
     ".github/workflows/agnix.yml": {
       "class": "owned",

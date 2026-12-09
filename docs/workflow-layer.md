@@ -97,6 +97,21 @@ Three pins are new in `Pins.pkl`: `actions/configure-pages` v6.0.0, `actions/upl
 
 Checked by `crates/scaffold-package-tests/tests/pages.rs` (the workflow's jobs, triggers, deploy conditions, permissions, environment, artifact path, `needs`, pins and option errors, and `actionlint`) and `features/pages.feature` (the same through the runner).
 
+## The rulesets Builtin
+
+The rulesets are kept as importable files under `.github/rulesets/` and applied by hand ([README](../.github/rulesets/README.md)); nothing notices when one is not imported or when the live ruleset stops matching its file. `options.rulesets` (`false` by default) renders `.github/workflows/rulesets.yml` and `.github/scripts/check-rulesets.sh`, which compares every `*.json` in that folder with the live rulesets and warns about each difference. A consumer that does not opt in gets no workflow, no script and no new secret.
+
+| Part | What it does |
+|---|---|
+| Triggers | a push to `main`, a weekly `schedule`, and `workflow_dispatch`; never a pull request, because the live ruleset is the state of the default branch |
+| Comparison | by name, then `target`, `enforcement`, the set of rule types, and the required status check contexts. `bypass_actors` is not compared: an App's actor id belongs to one installation, so the file cannot carry it (the tag ruleset documents adding `pantheon-ai-bot` by hand) |
+| Output | one `::warning::` per difference plus a row of the step summary; on a match, a notice saying how many rulesets match. The job stays green either way, as `PR Agent` does: a red check would block a merge for a repository setting that only an owner can change |
+| Missing token | one warning that the live comparison was skipped, and every file still parsed and validated |
+
+The REST rulesets endpoints need the fine-grained **Administration: read** permission, which the default `GITHUB_TOKEN` cannot have and which `permissions:` cannot grant. The check reads the token in the `RULESET_READ_TOKEN` secret; a repository that opts in creates it ([adopting.md](adopting.md#tokens-and-secrets)). The files stay the repository's own: the package does not render them, because the required check names and the bypass actor differ per repository.
+
+Checked by `crates/scaffold-package-tests/tests/rulesets.rs` (the workflow, the script rendered executable and byte for byte from its asset, the option error, `actionlint`, and the script against a fake `gh`: a match, each compared field, a missing ruleset, no token and an invalid file), `tests/shell/check-rulesets.bats` and `features/rulesets.feature`.
+
 ## The secrets Builtin
 
 `Builtins.secretScan()` renders `.github/workflows/secret-scan.yml` for every repository, of any ecosystem, so a credential that reaches a commit through `--no-verify`, the web editor or a bot is found before the pull request merges ([issue #240](https://github.com/pantheon-org/pantheon-scaffold/issues/240)). It has two jobs, because the two scanners do different work:
@@ -278,4 +293,4 @@ Mutation check: `archive/spikes/phase-4-wave-c/mutate.ts` (20 properties, all ca
 
 ## Wave D: the real repositories
 
-All thirteen workflow builtins render for each of the four real repositories, and each rendered file is equal to the repository's own under P.1, with the same job ids and names and the same directive comments, and passes `actionlint`. The per-file result, including the comment-only differences, is in [real-repo-workflows.md](../archive/proof/docs/real-repo-workflows.md).
+All the workflow builtins of wave D render for each of the four real repositories, and each rendered file is equal to the repository's own under P.1, with the same job ids and names and the same directive comments, and passes `actionlint`. The per-file result, including the comment-only differences, is in [real-repo-workflows.md](../archive/proof/docs/real-repo-workflows.md).

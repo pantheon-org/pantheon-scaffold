@@ -3,6 +3,12 @@
 GitHub rulesets for this repository, kept as files you can import. GitHub does not read this folder: each one is applied by hand in the
 repository's settings, and nothing applies them automatically.
 
+Drift is checked: `.github/workflows/rulesets.yml` (rendered because this repository sets `options.rulesets = true`) runs on every push
+to `main`, every Monday and by hand. It compares each file below with the live ruleset of the same name, by target, enforcement, rule
+types and required status check contexts, and posts one `::warning::` and one summary row for each difference. It never fails a run, because
+a ruleset is a repository setting that only an owner can change. The live comparison needs the `RULESET_READ_TOKEN` secret (a fine-grained
+token with Administration: read); without it, the workflow validates the files and says that the comparison was skipped.
+
 | File | What it protects | Why |
 |---|---|---|
 | `protect-main.json` | `main`: changes only through a pull request whose required checks pass, with the branch up to date; no force push, no deletion, squash merges only | Nothing reaches `main` without the gates, and a merged commit is one `main` has actually tested |
@@ -170,3 +176,5 @@ The rulesets are only half of the settings; these are the rest:
   [workflow-layer.md](../../docs/workflow-layer.md).
 - **The checks above** as job names in the workflows. A job that is renamed must be renamed in `protect-main.json` too; the test fails
   until it is.
+- **The `RULESET_READ_TOKEN` secret** (a fine-grained token with Administration: read) for `.github/workflows/rulesets.yml`. Without it
+  the check still validates the files and warns once that the live comparison was skipped.

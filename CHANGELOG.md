@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.5.1](https://github.com/pantheon-org/pantheon-scaffold/compare/v0.5.0...v0.5.1) (2026-12-09)
+
+
+### Features
+
+* **pkl:** add a ctxharness builtin that reports agent-doc drift ([#280](https://github.com/pantheon-org/pantheon-scaffold/issues/280)) ([6a71ed1](https://github.com/pantheon-org/pantheon-scaffold/commit/6a71ed110efa23b724e3d4df07e0e997b896f073)), closes [#239](https://github.com/pantheon-org/pantheon-scaffold/issues/239)
+* **pkl:** add a secrets builtin that scans for committed secrets ([#268](https://github.com/pantheon-org/pantheon-scaffold/issues/268)) ([c6324ce](https://github.com/pantheon-org/pantheon-scaffold/commit/c6324ce85279bba65ad19e4e0968c59304306d19))
+* **plumber:** show the non-blocking findings in an issue and a pull request comment ([#249](https://github.com/pantheon-org/pantheon-scaffold/issues/249)) ([dff11a6](https://github.com/pantheon-org/pantheon-scaffold/commit/dff11a62cce812e0709465601ce10b1b44fb50eb))
+* **rulesets:** check the live repository rulesets on main ([#282](https://github.com/pantheon-org/pantheon-scaffold/issues/282)) ([91cdb62](https://github.com/pantheon-org/pantheon-scaffold/commit/91cdb621827061c266777ce16f4e523ecf48b983))
+
+
+### Bug Fixes
+
+* **release:** name the rust ecosystem in the configs verify-release writes ([#261](https://github.com/pantheon-org/pantheon-scaffold/issues/261)) ([b7e297d](https://github.com/pantheon-org/pantheon-scaffold/commit/b7e297d3f3d6c63b130d8e582ddc21eca10e573a))
+* **release:** wait for the release pull request's checks before automerge ([#274](https://github.com/pantheon-org/pantheon-scaffold/issues/274)) ([6e95701](https://github.com/pantheon-org/pantheon-scaffold/commit/6e95701f7b343c3ff38bf7dda2cc254ca20c83b7)), closes [#232](https://github.com/pantheon-org/pantheon-scaffold/issues/232)
+* **rumdl:** make the Markdown check pass and pin the linter ([#272](https://github.com/pantheon-org/pantheon-scaffold/issues/272)) ([ec53d96](https://github.com/pantheon-org/pantheon-scaffold/commit/ec53d96e1cf859da1b7dd622dba2de68820e5304))
+* **scripts:** fix four consumer script bugs ([#267](https://github.com/pantheon-org/pantheon-scaffold/issues/267)) ([4b1201b](https://github.com/pantheon-org/pantheon-scaffold/commit/4b1201b234a40aabe39cb43b577219dad0abac85))
+
 ## [0.5.0](https://github.com/pantheon-org/pantheon-scaffold/compare/v0.4.2...v0.5.0) (2026-12-07)
 
 

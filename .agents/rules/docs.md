@@ -11,4 +11,6 @@
 
 A change with stale documentation is incomplete, the same way a change without its test or its rendered file is.
 
+Ordered instructions for a person to follow — a runbook, a setup guide, a walkthrough — follow [instructions.md](instructions.md): assume no prior knowledge, and say where to start, exactly what to click or type, what success looks like and what each failure means.
+
 CI checks part of this. The `Docs drift` job fails a pull request that changes the source a page describes without touching the page, using the map in `.github/docs-map.txt` ([docs/docs-drift.md](../../docs/docs-drift.md)). When you add a page that describes code, add it to the map. When a change really needs no documentation (a refactor, a rename, a test-only change), say so in a commit message with a `Docs-Not-Needed: <reason>` line instead of making a throwaway edit.

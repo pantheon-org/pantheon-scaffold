@@ -88,11 +88,12 @@ No fixer matches a generated file today. The fixers are `rustfmt` (`*.rs`) and `
 
 ### Migrating an existing `hk.pkl` (one-off, in phase 7)
 
-Each repository already has an `hk.pkl` with the steps inline, so the seed is not written over it. For each repository:
+Each repository already has an `hk.pkl` with the steps inline, so the seed is not written over it. For each repository, from its root:
 
-1. Render, then diff the existing `hk.pkl` against the seeded one. The `hooks` block should be identical except that `steps = preCommit` and `steps = prePush` became `steps = shared.preCommit()` and `steps = shared.prePush()`.
-2. Keep any step of your own: move it into the hook that needs it, as shown above.
-3. Replace the repository's `hk.pkl` with the seeded one plus those local steps, delete the inline `local preCommit` and `local prePush`, and run `hk check --all`.
+1. Copy the repository to a scratch folder, delete `hk.pkl` in the copy, and run `mise x -- pantheon-scaffold render scaffold.pkl` there to write the seeded `hk.pkl`. Open it.
+2. Diff the existing `hk.pkl` against it. The `hooks` block should be identical except that `steps = preCommit` and `steps = prePush` became `steps = shared.preCommit()` and `steps = shared.prePush()`.
+3. Keep any step of your own: move it into the hook that needs it, as shown above.
+4. Replace the repository's `hk.pkl` with the seeded one plus those local steps, delete the inline `local preCommit` and `local prePush`, and run `mise x -- hk check --all`. Success is exit 0 with no finding.
 
 ## Wave D: the four real repositories
 

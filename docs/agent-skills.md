@@ -41,7 +41,7 @@ None of this replaces judgement: a B is the floor, not the goal.
 
 ## Running the auditor
 
-`pantheon-skill-auditor` is not pinned in `mise.toml`. Install the release for the platform, verify its digest, then run both commands from the repository root:
+`pantheon-skill-auditor` is not pinned in `mise.toml`. Download the release for your platform from [its releases page](https://github.com/pantheon-org/pantheon-skill-auditor/releases), check it against the release's checksums or attestation before you unpack it, and put the binary on your `PATH`. Then run both commands from the repository root:
 
 ```bash
 pantheon-skill-auditor validate structure --allow-dirs=evals ./.agents/skills/<name>

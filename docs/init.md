@@ -2,12 +2,16 @@
 
 Written for the owner of a new repository. `pantheon-scaffold init` writes `scaffold.pkl` once and renders the standard set into the repository. It starts a repository that is not Rust (`typescript` is the default); a Rust repository names its ecosystem with `--ecosystem rust`. For a project that already has its own workflows and files, use [`migrate`](migrate.md) (it lists the differences and does not write over a file that differs, and is in release 0.1.8 and later); `init` refuses to overwrite anything. It needs the runner of release 0.1.7 or later.
 
+Run the commands from the **new repository's root** (the folder where `git init` has been run), in a terminal, with the runner already installed ([runner-install.md](runner-install.md)) and `gh` signed in (`gh auth login`), because `init` downloads and verifies a release.
+
 ```sh
 pantheon-scaffold init                               # a TypeScript project: shows what it would do, writes nothing
 pantheon-scaffold init --write                       # writes scaffold.pkl and the files
 pantheon-scaffold init --ecosystem rust --toolchain 1.96.1 --write   # a Rust project
 mise lock                                            # records the checksums of the tools, then commit
 ```
+
+The first command is the success check for the dry run: it prints the config and the files it would write, then `dry run: init would write scaffold.pkl and N file(s). Run again with --write to write them.` With `--write`, the command exits 0 and `scaffold.pkl` and the rendered files are on disk. Read the files, then commit them on a branch and open a pull request; the rendered `Scaffold check` workflow then holds the result on every pull request. A refusal is in [When it refuses](#when-it-refuses-exit-3).
 
 `--toolchain` without `--ecosystem` still names a Rust project, so the older `init --toolchain 1.96.1` command keeps working. `python` and `go` are accepted values that reserve the ecosystem and render the same non-Rust set as `typescript` for now.
 

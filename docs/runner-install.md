@@ -2,9 +2,11 @@
 
 The runner is installed through mise from the GitHub release, with the checksums in the lock file and the build provenance attestation enforced.
 
+Run every command on this page from the **repository root**, in a terminal, with `mise` installed and on the `PATH` (follow [mise's install guide](https://mise.jdx.dev/getting-started.html) if `mise --version` does not print a version). Replace `VERSION` with the release you picked, for example `0.5.1` ([adopting.md](adopting.md#choosing-a-version)).
+
 ## `mise.toml`
 
-Add this to your `mise.toml` before adopting the scaffold. The first render writes the same settings into the owned `.mise.toml`, which wins a conflict, so the duplicate may be removed from `mise.toml` afterwards.
+Create `mise.toml` at the repository root if it does not exist, and add this to it before adopting the scaffold. The first render writes the same settings into the owned `.mise.toml`, which wins a conflict, so the duplicate may be removed from `mise.toml` afterwards.
 
 ```toml
 [settings]
@@ -16,7 +18,7 @@ lockfile_platforms = ["linux-x64", "linux-arm64", "macos-arm64"]
 "github:pantheon-org/pantheon-scaffold" = "VERSION"
 ```
 
-Then `mise lock` and `mise install --locked`. A CI job runs `mise install --locked`, so a tampered checksum or a missing attestation fails the install.
+Then run `mise lock` and `mise install --locked`, still in the repository root, and check it worked: `mise x -- pantheon-scaffold --version` prints `VERSION`. `mise install --locked` fails when a checksum does not match or an attestation does not verify; read the failing line rather than installing again without `--locked`. A CI job runs `mise install --locked`, so a tampered checksum or a missing attestation fails the install there too.
 
 ## Supported platforms
 

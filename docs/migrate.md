@@ -2,12 +2,16 @@
 
 Written for the owner of a repository that already has its own workflows and files. `pantheon-scaffold migrate` compares what the standard set would render with what the repository has, and lists the difference. It is in release 0.1.8 and later (not in 0.1.7). `--write` is refused while a file has drifted, unless you add `--as-presets`, which keeps each drifted file as a Preset, or `--accept-builtins`, which replaces each one with the Builtin's file (both below). Turning a difference into a smaller Preset, such as a changed `timeout-minutes`, is task 5.4b and is not built yet.
 
+Run the commands from the **root of the repository you are adopting** (the folder with `.git`), in a terminal, with the runner already installed ([runner-install.md](runner-install.md)) and `gh` signed in (`gh auth login`), because `migrate` pins a verified release.
+
 ```sh
 pantheon-scaffold migrate                          # a repository that is not Rust: lists every file, writes nothing
 pantheon-scaffold migrate --write                  # writes scaffold.pkl and the new files
 pantheon-scaffold migrate --ecosystem rust --toolchain 1.96.1   # a Rust repository
 mise lock                                          # then commit
 ```
+
+The dry run is the success check before writing: it prints one line per file and ends with `migrate: N identical, N drifted, N new, N per-repo. Nothing was written.` With `--write`, read the report and the `git diff`, then commit the result on a branch and open a pull request. A write that is refused is exit 3, with the reason and nothing written (see [Exit codes](#exit-codes)).
 
 It takes the same options as [`init`](init.md) (`--ecosystem` defaults to `typescript`, or `rust` when `--toolchain` is given; with a Rust repository set `--composite-action`, `--git-dependency-ignore` and `--features all` too when the repository does, or `dependabot.yml`, `audit-skill.yml`, `zizmor.yml` and `rust-ci.yml` will show as drifted for that reason) and needs `mise` and the `gh` CLI for the same reason: it pins a verified release.
 

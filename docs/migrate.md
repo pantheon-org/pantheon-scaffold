@@ -30,6 +30,8 @@ One line per file, the class padded to ten columns, then the path. A drifted fil
 
 The last line gives the four counts: `migrate: 2 identical, 1 drifted, 38 new, 3 per-repo. Nothing was written.`
 
+No YAML file can stop the run. A file that cannot be read as YAML is `drifted` like any other, with `not valid YAML: <reason>` as its first difference, and so is one nested deeper than 128 levels, which is rejected before it is parsed because the parser would otherwise run out of stack on it.
+
 ## Keeping drifted files: `--as-presets`
 
 ```sh

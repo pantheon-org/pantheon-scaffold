@@ -208,6 +208,11 @@ fn given_write_file(world: &mut ScaffoldWorld, content: String, path: String) {
     write_file(world, content, path);
 }
 
+#[given(expr = "a YAML file nested {int} levels deep at {string}")]
+fn given_deep_yaml_file(world: &mut ScaffoldWorld, levels: usize, path: String) {
+    write_file(world, format!("{}x\n", "- ".repeat(levels)), path);
+}
+
 #[when("I commit everything")]
 fn commit_everything(world: &mut ScaffoldWorld) {
     run_git(&world.repo(), &["add", "-A"]);

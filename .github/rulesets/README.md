@@ -177,4 +177,5 @@ The rulesets are only half of the settings; these are the rest:
 - **The checks above** as job names in the workflows. A job that is renamed must be renamed in `protect-main.json` too; the test fails
   until it is.
 - **The `RULESET_READ_TOKEN` secret** (a fine-grained token with Administration: read) for `.github/workflows/rulesets.yml`. Without it
-  the check still validates the files and warns once that the live comparison was skipped.
+  the check still validates the files and warns once that the live comparison was skipped. [adopting.md](../../docs/adopting.md#reading-the-live-rulesets)
+  walks through creating the token and storing it.

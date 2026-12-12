@@ -350,16 +350,68 @@ options {
 ### Reading the live rulesets
 
 `options.rulesets` renders a check that compares the files under `.github/rulesets/` with the live repository rulesets
-(`docs/workflow-layer.md#the-rulesets-builtin`). The REST rulesets endpoints need **Administration: read**, which the default
-`GITHUB_TOKEN` cannot have, so it reads a fine-grained personal access token from a secret:
+([workflow-layer.md](workflow-layer.md#the-rulesets-builtin)). The REST rulesets endpoints need **Administration: read**, which the
+default `GITHUB_TOKEN` cannot have and which a workflow's `permissions:` cannot grant, so the check reads a fine-grained personal access
+token from the repository secret `RULESET_READ_TOKEN`.
 
-1. Create a fine-grained token for the repository with **Administration: read** and no other permission.
-2. Add it as a repository secret named `RULESET_READ_TOKEN` (**Settings**, **Secrets and variables**, **Actions**, **New repository
-   secret**).
-3. Leave it unset while you set the rest up: the job warns once that the live comparison was skipped, still parses the files, and stays
-   green.
+The token is read by one job, on a `push` to `main`, the weekly schedule and a manual run, and by nothing else. It is read-only, it
+gives no write access, and the workflow prints it nowhere. The workflow never runs on a pull request, so a pull request from a fork never
+sees it and cannot change the comparison. Leaving the secret unset is supported: the job validates the files, says once that the live
+comparison was skipped, and stays green.
 
-The token is read on every `push` to `main`, the weekly schedule and a manual run, and by nothing else.
+#### 1. Create the token
+
+You need an account that can read the repository's settings: for a repository in an organisation, a member with access to the
+repository. Some organisations restrict fine-grained tokens or require an owner to approve them; if the form below is unavailable, ask an
+organisation owner.
+
+1. Sign in to GitHub and open your profile menu (your picture, top right), then **Settings**.
+2. In the left sidebar, scroll to the bottom and click **Developer settings**.
+3. Click **Personal access tokens**, then **Fine-grained tokens**, then **Generate new token**.
+4. Fill in the form:
+   - **Token name**: `scaffold rulesets read`, or any name you will recognise in six months.
+   - **Expiration**: 30, 60 or 90 days, or a custom date. An expired token stops the live comparison; the workflow then warns and stays
+     green. Choose the longest lifetime your policy allows and note the date somewhere you will see it.
+   - **Resource owner**: the user or organisation that owns the repository. For an organisation, its policy must allow fine-grained
+     tokens.
+   - **Repository access**: **Only select repositories**, then choose the repository (for this repository,
+     `pantheon-org/pantheon-scaffold`).
+   - **Permissions**, then **Repository permissions**, find **Administration** and set it to **Read-only**. Add nothing else. Do not use
+     **Organization permissions** for this: the rulesets API checks the repository permission.
+5. Click **Generate token** and copy the value (it starts with `github_pat_`). GitHub shows it once, so store it somewhere safe until the
+   next step finishes; if you lose it, generate a new token and repeat from step 4.
+
+#### 2. Store it as the repository secret
+
+1. Open the repository on GitHub and click **Settings** on the repository's own toolbar, not in your account settings.
+2. In the left sidebar, under "Security", click **Secrets and variables**, then **Actions**.
+3. Check that you are on the **Secrets** tab (not **Variables**), under **Repository secrets** (not an environment's secrets).
+4. Click **New repository secret**.
+5. Set **Name** to exactly `RULESET_READ_TOKEN`. The workflow reads that name; any other name is the same as no secret.
+6. Paste the token into **Secret** and click **Add secret**. The value cannot be read back afterwards; to change it, replace the secret
+   with a new token.
+
+#### 3. Check that it works
+
+1. Open the **Actions** tab and click **Repository rulesets** in the left sidebar.
+2. Click **Run workflow**, leave the branch as `main`, and click **Run workflow**.
+3. Open the run and its `rulesets` job. A working token prints a notice such as
+   `2 ruleset file(s) checked: 2 match the live rulesets, 0 differ, 0 are not applied, 0 are not a ruleset`, and the run's summary has a
+   row for each file under `.github/rulesets/`.
+4. If the log says `cannot check the live rulesets: the RULESET_READ_TOKEN secret is not set`, the secret is missing or its name is not
+   exactly `RULESET_READ_TOKEN`.
+
+#### 4. When the comparison stops working
+
+The job never fails the run: a problem is a `::warning::` line and a row in the step summary, and the rest of the check still runs. The
+common causes:
+
+- **The token expired.** Create a new token as in step 1 and replace the secret's value as in step 2. Nothing else changes.
+- **`gh api ... failed` with a 403 or a 404.** The token lacks **Administration: read**, is scoped to another repository, or belongs to
+  an account that cannot read this one. Edit the token's permissions and repository access, or create a new token.
+- **The organisation does not allow fine-grained tokens.** Ask an organisation owner to allow them or to create the token for the
+  repository.
+- **No secret at all.** That is supported: the files are validated and the live comparison is skipped with one warning.
 
 ## What the package does not do
 

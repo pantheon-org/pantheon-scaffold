@@ -108,7 +108,7 @@ The rulesets are kept as importable files under `.github/rulesets/` and applied 
 | Output | one `::warning::` per difference plus a row of the step summary; on a match, a notice saying how many rulesets match. The job stays green either way, as `PR Agent` does: a red check would block a merge for a repository setting that only an owner can change |
 | Missing token | one warning that the live comparison was skipped, and every file still parsed and validated |
 
-The REST rulesets endpoints need the fine-grained **Administration: read** permission, which the default `GITHUB_TOKEN` cannot have and which `permissions:` cannot grant. The check reads the token in the `RULESET_READ_TOKEN` secret; a repository that opts in creates it ([adopting.md](adopting.md#tokens-and-secrets)). The files stay the repository's own: the package does not render them, because the required check names and the bypass actor differ per repository.
+The REST rulesets endpoints need the fine-grained **Administration: read** permission, which the default `GITHUB_TOKEN` cannot have and which `permissions:` cannot grant. The check reads the token in the `RULESET_READ_TOKEN` secret; a repository that opts in creates it ([adopting.md](adopting.md#reading-the-live-rulesets)). The files stay the repository's own: the package does not render them, because the required check names and the bypass actor differ per repository.
 
 Checked by `crates/scaffold-package-tests/tests/rulesets.rs` (the workflow, the script rendered executable and byte for byte from its asset, the option error, `actionlint`, and the script against a fake `gh`: a match, each compared field, a missing ruleset, no token and an invalid file), `tests/shell/check-rulesets.bats` and `features/rulesets.feature`.
 

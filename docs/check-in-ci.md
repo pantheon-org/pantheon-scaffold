@@ -2,6 +2,8 @@
 
 `pantheon-scaffold check scaffold.pkl` renders in memory and compares the result with the owned files on disk. It writes nothing and exits 4 when a file differs or is missing. A repository enforces its scaffold by running it on pull requests.
 
+A repository that adopts the package already has this job: `Builtins.scaffoldCheck()` renders it as `.github/workflows/scaffold-check.yml` in `standardWorkflows`, so `init`, `migrate` and `render` write it. The sample job below is the copy to use when a repository writes its own workflow instead: save it as `.github/workflows/scaffold-check.yml` at the repository root. Success is the check appearing as `Scaffold check` on the next pull request and passing; a red one lists the files that drifted or are missing, and `render` fixes them.
+
 The sample job is `crates/scaffold-package-tests/fixtures/consumer-check.yml`. A test asserts the properties that make it safe to run on code from forks:
 
 - It runs on `pull_request`, never `pull_request_target`, because it evaluates a `scaffold.pkl` that a fork can change.

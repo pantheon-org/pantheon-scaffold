@@ -90,10 +90,12 @@ cargo test -p scaffold-package-tests --test contract_schema --locked
 
 ## Changing the contract safely
 
+Work from the repository root. The success check is the four commands in the section above exiting 0, with `contract.schema.json` regenerated rather than edited.
+
 1. Change the types in `crates/scaffold-core/src/contract.rs`, never `contract.schema.json`.
-2. Run the generator, and commit the file it writes.
+2. Run `cargo run -p scaffold-core --example render-contract-schema --features schema`, and commit the file it writes.
 3. Decide whether the change is compatible. A new optional property is; a rename, a removal or a new required property is not, and
-   needs a new `schemaVersion` and a runner that refuses the old document clearly. Write the decision down.
+   needs a new `schemaVersion` and a runner that refuses the old document clearly. Record the decision as an ADR ([adr.md](../.agents/rules/adr.md)).
 4. If the package must render the new property, change `pkl/Config.pkl`, and remove the property from `RUNNER_ONLY` if it was there.
 5. Update this page, `docs/runner-lifecycle.md` and any page that describes the field. Run the commands above, then the
    [validation commands](../.agents/rules/validation.md). If the change moves what a repository renders, refresh the frozen

@@ -21,7 +21,9 @@ What the package does **not** touch: your source, your `Cargo.toml`, and anythin
 ## Before you start
 
 - A git repository with a **clean tracked tree**, on a branch of its own (see "Adopt on a clean branch").
-- `mise` and the `gh` CLI, signed in to GitHub. The runner uses `gh` to check attestations.
+- **Every command below runs from the repository root**, in a terminal.
+- `mise` and the `gh` (GitHub CLI) tools installed and on the `PATH`. If `mise --version` prints nothing, follow [mise's install guide](https://mise.jdx.dev/getting-started.html). If `gh --version` prints nothing, install the GitHub CLI from [cli.github.com](https://cli.github.com/). Then sign in with `gh auth login` (choose **GitHub.com**, **HTTPS**, and **Login with a web browser**), and check it with `gh auth status`, which must name the account and say `Logged in`.
+- Write access to the repository. Importing the rulesets also needs **admin** access to the repository ([.github/rulesets/README.md](../.github/rulesets/README.md)).
 - A runner exists for `linux-x64`, `linux-arm64` and `macos-arm64` only. There is none for Intel Macs, Windows or musl Linux.
 
 ## Choosing a version
@@ -39,7 +41,7 @@ Below, `VERSION` stands for the version you picked, for example `0.1.5`. Version
 
 ### 1. Install the runner with mise
 
-Add this to your `mise.toml` (create it if you have none). It installs the runner before the first render. The first render then writes `.mise.toml` with the same settings and the runner pin; `.mise.toml` wins a conflict, so you can remove the duplicate lines from `mise.toml` afterwards. Your own tools stay in `mise.toml`.
+In the repository root, create `mise.toml` if it does not exist, and add this to it. It installs the runner before the first render. The first render then writes `.mise.toml` with the same settings and the runner pin; `.mise.toml` wins a conflict, so you can remove the duplicate lines from `mise.toml` afterwards. Your own tools stay in `mise.toml`.
 
 ```toml
 [settings]
@@ -64,15 +66,19 @@ mise x -- pantheon-scaffold --version     # prints VERSION
 
 ### 2. Get the package checksum, from a release you have verified
 
+Run these from the repository root. `gh` must be signed in (see "Before you start").
+
 ```sh
 gh release download vVERSION --repo pantheon-org/pantheon-scaffold -p checksums.txt
 gh attestation verify checksums.txt --repo pantheon-org/pantheon-scaffold
 grep ' pantheon-scaffold@VERSION$' checksums.txt      # the checksum to use below
 ```
 
+The `grep` line prints one line; that line, including the checksum at its start, is what the next step needs. If it prints nothing, the version has no package file under that name: check the version in both the download and the `grep`, or pick the newest release again. An `attestation verify` failure means the file did not come from this repository's release workflow; do not use it.
+
 ### 3. Write `scaffold.pkl`
 
-Replace `SUM` with the checksum from the last command. This example is the one used for the Rust tools with a binary and a skill; the options are explained in the next section.
+Create `scaffold.pkl` at the repository root. Replace `SUM` with the checksum from the last command, and `VERSION` with the release from "Choosing a version". This example is the one used for the Rust tools with a binary and a skill; the options are explained in the next section.
 
 ```pkl
 amends "package://github.com/pantheon-org/pantheon-scaffold/releases/download/vVERSION/pantheon-scaffold@VERSION::sha256:SUM#/Config.pkl"
@@ -186,11 +192,12 @@ Expect these, all of which were checked in the proof against the four repositori
 
 ## One-off: `hk.pkl`
 
-Your repository has an `hk.pkl` with the pre-commit and pre-push steps written out. The package's seed imports the same steps from `hk.shared.pkl`, which the runner owns. A seed is never written over an existing file, so you migrate it once:
+Your repository has an `hk.pkl` with the pre-commit and pre-push steps written out. The package's seed imports the same steps from `hk.shared.pkl`, which the runner owns. A seed is never written over an existing file, so you migrate it once, from the repository root:
 
-1. Render, then compare your `hk.pkl` with the seeded one the package would write. The `hooks` block is the same except that the inline steps become `shared.preCommit()` and `shared.prePush()`.
-2. Move any step of your own into the hook that needs it. A module can define `hooks` only once.
-3. Replace your `hk.pkl` with the seeded one plus those steps, delete the inline `local preCommit` and `local prePush`, and run `hk check --all`.
+1. Copy the repository to a scratch folder, delete `hk.pkl` in the copy, and run `mise x -- pantheon-scaffold render scaffold.pkl` there. The render writes the seeded `hk.pkl`, because the file is absent. Open it; your own `hk.pkl` is untouched.
+2. Compare its `hooks` block with yours. They are the same except that the inline steps are `shared.preCommit()` and `shared.prePush()`.
+3. Move any step of your own into the hook that needs it. A module can define `hooks` only once.
+4. Copy the seeded `hk.pkl` over yours, add those steps, delete the inline `local preCommit` and `local prePush`, and run `mise x -- hk check --all`. Success is exit 0 with no finding, and your next commit runs the same steps as before.
 
 Details: [tooling-layer.md](tooling-layer.md).
 
@@ -215,12 +222,14 @@ Work on a branch cut from an up-to-date main, with nothing uncommitted. The runn
 
 ## Upgrading
 
+Run these from the repository root. `NEWVERSION` is a release from "Choosing a version".
+
 ```sh
 mise x -- pantheon-scaffold upgrade NEWVERSION --dry-run   # downloads and verifies, changes nothing
 mise x -- pantheon-scaffold upgrade NEWVERSION
 ```
 
-It verifies the new release's attestation first, then rewrites the `amends` line, **every import of the package**, and the runner pin in one step, runs `mise install` and `mise lock`, and renders with the new runner. If `mise` fails, everything is put back. If the final render is refused, the pins stay updated: fix what it reports and run `render` again.
+It verifies the new release's attestation first, then rewrites the `amends` line, **every import of the package**, and the runner pin in one step, runs `mise install` and `mise lock`, and renders with the new runner. Success is the second command exiting 0, with the pins, the lock file and the rendered files updated; run `mise x -- pantheon-scaffold check scaffold.pkl` and expect exit 0, then commit. If `mise` fails, everything is put back. If the final render is refused, the pins stay updated: fix what it reports and run `render` again.
 
 **From 0.2.0 there are three breaking changes**, listed here in the order you meet them: the config file is `scaffold.pkl`, `Builtins.toolingFiles` and `Builtins.workflowFiles` take `options`, and the contract is version 2. Go from 0.1.9 or earlier in one pull request, in this order: rename the file, change the two calls, then run `upgrade` with `--config scaffold.pkl`. Each change is described below.
 
@@ -284,6 +293,8 @@ Seeded files are starters. Change them freely; the runner never rewrites a seed.
 
 ## Rolling back
 
+Run these from the repository root, with an older release that exists (for example `0.4.2`); `check` exiting 0 is the success check.
+
 ```sh
 mise x -- pantheon-scaffold upgrade OLDVERSION --force   # moves the pins; its render is refused, exit 3
 mise x -- pantheon-scaffold render scaffold.pkl --force  # renders the older package
@@ -305,6 +316,8 @@ The older runner does not know contract version 2, so it needs the older package
 
 ## Leaving: `detach`
 
+Run these from the repository root. Success is each command exiting 0 and the commit holding the removed files; `git status` is then clean.
+
 ```sh
 mise x -- pantheon-scaffold detach --dry-run
 mise x -- pantheon-scaffold detach
@@ -319,7 +332,7 @@ Most rendered workflows use no secret: they use the built-in `GITHUB_TOKEN` with
 
 | For every workflow that mints the App token | You need |
 |---|---|
-| A GitHub App installed on the repository, with contents and pull-requests write | the App's private key, available to the repository as the secret `GH_APP_PRIVATE_KEY` |
+| A GitHub App installed on the repository, with contents, pull-requests and workflows write | the App's private key, available to the repository as the secret `GH_APP_PRIVATE_KEY` |
 
 **The App is an option.** The default is the organisation's `pantheon-ai-bot` App. A repository outside that organisation, or one with its own App,
 points the workflows at it in `scaffold.pkl`:
@@ -335,6 +348,36 @@ points the workflows at it in `scaffold.pkl`:
 Without the key, a `required` job stops at the token step before it does anything. A repository whose App or secrets do not exist yet sets
 `appCredentials = "optional"`: a job-level `env` value tests the secrets, because a step `if:` cannot read `secrets`, a first step says the App is not
 configured, and every later step runs only when both exist, so the run ends green until they are set.
+
+### Setting up the App and its secret
+
+Do this when the organisation's `pantheon-ai-bot` App is not available to the repository (a repository outside the organisation, or one with
+its own App). You need **admin** access to the repository and access to the App settings. If your organisation forbids creating Apps, ask an
+organisation owner.
+
+1. Create the App. Open [the GitHub Apps settings page](https://github.com/settings/apps) (for an organisation-owned App, open the
+   organisation's **Settings** → **Developer settings** → **GitHub Apps** instead) and click **New GitHub App**. Give it a name, put the
+   repository URL in **Homepage URL**, and turn **Webhook** off. Under **Permissions** → **Repository permissions**, set **Contents** to
+   **Read and write**, **Pull requests** to **Read and write**, and **Workflows** to **Read and write** (without **Workflows**, a job
+   that pushes a change to a workflow file is refused). Click **Create GitHub App**.
+2. Generate a private key. On the App's page, scroll to **Private keys** and click **Generate a private key**. A `.pem` file downloads;
+   GitHub does not show it again, so keep it until step 4 finishes.
+3. Install the App on the repository. In the App's left sidebar, click **Install App**, choose the account that owns the repository, choose
+   **Only select repositories**, pick the repository, and click **Install**.
+4. Store the private key. Open the repository, then **Settings** → **Secrets and variables** → **Actions** → **New repository secret**.
+   Name it `GH_APP_PRIVATE_KEY` and paste the whole contents of the `.pem` file, including the `-----BEGIN` and `-----END` lines. Click
+   **Add secret**.
+
+The client id is public. The default is the organisation App's, in `scaffold.pkl` as `appClientId`; a repository with its own App sets
+`appName` and `appClientId`, or keeps the id in a secret and sets `appClientIdSecret` (the option table above).
+
+Check it: open **Actions**, click **Auto-rebase PR branches** in the left sidebar, click **Run workflow**, and open the run. The step
+named `Mint pantheon-ai-bot token` (or `Mint <your appName> token` if you changed `appName`) must succeed. A 401 or `Bad credentials`
+there means the private key or the client id is wrong; a 404 on the repository means the App is not installed on it. A missing secret is
+why a workflow stops at that step.
+
+The private key does not expire. If it leaks, on the App page click **Revoke** beside the key, generate a new one, and replace the
+secret's value; the workflows read the secret on their next run.
 
 ```pkl
 options {

@@ -6,6 +6,8 @@ Presets need package **0.1.7 or later** (released on 12-11-2026) and the Rust ru
 
 **Do not edit a rendered file by hand.** The runner refuses a hand-edited owned file. A Preset is how a change survives the next render and the next upgrade.
 
+Run the commands below from the repository root, with the runner installed ([adopting.md](adopting.md#first-time-setup)) and the repository already adopting the scaffold.
+
 ## A worked example: more time for the Rust CI job
 
 The Rust CI workflow gives its job 15 minutes. Yours needs 30.
@@ -36,9 +38,9 @@ The Rust CI workflow gives its job 15 minutes. Yours needs 30.
    workflows = ci.apply(Builtins.standardWorkflows(options))
    ```
 
-3. **Render.** `.github/workflows/rust-ci.yml` now has `timeout-minutes: 30` and nothing else about it changed.
+3. **Render.** Run `mise x -- pantheon-scaffold render scaffold.pkl` (or `pantheon-scaffold render scaffold.pkl` if the runner is on the `PATH`). `.github/workflows/rust-ci.yml` now has `timeout-minutes: 30` and nothing else about it changed.
 
-4. **Check.** `check` lists the Presets it applied, in order, before its verdict:
+4. **Check.** Run `mise x -- pantheon-scaffold check scaffold.pkl` (same fallback). `check` lists the Presets it applied, in order, before its verdict:
 
    ```text
    preset presets/ci.pkl

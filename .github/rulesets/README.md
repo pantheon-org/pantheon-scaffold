@@ -58,13 +58,20 @@ Every one of those workflows runs on every pull request, with no `paths` filter,
   darwin feature suite runs on `main` only (see `.github/workflows/ci.yml`).
 - `commit-types` and `sync-labels` are path-filtered and do not run on every pull request.
 
+### Before you import either ruleset
+
+You need **admin** access to the repository (or the **Admin** role on it): a write-only collaborator can open the settings page but cannot
+save a ruleset. You also need a **local clone** of this repository, because the import dialog reads the file from your computer. The API
+steps need the `gh` CLI installed and signed in as that account; check with `gh auth status`.
+
 ### Import it
 
-1. Open the repository on GitHub.
-2. Click **Settings** (under the repository name).
+1. Open `https://github.com/pantheon-org/pantheon-scaffold` in a browser.
+2. Click **Settings** in the repository's own toolbar, under the repository name (not your account settings).
 3. In the left sidebar, under "Code, planning, and automation", open **Rules**, then click **Rulesets**.
 4. Open the **New ruleset** dropdown and click **Import a ruleset**.
-5. Choose `.github/rulesets/protect-main.json` from your clone.
+5. In the file picker, open your local clone of this repository and choose `.github/rulesets/protect-main.json` (the path is relative to
+   the repository root).
 6. Check the form GitHub shows:
    - **Ruleset name** is "Protect main" and **Enforcement status** is **Active**.
    - **Target branches** lists **Default**.
@@ -72,8 +79,8 @@ Every one of those workflows runs on every pull request, with no `paths` filter,
    - **Branch rules** has **Restrict deletions**, **Require a pull request before merging** (required approvals 0,
      **Require conversation resolution before merging** ticked), **Require status checks to pass** (**Require branches to be up to date before
      merging** ticked, with the checks above listed) and **Block force pushes** ticked.
-7. Click **Create**. An import creates a ruleset; it does not update one that is already applied. To change an applied ruleset,
-   see [Update an applied ruleset](#update-an-applied-ruleset).
+7. Click **Create**. Success is the **Rulesets** page listing "Protect main" as **Active**. An import creates a ruleset; it does not
+   update one that is already applied. To change an applied ruleset, see [Update an applied ruleset](#update-an-applied-ruleset).
 
 ### Update an applied ruleset
 
@@ -84,24 +91,27 @@ creates a second ruleset. To apply a change to one that is already active:
   edit the **Require status checks to pass** rule, add or remove the check and **Save changes**. Protection stays on, and fields
   the JSON file does not model are left as the applied ruleset has them.
 
-- **Update it with the API.** The file is the request body for `PUT /repos/{owner}/{repo}/rulesets/{id}`:
+- **Update it with the API.** Run these from the repository root, with `gh` signed in as an account that has the admin access above. The
+  file is the request body for `PUT /repos/{owner}/{repo}/rulesets/{id}`:
 
   ```bash
   id=$(gh api repos/pantheon-org/pantheon-scaffold/rulesets --jq '.[] | select(.name == "Protect main") | .id')
   gh api --method PUT "repos/pantheon-org/pantheon-scaffold/rulesets/$id" --input .github/rulesets/protect-main.json
   ```
 
-  The API returns fields the file does not carry (today `dismissal_restriction`, `require_extra_approval_for_unattributed_changes`
-  and `required_reviewers` in the pull request rule), so a PUT can set them to the file's defaults. Read the response after it. For
-  **Protect all tags** the file deliberately has no bypass actor: a PUT removes the release App, so add it back under **Bypass
-  list**.
+  Success is the second command printing the updated ruleset as JSON; if it prints an error, nothing changed. The API returns fields the
+  file does not carry (today `dismissal_restriction`, `require_extra_approval_for_unattributed_changes` and `required_reviewers` in the
+  pull request rule), so a PUT can set them to the file's defaults. Read the response after it, and reload the **Rulesets** page to see
+  the changed rule. For **Protect all tags** the file deliberately has no bypass actor: a PUT removes the release App, so add it back
+  under **Bypass list**.
 
-- **Delete and import it again** (the fallback). Delete the applied ruleset, then import the file. Protection is off between the
-  two steps, so do it when no pull request is open.
+- **Delete and import it again** (the fallback). On the **Rulesets** page, click the menu beside "Protect main" and click **Delete
+  ruleset**, confirm, then import the file again as in [Import it](#import-it). Protection is off between the two steps, so do it when no
+  pull request is open.
 
 ### Check it worked
 
-1. On the **Rulesets** page, "Protect main" is listed as **Active** beside "Protect all tags".
+1. Open **Settings**, then **Rules**, then **Rulesets** on the repository. "Protect main" is listed as **Active** beside "Protect all tags".
 2. A push straight to `main` is refused, with a message naming the ruleset.
 3. The next pull request shows those checks as required, and merges once they pass.
 4. Run `gh api repos/pantheon-org/pantheon-scaffold/rulesets` and see the applied ruleset.
@@ -123,37 +133,40 @@ The App is the organisation's `pantheon-ai-bot` (or the App named by `options.ap
 
 ### Import it
 
-1. Open the repository on GitHub.
-2. Click **Settings** (under the repository name).
+1. Open `https://github.com/pantheon-org/pantheon-scaffold` in a browser.
+2. Click **Settings** in the repository's own toolbar, under the repository name.
 3. In the left sidebar, under "Code, planning, and automation", open **Rules**, then click **Rulesets**.
 4. Open the **New ruleset** dropdown and click **Import a ruleset**.
-5. Choose `.github/rulesets/protect-all-tags.json` from your clone.
+5. In the file picker, open your local clone of this repository and choose `.github/rulesets/protect-all-tags.json`.
 6. Check the form GitHub shows:
    - **Ruleset name** is "Protect all tags" and **Enforcement status** is **Active**.
    - **Target tags** lists **All tags**.
    - **Tag protections** has **Restrict creations**, **Restrict updates** and **Restrict deletions** ticked.
    - **Bypass list** is empty.
 7. Under **Bypass list**, click **Add bypass**, choose the release App, click **Add selected**, and leave it set to **Always allow**.
-8. Click **Create**. An import does not update an applied ruleset; to change one, see [Update an applied ruleset](#update-an-applied-ruleset) and keep the App bypass.
+8. Click **Create**. Success is the **Rulesets** page listing "Protect all tags" as **Active** with the App as its only bypass. An import
+   does not update an applied ruleset; to change one, see [Update an applied ruleset](#update-an-applied-ruleset) and keep the App bypass.
 
 ### Check it worked
 
-1. On the **Rulesets** page, "Protect all tags" is listed as **Active**, with the release App as its only bypass.
+1. Open **Settings**, then **Rules**, then **Rulesets** on the repository. "Protect all tags" is listed as **Active**, with the release App as its only bypass.
 2. A tag you push yourself is refused, with a message naming the ruleset.
 3. The next release creates its tag and draft release as before.
 
 ### If a release goes wrong
 
-A wrong tag can be moved or deleted only by a bypass actor, and you are not one. To fix it:
+A wrong tag can be moved or deleted only by a bypass actor, and you are not one. To fix it, open **Settings** → **Rules** → **Rulesets**
+→ "Protect all tags", then:
 
-1. Open "Protect all tags", add yourself under **Bypass list**, and **Save changes**.
+1. Add yourself under **Bypass list**, and click **Save changes**.
 2. Delete the tag (`git push origin --delete refs/tags/vX.Y.Z`) or move it (`git tag --force vX.Y.Z <commit>`, then
-   `git push --force origin refs/tags/vX.Y.Z`).
-3. If its GitHub release was made, delete it: `gh release delete vX.Y.Z`.
-4. Remove yourself from the **Bypass list** and **Save changes**.
+   `git push --force origin refs/tags/vX.Y.Z`), with `vX.Y.Z` replaced by the real tag and `<commit>` by the commit it should point at.
+   Run these from your clone, with `git` signed in to an account that can push.
+3. If its GitHub release was made, delete it: `gh release delete vX.Y.Z`, run with `gh` signed in as the same account.
+4. Remove yourself from the **Bypass list** and click **Save changes**.
 
-A release that stopped half-way (a tag without its GitHub release) needs none of this: start the Release workflow by hand (Actions, Release,
-Run workflow) and it finishes it.
+A release that stopped half-way (a tag without its GitHub release) needs none of this: open **Actions**, click **release** in the left
+sidebar, click **Run workflow**, and it finishes it.
 
 ### Undo it
 

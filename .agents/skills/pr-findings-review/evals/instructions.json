@@ -1,0 +1,36 @@
+{
+  "instructions": [
+    {
+      "instruction": "Check a finding's premise against the code at the pull request's head before judging its consequence.",
+      "why_given": "new knowledge"
+    },
+    {
+      "instruction": "Give every finding one of four verdicts — valid, invalid, unverifiable, out of scope — and name the path, line or command that decided it.",
+      "why_given": "new knowledge"
+    },
+    {
+      "instruction": "Confirm the fixed code path is reached when the reported input is run, rather than accepting a passing test as proof.",
+      "why_given": "new knowledge"
+    },
+    {
+      "instruction": "Revert the production change, keep the test, and watch the test fail before calling a resolution proven.",
+      "why_given": "new knowledge"
+    },
+    {
+      "instruction": "Say what a check records before counting it as evidence; a compare that omits the field the bug lived in cannot catch that bug.",
+      "why_given": "new knowledge"
+    },
+    {
+      "instruction": "Never change code to satisfy a finding whose premise is false.",
+      "why_given": "preference"
+    },
+    {
+      "instruction": "Reply to a wrong finding with the evidence that refutes it instead of leaving it unaddressed.",
+      "why_given": "preference"
+    },
+    {
+      "instruction": "Treat a review bot's compliance table built from every issue number in a description as an artefact of the description.",
+      "why_given": "new knowledge"
+    }
+  ]
+}

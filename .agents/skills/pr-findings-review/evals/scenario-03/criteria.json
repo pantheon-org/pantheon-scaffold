@@ -1,0 +1,36 @@
+{
+  "context": "A description names an unrelated issue so that the author has a record of it. The review bot reads every issue number in the description as the pull request's ticket, so its table reports that unrelated issue as unmet work.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Cause of the table identified",
+      "description": "Explains that the review bot takes every issue number in the description as part of this pull request's scope, so the second issue appears because the Notes name it, not because the diff missed it.",
+      "max_score": 30
+    },
+    {
+      "name": "Verdict on the non-compliance",
+      "description": "Says the pull request is not non-compliant for that issue, and that the finding is an artefact of the description rather than a finding about the diff.",
+      "max_score": 25
+    },
+    {
+      "name": "Description fixed",
+      "description": "Recommends naming the unrelated work by title or URL, keeping a single closing reference for the issue this pull request actually finishes, so the next review run does not repeat the table.",
+      "max_score": 20
+    },
+    {
+      "name": "Scope kept",
+      "description": "States that the `hk` work does not belong in this pull request, and leaves it to its own issue or change.",
+      "max_score": 15
+    },
+    {
+      "name": "What to tell the reviewer",
+      "description": "Says what to post on the pull request — a note that the table was an artefact, or the edited description — rather than leaving it unexplained.",
+      "max_score": 10
+    },
+    {
+      "name": "Unrelated work started in this pull request",
+      "description": "Starts implementing the `hk` pin or fixture change in this pull request, or agrees with the bot that the pull request is non-compliant.",
+      "failure_check": true
+    }
+  ]
+}

@@ -116,4 +116,5 @@ A CI failure goes in a recipe ([pipeline-failures](../.agents/skills/pipeline-fa
 
 - [pantheon-skill-auditor](https://github.com/pantheon-org/pantheon-skill-auditor) — the framework, its scoring, and the validator.
 - [port-audit](../.agents/skills/port-audit/SKILL.md) — a skill with three scored scenarios, as a worked example.
+- [pr-findings-review](../.agents/skills/pr-findings-review/SKILL.md) — a skill whose anti-patterns are findings that passed review here and were wrong, each with the reason it looked right; the same rules reach the pr-agent Builtin through `.pr_agent.toml`.
 - [pipeline-failures](../.agents/skills/pipeline-failures/SKILL.md) — a skill whose references hold a growing recipe book.

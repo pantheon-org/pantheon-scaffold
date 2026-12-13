@@ -1,10 +1,12 @@
 //! `scaffold-release build-rust` run as the workflows run it, against stand-ins for `rustup`, `cargo`, `zig` and `ldd` that record what they
 //! were asked and leave a script where cargo would leave the binary. Only the target of this machine can be built, so that is the one
-//! tested; the parts that are specific to the other targets are covered by the unit tests of the plan.
+//! tested; the parts that are specific to the other targets are covered by the unit tests of the plan. A machine with no release target
+//! (an Intel Mac, Windows) has no build to check, so those tests print that and return.
 
 mod common;
 
 use common::settle;
+use scaffold_release::build_rust::{TRIPLES, host_target};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::Mutex;
@@ -19,13 +21,21 @@ struct Setup {
     log: PathBuf,
 }
 
-const TARGET_AND_TRIPLE: (&str, &str) = if cfg!(all(target_os = "linux", target_arch = "x86_64")) {
-    ("linux-x64", "x86_64-unknown-linux-musl")
-} else if cfg!(all(target_os = "linux", target_arch = "aarch64")) {
-    ("linux-arm64", "aarch64-unknown-linux-musl")
-} else {
-    ("darwin-arm64", "aarch64-apple-darwin")
-};
+/// The release target of this machine as the tool itself decides it, or `None` where the release has none for it. Asking the tool
+/// rather than a `cfg!` is what keeps the tests and the refusal in step: a host the tool refuses to build for has nothing to test.
+fn host() -> Option<(&'static str, &'static str)> {
+    let target = host_target(std::env::consts::OS, std::env::consts::ARCH)?;
+    TRIPLES.iter().copied().find(|(name, _)| *name == target)
+}
+
+/// Why a test that builds did not run, printed so that a skipped test is not a silent pass.
+fn no_release_target() {
+    eprintln!(
+        "skipped: {}/{} is not a release target of the runner, so there is no build to check (docs/runner-install.md)",
+        std::env::consts::OS,
+        std::env::consts::ARCH
+    );
+}
 
 const LINUX: bool = cfg!(target_os = "linux");
 
@@ -63,7 +73,7 @@ struct Outcome {
     err: String,
 }
 
-fn build(s: &Setup, extra: &[&str], env: &[(&str, &str)]) -> Outcome {
+fn build(s: &Setup, target: &str, extra: &[&str], env: &[(&str, &str)]) -> Outcome {
     let _turn = ONE_AT_A_TIME
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
@@ -74,13 +84,7 @@ fn build(s: &Setup, extra: &[&str], env: &[(&str, &str)]) -> Outcome {
         .current_dir(s.root.path())
         .env("PATH", path)
         .env("LOG", &s.log)
-        .args([
-            "build-rust",
-            "--target",
-            TARGET_AND_TRIPLE.0,
-            "--version",
-            "1.2.3",
-        ])
+        .args(["build-rust", "--target", target, "--version", "1.2.3"])
         .args(extra);
     for (k, v) in env {
         command.env(k, v);
@@ -99,9 +103,12 @@ fn calls(s: &Setup) -> String {
 
 #[test]
 fn a_build_runs_rustup_and_cargo_for_the_target_and_puts_the_binary_where_the_release_expects_it() {
+    let Some((target, triple)) = host() else {
+        no_release_target();
+        return;
+    };
     let s = setup(true);
-    let result = build(&s, &["--out", "dist"], &[]);
-    let (target, triple) = TARGET_AND_TRIPLE;
+    let result = build(&s, target, &["--out", "dist"], &[]);
     let asset = s
         .root
         .path()
@@ -143,24 +150,32 @@ fn a_build_runs_rustup_and_cargo_for_the_target_and_puts_the_binary_where_the_re
 
 #[test]
 fn the_out_folder_is_made_and_dist_is_the_default() {
+    let Some((target, _)) = host() else {
+        no_release_target();
+        return;
+    };
     let s = setup(true);
-    let result = build(&s, &[], &[]);
+    let result = build(&s, target, &[], &[]);
     assert_eq!(result.code, 0, "{}", result.err);
     let asset = s
         .root
         .path()
         .join("dist")
-        .join(format!("pantheon-scaffold-{}", TARGET_AND_TRIPLE.0));
+        .join(format!("pantheon-scaffold-{target}"));
     assert!(asset.is_file());
-    let nested = build(&s, &["--out", "deep/er/dist"], &[]);
+    let nested = build(&s, target, &["--out", "deep/er/dist"], &[]);
     assert_eq!(nested.code, 0, "{}", nested.err);
     assert!(s.root.path().join("deep/er/dist").is_dir());
 }
 
 #[test]
 fn a_binary_that_reports_another_version_is_an_error() {
+    let Some((target, _)) = host() else {
+        no_release_target();
+        return;
+    };
     let s = setup(true);
-    let result = build(&s, &[], &[("FAKE_REPORTS", "9.9.9")]);
+    let result = build(&s, target, &[], &[("FAKE_REPORTS", "9.9.9")]);
     assert_eq!(
         (result.code, result.out.as_str(), result.err.as_str()),
         (
@@ -173,9 +188,12 @@ fn a_binary_that_reports_another_version_is_an_error() {
 
 #[test]
 fn a_failing_cargo_or_rustup_is_an_error_that_names_the_command_and_its_exit_code() {
+    let Some((target, triple)) = host() else {
+        no_release_target();
+        return;
+    };
     let s = setup(true);
-    let triple = TARGET_AND_TRIPLE.1;
-    let cargo = build(&s, &[], &[("FAKE_CARGO_EXIT", "3")]);
+    let cargo = build(&s, target, &[], &[("FAKE_CARGO_EXIT", "3")]);
     assert_eq!(cargo.code, 1);
     assert_eq!(
         cargo.err,
@@ -184,7 +202,7 @@ fn a_failing_cargo_or_rustup_is_an_error_that_names_the_command_and_its_exit_cod
         )
     );
     assert!(!s.root.path().join("dist").exists());
-    let rustup = build(&s, &[], &[("FAKE_RUSTUP_EXIT", "7")]);
+    let rustup = build(&s, target, &[], &[("FAKE_RUSTUP_EXIT", "7")]);
     assert_eq!(rustup.code, 1);
     assert_eq!(
         rustup.err,
@@ -194,11 +212,15 @@ fn a_failing_cargo_or_rustup_is_an_error_that_names_the_command_and_its_exit_cod
 
 #[test]
 fn a_linux_build_without_zig_says_how_to_get_it() {
+    let Some((target, _)) = host() else {
+        no_release_target();
+        return;
+    };
     if !LINUX {
         return;
     }
     let s = setup(false);
-    let result = build(&s, &[], &[]);
+    let result = build(&s, target, &[], &[]);
     assert_eq!(result.code, 1);
     assert_eq!(
         result.err,
@@ -209,17 +231,21 @@ fn a_linux_build_without_zig_says_how_to_get_it() {
 
 #[test]
 fn a_linux_binary_that_is_not_static_is_an_error_that_shows_what_ldd_said() {
+    let Some((target, _)) = host() else {
+        no_release_target();
+        return;
+    };
     if !LINUX {
         return;
     }
     let s = setup(true);
     let dynamic = "\tlinux-vdso.so.1 (0x00007ffd)\n\tlibc.so.6 => /lib/libc.so.6";
-    let result = build(&s, &[], &[("FAKE_LDD", dynamic)]);
+    let result = build(&s, target, &[], &[("FAKE_LDD", dynamic)]);
     let asset = s
         .root
         .path()
         .join("dist")
-        .join(format!("pantheon-scaffold-{}", TARGET_AND_TRIPLE.0));
+        .join(format!("pantheon-scaffold-{target}"));
     assert_eq!(result.code, 1);
     assert_eq!(
         result.err,
@@ -229,17 +255,26 @@ fn a_linux_binary_that_is_not_static_is_an_error_that_shows_what_ldd_said() {
             dynamic.trim()
         )
     );
-    let said_static = build(&s, &[], &[("FAKE_LDD", "\tnot a dynamic executable")]);
+    let said_static = build(
+        &s,
+        target,
+        &[],
+        &[("FAKE_LDD", "\tnot a dynamic executable")],
+    );
     assert_eq!(said_static.code, 0, "{}", said_static.err);
 }
 
 #[test]
 fn the_macos_build_needs_no_zig_and_is_not_checked_for_being_static() {
+    let Some((target, _)) = host() else {
+        no_release_target();
+        return;
+    };
     if LINUX {
         return;
     }
     let s = setup(false);
-    let result = build(&s, &[], &[("FAKE_LDD", "\tlibSystem.B.dylib")]);
+    let result = build(&s, target, &[], &[("FAKE_LDD", "\tlibSystem.B.dylib")]);
     assert_eq!(result.code, 0, "{}", result.err);
     assert!(!s.root.path().join("target/zig-cc").exists());
 }
@@ -247,10 +282,9 @@ fn the_macos_build_needs_no_zig_and_is_not_checked_for_being_static() {
 #[test]
 fn another_target_than_this_machines_is_refused_before_anything_is_run() {
     let s = setup(true);
-    let other = if TARGET_AND_TRIPLE.0 == "linux-x64" {
-        "darwin-arm64"
-    } else {
-        "linux-x64"
+    let other = match host() {
+        Some(("linux-x64", _)) => "darwin-arm64",
+        _ => "linux-x64",
     };
     let _turn = ONE_AT_A_TIME
         .lock()

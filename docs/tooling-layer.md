@@ -34,10 +34,12 @@ The runner never reads the git index (it calls git only for the delete guard). T
 | File | Class | What it is |
 |---|---|---|
 | `mise.toml` | seed | Written once, then the repository's: its own tools, hooks and tasks. The seed starts with a comment and the tasks of the builtins that are present. |
-| `.mise.toml` | owned | The scaffold's tools, `[settings]` (the lockfile policy and minimum release age), `[env]` (`HK_MISE`) and `[hooks]` (`hk install` and `mise install`), from `pkl/Builtins/mise/assets/mise-pins.toml.j2` with the tool versions from `Tools.pkl`. |
+| `.mise.toml` | owned | The scaffold's tools, `[settings]` (the lockfile policy and minimum release age), `[env]` (`HK_MISE`) and `[hooks]` (`hk install` where hk is installed, and `mise install`), from `pkl/Builtins/mise/assets/mise-pins.toml.j2` with the tool versions from `Tools.pkl`. |
 | `mise.lock` | external | Written by mise, listed in the manifest and never written, hashed or deleted by the runner. |
 
 mise reads both config files, and `.mise.toml` wins a conflict: it is the dotfile form of `mise.toml`. So a repository can add tools, tasks and hooks, but cannot override a shared pin or the lockfile policy. Both files share the one root `mise.lock`; the same pins under `.mise/conf.d/` would put their tools in a second `.mise/mise.lock`, because mise writes a lockfile beside the config file that declares the tools. `mise use` writes to `mise.toml`, so a repository's own edits stay in its file. `crates/scaffold-package-tests/tests/mise.rs` checks the two files and the precedence with the real mise, using an empty data directory so the result does not depend on what is installed.
+
+`hk` is declared `lazy = true`. It publishes no Intel macOS build — its releases carry `hk-aarch64-apple-darwin`, the Linux and the Windows files, not `darwin-x86_64` — and mise resolves every tool in the config before it runs anything, so a hard pinned `hk` would fail `mise install` on such a machine and take the rest of the toolset with it. Lazy keeps it out of `mise install`: `mise install --include-lazy` installs it for someone who runs the hooks, and the `postinstall` hook skips `hk install` where it is not installed. On an Intel Mac `brew install hk`, which builds from source, is the other way in.
 
 The tasks in the seed are a starting point (setup, lint, lint-fix, fmt, check). They are seeded once and then belong to the repository, so they are not updated when a builtin is left out later; a repository that already had a `mise.toml` keeps it, and so may have none of them.
 

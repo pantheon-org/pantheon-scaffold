@@ -192,7 +192,8 @@ jobs:
           cache: false
       - name: Install the pinned tools from the lock file
         if: steps.diff.outputs.run == 'true'
-        run: mise install --locked
+        # --include-lazy: the package tests run `hk`, which is a lazy pin (no Intel macOS build).
+        run: mise install --locked --include-lazy
       - name: Install the Rust toolchain
         if: steps.diff.outputs.run == 'true'
         run: |

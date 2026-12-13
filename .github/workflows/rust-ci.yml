@@ -47,6 +47,6 @@ jobs:
         install: false
         cache: false
     - name: Install the pinned tools from the lock file
-      run: mise install --locked
+      run: mise install --locked --include-lazy
     - name: Test
       run: mise x -- cargo test --workspace --exclude scaffold-features --locked

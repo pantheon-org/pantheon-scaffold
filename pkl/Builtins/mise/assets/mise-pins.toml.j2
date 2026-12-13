@@ -26,7 +26,12 @@ actionlint = "{{ actionlint }}"
 zizmor = "{{ zizmor }}"
 {% endif %}
 {% if tools["hk"] %}
-hk = "latest"
+# hk publishes no Intel macOS build, and mise resolves every tool in the config before it runs
+# anything, so a hard pin here fails `mise install` on such a machine and takes the rest of the
+# toolset with it. Lazy keeps it out of `mise install`; the postinstall hook below skips the
+# wiring where it is not installed, and `mise install --include-lazy` (or `brew install hk`)
+# installs it for someone who runs the hooks.
+hk = { version = "latest", lazy = true }
 {% endif %}
 pkl = "latest"
 {% if tools["yq"] %}
@@ -69,8 +74,9 @@ HK_MISE = "1"
 
 [hooks]
 {% if present["hk"] %}
-# After tools are installed, wire up the git hooks (idempotent).
-postinstall = "hk install"
+# After tools are installed, wire up the git hooks (idempotent). Skipped where hk was not installed:
+# it is lazy, because it has no Intel macOS build, and `mise install` has to keep working there.
+postinstall = "if command -v hk >/dev/null; then hk install; fi"
 # On entering the project, ensure tools are installed. On first run this
 # triggers postinstall (which installs the git hooks); afterwards it is a no-op.
 {% else %}

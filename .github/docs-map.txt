@@ -10,4 +10,5 @@ docs/contract-drift.md crates/scaffold-core/src/contract*.rs contract.schema.jso
 docs/release-process.md .github/workflows/release*.yml release-please-config.json
 docs/check-in-ci.md crates/scaffold-core/src/check.rs
 docs/init.md crates/scaffold-core/src/init.rs
+docs/issues.md .github/ISSUE_TEMPLATE/*.yml .agents/rules/issues.md
 AGENTS.md hk.pkl mise.toml

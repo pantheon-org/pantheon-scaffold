@@ -71,6 +71,7 @@ These files are part of these instructions. Read the ones your change touches.
 - [Shared agent artifacts](.agents/rules/agent-artifacts.md)
 - [Commits](.agents/rules/commits.md)
 - [Documentation](.agents/rules/docs.md)
+- [Issues](.agents/rules/issues.md)
 - [Step-by-step instructions](.agents/rules/instructions.md)
 - [Rendered files](.agents/rules/rendered-files.md)
 - [CI failures](.agents/rules/failures.md)

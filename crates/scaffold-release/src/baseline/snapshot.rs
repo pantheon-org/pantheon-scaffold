@@ -79,12 +79,24 @@ impl Run {
 
 /// The paths the output must not name, replaced by placeholders in the order the TypeScript replaces them.
 struct Placeholders<'a> {
-    dir: &'a Path,
+    dir: PathBuf,
     out: &'a Path,
     tree: &'a Path,
 }
 
-impl Placeholders<'_> {
+impl<'a> Placeholders<'a> {
+    /// `dir` is resolved, because it is the directory the runner runs in and a shell reports `$PWD` through its resolved
+    /// spelling: a temporary directory under a symlink (macOS `/var` is one) is otherwise replaced in nothing and the
+    /// snapshot keeps a host path. `out` and `tree` are passed to the runner as arguments and come back as written, so
+    /// they are kept as given.
+    fn new(dir: &Path, out: &'a Path, tree: &'a Path) -> Placeholders<'a> {
+        Placeholders {
+            dir: std::fs::canonicalize(dir).unwrap_or_else(|_| dir.to_owned()),
+            out,
+            tree,
+        }
+    }
+
     fn apply(&self, text: &str) -> String {
         text.replace(&*self.dir.to_string_lossy(), "<dir>")
             .replace(&*self.out.to_string_lossy(), "<out>")
@@ -339,11 +351,11 @@ pub(super) fn mask_manifest_for_test(root: &Path, text: &str) -> String {
 
 #[cfg(test)]
 pub(super) fn placeholders_for_test(text: &str) -> String {
-    Placeholders {
-        dir: Path::new("/t/out/dir"),
-        out: Path::new("/t/out"),
-        tree: Path::new("/t/tree"),
-    }
+    Placeholders::new(
+        Path::new("/t/out/dir"),
+        Path::new("/t/out"),
+        Path::new("/t/tree"),
+    )
     .apply(text)
 }
 
@@ -414,12 +426,10 @@ fn snapshot_inner(args: &Args, out: &mut dyn Write) -> Result<(), String> {
             .prefix("builtins-snap-")
             .tempdir()
             .map_err(|e| e.to_string())?;
-        let dir = scratch.path();
-        let placeholders = Placeholders {
-            dir,
-            out: out_dir,
-            tree,
-        };
+        let placeholders = Placeholders::new(scratch.path(), out_dir, tree);
+        // The runner runs here and is given this as `--root`, so it is the resolved path everywhere: the placeholders
+        // cannot match the `$PWD` a shell prints otherwise.
+        let dir = &placeholders.dir;
         let config_text = config.to_string_lossy().into_owned();
         let dir_text = dir.to_string_lossy().into_owned();
         let contract = run(
@@ -488,16 +498,30 @@ mod run_tests {
     use super::*;
 
     #[test]
+    fn the_placeholder_for_the_working_directory_matches_the_resolved_path_a_shell_reports() {
+        // A shell prints `$PWD` through the resolved path, so the directory the snapshot runs in must be replaced by its
+        // resolved spelling. On macOS `/var` is a symlink and that is what the snapshot test used to miss; the alias
+        // here proves it on every host, the Linux runner included.
+        let real = tempfile::tempdir().unwrap();
+        let parent = tempfile::tempdir().unwrap();
+        let alias = parent.path().join("alias");
+        std::os::unix::fs::symlink(real.path(), &alias).unwrap();
+        let reported = std::fs::canonicalize(&alias).unwrap();
+        assert_ne!(reported, alias, "the alias is a different spelling");
+        let placeholders = Placeholders::new(&alias, Path::new("/t/out"), Path::new("/t/tree"));
+        assert_eq!(
+            placeholders.apply(&format!("cwd={}", reported.display())),
+            "cwd=<dir>"
+        );
+    }
+
+    #[test]
     fn a_runner_that_is_killed_has_no_exit_code_and_is_recorded_as_exit_minus_1() {
         let dir = tempfile::tempdir().unwrap();
         let script = dir.path().join("runner");
         std::fs::write(&script, "#!/bin/sh\nkill -9 $$\n").unwrap();
         crate::testutil::settle(&script);
-        let placeholders = Placeholders {
-            dir: dir.path(),
-            out: dir.path(),
-            tree: dir.path(),
-        };
+        let placeholders = Placeholders::new(dir.path(), dir.path(), dir.path());
         let result = run(&script, &[], dir.path(), &placeholders).unwrap();
         assert_eq!((result.code, result.out.as_str()), (-1, ""));
     }

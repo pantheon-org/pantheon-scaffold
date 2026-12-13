@@ -12,6 +12,8 @@ did not change: same binary, same inputs, only `pkl/` differs.
 | `scaffold-release baseline check` | `snapshot` on the current directory, then `compare` against a baseline. |
 | `scaffold-release baseline packaged` | Builds the package, serves it locally in place of GitHub, renders through the package URI and compares it with the folder render. |
 
+A snapshot names no host: the three paths it renders with are replaced by `<dir>` (the scratch directory the runner runs in, resolved so that the `$PWD` a shell prints matches it), `<out>` and `<tree>`, so a snapshot made on one machine compares with one made on another.
+
 The commands are in `crates/scaffold-release`; `cargo build -p scaffold-release` makes the binary. They were TypeScript scripts (`snapshot.ts`, `compare.ts`, `freeze.ts`, `packaged.ts` and `check.sh`) until Phase 6 of `docs/ts-tooling-rust-port.md` deleted them; the Rust ones wrote the same snapshot folders byte for byte, which was checked on every pull request until then.
 
 ## Making the baseline

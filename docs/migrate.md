@@ -21,7 +21,7 @@ One line per file, the class padded to ten columns, then the path. A drifted fil
 
 | Class | Meaning | What `--write` does |
 |---|---|---|
-| `identical` | The file is the same as the Builtin. A `.yml` or `.yaml` file is compared as YAML (the rule `check` uses), so quoting, comments and layout do not count. Any other file must match byte for byte. | Nothing, or, for a YAML file whose text differs, replaces it with the render's text. Its comments and layout change; the report marks these files with `equal as YAML, different text`. |
+| `identical` | The file is the same as the Builtin. A `.yml` or `.yaml` file is compared as YAML by the equality rule (`crates/scaffold-core/src/equality.rs`), so quoting, comments and layout do not count; `check` does not use that rule, it compares the text as it is. Any other file must match byte for byte. | Nothing, or, for a YAML file whose text differs, replaces it with the render's text. Its comments and layout change; the report marks these files with `equal as YAML, different text`. |
 | `drifted` | The path is a Builtin's and the content differs. | Refuses. Nothing is written. With `--as-presets`, keeps the file as a Preset. With `--accept-builtins`, replaces it with the render. |
 | `new` | The standard set has this file and the repository does not. | Creates it. |
 | `seed-kept` | A seed file (such as `SECURITY.md`) that exists. The render never overwrites a seed. | Nothing. Not counted. |

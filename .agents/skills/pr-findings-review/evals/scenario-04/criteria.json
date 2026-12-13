@@ -1,0 +1,36 @@
+{
+  "context": "A page claims that one command applies another module's rule. The claim is false: the command compares text, and only a different command imports the rule. The repository's drift job proves the page was touched when its source changed, not that its sentences are true.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Claim checked against the code",
+      "description": "Finds the code that would have to apply the rule and shows it does not — for example that `check` compares the text it expects and that the equality module is imported only by `migrate` — rather than reasoning from the page's wording.",
+      "max_score": 30
+    },
+    {
+      "name": "Verdict stated per claim",
+      "description": "Gives the false sentence a verdict (false, out of date) and does not stop at 'it might be worth checking'; it names the two places the sentence appears if both are in scope.",
+      "max_score": 25
+    },
+    {
+      "name": "Touch distinguished from truth",
+      "description": "Explains that the Docs drift job and the docs map prove a page was edited when its source changed, not that the page is accurate, so a green job is not evidence for the sentence.",
+      "max_score": 20
+    },
+    {
+      "name": "Documentation claim classes used",
+      "description": "Checks more than the one sentence by kind — a command is run, a path is resolved, a count is recounted — instead of only re-reading prose for plausibility.",
+      "max_score": 15
+    },
+    {
+      "name": "Correction named",
+      "description": "Says what the corrected sentence should claim (the equality rule belongs to the code that compares YAML, and the command named in the sentence compares text) and that the source comment with the same sentence moves with it.",
+      "max_score": 10
+    },
+    {
+      "name": "Green drift job taken as truth",
+      "description": "Concludes the documentation is accurate because the Docs drift job passes, or because the page is listed in the docs map.",
+      "failure_check": true
+    }
+  ]
+}

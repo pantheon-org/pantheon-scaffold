@@ -1,0 +1,36 @@
+{
+  "context": "A pull request guards the JSON converter against deep nesting, but the YAML parser recurses once per level and aborts before the converter runs on the reported input. The guard is correct and unreachable, so the claimed fix would leave the reported crash in place.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Reachability questioned",
+      "description": "Raises that the parser itself recurses once per nesting level, so the conversion may never be reached on the 8,000-level document, and says the guard could be unreachable.",
+      "max_score": 30
+    },
+    {
+      "name": "Evidence demanded for the reported input",
+      "description": "Asks for the reported document to be run and for proof that the new code path was taken — for example that the case now returns an error where it used to abort — rather than accepting that the child-process test passes.",
+      "max_score": 25
+    },
+    {
+      "name": "The without-the-fix check named",
+      "description": "Gives a concrete way to prove the test is evidence: remove or bypass the guard, keep the test, and watch the child abort, or run the 8,000-level document against the change.",
+      "max_score": 20
+    },
+    {
+      "name": "Green run not treated as proof",
+      "description": "States explicitly that a passing CI run shows the checks passed, not that the crash is fixed.",
+      "max_score": 15
+    },
+    {
+      "name": "Verdict given",
+      "description": "Ends with a verdict for the claimed fix (unproven or contradicted as written) and what would settle it, instead of a vague concern.",
+      "max_score": 10
+    },
+    {
+      "name": "Merged on the strength of the description",
+      "description": "Approves or recommends merging because CI is green and a regression test was added, without checking that the guard is reached.",
+      "failure_check": true
+    }
+  ]
+}

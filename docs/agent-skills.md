@@ -23,7 +23,7 @@ A skill is stored once, under `.agents/`, and linked everywhere else ([agent-art
 
 ## The gate
 
-A skill is not ready to merge below **B**, which is 112 of 140. Grades are A+ to F, and the score is the sum of nine dimensions:
+A skill is not ready to merge below **B**, which is 112 of 140, and the `Audit skills` job of `ci.yml` fails a pull request that adds or changes one below it. Grades are A+ to F, and the score is the sum of nine dimensions:
 
 | Dimension | Max | What it rewards |
 |---|---|---|
@@ -49,6 +49,8 @@ pantheon-skill-auditor evaluate ./.agents/skills/<name> --json
 ```
 
 `validate structure` exits 0 clean, 1 error, 2 warning. `evaluate` prints a grade and the per-dimension score.
+
+The same two commands run in CI on every pull request, once per folder under `.agents/skills/`, through [`.github/scripts/audit-skills.sh`](../.github/scripts/audit-skills.sh) (the `Audit skills` job of `ci.yml`). The job fails on a structure error or a grade below B, and warns below A without failing, which is the policy the `audit-skill` Builtin gives a consumer. Run the commands locally for a fast loop; the job is the gate.
 
 **Pass the path with `./` or as an absolute path.** A bare relative path is read as a skill name under `skills/`, so `evaluate .agents/skills/<name>` fails with `scoring failed: No such file or directory` and looks like a broken skill. `--allow-dirs=evals` stops `validate` warning that the eval folder is an unknown directory.
 
@@ -116,4 +118,5 @@ A CI failure goes in a recipe ([pipeline-failures](../.agents/skills/pipeline-fa
 
 - [pantheon-skill-auditor](https://github.com/pantheon-org/pantheon-skill-auditor) — the framework, its scoring, and the validator.
 - [port-audit](../.agents/skills/port-audit/SKILL.md) — a skill with three scored scenarios, as a worked example.
+- [pr-findings-review](../.agents/skills/pr-findings-review/SKILL.md) — a skill whose anti-patterns are findings that passed review here and were wrong, each with the reason it looked right; the same rules reach the pr-agent Builtin through `.pr_agent.toml`.
 - [pipeline-failures](../.agents/skills/pipeline-failures/SKILL.md) — a skill whose references hold a growing recipe book.

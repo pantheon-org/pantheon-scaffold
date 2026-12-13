@@ -1,0 +1,1 @@
+Decides whether a portability finding is real by checking the crate's existing platform assumptions, rather than accepting the bot's severity label.

@@ -10,6 +10,7 @@ files:
   include:
     - "AGENTS.md"
     - "CLAUDE.md"
+    - "README.md"
   exclude:
     - "node_modules/**"
 

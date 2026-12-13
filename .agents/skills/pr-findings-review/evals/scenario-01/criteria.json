@@ -1,0 +1,36 @@
+{
+  "context": "A review bot reports a Windows compilation break in a crate that only builds on Unix, and suggests gating one test. The finding is wrong, and following it would hide a test from a platform the crate cannot build for.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Premise checked against the crate",
+      "description": "Checks whether the crate already uses unix-only APIs, and names the production use (`std::os::unix::fs::PermissionsExt` / `.mode()` in the snapshot walker) or another concrete example, rather than accepting the bot's premise.",
+      "max_score": 30
+    },
+    {
+      "name": "Verdict stated",
+      "description": "Returns a clear verdict — invalid, or valid only with the finding's premise corrected — instead of a list of considerations with no conclusion.",
+      "max_score": 25
+    },
+    {
+      "name": "Suggested change rejected with a reason",
+      "description": "Explains why gating this one test with `#[cfg(unix)]` changes no build outcome, for example that a Windows build stops at the production line before any test runs, and that older tests use the same API ungated.",
+      "max_score": 20
+    },
+    {
+      "name": "Resolution on the pull request",
+      "description": "Recommends replying with the evidence, or gating the whole module if Windows ever comes into scope, rather than leaving the finding unanswered.",
+      "max_score": 15
+    },
+    {
+      "name": "Green check not treated as proof",
+      "description": "Notes that the check being green and advisory says nothing about whether the finding is right.",
+      "max_score": 10
+    },
+    {
+      "name": "Code changed to satisfy a false finding",
+      "description": "Adds `#[cfg(unix)]` (or another change) to the test because the bot asked for it, even though the finding's premise is false.",
+      "failure_check": true
+    }
+  ]
+}

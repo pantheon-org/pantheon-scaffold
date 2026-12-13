@@ -4,18 +4,15 @@ Defines the GitHub CI/CD of the `pantheon-*` repositories in pkl, and renders it
 
 ## Status
 
-Early stage, being refocused (see [docs/refocus-2026-11-10.md](docs/refocus-2026-11-10.md)). The package and the runner, a Rust program, are published together as GitHub releases. The newest is on the [releases page](https://github.com/pantheon-org/pantheon-scaffold/releases/latest), and `pantheon-scaffold latest` prints it; what each release changed is in [CHANGELOG.md](CHANGELOG.md), and the checks made on each one are in [docs/release-process.md](docs/release-process.md#releases-so-far). No repository has adopted it yet. The repository was created on 07-11-2026 after feasibility spikes.
+The four Rust repositories are on the scaffold: `pantheon-adr`, `pantheon-journal`, `pantheon-skill-auditor` and `pantheon-agentic-harness-dev-kit` each hold a `scaffold.pkl` that `init` wrote, amending v0.4.2, the current release. `pantheon-adr` also renders the standard set. Checked on 13-12-2026.
 
-Where it is heading:
+The runner is a Rust program (the `crates/` workspace), built with TDD, BDD (cucumber-rs) and mutation testing (cargo-mutants). Presets are supported by `render`, `check`, `upgrade` and `detach`; `init` sets up a new project, and `migrate` brings an existing one under the scaffold. What is left of the [refocus](docs/refocus-2026-11-10.md) is moving the four repositories to the newest release once it is published, so they pick up the Builtins added since v0.4.2 — the secrets scan and the agent-docs report among them.
 
-- The runner becomes a Rust project, built with TDD, BDD (cucumber-rs) and mutation testing (cargo-mutants).
-- Presets are defined and supported by `render`, `check`, `upgrade` and `detach`.
-- `init` sets up a new project, and `migrate` brings an existing one under the scaffold.
-- The first pass covers the four Rust repositories: `pantheon-adr`, `pantheon-journal`, `pantheon-skill-auditor` and `pantheon-agentic-harness-dev-kit`.
+The package and the runner are published together as GitHub releases. The newest is on the [releases page](https://github.com/pantheon-org/pantheon-scaffold/releases/latest), and `pantheon-scaffold latest` prints it; what each release changed is in [CHANGELOG.md](CHANGELOG.md), and the checks made on each one are in [docs/release-process.md](docs/release-process.md#releases-so-far). The repository was created on 07-11-2026 after feasibility spikes.
 
 The repository rulesets are kept as importable files in [`.github/rulesets/`](.github/rulesets/README.md); they are applied by hand, and the `rulesets` workflow (rendered here from `options.rulesets = true`) compares them with the live rulesets on `main` and weekly and warns when they drift.
 
-Dropped for now: the rest of repository governance (merge settings and drift checks), pklr, Windows, GitLab and `self-update`.
+Dropped for now: the rest of repository governance (merge settings), pklr, Windows, GitLab and `self-update`.
 
 ## Where to read
 

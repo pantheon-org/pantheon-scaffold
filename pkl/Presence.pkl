@@ -23,6 +23,7 @@ const builtinNames: List<String> = List(
   "gitignore",
   "hk",
   "inline-scripts",
+  "issue-forms",
   "mise",
   "mise-ci",
   "pages",
@@ -172,7 +173,25 @@ local function optionProblem(opts: Config.Options, without: List<String>): Strin
     "options.versionFile must be a plain path inside the repository: no single quote, no newline, no leading slash and no \"..\", because the release-bump script and its API calls use it as written."
   else if (opts.versionFile != null && without.contains("release-bump"))
     "options.versionFile is set but options.without leaves out \"release-bump\", which is the builtin that uses it. Remove one of the two."
-  else rulesetsProblem(opts, without)
+  else issueProblem(opts, without)
+
+/// What is wrong with the issue-form options, or null. A component list or a blank-issue setting with the builtin left out is an error rather
+/// than a form that silently never renders.
+local function issueProblem(opts: Config.Options, without: List<String>): String? =
+  let (components = opts.issueComponents.toList())
+  let (blank = components.filter((c) -> c.trim() == ""))
+  if (!components.isEmpty && without.contains("issue-forms"))
+    "options.issueComponents is set but options.without leaves out \"issue-forms\", which is the builtin that uses it. Remove one of the two."
+  else if (opts.blankIssues && without.contains("issue-forms"))
+    "options.blankIssues is true but options.without leaves out \"issue-forms\", which is the builtin that uses it. Remove one of the two."
+  else if (!blank.isEmpty)
+    "options.issueComponents has an empty entry: name each part as it should appear in the dropdown."
+  else if (components.any((c) -> c.contains("\"") || c.contains("\\") || c.contains("\n") || c.contains("\r")))
+    "options.issueComponents has a double quote, a backslash or a newline in an entry: the forms quote each name in YAML. Use a plain name."
+  else if (components.toSet().length != components.length)
+    "options.issueComponents lists a part more than once: \(components.filter((c) -> components.count((m) -> m == c) > 1).toSet().toList().join(", ")). Each entry is one part."
+  else
+    rulesetsProblem(opts, without)
 
 /// What is wrong with the `rulesets` option, or null. A value with the builtin left out is an error rather than a workflow that silently
 /// never renders, as it is for `pages` and `miseTasks`.

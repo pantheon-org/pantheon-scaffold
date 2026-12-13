@@ -20,6 +20,17 @@ options {
   // The rulesets are kept as importable files under .github/rulesets/ (applied by hand); this workflow compares them with the live ones.
   // Needs the RULESET_READ_TOKEN secret (a fine-grained PAT with Administration: read) to compare; without it, it validates the files only.
   rulesets = true
+  // The issue forms list these parts in their "Affected part" dropdown. A repository that names none renders no dropdown.
+  issueComponents {
+    "crates/scaffold-cli"
+    "crates/scaffold-core"
+    "crates/scaffold-release"
+    "crates/scaffold-features and features/"
+    "pkl/ (the package and its Builtins)"
+    "tests/shell and .github/ (CI)"
+    "docs/"
+    "not sure"
+  }
   // Released as a draft by release-please and published by release.yml (docs/release-process.md); the version in pkl/PklProject is bumped after a release.
   releaseShape = "draft"
   versionFile = "pkl/PklProject"

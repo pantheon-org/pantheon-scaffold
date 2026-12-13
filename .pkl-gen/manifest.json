@@ -21,6 +21,30 @@
       "class": "seed",
       "hash": "18691edb7a44780f206c568ffd9b900d26d29a593ae2db0de4c6dc4db1d51fce"
     },
+    ".github/ISSUE_TEMPLATE/bug_report.yml": {
+      "class": "owned",
+      "hash": "2300b6e6cb29ecd0d358d39f7e56b874e85d857118cf7692bdbedd514944530c"
+    },
+    ".github/ISSUE_TEMPLATE/config.yml": {
+      "class": "owned",
+      "hash": "1f103c6a9dd07cd13a9a6f17ace6b813f47747eb9cb7e00488cb2073caaf91bb"
+    },
+    ".github/ISSUE_TEMPLATE/documentation.yml": {
+      "class": "owned",
+      "hash": "0c118aecb4b840d57c6d94d847d3957ea7a684e1e2aa939bdd80619dab5447c8"
+    },
+    ".github/ISSUE_TEMPLATE/enhancement.yml": {
+      "class": "owned",
+      "hash": "ce1b86d9db334c23902273360a926b75517261497d2c675c5538039be2fb4287"
+    },
+    ".github/ISSUE_TEMPLATE/question.yml": {
+      "class": "owned",
+      "hash": "b077702882febdf112a2e5cb77eca494789e55a68edf606d2a707f12bc07a65d"
+    },
+    ".github/ISSUE_TEMPLATE/spike.yml": {
+      "class": "owned",
+      "hash": "36fda8fd7e5b73086325f1cab3e78d0ab6f6a99860756a852885935b3a8affdc"
+    },
     ".github/commit-types.txt": {
       "class": "owned",
       "hash": "bc9e90682efbc9550906b64f751057852d7be1f5e2263f646f7b17b4a23aec11"
@@ -31,7 +55,7 @@
     },
     ".github/labels.txt": {
       "class": "owned",
-      "hash": "c12cf6a69d8093bc4a6bcecd7fa62b7e0a7297db3cf4010f1377180dc87d8ca2"
+      "hash": "ad8b23e17b3f6f480571d92acedf41428ee7a09e1fd16a971d1c0367870bb0b5"
     },
     ".github/pull_request_template.md": {
       "class": "owned",

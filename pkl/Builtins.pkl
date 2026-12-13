@@ -25,6 +25,7 @@ import "Builtins/mise-ci/Builtin.pkl" as miseCiBuiltin
 import "Builtins/pages/Builtin.pkl" as pagesBuiltin
 import "Builtins/gitignore/Builtin.pkl" as gitignoreBuiltin
 import "Builtins/pull-request-template/Builtin.pkl" as pullRequestTemplateBuiltin
+import "Builtins/issue-forms/Builtin.pkl" as issueFormsBuiltin
 import "Builtins/claude-settings/Builtin.pkl" as claudeSettingsBuiltin
 import "Builtins/rumdl/Builtin.pkl" as rumdlBuiltin
 import "Builtins/agnix/Builtin.pkl" as agnixBuiltin
@@ -145,7 +146,8 @@ function commitTypes(): Workflows.Workflow = commitTypesBuiltin.workflow()
 /// Checks that the pull request title is a conventional commit. The job name is the required status check, so it must not change.
 function conventionalCommits(opts: Config.Options): Workflows.Workflow = conventionalCommitsBuiltin.workflow(opts)
 
-/// The verbatim config files the wave A workflows use, from pantheon-adr at 1e2fd46.
+/// The config files the workflows read and the repository's issue forms: the wave A files, byte for byte from pantheon-adr at 1e2fd46, and the
+/// five forms plus `config.yml` that the `issue-forms` builtin renders.
 function workflowFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
   let (p = Presence.forOptions(opts))
   new {
@@ -154,6 +156,7 @@ function workflowFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> 
     when (p.has("secrets")) { ...secretsBuiltin.seedFiles() }
     when (p.has("ctxharness")) { ...ctxharnessBuiltin.seedFiles() }
     when (p.has("commit-types")) { ...commitTypesBuiltin.workflowFiles() }
+    when (p.has("issue-forms")) { ...issueFormsBuiltin.workflowFiles(opts) }
     when (p.has("pull-request-template")) { ...pullRequestTemplateBuiltin.workflowFiles(opts) }
   }
 

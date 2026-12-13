@@ -46,8 +46,7 @@ fn the_pinned_upstream_copies_are_the_pantheon_adr_workflows_at_1e2fd46_identica
 }
 
 #[test]
-fn wave_a_renders_the_six_workflows_the_four_config_files_they_use_and_the_betterleaks_and_ctxharness_seeds()
- {
+fn wave_a_renders_the_six_workflows_the_config_files_they_use_the_seeds_and_the_issue_forms() {
     let mut got = paths(&CONTRACT);
     got.sort();
     assert_eq!(
@@ -56,6 +55,12 @@ fn wave_a_renders_the_six_workflows_the_four_config_files_they_use_and_the_bette
             ".betterleaks.toml",
             ".ctxharness-ignore",
             ".ctxharness.yml",
+            ".github/ISSUE_TEMPLATE/bug_report.yml",
+            ".github/ISSUE_TEMPLATE/config.yml",
+            ".github/ISSUE_TEMPLATE/documentation.yml",
+            ".github/ISSUE_TEMPLATE/enhancement.yml",
+            ".github/ISSUE_TEMPLATE/question.yml",
+            ".github/ISSUE_TEMPLATE/spike.yml",
             ".github/commit-types.txt",
             ".github/labels.txt",
             ".github/pull_request_template.md",
@@ -178,6 +183,10 @@ fn the_zizmor_ignore_comment_on_the_pull_request_target_trigger_is_rendered_on_t
 /// compared with the pinned copy.
 const PLUMBER_ADDED: [&str; 2] = ["- jdx/mise-action", "- Swatinem/rust-cache"];
 
+/// The two labels the issue forms need on top of the pantheon-adr `labels.txt`: `documentation` and `question`, the labels of those two forms.
+/// Removed by content for the same reason as the Plumber lines: the rest of the file is still the pinned copy.
+const LABELS_ADDED: [&str; 2] = ["documentation|0075ca|", "question|d876e3|"];
+
 fn without_lines_containing(text: &str, needles: &[&str]) -> (String, usize) {
     let mut kept = String::new();
     let mut removed = 0;
@@ -192,23 +201,24 @@ fn without_lines_containing(text: &str, needles: &[&str]) -> (String, usize) {
 }
 
 #[test]
-fn the_four_config_files_are_byte_for_byte_the_pinned_pantheon_adr_files_and_not_executable() {
+fn the_four_config_files_are_the_pinned_pantheon_adr_files_apart_from_the_labels_and_plumber_lines_they_add()
+ {
     let blobs = upstream_json("workflow-files-blobs.json");
     let blobs = blobs.as_object().unwrap();
     assert_eq!(blobs.len(), 4);
     for (path, blob) in blobs {
         let text = content(&CONTRACT, path);
-        // .plumber.yaml has exactly two lines more than the pantheon-adr copy; every other file has none.
-        let (text, removed) = if path == ".plumber.yaml" {
-            without_lines_containing(text, &PLUMBER_ADDED)
+        // .plumber.yaml and labels.txt have exactly two lines more than the pantheon-adr copy; every other file has none.
+        let (text, removed, wanted) = if path == ".plumber.yaml" {
+            let (text, removed) = without_lines_containing(text, &PLUMBER_ADDED);
+            (text, removed, 2)
+        } else if path == ".github/labels.txt" {
+            let (text, removed) = without_lines_containing(text, &LABELS_ADDED);
+            (text, removed, 2)
         } else {
-            (text.to_string(), 0)
+            (text.to_string(), 0, 0)
         };
-        assert_eq!(
-            removed,
-            if path == ".plumber.yaml" { 2 } else { 0 },
-            "{path}"
-        );
+        assert_eq!(removed, wanted, "{path}");
         assert_eq!(git_blob_sha(&text), blob.as_str().unwrap(), "{path}");
         assert_eq!(mode(&CONTRACT, path), "0644", "{path}");
     }

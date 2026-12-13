@@ -2,9 +2,10 @@
 
 This repository files issues through the forms in
 [`.github/ISSUE_TEMPLATE/`](../.github/ISSUE_TEMPLATE/), so a person opening an issue in the
-web UI is asked for the same shape every time. The forms apply to the web UI only; an issue
-created with `gh issue create` or the API writes the body itself, and
-[the issues rule](../.agents/rules/issues.md) says which headings it uses.
+web UI is asked for the same shape every time. The forms are rendered by the `issue-forms`
+Builtin, so this repository and every consumer of the package get the same five. They apply
+to the web UI only; an issue created with `gh issue create` or the API writes the body
+itself, and [the issues rule](../.agents/rules/issues.md) says which headings it uses.
 
 ## The five forms
 
@@ -16,9 +17,20 @@ created with `gh issue create` or the API writes the body itself, and
 | Documentation | `documentation.yml` | A page that is wrong, stale or missing | `documentation` | Where, what is wrong or missing |
 | Question | `question.yml` | How something works, when it is not a bug or a change | `question` | Question, context |
 
-`config.yml` sets `blank_issues_enabled: false`: the web UI offers the five forms and no
-blank issue, so an issue cannot be opened without a shape. An agent, a script or a person
-who needs a body the forms do not fit opens one through the API, with the rule's headings.
+`config.yml` sets `blank_issues_enabled` from `options.blankIssues`, `false` by default:
+the web UI offers the five forms and no blank issue, so an issue cannot be opened without a
+shape. An agent, a script or a person who needs a body the forms do not fit opens one
+through the API, with the rule's headings.
+
+`options.issueComponents` adds an **Affected part** dropdown to every form, with one option
+per entry. This repository sets the eight parts of its own map; a repository that sets
+nothing gets the five forms without a dropdown. A component with a double quote, a
+backslash or a newline, an empty entry, or the same entry twice stops the render with an
+error that names `options.issueComponents`. `options.without { "issue-forms" }` leaves the
+builtin out, and setting either option while it is left out is an error.
+
+A repository that is not Rust gets the same forms with one difference: the bug form asks
+for "the version of the language runtime or toolchain" instead of "the Rust version".
 
 ## The house shape
 
@@ -70,20 +82,36 @@ Use `Refs #N` or `Closes #N` only in a pull request, as
 
 A form's `labels:` entry is added only when the label exists. `.github/labels.txt` is the
 list the `Sync Labels` workflow creates and updates, and it holds `bug`, `enhancement`,
-`documentation` and `question`, the four a form uses. After changing `labels.txt`, push to
-`main` (the workflow runs on a change to that file) or run it by hand from **Actions**,
-**Sync Labels**, **Run workflow**. A form whose label is missing still opens; the issue
-arrives without that label, and the label is added when the name reaches the repository.
+`documentation` and `question`, the four a form uses. The last two are the package's
+addition to the pantheon-adr copy, because the documentation and question forms need them.
+After changing `labels.txt`, push to `main` (the workflow runs on a change to that file) or
+run it by hand from **Actions**, **Sync Labels**, **Run workflow**. A form whose label is
+missing still opens; the issue arrives without that label, and the label is added when the
+name reaches the repository.
 
 ## Changing a form
 
-1. Edit the form under `.github/ISSUE_TEMPLATE/`. Keep every `id` stable: each one names an
-   answer, and renaming it starts a new one.
-2. Keep the `name`, `description`, `labels` and `body` keys, and give every `input`,
+The forms are owned files: the runner refuses a hand edit. Change the asset and render:
+
+1. Edit the form's asset under `pkl/Builtins/issue-forms/assets/`. The file name keeps the
+   `.yml.j2` suffix, because the runner renders every structured asset as a Jinja template.
+
+2. Keep every `id` stable: each one names an answer, and renaming it starts a new one.
+
+3. Keep the `name`, `description`, `labels` and `body` keys, and give every `input`,
    `textarea` and `dropdown` an `id` and `validations.required`.
-3. Parse the file with a YAML parser before committing. GitHub ignores a malformed form
-   without an error, so a broken file looks like a form that never appears.
-4. Open **Issues**, **New issue** and choose the form. GitHub reads the templates from the
+
+4. Render and commit the asset and the rendered files together:
+
+   ```bash
+   cargo run -p scaffold-cli -- render scaffold.pkl --allow-local-package pkl
+   cargo run -q -p scaffold-cli --locked -- check scaffold.pkl --allow-local-package pkl
+   ```
+
+5. Parse the rendered file with a YAML parser before committing. GitHub ignores a
+   malformed form without an error, so a broken file looks like a form that never appears.
+
+6. Open **Issues**, **New issue** and choose the form. GitHub reads the templates from the
    default branch, so a form added on a branch appears there only after that branch reaches
    `main`.
 
@@ -102,8 +130,10 @@ it; `labels` are the labels the issue starts with; `body` is the list of fields.
 
 - **A form is missing from the list.** The file is not on the default branch, the YAML is
   invalid, or its `name` is duplicated.
-- **A blank issue can still be opened.** `config.yml` is missing, or
-  `blank_issues_enabled` is `true`.
+- **A blank issue can still be opened.** `options.blankIssues` is `true`, or the rendered
+  `config.yml` was hand-edited.
 - **The issue has no label.** The label is not in `.github/labels.txt`, or `Sync Labels` has
   not run since it was added.
 - **A required answer is not enforced.** The field has no `validations.required: true`.
+- **The render refuses `.github/ISSUE_TEMPLATE/`.** The file is owned: change the asset
+  under `pkl/Builtins/issue-forms/assets/` and render.

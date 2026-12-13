@@ -1,0 +1,1 @@
+Checks a documentation claim against the code it names, and does not read a green touch-based drift check as evidence that the prose is true.

@@ -5,7 +5,7 @@
       "why_given": "new knowledge"
     },
     {
-      "instruction": "Give every finding one of four verdicts — valid, invalid, unverifiable, out of scope — and name the path, line or command that decided it.",
+      "instruction": "Give every finding one of four verdicts \u2014 valid, invalid, unverifiable, out of scope \u2014 and name the path, line or command that decided it.",
       "why_given": "new knowledge"
     },
     {
@@ -31,6 +31,18 @@
     {
       "instruction": "Treat a review bot's compliance table built from every issue number in a description as an artefact of the description.",
       "why_given": "new knowledge"
+    },
+    {
+      "instruction": "Check a document's claims by kind: a command is run, a path is resolved and read, a behaviour is found in the code, and a count is recounted.",
+      "why_given": "new knowledge"
+    },
+    {
+      "instruction": "Treat 'the page was touched when its source changed' as a different fact from 'the page is true'.",
+      "why_given": "new knowledge"
+    },
+    {
+      "instruction": "Give each documentation claim one of true, false, unverifiable or out of date, and name where the corrected sentence is.",
+      "why_given": "preference"
     }
   ]
 }

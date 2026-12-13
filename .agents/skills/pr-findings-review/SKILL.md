@@ -1,7 +1,7 @@
 ---
 name: pr-findings-review
 description: >-
-  Adjudicate a pull request's findings and the resolutions it claims, and tell a reviewer which of them are real. Use when asked to review a pull request, to decide whether a bot's or a person's review comment is valid (PR-Agent, plumber, zizmor, agnix, betterleaks, Scorecard, CodeQL), to audit a description that says "fixes #N", "tests added" or "baseline refreshed", or before merging a pull request whose body claims the issue is done. It returns a verdict and the evidence for each finding, not a fix. Not for writing the change, for a general code review with no findings to adjudicate, or for diagnosing a red CI job — that is the pipeline-failures recipe book, though this skill calls it.
+  Adjudicate a pull request's findings and the resolutions it claims, and tell a reviewer which of them are real. Use when asked to review a pull request, to decide whether a bot's or a person's review comment is valid (PR-Agent, plumber, zizmor, agnix, betterleaks, Scorecard, CodeQL), to audit a description that says "fixes #N", "tests added" or "baseline refreshed", or before merging a pull request whose body claims the issue is done. Use it too when asked whether documentation is still accurate — the README, AGENTS.md or a page under docs/ that names a command, a path, a count or a behaviour — because a document makes the same kind of claim and needs the same evidence. It returns a verdict and the evidence for each finding, not a fix. Not for writing the change, for a general code review with no findings to adjudicate, or for diagnosing a red CI job — that is the pipeline-failures recipe book, though this skill calls it.
 ---
 
 # Pull request finding review
@@ -69,7 +69,24 @@ A resolution is proven when the change makes the finding or the issue untrue **a
 
 A description claim is **proven** when all three hold, **unproven** when the artefact is missing or the test passes without the fix, and **contradicted** when the code says the opposite of the sentence.
 
-## 5. Report, and separate the two questions
+## 5. A document is the same question, asked of prose
+
+A page in `docs/`, a README or an `AGENTS.md` makes claims of four kinds, and each has its own evidence. A page needs no review of its style; it needs its claims checked, one at a time, with the same verdicts.
+
+| Claim | Example | What decides it |
+|---|---|---|
+| A command | "Run `cargo run -p scaffold-cli -- render …`" | Run it. A command that no longer runs is the documentation form of an unproven fix. |
+| A path or a symbol | "the rule lives in `crates/scaffold-core/src/equality.rs`" | Resolve it, then read the code and check the role it is given, not just that it exists. |
+| A fact about behaviour | "`check` compares a YAML file by the equality rule" | Find the code that would have to do it, and show it does — or show it does not. |
+| A count or a set | "61 configurations", "three release targets" | Recount it from the source the number comes from. |
+
+Pin the page to the commit you are reading, list its claims, and decide each: **true**, **false**, **unverifiable** (needs a service or a machine you do not have), or **out of date** (true when written, and the code has moved). Running one named command is the cheapest and the most likely to be stale, so start there.
+
+Relevance is a different question from accuracy, and no claim-by-claim pass answers it: *does this page still describe what the code does, for the reader it names?* Answer it against the page's subject — the command or module it documents — and say when a page has become a history lesson that belongs in a dated design record instead. A check that the page was **touched** is not a check that it is **true**, which is why a page can satisfy every mapping and drift rule while its sentences are wrong.
+
+The stale claim that survives every mechanical check is the sentence copied from an older design and never re-read: it parses, links resolve, the page was edited for something else, and the rule it names belongs to another command. The reference has a worked example of exactly that, and the grep that settles it.
+
+## 6. Report, and separate the two questions
 
 Give one table for findings and one for claims, each row naming the source, the verdict and one line of evidence:
 
@@ -78,6 +95,7 @@ Finding                                          Verdict    Evidence
 PR-Agent: std::os::unix breaks Windows           invalid    snapshot.rs:184 uses PermissionsExt in production
 plumber: no Critical, nothing blocks             valid      run 151042255008
 Description: "test fails without the fix"        proven     reverted equality.rs guard, test aborts
+docs/migrate.md: "the rule check uses"           false      check.rs:61 compares text; equality is imported only by migrate
 ```
 
 Then say what a reviewer should do next: reply to the wrong finding with the premise, open a follow-up for the out-of-scope one, ask for the test that fails without the fix, or merge. Do not silently drop a finding you decided was invalid — the next reader will raise it again.

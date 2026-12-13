@@ -50,6 +50,11 @@ git stash pop
 
 # Rust: which mutants does the diff leave alive?
 git diff main > /tmp/pr.diff && cargo mutants --in-diff /tmp/pr.diff
+
+# Documentation claims: who actually uses the module a sentence names, and does
+# the command a page prints still run from the directory the page says?
+rg -n "use crate::equality|equality::" crates/scaffold-core/src
+cargo run -q -p scaffold-cli -- --help
 ```
 
 `git stash push -- <path>` reverts one file, which is usually enough: revert the fix, keep the test, run the test. Reverting the test instead answers a different question.
@@ -84,6 +89,21 @@ A pull request reported "frozen baseline compares with 0 differences" as proof t
 - Verdict: the statement is true and is not evidence. The unit tests that failed before and pass after are.
 
 The reusable move: read what the check records before counting it as proof, and say in the review what it does not cover.
+
+### A sentence about another command
+
+`docs/migrate.md` said a `.yml` file "is compared as YAML (the rule `check` uses)", and the module doc of `migrate.rs` said the same.
+
+- The claim: `check` applies the equality rule.
+- What decided it: `crates/scaffold-core/src/check.rs:61` compares the text it read with the text it expects, and `equality` is imported in one file only — `migrate.rs`. One grep settles it:
+
+```bash
+rg -n "use crate::equality|equality::" crates/scaffold-core/src
+```
+
+- Verdict: false. Both sentences were fixed to name `equality.rs` and to say that `check` compares the text.
+- Why it survived: every mechanical check was satisfied. The page is in the docs map, so a change to `migrate.rs` forces a touch; the links resolve; the prose parses. Nothing measured whether the sentence was true, and no pull request had a reason to re-read it.
+- The reusable move: when a sentence names a rule or a command, find who imports or calls it. A rule named by another module is the commonest stale claim in prose, because the rename or the move only shows up where the import is.
 
 ### A ticket that the description invented
 

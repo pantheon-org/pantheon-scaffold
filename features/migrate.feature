@@ -55,6 +55,15 @@ Feature: migrate
     Then the output contains "drifted    .github/workflows/aislop.yml"
     And the output contains "timeout-minutes: 10 vs 20"
 
+  Scenario: a workflow nested too deeply is a drift entry, not a crash
+    # 8,000 levels is the document on #277: 16,002 bytes of valid YAML, which used to abort the process inside the parser.
+    Given the project "migrate-mixed"
+    And a YAML file nested 8000 levels deep at ".github/workflows/sync-labels.yml"
+    When I run "migrate --root <repo> --allow-local-package <package> --toolchain 1.96.1"
+    Then the exit code is 0
+    And the output contains "drifted    .github/workflows/sync-labels.yml"
+    And the output contains "not valid YAML: invalid YAML: nested deeper than 128 levels"
+
   Scenario: a file that is not YAML is identical only when it matches byte for byte
     Given a new empty repository
     And I write '[toolchain]\nchannel = "1.96.1"\ncomponents = ["rustfmt", "clippy"]\n' to the file "rust-toolchain.toml"

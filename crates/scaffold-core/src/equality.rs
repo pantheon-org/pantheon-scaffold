@@ -22,19 +22,36 @@ impl std::fmt::Display for YamlError {
 }
 impl std::error::Error for YamlError {}
 
+/// How deep a document may nest before it is called invalid. The bound is needed twice: `Parser::load` recurses once
+/// per level (`load_node`), and so does `to_json`. A few kilobytes of valid YAML (`- ` repeated) overflows the stack in
+/// either: 8,000 levels abort a release build, and about 1,000 a debug one, which is what the tests run. No workflow the
+/// package renders is within an order of magnitude of 128, the limit `serde_json` puts on a `Value` for the same reason,
+/// so a document past it is a document no Builtin could have rendered.
+const MAX_NESTING: usize = 128;
+
+fn too_deep() -> YamlError {
+    YamlError(format!(
+        "invalid YAML: nested deeper than {MAX_NESTING} levels"
+    ))
+}
+
+fn invalid_yaml(e: saphyr::ScanError) -> YamlError {
+    YamlError(format!("invalid YAML: {e}"))
+}
+
 /// Parses YAML text into JSON data. Several documents become an array, none become null.
 pub fn parse_yaml(text: &str) -> Result<Value, YamlError> {
     use saphyr::{YamlLoader, YamlOwned};
-    let invalid = |e: saphyr::ScanError| YamlError(format!("invalid YAML: {e}"));
+    check_nesting(text)?;
     // A duplicate key is not an error here: the last value wins, as in the TypeScript runner, and `find_duplicate_keys`
     // reports it separately.
     let mut loader = YamlLoader::<YamlOwned>::default();
     loader.allow_duplicate_keys(true);
     saphyr_parser::Parser::new_from_str(text)
         .load(&mut loader, true)
-        .map_err(invalid)?;
+        .map_err(invalid_yaml)?;
     if let Some(e) = loader.error() {
-        return Err(invalid(e.clone()));
+        return Err(invalid_yaml(e.clone()));
     }
     let docs = loader.into_documents();
     let mut values = docs.iter().map(to_json).collect::<Result<Vec<_>, _>>()?;
@@ -45,8 +62,41 @@ pub fn parse_yaml(text: &str) -> Result<Value, YamlError> {
     })
 }
 
+/// Rejects a document nested deeper than `MAX_NESTING` before its tree is built. This has to run first, because the
+/// parse is what overflows: `Parser::load` recurses once per level and does so before any of our code can return an
+/// error. The event stream it reads instead comes from the parser's state machine, which keeps its own explicit stack,
+/// so counting the containers as they open costs one extra pass and cannot overflow.
+fn check_nesting(text: &str) -> Result<(), YamlError> {
+    use saphyr_parser::Event;
+    let mut depth = 0usize;
+    let mut parser = saphyr_parser::Parser::new_from_str(text);
+    while let Some(next) = parser.next_event() {
+        match next.map_err(invalid_yaml)?.0 {
+            Event::SequenceStart(..) | Event::MappingStart(..) => {
+                depth += 1;
+                if depth > MAX_NESTING {
+                    return Err(too_deep());
+                }
+            }
+            Event::SequenceEnd | Event::MappingEnd => depth = depth.saturating_sub(1),
+            _ => {}
+        }
+    }
+    Ok(())
+}
+
 fn to_json(node: &saphyr::YamlOwned) -> Result<Value, YamlError> {
+    to_json_at(node, 0)
+}
+
+fn to_json_at(node: &saphyr::YamlOwned, depth: usize) -> Result<Value, YamlError> {
     use saphyr::{ScalarOwned, YamlOwned};
+    // `check_nesting` rejects a document deeper than this before the conversion runs, but the tree can still be deeper
+    // than the events were: an alias is copied in where it is used, so the copy carries the anchor's depth. The guard
+    // is the conversion's own invariant, and it is what catches that copy.
+    if depth > MAX_NESTING {
+        return Err(too_deep());
+    }
     Ok(match node {
         YamlOwned::Value(ScalarOwned::Null) => Value::Null,
         YamlOwned::Value(ScalarOwned::Boolean(b)) => Value::Bool(*b),
@@ -55,16 +105,19 @@ fn to_json(node: &saphyr::YamlOwned) -> Result<Value, YamlError> {
         YamlOwned::Value(ScalarOwned::String(s)) | YamlOwned::Representation(s, ..) => {
             Value::String(s.clone())
         }
-        YamlOwned::Sequence(items) => {
-            Value::Array(items.iter().map(to_json).collect::<Result<_, _>>()?)
-        }
+        YamlOwned::Sequence(items) => Value::Array(
+            items
+                .iter()
+                .map(|item| to_json_at(item, depth + 1))
+                .collect::<Result<_, _>>()?,
+        ),
         YamlOwned::Mapping(map) => {
             let mut out = serde_json::Map::new();
             let mut merged = Vec::new();
             for (key, value) in map {
-                let key = key_text(key)?;
+                let key = key_text(key, depth)?;
                 if key == "<<" {
-                    match to_json(value)? {
+                    match to_json_at(value, depth + 1)? {
                         Value::Object(m) => merged.push(m),
                         Value::Array(items) => {
                             merged.extend(items.into_iter().filter_map(|i| i.as_object().cloned()))
@@ -74,7 +127,7 @@ fn to_json(node: &saphyr::YamlOwned) -> Result<Value, YamlError> {
                         }
                     }
                 } else {
-                    out.insert(key, to_json(value)?);
+                    out.insert(key, to_json_at(value, depth + 1)?);
                 }
             }
             // A merge key adds what the mapping does not already have; an earlier merged mapping wins over a later one.
@@ -85,7 +138,7 @@ fn to_json(node: &saphyr::YamlOwned) -> Result<Value, YamlError> {
             }
             Value::Object(out)
         }
-        YamlOwned::Tagged(_, inner) => to_json(inner)?,
+        YamlOwned::Tagged(_, inner) => to_json_at(inner, depth + 1)?,
         YamlOwned::Alias(_) => {
             return Err(YamlError(
                 "invalid YAML: an alias is not supported".to_owned(),
@@ -115,8 +168,8 @@ fn number(f: f64) -> Value {
 
 /// A key as JavaScript turns it into a property name: an array joins its items with commas, an object is
 /// `[object Object]`.
-fn key_text(key: &saphyr::YamlOwned) -> Result<String, YamlError> {
-    Ok(js_string(&to_json(key)?))
+fn key_text(key: &saphyr::YamlOwned, depth: usize) -> Result<String, YamlError> {
+    Ok(js_string(&to_json_at(key, depth + 1)?))
 }
 
 fn js_string(value: &Value) -> String {
@@ -441,6 +494,165 @@ mod tests {
                 .to_string()
                 .starts_with("invalid YAML: ")
         );
+    }
+
+    /// The depth limit is a stack guard: before it existed, the deepest document below aborted the process with `fatal
+    /// runtime error: stack overflow`, so every parse here runs in a child copy of this binary. A child that dies is a
+    /// failure of its case, and the suite's own stack never holds the document.
+    #[test]
+    fn a_document_nested_past_the_limit_is_an_error_instead_of_a_crash() {
+        let run = |levels: usize| {
+            let output = std::process::Command::new(std::env::current_exe().unwrap())
+                .args([
+                    "equality::tests::child_parses_a_nested_document",
+                    "--exact",
+                    "--include-ignored",
+                    "--nocapture",
+                ])
+                .env("SCAFFOLD_EQUALITY_CHILD_LEVELS", levels.to_string())
+                .output()
+                .unwrap();
+            let out = format!(
+                "{}{}",
+                String::from_utf8_lossy(&output.stdout),
+                String::from_utf8_lossy(&output.stderr)
+            );
+            (output.status.success(), out)
+        };
+
+        let (ok, out) = run(MAX_NESTING);
+        assert!(ok, "the deepest accepted document must parse:\n{out}");
+        assert!(out.contains("parse=Ok(())"), "{out}");
+
+        let (ok, out) = run(MAX_NESTING + 1);
+        assert!(
+            ok,
+            "the child must report one level past the limit, not abort:\n{out}"
+        );
+        assert!(
+            out.contains(&format!(
+                "parse=Err(\"invalid YAML: nested deeper than {MAX_NESTING} levels\")"
+            )),
+            "{out}"
+        );
+        assert!(
+            out.contains("compare=Err(\"invalid YAML: nested deeper than"),
+            "a comparison reports the same error:\n{out}"
+        );
+
+        // The document from the report: 16,002 bytes, valid YAML, which used to abort.
+        let (ok, out) = run(8_000);
+        assert!(
+            ok,
+            "the reported document must be an error, not a crash:\n{out}"
+        );
+        assert!(out.contains("parse=Err("), "{out}");
+        assert!(out.contains("compare=Err("), "{out}");
+        assert!(
+            out.contains("duplicates=[]"),
+            "the line scans still return:\n{out}"
+        );
+        assert!(out.contains("directives=[]"), "{out}");
+    }
+
+    #[test]
+    #[ignore = "run only by the test above, in a child process"]
+    fn child_parses_a_nested_document() {
+        let levels: usize = std::env::var("SCAFFOLD_EQUALITY_CHILD_LEVELS")
+            .expect("the parent sets the level count")
+            .parse()
+            .expect("a number");
+        let text = format!("{}x\n", "- ".repeat(levels));
+        println!(
+            "parse={:?}",
+            parse_yaml(&text).map(|_| ()).map_err(|e| e.to_string())
+        );
+        println!(
+            "compare={:?}",
+            compare_workflows(&text, "a: 1\n")
+                .map(|_| ())
+                .map_err(|e| e.to_string())
+        );
+        println!("duplicates={:?}", find_duplicate_keys(&text));
+        println!("directives={:?}", directive_comments(&text));
+    }
+
+    #[test]
+    fn a_flow_document_nested_past_the_limit_is_an_error() {
+        let deep = format!(
+            "{}x{}",
+            "[".repeat(MAX_NESTING + 1),
+            "]".repeat(MAX_NESTING + 1)
+        );
+        assert_eq!(parse_yaml(&deep).unwrap_err(), too_deep());
+        let at_the_limit = format!("{}x{}", "[".repeat(MAX_NESTING), "]".repeat(MAX_NESTING));
+        assert!(parse_yaml(&at_the_limit).is_ok());
+    }
+
+    #[test]
+    fn a_document_deepened_by_an_alias_is_an_error() {
+        // The events nest 100 deep at the anchor and 40 at the alias, both under the limit, but the alias's subtree is
+        // copied in, so the conversion sees 140 levels: the guard there is what catches it.
+        let anchor = format!("{}v", "- ".repeat(100));
+        let alias = format!("{}*x", "- ".repeat(40));
+        let text = format!("a: &x\n  {anchor}\nd:\n  {alias}\n");
+        assert_eq!(parse_yaml(&text).unwrap_err(), too_deep());
+    }
+
+    #[test]
+    fn many_siblings_are_not_nesting() {
+        // The counter has to go down when a container ends, or a workflow of 200 steps reads as 200 levels deep.
+        let steps: String = (0..200)
+            .map(|i| format!("      - run: echo {i}\n"))
+            .collect();
+        let text = format!("jobs:\n  j:\n    steps:\n{steps}");
+        let parsed = parse_yaml(&text).expect("200 steps are 200 siblings, not 200 levels");
+        assert_eq!(
+            parsed["jobs"]["j"]["steps"].as_array().map(Vec::len),
+            Some(200)
+        );
+        let keys: String = (0..200).map(|i| format!("k{i}: {i}\n")).collect();
+        assert!(parse_yaml(&keys).is_ok());
+    }
+
+    #[test]
+    fn a_document_deepened_by_an_alias_is_an_error_through_every_node_kind() {
+        // 128 is the deepest a document's events may go, so each anchor sits at the limit and the alias is used at a
+        // depth that makes the tree the conversion walks exactly one level deeper than the limit, though the events
+        // never were. A tag adds a level of its own, so that anchor is one level shorter.
+        let doc = |anchor_levels: usize, use_of_the_alias: &str| {
+            format!(
+                "a: &x\n  {}v\n{use_of_the_alias}",
+                "- ".repeat(anchor_levels)
+            )
+        };
+        for (kind, anchor_levels, use_of_the_alias) in [
+            ("a mapping value", 127, "d:\n  e: *x\n"),
+            ("a merge key", 127, "d:\n  <<: *x\n"),
+            ("a tag", 126, "d: !t\n  - *x\n"),
+            ("a key", 127, "d:\n  ? *x\n  : v\n"),
+        ] {
+            let text = doc(anchor_levels, use_of_the_alias);
+            assert_eq!(
+                parse_yaml(&text).unwrap_err(),
+                too_deep(),
+                "the depth limit must count through {kind}"
+            );
+        }
+    }
+
+    #[test]
+    fn the_conversion_refuses_a_tree_nested_past_the_limit() {
+        use saphyr::{ScalarOwned, YamlOwned};
+        let tree = |levels: usize| {
+            let mut node = YamlOwned::Value(ScalarOwned::String("x".into()));
+            for _ in 0..levels {
+                node = YamlOwned::Sequence(vec![node]);
+            }
+            node
+        };
+        assert!(to_json(&tree(MAX_NESTING)).is_ok());
+        assert_eq!(to_json(&tree(MAX_NESTING + 1)).unwrap_err(), too_deep());
     }
 
     #[test]

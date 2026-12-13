@@ -46,7 +46,7 @@ fn the_owned_file_pins_the_shared_tools_and_holds_the_lockfile_policy_the_env_an
         "zizmor = \"1.32.0\"",
         "rumdl = \"0.3.10\"",
         "\"github:agent-sh/agnix\" = \"0.56.6\"",
-        "hk = \"latest\"",
+        "hk = { version = \"latest\", lazy = true }",
         "pkl = \"latest\"",
         "yq = \"latest\"",
         "jq = \"latest\"",
@@ -60,7 +60,7 @@ fn the_owned_file_pins_the_shared_tools_and_holds_the_lockfile_policy_the_env_an
     }
     for line in [
         "HK_MISE = \"1\"",
-        "postinstall = \"hk install\"",
+        "postinstall = \"if command -v hk >/dev/null; then hk install; fi\"",
         "enter = \"mise install -q\"",
     ] {
         assert!(text.contains(line), "{line}");

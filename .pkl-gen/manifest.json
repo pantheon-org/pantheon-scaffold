@@ -167,7 +167,7 @@
     },
     ".github/workflows/rust-ci.yml": {
       "class": "owned",
-      "hash": "99babc4913b6ade2ce0c69ecb12c5f782fd98df443d5f72f564c2252699e24ec"
+      "hash": "e1f6b578afe0d0c20b4721af893ae996cf2421f780be669061a587b7f0f8495f"
     },
     ".github/workflows/scaffold-check.yml": {
       "class": "owned",
@@ -221,7 +221,7 @@
   "presets": {
     "presets/gitignore.pkl": "6d8ecd8292d64aca7b7123083a619f2d90e51fa4b483ea5872e6d3420030fe8a",
     "presets/own-deny.pkl": "d38d4d58785dc046fb7ebb4a9eb0d8fcf9a7b7b31d584befbd893f65d8f0d2e9",
-    "presets/rust-ci.pkl": "906c03a06a8f40148b0e34b7a7751c79595e08d4a3e7d12808df1082d78b15b7",
+    "presets/rust-ci.pkl": "f9de25e532864ffc56cccf6ac11f65b95459ce32b0882e7aeda7b5dbd7dcc8b2",
     "presets/scaffold-check.pkl": "542c0c97a66c87113c388d47067fef6c08502a092d28ff6f86e869ffa4f81aa4"
   }
 }

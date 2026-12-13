@@ -165,7 +165,7 @@ the toolchain or the runner.
 
 - **`hk` left out** means no hooks at all: `.mise.toml` loses the `hk` pin, `HK_MISE` and `postinstall`, and `yq` and `shellcheck`
   go too unless `inline-scripts` or `actionlint` is present. The `setup` and `check` tasks are in the seeded `mise.toml`, so they stay until you delete them.
-  A repository that keeps its own `hk.pkl` adds `hk = "latest"` to `mise.toml`.
+  A repository that keeps its own `hk.pkl` adds `hk = { version = "latest", lazy = true }` to `mise.toml`.
 - **`rust-ci` left out** drops the `clippy` and `test` steps, and the pre-push hook has no steps; real `hk validate` accepts that. **`rust-ci` and
   `rust-toolchain` left out** also drop `rustfmt` and the `rust` pin; the `fmt` task is in the seeded `mise.toml`, so it stays until you delete it. **`rumdl` left out**
   drops its step and pin; the `lint` tasks are in the seed and stay until you delete them.

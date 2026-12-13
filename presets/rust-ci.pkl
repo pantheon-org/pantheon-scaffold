@@ -1,5 +1,5 @@
-// The tests of this repository run pkl, so the Rust CI job installs the pinned tools through mise, and they leave out the features crate,
-// which drives a built binary and has its own jobs in ci.yml.
+// The tests of this repository run pkl and hk, so the Rust CI job installs the pinned tools through mise (`--include-lazy`, because `hk` is
+// lazy), and they leave out the features crate, which drives a built binary and has its own jobs in ci.yml.
 import "../pkl/Steps.pkl"
 import "../pkl/Workflows.pkl"
 import "../pkl/Pins.pkl"
@@ -15,7 +15,9 @@ function apply(workflows: Mapping<String, Workflows.Workflow>): Mapping<String, 
             uses = Pins.miseAction
             `with` = new Mapping { ["version"] = "2026.10.25"; ["install"] = false; ["cache"] = false }
           },
-          new Steps.Step { name = "Install the pinned tools from the lock file"; run = "mise install --locked" }
+          // `--include-lazy` because this repository's own tests run `hk`, which is a lazy pin: it has no
+            // Intel macOS build, so `mise install` skips it unless asked, and a consumer needs neither.
+            new Steps.Step { name = "Install the pinned tools from the lock file"; run = "mise install --locked --include-lazy" }
         )
       )
       .amendStep("Test", (s) -> (s) { run = "mise x -- cargo test --workspace --exclude scaffold-features --locked" })))

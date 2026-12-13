@@ -35,7 +35,9 @@ filtered_copy() {
       entry="${entry%%#*}"
       entry="$(printf '%s' "$entry" | sed -E 's/^[[:space:]]+|[[:space:]]+$//g')"
       [ -n "$entry" ] || continue
-      text="${text//"\`${entry}\`"/"${entry}"}"
+      # The replacement is unquoted: before bash 4.4, which macOS's 3.2 predates, a quoted replacement
+      # inside ${text//pat/rep} keeps its quotes in the result.
+      text="${text//"\`${entry}\`"/${entry}}"
     done <"$ignore"
   fi
   printf '%s\n' "$text" >"$copy"

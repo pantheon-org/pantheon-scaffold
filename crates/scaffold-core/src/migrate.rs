@@ -1,8 +1,9 @@
 //! `migrate`: classifies the files of an existing repository against a render, and writes nothing. Each file the render lists
 //! is `identical` (the same as the Builtin), `drifted` (the same path with other content) or `new` (not there yet), with
 //! seeds that exist and external files named as such. Files the render does not list, in `.github/` and at the top of the
-//! repository, are `per-repo`. A `.yml` or `.yaml` file is compared by the YAML equality rule of `check`, so quoting,
-//! comments and layout do not count; any other file must match byte for byte.
+//! repository, are `per-repo`. A `.yml` or `.yaml` file is compared by the YAML equality rule of `equality.rs`, so quoting,
+//! comments and layout do not count; any other file must match byte for byte. `check` does not use that rule: it compares
+//! bytes, so a workflow whose text differs but whose YAML is equal is drift for `check` and identical for `migrate`.
 
 use std::collections::BTreeSet;
 use std::path::Path;

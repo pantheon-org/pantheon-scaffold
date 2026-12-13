@@ -98,6 +98,26 @@ jobs:
       - name: Lint the Markdown
         run: mise x -- rumdl check .
 
+  # Every skill under .agents/skills is validated and graded, with the bar docs/agent-skills.md sets: a structure error or a grade
+  # below B fails, and a grade below A warns. The loop is a script so this block stays short (.agents/rules/ci-scripts.md).
+  audit-skills:
+    name: Audit skills
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install pantheon-skill-auditor
+        uses: pantheon-org/pantheon-skill-auditor@a71472ec078f54ff13b5b74b7e3786779ef28df9 # v0.3.1
+        with:
+          version: 0.3.1
+          sha256: 538863c9929331cd3ff0af6a0f8780fb409592d55757335d91e4627808656799
+      - name: Validate and grade every skill
+        run: bash .github/scripts/audit-skills.sh
+
   checks:
     name: Checks
     needs: changes

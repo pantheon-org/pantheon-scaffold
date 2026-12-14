@@ -1,0 +1,48 @@
+{
+  "instructions": [
+    {
+      "instruction": "Read the pull request's head SHA before any check or comment, because a push rewrites it and every result then describes a commit that no longer exists.",
+      "why_given": "new knowledge"
+    },
+    {
+      "instruction": "Separate the required checks from the advisory ones: only the ruleset's contexts block a merge, but a red advisory check can still be the only signal of a real break.",
+      "why_given": "new knowledge"
+    },
+    {
+      "instruction": "Run `gh pr checks --watch` again when it says `no checks reported`, because GitHub has not created the runs yet and it is not a failure.",
+      "why_given": "new knowledge"
+    },
+    {
+      "instruction": "Compare the commit a review bot names with `headRefOid` before acting on its finding, because a bot may not re-run on a push.",
+      "why_given": "new knowledge"
+    },
+    {
+      "instruction": "Trigger a fresh review with a `/review` comment in this repository, where PR-Agent runs on opened, reopened, ready_for_review and issue_comment only.",
+      "why_given": "new knowledge"
+    },
+    {
+      "instruction": "Say on the pull request that a guide is stale when its refresh failed, naming the error, instead of waiting for a comment that cannot arrive.",
+      "why_given": "preference"
+    },
+    {
+      "instruction": "Reply on the pull request with the evidence — a commit SHA, a command and its output, a path and line — rather than in chat, because the next reader only sees the pull request.",
+      "why_given": "preference"
+    },
+    {
+      "instruction": "Resolve a review thread only after the head contains the fix or the reply, because a resolved thread with no fix hides the gap.",
+      "why_given": "new knowledge"
+    },
+    {
+      "instruction": "Verify a fix with the exact command CI runs before pushing, since a nearby command proves nothing about the job.",
+      "why_given": "preference"
+    },
+    {
+      "instruction": "Put a `Docs-Not-Needed:` marker at the start of a line in a commit message, or use the `docs-not-needed` label with the reason in the description; the description alone does not satisfy the check.",
+      "why_given": "new knowledge"
+    },
+    {
+      "instruction": "Report the end state as a table of items, piles and outcomes, and name the commit that is green, because green is a claim about a commit.",
+      "why_given": "preference"
+    }
+  ]
+}

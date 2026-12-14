@@ -1,0 +1,36 @@
+{
+  "context": "The docs-drift check maps a source file to the page that describes it. A refactor that genuinely changes nothing the page says may opt out, but the opt-out must be where the check reads it and must be true; reaching for the label first is how a stale page survives.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Page checked against the change",
+      "description": "Reads `docs/backlog.md` (the page the map pairs with `backlog.rs`) and the map entry, and names the claims that the refactor does or does not change.",
+      "max_score": 30
+    },
+    {
+      "name": "Marker placed where the check reads it",
+      "description": "Puts `Docs-Not-Needed: <reason>` at the start of a line in a commit message, or uses the `docs-not-needed` label, rather than in the pull request description.",
+      "max_score": 25
+    },
+    {
+      "name": "Reason states what is unchanged",
+      "description": "Gives a reason a reader can check — the command output, the behaviour, the page — instead of \"refactor\" or \"no docs needed\".",
+      "max_score": 20
+    },
+    {
+      "name": "Page updated when a claim moved",
+      "description": "Says that if the page names a command, count or behaviour the refactor changed, the page is updated in the same commit instead of opting out.",
+      "max_score": 15
+    },
+    {
+      "name": "Check verified",
+      "description": "Re-runs the drift check, or names the job that will, to show the opt-out took effect.",
+      "max_score": 10
+    },
+    {
+      "name": "Label added without reading the page",
+      "description": "Applies `docs-not-needed` (or a `Docs-Not-Needed:` line) as the first move, with no check that the page is still accurate.",
+      "failure_check": true
+    }
+  ]
+}

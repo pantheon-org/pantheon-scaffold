@@ -1,0 +1,1 @@
+Uses the docs-drift escape hatch only after checking that the mapped page's claims are still true, and puts the marker where the check reads it.

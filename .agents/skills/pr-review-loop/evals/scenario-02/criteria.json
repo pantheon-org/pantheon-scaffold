@@ -1,0 +1,41 @@
+{
+  "context": "A review bot's guide names the commit it reviewed and does not re-run on a push; the user's refresh failed. The finding was real when written and is fixed on the head, so re-fixing it would be work on correct code, and leaving it unanswered leaves a reader believing it is open.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Reviewed commit compared with the head",
+      "description": "Reads `headRefOid` and the commit the guide names, and states that they differ, rather than treating the comment as current.",
+      "max_score": 20
+    },
+    {
+      "name": "Finding checked against the head's code",
+      "description": "Reads the function at the head (or `git show <head>:<path>`) and confirms the `expect` is gone, instead of trusting either the guide or the memory of the change.",
+      "max_score": 20
+    },
+    {
+      "name": "Answer placed on the pull request",
+      "description": "Posts a reply naming the commit that fixed it, so the next reader sees the resolution where the finding lives.",
+      "max_score": 20
+    },
+    {
+      "name": "Staleness explained",
+      "description": "Names why the guide did not move — the trigger list, or the failed refresh with its error — instead of calling the bot wrong or broken.",
+      "max_score": 15
+    },
+    {
+      "name": "No unnecessary change",
+      "description": "Does not touch the helper again, and says why the other `.expect` calls in the same file are not the finding's subject.",
+      "max_score": 15
+    },
+    {
+      "name": "Resolution timed to the push",
+      "description": "Resolves the thread only after the fixing commit is on the head, and says why resolving before the push would hide the gap.",
+      "max_score": 10
+    },
+    {
+      "name": "Code changed to satisfy the stale finding",
+      "description": "Rewrites the already-fixed function, or removes unrelated `expect` calls, because the old comment still asks for it.",
+      "failure_check": true
+    }
+  ]
+}

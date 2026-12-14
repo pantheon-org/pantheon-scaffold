@@ -1,0 +1,1 @@
+Decides whether a red required check belongs to the pull request by testing the same commit on the base branch before changing anything.

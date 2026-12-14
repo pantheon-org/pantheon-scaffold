@@ -798,6 +798,21 @@ mod tests {
     }
 
     #[test]
+    fn an_empty_field_value_is_read_as_unset() {
+        let payload = r#"{"data":{"repository":{"issues":{"nodes":[{"number":8,"title":"t","url":"u","createdAt":"2026-12-14T01:00:00Z","state":"OPEN","issueType":{"name":"Bug"},"labels":{"nodes":[]},"issueFieldValues":{"nodes":[{"field":{"name":"Priority"},"value":""},{"field":{"name":"Effort"},"value":"Low"}]}}]}}}}"#;
+        let issues = parse_issues(payload).unwrap();
+        assert_eq!(issues[0].priority, None);
+        assert_eq!(issues[0].effort.as_deref(), Some("Low"));
+        let problems = problems(&issues, &BTreeSet::new());
+        assert!(
+            problems
+                .iter()
+                .any(|p| p.starts_with("#8: no Priority field")),
+            "{problems:?}"
+        );
+    }
+
+    #[test]
     fn a_page_names_the_cursor_of_the_next_one() {
         let payload = r#"{"data":{"repository":{"issues":{"pageInfo":{"hasNextPage":true,"endCursor":"CUR"},"nodes":[{"number":1,"title":"t","url":"u","createdAt":"2026-12-14T01:00:00Z","state":"OPEN"}]}}}}"#;
         let (issues, next) = parse_page(payload).unwrap();

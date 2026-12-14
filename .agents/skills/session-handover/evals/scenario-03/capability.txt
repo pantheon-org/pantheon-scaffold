@@ -1,0 +1,1 @@
+Decline to flip the handover to `completed` while a next step is unfinished and its verification fails, leave it open, and record what remains and the failing evidence in the timeline.

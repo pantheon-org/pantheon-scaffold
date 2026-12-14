@@ -1,0 +1,1 @@
+Write a mechanically collected handover note with `status: open`, the quoted mission and last exchange, the pending todos as next steps, the files and commands, and no credentials or model-written summary.

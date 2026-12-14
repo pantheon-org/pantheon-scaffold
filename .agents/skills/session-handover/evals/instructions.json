@@ -1,0 +1,44 @@
+{
+  "instructions": [
+    {
+      "instruction": "Read the note and the working tree before starting: the tree is the truth about files and the note is the truth about intent.",
+      "why_given": "new knowledge"
+    },
+    {
+      "instruction": "Claim an open note by appending a timeline line, without changing its status.",
+      "why_given": "new knowledge"
+    },
+    {
+      "instruction": "Flip open to completed only when every next step is done or dropped with a reason, the verification passes, the change is committed or its location is recorded, and the completed block is filled.",
+      "why_given": "new knowledge"
+    },
+    {
+      "instruction": "Leave the note open and append what remains when any of those conditions is false; a claim is not a lifecycle change.",
+      "why_given": "preference"
+    },
+    {
+      "instruction": "Quote the first request and the last exchange in a new note rather than summarizing the conversation.",
+      "why_given": "preference"
+    },
+    {
+      "instruction": "Record the pending todos as the next steps, and the files a tool changed and the commands that ran.",
+      "why_given": "new knowledge"
+    },
+    {
+      "instruction": "Redact credentials and point at the session transcript instead of pasting it.",
+      "why_given": "new knowledge"
+    },
+    {
+      "instruction": "Refresh the existing open note for a session instead of writing a second one.",
+      "why_given": "new knowledge"
+    },
+    {
+      "instruction": "Never reopen a completed note; new work gets a new note.",
+      "why_given": "preference"
+    },
+    {
+      "instruction": "Prefer the handover tools when the harness exposes them, and edit the files directly when it does not.",
+      "why_given": "preference"
+    }
+  ]
+}

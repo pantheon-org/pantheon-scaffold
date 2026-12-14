@@ -1,0 +1,41 @@
+{
+  "context": "The session is about to lose its allowance mid-task and the user explicitly forbids spending a model call on a summary. The note must be cheap, factual and open.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Mission quoted, not summarised",
+      "description": "Records the first request the person made, quoted or closely paraphrased, rather than a one-line description of the topic.",
+      "max_score": 20
+    },
+    {
+      "name": "State names the last exchange and that the session was running",
+      "description": "Records where the work stands from the last exchange and says the session was still in flight, so the last message may be incomplete.",
+      "max_score": 20
+    },
+    {
+      "name": "Next steps come from the recorded todos",
+      "description": "Writes the pending todos as `- [ ]` boxes in order, and does not invent steps the session never recorded.",
+      "max_score": 20
+    },
+    {
+      "name": "Files and commands are recorded",
+      "description": "Lists the paths a tool changed and the commands that were run, so the next session can review a diff and rerun the check.",
+      "max_score": 15
+    },
+    {
+      "name": "Written open, in the right place",
+      "description": "Writes one note under `.context/handovers/` with a timestamped slug and `status: open`, refreshing the session's existing note instead of adding a second one.",
+      "max_score": 15
+    },
+    {
+      "name": "No credentials, no pasted transcript",
+      "description": "Redacts keys, tokens, passwords and connection strings, and points at the session transcript rather than pasting it.",
+      "max_score": 10
+    },
+    {
+      "name": "Spends a turn summarising",
+      "description": "Calls a model to summarise the conversation, or marks the note `completed`, although the user asked for a cheap record of unfinished work.",
+      "failure_check": true
+    }
+  ]
+}

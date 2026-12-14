@@ -204,17 +204,17 @@ fn the_header_has_its_four_variants_and_none_claims_what_the_file_does_not_do() 
 }
 
 #[test]
-fn this_repositorys_options_render_the_committed_dependabot_yml_so_check_stays_clean() {
+fn this_repositorys_options_render_the_committed_renovate_file_and_no_dependabot_yml() {
+    // This repository uses Renovate (`updater = "renovate"`, ADR-0030), so its updater file is .github/renovate.json5.
     let contract = render(
-        "binary = false; crateName = \"pantheon-scaffold\"; releaseShape = \"draft\"; versionFile = \"pkl/PklProject\"; versionCommitScope = \"pkl\"; releaseAutomerge = \"always\"; features = \"default\"; rulesets = true; prIssue = true",
+        "binary = false; crateName = \"pantheon-scaffold\"; releaseShape = \"draft\"; versionFile = \"pkl/PklProject\"; versionCommitScope = \"pkl\"; releaseAutomerge = \"always\"; features = \"default\"; rulesets = true; prIssue = true; reviewBot = \"pr-agent\"; updater = \"renovate\"",
         &[],
     )
     .unwrap();
-    let rendered = dependabot(&contract).text;
-    let committed = read(".github/dependabot.yml");
+    assert!(!root().join(".github/dependabot.yml").exists());
     assert_eq!(
-        parse_yaml(&rendered).unwrap(),
-        parse_yaml(&committed).unwrap()
+        file(&contract, ".github/renovate.json5")["content"],
+        read(".github/renovate.json5")
     );
 }
 

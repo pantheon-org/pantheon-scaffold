@@ -55,7 +55,7 @@ check() { BRANCH="$1" run bash "$SCRIPTS/check-branch-issue.sh"; }
 }
 
 @test "check-branch-issue: the bots' branches are exempt" {
-  for branch in "dependabot/cargo/serde-1.0" "release-please--branches--main"; do
+  for branch in "dependabot/cargo/serde-1.0" "renovate/actions-minor-patch" "release-please--branches--main"; do
     check "$branch"
     [ "$status" -eq 0 ] || {
       echo "$branch was rejected" >&2

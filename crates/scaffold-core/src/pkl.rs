@@ -31,6 +31,9 @@ pub struct EvalOptions {
     /// Whether the repository has a `.coderabbit.yaml`, which the `auto` value of `reviewBot` reads. `None` looks for the file in the working
     /// folder; a test sets it so the answer does not depend on the checkout it runs in.
     pub coderabbit_yaml: Option<bool>,
+    /// The Renovate configuration file the repository has, relative to the working folder, which the `auto` value of `updater` reads.
+    /// `None` looks for the files Renovate reads (`RENOVATE_CONFIG_FILES`), in Renovate's order; `Some("")` says there is none.
+    pub renovate_config: Option<String>,
     /// This runner's version. When an evaluation fails, the package's `requires.runner` is read on its own and a runner older
     /// than it is told to upgrade first, since pkl stops before the contract can be checked. `None` skips that read.
     pub runner_version: Option<String>,
@@ -47,9 +50,33 @@ impl Default for EvalOptions {
             timeout: Duration::from_secs(120),
             binary: OsString::from("pkl"),
             coderabbit_yaml: None,
+            renovate_config: None,
             runner_version: None,
         }
     }
+}
+
+/// The repository configuration files Renovate reads, in the order it looks for them (docs.renovatebot.com, "Configuration options").
+/// The first that exists is the one Renovate uses.
+pub const RENOVATE_CONFIG_FILES: [&str; 9] = [
+    "renovate.json",
+    "renovate.json5",
+    ".github/renovate.json",
+    ".github/renovate.json5",
+    ".gitlab/renovate.json",
+    ".gitlab/renovate.json5",
+    ".renovaterc",
+    ".renovaterc.json",
+    ".renovaterc.json5",
+];
+
+/// The first Renovate configuration file under `dir`, relative to it, or an empty string when there is none.
+pub fn renovate_config_in(dir: &Path) -> String {
+    RENOVATE_CONFIG_FILES
+        .iter()
+        .find(|name| dir.join(name).is_file())
+        .map(|name| (*name).to_owned())
+        .unwrap_or_default()
 }
 
 pub fn allowed_resources(opts: &EvalOptions) -> String {
@@ -155,6 +182,13 @@ fn once(
             "scaffold.coderabbitYaml={}",
             opts.coderabbit_yaml
                 .unwrap_or_else(|| cwd.join(".coderabbit.yaml").is_file())
+        ))
+        .arg("-p")
+        .arg(format!(
+            "scaffold.renovateConfig={}",
+            opts.renovate_config
+                .clone()
+                .unwrap_or_else(|| renovate_config_in(cwd))
         ))
         .args(expression.map(|x| ["-x", x]).into_iter().flatten())
         .arg(config)
@@ -365,6 +399,35 @@ mod tests {
             ..EvalOptions::default()
         };
         assert_eq!(found(&forced), "false");
+    }
+
+    #[test]
+    fn a_scaffold_pkl_sees_which_renovate_configuration_the_repository_has() {
+        let dir = tempfile::tempdir().unwrap();
+        let config = dir.path().join("conf.pkl");
+        std::fs::write(
+            &config,
+            "output { renderer = new JsonRenderer {} }\nfound = read?(\"prop:scaffold.renovateConfig\")\n",
+        )
+        .unwrap();
+        let found = |opts: &EvalOptions| {
+            eval_contract_json(&config, dir.path(), opts).unwrap()["found"].clone()
+        };
+        assert_eq!(found(&EvalOptions::default()), "");
+        std::fs::create_dir(dir.path().join(".github")).unwrap();
+        std::fs::write(dir.path().join(".github/renovate.json5"), "{}\n").unwrap();
+        assert_eq!(found(&EvalOptions::default()), ".github/renovate.json5");
+        std::fs::write(dir.path().join("renovate.json"), "{}\n").unwrap();
+        assert_eq!(
+            found(&EvalOptions::default()),
+            "renovate.json",
+            "Renovate reads renovate.json before .github/renovate.json5"
+        );
+        let forced = EvalOptions {
+            renovate_config: Some(String::new()),
+            ..EvalOptions::default()
+        };
+        assert_eq!(found(&forced), "");
     }
 
     #[test]
@@ -864,7 +927,7 @@ mod tests {
         eval_contract_json(Path::new("conf.pkl"), dir.path(), &opts).unwrap();
         assert_eq!(
             std::fs::read_to_string(log).unwrap().trim(),
-            "eval -f json --cache-dir /cache --allowed-modules pkl:,file:,package:,projectpackage: --allowed-resources package:,projectpackage:,https:,^prop:(scaffold|pkl)\\. -p scaffold.coderabbitYaml=false conf.pkl"
+            "eval -f json --cache-dir /cache --allowed-modules pkl:,file:,package:,projectpackage: --allowed-resources package:,projectpackage:,https:,^prop:(scaffold|pkl)\\. -p scaffold.coderabbitYaml=false -p scaffold.renovateConfig= conf.pkl"
         );
     }
 }

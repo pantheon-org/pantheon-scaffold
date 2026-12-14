@@ -30,6 +30,7 @@ import "Builtins/claude-settings/Builtin.pkl" as claudeSettingsBuiltin
 import "Builtins/rumdl/Builtin.pkl" as rumdlBuiltin
 import "Builtins/agnix/Builtin.pkl" as agnixBuiltin
 import "Builtins/dependabot/Builtin.pkl" as dependabotBuiltin
+import "Builtins/renovate/Builtin.pkl" as renovateBuiltin
 import "Builtins/upgrade/Builtin.pkl" as upgradeBuiltin
 import "Builtins/release/Builtin.pkl" as releaseBuiltin
 import "Builtins/scaffold-check/Builtin.pkl" as scaffoldCheckBuiltin
@@ -210,6 +211,20 @@ function dependabot(opts: Config.Options): GenFiles.GenFile? =
   let (actions = opts.githubActionsUpdates(workflowLeftOut(opts)))
   if (cargo || actions) dependabotBuiltin.file(opts, standardWorkflows(opts).keys.toList(), cargo, actions) else null
 
+/// `.github/renovate.json5`, when `options.updater` resolves to `renovate`: Renovate is off for every owned file that carries a pin (the workflows the
+/// package renders, the consumer upgrade workflow, `.mise.toml` and `rust-toolchain.toml`), so their pins move only through Pins.pkl and `upgrade`.
+/// The cargo rules and the github-actions entry follow the same options as `dependabot`.
+function renovate(opts: Config.Options): GenFiles.GenFile =
+  let (p = Presence.forOptions(opts))
+  let (workflows = standardWorkflows(opts).keys.toList() + (if (p.has("upgrade")) List("upgrade-scaffold") else List()))
+  let (others = (if (p.has("mise")) List(".mise.toml") else List()) + (if (p.has("rust-toolchain")) List("rust-toolchain.toml") else List()))
+  renovateBuiltin.file(
+    opts,
+    workflows.map((k) -> ".github/workflows/\(k).yml") + others,
+    p.hasRust() || opts.binary,
+    opts.githubActionsUpdates(workflowLeftOut(opts))
+  )
+
 /// Whether `without` leaves out a workflow the repository would otherwise get. Units, not keys, are counted: a merged workflow is one key
 /// for several builtins, and leaving one of them out lowers only the count of units. The default is counted with a placeholder toolchain when
 /// a Rust repository left its Rust builtins out (the count does not read a step, so the placeholder never reaches a file).
@@ -217,14 +232,17 @@ local function workflowLeftOut(opts: Config.Options): Boolean =
   let (defaults = if (opts.ecosystem == "rust" && opts.toolchain == null) (opts) { toolchain = "0.0.0" } else opts)
   workflowUnits(opts) < workflowUnits((defaults) { without = new Listing {} })
 
-/// The config files that go with the wave B builtins: .agnix.toml (the first line depends on whether the repository has a skill), dependabot.yml,
+/// The config files that go with the wave B builtins: .agnix.toml (the first line depends on whether the repository has a skill), dependabot.yml or
+/// .github/renovate.json5 (`options.updater`),
 /// and, for a repository with a binary, .github/zizmor.yml (the variant with the extra entry for action.yml when there is a composite action).
 function analysisFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
   let (p = Presence.forOptions(opts))
-  let (dependabotFile = if (p.has("dependabot")) dependabot(opts) else null)
+  let (updater = opts.resolvedUpdater())
+  let (dependabotFile = if (p.has("dependabot") && updater == "dependabot") dependabot(opts) else null)
   new {
     when (p.has("agnix")) { ...agnixBuiltin.analysisFiles(opts) }
     when (dependabotFile != null) { [".github/dependabot.yml"] = dependabotFile as GenFiles.GenFile }
+    when (p.has("renovate") && updater == "renovate") { [renovateBuiltin.path] = renovate(opts) }
     when (p.has("zizmor")) { ...zizmorBuiltin.analysisFiles(opts) }
   }
 

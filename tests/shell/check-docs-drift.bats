@@ -82,6 +82,23 @@ setup() {
   assert_output_has "The docs-not-needed label is set."
 }
 
+@test "check-docs-drift: a Dependabot or Renovate pull request is skipped" {
+  echo more >> src/a/x.rs
+  commit_all source
+  for bot in 'dependabot[bot]' 'renovate[bot]'; do
+    PR_AUTHOR="$bot" run bash "$SCRIPTS/check-docs-drift.sh" "$BASE" map.txt
+    [ "$status" -eq 0 ]
+    assert_output_has "only moves versions or pins"
+  done
+}
+
+@test "check-docs-drift: another author is not skipped" {
+  echo more >> src/a/x.rs
+  commit_all source
+  PR_AUTHOR='someone' run bash "$SCRIPTS/check-docs-drift.sh" "$BASE" map.txt
+  [ "$status" -eq 1 ]
+}
+
 @test "check-docs-drift: an empty or all-zero base only validates the map" {
   run bash "$SCRIPTS/check-docs-drift.sh" "" map.txt
   [ "$status" -eq 0 ]

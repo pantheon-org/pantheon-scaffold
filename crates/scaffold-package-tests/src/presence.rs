@@ -79,3 +79,9 @@ pub fn eval_config_detecting(coderabbit_yaml: bool, extra: &str) -> Result<Value
     let (_keep, path) = config(&[], extra, COMPOSITION, "");
     crate::pkg::eval_detecting(&path, coderabbit_yaml)
 }
+
+/// Like `eval_config`, but the runner reports the Renovate configuration file the repository has (`""` for none), which `updater = "auto"` reads.
+pub fn eval_config_with_renovate(renovate_config: &str, extra: &str) -> Result<Value, String> {
+    let (_keep, path) = config(&[], extra, COMPOSITION, "");
+    crate::pkg::eval_with(&path, false, renovate_config)
+}

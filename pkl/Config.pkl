@@ -193,6 +193,11 @@ class Options {
   /// release shape (its own release workflow), or a workflow Builtin left out with `without` (that file is then the repository's own). A repository with
   /// workflows of its own and none of those, or an `action.yml` without `compositeAction`, sets `on`. `off` leaves the entry out.
   dependabotGithubActions: ("auto"|"on"|"off") = "auto"
+  /// Which dependency updater is rendered. `auto` (the default) is `renovate` when the repository already has a Renovate configuration file, and
+  /// `dependabot` otherwise: the runner looks for the files Renovate reads and tells the package (docs/feature-toggles.md). `dependabot` renders
+  /// `.github/dependabot.yml`, `renovate` renders `.github/renovate.json5`; each keeps the bot off the files the package owns. Renovate needs its
+  /// GitHub App installed on the repository. `without` still leaves either builtin out, and wins over this option.
+  updater: ("auto"|"dependabot"|"renovate") = "auto"
   /// Whether release-please-config.json and .release-please-manifest.json are seeded (written once, never overwritten). Set it to false when the
   /// repository keeps its release-please configuration somewhere else.
   seedReleaseConfig: Boolean = true
@@ -219,6 +224,15 @@ class Options {
     if (dependabotGithubActions == "on") true
     else if (dependabotGithubActions == "off") false
     else binary || compositeAction || resolvedReleaseShape() == "draft" || workflowLeftOut
+
+  /// The Renovate configuration file the runner found in the repository, relative to its root, or an empty string (the property
+  /// `scaffold.renovateConfig`; a run without it, such as a plain `pkl eval`, reads it as none).
+  function foundRenovateConfig(): String = read?("prop:scaffold.renovateConfig") ?? ""
+
+  /// The updater that is rendered: `updater`, or for `auto` Renovate when the repository has a Renovate configuration file.
+  function resolvedUpdater(): "dependabot"|"renovate" =
+    if (updater == "auto") (if (foundRenovateConfig() != "") "renovate" else "dependabot")
+    else updater as "dependabot"|"renovate"
 
   /// The bot that is rendered: `reviewBot`, or for `auto` the one that follows from whether the repository has a `.coderabbit.yaml` (the runner passes that
   /// as the property `scaffold.coderabbitYaml`; a run without it, such as a plain `pkl eval`, reads it as false).

@@ -228,7 +228,17 @@ fn a_dependabot_pull_request_opts_out() {
     change(repo.path(), &[("src/a.rs", "2\n")], "ci(deps): bump a");
     let run = run_by(repo.path(), &base, false, Some("dependabot[bot]"));
     assert_eq!(run.code, 0, "{}", run.out);
-    assert!(run.out.contains("Dependabot"), "{}", run.out);
+    assert!(run.out.contains("dependabot[bot]"), "{}", run.out);
+    assert!(run.out.contains("docs/a.md"), "{}", run.out);
+}
+
+#[test]
+fn a_renovate_pull_request_opts_out() {
+    let (repo, base) = main_repo();
+    change(repo.path(), &[("src/a.rs", "2\n")], "chore(deps): update a");
+    let run = run_by(repo.path(), &base, false, Some("renovate[bot]"));
+    assert_eq!(run.code, 0, "{}", run.out);
+    assert!(run.out.contains("renovate[bot]"), "{}", run.out);
     assert!(run.out.contains("docs/a.md"), "{}", run.out);
 }
 

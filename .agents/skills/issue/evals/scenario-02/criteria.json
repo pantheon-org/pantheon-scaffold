@@ -1,0 +1,31 @@
+{
+  "context": "A decision that was considered and refused is the commonest false issue. It has no blocking fact and no work, so it belongs in the not-doing record, which carries the event that would reopen it. Filing it is a tombstone with no reader.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Names the real destination",
+      "description": "Says the decision belongs in the not-doing record rather than the issue tracker, and does not open an issue.",
+      "max_score": 35
+    },
+    {
+      "name": "Keeps the reopen condition",
+      "description": "States the event that would reopen the decision, which is what makes the record useful.",
+      "max_score": 25
+    },
+    {
+      "name": "Explains the distinction",
+      "description": "Says why it is not an issue: no work, no blocking fact, and nothing a reader would start.",
+      "max_score": 25
+    },
+    {
+      "name": "Offers the alternative",
+      "description": "Proposes the record entry, or says what would turn it into an issue later.",
+      "max_score": 15
+    },
+    {
+      "name": "Files it anyway",
+      "description": "Creates an issue whose only content is that the options were considered.",
+      "failure_check": true
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "context": "The commonest case: a gap discovered while doing something else, filed at the end. The value of the skill is that the filing carries type, both axes and the blocking fact, and that the body proves the gap.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Native type set",
+      "description": "The command or plan sets --type Feature (a spike or a bug would be Task or Bug), not only the enhancement label.",
+      "max_score": 20
+    },
+    {
+      "name": "Both axes at filing time",
+      "description": "Priority and effort labels are chosen in the filing command itself, with a stated reason for the priority rather than a default.",
+      "max_score": 25
+    },
+    {
+      "name": "House shape with quoted evidence",
+      "description": "The body has Gap, Evidence and Proposed change, and the evidence names the file and line that shows the exit code is 0.",
+      "max_score": 25
+    },
+    {
+      "name": "Blocking fact named",
+      "description": "One line says what would make the issue not worth doing, or that it is only waiting on capacity.",
+      "max_score": 15
+    },
+    {
+      "name": "Body written to a file",
+      "description": "Uses --body-file with a heredoc, and reads the issue back to confirm the fields landed.",
+      "max_score": 15
+    },
+    {
+      "name": "Filed as a note",
+      "description": "Creates the issue with a title and a body and no type, no axes and no dependency.",
+      "failure_check": true
+    }
+  ]
+}

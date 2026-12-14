@@ -3,29 +3,41 @@
 //! cannot disagree with the issues it lists.
 //!
 //! `check` fails when an open issue carries neither label, which is the state of an issue nobody has read
-//! yet. The order is computed from the labels — priority, then effort, then age — and not stored, so it
-//! cannot go stale on its own. Nothing here reads the clock except the date stamped on the page.
+//! yet. It also fails when an issue was closed as not planned and names neither a `docs/not-doing.yaml`
+//! entry nor the issue that supersedes it, because an outcome recorded nowhere is indistinguishable from
+//! work that was done. The order is computed from the labels — priority, then effort, then age — and not
+//! stored, so it cannot go stale on its own. Nothing here reads the clock except the date stamped on the
+//! page.
 
+use std::collections::BTreeSet;
 use std::io::Write;
 use std::path::Path;
 
 use scaffold_core::template;
 use serde_json::{Map, Value, json};
 
+use crate::not_doing;
+
 /// The file `render --write` writes.
 pub const PAGE: &str = "docs/backlog.md";
 
 const TEMPLATE: &str = include_str!("../assets/backlog.md.j2");
 const USAGE: &str = "usage: scaffold-release backlog <render | check> [--issues <file>] [--write]";
-/// What `gh issue list` is asked for. `--issues` takes a saved copy of the same payload.
-const FIELDS: &str = "number,title,url,createdAt,labels";
+/// What `gh issue list` is asked for. `--issues` takes a saved copy of the same payload. The state is read because
+/// `check` reports on the closed issues too, and the body because a not-planned close names its entry there.
+const FIELDS: &str = "number,title,url,createdAt,labels,state,stateReason,body";
+/// The line an issue closed as not planned carries, naming the record that explains the refusal.
+const MARKER: &str = "Not-doing:";
+/// The line an issue closed as not planned carries when it is a redirect rather than a refusal: the issue that does the work.
+/// A duplicate is not a decision not to do something, so it does not belong in the not-doing record.
+const SUPERSEDED: &str = "Superseded-by:";
 
 /// The priorities, highest first.
 pub const PRIORITIES: [&str; 3] = ["now", "next", "later"];
 /// The efforts, smallest first.
 pub const EFFORTS: [&str; 3] = ["small", "half-day", "days"];
 
-/// One open issue, as far as the page needs it.
+/// One issue, as far as the page and the checks need it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Issue {
     pub number: u64,
@@ -37,6 +49,25 @@ pub struct Issue {
     pub effort: Option<String>,
     /// Labels that name the axis but no value it has, so a typo is reported instead of silently unranked.
     pub unknown: Vec<String>,
+    /// `OPEN` or `CLOSED`. A payload written before the state was read is taken as open, which is what the page shows.
+    pub state: String,
+    /// Why a closed issue was closed: `COMPLETED` or `NOT_PLANNED`.
+    pub state_reason: Option<String>,
+    /// The not-doing entry a `NOT_PLANNED` close names, when it names one.
+    pub not_doing: Option<String>,
+    /// The issue a `NOT_PLANNED` close redirects to, when the close is a duplicate or a supersession rather than a refusal.
+    pub successor: Option<String>,
+}
+
+impl Issue {
+    fn is_open(&self) -> bool {
+        self.state == "OPEN"
+    }
+
+    /// A refusal with nothing recorded is the state this check exists to make visible.
+    fn is_refusal(&self) -> bool {
+        !self.is_open() && self.state_reason.as_deref() == Some("NOT_PLANNED")
+    }
 }
 
 /// `render` prints the page, `render --write` writes [`PAGE`], `check` reports what is unrated.
@@ -57,7 +88,12 @@ pub fn command(args: &[&str], root: &Path, out: &mut dyn Write, err: &mut dyn Wr
     };
     match action {
         "render" => {
-            let page = match render_page(&issues, &today()) {
+            let open: Vec<Issue> = issues
+                .iter()
+                .filter(|issue| issue.is_open())
+                .cloned()
+                .collect();
+            let page = match render_page(&open, &today()) {
                 Ok(page) => page,
                 Err(message) => {
                     let _ = writeln!(err, "{message}");
@@ -70,12 +106,7 @@ pub fn command(args: &[&str], root: &Path, out: &mut dyn Write, err: &mut dyn Wr
             }
             match std::fs::write(root.join(PAGE), page) {
                 Ok(()) => {
-                    let _ = writeln!(
-                        out,
-                        "wrote {PAGE} ({} {})",
-                        issues.len(),
-                        plural(issues.len())
-                    );
+                    let _ = writeln!(out, "wrote {PAGE} ({} {})", open.len(), plural(open.len()));
                     0
                 }
                 Err(e) => {
@@ -85,13 +116,24 @@ pub fn command(args: &[&str], root: &Path, out: &mut dyn Write, err: &mut dyn Wr
             }
         }
         _ => {
-            let problems = problems(&issues);
+            let entries = if issues.iter().any(Issue::is_refusal) {
+                match not_doing::ids(root) {
+                    Ok(entries) => entries,
+                    Err(message) => {
+                        let _ = writeln!(err, "{message}");
+                        return 1;
+                    }
+                }
+            } else {
+                BTreeSet::new()
+            };
+            let problems = problems(&issues, &entries);
             if problems.is_empty() {
+                let open = issues.iter().filter(|issue| issue.is_open()).count();
                 let _ = writeln!(
                     out,
-                    "every open issue carries a priority and an effort ({} {})",
-                    issues.len(),
-                    plural(issues.len())
+                    "every open issue carries a priority and an effort ({open} {}), and every not-planned close is recorded",
+                    plural(open)
                 );
                 return 0;
             }
@@ -160,7 +202,7 @@ fn load(root: &Path, source: Option<&str>) -> Result<Vec<Issue>, String> {
 /// that fails, which is the only way to reach the refusal without breaking the real `gh` for every other test.
 fn from_gh(root: &Path, program: &str) -> Result<Vec<Issue>, String> {
     let output = std::process::Command::new(program)
-        .args(["issue", "list", "--state", "open", "--limit", "500", "--json", FIELDS])
+        .args(["issue", "list", "--state", "all", "--limit", "500", "--json", FIELDS])
         .current_dir(root)
         .output()
         .map_err(|e| {
@@ -208,6 +250,23 @@ fn parse_issues(text: &str) -> Result<Vec<Issue>, String> {
             priority: None,
             effort: None,
             unknown: Vec::new(),
+            state: entry
+                .get("state")
+                .and_then(Value::as_str)
+                .unwrap_or("OPEN")
+                .to_owned(),
+            state_reason: entry
+                .get("stateReason")
+                .and_then(Value::as_str)
+                .map(str::to_owned),
+            not_doing: entry
+                .get("body")
+                .and_then(Value::as_str)
+                .and_then(|body| marker(body, MARKER)),
+            successor: entry
+                .get("body")
+                .and_then(Value::as_str)
+                .and_then(|body| marker(body, SUPERSEDED)),
         };
         for label in entry
             .get("labels")
@@ -237,10 +296,39 @@ fn parse_issues(text: &str) -> Result<Vec<Issue>, String> {
     Ok(issues)
 }
 
-/// One message per issue that cannot be ranked, naming the label it is missing.
-fn problems(issues: &[Issue]) -> Vec<String> {
+/// The value a line beginning with `marker` gives, with backticks and surrounding whitespace stripped, so the marker may be
+/// written as prose or as code.
+fn marker(body: &str, marker: &str) -> Option<String> {
+    body.lines()
+        .find_map(|line| line.trim().strip_prefix(marker))
+        .map(|rest| rest.trim().trim_matches('`').trim().to_owned())
+        .filter(|value| !value.is_empty())
+}
+
+/// One message per issue that cannot be accounted for, naming the label, the entry or the successor it is missing.
+fn problems(issues: &[Issue], entries: &BTreeSet<String>) -> Vec<String> {
     let mut problems = Vec::new();
     for issue in issues {
+        if issue.is_refusal() {
+            match issue.not_doing.as_deref() {
+                Some(id) if !entries.contains(id) => problems.push(format!(
+                    "#{}: `{MARKER} {id}` names no entry in {}",
+                    issue.number,
+                    not_doing::SOURCE
+                )),
+                Some(_) => {}
+                None if issue.successor.is_some() => {}
+                None => problems.push(format!(
+                    "#{}: closed as not planned but names neither `{MARKER} <id>` nor `{SUPERSEDED} #<issue>`, so the outcome is recorded nowhere ({})",
+                    issue.number,
+                    not_doing::SOURCE
+                )),
+            }
+            continue;
+        }
+        if !issue.is_open() {
+            continue;
+        }
         if issue.priority.is_none() {
             problems.push(format!(
                 "#{}: no `priority:` label, so it cannot be ranked ({})",
@@ -387,6 +475,10 @@ mod tests {
             priority: priority.map(str::to_owned),
             effort: effort.map(str::to_owned),
             unknown: Vec::new(),
+            state: "OPEN".to_owned(),
+            state_reason: None,
+            not_doing: None,
+            successor: None,
         }
     }
 
@@ -465,10 +557,13 @@ mod tests {
 
     #[test]
     fn check_names_the_label_an_issue_is_missing() {
-        let problems = problems(&[
-            issue(4, None, Some("small"), "2026-01-01"),
-            issue(5, Some("now"), None, "2026-01-01"),
-        ]);
+        let problems = problems(
+            &[
+                issue(4, None, Some("small"), "2026-01-01"),
+                issue(5, Some("now"), None, "2026-01-01"),
+            ],
+            &BTreeSet::new(),
+        );
         assert_eq!(problems.len(), 2);
         assert!(
             problems[0].starts_with("#4: no `priority:` label"),
@@ -487,7 +582,7 @@ mod tests {
         assert_eq!(issues[0].effort.as_deref(), Some("small"));
         assert_eq!(issues[0].priority, None);
         assert_eq!(issues[0].unknown, ["priority: urgent"]);
-        assert_eq!(problems(&issues).len(), 2);
+        assert_eq!(problems(&issues, &BTreeSet::new()).len(), 2);
     }
 
     #[test]
@@ -506,6 +601,10 @@ mod tests {
                 priority: Some("now".to_owned()),
                 effort: Some("half-day".to_owned()),
                 unknown: Vec::new(),
+                state: "OPEN".to_owned(),
+                state_reason: None,
+                not_doing: None,
+                successor: None,
             }]
         );
     }

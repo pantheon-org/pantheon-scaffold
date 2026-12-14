@@ -104,7 +104,40 @@ cost; the labels carry the verdict.
 
 `cargo run -p scaffold-release -- backlog render --write` writes
 [backlog.md](backlog.md) from the tracker, and `backlog check` fails while an open issue carries
-neither label. Both read `gh issue list` by default, or a saved payload with `--issues <file>`.
+neither label. Both read `gh issue list --state all` by default, or a saved payload with
+`--issues <file>`; `render` writes the open issues and `check` reads the closed ones too.
+
+## Closing an issue as not planned
+
+An issue has two exits ([the triage rule](../.agents/rules/triage.md)): it stays open with both
+labels, or it closes as not planned naming which of two things it was. A close that is not doing
+the work names an entry in [not-doing.yaml](not-doing.yaml):
+
+```bash
+$EDITOR docs/not-doing.yaml
+cargo run -p scaffold-release -- not-doing render
+gh issue edit 123 --body-file /tmp/issue.md   # body ends with: Not-doing: no-codeql-for-rust
+gh issue close 123 --reason "not planned"
+```
+
+A close that hands the work to another issue names that issue instead, and needs no entry, because a
+duplicate is not a decision:
+
+```bash
+gh issue edit 123 --body-file /tmp/issue.md   # body ends with: Superseded-by: #124
+gh issue close 123 --reason "not planned"
+```
+
+Either marker goes in the issue **body**. `backlog check` reads the body, so a closing comment alone
+does not satisfy it, and the record and the issue name each other. Check the result:
+
+```bash
+cargo run -p scaffold-release -- backlog check
+```
+
+`not-doing render` rewrites [not-doing.md](not-doing.md) and fails on an invalid entry. `backlog
+check` fails a not-planned close that names neither marker, or names an entry the record does not
+have. A close as completed needs neither, because the work is its own record.
 
 ## Changing a form
 

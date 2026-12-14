@@ -3,7 +3,9 @@
 The open issues, ordered by priority, then effort, then age. Rendered on {{ date }} from the
 tracker by `cargo run -p scaffold-release -- backlog render --write`. The labels on the issues
 are the source of truth: edit an issue, then render this page again. {{ total }} open,
-{{ incomplete }} missing a label.
+{{ incomplete }} missing a label. An issue closed as not planned names either a `Not-doing: <id>`
+entry in [the not-doing record](not-doing.md) or a `Superseded-by: #<issue>`, and `backlog check`
+fails one that names neither.
 
 {% for g in groups %}## {{ g.title }} ({{ g.count }})
 

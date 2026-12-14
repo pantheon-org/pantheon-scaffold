@@ -3,18 +3,22 @@
 The open issues, ordered by priority, then effort, then age. Rendered on 2026-12-14 from the
 tracker by `cargo run -p scaffold-release -- backlog render --write`. The labels on the issues
 are the source of truth: edit an issue, then render this page again. 37 open,
-0 missing a label.
+0 missing a label. An issue closed as not planned names either a `Not-doing: <id>`
+entry in [the not-doing record](not-doing.md) or a `Superseded-by: #<issue>`, and `backlog check`
+fails one that names neither.
 
-## priority: now (4)
+## priority: now (6)
 
 | Issue | Effort | Opened | Title |
 |---|---|---|---|
 | [#304](https://github.com/pantheon-org/pantheon-scaffold/issues/304) | effort: small | 2026-12-14 | feat(package): publish a release that has options.ecosystem |
+| [#331](https://github.com/pantheon-org/pantheon-scaffold/issues/331) | effort: small | 2026-12-14 | feat(agents): make telling the other live sessions part of the flow |
 | [#303](https://github.com/pantheon-org/pantheon-scaffold/issues/303) | effort: half-day | 2026-12-14 | fix(doctor): say the verdict is unknown instead of false when the package predates the runner |
-| [#319](https://github.com/pantheon-org/pantheon-scaffold/issues/319) | effort: half-day | 2026-12-14 | feat(triage): give every open issue a priority and an effort, and render the backlog page |
+| [#330](https://github.com/pantheon-org/pantheon-scaffold/issues/330) | effort: half-day | 2026-12-14 | feat(triage): give a finding a second exit, closed as not planned with a not-doing entry |
 | [#211](https://github.com/pantheon-org/pantheon-scaffold/issues/211) | effort: days | 2026-12-04 | audit-skill Builtin: fail only when the pull request makes the skill worse |
+| [#332](https://github.com/pantheon-org/pantheon-scaffold/issues/332) | effort: days | 2026-12-14 | feat(handover): keep an interrupted session's work in a note the next session can pick up |
 
-## priority: next (9)
+## priority: next (8)
 
 | Issue | Effort | Opened | Title |
 |---|---|---|---|
@@ -25,10 +29,9 @@ are the source of truth: edit an issue, then render this page again. 37 open,
 | [#306](https://github.com/pantheon-org/pantheon-scaffold/issues/306) | effort: half-day | 2026-12-14 | docs(adr): decide action pinning between gh actions-lock and the package's SHA pins |
 | [#325](https://github.com/pantheon-org/pantheon-scaffold/issues/325) | effort: half-day | 2026-12-14 | feat(agents): add an issue skill that sets the type, priority and effort at filing time |
 | [#206](https://github.com/pantheon-org/pantheon-scaffold/issues/206) | effort: days | 2026-12-03 | Trigger each workflow from the files it can be affected by, not from every pull request |
-| [#324](https://github.com/pantheon-org/pantheon-scaffold/issues/324) | effort: days | 2026-12-14 | feat(ci): check the branch name on the server, since no ruleset can, and offer it behind prIssue |
 | [#327](https://github.com/pantheon-org/pantheon-scaffold/issues/327) | effort: days | 2026-12-14 | Require a pull request to name an issue, in the description and in the branch |
 
-## priority: later (24)
+## priority: later (23)
 
 | Issue | Effort | Opened | Title |
 |---|---|---|---|
@@ -36,7 +39,6 @@ are the source of truth: edit an issue, then render this page again. 37 open,
 | [#310](https://github.com/pantheon-org/pantheon-scaffold/issues/310) | effort: small | 2026-12-14 | fix(builtin): add the gitignore entries every repository adds by hand |
 | [#311](https://github.com/pantheon-org/pantheon-scaffold/issues/311) | effort: small | 2026-12-14 | fix(builtin): carry the rust-toolchain.toml comment that explains the pin |
 | [#313](https://github.com/pantheon-org/pantheon-scaffold/issues/313) | effort: small | 2026-12-14 | docs: record why .agnix.toml stays a Preset |
-| [#321](https://github.com/pantheon-org/pantheon-scaffold/issues/321) | effort: small | 2026-12-14 | spike: evaluate repo-butler for observing the estate, and whether local use needs a fork |
 | [#190](https://github.com/pantheon-org/pantheon-scaffold/issues/190) | effort: half-day | 2026-12-03 | release-please under another workflow file name breaks the Dependabot exclusion and Presets |
 | [#237](https://github.com/pantheon-org/pantheon-scaffold/issues/237) | effort: half-day | 2026-12-06 | spike: what Mode::Executable means on Windows |
 | [#309](https://github.com/pantheon-org/pantheon-scaffold/issues/309) | effort: half-day | 2026-12-14 | fix(builtin): render plumber.yaml's trusted sources from the ecosystem |

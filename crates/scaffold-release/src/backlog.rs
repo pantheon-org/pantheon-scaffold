@@ -1,13 +1,16 @@
-//! The backlog page. The labels on the open issues are the source of truth — `priority: now|next|later`
-//! and `effort: small|half-day|days` — and `docs/backlog.md` is rendered from the tracker, so the page
-//! cannot disagree with the issues it lists.
+//! The backlog page. The issue type and the `Priority` and `Effort` issue fields on the open issues are
+//! the source of truth, and `docs/backlog.md` is rendered from the tracker, so the page cannot disagree
+//! with the issues it lists.
 //!
-//! `check` fails when an open issue carries neither label, which is the state of an issue nobody has read
-//! yet. It also fails when an issue was closed as not planned and names neither a `docs/not-doing.yaml`
-//! entry nor the issue that supersedes it, because an outcome recorded nowhere is indistinguishable from
-//! work that was done. The order is computed from the labels — priority, then effort, then age — and not
-//! stored, so it cannot go stale on its own. Nothing here reads the clock except the date stamped on the
-//! page.
+//! `check` fails when an open issue has no type, no priority or no effort, which is the state of an issue
+//! nobody has read yet, and when it still carries a label the type or the fields replaced. It also fails
+//! when an issue was closed as not planned and names neither a `docs/not-doing.yaml` entry nor the issue
+//! that supersedes it, because an outcome recorded nowhere is indistinguishable from work that was done.
+//! The order is computed from the fields — priority, then effort, then age — and not stored, so it cannot
+//! go stale on its own. Nothing here reads the clock except the date stamped on the page.
+//!
+//! `gh issue list` cannot read an issue field, so the tracker is read over GraphQL: one query per page of
+//! issues, following `pageInfo.endCursor` until it runs out.
 
 use std::collections::BTreeSet;
 use std::io::Write;
@@ -23,19 +26,59 @@ pub const PAGE: &str = "docs/backlog.md";
 
 const TEMPLATE: &str = include_str!("../assets/backlog.md.j2");
 const USAGE: &str = "usage: scaffold-release backlog <render | check> [--issues <file>] [--write]";
-/// What `gh issue list` is asked for. `--issues` takes a saved copy of the same payload. The state is read because
-/// `check` reports on the closed issues too, and the body because a not-planned close names its entry there.
-const FIELDS: &str = "number,title,url,createdAt,labels,state,stateReason,body";
 /// The line an issue closed as not planned carries, naming the record that explains the refusal.
 const MARKER: &str = "Not-doing:";
 /// The line an issue closed as not planned carries when it is a redirect rather than a refusal: the issue that does the work.
 /// A duplicate is not a decision not to do something, so it does not belong in the not-doing record.
 const SUPERSEDED: &str = "Superseded-by:";
 
-/// The priorities, highest first.
-pub const PRIORITIES: [&str; 3] = ["now", "next", "later"];
-/// The efforts, smallest first.
-pub const EFFORTS: [&str; 3] = ["small", "half-day", "days"];
+/// One page of issues, with the type and both axes. `$after` is the cursor of the next page.
+const QUERY: &str = r#"query($owner: String!, $name: String!, $after: String) {
+  repository(owner: $owner, name: $name) {
+    issues(first: 100, after: $after, states: [OPEN, CLOSED], orderBy: {field: CREATED_AT, direction: ASC}) {
+      pageInfo { hasNextPage endCursor }
+      nodes {
+        number title url createdAt state stateReason body
+        issueType { name }
+        labels(first: 30) { nodes { name } }
+        issueFieldValues(first: 20) { nodes {
+          __typename
+          ... on IssueFieldSingleSelectValue {
+            field { ... on IssueFieldSingleSelect { name } }
+            value
+          }
+        } }
+      }
+    }
+  }
+}"#;
+
+/// The priority values, highest first: the options of the `Priority` issue field.
+pub const PRIORITIES: [&str; 4] = ["Urgent", "High", "Medium", "Low"];
+/// The effort values, smallest first so the cheapest work comes first: the options of the `Effort` issue field.
+pub const EFFORTS: [&str; 3] = ["Low", "Medium", "High"];
+/// The issue types the forms set. The first three exist in every account, the last three are this account's.
+pub const TYPES: [&str; 6] = [
+    "Bug",
+    "Feature",
+    "Task",
+    "Spike",
+    "Documentation",
+    "Question",
+];
+/// The labels the type and the fields replaced. One of these still on an issue is a second copy of a fact.
+pub const RETIRED: [&str; 10] = [
+    "bug",
+    "enhancement",
+    "documentation",
+    "question",
+    "priority: now",
+    "priority: next",
+    "priority: later",
+    "effort: small",
+    "effort: half-day",
+    "effort: days",
+];
 
 /// One issue, as far as the page and the checks need it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -45,11 +88,17 @@ pub struct Issue {
     pub url: String,
     /// The date part of `createdAt`, which is what orders two issues of the same priority and effort.
     pub opened: String,
+    /// The native issue type: `Bug`, `Feature`, `Task`, `Spike`, `Documentation` or `Question`.
+    pub kind: Option<String>,
+    /// The value of the `Priority` field.
     pub priority: Option<String>,
+    /// The value of the `Effort` field.
     pub effort: Option<String>,
-    /// Labels that name the axis but no value it has, so a typo is reported instead of silently unranked.
+    /// Labels the type and the fields replaced, still on the issue, so a stale label is reported instead of ignored.
+    pub retired: Vec<String>,
+    /// A `Priority` or `Effort` value the field no longer offers, so a renamed option is reported rather than silently unranked.
     pub unknown: Vec<String>,
-    /// `OPEN` or `CLOSED`. A payload written before the state was read is taken as open, which is what the page shows.
+    /// `OPEN` or `CLOSED`.
     pub state: String,
     /// Why a closed issue was closed: `COMPLETED` or `NOT_PLANNED`.
     pub state_reason: Option<String>,
@@ -132,7 +181,7 @@ pub fn command(args: &[&str], root: &Path, out: &mut dyn Write, err: &mut dyn Wr
                 let open = issues.iter().filter(|issue| issue.is_open()).count();
                 let _ = writeln!(
                     out,
-                    "every open issue carries a priority and an effort ({open} {}), and every not-planned close is recorded",
+                    "every open issue carries a type, a priority and an effort ({open} {}), and every not-planned close is recorded",
                     plural(open)
                 );
                 return 0;
@@ -181,7 +230,7 @@ fn parse_args(args: &[&str]) -> Result<(&'static str, Options), String> {
     Ok((action, options))
 }
 
-/// Reads the open issues from `gh`, or from a saved payload given with `--issues`.
+/// Reads the issues from `gh`, or from a saved payload given with `--issues`.
 fn load(root: &Path, source: Option<&str>) -> Result<Vec<Issue>, String> {
     match source {
         Some(file) => {
@@ -198,32 +247,112 @@ fn load(root: &Path, source: Option<&str>) -> Result<Vec<Issue>, String> {
     }
 }
 
-/// Runs `gh issue list` and reads what it prints. The program is a parameter so a test can point the same code at a script
-/// that fails, which is the only way to reach the refusal without breaking the real `gh` for every other test.
-fn from_gh(root: &Path, program: &str) -> Result<Vec<Issue>, String> {
+/// Runs one command and returns its stdout, or its stderr as the error.
+fn run(program: &str, root: &Path, args: &[&str]) -> Result<String, String> {
     let output = std::process::Command::new(program)
-        .args(["issue", "list", "--state", "all", "--limit", "500", "--json", FIELDS])
+        .args(args)
         .current_dir(root)
         .output()
-        .map_err(|e| {
-            format!("gh issue list: {e}\nInstall the GitHub CLI, or save `gh issue list --json {FIELDS}` and pass --issues <file>")
-        })?;
+        .map_err(|e| e.to_string())?;
     if !output.status.success() {
-        return Err(format!(
-            "gh issue list: {}",
-            String::from_utf8_lossy(&output.stderr).trim()
-        ));
+        return Err(String::from_utf8_lossy(&output.stderr).trim().to_owned());
     }
-    parse_issues(&String::from_utf8_lossy(&output.stdout))
+    Ok(String::from_utf8_lossy(&output.stdout).into_owned())
 }
 
-/// Turns a `gh issue list` payload into issues. The axis is read from the label names, so the labels
-/// themselves are the data and this module holds only their vocabulary.
+/// Reads every issue with `gh`: the repository's name, then one GraphQL page at a time. The program is a
+/// parameter so a test can point the same code at a script that fails, which is the only way to reach the
+/// refusal without breaking the real `gh` for every other test.
+fn from_gh(root: &Path, program: &str) -> Result<Vec<Issue>, String> {
+    let repo = run(
+        program,
+        root,
+        &[
+            "repo",
+            "view",
+            "--json",
+            "nameWithOwner",
+            "--jq",
+            ".nameWithOwner",
+        ],
+    )
+    .map_err(|e| format!("gh repo view: {e}"))?;
+    let (owner, name) = repo
+        .trim()
+        .split_once('/')
+        .ok_or_else(|| format!("gh repo view: expected owner/name, got {repo:?}"))?;
+
+    let mut issues = Vec::new();
+    let mut after: Option<String> = None;
+    loop {
+        let mut args = vec![
+            "api".to_owned(),
+            "graphql".to_owned(),
+            "-f".to_owned(),
+            format!("query={QUERY}"),
+            "-f".to_owned(),
+            format!("owner={owner}"),
+            "-f".to_owned(),
+            format!("name={name}"),
+        ];
+        if let Some(cursor) = &after {
+            args.push("-f".to_owned());
+            args.push(format!("after={cursor}"));
+        }
+        let borrowed: Vec<&str> = args.iter().map(String::as_str).collect();
+        let text = run(program, root, &borrowed).map_err(|e| {
+            format!("gh api graphql: {e}\nInstall the GitHub CLI, or save the query's JSON and pass --issues <file>")
+        })?;
+        let (page, next) = parse_page(&text)?;
+        issues.extend(page);
+        match next {
+            Some(cursor) => after = Some(cursor),
+            None => break,
+        }
+    }
+    Ok(issues)
+}
+
+/// One GraphQL page: its issues and, when there is one, the cursor of the next page.
+fn parse_page(text: &str) -> Result<(Vec<Issue>, Option<String>), String> {
+    let value: Value = serde_json::from_str(text).map_err(|e| format!("not JSON: {e}"))?;
+    let page = value
+        .pointer("/data/repository/issues")
+        .or_else(|| value.pointer("/repository/issues"))
+        .ok_or("expected a GraphQL payload with data.repository.issues")?;
+    let nodes = page
+        .get("nodes")
+        .ok_or("the GraphQL page has no nodes array")?;
+    let issues = parse_nodes(nodes)?;
+    let has_next = page
+        .pointer("/pageInfo/hasNextPage")
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
+    let next = if has_next {
+        page.pointer("/pageInfo/endCursor")
+            .and_then(Value::as_str)
+            .map(str::to_owned)
+    } else {
+        None
+    };
+    Ok((issues, next))
+}
+
+/// Turns a saved payload into issues. It takes either the whole GraphQL response or the `nodes` array, so
+/// `--issues` reads what a person saved from `gh api graphql` without editing it.
 fn parse_issues(text: &str) -> Result<Vec<Issue>, String> {
     let value: Value = serde_json::from_str(text).map_err(|e| format!("not JSON: {e}"))?;
-    let array = value
+    if let Some(nodes) = value.as_array() {
+        return parse_nodes(&Value::Array(nodes.clone()));
+    }
+    parse_page(text).map(|(issues, _)| issues)
+}
+
+/// One issue per node, reading the type and the two fields by name.
+fn parse_nodes(nodes: &Value) -> Result<Vec<Issue>, String> {
+    let array = nodes
         .as_array()
-        .ok_or("expected a JSON array of issues, as `gh issue list --json` prints")?;
+        .ok_or("expected a JSON array of issues, as `gh api graphql` prints")?;
     let mut issues = Vec::new();
     for entry in array {
         let number = entry
@@ -247,8 +376,13 @@ fn parse_issues(text: &str) -> Result<Vec<Issue>, String> {
                 .and_then(Value::as_str)
                 .map(|created| created.chars().take(10).collect())
                 .unwrap_or_default(),
+            kind: entry
+                .pointer("/issueType/name")
+                .and_then(Value::as_str)
+                .map(str::to_owned),
             priority: None,
             effort: None,
+            retired: Vec::new(),
             unknown: Vec::new(),
             state: entry
                 .get("state")
@@ -269,7 +403,7 @@ fn parse_issues(text: &str) -> Result<Vec<Issue>, String> {
                 .and_then(|body| marker(body, SUPERSEDED)),
         };
         for label in entry
-            .get("labels")
+            .pointer("/labels/nodes")
             .and_then(Value::as_array)
             .into_iter()
             .flatten()
@@ -277,18 +411,42 @@ fn parse_issues(text: &str) -> Result<Vec<Issue>, String> {
             let Some(name) = label.get("name").and_then(Value::as_str) else {
                 continue;
             };
-            if let Some(value) = name.strip_prefix("priority: ") {
-                if PRIORITIES.contains(&value) {
+            if RETIRED.contains(&name) {
+                issue.retired.push(name.to_owned());
+            }
+        }
+        for field in entry
+            .pointer("/issueFieldValues/nodes")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+        {
+            let name = field
+                .pointer("/field/name")
+                .and_then(Value::as_str)
+                .unwrap_or_default();
+            let value = match field.get("value").and_then(Value::as_str) {
+                Some(value) if !value.is_empty() => value,
+                _ => continue,
+            };
+            match name {
+                "Priority" => {
+                    if !PRIORITIES.contains(&value) {
+                        issue.unknown.push(format!(
+                            "Priority {value:?} is not a value the field offers"
+                        ));
+                    }
                     issue.priority = Some(value.to_owned());
-                } else {
-                    issue.unknown.push(name.to_owned());
                 }
-            } else if let Some(value) = name.strip_prefix("effort: ") {
-                if EFFORTS.contains(&value) {
+                "Effort" => {
+                    if !EFFORTS.contains(&value) {
+                        issue
+                            .unknown
+                            .push(format!("Effort {value:?} is not a value the field offers"));
+                    }
                     issue.effort = Some(value.to_owned());
-                } else {
-                    issue.unknown.push(name.to_owned());
                 }
+                _ => {}
             }
         }
         issues.push(issue);
@@ -305,7 +463,7 @@ fn marker(body: &str, marker: &str) -> Option<String> {
         .filter(|value| !value.is_empty())
 }
 
-/// One message per issue that cannot be accounted for, naming the label, the entry or the successor it is missing.
+/// One message per issue that cannot be accounted for, naming the type, the field, the entry or the successor it is missing.
 fn problems(issues: &[Issue], entries: &BTreeSet<String>) -> Vec<String> {
     let mut problems = Vec::new();
     for issue in issues {
@@ -329,25 +487,35 @@ fn problems(issues: &[Issue], entries: &BTreeSet<String>) -> Vec<String> {
         if !issue.is_open() {
             continue;
         }
+        if issue.kind.is_none() {
+            problems.push(format!(
+                "#{}: no issue type, so what kind of work it is is unknown ({})",
+                issue.number,
+                TYPES.join(", ")
+            ));
+        }
         if issue.priority.is_none() {
             problems.push(format!(
-                "#{}: no `priority:` label, so it cannot be ranked ({})",
+                "#{}: no Priority field, so it cannot be ranked ({})",
                 issue.number,
                 PRIORITIES.join(", ")
             ));
         }
         if issue.effort.is_none() {
             problems.push(format!(
-                "#{}: no `effort:` label, so its cost is unknown ({})",
+                "#{}: no Effort field, so its cost is unknown ({})",
                 issue.number,
                 EFFORTS.join(", ")
             ));
         }
-        for label in &issue.unknown {
+        for label in &issue.retired {
             problems.push(format!(
-                "#{}: {label:?} names no value the axis has",
+                "#{}: label {label:?} is retired; its type or field carries that fact now",
                 issue.number
             ));
+        }
+        for value in &issue.unknown {
+            problems.push(format!("#{}: {value}", issue.number));
         }
     }
     problems
@@ -371,7 +539,7 @@ fn render_page(issues: &[Issue], date: &str) -> Result<String, String> {
             continue;
         }
         groups.push(json!({
-            "title": format!("priority: {priority}"),
+            "title": priority,
             "count": ranked.len(),
             "rows": ranked.iter().map(|issue| row(issue)).collect::<Vec<_>>(),
         }));
@@ -430,9 +598,13 @@ fn row(issue: &Issue) -> Value {
             format!("[#{}]({})", issue.number, issue.url)
         },
         "opened": issue.opened,
+        "type": match issue.kind.as_deref() {
+            Some(kind) => kind.to_owned(),
+            None => "—".to_owned(),
+        },
         "title": one_line(&issue.title),
         "effort": match issue.effort.as_deref() {
-            Some(effort) => format!("effort: {effort}"),
+            Some(effort) => effort.to_owned(),
             None => "—".to_owned(),
         },
     })
@@ -472,8 +644,10 @@ mod tests {
             title: format!("issue {number}"),
             url: format!("https://example.com/{number}"),
             opened: opened.to_owned(),
+            kind: Some("Task".to_owned()),
             priority: priority.map(str::to_owned),
             effort: effort.map(str::to_owned),
+            retired: Vec::new(),
             unknown: Vec::new(),
             state: "OPEN".to_owned(),
             state_reason: None,
@@ -491,10 +665,10 @@ mod tests {
     #[test]
     fn orders_by_priority_then_effort_then_age() {
         let sorted = sorted(vec![
-            issue(1, Some("later"), Some("small"), "2026-01-01"),
-            issue(2, Some("now"), Some("days"), "2026-01-01"),
-            issue(3, Some("now"), Some("small"), "2026-02-01"),
-            issue(4, Some("now"), Some("small"), "2026-01-01"),
+            issue(1, Some("Low"), Some("Low"), "2026-01-01"),
+            issue(2, Some("Urgent"), Some("High"), "2026-01-01"),
+            issue(3, Some("Urgent"), Some("Low"), "2026-02-01"),
+            issue(4, Some("Urgent"), Some("Low"), "2026-01-01"),
         ]);
         let numbers: Vec<u64> = sorted.iter().map(|issue| issue.number).collect();
         assert_eq!(numbers, [4, 3, 2, 1]);
@@ -502,27 +676,30 @@ mod tests {
 
     #[test]
     fn an_issue_with_no_priority_is_unranked_and_counted() {
-        let page =
-            render_page(&[issue(7, None, Some("small"), "2026-01-01")], "2026-12-14").unwrap();
+        let page = render_page(&[issue(7, None, Some("Low"), "2026-01-01")], "2026-12-14").unwrap();
         assert!(page.contains("## No priority (1)"), "{page}");
-        assert!(page.contains("1 open,\n1 missing a label"), "{page}");
+        assert!(page.contains("1 open, 1 missing a field"), "{page}");
         assert!(page.contains("[#7]"), "{page}");
     }
 
     #[test]
     fn a_missing_effort_is_a_dash_and_still_counts_as_incomplete() {
-        let page = render_page(&[issue(8, Some("now"), None, "2026-01-01")], "2026-12-14").unwrap();
+        let page = render_page(
+            &[issue(8, Some("Urgent"), None, "2026-01-01")],
+            "2026-12-14",
+        )
+        .unwrap();
         assert!(
-            page.contains("| [#8](https://example.com/8) | — |"),
+            page.contains("| [#8](https://example.com/8) | Task | — |"),
             "{page}"
         );
-        assert!(page.contains("1 missing a label"), "{page}");
+        assert!(page.contains("1 missing a field"), "{page}");
         assert!(!page.contains("## No priority"), "{page}");
     }
 
     #[test]
     fn a_title_is_one_table_cell() {
-        let mut with_pipe = issue(9, Some("now"), Some("small"), "2026-01-01");
+        let mut with_pipe = issue(9, Some("Urgent"), Some("Low"), "2026-01-01");
         with_pipe.title = "a | b\nc".to_owned();
         let page = render_page(&[with_pipe], "2026-12-14").unwrap();
         assert!(page.contains("| a \\| b c |"), "{page}");
@@ -531,8 +708,8 @@ mod tests {
     #[test]
     fn the_page_is_the_same_every_render() {
         let issues = vec![
-            issue(2, Some("next"), Some("days"), "2026-02-01"),
-            issue(1, Some("now"), None, "2026-01-01"),
+            issue(2, Some("High"), Some("High"), "2026-02-01"),
+            issue(1, Some("Urgent"), None, "2026-01-01"),
         ];
         let first = render_page(&issues, "2026-12-14").unwrap();
         let second = render_page(&issues, "2026-12-14").unwrap();
@@ -543,53 +720,50 @@ mod tests {
     #[test]
     fn the_groups_are_the_ones_with_issues() {
         let issues = vec![
-            issue(1, Some("now"), Some("small"), "2026-01-01"),
-            issue(2, Some("later"), Some("days"), "2026-01-01"),
+            issue(1, Some("Urgent"), Some("Low"), "2026-01-01"),
+            issue(2, Some("Low"), Some("High"), "2026-01-01"),
         ];
         let page = render_page(&issues, "2026-12-14").unwrap();
         let headings: Vec<&str> = page
             .lines()
             .filter(|line| line.starts_with("## "))
             .collect();
-        assert_eq!(headings, ["## priority: now (1)", "## priority: later (1)"]);
+        assert_eq!(headings, ["## Urgent (1)", "## Low (1)"]);
         assert_eq!(lines(&page).len(), 2);
     }
 
     #[test]
-    fn check_names_the_label_an_issue_is_missing() {
+    fn check_names_the_field_and_the_type_an_issue_is_missing() {
+        let mut untyped = issue(4, None, Some("Low"), "2026-01-01");
+        untyped.kind = None;
         let problems = problems(
-            &[
-                issue(4, None, Some("small"), "2026-01-01"),
-                issue(5, Some("now"), None, "2026-01-01"),
-            ],
+            &[untyped, issue(5, Some("Urgent"), None, "2026-01-01")],
             &BTreeSet::new(),
         );
-        assert_eq!(problems.len(), 2);
+        assert_eq!(problems.len(), 3, "{problems:?}");
+        assert!(problems[0].starts_with("#4: no issue type"), "{problems:?}");
         assert!(
-            problems[0].starts_with("#4: no `priority:` label"),
+            problems[1].starts_with("#4: no Priority field"),
             "{problems:?}"
         );
         assert!(
-            problems[1].starts_with("#5: no `effort:` label"),
+            problems[2].starts_with("#5: no Effort field"),
             "{problems:?}"
         );
     }
 
     #[test]
-    fn a_label_with_no_value_is_reported_not_ignored() {
-        let payload = r#"[{"number":6,"title":"t","url":"u","createdAt":"2026-12-14T01:00:00Z","labels":[{"name":"priority: urgent"},{"name":"effort: small"}]}]"#;
+    fn a_retired_label_is_reported_not_ignored() {
+        let payload = r#"{"data":{"repository":{"issues":{"nodes":[{"number":6,"title":"t","url":"u","createdAt":"2026-12-14T01:00:00Z","state":"OPEN","issueType":{"name":"Feature"},"labels":{"nodes":[{"name":"enhancement"},{"name":"priority: now"}]},"issueFieldValues":{"nodes":[]}}]}}}}"#;
         let issues = parse_issues(payload).unwrap();
-        assert_eq!(issues[0].effort.as_deref(), Some("small"));
+        assert_eq!(issues[0].retired, ["enhancement", "priority: now"]);
         assert_eq!(issues[0].priority, None);
-        assert_eq!(issues[0].unknown, ["priority: urgent"]);
-        assert_eq!(problems(&issues, &BTreeSet::new()).len(), 2);
+        assert_eq!(problems(&issues, &BTreeSet::new()).len(), 4);
     }
 
     #[test]
-    fn a_saved_payload_is_read_as_gh_prints_it() {
-        let payload = r#"[
-          {"number":319,"title":"feat(triage): rate issues","url":"https://github.com/o/r/issues/319","createdAt":"2026-12-14T09:12:00Z","labels":[{"name":"enhancement"},{"name":"priority: now"},{"name":"effort: half-day"}]}
-        ]"#;
+    fn the_type_and_both_fields_are_read_by_name() {
+        let payload = r#"{"data":{"repository":{"issues":{"nodes":[{"number":319,"title":"feat(triage): rate issues","url":"https://github.com/o/r/issues/319","createdAt":"2026-12-14T09:12:00Z","state":"OPEN","issueType":{"name":"Task"},"labels":{"nodes":[]},"issueFieldValues":{"nodes":[{"__typename":"IssueFieldSingleSelectValue","field":{"name":"Priority"},"value":"Urgent"},{"__typename":"IssueFieldSingleSelectValue","field":{"name":"Effort"},"value":"Medium"}]}}]}}}}"#;
         let issues = parse_issues(payload).unwrap();
         assert_eq!(
             issues,
@@ -598,8 +772,10 @@ mod tests {
                 title: "feat(triage): rate issues".to_owned(),
                 url: "https://github.com/o/r/issues/319".to_owned(),
                 opened: "2026-12-14".to_owned(),
-                priority: Some("now".to_owned()),
-                effort: Some("half-day".to_owned()),
+                kind: Some("Task".to_owned()),
+                priority: Some("Urgent".to_owned()),
+                effort: Some("Medium".to_owned()),
+                retired: Vec::new(),
                 unknown: Vec::new(),
                 state: "OPEN".to_owned(),
                 state_reason: None,
@@ -610,8 +786,34 @@ mod tests {
     }
 
     #[test]
+    fn a_value_the_field_no_longer_offers_is_reported() {
+        let payload = r#"{"data":{"repository":{"issues":{"nodes":[{"number":7,"title":"t","url":"u","createdAt":"2026-12-14T01:00:00Z","state":"OPEN","issueType":{"name":"Bug"},"labels":{"nodes":[]},"issueFieldValues":{"nodes":[{"field":{"name":"Priority"},"value":"Blocker"}]}}]}}}}"#;
+        let issues = parse_issues(payload).unwrap();
+        assert_eq!(issues[0].priority.as_deref(), Some("Blocker"));
+        let problems = problems(&issues, &BTreeSet::new());
+        assert!(
+            problems.iter().any(|p| p.contains("Priority \"Blocker\"")),
+            "{problems:?}"
+        );
+    }
+
+    #[test]
+    fn a_page_names_the_cursor_of_the_next_one() {
+        let payload = r#"{"data":{"repository":{"issues":{"pageInfo":{"hasNextPage":true,"endCursor":"CUR"},"nodes":[{"number":1,"title":"t","url":"u","createdAt":"2026-12-14T01:00:00Z","state":"OPEN"}]}}}}"#;
+        let (issues, next) = parse_page(payload).unwrap();
+        assert_eq!(issues.len(), 1);
+        assert_eq!(next.as_deref(), Some("CUR"));
+        let (_, next) = parse_page(&payload.replace("true", "false")).unwrap();
+        assert_eq!(next, None);
+    }
+
+    #[test]
     fn a_payload_that_is_not_a_list_of_issues_is_refused() {
-        assert!(parse_issues("{}").unwrap_err().contains("JSON array"));
+        assert!(
+            parse_issues("{}")
+                .unwrap_err()
+                .contains("data.repository.issues")
+        );
         assert!(parse_issues("not json").unwrap_err().contains("not JSON"));
         assert!(
             parse_issues(r#"[{"title":"no number"}]"#)
@@ -648,7 +850,7 @@ mod tests {
         crate::testutil::settle(&program);
         let error = from_gh(dir.path(), &program.display().to_string()).unwrap_err();
         assert!(error.contains("boom"), "{error}");
-        assert!(error.starts_with("gh issue list:"), "{error}");
+        assert!(error.starts_with("gh repo view:"), "{error}");
     }
 
     #[test]

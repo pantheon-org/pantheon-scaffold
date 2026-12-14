@@ -1,0 +1,103 @@
+// Keeps Cargo dependencies and the SHA-pinned GitHub Actions current, weekly on
+// Monday morning (UTC), once a release is 7 days old.
+// Minor and patch bumps are grouped into one pull request per ecosystem; major
+// bumps are raised individually so breaking changes are reviewed alone. Renovate
+// is off for the files the scaffold renders, whose pins move with the scaffold.
+// Needs the Renovate GitHub App on the repository.
+//
+// Rendered by pantheon-scaffold (options.updater). Do not edit it: change it with
+// a preset (Presets.amendFile) in scaffold.pkl.
+//
+// Cargo caveat: the pantheon-agentic-harness-dev-kit crates are git dependencies
+// pinned by tag in Cargo.toml. Bump that tag by hand when the dev-kit cuts a release.
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended"
+  ],
+  "semanticCommits": "enabled",
+  "schedule": [
+    "* 0-8 * * 1"
+  ],
+  "minimumReleaseAge": "7 days",
+  "prConcurrentLimit": 5,
+  "labels": [
+    "dependencies"
+  ],
+  "packageRules": [
+    {
+      "description": "The files the scaffold renders: their pins move with the scaffold (upgrade), and an edit here is drift.",
+      "matchFileNames": [
+        ".github/workflows/plumber.yml",
+        ".github/workflows/sync-labels.yml",
+        ".github/workflows/rulesets.yml",
+        ".github/workflows/secret-scan.yml",
+        ".github/workflows/agent-docs.yml",
+        ".github/workflows/pr-auto-rebase.yml",
+        ".github/workflows/release-automerge.yml",
+        ".github/workflows/release-bump.yml",
+        ".github/workflows/commit-types.yml",
+        ".github/workflows/conventional-commits.yml",
+        ".github/workflows/pr-issue.yml",
+        ".github/workflows/release-please.yml",
+        ".github/workflows/zizmor.yml",
+        ".github/workflows/agnix.yml",
+        ".github/workflows/aislop.yml",
+        ".github/workflows/pr-agent.yml",
+        ".github/workflows/rust-ci.yml",
+        ".github/workflows/cargo-deny.yml",
+        ".github/workflows/inline-scripts.yml",
+        ".github/workflows/scaffold-check.yml",
+        ".github/workflows/upgrade-scaffold.yml",
+        ".mise.toml",
+        "rust-toolchain.toml"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "The Rust toolchain moves by hand, in rust-toolchain.toml, mise and the workflows together (check-toolchain-version.sh).",
+      "matchDepNames": [
+        "rust"
+      ],
+      "enabled": false
+    },
+    {
+      "matchManagers": [
+        "cargo"
+      ],
+      "addLabels": [
+        "rust"
+      ],
+      "semanticCommitType": "chore"
+    },
+    {
+      "groupName": "cargo-minor-patch",
+      "matchManagers": [
+        "cargo"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
+      ]
+    },
+    {
+      "matchManagers": [
+        "github-actions"
+      ],
+      "addLabels": [
+        "github-actions"
+      ],
+      "semanticCommitType": "ci"
+    },
+    {
+      "groupName": "actions-minor-patch",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
+      ]
+    }
+  ]
+}

@@ -17,6 +17,8 @@ options {
   crateName = "pantheon-scaffold"
   // CodeRabbit does not run here (it reviews repositories with more than 10 stars), and the repository has a .coderabbit.yaml that `auto` would keep.
   reviewBot = "pr-agent"
+  // Renovate keeps the dependencies current here, in place of Dependabot: this repository dogfoods the renovate Builtin (ADR-0030).
+  updater = "renovate"
   // The rulesets are kept as importable files under .github/rulesets/ (applied by hand); this workflow compares them with the live ones.
   // Needs the RULESET_READ_TOKEN secret (a fine-grained PAT with Administration: read) to compare; without it, it validates the files only.
   rulesets = true

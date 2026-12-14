@@ -49,10 +49,6 @@
       "class": "owned",
       "hash": "bc9e90682efbc9550906b64f751057852d7be1f5e2263f646f7b17b4a23aec11"
     },
-    ".github/dependabot.yml": {
-      "class": "owned",
-      "hash": "8da3d11ad7a7b5f0c8bf40a1a34987be701191ebfbc3c413804c12920567141b"
-    },
     ".github/labels.retired.txt": {
       "class": "owned",
       "hash": "9d24b5bb2bf59535917bcb0dafebd2c7c44ece5bf90ed2cf980fe4f707a94296"
@@ -64,6 +60,10 @@
     ".github/pull_request_template.md": {
       "class": "owned",
       "hash": "40b8b7e522dd84b62e96013d3a384e3920c11f15cdc80855c396332d30c0440b"
+    },
+    ".github/renovate.json5": {
+      "class": "owned",
+      "hash": "829b5e66b311afcf386f23b5f35025948aac16e339be5044ae89763872c74d50"
     },
     ".github/scripts/agnix-assemble-comment.sh": {
       "class": "owned",

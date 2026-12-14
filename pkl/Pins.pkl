@@ -1,4 +1,4 @@
-/// Action pins. The version is always a release tag (decision 71), and the runner appends it as a comment.
+/// Action pins. The version is always a release tag (decision 71), or the prefixed tag that runs one (`ghActionsLock`), and the runner appends it as a comment.
 @ModuleInfo { minPklVersion = "0.32.0" }
 module pantheon.scaffold.Pins
 
@@ -7,7 +7,8 @@ class Pin {
   action: String
   /// The 40 hex character commit of the release tag.
   sha: String(matches(Regex("[0-9a-f]{40}")))
-  /// The release tag, for example v7.0.1.
+  /// The release tag, for example v7.0.1. An action that publishes its runnable tag under a prefix gives the tag with that prefix, for
+  /// example verify/v0.5.1: `scaffold-release update-pins` reads the release after the last `/` and moves the tag with the same prefix.
   version: String
 
   /// The pin as a step writes it in `uses:`.
@@ -35,3 +36,5 @@ cache: Pin = new { action = "actions/cache"; sha = "55cc8345863c7cc4c66a329aec7e
 configurePages: Pin = new { action = "actions/configure-pages"; sha = "45bfe0192ca1faeb007ade9deae92b16b8254a0d"; version = "v6.0.0" }
 uploadPagesArtifact: Pin = new { action = "actions/upload-pages-artifact"; sha = "fc324d3547104276b827a68afc52ff2a11cc49c9"; version = "v5.0.0" }
 deployPages: Pin = new { action = "actions/deploy-pages"; sha = "368f82528645a54fb793d4d04e342629a3f51346"; version = "v5.0.1" }
+/// The verify action of `gh actions-lock`. Its `verify/vX.Y.Z` tag runs CLI release vX.Y.Z; the plain vX.Y.Z tag still runs the one before.
+ghActionsLock: Pin = new { action = "github/gh-actions-lock"; sha = "5fa07d19c267d19e29f4341f10fdf7f516375038"; version = "verify/v0.5.1" }

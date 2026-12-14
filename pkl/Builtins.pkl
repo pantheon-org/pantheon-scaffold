@@ -40,6 +40,7 @@ import "Builtins/release-please/Builtin.pkl" as releasePleaseBuiltin
 import "Builtins/commit-types/Builtin.pkl" as commitTypesBuiltin
 import "Builtins/conventional-commits/Builtin.pkl" as conventionalCommitsBuiltin
 import "Builtins/pr-issue/Builtin.pkl" as prIssueBuiltin
+import "Builtins/actions-lock/Builtin.pkl" as actionsLockBuiltin
 import "Builtins/release-automerge/Builtin.pkl" as releaseAutomergeBuiltin
 import "Builtins/release-bump/Builtin.pkl" as releaseBumpBuiltin
 import "Builtins/pr-auto-rebase/Builtin.pkl" as prAutoRebaseBuiltin
@@ -151,6 +152,10 @@ function conventionalCommits(opts: Config.Options): Workflows.Workflow = convent
 /// Fails a pull request whose description names no issue (`options.prIssue`), and renders the branch check the `hk` pre-push hook runs. The job
 /// name is the required status check, so it must not change.
 function prIssue(opts: Config.Options): Workflows.Workflow = prIssueBuiltin.workflow(opts)
+
+/// Verifies `.github/workflows/actions.lock` with `gh actions-lock` on every pull request and push to main (`options.actionsLock`). The consumer
+/// upgrade workflow regenerates the lock when the option is on.
+function actionsLock(): Workflows.Workflow = actionsLockBuiltin.workflow()
 
 /// The config files the workflows read and the repository's issue forms: the wave A files, byte for byte from pantheon-adr at 1e2fd46, and the
 /// five forms plus `config.yml` that the `issue-forms` builtin renders.
@@ -278,6 +283,7 @@ function standardWorkflows(opts: Config.Options): Mapping<String, Workflows.Work
     when (p.has("commit-types")) { ["commit-types"] = commitTypes() }
     when (p.has("conventional-commits")) { ["conventional-commits"] = conventionalCommits(opts) }
     when (p.has("pr-issue") && opts.prIssue) { ["pr-issue"] = prIssue(opts) }
+    when (p.has("actions-lock") && opts.actionsLock) { ["actions-lock"] = actionsLock() }
     when (p.has("release-please")) { ["release-please"] = releasePlease(opts) }
     when (!analysisMerged && p.has("zizmor")) { ["zizmor"] = zizmor(opts) }
     when (!analysisMerged && p.has("agnix")) { ["agnix"] = agnix(opts) }

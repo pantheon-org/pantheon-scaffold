@@ -10,6 +10,7 @@ import "Config.pkl"
 /// folder listing, so the two cannot drift. A workflow key can differ from the name (`dist-check` is rendered by the `release` builtin).
 const builtinNames: List<String> = List(
   "actionlint",
+  "actions-lock",
   "agnix",
   "aislop",
   "audit-skill",
@@ -199,6 +200,14 @@ local function issueProblem(opts: Config.Options, without: List<String>): String
 local function prIssueProblem(opts: Config.Options, without: List<String>): String? =
   if (opts.prIssue && without.contains("pr-issue"))
     "options.prIssue is true but options.without leaves out \"pr-issue\", which is the builtin that uses it. Remove one of the two."
+  else
+    actionsLockProblem(opts, without)
+
+/// What is wrong with the `actionsLock` option, or null. The toggle with its builtin left out is an error rather than a check that silently
+/// never renders, as it is for `prIssue` and `rulesets`.
+local function actionsLockProblem(opts: Config.Options, without: List<String>): String? =
+  if (opts.actionsLock && without.contains("actions-lock"))
+    "options.actionsLock is true but options.without leaves out \"actions-lock\", which is the builtin that uses it. Remove one of the two."
   else
     rulesetsProblem(opts, without)
 

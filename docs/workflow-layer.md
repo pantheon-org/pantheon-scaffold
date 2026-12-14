@@ -143,6 +143,34 @@ executable and byte for byte from their assets, the trigger types and the absent
 through `env:`, the `hk` step in `prePush` and not `preCommit`, the branch types against `commit-types.txt`, the option error and
 `actionlint`), `tests/shell/check-pr-issue.bats` and `tests/shell/check-branch-issue.bats` and `features/pr-issue.feature`.
 
+## The actions-lock Builtin
+
+[`gh actions-lock`](https://github.com/github/gh-actions-lock) records every action the workflows use, transitive ones included, in
+`.github/workflows/actions.lock`, each locked to a commit it verified upstream. Every upgrade and every pin pull request changes `uses:`
+lines, so a repository that keeps the lock would fail its verify check after each one until someone regenerated the lock by hand.
+`options.actionsLock` (`false` by default) renders both halves.
+
+| Part | What it does |
+|---|---|
+| `.github/workflows/actions-lock.yml` | job `Verify actions.lock`, on every pull request to `main` and every push to `main`, with no path filter so it can be required. It runs the action `github/gh-actions-lock` with its default `--verify` and the job's token. The action downloads the CLI release its tag names and checks it against the checksums it carries |
+| The `Regenerate actions.lock` step of `upgrade-scaffold.yml` | after `pantheon-scaffold upgrade` and before the commit, the same action runs with `args: --no-narrow` and the App token, so the upgrade pull request carries the lock its own verify job expects |
+| The pin | `ghActionsLock` in `pkl/Pins.pkl`, on the `verify/vX.Y.Z` tag. The plain `vX.Y.Z` tag of the action runs the previous CLI release, so the verify tag is the one to pin. `scaffold-release update-pins` reads the release after the last `/` and moves the pin to the tag with the same prefix of the latest release |
+
+`--no-narrow` matters. A fix run of `gh actions-lock` rewrites a `uses:` line that pins a full commit to the tag that commit belongs to
+(`action@<sha> # v7.0.1` becomes `action@v7.0.1`), and `pantheon-scaffold check` then reports every rendered workflow as drift.
+With `--no-narrow` the line stays as the scaffold rendered it, and the lock keys its entry by the commit, which `gh actions-lock`
+accepts: a `uses:` line with a full commit needs an entry keyed by that commit. This was read from the source of `gh actions-lock`
+v0.5.1 (`internal/pin/plan.go`, `internal/resolve/reverse_lookup.go`); the CLI was not run against a rendered repository, because it
+needs GitHub's GraphQL API.
+
+The lock itself is the repository's, not the package's: the scaffold neither renders it nor lists it in the manifest. A repository that
+turns the option on creates it once, and regenerates it after a render by hand ([adopting.md](adopting.md#locking-the-actions)). The
+regeneration is not part of `render`: it reads every action repository over the network with a token, and `render` needs neither.
+
+Checked by `crates/scaffold-package-tests/tests/actions_lock.rs` (the default renders nothing, the pin is the `verify/` tag, the job,
+triggers and permissions, the upgrade step between the render and the commit with `--no-narrow`, the option error and `actionlint`), the
+`update_pins` tests of `scaffold-release` for the prefixed tag, and `features/actions-lock.feature`.
+
 ## The secrets Builtin
 
 `Builtins.secretScan()` renders `.github/workflows/secret-scan.yml` for every repository, of any ecosystem, so a credential that reaches a commit through `--no-verify`, the web editor or a bot is found before the pull request merges ([issue #240](https://github.com/pantheon-org/pantheon-scaffold/issues/240)). It has two jobs, because the two scanners do different work:
@@ -322,6 +350,7 @@ A pin pull request changes `pkl/`, so while the version in `pkl/PklProject` is a
 1. `pantheon-scaffold freshness` fails the run when the record is older than 30 days or cannot be read.
 2. `pantheon-scaffold latest` finds the newest release the known-bad list allows. If the repository is already on it, nothing else runs.
 3. `pantheon-scaffold upgrade <version> --config scaffold.pkl` verifies the release, rewrites the pins and renders.
+   With `options.actionsLock`, `gh actions-lock --no-narrow` then regenerates `.github/workflows/actions.lock` ([the actions-lock Builtin](#the-actions-lock-builtin)).
 4. The workflow pushes `chore/upgrade-pantheon-scaffold-<version>` and opens a pull request with the App token.
 
 The App token asks for `contents`, `pull-requests` and `workflows` write. `workflows: write` is needed because an upgrade can change files under `.github/workflows`; whether the `pantheon-ai-bot` App has it is not confirmed (plan P.4). The file is marked `removeOnDetach`, so `pantheon-scaffold detach` deletes it: once the repository leaves the scaffold the workflow would fail on every run. To support that, `Workflow` has a new `removeOnDetach` option. Each `run:` block is 15 lines or fewer, and every value that comes from an expression goes through `env`.

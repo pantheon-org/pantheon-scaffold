@@ -7,11 +7,17 @@ setup() {
   export TAG=v1.2.3 TAG_SHA=abc123 POLL_SECONDS=0 MAX_POLLS=3
   write_file pkl/PklProject 'version = "1.2.3"'
   # What the stand-in gh answers; a test changes these before it runs the script.
-  export TAG_OBJECT_TYPE=commit TAG_OBJECT_SHA=abc123 BRANCH_VERSION=1.2.3 EXISTING_PR="" CHECKS='["pass"]'
+  export TAG_OBJECT_TYPE=commit TAG_OBJECT_SHA=abc123 BRANCH_VERSION=1.2.3 EXISTING_PR="" CHECKS='["pass"]' RELEASE=published
   stub gh '
 case "$*" in
   "api repos/owner/name/git/ref/tags/v1.2.3") printf "{\"object\":{\"type\":\"%s\",\"sha\":\"%s\"}}" "$TAG_OBJECT_TYPE" "$TAG_OBJECT_SHA" ;;
   "api repos/owner/name/git/tags/annotated1 --jq .object.sha") echo abc123 ;;
+  "api repos/owner/name/releases/tags/v1.2.3")
+    case "$RELEASE" in
+      published) echo "{\"draft\":false,\"prerelease\":true}" ;;
+      missing) echo "gh: Not Found (HTTP 404)" >&2; exit 1 ;;
+      *) echo "gh: Server Error (HTTP 502)" >&2; exit 1 ;;
+    esac ;;
   "pr list --repo owner/name --head chore/start-1.2.4"*) printf "%s" "$EXISTING_PR" ;;
   "api repos/owner/name/git/ref/heads/main --jq .object.sha") echo mainsha ;;
   "api repos/owner/name/contents/pkl/PklProject?ref=chore/start-1.2.4")
@@ -54,6 +60,20 @@ esac'
   TAG_OBJECT_SHA=other run bash "$SCRIPTS/release-bump.sh"
   [ "$status" -eq 1 ]
   assert_output_has "points at other, not at abc123"
+  refute_called "--method POST"
+}
+
+@test "release-bump: a run that published nothing does nothing and succeeds" {
+  RELEASE=missing run bash "$SCRIPTS/release-bump.sh"
+  [ "$status" -eq 0 ]
+  assert_output_has "No published release for v1.2.3"
+  refute_called "--method POST"
+}
+
+@test "release-bump: refuses when the release cannot be read" {
+  RELEASE=error run bash "$SCRIPTS/release-bump.sh"
+  [ "$status" -eq 1 ]
+  assert_output_has "Could not read the release for v1.2.3"
   refute_called "--method POST"
 }
 

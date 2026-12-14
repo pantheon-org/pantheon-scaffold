@@ -139,7 +139,7 @@
     },
     ".github/scripts/release-bump.sh": {
       "class": "owned",
-      "hash": "f12a043766c4d7b15496618af6130ae222e0a4d45312d09a85fb61ea05535bfb"
+      "hash": "b786f4187fffe8a81719bbd6345903607bd2e43f3e0cd129de3194329d948530"
     },
     ".github/scripts/sync-labels.sh": {
       "class": "owned",
@@ -195,7 +195,7 @@
     },
     ".github/workflows/release-bump.yml": {
       "class": "owned",
-      "hash": "3b96a0b82640aae225de60073a626198c3a1500532d38207b468a29a35239dc0"
+      "hash": "6309460205fc344a2b54234ff3c42fe6d5e6de204df482ca765312158a7a42d8"
     },
     ".github/workflows/release-please.yml": {
       "class": "owned",

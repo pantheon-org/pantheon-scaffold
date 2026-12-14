@@ -237,7 +237,7 @@ fn the_guard_keeps_a_condition_a_step_or_job_already_has() {
     );
     assert_eq!(
         jobs(&bump)[0]["if"],
-        "github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'",
+        "github.event.workflow_run.event == 'push'",
         "the job's own if: is untouched"
     );
 }

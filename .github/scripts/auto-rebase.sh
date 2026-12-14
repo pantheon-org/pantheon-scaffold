@@ -26,7 +26,12 @@ list="$(
         | select((.headRefName | startswith("release-please--")) | not)
         | .number'
 )"
-mapfile -t prs < <(printf '%s' "$list")
+# bash 3.2, which macOS ships and the bats suite runs, has no mapfile.
+prs=()
+while IFS= read -r n; do
+  [ -n "$n" ] || continue
+  prs+=("$n")
+done < <(printf '%s\n' "$list")
 
 if [ "${#prs[@]}" -eq 0 ]; then
   echo "No candidate PRs to rebase."

@@ -43,7 +43,7 @@ config=()
 if [ -f .betterleaks.toml ]; then config=(--config .betterleaks.toml); fi
 
 betterleaks git . --no-banner --redact --exit-code "$LEAK_EXIT" --report-format json --report-path "$REPORT" \
-  "${config[@]}" "${log_opts[@]}"
+  ${config[@]+"${config[@]}"} ${log_opts[@]+"${log_opts[@]}"}
 code=$?
 
 case "$code" in

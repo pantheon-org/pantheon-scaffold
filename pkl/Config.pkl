@@ -172,6 +172,10 @@ class Options {
   /// `variable`: the Monday schedule of release-automerge.yml only runs when the repository variable RELEASE_AUTOMERGE_SCHEDULE is `true`, so a release
   /// pull request is merged by hand unless the repository switches the schedule on. `always`: the schedule always runs, as it did before.
   releaseAutomerge: ("variable"|"always") = "variable"
+  /// The cron of the Monday schedule of release-automerge.yml, in five fields (minute hour day-of-month month day-of-week), which GitHub reads as UTC.
+  /// GitHub dispatches a scheduled run when it gets to it rather than at the minute it names, so read the hour as the earliest the merge starts. The
+  /// default is the Monday 08:37 UTC this package has always rendered; a repository that wants the merge in the small hours sets its own.
+  releaseAutomergeCron: String(matches(Regex(#"^(\S+ ){4}\S+$"#))) = "37 8 * * 1"
   /// The file whose `version = "x.y.z"` line the release-bump workflow sets to the next patch after a release, for a repository that cannot rebuild a
   /// published version (a pkl package). Needs `releaseShape = "draft"`. Unset, the release-bump builtin renders nothing.
   versionFile: String?

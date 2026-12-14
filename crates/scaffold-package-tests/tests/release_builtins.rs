@@ -182,6 +182,33 @@ fn release_automerge_manual_by_default_with_a_notice_when_the_schedule_is_off_to
     assert!(always.contains("cron: 37 8 * * 1"));
 }
 
+/// #341: the hour a repository merges its release in is the repository's, not the package's, so the schedule is an option whose default
+/// is the Monday cron this package has always rendered. A value that is not a five-field cron fails the render instead of reaching a
+/// workflow that GitHub cannot read.
+#[test]
+fn release_automerge_cron_is_an_option_with_the_previous_monday_default() {
+    let path = ".github/workflows/release-automerge.yml";
+    let default = render("binary = false; releaseAutomerge = \"always\"");
+    let wf = text(&default, path);
+    assert!(wf.contains("cron: 37 8 * * 1"), "{wf}");
+
+    let custom = render(
+        "binary = false; releaseAutomerge = \"always\"; releaseAutomergeCron = \"17 2 * * 1\"",
+    );
+    let wf = text(&custom, path);
+    assert!(wf.contains("cron: 17 2 * * 1"), "{wf}");
+    assert!(!wf.contains("37 8 * * 1"), "{wf}");
+}
+
+#[test]
+fn release_automerge_rejects_a_cron_that_is_not_five_fields() {
+    let err = match try_render("binary = false; releaseAutomergeCron = \"17 2 * *\"", &[]) {
+        Ok(_) => panic!("a four-field cron must fail the render"),
+        Err(err) => err,
+    };
+    assert!(err.contains("releaseAutomergeCron"), "{err}");
+}
+
 /// #232: the script waits for the release PR's checks, so the job has time for them, and it reads them with the workflow token, which
 /// the job lets read checks and statuses. The App token is not asked for a permission the App may not have.
 #[test]

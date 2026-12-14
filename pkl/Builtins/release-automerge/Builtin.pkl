@@ -35,7 +35,7 @@ function workflow(opts: Config.Options): Workflows.Workflow =
         """#
     name = "Release Auto-merge"
     on = new Mapping<String, Any?> {
-      ["schedule"] = new Listing { new Mapping { ["cron"] = "37 8 * * 1" } }
+      ["schedule"] = new Listing { new Mapping { ["cron"] = opts.releaseAutomergeCron } }
       ["workflow_dispatch"] = new Mapping {}
     }
     permissions = Shared.readOnly

@@ -191,7 +191,7 @@
     },
     ".github/workflows/release-automerge.yml": {
       "class": "owned",
-      "hash": "c5ff991c4876ce40a9d4f0788c7cd2a0d77bb7351d5efca6079c4d01dc61b7fd"
+      "hash": "e6d4b405ebe55f1653995735ca54e5a0e4285c6962e36f4ba6bc7ec8b178f82c"
     },
     ".github/workflows/release-bump.yml": {
       "class": "owned",

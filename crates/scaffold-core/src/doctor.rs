@@ -46,13 +46,19 @@ pub struct FileEntry {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Report {
-    pub valid: bool,
+    /// `true` valid, `false` not valid, absent (`null`) when the report could not be made: the config renders, but this
+    /// package has no members for the hidden `doctor` reads, which is a runner newer than the package.
+    pub valid: Option<bool>,
     pub config: String,
     /// The runner that made the report.
     pub runner: String,
     /// Where the package was loaded from. Absent for a local package.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub package: Option<String>,
+    /// The version the package URI names, so a reader does not have to parse the URI to learn which pair it read. Absent for
+    /// a local package, and for a URI that names no version.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub package_version: Option<String>,
     /// The oldest runner the package renders with.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub requires_runner: Option<String>,
@@ -70,10 +76,11 @@ pub struct Report {
 /// contract, so a later read fails with the same cause and naming it again would only repeat it.
 pub fn build(config: &str, runner: &str, inputs: Inputs) -> Report {
     let mut report = Report {
-        valid: true,
+        valid: Some(true),
         config: config.to_owned(),
         runner: runner.to_owned(),
         package: None,
+        package_version: None,
         requires_runner: None,
         options: None,
         left_out: Vec::new(),
@@ -123,9 +130,16 @@ pub fn build(config: &str, runner: &str, inputs: Inputs) -> Report {
             }
         }
     }
+    let mut contract_read = false;
     match inputs.contract {
         Ok(contract) => {
+            contract_read = true;
             report.package = contract.package_uri;
+            report.package_version = report
+                .package
+                .as_deref()
+                .and_then(version_from_package_uri)
+                .map(str::to_owned);
             report.requires_runner = contract.requires.map(|r| r.runner);
             report.pins = contract.pins.len();
             report.presets = contract.presets.unwrap_or_default();
@@ -144,8 +158,38 @@ pub fn build(config: &str, runner: &str, inputs: Inputs) -> Report {
             }
         }
     }
-    report.valid = report.problems.is_empty();
+    // The contract is what render and check read. When it parses, the config is not broken, so a problem left is the package
+    // lacking a member this runner reads, and the verdict is unknown rather than false.
+    report.valid = if report.problems.is_empty() {
+        Some(true)
+    } else if contract_read
+        && report
+            .problems
+            .iter()
+            .any(|problem| predates_the_doctor_reads(problem))
+    {
+        None
+    } else {
+        Some(false)
+    };
     report
+}
+
+/// The version a package URI names: the segment between `@` and `::`, as in
+/// `…/pantheon-scaffold@0.4.2::sha256:…`. A local package has no URI, and an older URI may name no version.
+fn version_from_package_uri(uri: &str) -> Option<&str> {
+    let (_, after_at) = uri.rsplit_once('@')?;
+    let version = after_at.split("::").next()?;
+    if version.is_empty() {
+        None
+    } else {
+        Some(version)
+    }
+}
+
+/// pkl's answer when the package has no `doctor` member: the hidden reads this runner makes postdate it.
+fn predates_the_doctor_reads(problem: &str) -> bool {
+    problem.contains("Cannot find property `doctor`")
 }
 
 fn names(value: Option<&Value>) -> Vec<String> {
@@ -183,16 +227,26 @@ fn class_count(files: &[FileEntry], class: FileClass) -> usize {
 /// The text report: a few short lines, with counts instead of the file list (`--json` has the list).
 pub fn render_text(report: &Report) -> String {
     let mut lines = Vec::new();
-    if report.valid {
-        lines.push(format!("doctor ok: {}", report.config));
-    } else {
-        let count = report.problems.len();
-        let head = if count == 1 {
-            "doctor found a problem".to_owned()
-        } else {
-            format!("doctor found {count} problems")
-        };
-        lines.push(format!("{head}: {}", report.config));
+    match report.valid {
+        Some(true) => lines.push(format!("doctor ok: {}", report.config)),
+        Some(false) => {
+            let count = report.problems.len();
+            let head = if count == 1 {
+                "doctor found a problem".to_owned()
+            } else {
+                format!("doctor found {count} problems")
+            };
+            lines.push(format!("{head}: {}", report.config));
+        }
+        None => {
+            lines.push(format!("doctor could not say: {}", report.config));
+            lines.push(
+                "  the config renders, so it is not broken: this package has no members for doctor to read, which is what a runner newer than the package looks like. Upgrade the package, or run the runner of its release."
+                    .to_owned(),
+            );
+        }
+    }
+    if report.valid != Some(true) {
         for problem in &report.problems {
             lines.push(format!(
                 "  problem: {}",
@@ -218,7 +272,7 @@ pub fn render_text(report: &Report) -> String {
             }
         }
     }
-    if report.valid || !report.left_out.is_empty() {
+    if report.valid == Some(true) || !report.left_out.is_empty() {
         let left_out = if report.left_out.is_empty() {
             "none".to_owned()
         } else {
@@ -231,7 +285,7 @@ pub fn render_text(report: &Report) -> String {
         };
         lines.push(format!("  left out: {left_out}"));
     }
-    if report.valid {
+    if report.valid != Some(false) {
         lines.push(format!(
             "  would render: {} files (owned {}, seed {}, external {}), {} pins, {} presets",
             report.files.len(),
@@ -313,7 +367,7 @@ mod tests {
     #[test]
     fn a_valid_config_has_no_problem() {
         let report = build("scaffold.pkl", "0.5.0", valid());
-        assert!(report.valid);
+        assert_eq!(report.valid, Some(true));
         assert!(report.problems.is_empty());
         assert_eq!(report.files.len(), 3);
         assert_eq!(report.pins, 1);
@@ -350,7 +404,7 @@ mod tests {
             contract: Err("pkl eval failed: options.plumberMinPoints is 101".to_owned()),
         };
         let report = build("scaffold.pkl", "0.5.0", inputs);
-        assert!(!report.valid);
+        assert_eq!(report.valid, Some(false));
         assert_eq!(
             report.problems,
             vec!["options.plumberMinPoints is 101".to_owned()]
@@ -366,11 +420,32 @@ mod tests {
             contract: Err("options.skillName is required".to_owned()),
         };
         let report = build("scaffold.pkl", "0.5.0", inputs);
-        assert!(!report.valid);
+        assert_eq!(report.valid, Some(false));
         assert_eq!(
             report.problems,
             vec!["options.skillName is required".to_owned()]
         );
+    }
+
+    /// A package older than the runner's hidden `doctor` reads has no `doctor` member to evaluate, so `doctor.options` and
+    /// `doctor.builtins` fail while the contract still parses. The config renders, so the verdict is unknown, not invalid.
+    #[test]
+    fn a_package_that_predates_the_doctor_reads_is_unknown_not_invalid() {
+        let missing = "pkl eval failed (exit 1):\n–– Pkl Error ––\nCannot find property `doctor`.\n\n1 | new JsonRenderer { omitNullProperties = false }.renderValue(doctor.options)".to_owned();
+        let inputs = Inputs {
+            options: Err(missing.clone()),
+            builtins: Err(missing),
+            contract: Ok(contract()),
+        };
+        let report = build("scaffold.pkl", "0.5.0", inputs);
+        assert_eq!(report.valid, None);
+        assert_eq!(report.files.len(), 3, "the contract still parsed");
+        let text = render_text(&report);
+        assert!(text.contains("doctor could not say"), "{text}");
+        assert!(text.contains("the config renders"), "{text}");
+        assert!(!text.contains("doctor found a problem"), "{text}");
+        let json = serde_json::to_string(&report).unwrap();
+        assert!(json.contains(r#""valid":null"#), "{json}");
     }
 
     #[test]
@@ -446,7 +521,27 @@ mod tests {
         assert!(json.contains(r#""valid":true"#));
         assert!(json.contains(r#""path":"a.yml","class":"owned""#));
         assert!(json.contains(r#""name":"plumber","reason":"without""#));
+        assert!(json.contains(r#""packageVersion":"0.4.2""#));
         assert!(json.contains(r#""requiresRunner":"0.4.0""#));
+    }
+
+    #[test]
+    fn a_local_package_names_no_version() {
+        let mut local = contract();
+        local.package_uri = None;
+        let inputs = Inputs {
+            options: Ok(options()),
+            builtins: Ok(builtins()),
+            contract: Ok(local),
+        };
+        let report = build("scaffold.pkl", "0.5.0", inputs);
+        assert_eq!(report.package, None);
+        assert_eq!(report.package_version, None);
+        assert!(
+            !serde_json::to_string(&report)
+                .unwrap()
+                .contains("packageVersion")
+        );
     }
 
     #[test]
@@ -457,6 +552,6 @@ mod tests {
             contract: Ok(contract()),
         };
         let report = build("scaffold.pkl", "0.5.0", inputs);
-        assert!(!report.valid);
+        assert_eq!(report.valid, Some(false));
     }
 }

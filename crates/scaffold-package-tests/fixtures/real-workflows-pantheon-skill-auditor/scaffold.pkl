@@ -11,6 +11,8 @@ options {
   // These four repositories have no Plumber findings issue or comment, and this fixture renders no scripts for them.
   plumberComments = false
   skillName = "skill-quality-auditor"
+  // The surveyed audit-skill.yml is the flat bar of B from before #211.
+  skillGate = "floor"
   crateName = "skill-auditor"
   compositeAction = true
   gitDependencyIgnore { "pahdk-core"; "pahdk-install" }

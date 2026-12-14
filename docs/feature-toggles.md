@@ -25,7 +25,7 @@ The new option `skillName` is the folder under `skills/` that the files below na
 
 | File | When | What varies |
 |---|---|---|
-| `.github/workflows/audit-skill.yml` (`Builtins.auditSkill(options)`) | `skills` | `skillName`. With `compositeAction` the repository runs its own action (`uses: ./`, the tekhne v0.3.0 bootstrap binary, and `action.yml` in the watched paths). Otherwise it installs the released `pantheon-skill-auditor` action |
+| `.github/workflows/audit-skill.yml` (`Builtins.auditSkill(options)`) | `skills` | `skillName`. With `compositeAction` the repository runs its own action (`uses: ./`, the tekhne v0.3.0 bootstrap binary, and `action.yml` in the watched paths). Otherwise it installs the released `pantheon-skill-auditor` action. `skillGate` (default `regression`) grades the skill on the base commit too and fails only a change that leaves it below B and lower than it was; `floor` keeps one grade and the flat bar of B. Checks: `crates/scaffold-package-tests/tests/audit_skill_gate.rs` runs the steps' scripts against a stand-in auditor |
 | `.github/scripts/tag-release.sh` | `binary` | `crateName`. Executable |
 | `.coderabbit.yaml` | when `reviewBot` resolves to `coderabbit` | `skillName`. The two lines that exclude the skill are left out without `skills` |
 | `.pr_agent.toml` and `.github/workflows/pr-agent.yml` | when `reviewBot` resolves to `pr-agent` (the default) | `skills` (the skill folder in the ignore list), `prAgentProviders` (the models and the keys the workflow passes). See [the review bot](#the-review-bot) |

@@ -6,3 +6,9 @@ bug|d73a4a|Something is not working
 enhancement|a2eeef|New feature or request
 documentation|0075ca|Improvements or additions to documentation
 question|d876e3|Further information is requested
+priority: now|b60205|The work the estate stops for; start here
+priority: next|d93f0b|The queue behind it; pick up when now is empty
+priority: later|fbca04|Recorded, not promised; blocked on a decision, a release or a consumer
+effort: small|0e8a16|Under an hour: one file, or a rule and a link
+effort: half-day|5319e7|One pull request with its test and its docs
+effort: days|1d76db|A session: a Builtin, a fixture and a baseline refresh

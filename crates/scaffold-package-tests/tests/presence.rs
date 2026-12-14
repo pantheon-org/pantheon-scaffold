@@ -36,7 +36,7 @@ fn the_registry_of_builtin_names_in_shared_pkl_is_the_list_of_folders_under_pkl_
         .collect();
     names.sort();
     assert_eq!(names, folders());
-    assert_eq!(folders().len(), 37);
+    assert_eq!(folders().len(), 38);
 }
 
 // What leaving each builtin out removes from the full render (skills and binary on), read from the render and checked against what the builtin
@@ -78,6 +78,9 @@ fn expected() -> Vec<Expected> {
             paths(&[".github/actionlint.yaml"]),
             false,
         ),
+        // Rendered only when `options.actionsLock` is on, like `pr-issue`: the full render here leaves the option off, so leaving the builtin
+        // out removes nothing. `actions_lock.rs` covers the option on and its error.
+        e("actions-lock", &[], vec![], false),
         e(
             "agnix",
             &[],
@@ -367,7 +370,7 @@ fn error_of(without: &[&str]) -> String {
 fn a_name_that_is_not_a_builtin_is_an_error_that_lists_the_builtins_and_so_is_an_empty_or_a_repeated_name()
  {
     assert!(
-        Regex::new(r#"(?s)"plumbr", which is not a builtin of this package version\. Builtins: actionlint, agnix, aislop.*plumber.*zizmor"#)
+        Regex::new(r#"(?s)"plumbr", which is not a builtin of this package version\. Builtins: actionlint, actions-lock, agnix, aislop.*plumber.*zizmor"#)
             .unwrap()
             .is_match(&error_of(&["plumbr"]))
     );

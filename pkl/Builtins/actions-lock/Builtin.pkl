@@ -1,0 +1,58 @@
+/// The actions-lock builtin. `Builtins.pkl` re-exports it; import `Builtins.pkl`, not this file.
+///
+/// `gh actions-lock` records every action the workflows use, transitive ones included, in `.github/workflows/actions.lock`, each locked to a
+/// commit it verified upstream. This builtin renders the job that verifies the lock, and the step the consumer upgrade workflow runs to
+/// regenerate it, because an upgrade changes `uses:` lines. Off by default (`options.actionsLock`).
+@ModuleInfo { minPklVersion = "0.32.0" }
+module pantheon.scaffold.builtins.ActionsLock
+
+import "../../Steps.pkl"
+import "../../Workflows.pkl"
+import "../../Pins.pkl"
+import "../Shared.pkl"
+
+/// Fails when `actions.lock` is out of step with the workflows, or a locked commit no longer verifies upstream. The action downloads the
+/// CLI release its tag names and checks it against the checksums the action carries.
+function workflow(): Workflows.Workflow = new {
+  header = #"""
+    Checks .github/workflows/actions.lock against the workflows: every action, transitive
+    ones included, must be locked to a commit that still verifies upstream. The action runs
+    `gh actions-lock --verify` with the CLI release its verify/ tag names.
+
+    The rendered workflows pin each action to a commit, and the lock keys those entries by
+    the commit. Regenerate the lock after a render or any `uses:` change with:
+      gh actions-lock --no-narrow
+    Without --no-narrow the CLI rewrites every commit pin to its tag, and `pantheon-scaffold
+    check` then reports the rendered workflows as drift. The weekly upgrade pull request
+    regenerates the lock itself.
+
+    No path filter, so the check always reports a conclusion: a required check that is
+    skipped blocks the pull request forever.
+    """#
+  name = "Actions lock"
+  on = Shared.mainTriggers()
+  permissions = Shared.readOnly
+  concurrency = Shared.concurrencyPerRef
+  jobs {
+    ["verify"] {
+      name = "Verify actions.lock"
+      `timeout-minutes` = 5
+      steps {
+        Shared.checkout
+        new { uses = Pins.ghActionsLock }
+      }
+    }
+  }
+}
+
+/// The step of the consumer upgrade workflow that regenerates the lock after the render, so the upgrade pull request carries the lock its
+/// own verify job expects. `--no-narrow` keeps the commit pins the scaffold renders. The App token reads the action repositories.
+regenerate: Steps.Step = new {
+  name = "Regenerate actions.lock"
+  `if` = "steps.latest.outputs.needed == 'true'"
+  uses = Pins.ghActionsLock
+  `with` = new Mapping {
+    ["args"] = "--no-narrow"
+    ["token"] = "${{ steps.app-token.outputs.token }}"
+  }
+}

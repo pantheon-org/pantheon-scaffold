@@ -79,30 +79,51 @@ fn render_and_check(dir: &Path) {
     assert_eq!(checked.code, 0, "check: {}{}", checked.out, checked.err);
 }
 
+/// The prefix of a pinned tag (`verify/` in `verify/v0.5.1`, empty for a plain `v7.0.1`) and the release it names.
+fn split_prefix(version: &str) -> (&str, &str) {
+    match version.rfind('/') {
+        Some(i) => version.split_at(i + 1),
+        None => ("", version),
+    }
+}
+
+/// The pin lowered to a fake release, with the prefix of its tag kept.
+fn lowered_version(version: &str) -> String {
+    format!("{}v0.0.0", split_prefix(version).0)
+}
+
+/// A tag as it goes in a path: a `/` in it is percent-encoded, as `scaffold-release` sends it.
+fn in_path(tag: &str) -> String {
+    tag.replace('/', "%2F")
+}
+
 /// The answers of GitHub for these pins: each one's latest release is the pin of this repository, and the lowered pin is a release of a fake commit.
+/// A prefixed tag (`verify/v0.5.1`) is a tag beside the release it names: the latest release is `v0.5.1`, and the prefixed tag holds the commit.
 fn github_for(real: &[Pin]) -> BTreeMap<String, (u16, String)> {
     let mut routes = BTreeMap::new();
     for pin in real {
         let repo = repo_of(&pin.action);
         let fake = fake_sha(&repo);
         let ok = |body: String| (200, body);
+        let release = split_prefix(&pin.version).1;
+        let lowered = lowered_version(&pin.version);
         routes.insert(
             format!("/repos/{repo}/releases/latest"),
-            ok(format!("{{\"tag_name\":\"{}\"}}", pin.version)),
+            ok(format!("{{\"tag_name\":\"{release}\"}}")),
         );
         routes.insert(
-            format!("/repos/{repo}/releases/tags/{}", pin.version),
+            format!("/repos/{repo}/releases/tags/{release}"),
             ok("{\"draft\":false}".to_owned()),
         );
         routes.insert(
-            format!("/repos/{repo}/git/ref/tags/{}", pin.version),
+            format!("/repos/{repo}/git/ref/tags/{}", in_path(&pin.version)),
             ok(format!(
                 "{{\"object\":{{\"type\":\"commit\",\"sha\":\"{}\"}}}}",
                 pin.sha
             )),
         );
         routes.insert(
-            format!("/repos/{repo}/git/ref/tags/v0.0.0"),
+            format!("/repos/{repo}/git/ref/tags/{}", in_path(&lowered)),
             ok(format!(
                 "{{\"object\":{{\"type\":\"commit\",\"sha\":\"{fake}\"}}}}"
             )),
@@ -144,9 +165,10 @@ fn a_pin_update_goes_through_the_scripts_and_gives_back_exactly_the_files_of_mai
             pin.action, pin.sha, pin.version
         );
         let now = format!(
-            "action = \"{}\"; sha = \"{}\"; version = \"v0.0.0\"",
+            "action = \"{}\"; sha = \"{}\"; version = \"{}\"",
             pin.action,
-            fake_sha(&repo_of(&pin.action))
+            fake_sha(&repo_of(&pin.action)),
+            lowered_version(&pin.version)
         );
         assert!(text.contains(&was), "{was}");
         text = text.replace(&was, &now);

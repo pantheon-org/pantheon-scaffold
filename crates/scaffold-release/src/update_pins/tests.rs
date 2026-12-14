@@ -328,6 +328,83 @@ fn a_version_that_is_not_a_version_is_a_problem_and_the_update_does_not_guess() 
     );
 }
 
+fn prefixed_pins_text() -> String {
+    format!(
+        "lock: Pin = new {{ action = \"github/gh-actions-lock\"; sha = \"{}\"; version = \"verify/v0.5.1\" }}\n",
+        sha('a')
+    )
+}
+
+#[test]
+fn a_prefixed_tag_is_up_to_date_when_its_release_is_the_latest_and_it_is_still_the_pinned_commit() {
+    let api = fake(
+        &[("github/gh-actions-lock", "v0.5.1")],
+        &[("github/gh-actions-lock@verify/v0.5.1", sha('a'))],
+    );
+    assert_eq!(
+        update_pins(&parse_pins(&prefixed_pins_text()).unwrap(), &api),
+        (vec![], vec![])
+    );
+    let moved = fake(
+        &[("github/gh-actions-lock", "v0.5.1")],
+        &[("github/gh-actions-lock@verify/v0.5.1", sha('b'))],
+    );
+    let (_, problems) = update_pins(&parse_pins(&prefixed_pins_text()).unwrap(), &moved);
+    assert_eq!(
+        problems[0].message,
+        format!(
+            "github/gh-actions-lock verify/v0.5.1 resolves to {}, not the pinned {}",
+            sha('b'),
+            sha('a')
+        )
+    );
+}
+
+#[test]
+fn a_prefixed_tag_moves_to_the_tag_with_the_same_prefix_of_the_latest_release() {
+    let mut api = fake(
+        &[("github/gh-actions-lock", "v0.6.0")],
+        &[("github/gh-actions-lock@verify/v0.6.0", sha('d'))],
+    );
+    api.releases = Some(vec!["github/gh-actions-lock@v0.6.0".to_owned()]);
+    let (changes, problems) = update_pins(&parse_pins(&prefixed_pins_text()).unwrap(), &api);
+    assert_eq!(problems, []);
+    assert_eq!(
+        changes,
+        [PinChange {
+            name: "lock".to_owned(),
+            action: "github/gh-actions-lock".to_owned(),
+            from: "verify/v0.5.1".to_owned(),
+            to: "verify/v0.6.0".to_owned(),
+            to_sha: sha('d'),
+            major: false
+        }]
+    );
+}
+
+#[test]
+fn a_prefixed_tag_whose_release_is_not_published_or_has_no_prefixed_tag_is_a_problem() {
+    let mut api = fake(
+        &[("github/gh-actions-lock", "v0.6.0")],
+        &[("github/gh-actions-lock@verify/v0.6.0", sha('d'))],
+    );
+    api.releases = Some(vec![]);
+    let (changes, problems) = update_pins(&parse_pins(&prefixed_pins_text()).unwrap(), &api);
+    assert_eq!(changes, []);
+    assert_eq!(
+        problems[0].message,
+        "github/gh-actions-lock v0.6.0 is a tag but not a published release"
+    );
+    let mut untagged = fake(&[("github/gh-actions-lock", "v0.6.0")], &[]);
+    untagged.releases = Some(vec!["github/gh-actions-lock@v0.6.0".to_owned()]);
+    let (changes, problems) = update_pins(&parse_pins(&prefixed_pins_text()).unwrap(), &untagged);
+    assert_eq!(changes, []);
+    assert_eq!(
+        problems[0].message,
+        "github/gh-actions-lock: no such tag verify/v0.6.0"
+    );
+}
+
 #[test]
 fn applying_changes_rewrites_only_the_pin_lines_that_changed_and_twice_changes_nothing_more() {
     let changes = [PinChange {

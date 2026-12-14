@@ -100,6 +100,12 @@ class Options {
   /// check is the only gate. An app's pull request (dependabot, release-please, the release App) and one carrying the `no-issue-needed` label
   /// are exempt. Off by default: a consumer that does not opt in gets no workflow, no script and no hook step.
   prIssue: Boolean = false
+  /// Whether the repository locks its actions with `gh actions-lock` (the `actions-lock` toggle). Renders `.github/workflows/actions-lock.yml`,
+  /// whose `Verify actions.lock` job fails when `.github/workflows/actions.lock` is out of step with the workflows or a locked commit no
+  /// longer verifies upstream, and adds a step to the consumer upgrade workflow that regenerates the lock with `--no-narrow` in the upgrade
+  /// pull request. The lock itself is the repository's: create it once with `gh actions-lock --no-narrow`, and run that again after a render
+  /// changes a `uses:` line. Off by default: a consumer that does not opt in gets no workflow and no upgrade step.
+  actionsLock: Boolean = false
   /// The parts a contributor chooses from in the issue forms' "Affected part" dropdown, in the order they appear. Empty (the default)
   /// renders no dropdown, so a repository that has no parts worth naming gets the five forms without one. The names are quoted in the YAML,
   /// so a space, a slash or a colon is safe. Read by the `issue-forms` builtin; setting a list while `options.without` leaves it out is an error.

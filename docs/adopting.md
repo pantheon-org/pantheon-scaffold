@@ -142,6 +142,7 @@ Commit the result, including `.pkl-gen/manifest.json` (what the runner knows it 
 | `prAgentProviders` | Gemini, Mistral, Cerebras | the LLM providers of the pr-agent workflow, in order: the first is the primary model, the rest are fallbacks. One is valid |
 | `pages` | unset | renders `.github/workflows/pages.yml`: a mise task builds a static site and it is deployed to GitHub Pages by hand on `main` (`deploy = "dispatch"`, the default) or on every push to `main` (`deploy = "push"`). Set `buildTask`, `installTask`, `artifactPath` and `needs` too: see [workflow-layer.md](workflow-layer.md#the-pages-builtin) |
 | `rulesets` | `false` | renders `.github/workflows/rulesets.yml` and `.github/scripts/check-rulesets.sh`, which compare every file under `.github/rulesets/` with the live repository rulesets on a push to `main`, weekly and by hand, and warn about each difference. It never fails a run. The live comparison needs the `RULESET_READ_TOKEN` secret (a fine-grained token with Administration: read); without it the files are validated only. See [workflow-layer.md](workflow-layer.md#the-rulesets-builtin) |
+| `actionsLock` | `false` | renders `.github/workflows/actions-lock.yml`, whose `Verify actions.lock` job checks `.github/workflows/actions.lock` with `gh actions-lock --verify` on every pull request and push to `main`, and adds a step to `upgrade-scaffold.yml` that regenerates the lock with `--no-narrow`. The lock is yours: create it once, see [Locking the actions](#locking-the-actions) |
 | `plumberMinPoints` | unset | the minimum Plumber score, 0 to 100, below which `plumber.yml` fails. Unset, only a Critical finding blocks. Set, the Plumber action runs without `soft-fail` and with `min-points`, so a score under it blocks too, and so does a transient scan error. See [workflow-layer.md](workflow-layer.md#the-plumber-score-gate) |
 | `plumberComments` | `true` | shows the High, Medium and Low findings that the gate does not block on: one rolling issue for what is on `main` and one comment on each pull request from the same repository. It widens the `plumber` job to `issues: write` and `pull-requests: write` and renders `plumber-file-issues.sh` and `plumber-assemble-comment.sh` under `.github/scripts/`. `false` keeps the findings in the Security tab only. See [workflow-layer.md](workflow-layer.md#the-plumber-findings-issue-and-comment) |
 | `without` | empty | builtins left out, by name (next section) |
@@ -220,6 +221,31 @@ Work on a branch cut from an up-to-date main, with nothing uncommitted. The runn
 | `detach` | ends management, keeps every file | 0 |
 
 `scaffold-check.yml` runs `check` on every pull request, so drift shows up in CI. A repository that never runs it, or edits the workflow, is not checked.
+
+### Locking the actions
+
+With `options.actionsLock = true`, the `Verify actions.lock` job fails until the repository has a `.github/workflows/actions.lock` that
+matches its workflows. The lock is a file of yours that [`gh actions-lock`](https://github.com/github/gh-actions-lock) writes; the scaffold
+does not render it. Create it once, on the branch that turns the option on.
+
+You need the GitHub CLI (`gh`), signed in to github.com with `gh auth login`, and a clone of the repository with `origin` on github.com.
+
+1. Install the extension: `gh extension install github/gh-actions-lock`. It prints `Installed extension github/gh-actions-lock`.
+   If it is already installed, `gh extension upgrade actions-lock` moves it to the latest release.
+2. Render first, so the workflows on disk are the ones the lock describes: `pantheon-scaffold render scaffold.pkl`.
+3. From the root of the clone, type `gh actions-lock --no-narrow`. It ends by listing the actions it pinned and writes
+   `.github/workflows/actions.lock`. Always pass `--no-narrow`: without it the command rewrites every rendered `uses:` line from a
+   commit to a tag, and `pantheon-scaffold check` then fails with exit 4 on every workflow. If that happened, run
+   `pantheon-scaffold render scaffold.pkl --force` to put the lines back, then repeat this step.
+4. Check the result: `gh actions-lock --verify` prints no error and exits 0, and `pantheon-scaffold check scaffold.pkl` exits 0.
+5. Commit the lock with the workflows: `git add .github/workflows/` and commit.
+
+After that, `upgrade-scaffold.yml` regenerates the lock in each upgrade pull request. A render you run by hand, or any `uses:` line you
+change in a workflow of your own, needs step 3 again before you push; the `Verify actions.lock` job says `Not pinned` when you forget.
+When it reports `Pinned commit not in upstream history` instead, an action's tag moved upstream: read the
+[troubleshooting page](https://github.com/github/gh-actions-lock/blob/main/docs/troubleshooting.md#unreachable-pin) before you accept the
+new commit, and never pass `--accept-moved` in automation. To stop locking, set `actionsLock = false`, render, and delete
+`.github/workflows/actions.lock`.
 
 ## Upgrading
 

@@ -105,7 +105,7 @@ from a terminal writes its own body.
    gh api graphql -f query='
    { repository(owner: "pantheon-org", name: "pantheon-scaffold") { issue(number: 325) {
      issueFieldValues(first: 10) { nodes {
-       ... on IssueFieldSingleValue { field { ... on IssueFieldSingleSelect { name } } value } } }
+       ... on IssueFieldSingleSelectValue { field { ... on IssueFieldSingleSelect { name } } value } } }
    } } }'
    ```
 

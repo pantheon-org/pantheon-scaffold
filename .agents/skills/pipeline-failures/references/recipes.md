@@ -9,6 +9,7 @@ One entry per cause, ordered by the first time this repository met it. Search by
 - [`options.toolchain is set but options.ecosystem is "typescript"` in verify-release](#optionstoolchain-is-set-but-optionsecosystem-is-typescript-in-verify-release)
 - [`'bot-conditions' audit failed` from zizmor](#bot-conditions-audit-failed-from-zizmor)
 - [`.gitignore: was edited by hand since the last render`](#gitignore-was-edited-by-hand-since-the-last-render)
+- [`MISSED` in Mutation tests: a mutant that no test kills](#missed-in-mutation-tests-a-mutant-that-no-test-kills)
 
 ## `.rumdl.toml was edited by hand since the last render`
 
@@ -54,3 +55,12 @@ One entry per cause, ordered by the first time this repository met it. Search by
 - **Fix:** remove or add the entry in `presets/gitignore.pkl`, then render with `--force` once, because the on-disk copy has drifted: `cargo run -p scaffold-cli -- render scaffold.pkl --allow-local-package pkl --force`. Do not touch `.gitignore` itself. The root render is one of the 61 frozen baseline configurations, so refresh the snapshot in the same commit and name it in the history in `crates/scaffold-release/baseline/README.md`; expect 1 configuration changed (the root render) in `.gitignore` and the manifest hash.
 - **Verify:** `cargo run -q -p scaffold-cli --locked -- check scaffold.pkl --allow-local-package pkl` reports `check ok: 44 owned file(s) match the render`; `cargo test -p scaffold-package-tests --test pin_update_chain --locked` passes; `scaffold-release baseline compare crates/scaffold-release/baseline/baseline.json /tmp/candidate` reports 0 differences.
 - **Seen:** 07-12-2026, #275.
+
+## `MISSED` in Mutation tests: a mutant that no test kills
+
+- **Where:** `Mutation tests`, step "Mutation-test the code this pull request changes"; the same output from a local `cargo mutants`.
+- **Error:** `MISSED   crates/scaffold-release/src/backlog.rs:44:5: replace command -> i32 with 0 in 2s build + 15s test`, ending in `39 mutants tested in 5m: 13 missed, 21 caught, 5 unviable` and exit code 2.
+- **Cause:** `cargo-mutants` mutates every line the diff touches, including code only a caller reaches: a dispatch arm, the exit codes, a match arm, a loader's refusals. Unit tests on the pure helpers leave those lines uncovered, and the job reports the survivor rather than the missing test. It runs only in CI, so nothing local says a survivor is waiting.
+- **Fix:** add a test that drives the command the way the binary does — `crates/scaffold-release/tests/<module>.rs` calling `run` — and give a helper that shells out its program as a parameter, so its failure path is reachable without breaking the real tool for every other test. Exclude a mutant only when no test can cause it, by name in `.cargo/mutants.toml`, with the reason beside it.
+- **Verify:** `git diff origin/main...HEAD > /tmp/pr.diff && cargo mutants -p scaffold-release --in-diff /tmp/pr.diff` reports `0 missed`. Run it before the push when the diff holds Rust; CI is otherwise the first to say.
+- **Seen:** 14-12-2026, #326.

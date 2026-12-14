@@ -152,23 +152,27 @@ fn load(root: &Path, source: Option<&str>) -> Result<Vec<Issue>, String> {
                 std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
             parse_issues(&text).map_err(|e| format!("{}: {e}", path.display()))
         }
-        None => {
-            let output = std::process::Command::new("gh")
-                .args(["issue", "list", "--state", "open", "--limit", "500", "--json", FIELDS])
-                .current_dir(root)
-                .output()
-                .map_err(|e| {
-                    format!("gh issue list: {e}\nInstall the GitHub CLI, or save `gh issue list --json {FIELDS}` and pass --issues <file>")
-                })?;
-            if !output.status.success() {
-                return Err(format!(
-                    "gh issue list: {}",
-                    String::from_utf8_lossy(&output.stderr).trim()
-                ));
-            }
-            parse_issues(&String::from_utf8_lossy(&output.stdout))
-        }
+        None => from_gh(root, "gh"),
     }
+}
+
+/// Runs `gh issue list` and reads what it prints. The program is a parameter so a test can point the same code at a script
+/// that fails, which is the only way to reach the refusal without breaking the real `gh` for every other test.
+fn from_gh(root: &Path, program: &str) -> Result<Vec<Issue>, String> {
+    let output = std::process::Command::new(program)
+        .args(["issue", "list", "--state", "open", "--limit", "500", "--json", FIELDS])
+        .current_dir(root)
+        .output()
+        .map_err(|e| {
+            format!("gh issue list: {e}\nInstall the GitHub CLI, or save `gh issue list --json {FIELDS}` and pass --issues <file>")
+        })?;
+    if !output.status.success() {
+        return Err(format!(
+            "gh issue list: {}",
+            String::from_utf8_lossy(&output.stderr).trim()
+        ));
+    }
+    parse_issues(&String::from_utf8_lossy(&output.stdout))
 }
 
 /// Turns a `gh issue list` payload into issues. The axis is read from the label names, so the labels
@@ -515,6 +519,37 @@ mod tests {
                 .unwrap_err()
                 .contains("number")
         );
+    }
+
+    #[test]
+    fn plural_names_one_or_several() {
+        assert_eq!(plural(0), "issues");
+        assert_eq!(plural(1), "issue");
+        assert_eq!(plural(2), "issues");
+    }
+
+    #[test]
+    fn today_is_an_iso_date() {
+        let today = today();
+        assert_eq!(today.len(), 10, "{today}");
+        assert_eq!(&today[4..5], "-", "{today}");
+        assert_eq!(&today[7..8], "-", "{today}");
+        assert_eq!(
+            today.chars().filter(char::is_ascii_digit).count(),
+            8,
+            "{today}"
+        );
+    }
+
+    #[test]
+    fn a_gh_that_fails_is_an_error_carrying_its_stderr() {
+        let dir = tempfile::tempdir().unwrap();
+        let program = dir.path().join("gh");
+        std::fs::write(&program, "#!/bin/sh\necho boom >&2\nexit 1\n").unwrap();
+        crate::testutil::settle(&program);
+        let error = from_gh(dir.path(), &program.display().to_string()).unwrap_err();
+        assert!(error.contains("boom"), "{error}");
+        assert!(error.starts_with("gh issue list:"), "{error}");
     }
 
     #[test]

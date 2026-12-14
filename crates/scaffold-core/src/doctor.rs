@@ -55,6 +55,10 @@ pub struct Report {
     /// Where the package was loaded from. Absent for a local package.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub package: Option<String>,
+    /// The version the package URI names, so a reader does not have to parse the URI to learn which pair it read. Absent for
+    /// a local package, and for a URI that names no version.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub package_version: Option<String>,
     /// The oldest runner the package renders with.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub requires_runner: Option<String>,
@@ -76,6 +80,7 @@ pub fn build(config: &str, runner: &str, inputs: Inputs) -> Report {
         config: config.to_owned(),
         runner: runner.to_owned(),
         package: None,
+        package_version: None,
         requires_runner: None,
         options: None,
         left_out: Vec::new(),
@@ -130,6 +135,11 @@ pub fn build(config: &str, runner: &str, inputs: Inputs) -> Report {
         Ok(contract) => {
             contract_read = true;
             report.package = contract.package_uri;
+            report.package_version = report
+                .package
+                .as_deref()
+                .and_then(version_from_package_uri)
+                .map(str::to_owned);
             report.requires_runner = contract.requires.map(|r| r.runner);
             report.pins = contract.pins.len();
             report.presets = contract.presets.unwrap_or_default();
@@ -163,6 +173,18 @@ pub fn build(config: &str, runner: &str, inputs: Inputs) -> Report {
         Some(false)
     };
     report
+}
+
+/// The version a package URI names: the segment between `@` and `::`, as in
+/// `…/pantheon-scaffold@0.4.2::sha256:…`. A local package has no URI, and an older URI may name no version.
+fn version_from_package_uri(uri: &str) -> Option<&str> {
+    let (_, after_at) = uri.rsplit_once('@')?;
+    let version = after_at.split("::").next()?;
+    if version.is_empty() {
+        None
+    } else {
+        Some(version)
+    }
 }
 
 /// pkl's answer when the package has no `doctor` member: the hidden reads this runner makes postdate it.
@@ -499,7 +521,27 @@ mod tests {
         assert!(json.contains(r#""valid":true"#));
         assert!(json.contains(r#""path":"a.yml","class":"owned""#));
         assert!(json.contains(r#""name":"plumber","reason":"without""#));
+        assert!(json.contains(r#""packageVersion":"0.4.2""#));
         assert!(json.contains(r#""requiresRunner":"0.4.0""#));
+    }
+
+    #[test]
+    fn a_local_package_names_no_version() {
+        let mut local = contract();
+        local.package_uri = None;
+        let inputs = Inputs {
+            options: Ok(options()),
+            builtins: Ok(builtins()),
+            contract: Ok(local),
+        };
+        let report = build("scaffold.pkl", "0.5.0", inputs);
+        assert_eq!(report.package, None);
+        assert_eq!(report.package_version, None);
+        assert!(
+            !serde_json::to_string(&report)
+                .unwrap()
+                .contains("packageVersion")
+        );
     }
 
     #[test]

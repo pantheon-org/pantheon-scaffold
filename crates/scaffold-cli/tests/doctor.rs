@@ -8,8 +8,10 @@ use std::process::Command;
 const FAKE_PKL: &str = r#"#!/bin/sh
 case "$*" in
   *doctor.options*)
+    if [ -n "$DOCTOR_MISSING" ]; then printf 'pkl eval failed (exit 1):\n-- Pkl Error --\nCannot find property `doctor`.\n' >&2; exit 1; fi
     echo '{"ecosystem":"rust","toolchain":"1.96.1","skills":false,"binary":false,"features":"default","releaseShape":"published","reviewBot":"auto","crateName":null,"skillName":null,"versionFile":null,"without":["plumber"]}' ;;
   *doctor.builtins*)
+    if [ -n "$DOCTOR_MISSING" ]; then printf 'pkl eval failed (exit 1):\n-- Pkl Error --\nCannot find property `doctor`.\n' >&2; exit 1; fi
     if [ -n "$DOCTOR_FAIL" ]; then echo "options.plumberMinPoints is 101" >&2; exit 1; fi
     echo '{"cargo-deny":true,"plumber":false}' ;;
   *)
@@ -115,6 +117,35 @@ fn a_problem_is_exit_1_with_the_message_in_the_report() {
         run.out.contains("options.plumberMinPoints is 101"),
         "{}",
         run.out
+    );
+}
+
+/// A package older than the runner's hidden `doctor` reads renders fine and has no `doctor` member, so both reads fail while the
+/// contract parses. The verdict is unknown, and the exit code still fails closed.
+#[test]
+fn a_package_that_predates_the_doctor_reads_is_unknown_and_exit_1() {
+    let s = setup();
+    s.config("scaffold.pkl");
+    let skew = [("DOCTOR_MISSING", "1")];
+    let json = s.run(&["doctor", "--json"], &skew);
+    assert_eq!(json.code, 1, "{}{}", json.out, json.err);
+    assert!(json.out.contains(r#""valid":null"#), "{}", json.out);
+    assert!(
+        json.out.contains(r#""path":"a.yml""#),
+        "the contract still parsed: {}",
+        json.out
+    );
+    let text = s.run(&["doctor"], &skew);
+    assert_eq!(text.code, 1, "{}{}", text.out, text.err);
+    assert!(
+        text.out.starts_with("doctor could not say: scaffold.pkl"),
+        "{}",
+        text.out
+    );
+    assert!(
+        text.out.contains("Cannot find property `doctor`"),
+        "{}",
+        text.out
     );
 }
 

@@ -18,7 +18,9 @@ Without a path it reads `scaffold.pkl` in `--root`, which is the current directo
 | `left out` | Each builtin that is not rendered, with the reason: `without` when `options.without` names it, `ecosystem` when the ecosystem leaves it out (a repository that is not Rust has no `rust-ci`, `rust-toolchain` or `cargo-deny`). |
 | `would render` | How many files, by class (owned, seed, external), how many pins and how many Presets. It does not compare them with the disk. |
 
-`--json` prints the same report as one JSON document, with the full list of files and their classes. Its members are `valid`, `config`, `runner`, `package`, `requiresRunner`, `options`, `leftOut`, `files`, `pins`, `presets` and `problems`. Use it from CI or an editor.
+`--json` prints the same report as one JSON document, with the full list of files and their classes. Its members are `valid`, `config`, `runner`, `package`, `packageVersion`, `requiresRunner`, `options`, `leftOut`, `files`, `pins`, `presets` and `problems`. Use it from CI or an editor.
+
+`package` is the URI the config amends, and `packageVersion` is the version it names, so a report says which pair of runner and package it read without the reader parsing a URI. Both are absent for a local package.
 
 `valid` is `true`, `false`, or `null`. `null` means the report could not be made, and it is not the same as `false`: see [A runner newer than the package](#a-runner-newer-than-the-package).
 

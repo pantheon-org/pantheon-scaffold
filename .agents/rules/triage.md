@@ -15,6 +15,27 @@ Filing an issue is evidence that something is wrong or missing; it is not a prom
 
 Two axes and one value each. A second `priority:` label on the same issue is a disagreement, not a refinement, and the check reports it as a value the axis does not have.
 
+## Two exits, and only two
+
+A triaged finding leaves the unread state by one of two doors, and nothing else counts:
+
+- **It stays open** because it is worth doing: it carries a label from each axis, and a
+  `priority: later` entry names in its body the fact it waits on.
+- **It closes as not planned**, and says which of the two kinds it is:
+  - `Not-doing: <id>` in the body names its entry in `docs/not-doing.yaml`, and that entry carries
+    the `reopen_if` event that would make the decision true again.
+  - `Superseded-by: #<issue>` in the body names the issue that does the work instead. A duplicate
+    or a redirect is not a decision not to do something, so it does not belong in that record.
+
+A close as completed needs neither, because the work is its own record.
+
+The marker lives in the issue body rather than in the entry alone, so the two records point at each
+other and neither can be edited away in silence. `cargo run -p scaffold-release -- backlog check`
+fails a not-planned close that names neither, or names an entry the record does not have.
+
+Without that second door an issue can only stay open, so the tracker grows with every finding that
+was looked at and refused, and "we decided not to" reads exactly like "we did it".
+
 ## The order is derived, never stored
 
 Priority first, then effort, then age. `docs/backlog.md` is rendered from the tracker, so it cannot disagree with the issues it lists.

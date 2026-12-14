@@ -1,0 +1,40 @@
+/// The issue-forms builtin. `Builtins.pkl` re-exports it; import `Builtins.pkl`, not this file.
+@ModuleInfo { minPklVersion = "0.32.0" }
+module pantheon.scaffold.builtins.IssueForms
+
+import "../../Config.pkl"
+import "../../GenFiles.pkl"
+
+/// The six files of this builtin that `workflowFiles()` renders: `config.yml`, which leaves the blank issue off unless `options.blankIssues`
+/// is true, and one form for each kind of issue. `options.issueComponents` adds the "Affected part" dropdown to every form; empty (the
+/// default) renders no dropdown, so a repository that does not name its parts gets the forms without one.
+function workflowFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
+  let (components = opts.issueComponents.toList())
+  let (formContext = new Mapping<String, Any> { ["components"] = components })
+  let (bugContext = new Mapping<String, Any> { ["components"] = components; ["rust"] = (opts.ecosystem == "rust") })
+  new {
+    [".github/ISSUE_TEMPLATE/config.yml"] = new GenFiles.GenFile {
+      template = read("assets/config.yml.j2").text
+      context = new Mapping<String, Any> { ["blank_issues"] = (if (opts.blankIssues) "true" else "false") }
+    }
+    [".github/ISSUE_TEMPLATE/bug_report.yml"] = new GenFiles.GenFile {
+      template = read("assets/bug_report.yml.j2").text
+      context = bugContext
+    }
+    [".github/ISSUE_TEMPLATE/enhancement.yml"] = new GenFiles.GenFile {
+      template = read("assets/enhancement.yml.j2").text
+      context = formContext
+    }
+    [".github/ISSUE_TEMPLATE/spike.yml"] = new GenFiles.GenFile {
+      template = read("assets/spike.yml.j2").text
+      context = formContext
+    }
+    [".github/ISSUE_TEMPLATE/documentation.yml"] = new GenFiles.GenFile {
+      template = read("assets/documentation.yml.j2").text
+      context = formContext
+    }
+    [".github/ISSUE_TEMPLATE/question.yml"] = new GenFiles.GenFile {
+      template = read("assets/question.yml.j2").text
+      context = formContext
+    }
+  }

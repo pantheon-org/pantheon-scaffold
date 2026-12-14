@@ -93,6 +93,13 @@ class Options {
   /// are validated and the live comparison is skipped with a warning. Off by default: a consumer that does not opt in gets no workflow and
   /// no new secret.
   rulesets: Boolean = false
+  /// The parts a contributor chooses from in the issue forms' "Affected part" dropdown, in the order they appear. Empty (the default)
+  /// renders no dropdown, so a repository that has no parts worth naming gets the five forms without one. The names are quoted in the YAML,
+  /// so a space, a slash or a colon is safe. Read by the `issue-forms` builtin; setting a list while `options.without` leaves it out is an error.
+  issueComponents: Listing<String> = new {}
+  /// Whether the web UI offers a blank issue beside the five forms (`config.yml`'s `blank_issues_enabled`). False (the default) shows the
+  /// forms only, so an issue cannot be opened without a shape. Read by the `issue-forms` builtin.
+  blankIssues: Boolean = false
   /// The minimum Plumber score, 0 to 100, below which the `plumber` job fails. Null (the default) keeps the Critical-only gate: the Plumber action
   /// runs with `soft-fail` and `continue-on-error`, so only a Critical finding blocks a pull request. A number turns the action's own score gate
   /// back on (`min-points`), so a score under it blocks too, and a transient scan error then fails the job as well. A Critical finding still blocks.

@@ -213,10 +213,16 @@
    ".coderabbit.yaml 644 22fd1418f660a2fcb094ca7a59d91db8d7e2f5319520eacb607f7e762fe35512",
    ".ctxharness-ignore 644 c1f1a2ef411b7623fde98f3bb2f99f89d7ced09f13d23d6a17853be0ce66ee9c",
    ".ctxharness.yml 644 18691edb7a44780f206c568ffd9b900d26d29a593ae2db0de4c6dc4db1d51fce",
+   ".github/ISSUE_TEMPLATE/bug_report.yml 644 e65e32b3979efa27e7f4446bd5dc5823f1fb5552a3a7ced445ae7f808055b47b",
+   ".github/ISSUE_TEMPLATE/config.yml 644 1f103c6a9dd07cd13a9a6f17ace6b813f47747eb9cb7e00488cb2073caaf91bb",
+   ".github/ISSUE_TEMPLATE/documentation.yml 644 ec58d8588fce1a206c0b50d63058f006fca661e314807d316af1c8a16dd07d23",
+   ".github/ISSUE_TEMPLATE/enhancement.yml 644 84a9c2aa3461a81ed9d1d45928a3637081923a6a7b7e46ba0924342c840314d1",
+   ".github/ISSUE_TEMPLATE/question.yml 644 90da6336f391f8e529533398af34aa1220f93e462cfb872bdd1e0dfe6713a8e7",
+   ".github/ISSUE_TEMPLATE/spike.yml 644 9f84661f47f79cb297da1ae2ef1a84fc77732c1fa6839f71c6336b87c47a0e4c",
    ".github/actionlint.yaml 644 259aa4a13718f5a9e723761cd73947322a0c5f4c5e2f9d9e84cec2b146101843",
    ".github/commit-types.txt 644 bc9e90682efbc9550906b64f751057852d7be1f5e2263f646f7b17b4a23aec11",
    ".github/dependabot.yml 644 6166588d366e47bac1ab52d3ec6e3b44c2b0aa093dd14741839d09db78927519",
-   ".github/labels.txt 644 c12cf6a69d8093bc4a6bcecd7fa62b7e0a7297db3cf4010f1377180dc87d8ca2",
+   ".github/labels.txt 644 ad8b23e17b3f6f480571d92acedf41428ee7a09e1fd16a971d1c0367870bb0b5",
    ".github/pull_request_template.md 644 40b8b7e522dd84b62e96013d3a384e3920c11f15cdc80855c396332d30c0440b",
    ".github/scripts/tag-release.sh 755 43fba0716096750af174f7f41707f4bd32d2527d380ca5eacf184e344b34cccf",
    ".github/workflows/agent-docs.yml 644 c16edcd053dfd33d1b3dc951bda2b7e60e2ce9c550f366ccc7d712dd00586e34",
@@ -239,14 +245,14 @@
    ".github/workflows/zizmor.yml 644 7bcdc533a1a682956646a776de64916505e11d89dd09d5f83e9124fb723e4ec5",
    ".github/zizmor.yml 644 641785475250bd6387f35c27f4f08a98a084405c9cc02c59845268a744f925e5",
    ".gitignore 644 d203da81821e9e28d93e5c6a5d1758a126c6e3a95549d77736665d54fdcf982e",
-   ".pkl-gen/manifest.json 644 61175ae1981bdb1430fca579c523b3948125e8400fff0ee1a1e35d0fb949d771",
+   ".pkl-gen/manifest.json 644 2786acf44ad92b14c0a84a52a23fecfe07542b93c0c83ac8099ea1eb4240ddad",
    ".plumber.yaml 644 6cf9498daed9bb8919d3aa7492b4326de65ca676ec56fff4fde19701fd6d1815",
    ".release-please-manifest.json 644 b9c66e0126774ab9fa34536f15972438356e7035724a2c0f0ca3b125967e6399",
    "SECURITY.md 644 bfdfcd56670720216869c2d27071e2e8ed138812609fd1c186db8286c43c65fb",
    "dist-workspace.toml 644 a9660ca380abaa8873c509c33719c04e816fc32f10d0061c70dcb0cb7f8d2773",
    "release-please-config.json 644 c01973f4010a0d128963277fe9971a32aae888b43188bfe359593e8255856538"
   ],
-  "manifest": "61175ae1981bdb1430fca579c523b3948125e8400fff0ee1a1e35d0fb949d771"
+  "manifest": "2786acf44ad92b14c0a84a52a23fecfe07542b93c0c83ac8099ea1eb4240ddad"
  },
  "fixture-real-workflows-pantheon-agentic-harness-dev-kit": {
   "codes": [
@@ -260,9 +266,15 @@
    ".coderabbit.yaml 644 5f04a5a80971d60df0a5c149b1a365dd027941e0c96f92bf41b57b163a03d15b",
    ".ctxharness-ignore 644 c1f1a2ef411b7623fde98f3bb2f99f89d7ced09f13d23d6a17853be0ce66ee9c",
    ".ctxharness.yml 644 18691edb7a44780f206c568ffd9b900d26d29a593ae2db0de4c6dc4db1d51fce",
+   ".github/ISSUE_TEMPLATE/bug_report.yml 644 e65e32b3979efa27e7f4446bd5dc5823f1fb5552a3a7ced445ae7f808055b47b",
+   ".github/ISSUE_TEMPLATE/config.yml 644 1f103c6a9dd07cd13a9a6f17ace6b813f47747eb9cb7e00488cb2073caaf91bb",
+   ".github/ISSUE_TEMPLATE/documentation.yml 644 ec58d8588fce1a206c0b50d63058f006fca661e314807d316af1c8a16dd07d23",
+   ".github/ISSUE_TEMPLATE/enhancement.yml 644 84a9c2aa3461a81ed9d1d45928a3637081923a6a7b7e46ba0924342c840314d1",
+   ".github/ISSUE_TEMPLATE/question.yml 644 90da6336f391f8e529533398af34aa1220f93e462cfb872bdd1e0dfe6713a8e7",
+   ".github/ISSUE_TEMPLATE/spike.yml 644 9f84661f47f79cb297da1ae2ef1a84fc77732c1fa6839f71c6336b87c47a0e4c",
    ".github/commit-types.txt 644 bc9e90682efbc9550906b64f751057852d7be1f5e2263f646f7b17b4a23aec11",
    ".github/dependabot.yml 644 7593ccc890558d17f582f24b9e21599baf5515a60fe85d9a1243064195a1cf49",
-   ".github/labels.txt 644 c12cf6a69d8093bc4a6bcecd7fa62b7e0a7297db3cf4010f1377180dc87d8ca2",
+   ".github/labels.txt 644 ad8b23e17b3f6f480571d92acedf41428ee7a09e1fd16a971d1c0367870bb0b5",
    ".github/pull_request_template.md 644 40b8b7e522dd84b62e96013d3a384e3920c11f15cdc80855c396332d30c0440b",
    ".github/workflows/agent-docs.yml 644 c16edcd053dfd33d1b3dc951bda2b7e60e2ce9c550f366ccc7d712dd00586e34",
    ".github/workflows/agnix.yml 644 1aeeb6b6eb406be538e2e7bcff6eb0b46a12ee61f4276395d47c72278ad3e4e7",
@@ -281,13 +293,13 @@
    ".github/workflows/sync-labels.yml 644 29e0b2bf0cfdb640483053f2678edd9885b7f055609bbb898f4ead6990f0410e",
    ".github/workflows/zizmor.yml 644 b7ef7df36c7f2d3bd2dd7133402a1038e427525f1bbbcea0142ee60b25ed45dc",
    ".gitignore 644 d203da81821e9e28d93e5c6a5d1758a126c6e3a95549d77736665d54fdcf982e",
-   ".pkl-gen/manifest.json 644 2d98b214e81f6bc4a6a4d8fdc3c3927f16522418c50fcfcfe925f608ebcbf542",
+   ".pkl-gen/manifest.json 644 360540a56d2850ed3d1041c4ef3caa99a59689872af73d3bd01756dff412f172",
    ".plumber.yaml 644 6cf9498daed9bb8919d3aa7492b4326de65ca676ec56fff4fde19701fd6d1815",
    ".release-please-manifest.json 644 b9c66e0126774ab9fa34536f15972438356e7035724a2c0f0ca3b125967e6399",
    "SECURITY.md 644 3cb548c5f656fd6024014b61efab8d18b5cc9265d2d4d01cadf1ccb9fa710352",
    "release-please-config.json 644 9166949c397a6755844b64bbd6321108d962d3cd59e27448e62ecb738f8e64fd"
   ],
-  "manifest": "2d98b214e81f6bc4a6a4d8fdc3c3927f16522418c50fcfcfe925f608ebcbf542"
+  "manifest": "360540a56d2850ed3d1041c4ef3caa99a59689872af73d3bd01756dff412f172"
  },
  "fixture-real-workflows-pantheon-journal": {
   "codes": [
@@ -301,10 +313,16 @@
    ".coderabbit.yaml 644 f1af9672ab01d0d9e91dcf315ff3725d3a12fd27576fdb102abea8e0025b4cff",
    ".ctxharness-ignore 644 c1f1a2ef411b7623fde98f3bb2f99f89d7ced09f13d23d6a17853be0ce66ee9c",
    ".ctxharness.yml 644 18691edb7a44780f206c568ffd9b900d26d29a593ae2db0de4c6dc4db1d51fce",
+   ".github/ISSUE_TEMPLATE/bug_report.yml 644 e65e32b3979efa27e7f4446bd5dc5823f1fb5552a3a7ced445ae7f808055b47b",
+   ".github/ISSUE_TEMPLATE/config.yml 644 1f103c6a9dd07cd13a9a6f17ace6b813f47747eb9cb7e00488cb2073caaf91bb",
+   ".github/ISSUE_TEMPLATE/documentation.yml 644 ec58d8588fce1a206c0b50d63058f006fca661e314807d316af1c8a16dd07d23",
+   ".github/ISSUE_TEMPLATE/enhancement.yml 644 84a9c2aa3461a81ed9d1d45928a3637081923a6a7b7e46ba0924342c840314d1",
+   ".github/ISSUE_TEMPLATE/question.yml 644 90da6336f391f8e529533398af34aa1220f93e462cfb872bdd1e0dfe6713a8e7",
+   ".github/ISSUE_TEMPLATE/spike.yml 644 9f84661f47f79cb297da1ae2ef1a84fc77732c1fa6839f71c6336b87c47a0e4c",
    ".github/actionlint.yaml 644 259aa4a13718f5a9e723761cd73947322a0c5f4c5e2f9d9e84cec2b146101843",
    ".github/commit-types.txt 644 bc9e90682efbc9550906b64f751057852d7be1f5e2263f646f7b17b4a23aec11",
    ".github/dependabot.yml 644 6166588d366e47bac1ab52d3ec6e3b44c2b0aa093dd14741839d09db78927519",
-   ".github/labels.txt 644 c12cf6a69d8093bc4a6bcecd7fa62b7e0a7297db3cf4010f1377180dc87d8ca2",
+   ".github/labels.txt 644 ad8b23e17b3f6f480571d92acedf41428ee7a09e1fd16a971d1c0367870bb0b5",
    ".github/pull_request_template.md 644 40b8b7e522dd84b62e96013d3a384e3920c11f15cdc80855c396332d30c0440b",
    ".github/scripts/tag-release.sh 755 12aabf705f2c3c74b699d0b9b045a5210e42b4b54fa0c218e63c3fe30e44eda8",
    ".github/workflows/agent-docs.yml 644 c16edcd053dfd33d1b3dc951bda2b7e60e2ce9c550f366ccc7d712dd00586e34",
@@ -327,14 +345,14 @@
    ".github/workflows/zizmor.yml 644 7bcdc533a1a682956646a776de64916505e11d89dd09d5f83e9124fb723e4ec5",
    ".github/zizmor.yml 644 641785475250bd6387f35c27f4f08a98a084405c9cc02c59845268a744f925e5",
    ".gitignore 644 d203da81821e9e28d93e5c6a5d1758a126c6e3a95549d77736665d54fdcf982e",
-   ".pkl-gen/manifest.json 644 ea29fafaa219aaff32ae26972ad5711ce509385cb7364d698866f8b93d1edcbb",
+   ".pkl-gen/manifest.json 644 15152e9832aea84ffc04757eafbdcacda41385a0fd15acda1e5b65460461dd43",
    ".plumber.yaml 644 6cf9498daed9bb8919d3aa7492b4326de65ca676ec56fff4fde19701fd6d1815",
    ".release-please-manifest.json 644 b9c66e0126774ab9fa34536f15972438356e7035724a2c0f0ca3b125967e6399",
    "SECURITY.md 644 58f5450cfe32b7d30b0dfb0e7a0f939584b6194caf7ca1bb9483ba343f9bacee",
    "dist-workspace.toml 644 a9660ca380abaa8873c509c33719c04e816fc32f10d0061c70dcb0cb7f8d2773",
    "release-please-config.json 644 86033a20ac2e8235c025e593004764d1e933b818a392a827f6aac08ac69d7ca2"
   ],
-  "manifest": "ea29fafaa219aaff32ae26972ad5711ce509385cb7364d698866f8b93d1edcbb"
+  "manifest": "15152e9832aea84ffc04757eafbdcacda41385a0fd15acda1e5b65460461dd43"
  },
  "fixture-real-workflows-pantheon-skill-auditor": {
   "codes": [
@@ -348,10 +366,16 @@
    ".coderabbit.yaml 644 4083af3a5d26d4738cc1ad9e451e58ec544cf4685bcaf1c219bf52a9f4243276",
    ".ctxharness-ignore 644 c1f1a2ef411b7623fde98f3bb2f99f89d7ced09f13d23d6a17853be0ce66ee9c",
    ".ctxharness.yml 644 18691edb7a44780f206c568ffd9b900d26d29a593ae2db0de4c6dc4db1d51fce",
+   ".github/ISSUE_TEMPLATE/bug_report.yml 644 e65e32b3979efa27e7f4446bd5dc5823f1fb5552a3a7ced445ae7f808055b47b",
+   ".github/ISSUE_TEMPLATE/config.yml 644 1f103c6a9dd07cd13a9a6f17ace6b813f47747eb9cb7e00488cb2073caaf91bb",
+   ".github/ISSUE_TEMPLATE/documentation.yml 644 ec58d8588fce1a206c0b50d63058f006fca661e314807d316af1c8a16dd07d23",
+   ".github/ISSUE_TEMPLATE/enhancement.yml 644 84a9c2aa3461a81ed9d1d45928a3637081923a6a7b7e46ba0924342c840314d1",
+   ".github/ISSUE_TEMPLATE/question.yml 644 90da6336f391f8e529533398af34aa1220f93e462cfb872bdd1e0dfe6713a8e7",
+   ".github/ISSUE_TEMPLATE/spike.yml 644 9f84661f47f79cb297da1ae2ef1a84fc77732c1fa6839f71c6336b87c47a0e4c",
    ".github/actionlint.yaml 644 259aa4a13718f5a9e723761cd73947322a0c5f4c5e2f9d9e84cec2b146101843",
    ".github/commit-types.txt 644 bc9e90682efbc9550906b64f751057852d7be1f5e2263f646f7b17b4a23aec11",
    ".github/dependabot.yml 644 6166588d366e47bac1ab52d3ec6e3b44c2b0aa093dd14741839d09db78927519",
-   ".github/labels.txt 644 c12cf6a69d8093bc4a6bcecd7fa62b7e0a7297db3cf4010f1377180dc87d8ca2",
+   ".github/labels.txt 644 ad8b23e17b3f6f480571d92acedf41428ee7a09e1fd16a971d1c0367870bb0b5",
    ".github/pull_request_template.md 644 40b8b7e522dd84b62e96013d3a384e3920c11f15cdc80855c396332d30c0440b",
    ".github/scripts/tag-release.sh 755 bb75ea1f66a7dccf9e388d5ac5ad823a6a013aac758fdeed6ca62c7d86863a53",
    ".github/workflows/agent-docs.yml 644 c16edcd053dfd33d1b3dc951bda2b7e60e2ce9c550f366ccc7d712dd00586e34",
@@ -374,14 +398,14 @@
    ".github/workflows/zizmor.yml 644 15c16c964522a98f4270500af168bc2732d19c10d410688a379f15e7ffefad89",
    ".github/zizmor.yml 644 f123fffa0adcadf794bcd5e0408154bb3cad7cfbf638556732399d1b9891fe94",
    ".gitignore 644 d203da81821e9e28d93e5c6a5d1758a126c6e3a95549d77736665d54fdcf982e",
-   ".pkl-gen/manifest.json 644 faa31d8db271937b17ab144ce9bd1b6661dd861a15efa58cd68d745955bdbe07",
+   ".pkl-gen/manifest.json 644 7ae20b9708fdb48ea354ed42f40182324b7b45dd7e15dae074cbf9d69911218d",
    ".plumber.yaml 644 6cf9498daed9bb8919d3aa7492b4326de65ca676ec56fff4fde19701fd6d1815",
    ".release-please-manifest.json 644 b9c66e0126774ab9fa34536f15972438356e7035724a2c0f0ca3b125967e6399",
    "SECURITY.md 644 cc25720faf090cfbbb467a075a34a9a43d8c3f044cc6e082a65c6308a8fe2487",
    "dist-workspace.toml 644 a9660ca380abaa8873c509c33719c04e816fc32f10d0061c70dcb0cb7f8d2773",
    "release-please-config.json 644 8ea72f53576a7be473f48629f97e39f7dc7f409d7b2bf95fda6d6f5d8c3955a8"
   ],
-  "manifest": "faa31d8db271937b17ab144ce9bd1b6661dd861a15efa58cd68d745955bdbe07"
+  "manifest": "7ae20b9708fdb48ea354ed42f40182324b7b45dd7e15dae074cbf9d69911218d"
  },
  "fixture-slice": {
   "codes": [
@@ -590,8 +614,14 @@
    ".betterleaks.toml 644 a255d1b12c93631e972f70d3a80b402083db6e8b4b81fbf57e841ddafb4cec6a",
    ".ctxharness-ignore 644 c1f1a2ef411b7623fde98f3bb2f99f89d7ced09f13d23d6a17853be0ce66ee9c",
    ".ctxharness.yml 644 18691edb7a44780f206c568ffd9b900d26d29a593ae2db0de4c6dc4db1d51fce",
+   ".github/ISSUE_TEMPLATE/bug_report.yml 644 e65e32b3979efa27e7f4446bd5dc5823f1fb5552a3a7ced445ae7f808055b47b",
+   ".github/ISSUE_TEMPLATE/config.yml 644 1f103c6a9dd07cd13a9a6f17ace6b813f47747eb9cb7e00488cb2073caaf91bb",
+   ".github/ISSUE_TEMPLATE/documentation.yml 644 ec58d8588fce1a206c0b50d63058f006fca661e314807d316af1c8a16dd07d23",
+   ".github/ISSUE_TEMPLATE/enhancement.yml 644 84a9c2aa3461a81ed9d1d45928a3637081923a6a7b7e46ba0924342c840314d1",
+   ".github/ISSUE_TEMPLATE/question.yml 644 90da6336f391f8e529533398af34aa1220f93e462cfb872bdd1e0dfe6713a8e7",
+   ".github/ISSUE_TEMPLATE/spike.yml 644 9f84661f47f79cb297da1ae2ef1a84fc77732c1fa6839f71c6336b87c47a0e4c",
    ".github/commit-types.txt 644 bc9e90682efbc9550906b64f751057852d7be1f5e2263f646f7b17b4a23aec11",
-   ".github/labels.txt 644 c12cf6a69d8093bc4a6bcecd7fa62b7e0a7297db3cf4010f1377180dc87d8ca2",
+   ".github/labels.txt 644 ad8b23e17b3f6f480571d92acedf41428ee7a09e1fd16a971d1c0367870bb0b5",
    ".github/pull_request_template.md 644 40b8b7e522dd84b62e96013d3a384e3920c11f15cdc80855c396332d30c0440b",
    ".github/workflows/commit-types.yml 644 e63b69382c7edff38cab33301aec3e6b24b5fc45e2c3b7dca6bd00663ee8ce51",
    ".github/workflows/conventional-commits.yml 644 bdece7e27f2ffb0088f6ff4b3ef9d5ae80b252e945d03d3f96ed81f60614b641",
@@ -599,10 +629,10 @@
    ".github/workflows/pr-auto-rebase.yml 644 8eed8939e25e83a62c715479f63ae6a9212f5af064fb668d2ed21db0c1cef6c8",
    ".github/workflows/release-automerge.yml 644 c8a44dabe29d4491d5fcb8f9864867b7d063af6623ab67e79d9c7db4c0247a0f",
    ".github/workflows/sync-labels.yml 644 29e0b2bf0cfdb640483053f2678edd9885b7f055609bbb898f4ead6990f0410e",
-   ".pkl-gen/manifest.json 644 b3df0723164d4be0d75f16c61355d10a376a2be5bc801079a983f33d337982ee",
+   ".pkl-gen/manifest.json 644 78fca0507f71938179809eaec174969ea0a89fa74fac4479704ecd4128f16c2d",
    ".plumber.yaml 644 6cf9498daed9bb8919d3aa7492b4326de65ca676ec56fff4fde19701fd6d1815"
   ],
-  "manifest": "b3df0723164d4be0d75f16c61355d10a376a2be5bc801079a983f33d337982ee"
+  "manifest": "78fca0507f71938179809eaec174969ea0a89fa74fac4479704ecd4128f16c2d"
  },
  "fixture-workflows-b-auditor": {
   "codes": [
@@ -680,10 +710,16 @@
    ".claude/settings.json 644 90d8f96f0c1a1a3bbf0142b85b941c1e5a022e490f608033fe57c40575f992ad",
    ".ctxharness-ignore 644 c1f1a2ef411b7623fde98f3bb2f99f89d7ced09f13d23d6a17853be0ce66ee9c",
    ".ctxharness.yml 644 18691edb7a44780f206c568ffd9b900d26d29a593ae2db0de4c6dc4db1d51fce",
+   ".github/ISSUE_TEMPLATE/bug_report.yml 644 e65e32b3979efa27e7f4446bd5dc5823f1fb5552a3a7ced445ae7f808055b47b",
+   ".github/ISSUE_TEMPLATE/config.yml 644 1f103c6a9dd07cd13a9a6f17ace6b813f47747eb9cb7e00488cb2073caaf91bb",
+   ".github/ISSUE_TEMPLATE/documentation.yml 644 ec58d8588fce1a206c0b50d63058f006fca661e314807d316af1c8a16dd07d23",
+   ".github/ISSUE_TEMPLATE/enhancement.yml 644 84a9c2aa3461a81ed9d1d45928a3637081923a6a7b7e46ba0924342c840314d1",
+   ".github/ISSUE_TEMPLATE/question.yml 644 90da6336f391f8e529533398af34aa1220f93e462cfb872bdd1e0dfe6713a8e7",
+   ".github/ISSUE_TEMPLATE/spike.yml 644 9f84661f47f79cb297da1ae2ef1a84fc77732c1fa6839f71c6336b87c47a0e4c",
    ".github/actionlint.yaml 644 259aa4a13718f5a9e723761cd73947322a0c5f4c5e2f9d9e84cec2b146101843",
    ".github/commit-types.txt 644 bc9e90682efbc9550906b64f751057852d7be1f5e2263f646f7b17b4a23aec11",
    ".github/dependabot.yml 644 84509459df4110f60e3b563cabd7d01550b84afca065c5f2986960deb96d459e",
-   ".github/labels.txt 644 c12cf6a69d8093bc4a6bcecd7fa62b7e0a7297db3cf4010f1377180dc87d8ca2",
+   ".github/labels.txt 644 ad8b23e17b3f6f480571d92acedf41428ee7a09e1fd16a971d1c0367870bb0b5",
    ".github/pull_request_template.md 644 40b8b7e522dd84b62e96013d3a384e3920c11f15cdc80855c396332d30c0440b",
    ".github/scripts/agnix-assemble-comment.sh 755 5647822da19bbb4bd89008e91e5467964c4a4b4ced985f0ee67d7aa446b5be9f",
    ".github/scripts/agnix-file-issues.sh 755 00b086909f7d1520688851aebbeb77fa42f776681c7c6b21b5bf3efded0f1ed1",
@@ -723,7 +759,7 @@
    ".github/zizmor.yml 644 641785475250bd6387f35c27f4f08a98a084405c9cc02c59845268a744f925e5",
    ".gitignore 644 d203da81821e9e28d93e5c6a5d1758a126c6e3a95549d77736665d54fdcf982e",
    ".mise.toml 644 cfd66c6769dc9dd25e770c70177216df8a3c5342a2a4c821c49a5a07d914c792",
-   ".pkl-gen/manifest.json 644 00e4248066326013e4a01a5bf29329864e9798271bfe75f7e7e38c0083ad041e",
+   ".pkl-gen/manifest.json 644 e17d92bdfe13b93557b8cc70fce1b3be6b185506a8a4f247eb899499a501c3e4",
    ".plumber.yaml 644 6cf9498daed9bb8919d3aa7492b4326de65ca676ec56fff4fde19701fd6d1815",
    ".pr_agent.toml 644 84198716e63faab992af6e6fdf1f38c0a91ec722f52a1b82bf0d39ed8dd42a27",
    ".release-please-manifest.json 644 b9c66e0126774ab9fa34536f15972438356e7035724a2c0f0ca3b125967e6399",
@@ -737,7 +773,7 @@
    "release-please-config.json 644 5636d014be93ddf8349eb9e65fe16612fdf494f6c972f031c166579e64c4089e",
    "rust-toolchain.toml 644 4d0674575b116a100c7d0ad754308dc6dea178b4808c760afc43136db967c7a6"
   ],
-  "manifest": "00e4248066326013e4a01a5bf29329864e9798271bfe75f7e7e38c0083ad041e"
+  "manifest": "e17d92bdfe13b93557b8cc70fce1b3be6b185506a8a4f247eb899499a501c3e4"
  },
  "m-skills-false-binary-false-composite-false-features-all": {
   "codes": [
@@ -751,9 +787,15 @@
    ".claude/settings.json 644 90d8f96f0c1a1a3bbf0142b85b941c1e5a022e490f608033fe57c40575f992ad",
    ".ctxharness-ignore 644 c1f1a2ef411b7623fde98f3bb2f99f89d7ced09f13d23d6a17853be0ce66ee9c",
    ".ctxharness.yml 644 18691edb7a44780f206c568ffd9b900d26d29a593ae2db0de4c6dc4db1d51fce",
+   ".github/ISSUE_TEMPLATE/bug_report.yml 644 e65e32b3979efa27e7f4446bd5dc5823f1fb5552a3a7ced445ae7f808055b47b",
+   ".github/ISSUE_TEMPLATE/config.yml 644 1f103c6a9dd07cd13a9a6f17ace6b813f47747eb9cb7e00488cb2073caaf91bb",
+   ".github/ISSUE_TEMPLATE/documentation.yml 644 ec58d8588fce1a206c0b50d63058f006fca661e314807d316af1c8a16dd07d23",
+   ".github/ISSUE_TEMPLATE/enhancement.yml 644 84a9c2aa3461a81ed9d1d45928a3637081923a6a7b7e46ba0924342c840314d1",
+   ".github/ISSUE_TEMPLATE/question.yml 644 90da6336f391f8e529533398af34aa1220f93e462cfb872bdd1e0dfe6713a8e7",
+   ".github/ISSUE_TEMPLATE/spike.yml 644 9f84661f47f79cb297da1ae2ef1a84fc77732c1fa6839f71c6336b87c47a0e4c",
    ".github/commit-types.txt 644 bc9e90682efbc9550906b64f751057852d7be1f5e2263f646f7b17b4a23aec11",
    ".github/dependabot.yml 644 7593ccc890558d17f582f24b9e21599baf5515a60fe85d9a1243064195a1cf49",
-   ".github/labels.txt 644 c12cf6a69d8093bc4a6bcecd7fa62b7e0a7297db3cf4010f1377180dc87d8ca2",
+   ".github/labels.txt 644 ad8b23e17b3f6f480571d92acedf41428ee7a09e1fd16a971d1c0367870bb0b5",
    ".github/pull_request_template.md 644 40b8b7e522dd84b62e96013d3a384e3920c11f15cdc80855c396332d30c0440b",
    ".github/scripts/agnix-assemble-comment.sh 755 5647822da19bbb4bd89008e91e5467964c4a4b4ced985f0ee67d7aa446b5be9f",
    ".github/scripts/agnix-file-issues.sh 755 00b086909f7d1520688851aebbeb77fa42f776681c7c6b21b5bf3efded0f1ed1",
@@ -789,7 +831,7 @@
    ".github/workflows/zizmor.yml 644 b7ef7df36c7f2d3bd2dd7133402a1038e427525f1bbbcea0142ee60b25ed45dc",
    ".gitignore 644 d203da81821e9e28d93e5c6a5d1758a126c6e3a95549d77736665d54fdcf982e",
    ".mise.toml 644 cfd66c6769dc9dd25e770c70177216df8a3c5342a2a4c821c49a5a07d914c792",
-   ".pkl-gen/manifest.json 644 4e5540da445979822a2277094d36a6254f639d8c08e51982c767be7511605058",
+   ".pkl-gen/manifest.json 644 13fd934cc0bcc140a93c5f34ca79d671863fe4c7d6f2bc7ccd266e1c1ff94e8c",
    ".plumber.yaml 644 6cf9498daed9bb8919d3aa7492b4326de65ca676ec56fff4fde19701fd6d1815",
    ".pr_agent.toml 644 4c35d72f8d9ccd76236991137ce29a59c20c892db67d784532ae9b37615d165b",
    ".release-please-manifest.json 644 b9c66e0126774ab9fa34536f15972438356e7035724a2c0f0ca3b125967e6399",
@@ -802,7 +844,7 @@
    "release-please-config.json 644 9166949c397a6755844b64bbd6321108d962d3cd59e27448e62ecb738f8e64fd",
    "rust-toolchain.toml 644 4d0674575b116a100c7d0ad754308dc6dea178b4808c760afc43136db967c7a6"
   ],
-  "manifest": "4e5540da445979822a2277094d36a6254f639d8c08e51982c767be7511605058"
+  "manifest": "13fd934cc0bcc140a93c5f34ca79d671863fe4c7d6f2bc7ccd266e1c1ff94e8c"
  },
  "m-skills-false-binary-false-composite-false-features-default": {
   "codes": [
@@ -816,9 +858,15 @@
    ".claude/settings.json 644 90d8f96f0c1a1a3bbf0142b85b941c1e5a022e490f608033fe57c40575f992ad",
    ".ctxharness-ignore 644 c1f1a2ef411b7623fde98f3bb2f99f89d7ced09f13d23d6a17853be0ce66ee9c",
    ".ctxharness.yml 644 18691edb7a44780f206c568ffd9b900d26d29a593ae2db0de4c6dc4db1d51fce",
+   ".github/ISSUE_TEMPLATE/bug_report.yml 644 e65e32b3979efa27e7f4446bd5dc5823f1fb5552a3a7ced445ae7f808055b47b",
+   ".github/ISSUE_TEMPLATE/config.yml 644 1f103c6a9dd07cd13a9a6f17ace6b813f47747eb9cb7e00488cb2073caaf91bb",
+   ".github/ISSUE_TEMPLATE/documentation.yml 644 ec58d8588fce1a206c0b50d63058f006fca661e314807d316af1c8a16dd07d23",
+   ".github/ISSUE_TEMPLATE/enhancement.yml 644 84a9c2aa3461a81ed9d1d45928a3637081923a6a7b7e46ba0924342c840314d1",
+   ".github/ISSUE_TEMPLATE/question.yml 644 90da6336f391f8e529533398af34aa1220f93e462cfb872bdd1e0dfe6713a8e7",
+   ".github/ISSUE_TEMPLATE/spike.yml 644 9f84661f47f79cb297da1ae2ef1a84fc77732c1fa6839f71c6336b87c47a0e4c",
    ".github/commit-types.txt 644 bc9e90682efbc9550906b64f751057852d7be1f5e2263f646f7b17b4a23aec11",
    ".github/dependabot.yml 644 7593ccc890558d17f582f24b9e21599baf5515a60fe85d9a1243064195a1cf49",
-   ".github/labels.txt 644 c12cf6a69d8093bc4a6bcecd7fa62b7e0a7297db3cf4010f1377180dc87d8ca2",
+   ".github/labels.txt 644 ad8b23e17b3f6f480571d92acedf41428ee7a09e1fd16a971d1c0367870bb0b5",
    ".github/pull_request_template.md 644 40b8b7e522dd84b62e96013d3a384e3920c11f15cdc80855c396332d30c0440b",
    ".github/scripts/agnix-assemble-comment.sh 755 5647822da19bbb4bd89008e91e5467964c4a4b4ced985f0ee67d7aa446b5be9f",
    ".github/scripts/agnix-file-issues.sh 755 00b086909f7d1520688851aebbeb77fa42f776681c7c6b21b5bf3efded0f1ed1",
@@ -854,7 +902,7 @@
    ".github/workflows/zizmor.yml 644 b7ef7df36c7f2d3bd2dd7133402a1038e427525f1bbbcea0142ee60b25ed45dc",
    ".gitignore 644 d203da81821e9e28d93e5c6a5d1758a126c6e3a95549d77736665d54fdcf982e",
    ".mise.toml 644 cfd66c6769dc9dd25e770c70177216df8a3c5342a2a4c821c49a5a07d914c792",
-   ".pkl-gen/manifest.json 644 c358ec0fee387a89a4b5a02eb00d356a3f00395cfd8f041b1e5479c91ff8ad96",
+   ".pkl-gen/manifest.json 644 7b9cf402baa7182d4c780484c9e23741c56ddec906127b3f343d2385cc368813",
    ".plumber.yaml 644 6cf9498daed9bb8919d3aa7492b4326de65ca676ec56fff4fde19701fd6d1815",
    ".pr_agent.toml 644 4c35d72f8d9ccd76236991137ce29a59c20c892db67d784532ae9b37615d165b",
    ".release-please-manifest.json 644 b9c66e0126774ab9fa34536f15972438356e7035724a2c0f0ca3b125967e6399",
@@ -867,7 +915,7 @@
    "release-please-config.json 644 9166949c397a6755844b64bbd6321108d962d3cd59e27448e62ecb738f8e64fd",
    "rust-toolchain.toml 644 4d0674575b116a100c7d0ad754308dc6dea178b4808c760afc43136db967c7a6"
   ],
-  "manifest": "c358ec0fee387a89a4b5a02eb00d356a3f00395cfd8f041b1e5479c91ff8ad96"
+  "manifest": "7b9cf402baa7182d4c780484c9e23741c56ddec906127b3f343d2385cc368813"
  },
  "m-skills-false-binary-false-composite-true-features-all": {
   "codes": [
@@ -881,9 +929,15 @@
    ".claude/settings.json 644 90d8f96f0c1a1a3bbf0142b85b941c1e5a022e490f608033fe57c40575f992ad",
    ".ctxharness-ignore 644 c1f1a2ef411b7623fde98f3bb2f99f89d7ced09f13d23d6a17853be0ce66ee9c",
    ".ctxharness.yml 644 18691edb7a44780f206c568ffd9b900d26d29a593ae2db0de4c6dc4db1d51fce",
+   ".github/ISSUE_TEMPLATE/bug_report.yml 644 e65e32b3979efa27e7f4446bd5dc5823f1fb5552a3a7ced445ae7f808055b47b",
+   ".github/ISSUE_TEMPLATE/config.yml 644 1f103c6a9dd07cd13a9a6f17ace6b813f47747eb9cb7e00488cb2073caaf91bb",
+   ".github/ISSUE_TEMPLATE/documentation.yml 644 ec58d8588fce1a206c0b50d63058f006fca661e314807d316af1c8a16dd07d23",
+   ".github/ISSUE_TEMPLATE/enhancement.yml 644 84a9c2aa3461a81ed9d1d45928a3637081923a6a7b7e46ba0924342c840314d1",
+   ".github/ISSUE_TEMPLATE/question.yml 644 90da6336f391f8e529533398af34aa1220f93e462cfb872bdd1e0dfe6713a8e7",
+   ".github/ISSUE_TEMPLATE/spike.yml 644 9f84661f47f79cb297da1ae2ef1a84fc77732c1fa6839f71c6336b87c47a0e4c",
    ".github/commit-types.txt 644 bc9e90682efbc9550906b64f751057852d7be1f5e2263f646f7b17b4a23aec11",
    ".github/dependabot.yml 644 30d1ab21db82379ba5c7dff5ee04bc372982971b046c93dc75729d7ea2e6eea5",
-   ".github/labels.txt 644 c12cf6a69d8093bc4a6bcecd7fa62b7e0a7297db3cf4010f1377180dc87d8ca2",
+   ".github/labels.txt 644 ad8b23e17b3f6f480571d92acedf41428ee7a09e1fd16a971d1c0367870bb0b5",
    ".github/pull_request_template.md 644 40b8b7e522dd84b62e96013d3a384e3920c11f15cdc80855c396332d30c0440b",
    ".github/scripts/agnix-assemble-comment.sh 755 5647822da19bbb4bd89008e91e5467964c4a4b4ced985f0ee67d7aa446b5be9f",
    ".github/scripts/agnix-file-issues.sh 755 00b086909f7d1520688851aebbeb77fa42f776681c7c6b21b5bf3efded0f1ed1",
@@ -919,7 +973,7 @@
    ".github/workflows/zizmor.yml 644 628f75697e88c59f759dd232d49e6dfc44a49ee5b7801f09ac705b874b42f58d",
    ".gitignore 644 d203da81821e9e28d93e5c6a5d1758a126c6e3a95549d77736665d54fdcf982e",
    ".mise.toml 644 cfd66c6769dc9dd25e770c70177216df8a3c5342a2a4c821c49a5a07d914c792",
-   ".pkl-gen/manifest.json 644 73bc1cf691131da54db241d7edfcb94ea5e4c4aca2cd4f8668216bd3812e7d5e",
+   ".pkl-gen/manifest.json 644 7a1306762dc557637fabff1199bdb2682e7c93e5f95c28abadad9e6d600556dc",
    ".plumber.yaml 644 6cf9498daed9bb8919d3aa7492b4326de65ca676ec56fff4fde19701fd6d1815",
    ".pr_agent.toml 644 4c35d72f8d9ccd76236991137ce29a59c20c892db67d784532ae9b37615d165b",
    ".release-please-manifest.json 644 b9c66e0126774ab9fa34536f15972438356e7035724a2c0f0ca3b125967e6399",
@@ -932,7 +986,7 @@
    "release-please-config.json 644 9166949c397a6755844b64bbd6321108d962d3cd59e27448e62ecb738f8e64fd",
    "rust-toolchain.toml 644 4d0674575b116a100c7d0ad754308dc6dea178b4808c760afc43136db967c7a6"
   ],
-  "manifest": "73bc1cf691131da54db241d7edfcb94ea5e4c4aca2cd4f8668216bd3812e7d5e"
+  "manifest": "7a1306762dc557637fabff1199bdb2682e7c93e5f95c28abadad9e6d600556dc"
  },
  "m-skills-false-binary-false-composite-true-features-default": {
   "codes": [
@@ -946,9 +1000,15 @@
    ".claude/settings.json 644 90d8f96f0c1a1a3bbf0142b85b941c1e5a022e490f608033fe57c40575f992ad",
    ".ctxharness-ignore 644 c1f1a2ef411b7623fde98f3bb2f99f89d7ced09f13d23d6a17853be0ce66ee9c",
    ".ctxharness.yml 644 18691edb7a44780f206c568ffd9b900d26d29a593ae2db0de4c6dc4db1d51fce",
+   ".github/ISSUE_TEMPLATE/bug_report.yml 644 e65e32b3979efa27e7f4446bd5dc5823f1fb5552a3a7ced445ae7f808055b47b",
+   ".github/ISSUE_TEMPLATE/config.yml 644 1f103c6a9dd07cd13a9a6f17ace6b813f47747eb9cb7e00488cb2073caaf91bb",
+   ".github/ISSUE_TEMPLATE/documentation.yml 644 ec58d8588fce1a206c0b50d63058f006fca661e314807d316af1c8a16dd07d23",
+   ".github/ISSUE_TEMPLATE/enhancement.yml 644 84a9c2aa3461a81ed9d1d45928a3637081923a6a7b7e46ba0924342c840314d1",
+   ".github/ISSUE_TEMPLATE/question.yml 644 90da6336f391f8e529533398af34aa1220f93e462cfb872bdd1e0dfe6713a8e7",
+   ".github/ISSUE_TEMPLATE/spike.yml 644 9f84661f47f79cb297da1ae2ef1a84fc77732c1fa6839f71c6336b87c47a0e4c",
    ".github/commit-types.txt 644 bc9e90682efbc9550906b64f751057852d7be1f5e2263f646f7b17b4a23aec11",
    ".github/dependabot.yml 644 30d1ab21db82379ba5c7dff5ee04bc372982971b046c93dc75729d7ea2e6eea5",
-   ".github/labels.txt 644 c12cf6a69d8093bc4a6bcecd7fa62b7e0a7297db3cf4010f1377180dc87d8ca2",
+   ".github/labels.txt 644 ad8b23e17b3f6f480571d92acedf41428ee7a09e1fd16a971d1c0367870bb0b5",
    ".github/pull_request_template.md 644 40b8b7e522dd84b62e96013d3a384e3920c11f15cdc80855c396332d30c0440b",
    ".github/scripts/agnix-assemble-comment.sh 755 5647822da19bbb4bd89008e91e5467964c4a4b4ced985f0ee67d7aa446b5be9f",
    ".github/scripts/agnix-file-issues.sh 755 00b086909f7d1520688851aebbeb77fa42f776681c7c6b21b5bf3efded0f1ed1",
@@ -984,7 +1044,7 @@
    ".github/workflows/zizmor.yml 644 628f75697e88c59f759dd232d49e6dfc44a49ee5b7801f09ac705b874b42f58d",
    ".gitignore 644 d203da81821e9e28d93e5c6a5d1758a126c6e3a95549d77736665d54fdcf982e",
    ".mise.toml 644 cfd66c6769dc9dd25e770c70177216df8a3c5342a2a4c821c49a5a07d914c792",
-   ".pkl-gen/manifest.json 644 9e94aca3c8c02681e65ff7bf1b6db6ba4f04e426b7f50a17d00e8ae6db1f8feb",
+   ".pkl-gen/manifest.json 644 b557587b002e71b49f0f6a37b09f5eef005a2c946a7f92ca9624c0869101bbee",
    ".plumber.yaml 644 6cf9498daed9bb8919d3aa7492b4326de65ca676ec56fff4fde19701fd6d1815",
    ".pr_agent.toml 644 4c35d72f8d9ccd76236991137ce29a59c20c892db67d784532ae9b37615d165b",
    ".release-please-manifest.json 644 b9c66e0126774ab9fa34536f15972438356e7035724a2c0f0ca3b125967e6399",
@@ -997,7 +1057,7 @@
    "release-please-config.json 644 9166949c397a6755844b64bbd6321108d962d3cd59e27448e62ecb738f8e64fd",
    "rust-toolchain.toml 644 4d0674575b116a100c7d0ad754308dc6dea178b4808c760afc43136db967c7a6"
   ],
-  "manifest": "9e94aca3c8c02681e65ff7bf1b6db6ba4f04e426b7f50a17d00e8ae6db1f8feb"
+  "manifest": "b557587b002e71b49f0f6a37b09f5eef005a2c946a7f92ca9624c0869101bbee"
  },
  "m-skills-false-binary-true-composite-false-features-all": {
   "codes": [
@@ -1011,10 +1071,16 @@
    ".claude/settings.json 644 90d8f96f0c1a1a3bbf0142b85b941c1e5a022e490f608033fe57c40575f992ad",
    ".ctxharness-ignore 644 c1f1a2ef411b7623fde98f3bb2f99f89d7ced09f13d23d6a17853be0ce66ee9c",
    ".ctxharness.yml 644 18691edb7a44780f206c568ffd9b900d26d29a593ae2db0de4c6dc4db1d51fce",
+   ".github/ISSUE_TEMPLATE/bug_report.yml 644 e65e32b3979efa27e7f4446bd5dc5823f1fb5552a3a7ced445ae7f808055b47b",
+   ".github/ISSUE_TEMPLATE/config.yml 644 1f103c6a9dd07cd13a9a6f17ace6b813f47747eb9cb7e00488cb2073caaf91bb",
+   ".github/ISSUE_TEMPLATE/documentation.yml 644 ec58d8588fce1a206c0b50d63058f006fca661e314807d316af1c8a16dd07d23",
+   ".github/ISSUE_TEMPLATE/enhancement.yml 644 84a9c2aa3461a81ed9d1d45928a3637081923a6a7b7e46ba0924342c840314d1",
+   ".github/ISSUE_TEMPLATE/question.yml 644 90da6336f391f8e529533398af34aa1220f93e462cfb872bdd1e0dfe6713a8e7",
+   ".github/ISSUE_TEMPLATE/spike.yml 644 9f84661f47f79cb297da1ae2ef1a84fc77732c1fa6839f71c6336b87c47a0e4c",
    ".github/actionlint.yaml 644 259aa4a13718f5a9e723761cd73947322a0c5f4c5e2f9d9e84cec2b146101843",
    ".github/commit-types.txt 644 bc9e90682efbc9550906b64f751057852d7be1f5e2263f646f7b17b4a23aec11",
    ".github/dependabot.yml 644 f029ee5a16b04b974001475e434cfb3a1d81f704f994b1453e2365fb280ef354",
-   ".github/labels.txt 644 c12cf6a69d8093bc4a6bcecd7fa62b7e0a7297db3cf4010f1377180dc87d8ca2",
+   ".github/labels.txt 644 ad8b23e17b3f6f480571d92acedf41428ee7a09e1fd16a971d1c0367870bb0b5",
    ".github/pull_request_template.md 644 40b8b7e522dd84b62e96013d3a384e3920c11f15cdc80855c396332d30c0440b",
    ".github/scripts/agnix-assemble-comment.sh 755 5647822da19bbb4bd89008e91e5467964c4a4b4ced985f0ee67d7aa446b5be9f",
    ".github/scripts/agnix-file-issues.sh 755 00b086909f7d1520688851aebbeb77fa42f776681c7c6b21b5bf3efded0f1ed1",
@@ -1053,7 +1119,7 @@
    ".github/zizmor.yml 644 641785475250bd6387f35c27f4f08a98a084405c9cc02c59845268a744f925e5",
    ".gitignore 644 d203da81821e9e28d93e5c6a5d1758a126c6e3a95549d77736665d54fdcf982e",
    ".mise.toml 644 cfd66c6769dc9dd25e770c70177216df8a3c5342a2a4c821c49a5a07d914c792",
-   ".pkl-gen/manifest.json 644 3a699469c4d95bc4be10f63d97964e71cc91beb0721a2cacabd2246a7f75df7e",
+   ".pkl-gen/manifest.json 644 724ec43f01430a615a0cc2ba3eb9920e19913d5dda62c723718a65385316daff",
    ".plumber.yaml 644 6cf9498daed9bb8919d3aa7492b4326de65ca676ec56fff4fde19701fd6d1815",
    ".pr_agent.toml 644 4c35d72f8d9ccd76236991137ce29a59c20c892db67d784532ae9b37615d165b",
    ".release-please-manifest.json 644 b9c66e0126774ab9fa34536f15972438356e7035724a2c0f0ca3b125967e6399",
@@ -1067,7 +1133,7 @@
    "release-please-config.json 644 5636d014be93ddf8349eb9e65fe16612fdf494f6c972f031c166579e64c4089e",
    "rust-toolchain.toml 644 4d0674575b116a100c7d0ad754308dc6dea178b4808c760afc43136db967c7a6"
   ],
-  "manifest": "3a699469c4d95bc4be10f63d97964e71cc91beb0721a2cacabd2246a7f75df7e"
+  "manifest": "724ec43f01430a615a0cc2ba3eb9920e19913d5dda62c723718a65385316daff"
  },
  "m-skills-false-binary-true-composite-false-features-default": {
   "codes": [
@@ -1081,10 +1147,16 @@
    ".claude/settings.json 644 90d8f96f0c1a1a3bbf0142b85b941c1e5a022e490f608033fe57c40575f992ad",
    ".ctxharness-ignore 644 c1f1a2ef411b7623fde98f3bb2f99f89d7ced09f13d23d6a17853be0ce66ee9c",
    ".ctxharness.yml 644 18691edb7a44780f206c568ffd9b900d26d29a593ae2db0de4c6dc4db1d51fce",
+   ".github/ISSUE_TEMPLATE/bug_report.yml 644 e65e32b3979efa27e7f4446bd5dc5823f1fb5552a3a7ced445ae7f808055b47b",
+   ".github/ISSUE_TEMPLATE/config.yml 644 1f103c6a9dd07cd13a9a6f17ace6b813f47747eb9cb7e00488cb2073caaf91bb",
+   ".github/ISSUE_TEMPLATE/documentation.yml 644 ec58d8588fce1a206c0b50d63058f006fca661e314807d316af1c8a16dd07d23",
+   ".github/ISSUE_TEMPLATE/enhancement.yml 644 84a9c2aa3461a81ed9d1d45928a3637081923a6a7b7e46ba0924342c840314d1",
+   ".github/ISSUE_TEMPLATE/question.yml 644 90da6336f391f8e529533398af34aa1220f93e462cfb872bdd1e0dfe6713a8e7",
+   ".github/ISSUE_TEMPLATE/spike.yml 644 9f84661f47f79cb297da1ae2ef1a84fc77732c1fa6839f71c6336b87c47a0e4c",
    ".github/actionlint.yaml 644 259aa4a13718f5a9e723761cd73947322a0c5f4c5e2f9d9e84cec2b146101843",
    ".github/commit-types.txt 644 bc9e90682efbc9550906b64f751057852d7be1f5e2263f646f7b17b4a23aec11",
    ".github/dependabot.yml 644 f029ee5a16b04b974001475e434cfb3a1d81f704f994b1453e2365fb280ef354",
-   ".github/labels.txt 644 c12cf6a69d8093bc4a6bcecd7fa62b7e0a7297db3cf4010f1377180dc87d8ca2",
+   ".github/labels.txt 644 ad8b23e17b3f6f480571d92acedf41428ee7a09e1fd16a971d1c0367870bb0b5",
    ".github/pull_request_template.md 644 40b8b7e522dd84b62e96013d3a384e3920c11f15cdc80855c396332d30c0440b",
    ".github/scripts/agnix-assemble-comment.sh 755 5647822da19bbb4bd89008e91e5467964c4a4b4ced985f0ee67d7aa446b5be9f",
    ".github/scripts/agnix-file-issues.sh 755 00b086909f7d1520688851aebbeb77fa42f776681c7c6b21b5bf3efded0f1ed1",
@@ -1123,7 +1195,7 @@
    ".github/zizmor.yml 644 641785475250bd6387f35c27f4f08a98a084405c9cc02c59845268a744f925e5",
    ".gitignore 644 d203da81821e9e28d93e5c6a5d1758a126c6e3a95549d77736665d54fdcf982e",
    ".mise.toml 644 cfd66c6769dc9dd25e770c70177216df8a3c5342a2a4c821c49a5a07d914c792",
-   ".pkl-gen/manifest.json 644 1947b0c442a253f4739dac21a608bdcf8c93480400168d5c882af8a6d368672e",
+   ".pkl-gen/manifest.json 644 c7062fe9be6a6328114242bced2f14bd2b7ead972ed1d8d352aac03382a8173a",
    ".plumber.yaml 644 6cf9498daed9bb8919d3aa7492b4326de65ca676ec56fff4fde19701fd6d1815",
    ".pr_agent.toml 644 4c35d72f8d9ccd76236991137ce29a59c20c892db67d784532ae9b37615d165b",
    ".release-please-manifest.json 644 b9c66e0126774ab9fa34536f15972438356e7035724a2c0f0ca3b125967e6399",
@@ -1137,7 +1209,7 @@
    "release-please-config.json 644 5636d014be93ddf8349eb9e65fe16612fdf494f6c972f031c166579e64c4089e",
    "rust-toolchain.toml 644 4d0674575b116a100c7d0ad754308dc6dea178b4808c760afc43136db967c7a6"
   ],
-  "manifest": "1947b0c442a253f4739dac21a608bdcf8c93480400168d5c882af8a6d368672e"
+  "manifest": "c7062fe9be6a6328114242bced2f14bd2b7ead972ed1d8d352aac03382a8173a"
  },
  "m-skills-false-binary-true-composite-true-features-all": {
   "codes": [
@@ -1151,10 +1223,16 @@
    ".claude/settings.json 644 90d8f96f0c1a1a3bbf0142b85b941c1e5a022e490f608033fe57c40575f992ad",
    ".ctxharness-ignore 644 c1f1a2ef411b7623fde98f3bb2f99f89d7ced09f13d23d6a17853be0ce66ee9c",
    ".ctxharness.yml 644 18691edb7a44780f206c568ffd9b900d26d29a593ae2db0de4c6dc4db1d51fce",
+   ".github/ISSUE_TEMPLATE/bug_report.yml 644 e65e32b3979efa27e7f4446bd5dc5823f1fb5552a3a7ced445ae7f808055b47b",
+   ".github/ISSUE_TEMPLATE/config.yml 644 1f103c6a9dd07cd13a9a6f17ace6b813f47747eb9cb7e00488cb2073caaf91bb",
+   ".github/ISSUE_TEMPLATE/documentation.yml 644 ec58d8588fce1a206c0b50d63058f006fca661e314807d316af1c8a16dd07d23",
+   ".github/ISSUE_TEMPLATE/enhancement.yml 644 84a9c2aa3461a81ed9d1d45928a3637081923a6a7b7e46ba0924342c840314d1",
+   ".github/ISSUE_TEMPLATE/question.yml 644 90da6336f391f8e529533398af34aa1220f93e462cfb872bdd1e0dfe6713a8e7",
+   ".github/ISSUE_TEMPLATE/spike.yml 644 9f84661f47f79cb297da1ae2ef1a84fc77732c1fa6839f71c6336b87c47a0e4c",
    ".github/actionlint.yaml 644 259aa4a13718f5a9e723761cd73947322a0c5f4c5e2f9d9e84cec2b146101843",
    ".github/commit-types.txt 644 bc9e90682efbc9550906b64f751057852d7be1f5e2263f646f7b17b4a23aec11",
    ".github/dependabot.yml 644 f029ee5a16b04b974001475e434cfb3a1d81f704f994b1453e2365fb280ef354",
-   ".github/labels.txt 644 c12cf6a69d8093bc4a6bcecd7fa62b7e0a7297db3cf4010f1377180dc87d8ca2",
+   ".github/labels.txt 644 ad8b23e17b3f6f480571d92acedf41428ee7a09e1fd16a971d1c0367870bb0b5",
    ".github/pull_request_template.md 644 40b8b7e522dd84b62e96013d3a384e3920c11f15cdc80855c396332d30c0440b",
    ".github/scripts/agnix-assemble-comment.sh 755 5647822da19bbb4bd89008e91e5467964c4a4b4ced985f0ee67d7aa446b5be9f",
    ".github/scripts/agnix-file-issues.sh 755 00b086909f7d1520688851aebbeb77fa42f776681c7c6b21b5bf3efded0f1ed1",
@@ -1193,7 +1271,7 @@
    ".github/zizmor.yml 644 f123fffa0adcadf794bcd5e0408154bb3cad7cfbf638556732399d1b9891fe94",
    ".gitignore 644 d203da81821e9e28d93e5c6a5d1758a126c6e3a95549d77736665d54fdcf982e",
    ".mise.toml 644 cfd66c6769dc9dd25e770c70177216df8a3c5342a2a4c821c49a5a07d914c792",
-   ".pkl-gen/manifest.json 644 396aa94382fd3689ef174eae217547379ba04d232dce8297b21d7b6779c5c3c5",
+   ".pkl-gen/manifest.json 644 64648f4dc2c8e79fa00550e2fd31fd4d6e719d24dd74ca5fe6ccce8763202aab",
    ".plumber.yaml 644 6cf9498daed9bb8919d3aa7492b4326de65ca676ec56fff4fde19701fd6d1815",
    ".pr_agent.toml 644 4c35d72f8d9ccd76236991137ce29a59c20c892db67d784532ae9b37615d165b",
    ".release-please-manifest.json 644 b9c66e0126774ab9fa34536f15972438356e7035724a2c0f0ca3b125967e6399",
@@ -1207,7 +1285,7 @@
    "release-please-config.json 644 5636d014be93ddf8349eb9e65fe16612fdf494f6c972f031c166579e64c4089e",
    "rust-toolchain.toml 644 4d0674575b116a100c7d0ad754308dc6dea178b4808c760afc43136db967c7a6"
   ],
-  "manifest": "396aa94382fd3689ef174eae217547379ba04d232dce8297b21d7b6779c5c3c5"
+  "manifest": "64648f4dc2c8e79fa00550e2fd31fd4d6e719d24dd74ca5fe6ccce8763202aab"
  },
  "m-skills-false-binary-true-composite-true-features-default": {
   "codes": [
@@ -1221,10 +1299,16 @@
    ".claude/settings.json 644 90d8f96f0c1a1a3bbf0142b85b941c1e5a022e490f608033fe57c40575f992ad",
    ".ctxharness-ignore 644 c1f1a2ef411b7623fde98f3bb2f99f89d7ced09f13d23d6a17853be0ce66ee9c",
    ".ctxharness.yml 644 18691edb7a44780f206c568ffd9b900d26d29a593ae2db0de4c6dc4db1d51fce",
+   ".github/ISSUE_TEMPLATE/bug_report.yml 644 e65e32b3979efa27e7f4446bd5dc5823f1fb5552a3a7ced445ae7f808055b47b",
+   ".github/ISSUE_TEMPLATE/config.yml 644 1f103c6a9dd07cd13a9a6f17ace6b813f47747eb9cb7e00488cb2073caaf91bb",
+   ".github/ISSUE_TEMPLATE/documentation.yml 644 ec58d8588fce1a206c0b50d63058f006fca661e314807d316af1c8a16dd07d23",
+   ".github/ISSUE_TEMPLATE/enhancement.yml 644 84a9c2aa3461a81ed9d1d45928a3637081923a6a7b7e46ba0924342c840314d1",
+   ".github/ISSUE_TEMPLATE/question.yml 644 90da6336f391f8e529533398af34aa1220f93e462cfb872bdd1e0dfe6713a8e7",
+   ".github/ISSUE_TEMPLATE/spike.yml 644 9f84661f47f79cb297da1ae2ef1a84fc77732c1fa6839f71c6336b87c47a0e4c",
    ".github/actionlint.yaml 644 259aa4a13718f5a9e723761cd73947322a0c5f4c5e2f9d9e84cec2b146101843",
    ".github/commit-types.txt 644 bc9e90682efbc9550906b64f751057852d7be1f5e2263f646f7b17b4a23aec11",
    ".github/dependabot.yml 644 f029ee5a16b04b974001475e434cfb3a1d81f704f994b1453e2365fb280ef354",
-   ".github/labels.txt 644 c12cf6a69d8093bc4a6bcecd7fa62b7e0a7297db3cf4010f1377180dc87d8ca2",
+   ".github/labels.txt 644 ad8b23e17b3f6f480571d92acedf41428ee7a09e1fd16a971d1c0367870bb0b5",
    ".github/pull_request_template.md 644 40b8b7e522dd84b62e96013d3a384e3920c11f15cdc80855c396332d30c0440b",
    ".github/scripts/agnix-assemble-comment.sh 755 5647822da19bbb4bd89008e91e5467964c4a4b4ced985f0ee67d7aa446b5be9f",
    ".github/scripts/agnix-file-issues.sh 755 00b086909f7d1520688851aebbeb77fa42f776681c7c6b21b5bf3efded0f1ed1",
@@ -1263,7 +1347,7 @@
    ".github/zizmor.yml 644 f123fffa0adcadf794bcd5e0408154bb3cad7cfbf638556732399d1b9891fe94",
    ".gitignore 644 d203da81821e9e28d93e5c6a5d1758a126c6e3a95549d77736665d54fdcf982e",
    ".mise.toml 644 cfd66c6769dc9dd25e770c70177216df8a3c5342a2a4c821c49a5a07d914c792",
-   ".pkl-gen/manifest.json 644 1c7a4c5561732e6315ef52044a0dcad20d35ed22529a165701e341261b064922",
+   ".pkl-gen/manifest.json 644 59f25b4b7075d675c922a61f9c05da80a3c50bd29198b3802c4da8c8621deaa8",
    ".plumber.yaml 644 6cf9498daed9bb8919d3aa7492b4326de65ca676ec56fff4fde19701fd6d1815",
    ".pr_agent.toml 644 4c35d72f8d9ccd76236991137ce29a59c20c892db67d784532ae9b37615d165b",
    ".release-please-manifest.json 644 b9c66e0126774ab9fa34536f15972438356e7035724a2c0f0ca3b125967e6399",
@@ -1277,7 +1361,7 @@
    "release-please-config.json 644 5636d014be93ddf8349eb9e65fe16612fdf494f6c972f031c166579e64c4089e",
    "rust-toolchain.toml 644 4d0674575b116a100c7d0ad754308dc6dea178b4808c760afc43136db967c7a6"
   ],
-  "manifest": "1c7a4c5561732e6315ef52044a0dcad20d35ed22529a165701e341261b064922"
+  "manifest": "59f25b4b7075d675c922a61f9c05da80a3c50bd29198b3802c4da8c8621deaa8"
  },
  "m-skills-true-binary-false-composite-false-features-all": {
   "codes": [
@@ -1291,9 +1375,15 @@
    ".claude/settings.json 644 90d8f96f0c1a1a3bbf0142b85b941c1e5a022e490f608033fe57c40575f992ad",
    ".ctxharness-ignore 644 c1f1a2ef411b7623fde98f3bb2f99f89d7ced09f13d23d6a17853be0ce66ee9c",
    ".ctxharness.yml 644 18691edb7a44780f206c568ffd9b900d26d29a593ae2db0de4c6dc4db1d51fce",
+   ".github/ISSUE_TEMPLATE/bug_report.yml 644 e65e32b3979efa27e7f4446bd5dc5823f1fb5552a3a7ced445ae7f808055b47b",
+   ".github/ISSUE_TEMPLATE/config.yml 644 1f103c6a9dd07cd13a9a6f17ace6b813f47747eb9cb7e00488cb2073caaf91bb",
+   ".github/ISSUE_TEMPLATE/documentation.yml 644 ec58d8588fce1a206c0b50d63058f006fca661e314807d316af1c8a16dd07d23",
+   ".github/ISSUE_TEMPLATE/enhancement.yml 644 84a9c2aa3461a81ed9d1d45928a3637081923a6a7b7e46ba0924342c840314d1",
+   ".github/ISSUE_TEMPLATE/question.yml 644 90da6336f391f8e529533398af34aa1220f93e462cfb872bdd1e0dfe6713a8e7",
+   ".github/ISSUE_TEMPLATE/spike.yml 644 9f84661f47f79cb297da1ae2ef1a84fc77732c1fa6839f71c6336b87c47a0e4c",
    ".github/commit-types.txt 644 bc9e90682efbc9550906b64f751057852d7be1f5e2263f646f7b17b4a23aec11",
    ".github/dependabot.yml 644 7593ccc890558d17f582f24b9e21599baf5515a60fe85d9a1243064195a1cf49",
-   ".github/labels.txt 644 c12cf6a69d8093bc4a6bcecd7fa62b7e0a7297db3cf4010f1377180dc87d8ca2",
+   ".github/labels.txt 644 ad8b23e17b3f6f480571d92acedf41428ee7a09e1fd16a971d1c0367870bb0b5",
    ".github/pull_request_template.md 644 40b8b7e522dd84b62e96013d3a384e3920c11f15cdc80855c396332d30c0440b",
    ".github/scripts/agnix-assemble-comment.sh 755 5647822da19bbb4bd89008e91e5467964c4a4b4ced985f0ee67d7aa446b5be9f",
    ".github/scripts/agnix-file-issues.sh 755 00b086909f7d1520688851aebbeb77fa42f776681c7c6b21b5bf3efded0f1ed1",
@@ -1330,7 +1420,7 @@
    ".github/workflows/zizmor.yml 644 b7ef7df36c7f2d3bd2dd7133402a1038e427525f1bbbcea0142ee60b25ed45dc",
    ".gitignore 644 d203da81821e9e28d93e5c6a5d1758a126c6e3a95549d77736665d54fdcf982e",
    ".mise.toml 644 cfd66c6769dc9dd25e770c70177216df8a3c5342a2a4c821c49a5a07d914c792",
-   ".pkl-gen/manifest.json 644 8014fb19bee789ac80851394b04a3be9087bcc6a2434ad24836e4924cd7e4992",
+   ".pkl-gen/manifest.json 644 95ab0e589adc57a788a549dfe6f3e8cd1941ae57ddbe1d06ecf2469da72a7536",
    ".plumber.yaml 644 6cf9498daed9bb8919d3aa7492b4326de65ca676ec56fff4fde19701fd6d1815",
    ".pr_agent.toml 644 84198716e63faab992af6e6fdf1f38c0a91ec722f52a1b82bf0d39ed8dd42a27",
    ".release-please-manifest.json 644 b9c66e0126774ab9fa34536f15972438356e7035724a2c0f0ca3b125967e6399",
@@ -1343,7 +1433,7 @@
    "release-please-config.json 644 9166949c397a6755844b64bbd6321108d962d3cd59e27448e62ecb738f8e64fd",
    "rust-toolchain.toml 644 4d0674575b116a100c7d0ad754308dc6dea178b4808c760afc43136db967c7a6"
   ],
-  "manifest": "8014fb19bee789ac80851394b04a3be9087bcc6a2434ad24836e4924cd7e4992"
+  "manifest": "95ab0e589adc57a788a549dfe6f3e8cd1941ae57ddbe1d06ecf2469da72a7536"
  },
  "m-skills-true-binary-false-composite-false-features-default": {
   "codes": [
@@ -1357,9 +1447,15 @@
    ".claude/settings.json 644 90d8f96f0c1a1a3bbf0142b85b941c1e5a022e490f608033fe57c40575f992ad",
    ".ctxharness-ignore 644 c1f1a2ef411b7623fde98f3bb2f99f89d7ced09f13d23d6a17853be0ce66ee9c",
    ".ctxharness.yml 644 18691edb7a44780f206c568ffd9b900d26d29a593ae2db0de4c6dc4db1d51fce",
+   ".github/ISSUE_TEMPLATE/bug_report.yml 644 e65e32b3979efa27e7f4446bd5dc5823f1fb5552a3a7ced445ae7f808055b47b",
+   ".github/ISSUE_TEMPLATE/config.yml 644 1f103c6a9dd07cd13a9a6f17ace6b813f47747eb9cb7e00488cb2073caaf91bb",
+   ".github/ISSUE_TEMPLATE/documentation.yml 644 ec58d8588fce1a206c0b50d63058f006fca661e314807d316af1c8a16dd07d23",
+   ".github/ISSUE_TEMPLATE/enhancement.yml 644 84a9c2aa3461a81ed9d1d45928a3637081923a6a7b7e46ba0924342c840314d1",
+   ".github/ISSUE_TEMPLATE/question.yml 644 90da6336f391f8e529533398af34aa1220f93e462cfb872bdd1e0dfe6713a8e7",
+   ".github/ISSUE_TEMPLATE/spike.yml 644 9f84661f47f79cb297da1ae2ef1a84fc77732c1fa6839f71c6336b87c47a0e4c",
    ".github/commit-types.txt 644 bc9e90682efbc9550906b64f751057852d7be1f5e2263f646f7b17b4a23aec11",
    ".github/dependabot.yml 644 7593ccc890558d17f582f24b9e21599baf5515a60fe85d9a1243064195a1cf49",
-   ".github/labels.txt 644 c12cf6a69d8093bc4a6bcecd7fa62b7e0a7297db3cf4010f1377180dc87d8ca2",
+   ".github/labels.txt 644 ad8b23e17b3f6f480571d92acedf41428ee7a09e1fd16a971d1c0367870bb0b5",
    ".github/pull_request_template.md 644 40b8b7e522dd84b62e96013d3a384e3920c11f15cdc80855c396332d30c0440b",
    ".github/scripts/agnix-assemble-comment.sh 755 5647822da19bbb4bd89008e91e5467964c4a4b4ced985f0ee67d7aa446b5be9f",
    ".github/scripts/agnix-file-issues.sh 755 00b086909f7d1520688851aebbeb77fa42f776681c7c6b21b5bf3efded0f1ed1",
@@ -1396,7 +1492,7 @@
    ".github/workflows/zizmor.yml 644 b7ef7df36c7f2d3bd2dd7133402a1038e427525f1bbbcea0142ee60b25ed45dc",
    ".gitignore 644 d203da81821e9e28d93e5c6a5d1758a126c6e3a95549d77736665d54fdcf982e",
    ".mise.toml 644 cfd66c6769dc9dd25e770c70177216df8a3c5342a2a4c821c49a5a07d914c792",
-   ".pkl-gen/manifest.json 644 e69425603655a28c818fd7812a32eb3ce72be1740938a3d393ce9c048cfae0b4",
+   ".pkl-gen/manifest.json 644 7f2f9c77d115437717786d3c8d203398b70eab643832694efac3c53b5d1e8486",
    ".plumber.yaml 644 6cf9498daed9bb8919d3aa7492b4326de65ca676ec56fff4fde19701fd6d1815",
    ".pr_agent.toml 644 84198716e63faab992af6e6fdf1f38c0a91ec722f52a1b82bf0d39ed8dd42a27",
    ".release-please-manifest.json 644 b9c66e0126774ab9fa34536f15972438356e7035724a2c0f0ca3b125967e6399",
@@ -1409,7 +1505,7 @@
    "release-please-config.json 644 9166949c397a6755844b64bbd6321108d962d3cd59e27448e62ecb738f8e64fd",
    "rust-toolchain.toml 644 4d0674575b116a100c7d0ad754308dc6dea178b4808c760afc43136db967c7a6"
   ],
-  "manifest": "e69425603655a28c818fd7812a32eb3ce72be1740938a3d393ce9c048cfae0b4"
+  "manifest": "7f2f9c77d115437717786d3c8d203398b70eab643832694efac3c53b5d1e8486"
  },
  "m-skills-true-binary-false-composite-true-features-all": {
   "codes": [
@@ -1423,9 +1519,15 @@
    ".claude/settings.json 644 90d8f96f0c1a1a3bbf0142b85b941c1e5a022e490f608033fe57c40575f992ad",
    ".ctxharness-ignore 644 c1f1a2ef411b7623fde98f3bb2f99f89d7ced09f13d23d6a17853be0ce66ee9c",
    ".ctxharness.yml 644 18691edb7a44780f206c568ffd9b900d26d29a593ae2db0de4c6dc4db1d51fce",
+   ".github/ISSUE_TEMPLATE/bug_report.yml 644 e65e32b3979efa27e7f4446bd5dc5823f1fb5552a3a7ced445ae7f808055b47b",
+   ".github/ISSUE_TEMPLATE/config.yml 644 1f103c6a9dd07cd13a9a6f17ace6b813f47747eb9cb7e00488cb2073caaf91bb",
+   ".github/ISSUE_TEMPLATE/documentation.yml 644 ec58d8588fce1a206c0b50d63058f006fca661e314807d316af1c8a16dd07d23",
+   ".github/ISSUE_TEMPLATE/enhancement.yml 644 84a9c2aa3461a81ed9d1d45928a3637081923a6a7b7e46ba0924342c840314d1",
+   ".github/ISSUE_TEMPLATE/question.yml 644 90da6336f391f8e529533398af34aa1220f93e462cfb872bdd1e0dfe6713a8e7",
+   ".github/ISSUE_TEMPLATE/spike.yml 644 9f84661f47f79cb297da1ae2ef1a84fc77732c1fa6839f71c6336b87c47a0e4c",
    ".github/commit-types.txt 644 bc9e90682efbc9550906b64f751057852d7be1f5e2263f646f7b17b4a23aec11",
    ".github/dependabot.yml 644 c7c02f22278aa15c8d05112e2208d2aa824311baa86cdd980e596d189769c878",
-   ".github/labels.txt 644 c12cf6a69d8093bc4a6bcecd7fa62b7e0a7297db3cf4010f1377180dc87d8ca2",
+   ".github/labels.txt 644 ad8b23e17b3f6f480571d92acedf41428ee7a09e1fd16a971d1c0367870bb0b5",
    ".github/pull_request_template.md 644 40b8b7e522dd84b62e96013d3a384e3920c11f15cdc80855c396332d30c0440b",
    ".github/scripts/agnix-assemble-comment.sh 755 5647822da19bbb4bd89008e91e5467964c4a4b4ced985f0ee67d7aa446b5be9f",
    ".github/scripts/agnix-file-issues.sh 755 00b086909f7d1520688851aebbeb77fa42f776681c7c6b21b5bf3efded0f1ed1",
@@ -1462,7 +1564,7 @@
    ".github/workflows/zizmor.yml 644 628f75697e88c59f759dd232d49e6dfc44a49ee5b7801f09ac705b874b42f58d",
    ".gitignore 644 d203da81821e9e28d93e5c6a5d1758a126c6e3a95549d77736665d54fdcf982e",
    ".mise.toml 644 cfd66c6769dc9dd25e770c70177216df8a3c5342a2a4c821c49a5a07d914c792",
-   ".pkl-gen/manifest.json 644 7b5d7b8b0084f4de825974f6d4cbc11060d8aaf9ee8e860b7463a202509c3df4",
+   ".pkl-gen/manifest.json 644 c95635c967ef1872192a2aed05e40aed42df85d582196edccdaa61181143ef0b",
    ".plumber.yaml 644 6cf9498daed9bb8919d3aa7492b4326de65ca676ec56fff4fde19701fd6d1815",
    ".pr_agent.toml 644 84198716e63faab992af6e6fdf1f38c0a91ec722f52a1b82bf0d39ed8dd42a27",
    ".release-please-manifest.json 644 b9c66e0126774ab9fa34536f15972438356e7035724a2c0f0ca3b125967e6399",
@@ -1475,7 +1577,7 @@
    "release-please-config.json 644 9166949c397a6755844b64bbd6321108d962d3cd59e27448e62ecb738f8e64fd",
    "rust-toolchain.toml 644 4d0674575b116a100c7d0ad754308dc6dea178b4808c760afc43136db967c7a6"
   ],
-  "manifest": "7b5d7b8b0084f4de825974f6d4cbc11060d8aaf9ee8e860b7463a202509c3df4"
+  "manifest": "c95635c967ef1872192a2aed05e40aed42df85d582196edccdaa61181143ef0b"
  },
  "m-skills-true-binary-false-composite-true-features-default": {
   "codes": [
@@ -1489,9 +1591,15 @@
    ".claude/settings.json 644 90d8f96f0c1a1a3bbf0142b85b941c1e5a022e490f608033fe57c40575f992ad",
    ".ctxharness-ignore 644 c1f1a2ef411b7623fde98f3bb2f99f89d7ced09f13d23d6a17853be0ce66ee9c",
    ".ctxharness.yml 644 18691edb7a44780f206c568ffd9b900d26d29a593ae2db0de4c6dc4db1d51fce",
+   ".github/ISSUE_TEMPLATE/bug_report.yml 644 e65e32b3979efa27e7f4446bd5dc5823f1fb5552a3a7ced445ae7f808055b47b",
+   ".github/ISSUE_TEMPLATE/config.yml 644 1f103c6a9dd07cd13a9a6f17ace6b813f47747eb9cb7e00488cb2073caaf91bb",
+   ".github/ISSUE_TEMPLATE/documentation.yml 644 ec58d8588fce1a206c0b50d63058f006fca661e314807d316af1c8a16dd07d23",
+   ".github/ISSUE_TEMPLATE/enhancement.yml 644 84a9c2aa3461a81ed9d1d45928a3637081923a6a7b7e46ba0924342c840314d1",
+   ".github/ISSUE_TEMPLATE/question.yml 644 90da6336f391f8e529533398af34aa1220f93e462cfb872bdd1e0dfe6713a8e7",
+   ".github/ISSUE_TEMPLATE/spike.yml 644 9f84661f47f79cb297da1ae2ef1a84fc77732c1fa6839f71c6336b87c47a0e4c",
    ".github/commit-types.txt 644 bc9e90682efbc9550906b64f751057852d7be1f5e2263f646f7b17b4a23aec11",
    ".github/dependabot.yml 644 c7c02f22278aa15c8d05112e2208d2aa824311baa86cdd980e596d189769c878",
-   ".github/labels.txt 644 c12cf6a69d8093bc4a6bcecd7fa62b7e0a7297db3cf4010f1377180dc87d8ca2",
+   ".github/labels.txt 644 ad8b23e17b3f6f480571d92acedf41428ee7a09e1fd16a971d1c0367870bb0b5",
    ".github/pull_request_template.md 644 40b8b7e522dd84b62e96013d3a384e3920c11f15cdc80855c396332d30c0440b",
    ".github/scripts/agnix-assemble-comment.sh 755 5647822da19bbb4bd89008e91e5467964c4a4b4ced985f0ee67d7aa446b5be9f",
    ".github/scripts/agnix-file-issues.sh 755 00b086909f7d1520688851aebbeb77fa42f776681c7c6b21b5bf3efded0f1ed1",
@@ -1528,7 +1636,7 @@
    ".github/workflows/zizmor.yml 644 628f75697e88c59f759dd232d49e6dfc44a49ee5b7801f09ac705b874b42f58d",
    ".gitignore 644 d203da81821e9e28d93e5c6a5d1758a126c6e3a95549d77736665d54fdcf982e",
    ".mise.toml 644 cfd66c6769dc9dd25e770c70177216df8a3c5342a2a4c821c49a5a07d914c792",
-   ".pkl-gen/manifest.json 644 d4b6ed9641f3fb8af5842fb906cc0cb744777d0ed5ff9eae0d0847a38c2382d4",
+   ".pkl-gen/manifest.json 644 0967f97394d18e6b2b28aaa64376d348e3e111d9a0d3d3428b8553eaeee8ae6b",
    ".plumber.yaml 644 6cf9498daed9bb8919d3aa7492b4326de65ca676ec56fff4fde19701fd6d1815",
    ".pr_agent.toml 644 84198716e63faab992af6e6fdf1f38c0a91ec722f52a1b82bf0d39ed8dd42a27",
    ".release-please-manifest.json 644 b9c66e0126774ab9fa34536f15972438356e7035724a2c0f0ca3b125967e6399",
@@ -1541,7 +1649,7 @@
    "release-please-config.json 644 9166949c397a6755844b64bbd6321108d962d3cd59e27448e62ecb738f8e64fd",
    "rust-toolchain.toml 644 4d0674575b116a100c7d0ad754308dc6dea178b4808c760afc43136db967c7a6"
   ],
-  "manifest": "d4b6ed9641f3fb8af5842fb906cc0cb744777d0ed5ff9eae0d0847a38c2382d4"
+  "manifest": "0967f97394d18e6b2b28aaa64376d348e3e111d9a0d3d3428b8553eaeee8ae6b"
  },
  "m-skills-true-binary-true-composite-false-features-all": {
   "codes": [
@@ -1555,10 +1663,16 @@
    ".claude/settings.json 644 90d8f96f0c1a1a3bbf0142b85b941c1e5a022e490f608033fe57c40575f992ad",
    ".ctxharness-ignore 644 c1f1a2ef411b7623fde98f3bb2f99f89d7ced09f13d23d6a17853be0ce66ee9c",
    ".ctxharness.yml 644 18691edb7a44780f206c568ffd9b900d26d29a593ae2db0de4c6dc4db1d51fce",
+   ".github/ISSUE_TEMPLATE/bug_report.yml 644 e65e32b3979efa27e7f4446bd5dc5823f1fb5552a3a7ced445ae7f808055b47b",
+   ".github/ISSUE_TEMPLATE/config.yml 644 1f103c6a9dd07cd13a9a6f17ace6b813f47747eb9cb7e00488cb2073caaf91bb",
+   ".github/ISSUE_TEMPLATE/documentation.yml 644 ec58d8588fce1a206c0b50d63058f006fca661e314807d316af1c8a16dd07d23",
+   ".github/ISSUE_TEMPLATE/enhancement.yml 644 84a9c2aa3461a81ed9d1d45928a3637081923a6a7b7e46ba0924342c840314d1",
+   ".github/ISSUE_TEMPLATE/question.yml 644 90da6336f391f8e529533398af34aa1220f93e462cfb872bdd1e0dfe6713a8e7",
+   ".github/ISSUE_TEMPLATE/spike.yml 644 9f84661f47f79cb297da1ae2ef1a84fc77732c1fa6839f71c6336b87c47a0e4c",
    ".github/actionlint.yaml 644 259aa4a13718f5a9e723761cd73947322a0c5f4c5e2f9d9e84cec2b146101843",
    ".github/commit-types.txt 644 bc9e90682efbc9550906b64f751057852d7be1f5e2263f646f7b17b4a23aec11",
    ".github/dependabot.yml 644 bb4fd8b44f6bcf4ee8acfba15faf7a1e30dd7cd6dfab7228e525efbacd726651",
-   ".github/labels.txt 644 c12cf6a69d8093bc4a6bcecd7fa62b7e0a7297db3cf4010f1377180dc87d8ca2",
+   ".github/labels.txt 644 ad8b23e17b3f6f480571d92acedf41428ee7a09e1fd16a971d1c0367870bb0b5",
    ".github/pull_request_template.md 644 40b8b7e522dd84b62e96013d3a384e3920c11f15cdc80855c396332d30c0440b",
    ".github/scripts/agnix-assemble-comment.sh 755 5647822da19bbb4bd89008e91e5467964c4a4b4ced985f0ee67d7aa446b5be9f",
    ".github/scripts/agnix-file-issues.sh 755 00b086909f7d1520688851aebbeb77fa42f776681c7c6b21b5bf3efded0f1ed1",
@@ -1598,7 +1712,7 @@
    ".github/zizmor.yml 644 641785475250bd6387f35c27f4f08a98a084405c9cc02c59845268a744f925e5",
    ".gitignore 644 d203da81821e9e28d93e5c6a5d1758a126c6e3a95549d77736665d54fdcf982e",
    ".mise.toml 644 cfd66c6769dc9dd25e770c70177216df8a3c5342a2a4c821c49a5a07d914c792",
-   ".pkl-gen/manifest.json 644 f70e32d640960de5293e3b426a4a94672a0b0de41356c95fc0ef3e2e147e651a",
+   ".pkl-gen/manifest.json 644 c760d59617345554d5ee6953b44c9bc00b513ba0ecf4a240b2b11be78309958a",
    ".plumber.yaml 644 6cf9498daed9bb8919d3aa7492b4326de65ca676ec56fff4fde19701fd6d1815",
    ".pr_agent.toml 644 84198716e63faab992af6e6fdf1f38c0a91ec722f52a1b82bf0d39ed8dd42a27",
    ".release-please-manifest.json 644 b9c66e0126774ab9fa34536f15972438356e7035724a2c0f0ca3b125967e6399",
@@ -1612,7 +1726,7 @@
    "release-please-config.json 644 5636d014be93ddf8349eb9e65fe16612fdf494f6c972f031c166579e64c4089e",
    "rust-toolchain.toml 644 4d0674575b116a100c7d0ad754308dc6dea178b4808c760afc43136db967c7a6"
   ],
-  "manifest": "f70e32d640960de5293e3b426a4a94672a0b0de41356c95fc0ef3e2e147e651a"
+  "manifest": "c760d59617345554d5ee6953b44c9bc00b513ba0ecf4a240b2b11be78309958a"
  },
  "m-skills-true-binary-true-composite-false-features-default": {
   "codes": [
@@ -1626,10 +1740,16 @@
    ".claude/settings.json 644 90d8f96f0c1a1a3bbf0142b85b941c1e5a022e490f608033fe57c40575f992ad",
    ".ctxharness-ignore 644 c1f1a2ef411b7623fde98f3bb2f99f89d7ced09f13d23d6a17853be0ce66ee9c",
    ".ctxharness.yml 644 18691edb7a44780f206c568ffd9b900d26d29a593ae2db0de4c6dc4db1d51fce",
+   ".github/ISSUE_TEMPLATE/bug_report.yml 644 e65e32b3979efa27e7f4446bd5dc5823f1fb5552a3a7ced445ae7f808055b47b",
+   ".github/ISSUE_TEMPLATE/config.yml 644 1f103c6a9dd07cd13a9a6f17ace6b813f47747eb9cb7e00488cb2073caaf91bb",
+   ".github/ISSUE_TEMPLATE/documentation.yml 644 ec58d8588fce1a206c0b50d63058f006fca661e314807d316af1c8a16dd07d23",
+   ".github/ISSUE_TEMPLATE/enhancement.yml 644 84a9c2aa3461a81ed9d1d45928a3637081923a6a7b7e46ba0924342c840314d1",
+   ".github/ISSUE_TEMPLATE/question.yml 644 90da6336f391f8e529533398af34aa1220f93e462cfb872bdd1e0dfe6713a8e7",
+   ".github/ISSUE_TEMPLATE/spike.yml 644 9f84661f47f79cb297da1ae2ef1a84fc77732c1fa6839f71c6336b87c47a0e4c",
    ".github/actionlint.yaml 644 259aa4a13718f5a9e723761cd73947322a0c5f4c5e2f9d9e84cec2b146101843",
    ".github/commit-types.txt 644 bc9e90682efbc9550906b64f751057852d7be1f5e2263f646f7b17b4a23aec11",
    ".github/dependabot.yml 644 bb4fd8b44f6bcf4ee8acfba15faf7a1e30dd7cd6dfab7228e525efbacd726651",
-   ".github/labels.txt 644 c12cf6a69d8093bc4a6bcecd7fa62b7e0a7297db3cf4010f1377180dc87d8ca2",
+   ".github/labels.txt 644 ad8b23e17b3f6f480571d92acedf41428ee7a09e1fd16a971d1c0367870bb0b5",
    ".github/pull_request_template.md 644 40b8b7e522dd84b62e96013d3a384e3920c11f15cdc80855c396332d30c0440b",
    ".github/scripts/agnix-assemble-comment.sh 755 5647822da19bbb4bd89008e91e5467964c4a4b4ced985f0ee67d7aa446b5be9f",
    ".github/scripts/agnix-file-issues.sh 755 00b086909f7d1520688851aebbeb77fa42f776681c7c6b21b5bf3efded0f1ed1",
@@ -1669,7 +1789,7 @@
    ".github/zizmor.yml 644 641785475250bd6387f35c27f4f08a98a084405c9cc02c59845268a744f925e5",
    ".gitignore 644 d203da81821e9e28d93e5c6a5d1758a126c6e3a95549d77736665d54fdcf982e",
    ".mise.toml 644 cfd66c6769dc9dd25e770c70177216df8a3c5342a2a4c821c49a5a07d914c792",
-   ".pkl-gen/manifest.json 644 c9f863ef123adeabe477f81b274326946ea9cddfdc52c4a3e4849fde93c931ee",
+   ".pkl-gen/manifest.json 644 44548308aabe8982977bb7cb9dbaca51dd7e813f8b0f2cf7a31d28491afa96d2",
    ".plumber.yaml 644 6cf9498daed9bb8919d3aa7492b4326de65ca676ec56fff4fde19701fd6d1815",
    ".pr_agent.toml 644 84198716e63faab992af6e6fdf1f38c0a91ec722f52a1b82bf0d39ed8dd42a27",
    ".release-please-manifest.json 644 b9c66e0126774ab9fa34536f15972438356e7035724a2c0f0ca3b125967e6399",
@@ -1683,7 +1803,7 @@
    "release-please-config.json 644 5636d014be93ddf8349eb9e65fe16612fdf494f6c972f031c166579e64c4089e",
    "rust-toolchain.toml 644 4d0674575b116a100c7d0ad754308dc6dea178b4808c760afc43136db967c7a6"
   ],
-  "manifest": "c9f863ef123adeabe477f81b274326946ea9cddfdc52c4a3e4849fde93c931ee"
+  "manifest": "44548308aabe8982977bb7cb9dbaca51dd7e813f8b0f2cf7a31d28491afa96d2"
  },
  "m-skills-true-binary-true-composite-true-features-all": {
   "codes": [
@@ -1697,10 +1817,16 @@
    ".claude/settings.json 644 90d8f96f0c1a1a3bbf0142b85b941c1e5a022e490f608033fe57c40575f992ad",
    ".ctxharness-ignore 644 c1f1a2ef411b7623fde98f3bb2f99f89d7ced09f13d23d6a17853be0ce66ee9c",
    ".ctxharness.yml 644 18691edb7a44780f206c568ffd9b900d26d29a593ae2db0de4c6dc4db1d51fce",
+   ".github/ISSUE_TEMPLATE/bug_report.yml 644 e65e32b3979efa27e7f4446bd5dc5823f1fb5552a3a7ced445ae7f808055b47b",
+   ".github/ISSUE_TEMPLATE/config.yml 644 1f103c6a9dd07cd13a9a6f17ace6b813f47747eb9cb7e00488cb2073caaf91bb",
+   ".github/ISSUE_TEMPLATE/documentation.yml 644 ec58d8588fce1a206c0b50d63058f006fca661e314807d316af1c8a16dd07d23",
+   ".github/ISSUE_TEMPLATE/enhancement.yml 644 84a9c2aa3461a81ed9d1d45928a3637081923a6a7b7e46ba0924342c840314d1",
+   ".github/ISSUE_TEMPLATE/question.yml 644 90da6336f391f8e529533398af34aa1220f93e462cfb872bdd1e0dfe6713a8e7",
+   ".github/ISSUE_TEMPLATE/spike.yml 644 9f84661f47f79cb297da1ae2ef1a84fc77732c1fa6839f71c6336b87c47a0e4c",
    ".github/actionlint.yaml 644 259aa4a13718f5a9e723761cd73947322a0c5f4c5e2f9d9e84cec2b146101843",
    ".github/commit-types.txt 644 bc9e90682efbc9550906b64f751057852d7be1f5e2263f646f7b17b4a23aec11",
    ".github/dependabot.yml 644 bb4fd8b44f6bcf4ee8acfba15faf7a1e30dd7cd6dfab7228e525efbacd726651",
-   ".github/labels.txt 644 c12cf6a69d8093bc4a6bcecd7fa62b7e0a7297db3cf4010f1377180dc87d8ca2",
+   ".github/labels.txt 644 ad8b23e17b3f6f480571d92acedf41428ee7a09e1fd16a971d1c0367870bb0b5",
    ".github/pull_request_template.md 644 40b8b7e522dd84b62e96013d3a384e3920c11f15cdc80855c396332d30c0440b",
    ".github/scripts/agnix-assemble-comment.sh 755 5647822da19bbb4bd89008e91e5467964c4a4b4ced985f0ee67d7aa446b5be9f",
    ".github/scripts/agnix-file-issues.sh 755 00b086909f7d1520688851aebbeb77fa42f776681c7c6b21b5bf3efded0f1ed1",
@@ -1740,7 +1866,7 @@
    ".github/zizmor.yml 644 f123fffa0adcadf794bcd5e0408154bb3cad7cfbf638556732399d1b9891fe94",
    ".gitignore 644 d203da81821e9e28d93e5c6a5d1758a126c6e3a95549d77736665d54fdcf982e",
    ".mise.toml 644 cfd66c6769dc9dd25e770c70177216df8a3c5342a2a4c821c49a5a07d914c792",
-   ".pkl-gen/manifest.json 644 6abaf414a4010c2a8b40abd7c99bd33686c8704e1c26fd4b827b9b3c51bf5777",
+   ".pkl-gen/manifest.json 644 00b1672e8b05d8b055861dbc7bd15d38d86a41daa5352a250b7bef89398c0cc9",
    ".plumber.yaml 644 6cf9498daed9bb8919d3aa7492b4326de65ca676ec56fff4fde19701fd6d1815",
    ".pr_agent.toml 644 84198716e63faab992af6e6fdf1f38c0a91ec722f52a1b82bf0d39ed8dd42a27",
    ".release-please-manifest.json 644 b9c66e0126774ab9fa34536f15972438356e7035724a2c0f0ca3b125967e6399",
@@ -1754,7 +1880,7 @@
    "release-please-config.json 644 5636d014be93ddf8349eb9e65fe16612fdf494f6c972f031c166579e64c4089e",
    "rust-toolchain.toml 644 4d0674575b116a100c7d0ad754308dc6dea178b4808c760afc43136db967c7a6"
   ],
-  "manifest": "6abaf414a4010c2a8b40abd7c99bd33686c8704e1c26fd4b827b9b3c51bf5777"
+  "manifest": "00b1672e8b05d8b055861dbc7bd15d38d86a41daa5352a250b7bef89398c0cc9"
  },
  "m-skills-true-binary-true-composite-true-features-default": {
   "codes": [
@@ -1768,10 +1894,16 @@
    ".claude/settings.json 644 90d8f96f0c1a1a3bbf0142b85b941c1e5a022e490f608033fe57c40575f992ad",
    ".ctxharness-ignore 644 c1f1a2ef411b7623fde98f3bb2f99f89d7ced09f13d23d6a17853be0ce66ee9c",
    ".ctxharness.yml 644 18691edb7a44780f206c568ffd9b900d26d29a593ae2db0de4c6dc4db1d51fce",
+   ".github/ISSUE_TEMPLATE/bug_report.yml 644 e65e32b3979efa27e7f4446bd5dc5823f1fb5552a3a7ced445ae7f808055b47b",
+   ".github/ISSUE_TEMPLATE/config.yml 644 1f103c6a9dd07cd13a9a6f17ace6b813f47747eb9cb7e00488cb2073caaf91bb",
+   ".github/ISSUE_TEMPLATE/documentation.yml 644 ec58d8588fce1a206c0b50d63058f006fca661e314807d316af1c8a16dd07d23",
+   ".github/ISSUE_TEMPLATE/enhancement.yml 644 84a9c2aa3461a81ed9d1d45928a3637081923a6a7b7e46ba0924342c840314d1",
+   ".github/ISSUE_TEMPLATE/question.yml 644 90da6336f391f8e529533398af34aa1220f93e462cfb872bdd1e0dfe6713a8e7",
+   ".github/ISSUE_TEMPLATE/spike.yml 644 9f84661f47f79cb297da1ae2ef1a84fc77732c1fa6839f71c6336b87c47a0e4c",
    ".github/actionlint.yaml 644 259aa4a13718f5a9e723761cd73947322a0c5f4c5e2f9d9e84cec2b146101843",
    ".github/commit-types.txt 644 bc9e90682efbc9550906b64f751057852d7be1f5e2263f646f7b17b4a23aec11",
    ".github/dependabot.yml 644 bb4fd8b44f6bcf4ee8acfba15faf7a1e30dd7cd6dfab7228e525efbacd726651",
-   ".github/labels.txt 644 c12cf6a69d8093bc4a6bcecd7fa62b7e0a7297db3cf4010f1377180dc87d8ca2",
+   ".github/labels.txt 644 ad8b23e17b3f6f480571d92acedf41428ee7a09e1fd16a971d1c0367870bb0b5",
    ".github/pull_request_template.md 644 40b8b7e522dd84b62e96013d3a384e3920c11f15cdc80855c396332d30c0440b",
    ".github/scripts/agnix-assemble-comment.sh 755 5647822da19bbb4bd89008e91e5467964c4a4b4ced985f0ee67d7aa446b5be9f",
    ".github/scripts/agnix-file-issues.sh 755 00b086909f7d1520688851aebbeb77fa42f776681c7c6b21b5bf3efded0f1ed1",
@@ -1811,7 +1943,7 @@
    ".github/zizmor.yml 644 f123fffa0adcadf794bcd5e0408154bb3cad7cfbf638556732399d1b9891fe94",
    ".gitignore 644 d203da81821e9e28d93e5c6a5d1758a126c6e3a95549d77736665d54fdcf982e",
    ".mise.toml 644 cfd66c6769dc9dd25e770c70177216df8a3c5342a2a4c821c49a5a07d914c792",
-   ".pkl-gen/manifest.json 644 cc121b1116459d69f88fc48bfa7f401fd28a3d8d8b9c97b8b74a56a474d56da2",
+   ".pkl-gen/manifest.json 644 d4d1cef73ccd371ed9e0c33bb030092e6856e9cbdcbddf6c10cf54ea94951961",
    ".plumber.yaml 644 6cf9498daed9bb8919d3aa7492b4326de65ca676ec56fff4fde19701fd6d1815",
    ".pr_agent.toml 644 84198716e63faab992af6e6fdf1f38c0a91ec722f52a1b82bf0d39ed8dd42a27",
    ".release-please-manifest.json 644 b9c66e0126774ab9fa34536f15972438356e7035724a2c0f0ca3b125967e6399",
@@ -1825,7 +1957,7 @@
    "release-please-config.json 644 5636d014be93ddf8349eb9e65fe16612fdf494f6c972f031c166579e64c4089e",
    "rust-toolchain.toml 644 4d0674575b116a100c7d0ad754308dc6dea178b4808c760afc43136db967c7a6"
   ],
-  "manifest": "cc121b1116459d69f88fc48bfa7f401fd28a3d8d8b9c97b8b74a56a474d56da2"
+  "manifest": "d4d1cef73ccd371ed9e0c33bb030092e6856e9cbdcbddf6c10cf54ea94951961"
  },
  "root": {
   "codes": [
@@ -1839,9 +1971,15 @@
    ".claude/settings.json 644 90d8f96f0c1a1a3bbf0142b85b941c1e5a022e490f608033fe57c40575f992ad",
    ".ctxharness-ignore 644 c1f1a2ef411b7623fde98f3bb2f99f89d7ced09f13d23d6a17853be0ce66ee9c",
    ".ctxharness.yml 644 18691edb7a44780f206c568ffd9b900d26d29a593ae2db0de4c6dc4db1d51fce",
+   ".github/ISSUE_TEMPLATE/bug_report.yml 644 2300b6e6cb29ecd0d358d39f7e56b874e85d857118cf7692bdbedd514944530c",
+   ".github/ISSUE_TEMPLATE/config.yml 644 1f103c6a9dd07cd13a9a6f17ace6b813f47747eb9cb7e00488cb2073caaf91bb",
+   ".github/ISSUE_TEMPLATE/documentation.yml 644 0c118aecb4b840d57c6d94d847d3957ea7a684e1e2aa939bdd80619dab5447c8",
+   ".github/ISSUE_TEMPLATE/enhancement.yml 644 ce1b86d9db334c23902273360a926b75517261497d2c675c5538039be2fb4287",
+   ".github/ISSUE_TEMPLATE/question.yml 644 b077702882febdf112a2e5cb77eca494789e55a68edf606d2a707f12bc07a65d",
+   ".github/ISSUE_TEMPLATE/spike.yml 644 36fda8fd7e5b73086325f1cab3e78d0ab6f6a99860756a852885935b3a8affdc",
    ".github/commit-types.txt 644 bc9e90682efbc9550906b64f751057852d7be1f5e2263f646f7b17b4a23aec11",
    ".github/dependabot.yml 644 2e277ce6525f125a34e8bdc7d41f07083f9e18a8244f4a72f51d95d4c546eb9c",
-   ".github/labels.txt 644 c12cf6a69d8093bc4a6bcecd7fa62b7e0a7297db3cf4010f1377180dc87d8ca2",
+   ".github/labels.txt 644 ad8b23e17b3f6f480571d92acedf41428ee7a09e1fd16a971d1c0367870bb0b5",
    ".github/pull_request_template.md 644 40b8b7e522dd84b62e96013d3a384e3920c11f15cdc80855c396332d30c0440b",
    ".github/scripts/agnix-assemble-comment.sh 755 5647822da19bbb4bd89008e91e5467964c4a4b4ced985f0ee67d7aa446b5be9f",
    ".github/scripts/agnix-file-issues.sh 755 00b086909f7d1520688851aebbeb77fa42f776681c7c6b21b5bf3efded0f1ed1",
@@ -1881,7 +2019,7 @@
    ".github/workflows/sync-labels.yml 644 29e0b2bf0cfdb640483053f2678edd9885b7f055609bbb898f4ead6990f0410e",
    ".github/workflows/zizmor.yml 644 b7ef7df36c7f2d3bd2dd7133402a1038e427525f1bbbcea0142ee60b25ed45dc",
    ".gitignore 644 c1e117ffa1d9d45919134dcf7b09f9020b1fdd58a5d158c06302f6540740b758",
-   ".pkl-gen/manifest.json 644 e435b9de1b7d2762c6104358a0d2ffc8cf0d53afff999b11fd751763a0574e43",
+   ".pkl-gen/manifest.json 644 74ef6c3d61a8adf9b91cc384e2746aeb339a9d396017939549fe52edfc340670",
    ".plumber.yaml 644 6cf9498daed9bb8919d3aa7492b4326de65ca676ec56fff4fde19701fd6d1815",
    ".pr_agent.toml 644 4c35d72f8d9ccd76236991137ce29a59c20c892db67d784532ae9b37615d165b",
    ".release-please-manifest.json 644 b9c66e0126774ab9fa34536f15972438356e7035724a2c0f0ca3b125967e6399",
@@ -1890,7 +2028,7 @@
    "release-please-config.json 644 a55806ded9141ec0d51a7ef98be7c17a7265f0632ac762012f6a41d2899f07da",
    "rust-toolchain.toml 644 4d0674575b116a100c7d0ad754308dc6dea178b4808c760afc43136db967c7a6"
   ],
-  "manifest": "e435b9de1b7d2762c6104358a0d2ffc8cf0d53afff999b11fd751763a0574e43"
+  "manifest": "74ef6c3d61a8adf9b91cc384e2746aeb339a9d396017939549fe52edfc340670"
  },
  "w-hk-and-mise": {
   "codes": [
@@ -1904,10 +2042,16 @@
    ".claude/settings.json 644 90d8f96f0c1a1a3bbf0142b85b941c1e5a022e490f608033fe57c40575f992ad",
    ".ctxharness-ignore 644 c1f1a2ef411b7623fde98f3bb2f99f89d7ced09f13d23d6a17853be0ce66ee9c",
    ".ctxharness.yml 644 18691edb7a44780f206c568ffd9b900d26d29a593ae2db0de4c6dc4db1d51fce",
+   ".github/ISSUE_TEMPLATE/bug_report.yml 644 e65e32b3979efa27e7f4446bd5dc5823f1fb5552a3a7ced445ae7f808055b47b",
+   ".github/ISSUE_TEMPLATE/config.yml 644 1f103c6a9dd07cd13a9a6f17ace6b813f47747eb9cb7e00488cb2073caaf91bb",
+   ".github/ISSUE_TEMPLATE/documentation.yml 644 ec58d8588fce1a206c0b50d63058f006fca661e314807d316af1c8a16dd07d23",
+   ".github/ISSUE_TEMPLATE/enhancement.yml 644 84a9c2aa3461a81ed9d1d45928a3637081923a6a7b7e46ba0924342c840314d1",
+   ".github/ISSUE_TEMPLATE/question.yml 644 90da6336f391f8e529533398af34aa1220f93e462cfb872bdd1e0dfe6713a8e7",
+   ".github/ISSUE_TEMPLATE/spike.yml 644 9f84661f47f79cb297da1ae2ef1a84fc77732c1fa6839f71c6336b87c47a0e4c",
    ".github/actionlint.yaml 644 259aa4a13718f5a9e723761cd73947322a0c5f4c5e2f9d9e84cec2b146101843",
    ".github/commit-types.txt 644 bc9e90682efbc9550906b64f751057852d7be1f5e2263f646f7b17b4a23aec11",
    ".github/dependabot.yml 644 bb4fd8b44f6bcf4ee8acfba15faf7a1e30dd7cd6dfab7228e525efbacd726651",
-   ".github/labels.txt 644 c12cf6a69d8093bc4a6bcecd7fa62b7e0a7297db3cf4010f1377180dc87d8ca2",
+   ".github/labels.txt 644 ad8b23e17b3f6f480571d92acedf41428ee7a09e1fd16a971d1c0367870bb0b5",
    ".github/pull_request_template.md 644 40b8b7e522dd84b62e96013d3a384e3920c11f15cdc80855c396332d30c0440b",
    ".github/scripts/agnix-assemble-comment.sh 755 5647822da19bbb4bd89008e91e5467964c4a4b4ced985f0ee67d7aa446b5be9f",
    ".github/scripts/agnix-file-issues.sh 755 00b086909f7d1520688851aebbeb77fa42f776681c7c6b21b5bf3efded0f1ed1",
@@ -1946,7 +2090,7 @@
    ".github/workflows/zizmor.yml 644 5ea091aadda51a8eb8580f016b7abc6fd31ad5d4e989bbeb068c35e1903b4700",
    ".github/zizmor.yml 644 641785475250bd6387f35c27f4f08a98a084405c9cc02c59845268a744f925e5",
    ".gitignore 644 d203da81821e9e28d93e5c6a5d1758a126c6e3a95549d77736665d54fdcf982e",
-   ".pkl-gen/manifest.json 644 7e80a8c4bf76160f8792f670afed6671e67beac989c1712f2e455d2e1441649d",
+   ".pkl-gen/manifest.json 644 a22157bf62d0868cfea647615913db9225655a4bb0263129e06a8b4edf4dc871",
    ".plumber.yaml 644 6cf9498daed9bb8919d3aa7492b4326de65ca676ec56fff4fde19701fd6d1815",
    ".pr_agent.toml 644 84198716e63faab992af6e6fdf1f38c0a91ec722f52a1b82bf0d39ed8dd42a27",
    ".release-please-manifest.json 644 b9c66e0126774ab9fa34536f15972438356e7035724a2c0f0ca3b125967e6399",
@@ -1957,7 +2101,7 @@
    "release-please-config.json 644 5636d014be93ddf8349eb9e65fe16612fdf494f6c972f031c166579e64c4089e",
    "rust-toolchain.toml 644 4d0674575b116a100c7d0ad754308dc6dea178b4808c760afc43136db967c7a6"
   ],
-  "manifest": "7e80a8c4bf76160f8792f670afed6671e67beac989c1712f2e455d2e1441649d"
+  "manifest": "a22157bf62d0868cfea647615913db9225655a4bb0263129e06a8b4edf4dc871"
  },
  "w-hk": {
   "codes": [
@@ -1971,10 +2115,16 @@
    ".claude/settings.json 644 90d8f96f0c1a1a3bbf0142b85b941c1e5a022e490f608033fe57c40575f992ad",
    ".ctxharness-ignore 644 c1f1a2ef411b7623fde98f3bb2f99f89d7ced09f13d23d6a17853be0ce66ee9c",
    ".ctxharness.yml 644 18691edb7a44780f206c568ffd9b900d26d29a593ae2db0de4c6dc4db1d51fce",
+   ".github/ISSUE_TEMPLATE/bug_report.yml 644 e65e32b3979efa27e7f4446bd5dc5823f1fb5552a3a7ced445ae7f808055b47b",
+   ".github/ISSUE_TEMPLATE/config.yml 644 1f103c6a9dd07cd13a9a6f17ace6b813f47747eb9cb7e00488cb2073caaf91bb",
+   ".github/ISSUE_TEMPLATE/documentation.yml 644 ec58d8588fce1a206c0b50d63058f006fca661e314807d316af1c8a16dd07d23",
+   ".github/ISSUE_TEMPLATE/enhancement.yml 644 84a9c2aa3461a81ed9d1d45928a3637081923a6a7b7e46ba0924342c840314d1",
+   ".github/ISSUE_TEMPLATE/question.yml 644 90da6336f391f8e529533398af34aa1220f93e462cfb872bdd1e0dfe6713a8e7",
+   ".github/ISSUE_TEMPLATE/spike.yml 644 9f84661f47f79cb297da1ae2ef1a84fc77732c1fa6839f71c6336b87c47a0e4c",
    ".github/actionlint.yaml 644 259aa4a13718f5a9e723761cd73947322a0c5f4c5e2f9d9e84cec2b146101843",
    ".github/commit-types.txt 644 bc9e90682efbc9550906b64f751057852d7be1f5e2263f646f7b17b4a23aec11",
    ".github/dependabot.yml 644 bb4fd8b44f6bcf4ee8acfba15faf7a1e30dd7cd6dfab7228e525efbacd726651",
-   ".github/labels.txt 644 c12cf6a69d8093bc4a6bcecd7fa62b7e0a7297db3cf4010f1377180dc87d8ca2",
+   ".github/labels.txt 644 ad8b23e17b3f6f480571d92acedf41428ee7a09e1fd16a971d1c0367870bb0b5",
    ".github/pull_request_template.md 644 40b8b7e522dd84b62e96013d3a384e3920c11f15cdc80855c396332d30c0440b",
    ".github/scripts/agnix-assemble-comment.sh 755 5647822da19bbb4bd89008e91e5467964c4a4b4ced985f0ee67d7aa446b5be9f",
    ".github/scripts/agnix-file-issues.sh 755 00b086909f7d1520688851aebbeb77fa42f776681c7c6b21b5bf3efded0f1ed1",
@@ -2014,7 +2164,7 @@
    ".github/zizmor.yml 644 641785475250bd6387f35c27f4f08a98a084405c9cc02c59845268a744f925e5",
    ".gitignore 644 d203da81821e9e28d93e5c6a5d1758a126c6e3a95549d77736665d54fdcf982e",
    ".mise.toml 644 a5f5ac85103730d35869c02133789087cc9e2a7a48ece1efff2244c57e774af7",
-   ".pkl-gen/manifest.json 644 4757483f95cc2ff8798b6a48eff696879da7cfbd206b77fbe6dd2157e1da4c4b",
+   ".pkl-gen/manifest.json 644 cd9fe0bf4c3fa28a0a90c349f71840d6121dbb0ece1d0c5fb7f07818159f3429",
    ".plumber.yaml 644 6cf9498daed9bb8919d3aa7492b4326de65ca676ec56fff4fde19701fd6d1815",
    ".pr_agent.toml 644 84198716e63faab992af6e6fdf1f38c0a91ec722f52a1b82bf0d39ed8dd42a27",
    ".release-please-manifest.json 644 b9c66e0126774ab9fa34536f15972438356e7035724a2c0f0ca3b125967e6399",
@@ -2026,7 +2176,7 @@
    "release-please-config.json 644 5636d014be93ddf8349eb9e65fe16612fdf494f6c972f031c166579e64c4089e",
    "rust-toolchain.toml 644 4d0674575b116a100c7d0ad754308dc6dea178b4808c760afc43136db967c7a6"
   ],
-  "manifest": "4757483f95cc2ff8798b6a48eff696879da7cfbd206b77fbe6dd2157e1da4c4b"
+  "manifest": "cd9fe0bf4c3fa28a0a90c349f71840d6121dbb0ece1d0c5fb7f07818159f3429"
  },
  "w-mise": {
   "codes": [
@@ -2040,10 +2190,16 @@
    ".claude/settings.json 644 90d8f96f0c1a1a3bbf0142b85b941c1e5a022e490f608033fe57c40575f992ad",
    ".ctxharness-ignore 644 c1f1a2ef411b7623fde98f3bb2f99f89d7ced09f13d23d6a17853be0ce66ee9c",
    ".ctxharness.yml 644 18691edb7a44780f206c568ffd9b900d26d29a593ae2db0de4c6dc4db1d51fce",
+   ".github/ISSUE_TEMPLATE/bug_report.yml 644 e65e32b3979efa27e7f4446bd5dc5823f1fb5552a3a7ced445ae7f808055b47b",
+   ".github/ISSUE_TEMPLATE/config.yml 644 1f103c6a9dd07cd13a9a6f17ace6b813f47747eb9cb7e00488cb2073caaf91bb",
+   ".github/ISSUE_TEMPLATE/documentation.yml 644 ec58d8588fce1a206c0b50d63058f006fca661e314807d316af1c8a16dd07d23",
+   ".github/ISSUE_TEMPLATE/enhancement.yml 644 84a9c2aa3461a81ed9d1d45928a3637081923a6a7b7e46ba0924342c840314d1",
+   ".github/ISSUE_TEMPLATE/question.yml 644 90da6336f391f8e529533398af34aa1220f93e462cfb872bdd1e0dfe6713a8e7",
+   ".github/ISSUE_TEMPLATE/spike.yml 644 9f84661f47f79cb297da1ae2ef1a84fc77732c1fa6839f71c6336b87c47a0e4c",
    ".github/actionlint.yaml 644 259aa4a13718f5a9e723761cd73947322a0c5f4c5e2f9d9e84cec2b146101843",
    ".github/commit-types.txt 644 bc9e90682efbc9550906b64f751057852d7be1f5e2263f646f7b17b4a23aec11",
    ".github/dependabot.yml 644 bb4fd8b44f6bcf4ee8acfba15faf7a1e30dd7cd6dfab7228e525efbacd726651",
-   ".github/labels.txt 644 c12cf6a69d8093bc4a6bcecd7fa62b7e0a7297db3cf4010f1377180dc87d8ca2",
+   ".github/labels.txt 644 ad8b23e17b3f6f480571d92acedf41428ee7a09e1fd16a971d1c0367870bb0b5",
    ".github/pull_request_template.md 644 40b8b7e522dd84b62e96013d3a384e3920c11f15cdc80855c396332d30c0440b",
    ".github/scripts/agnix-assemble-comment.sh 755 5647822da19bbb4bd89008e91e5467964c4a4b4ced985f0ee67d7aa446b5be9f",
    ".github/scripts/agnix-file-issues.sh 755 00b086909f7d1520688851aebbeb77fa42f776681c7c6b21b5bf3efded0f1ed1",
@@ -2082,7 +2238,7 @@
    ".github/workflows/zizmor.yml 644 5ea091aadda51a8eb8580f016b7abc6fd31ad5d4e989bbeb068c35e1903b4700",
    ".github/zizmor.yml 644 641785475250bd6387f35c27f4f08a98a084405c9cc02c59845268a744f925e5",
    ".gitignore 644 d203da81821e9e28d93e5c6a5d1758a126c6e3a95549d77736665d54fdcf982e",
-   ".pkl-gen/manifest.json 644 4181cf3336a3abc8dbfb739ee453508998789536f99fe19786925360b1047ace",
+   ".pkl-gen/manifest.json 644 b5bcdd17c5a5b784a751ee6bf7c17e286f524618f566003e72bb5319ca095a45",
    ".plumber.yaml 644 6cf9498daed9bb8919d3aa7492b4326de65ca676ec56fff4fde19701fd6d1815",
    ".pr_agent.toml 644 84198716e63faab992af6e6fdf1f38c0a91ec722f52a1b82bf0d39ed8dd42a27",
    ".release-please-manifest.json 644 b9c66e0126774ab9fa34536f15972438356e7035724a2c0f0ca3b125967e6399",
@@ -2095,7 +2251,7 @@
    "release-please-config.json 644 5636d014be93ddf8349eb9e65fe16612fdf494f6c972f031c166579e64c4089e",
    "rust-toolchain.toml 644 4d0674575b116a100c7d0ad754308dc6dea178b4808c760afc43136db967c7a6"
   ],
-  "manifest": "4181cf3336a3abc8dbfb739ee453508998789536f99fe19786925360b1047ace"
+  "manifest": "b5bcdd17c5a5b784a751ee6bf7c17e286f524618f566003e72bb5319ca095a45"
  },
  "w-rumdl": {
   "codes": [
@@ -2109,10 +2265,16 @@
    ".claude/settings.json 644 90d8f96f0c1a1a3bbf0142b85b941c1e5a022e490f608033fe57c40575f992ad",
    ".ctxharness-ignore 644 c1f1a2ef411b7623fde98f3bb2f99f89d7ced09f13d23d6a17853be0ce66ee9c",
    ".ctxharness.yml 644 18691edb7a44780f206c568ffd9b900d26d29a593ae2db0de4c6dc4db1d51fce",
+   ".github/ISSUE_TEMPLATE/bug_report.yml 644 e65e32b3979efa27e7f4446bd5dc5823f1fb5552a3a7ced445ae7f808055b47b",
+   ".github/ISSUE_TEMPLATE/config.yml 644 1f103c6a9dd07cd13a9a6f17ace6b813f47747eb9cb7e00488cb2073caaf91bb",
+   ".github/ISSUE_TEMPLATE/documentation.yml 644 ec58d8588fce1a206c0b50d63058f006fca661e314807d316af1c8a16dd07d23",
+   ".github/ISSUE_TEMPLATE/enhancement.yml 644 84a9c2aa3461a81ed9d1d45928a3637081923a6a7b7e46ba0924342c840314d1",
+   ".github/ISSUE_TEMPLATE/question.yml 644 90da6336f391f8e529533398af34aa1220f93e462cfb872bdd1e0dfe6713a8e7",
+   ".github/ISSUE_TEMPLATE/spike.yml 644 9f84661f47f79cb297da1ae2ef1a84fc77732c1fa6839f71c6336b87c47a0e4c",
    ".github/actionlint.yaml 644 259aa4a13718f5a9e723761cd73947322a0c5f4c5e2f9d9e84cec2b146101843",
    ".github/commit-types.txt 644 bc9e90682efbc9550906b64f751057852d7be1f5e2263f646f7b17b4a23aec11",
    ".github/dependabot.yml 644 bb4fd8b44f6bcf4ee8acfba15faf7a1e30dd7cd6dfab7228e525efbacd726651",
-   ".github/labels.txt 644 c12cf6a69d8093bc4a6bcecd7fa62b7e0a7297db3cf4010f1377180dc87d8ca2",
+   ".github/labels.txt 644 ad8b23e17b3f6f480571d92acedf41428ee7a09e1fd16a971d1c0367870bb0b5",
    ".github/pull_request_template.md 644 40b8b7e522dd84b62e96013d3a384e3920c11f15cdc80855c396332d30c0440b",
    ".github/scripts/agnix-assemble-comment.sh 755 5647822da19bbb4bd89008e91e5467964c4a4b4ced985f0ee67d7aa446b5be9f",
    ".github/scripts/agnix-file-issues.sh 755 00b086909f7d1520688851aebbeb77fa42f776681c7c6b21b5bf3efded0f1ed1",
@@ -2152,7 +2314,7 @@
    ".github/zizmor.yml 644 641785475250bd6387f35c27f4f08a98a084405c9cc02c59845268a744f925e5",
    ".gitignore 644 d203da81821e9e28d93e5c6a5d1758a126c6e3a95549d77736665d54fdcf982e",
    ".mise.toml 644 f484413387545e3f31bd44443ddbfcb5ac43b7239f3ccd7c1658226a01c4b45a",
-   ".pkl-gen/manifest.json 644 a308a1beafd7c7048378b5ca32b117db5789be24c13ea5659f1b3eacb014f59d",
+   ".pkl-gen/manifest.json 644 694aee29201e3b285e3cbe7c5a8237533bcbfe9b87a37bc1fec772572dd5b195",
    ".plumber.yaml 644 6cf9498daed9bb8919d3aa7492b4326de65ca676ec56fff4fde19701fd6d1815",
    ".pr_agent.toml 644 84198716e63faab992af6e6fdf1f38c0a91ec722f52a1b82bf0d39ed8dd42a27",
    ".release-please-manifest.json 644 b9c66e0126774ab9fa34536f15972438356e7035724a2c0f0ca3b125967e6399",
@@ -2165,7 +2327,7 @@
    "release-please-config.json 644 5636d014be93ddf8349eb9e65fe16612fdf494f6c972f031c166579e64c4089e",
    "rust-toolchain.toml 644 4d0674575b116a100c7d0ad754308dc6dea178b4808c760afc43136db967c7a6"
   ],
-  "manifest": "a308a1beafd7c7048378b5ca32b117db5789be24c13ea5659f1b3eacb014f59d"
+  "manifest": "694aee29201e3b285e3cbe7c5a8237533bcbfe9b87a37bc1fec772572dd5b195"
  },
  "w-rust-ci-and-toolchain": {
   "codes": [
@@ -2179,10 +2341,16 @@
    ".claude/settings.json 644 90d8f96f0c1a1a3bbf0142b85b941c1e5a022e490f608033fe57c40575f992ad",
    ".ctxharness-ignore 644 c1f1a2ef411b7623fde98f3bb2f99f89d7ced09f13d23d6a17853be0ce66ee9c",
    ".ctxharness.yml 644 18691edb7a44780f206c568ffd9b900d26d29a593ae2db0de4c6dc4db1d51fce",
+   ".github/ISSUE_TEMPLATE/bug_report.yml 644 e65e32b3979efa27e7f4446bd5dc5823f1fb5552a3a7ced445ae7f808055b47b",
+   ".github/ISSUE_TEMPLATE/config.yml 644 1f103c6a9dd07cd13a9a6f17ace6b813f47747eb9cb7e00488cb2073caaf91bb",
+   ".github/ISSUE_TEMPLATE/documentation.yml 644 ec58d8588fce1a206c0b50d63058f006fca661e314807d316af1c8a16dd07d23",
+   ".github/ISSUE_TEMPLATE/enhancement.yml 644 84a9c2aa3461a81ed9d1d45928a3637081923a6a7b7e46ba0924342c840314d1",
+   ".github/ISSUE_TEMPLATE/question.yml 644 90da6336f391f8e529533398af34aa1220f93e462cfb872bdd1e0dfe6713a8e7",
+   ".github/ISSUE_TEMPLATE/spike.yml 644 9f84661f47f79cb297da1ae2ef1a84fc77732c1fa6839f71c6336b87c47a0e4c",
    ".github/actionlint.yaml 644 259aa4a13718f5a9e723761cd73947322a0c5f4c5e2f9d9e84cec2b146101843",
    ".github/commit-types.txt 644 bc9e90682efbc9550906b64f751057852d7be1f5e2263f646f7b17b4a23aec11",
    ".github/dependabot.yml 644 f8eccdf4335c29703b856eb4b3e3ec96ccadc7fb5c497e738f33cb6b2ee6ac14",
-   ".github/labels.txt 644 c12cf6a69d8093bc4a6bcecd7fa62b7e0a7297db3cf4010f1377180dc87d8ca2",
+   ".github/labels.txt 644 ad8b23e17b3f6f480571d92acedf41428ee7a09e1fd16a971d1c0367870bb0b5",
    ".github/pull_request_template.md 644 40b8b7e522dd84b62e96013d3a384e3920c11f15cdc80855c396332d30c0440b",
    ".github/scripts/agnix-assemble-comment.sh 755 5647822da19bbb4bd89008e91e5467964c4a4b4ced985f0ee67d7aa446b5be9f",
    ".github/scripts/agnix-file-issues.sh 755 00b086909f7d1520688851aebbeb77fa42f776681c7c6b21b5bf3efded0f1ed1",
@@ -2220,7 +2388,7 @@
    ".github/zizmor.yml 644 641785475250bd6387f35c27f4f08a98a084405c9cc02c59845268a744f925e5",
    ".gitignore 644 d203da81821e9e28d93e5c6a5d1758a126c6e3a95549d77736665d54fdcf982e",
    ".mise.toml 644 fb4074fd1c9ef0f8c59844933b7b06650200da2c0e9db774e27a05df43975407",
-   ".pkl-gen/manifest.json 644 b8a84674a2f1f3d48ad909b81d072820c959984eb620cdff21edb1c911f9bcdc",
+   ".pkl-gen/manifest.json 644 be81480dbe1144049f45e8e38d57dccf3f5e81bb30cba639fcd93b88b28a68de",
    ".plumber.yaml 644 6cf9498daed9bb8919d3aa7492b4326de65ca676ec56fff4fde19701fd6d1815",
    ".pr_agent.toml 644 84198716e63faab992af6e6fdf1f38c0a91ec722f52a1b82bf0d39ed8dd42a27",
    ".release-please-manifest.json 644 b9c66e0126774ab9fa34536f15972438356e7035724a2c0f0ca3b125967e6399",
@@ -2233,7 +2401,7 @@
    "mise.toml 644 2dd13a8724493a48e19dcf4b0e97823d8dac6ffa90fe7a2486423d97f058d644",
    "release-please-config.json 644 5636d014be93ddf8349eb9e65fe16612fdf494f6c972f031c166579e64c4089e"
   ],
-  "manifest": "b8a84674a2f1f3d48ad909b81d072820c959984eb620cdff21edb1c911f9bcdc"
+  "manifest": "be81480dbe1144049f45e8e38d57dccf3f5e81bb30cba639fcd93b88b28a68de"
  },
  "w-rust-ci": {
   "codes": [
@@ -2247,10 +2415,16 @@
    ".claude/settings.json 644 90d8f96f0c1a1a3bbf0142b85b941c1e5a022e490f608033fe57c40575f992ad",
    ".ctxharness-ignore 644 c1f1a2ef411b7623fde98f3bb2f99f89d7ced09f13d23d6a17853be0ce66ee9c",
    ".ctxharness.yml 644 18691edb7a44780f206c568ffd9b900d26d29a593ae2db0de4c6dc4db1d51fce",
+   ".github/ISSUE_TEMPLATE/bug_report.yml 644 e65e32b3979efa27e7f4446bd5dc5823f1fb5552a3a7ced445ae7f808055b47b",
+   ".github/ISSUE_TEMPLATE/config.yml 644 1f103c6a9dd07cd13a9a6f17ace6b813f47747eb9cb7e00488cb2073caaf91bb",
+   ".github/ISSUE_TEMPLATE/documentation.yml 644 ec58d8588fce1a206c0b50d63058f006fca661e314807d316af1c8a16dd07d23",
+   ".github/ISSUE_TEMPLATE/enhancement.yml 644 84a9c2aa3461a81ed9d1d45928a3637081923a6a7b7e46ba0924342c840314d1",
+   ".github/ISSUE_TEMPLATE/question.yml 644 90da6336f391f8e529533398af34aa1220f93e462cfb872bdd1e0dfe6713a8e7",
+   ".github/ISSUE_TEMPLATE/spike.yml 644 9f84661f47f79cb297da1ae2ef1a84fc77732c1fa6839f71c6336b87c47a0e4c",
    ".github/actionlint.yaml 644 259aa4a13718f5a9e723761cd73947322a0c5f4c5e2f9d9e84cec2b146101843",
    ".github/commit-types.txt 644 bc9e90682efbc9550906b64f751057852d7be1f5e2263f646f7b17b4a23aec11",
    ".github/dependabot.yml 644 f8eccdf4335c29703b856eb4b3e3ec96ccadc7fb5c497e738f33cb6b2ee6ac14",
-   ".github/labels.txt 644 c12cf6a69d8093bc4a6bcecd7fa62b7e0a7297db3cf4010f1377180dc87d8ca2",
+   ".github/labels.txt 644 ad8b23e17b3f6f480571d92acedf41428ee7a09e1fd16a971d1c0367870bb0b5",
    ".github/pull_request_template.md 644 40b8b7e522dd84b62e96013d3a384e3920c11f15cdc80855c396332d30c0440b",
    ".github/scripts/agnix-assemble-comment.sh 755 5647822da19bbb4bd89008e91e5467964c4a4b4ced985f0ee67d7aa446b5be9f",
    ".github/scripts/agnix-file-issues.sh 755 00b086909f7d1520688851aebbeb77fa42f776681c7c6b21b5bf3efded0f1ed1",
@@ -2288,7 +2462,7 @@
    ".github/zizmor.yml 644 641785475250bd6387f35c27f4f08a98a084405c9cc02c59845268a744f925e5",
    ".gitignore 644 d203da81821e9e28d93e5c6a5d1758a126c6e3a95549d77736665d54fdcf982e",
    ".mise.toml 644 793e523d59860e826aff65c64ff9de16f1c350d5cf0bec0b231313d3cceb99d8",
-   ".pkl-gen/manifest.json 644 d2ea6e5f08aaf4599ff87325f7f59fc1adce36e14d443452c8f9e1ba63767464",
+   ".pkl-gen/manifest.json 644 060ea40316bcb97dcebf58dea008d393536b9356ef26661435db28f74da5fbeb",
    ".plumber.yaml 644 6cf9498daed9bb8919d3aa7492b4326de65ca676ec56fff4fde19701fd6d1815",
    ".pr_agent.toml 644 84198716e63faab992af6e6fdf1f38c0a91ec722f52a1b82bf0d39ed8dd42a27",
    ".release-please-manifest.json 644 b9c66e0126774ab9fa34536f15972438356e7035724a2c0f0ca3b125967e6399",
@@ -2302,6 +2476,6 @@
    "release-please-config.json 644 5636d014be93ddf8349eb9e65fe16612fdf494f6c972f031c166579e64c4089e",
    "rust-toolchain.toml 644 4d0674575b116a100c7d0ad754308dc6dea178b4808c760afc43136db967c7a6"
   ],
-  "manifest": "d2ea6e5f08aaf4599ff87325f7f59fc1adce36e14d443452c8f9e1ba63767464"
+  "manifest": "060ea40316bcb97dcebf58dea008d393536b9356ef26661435db28f74da5fbeb"
  }
 }

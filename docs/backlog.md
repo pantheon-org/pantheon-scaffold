@@ -2,30 +2,31 @@
 
 The open issues, ordered by priority, then effort, then age. Rendered on 2026-12-14 from the
 tracker by `cargo run -p scaffold-release -- backlog render --write`. The labels on the issues
-are the source of truth: edit an issue, then render this page again. 36 open,
+are the source of truth: edit an issue, then render this page again. 37 open,
 0 missing a label.
 
-## priority: now (5)
+## priority: now (4)
 
 | Issue | Effort | Opened | Title |
 |---|---|---|---|
-| [#302](https://github.com/pantheon-org/pantheon-scaffold/issues/302) | effort: small | 2026-12-14 | docs: commit the consumer census as the baseline for the next one |
 | [#304](https://github.com/pantheon-org/pantheon-scaffold/issues/304) | effort: small | 2026-12-14 | feat(package): publish a release that has options.ecosystem |
 | [#303](https://github.com/pantheon-org/pantheon-scaffold/issues/303) | effort: half-day | 2026-12-14 | fix(doctor): say the verdict is unknown instead of false when the package predates the runner |
 | [#319](https://github.com/pantheon-org/pantheon-scaffold/issues/319) | effort: half-day | 2026-12-14 | feat(triage): give every open issue a priority and an effort, and render the backlog page |
 | [#211](https://github.com/pantheon-org/pantheon-scaffold/issues/211) | effort: days | 2026-12-04 | audit-skill Builtin: fail only when the pull request makes the skill worse |
 
-## priority: next (7)
+## priority: next (9)
 
 | Issue | Effort | Opened | Title |
 |---|---|---|---|
-| [#320](https://github.com/pantheon-org/pantheon-scaffold/issues/320) | effort: small | 2026-12-14 | ci: run not-doing check and due, so a drifted page fails and an overdue review shows |
 | [#209](https://github.com/pantheon-org/pantheon-scaffold/issues/209) | effort: half-day | 2026-12-04 | Add a no-cache-files Builtin that fails when a cache folder is tracked |
 | [#228](https://github.com/pantheon-org/pantheon-scaffold/issues/228) | effort: half-day | 2026-12-06 | Enforce the B floor on this repository's own .agents/skills in a hook and in CI |
 | [#269](https://github.com/pantheon-org/pantheon-scaffold/issues/269) | effort: half-day | 2026-12-07 | test(core): add property-based tests with quickcheck |
 | [#305](https://github.com/pantheon-org/pantheon-scaffold/issues/305) | effort: half-day | 2026-12-14 | docs(adr): default releaseAutomerge to always |
 | [#306](https://github.com/pantheon-org/pantheon-scaffold/issues/306) | effort: half-day | 2026-12-14 | docs(adr): decide action pinning between gh actions-lock and the package's SHA pins |
+| [#325](https://github.com/pantheon-org/pantheon-scaffold/issues/325) | effort: half-day | 2026-12-14 | feat(agents): add an issue skill that sets the type, priority and effort at filing time |
 | [#206](https://github.com/pantheon-org/pantheon-scaffold/issues/206) | effort: days | 2026-12-03 | Trigger each workflow from the files it can be affected by, not from every pull request |
+| [#324](https://github.com/pantheon-org/pantheon-scaffold/issues/324) | effort: days | 2026-12-14 | feat(ci): check the branch name on the server, since no ruleset can, and offer it behind prIssue |
+| [#327](https://github.com/pantheon-org/pantheon-scaffold/issues/327) | effort: days | 2026-12-14 | Require a pull request to name an issue, in the description and in the branch |
 
 ## priority: later (24)
 

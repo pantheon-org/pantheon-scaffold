@@ -4,9 +4,9 @@ Defines the GitHub CI/CD of the `pantheon-*` repositories in pkl, and renders it
 
 ## Status
 
-The four Rust repositories are on the scaffold: `pantheon-adr`, `pantheon-journal`, `pantheon-skill-auditor` and `pantheon-agentic-harness-dev-kit` each hold a `scaffold.pkl` that `init` wrote, amending v0.4.2, the current release. `pantheon-adr` also renders the standard set. Checked on 13-12-2026.
+The four Rust repositories are on the scaffold: `pantheon-adr`, `pantheon-journal`, `pantheon-skill-auditor` and `pantheon-agentic-harness-dev-kit` each hold a `scaffold.pkl` that `init` wrote, amending v0.4.2, the latest full release. v0.5.0 (on the known-bad list) and v0.5.1 are published as pre-releases and neither is promoted yet. `pantheon-adr` also renders the standard set. Checked on 14-12-2026.
 
-The runner is a Rust program (the `crates/` workspace), built with TDD, BDD (cucumber-rs) and mutation testing (cargo-mutants). Presets are supported by `render`, `check`, `upgrade` and `detach`; `init` sets up a new project, and `migrate` brings an existing one under the scaffold. What is left of the [refocus](docs/refocus-2026-11-10.md) is moving the four repositories to the newest release once it is published, so they pick up the Builtins added since v0.4.2 — the secrets scan and the agent-docs report among them.
+The runner is a Rust program (the `crates/` workspace), built with TDD, BDD (cucumber-rs) and mutation testing (cargo-mutants). Presets are supported by `render`, `check`, `upgrade` and `detach`; `init` sets up a new project, and `migrate` brings an existing one under the scaffold. What is left of the [refocus](docs/refocus-2026-11-10.md) is moving the four repositories to the newest release once a 0.5 release is promoted, so they pick up the Builtins added since v0.4.2: the secrets scan, the agent-docs report, Renovate as an alternative to Dependabot (`options.updater`) and the `gh actions-lock` check (`options.actionsLock`) among them. Going from 0.4.x skips 0.5.0 for 0.5.1, and each Rust repository adds `ecosystem = "rust"` by hand; the steps are in [docs/adopting.md](docs/adopting.md#upgrading).
 
 The package and the runner are published together as GitHub releases. The newest is on the [releases page](https://github.com/pantheon-org/pantheon-scaffold/releases/latest), and `pantheon-scaffold latest` prints it; what each release changed is in [CHANGELOG.md](CHANGELOG.md), and the checks made on each one are in [docs/release-process.md](docs/release-process.md#releases-so-far). The repository was created on 07-11-2026 after feasibility spikes.
 
@@ -38,6 +38,8 @@ Dropped for now: the rest of repository governance (merge settings), pklr, Windo
 | Write, pick up or close a session handover | [docs/handovers.md](docs/handovers.md) |
 | Find out whether a `scaffold.pkl` is valid, without rendering it (`doctor`) | [docs/doctor.md](docs/doctor.md) |
 | Run the repository's mise tasks as CI checks (`mise-ci`) | [docs/workflow-layer.md](docs/workflow-layer.md#the-mise-ci-builtin) |
+| Choose Dependabot or Renovate to keep dependencies current (`options.updater`) | [docs/feature-toggles.md](docs/feature-toggles.md#the-dependency-updater), the decision in [ADR-0030](docs/adr/0030-offer-renovate-as-the-dependency-updater-beside-dependabot.md) |
+| Pin and verify the actions a repository's workflows use (`options.actionsLock`) | [docs/workflow-layer.md](docs/workflow-layer.md#the-actions-lock-builtin) |
 | Keep the repository's own `mise.toml` while the scaffold owns the pins | [docs/tooling-layer.md](docs/tooling-layer.md#wave-b-misetoml-and-misetoml) |
 | Change what the package renders for your repository (Presets) | [docs/presets.md](docs/presets.md), the design in [docs/presets-design.md](docs/presets-design.md) |
 | See what the package renders | [docs/tooling-layer.md](docs/tooling-layer.md), [docs/workflow-layer.md](docs/workflow-layer.md), [docs/feature-toggles.md](docs/feature-toggles.md) |

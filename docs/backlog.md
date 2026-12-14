@@ -3,20 +3,24 @@
 The open issues, ordered by priority, then effort, then age. Rendered on 2026-12-14 from the
 tracker by `cargo run -p scaffold-release -- backlog render --write`. The `Priority` and `Effort`
 fields on the issues are the source of truth: edit an issue, then render this page again.
-37 open, 0 missing a field.
+47 open, 0 missing a field.
 
-## Urgent (3)
+## Urgent (4)
 
 | Issue | Type | Effort | Opened | Title |
 |---|---|---|---|---|
 | [#304](https://github.com/pantheon-org/pantheon-scaffold/issues/304) | Feature | Low | 2026-12-14 | feat(package): publish a release that has options.ecosystem |
+| [#352](https://github.com/pantheon-org/pantheon-scaffold/issues/352) | Feature | Low | 2026-12-14 | feat(issue-types): create the three custom types and type the issues that map to them |
 | [#211](https://github.com/pantheon-org/pantheon-scaffold/issues/211) | Feature | High | 2026-12-04 | audit-skill Builtin: fail only when the pull request makes the skill worse |
 | [#340](https://github.com/pantheon-org/pantheon-scaffold/issues/340) | Feature | High | 2026-12-14 | feat(triage): record kind, priority and effort in native issue types and fields |
 
-## High (11)
+## High (18)
 
 | Issue | Type | Effort | Opened | Title |
 |---|---|---|---|---|
+| [#342](https://github.com/pantheon-org/pantheon-scaffold/issues/342) | Feature | Low | 2026-12-14 | Cache the cargo-deny binary instead of compiling it on every run |
+| [#346](https://github.com/pantheon-org/pantheon-scaffold/issues/346) | Feature | Low | 2026-12-14 | Drop the stored backlog page and keep the check |
+| [#350](https://github.com/pantheon-org/pantheon-scaffold/issues/350) | Feature | Low | 2026-12-14 | Make an agent start from the fetched origin/main and ask before an irreversible action |
 | [#209](https://github.com/pantheon-org/pantheon-scaffold/issues/209) | Feature | Medium | 2026-12-04 | Add a no-cache-files Builtin that fails when a cache folder is tracked |
 | [#228](https://github.com/pantheon-org/pantheon-scaffold/issues/228) | Feature | Medium | 2026-12-06 | Enforce the B floor on this repository's own .agents/skills in a hook and in CI |
 | [#269](https://github.com/pantheon-org/pantheon-scaffold/issues/269) | Task | Medium | 2026-12-07 | test(core): add property-based tests with quickcheck |
@@ -26,10 +30,14 @@ fields on the issues are the source of truth: edit an issue, then render this pa
 | [#335](https://github.com/pantheon-org/pantheon-scaffold/issues/335) | Feature | Medium | 2026-12-14 | spike: gate a pull request on meeting the ticket it closes |
 | [#337](https://github.com/pantheon-org/pantheon-scaffold/issues/337) | Feature | Medium | 2026-12-14 | feat(init): onboard pantheon-org/claude-code-personalities |
 | [#341](https://github.com/pantheon-org/pantheon-scaffold/issues/341) | Feature | Medium | 2026-12-14 | fix(release): merge a rebased release PR in the same run instead of a week later |
+| [#344](https://github.com/pantheon-org/pantheon-scaffold/issues/344) | Feature | Medium | 2026-12-14 | Block a push when origin/main changed a file this branch also touches |
+| [#347](https://github.com/pantheon-org/pantheon-scaffold/issues/347) | Feature | Medium | 2026-12-14 | Add a link check that fails on a broken link in the docs |
+| [#348](https://github.com/pantheon-org/pantheon-scaffold/issues/348) | Feature | Medium | 2026-12-14 | Gate the auto-merged release pull request on the files it changes |
+| [#349](https://github.com/pantheon-org/pantheon-scaffold/issues/349) | Feature | Medium | 2026-12-14 | Check the pull request template's sections, not only the issue line |
 | [#206](https://github.com/pantheon-org/pantheon-scaffold/issues/206) | Feature | High | 2026-12-03 | Trigger each workflow from the files it can be affected by, not from every pull request |
 | [#336](https://github.com/pantheon-org/pantheon-scaffold/issues/336) | Feature | High | 2026-12-14 | refactor(handover): bring the plugin into line with the TypeScript standards |
 
-## Low (23)
+## Low (25)
 
 | Issue | Type | Effort | Opened | Title |
 |---|---|---|---|---|
@@ -42,6 +50,7 @@ fields on the issues are the source of truth: edit an issue, then render this pa
 | [#309](https://github.com/pantheon-org/pantheon-scaffold/issues/309) | Bug | Medium | 2026-12-14 | fix(builtin): render plumber.yaml's trusted sources from the ecosystem |
 | [#312](https://github.com/pantheon-org/pantheon-scaffold/issues/312) | — | Medium | 2026-12-14 | docs(adr): decide whether the release-please and release split is the Builtin's shape |
 | [#318](https://github.com/pantheon-org/pantheon-scaffold/issues/318) | — | Medium | 2026-12-14 | docs: add the runbook for setting up the pantheon-org/estate Project |
+| [#345](https://github.com/pantheon-org/pantheon-scaffold/issues/345) | Feature | Medium | 2026-12-14 | Record a repeated review finding as a clippy ban with a witness test |
 | [#187](https://github.com/pantheon-org/pantheon-scaffold/issues/187) | Feature | High | 2026-12-03 | Support Renovate as the dependency updater |
 | [#188](https://github.com/pantheon-org/pantheon-scaffold/issues/188) | Feature | High | 2026-12-03 | Support gh actions-lock: a verify workflow, and regenerate the lock on upgrade |
 | [#212](https://github.com/pantheon-org/pantheon-scaffold/issues/212) | Feature | High | 2026-12-04 | Add a CodeQL Builtin for the TypeScript and Python ecosystems |
@@ -56,3 +65,4 @@ fields on the issues are the source of truth: edit an issue, then render this pa
 | [#314](https://github.com/pantheon-org/pantheon-scaffold/issues/314) | Feature | High | 2026-12-14 | feat(init): onboard thoroc/git-mirror |
 | [#315](https://github.com/pantheon-org/pantheon-scaffold/issues/315) | Feature | High | 2026-12-14 | feat(init): onboard thoroc/all-lights-green |
 | [#317](https://github.com/pantheon-org/pantheon-scaffold/issues/317) | Feature | High | 2026-12-14 | feat: publish the consumer report as a Pages site from this repository |
+| [#343](https://github.com/pantheon-org/pantheon-scaffold/issues/343) | Feature | High | 2026-12-14 | Add a file-size ratchet Builtin that fails when a changed file grows past its limit |

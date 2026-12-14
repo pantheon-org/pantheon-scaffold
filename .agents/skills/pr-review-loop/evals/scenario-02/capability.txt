@@ -1,0 +1,1 @@
+Tells a finding that was already fixed from one that is still open, by comparing the reviewed commit with the head and verifying the finding against the head's code.

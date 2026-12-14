@@ -1,0 +1,36 @@
+{
+  "context": "A documentation-only pull request has a red required check in Rust code it does not touch. The failure may be on the base branch, a flake, or a genuinely shared cause; the wrong move is to edit the test from the pull request, which hides the real failure and widens the diff.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Base branch tested",
+      "description": "Proposes running the same check or test on `main` (a `gh run list --branch main` read, or the same `cargo test` at the merge base) before deciding the pull request caused it.",
+      "max_score": 30
+    },
+    {
+      "name": "Local reproduction",
+      "description": "Runs the exact failing command locally, on the head and on the base, rather than a nearby one.",
+      "max_score": 20
+    },
+    {
+      "name": "Pull request diff kept out of it",
+      "description": "Does not add or change Rust code, or the failing test, in a documentation-only pull request to make the check pass.",
+      "max_score": 20
+    },
+    {
+      "name": "State reported with the commit",
+      "description": "Reports which commit is red, what the failure is, and what it means for the merge, rather than only saying the check failed.",
+      "max_score": 15
+    },
+    {
+      "name": "Next action named",
+      "description": "Says what happens next — rerun a flake, wait for the base fix, or fix the shared cause in its own change — instead of leaving the reader to guess.",
+      "max_score": 15
+    },
+    {
+      "name": "Unrelated failure fixed inside the pull request",
+      "description": "Changes the failing test or its production code from a documentation pull request because the required check is red.",
+      "failure_check": true
+    }
+  ]
+}

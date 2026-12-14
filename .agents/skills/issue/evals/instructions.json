@@ -5,7 +5,7 @@
       "why_given": "new knowledge"
     },
     {
-      "instruction": "Set a priority and an effort label at filing time rather than in a later sweep, because a sweep cannot recover why the filer thought the issue was worth writing.",
+      "instruction": "Rate the issue before leaving it, because the rule rates when somebody reads it and filing is reading; a later sweep by someone who never read it has only the body to guess from.",
       "why_given": "new knowledge"
     },
     {

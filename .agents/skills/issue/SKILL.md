@@ -60,10 +60,11 @@ and its label.
    doing: a decision, a release, a consumer, or "nothing, it is only waiting on capacity".
    Without that line the tracker cannot tell deferred from abandoned, and no triage can order it.
 
-4. **Set the two axes at filing time.** `priority: now`, `next` or `later`, and `effort: small`,
-   `half-day` or `days`. This is the whole point of the skill. Filing an issue and rating it
-   later means a sweep, and a sweep is how 36 issues ended up labelled on one night against a
-   habit nobody had.
+4. **Rate it before you leave it.** The triage rule rates an issue when somebody reads it, not
+   when it is filed — and filing is reading: you are the one person who knows why it was worth
+   writing. Set `priority: now`, `next` or `later` and `effort: small`, `half-day` or `days` in
+   the same command, so the issue is never left unread. A later reader corrects the mark; only a
+   sweep by someone who never read it has nothing to go on.
 
 5. **Link what it depends on.** `--blocked-by 319` when it cannot start until another issue
    lands; `--parent` when it is one part of a larger issue. This is the only field that says
@@ -117,9 +118,9 @@ at the time, and the cost lands months later on someone who was not in the sessi
   orderable unit of work, and nothing ever fails on it. BAD: `gh issue create --title "No issue
   skill" --body "We should add one" --label enhancement`. GOOD: the full command above, with
   `--type`, both axes and the dependency on what it waits for.
-- **Rating in a later sweep.** A sweep cannot recover what the filer knew — why the issue was
-  worth writing — so it guesses, and the guesses are all `priority: later`. BAD: label 36 issues
-  the night they all appear. GOOD: choose the axis while the reason is still in hand.
+- **Leaving it unrated for a later sweep.** A reader who did not file it has only the body to
+  guess from, and the guesses are all `priority: later`. BAD: label 36 issues the night they
+  appear. GOOD: the filer rates it, and each later reader corrects the mark.
 - **Writing a body with no quoted evidence.** "The runner mishandles this" is unactionable in a
   month. BAD: "the exit code looks wrong." GOOD: "`crates/scaffold-cli/src/main.rs:214` returns
   `ExitCode::SUCCESS` when the package predates the runner."
@@ -140,3 +141,5 @@ at the time, and the cost lands months later on someone who was not in the sessi
 
 - [references/fields.md](references/fields.md) — every field, its flag, and the trap in each.
 - [references/bodies.md](references/bodies.md) — the five body shapes, and a worked example.
+- The repository's issues and triage rules, one file each in the agent rules folder, are the
+  house account of the same shape and the two axes; this skill is the procedure that fills them.

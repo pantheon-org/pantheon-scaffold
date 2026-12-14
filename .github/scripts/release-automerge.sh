@@ -10,6 +10,9 @@
 #
 # A repository whose main has no required checks does not stop the merge of a release PR whose checks are pending or red, so this
 # script gates it itself: it waits for the checks to be reported, watches them, and merges only when every one passed.
+#
+# A release PR whose branch is behind main is rebased and merged in the same run, not left to the next one: the schedule is weekly,
+# so a deferred merge is a week away (#341). The checks of the rebased head are the ones the wait below watches.
 
 set -euo pipefail
 
@@ -34,19 +37,24 @@ if [ "$draft" = "true" ]; then
   exit 0
 fi
 
-# pr-auto-rebase.yml skips release-please branches, so BEHIND is expected here:
-# refresh the branch and merge on the next run instead of merging a stale one.
+# pr-auto-rebase.yml skips release-please branches, so BEHIND is the ordinary state of a release
+# PR rather than an edge case: refresh the branch and stay in the run, because the next schedule is
+# a week away. DIRTY cannot be fixed here and needs a person. BLOCKED is not skipped: a pull request
+# reads BLOCKED while its checks are still running, so the wait below decides, and `gh pr merge`
+# fails the run when something else blocks it (a missing review, an unresolved thread).
 case "$state" in
   BEHIND)
-    gh pr update-branch "$number" --repo "$GH_REPO" --rebase ||
-      echo "::warning::Could not rebase PR #$number; it needs a manual rebase."
-    echo "- PR #$number: was BEHIND, rebased; merge deferred to the next run." >> "$GITHUB_STEP_SUMMARY"
-    exit 0
+    if ! gh pr update-branch "$number" --repo "$GH_REPO" --rebase; then
+      echo "::error::Could not rebase PR #$number; it needs a manual rebase."
+      echo "- PR #$number: could not be rebased; not merged." >> "$GITHUB_STEP_SUMMARY"
+      exit 1
+    fi
+    echo "- PR #$number: was BEHIND, rebased; waiting for the checks of the new head." >> "$GITHUB_STEP_SUMMARY"
     ;;
-  DIRTY|BLOCKED)
-    echo "::warning::PR #$number is not mergeable ($state); skipping."
-    echo "- PR #$number: not mergeable ($state); skipped." >> "$GITHUB_STEP_SUMMARY"
-    exit 0
+  DIRTY)
+    echo "::error::PR #$number has conflicts with the base branch; not merging."
+    echo "- PR #$number: has conflicts; not merged." >> "$GITHUB_STEP_SUMMARY"
+    exit 1
     ;;
 esac
 

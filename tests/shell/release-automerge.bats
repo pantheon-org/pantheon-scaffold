@@ -50,28 +50,43 @@ release_pr() { printf '{"number":7,"title":"chore: release","mergeStateStatus":"
   refute_called "gh pr merge"
 }
 
-@test "release-automerge: rebases a branch that is behind and defers the merge" {
+@test "release-automerge: rebases a branch that is behind, waits for the new checks, and merges" {
   RELEASE_PR="$(release_pr BEHIND)" run bash "$SCRIPTS/release-automerge.sh"
   [ "$status" -eq 0 ]
   assert_called "gh pr update-branch 7 --repo owner/name --rebase"
-  refute_called "gh pr merge"
-  assert_file_has "$GITHUB_STEP_SUMMARY" "was BEHIND, rebased; merge deferred to the next run."
+  assert_called "gh pr checks 7 --repo owner/name --watch --fail-fast --interval 0"
+  assert_called "gh pr merge 7 --repo owner/name --squash --delete-branch"
+  assert_file_has "$GITHUB_STEP_SUMMARY" "was BEHIND, rebased; waiting for the checks of the new head."
 }
 
-@test "release-automerge: warns and still succeeds when the rebase fails" {
-  RELEASE_PR="$(release_pr BEHIND)" UPDATE_EXIT=1 run bash "$SCRIPTS/release-automerge.sh"
+@test "release-automerge: waits for the rebased head's checks to be reported before it watches them" {
+  RELEASE_PR="$(release_pr BEHIND)" NO_CHECKS=2 run bash "$SCRIPTS/release-automerge.sh"
   [ "$status" -eq 0 ]
-  assert_output_has "::warning::Could not rebase PR #7"
+  assert_called "gh pr merge 7"
+  # Two calls find nothing, the third finds the checks, the fourth watches them.
+  [ "$(cat "$STUBS/checks-calls")" -eq 4 ]
 }
 
-@test "release-automerge: skips a pull request that is blocked or dirty" {
-  for state in BLOCKED DIRTY; do
-    : > "$CALLS_LOG"
-    RELEASE_PR="$(release_pr "$state")" run bash "$SCRIPTS/release-automerge.sh"
-    [ "$status" -eq 0 ]
-    assert_output_has "is not mergeable ($state); skipping."
-    refute_called "gh pr merge"
-  done
+@test "release-automerge: fails without merging when the rebase fails" {
+  RELEASE_PR="$(release_pr BEHIND)" UPDATE_EXIT=1 run bash "$SCRIPTS/release-automerge.sh"
+  [ "$status" -ne 0 ]
+  assert_output_has "::error::Could not rebase PR #7"
+  refute_called "gh pr merge"
+  assert_file_has "$GITHUB_STEP_SUMMARY" "PR #7: could not be rebased; not merged."
+}
+
+@test "release-automerge: merges a blocked pull request once its checks pass" {
+  RELEASE_PR="$(release_pr BLOCKED)" run bash "$SCRIPTS/release-automerge.sh"
+  [ "$status" -eq 0 ]
+  assert_called "gh pr merge 7"
+}
+
+@test "release-automerge: fails without merging when the pull request has conflicts" {
+  RELEASE_PR="$(release_pr DIRTY)" run bash "$SCRIPTS/release-automerge.sh"
+  [ "$status" -ne 0 ]
+  assert_output_has "::error::PR #7 has conflicts"
+  refute_called "gh pr merge"
+  assert_file_has "$GITHUB_STEP_SUMMARY" "PR #7: has conflicts; not merged."
 }
 
 @test "release-automerge: fails when the merge fails" {

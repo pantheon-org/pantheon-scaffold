@@ -25,6 +25,10 @@ The ruleset targets the default branch, `main`, with no bypass. While it is acti
 - Nobody can push to `main` directly. Every change comes through a pull request.
 - A pull request merges only when the checks below pass on its latest commit, with the branch up to date with `main`.
 - No approval is needed (the repository has one person with write access), but every review comment must be resolved.
+- Every pull request names the issue it serves (`Pull Request Issue`, [pull-requests.md](../../.agents/rules/pull-requests.md)): its
+  description ends with `Closes #N` or `Refs #N`. An app's pull request (Dependabot, release-please, the release App) and one carrying the
+  `no-issue-needed` label are exempt. The label is not in `.github/labels.txt`, which is `pantheon-adr`'s file, so create it once under
+  **Issues** → **Labels** → **New label** before the first change that needs it.
 - Only squash merges are allowed, as [commits.md](../../.agents/rules/commits.md) says.
 - Nobody can force-push to `main` or delete it.
 
@@ -36,6 +40,7 @@ The ruleset targets the default branch, `main`, with no bypass. While it is acti
 | `Conventional Commit Title` | `.github/workflows/conventional-commits.yml` | `title` |
 | `Inline Scripts` | `.github/workflows/inline-scripts.yml` | `inline-scripts` |
 | `Plumber Score` | `.github/workflows/plumber.yml` | `plumber` |
+| `Pull Request Issue` | `.github/workflows/pr-issue.yml` | `pr-issue` |
 | `Scaffold check` | `.github/workflows/scaffold-check.yml` | `check` |
 | `Shell tests` | `.github/workflows/shell-tests.yml` | `shell-tests` |
 | `agnix` | `.github/workflows/agnix.yml` | `agnix` |

@@ -1,0 +1,16 @@
+amends "@PACKAGE@/Config.pkl"
+import "@PACKAGE@/Builtins.pkl"
+
+options {
+  ecosystem = "typescript"
+  runnerVersion = "0.1.9"
+  prIssue = true
+  without { "pr-issue" }
+}
+
+workflows { ...Builtins.standardWorkflows(options) }
+
+files {
+  ...Builtins.standardFiles(options)
+  ...Builtins.toolingFiles(options)
+}

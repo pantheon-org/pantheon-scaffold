@@ -1,0 +1,53 @@
+# Every pull request names the issue it serves (.agents/rules/pull-requests.md). GitHub has no
+# ruleset rule for a linked issue, so this job is the gate: a required status check in
+# .github/rulesets/protect-main.json that fails when the description names no issue.
+#
+# The description is read, not the linked issues GitHub derives from it. `closingIssuesReferences`
+# holds only the closing keywords (Closes, Fixes, Resolves), and this repository's rule allows
+# `Refs #N` on a pull request that is one part of an issue; `Refs` is a mention, not a link, so
+# reading it from the body is the only way to allow it.
+#
+# Exempt: a pull request an app opened (user type `Bot`: dependabot, release-please and the
+# release App's own pull requests have no issue to name), and one carrying the `no-issue-needed`
+# label, which a maintainer adds for a change that needs no issue. The check runs again when a
+# label is added or removed, so the escape hatch takes effect without a re-run by hand.
+#
+# The branch half is local: `hk` runs .github/scripts/check-branch-issue.sh before a push, so the
+# issue exists before the code does. That script is rendered beside this workflow.
+name: Pull Request Issue
+'on':
+  pull_request:
+    types:
+    - opened
+    - edited
+    - reopened
+    - synchronize
+    - labeled
+    - unlabeled
+permissions:
+  contents: read
+  pull-requests: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  pr-issue:
+    name: Pull Request Issue
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+    - name: Check the description names an issue
+      run: |
+        if gh api "repos/$REPO/issues/$PR_NUMBER/labels" --jq '.[].name' | grep -qx no-issue-needed; then
+          export NO_ISSUE_NEEDED_LABEL=true
+        fi
+        bash .github/scripts/check-pr-issue.sh
+      env:
+        GH_TOKEN: ${{ github.token }}
+        REPO: ${{ github.repository }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+        PR_BODY: ${{ github.event.pull_request.body }}
+        PR_AUTHOR_TYPE: ${{ github.event.pull_request.user.type }}

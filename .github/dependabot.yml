@@ -49,6 +49,7 @@ updates:
   - .github/workflows/release-bump.yml
   - .github/workflows/commit-types.yml
   - .github/workflows/conventional-commits.yml
+  - .github/workflows/pr-issue.yml
   - .github/workflows/release-please.yml
   - .github/workflows/zizmor.yml
   - .github/workflows/agnix.yml

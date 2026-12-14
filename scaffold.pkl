@@ -20,6 +20,9 @@ options {
   // The rulesets are kept as importable files under .github/rulesets/ (applied by hand); this workflow compares them with the live ones.
   // Needs the RULESET_READ_TOKEN secret (a fine-grained PAT with Administration: read) to compare; without it, it validates the files only.
   rulesets = true
+  // Every pull request names the issue it serves. This repository turns it on with `Pull Request Issue` as a required check of the ruleset;
+  // the branch half is local, in hk.pkl's pre-push hook. The two exemptions are an app's pull request and the `no-issue-needed` label.
+  prIssue = true
   // The issue forms list these parts in their "Affected part" dropdown. A repository that names none renders no dropdown.
   issueComponents {
     "crates/scaffold-cli"

@@ -30,6 +30,7 @@ const builtinNames: List<String> = List(
   "plumber",
   "pr-agent",
   "pr-auto-rebase",
+  "pr-issue",
   "pull-request-template",
   "release",
   "release-automerge",
@@ -190,6 +191,14 @@ local function issueProblem(opts: Config.Options, without: List<String>): String
     "options.issueComponents has a double quote, a backslash or a newline in an entry: the forms quote each name in YAML. Use a plain name."
   else if (components.toSet().length != components.length)
     "options.issueComponents lists a part more than once: \(components.filter((c) -> components.count((m) -> m == c) > 1).toSet().toList().join(", ")). Each entry is one part."
+  else
+    prIssueProblem(opts, without)
+
+/// What is wrong with the `prIssue` option, or null. The toggle with its builtin left out is an error rather than a gate that silently never
+/// renders, as it is for `rulesets` and `pages`.
+local function prIssueProblem(opts: Config.Options, without: List<String>): String? =
+  if (opts.prIssue && without.contains("pr-issue"))
+    "options.prIssue is true but options.without leaves out \"pr-issue\", which is the builtin that uses it. Remove one of the two."
   else
     rulesetsProblem(opts, without)
 

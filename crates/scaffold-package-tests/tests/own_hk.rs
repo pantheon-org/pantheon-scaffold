@@ -79,3 +79,23 @@ fn the_tests_are_left_to_ci() {
     assert!(!push.contains(r#"["test"]"#), "{push}");
     assert!(!push.contains("cargo test"), "{push}");
 }
+
+#[test]
+fn the_pre_push_hook_runs_the_branch_check_the_pr_issue_builtin_renders() {
+    // hk.pkl is hand-written here, so this is what keeps its step saying what the Builtin gives a consumer (`options.prIssue`).
+    let push = mapping(&own(), "prePush");
+    assert!(push.contains(r#"["issue-branch"]"#), "{push}");
+    assert!(
+        push.contains(r#"check = "bash .github/scripts/check-branch-issue.sh""#),
+        "{push}"
+    );
+    let shared = shared();
+    assert!(
+        shared.contains(r#"check = "bash .github/scripts/check-branch-issue.sh""#),
+        "the Builtin's pre-push step changed: update hk.pkl to match"
+    );
+    assert!(
+        shared.contains("{% if prIssue %}"),
+        "the Builtin's step is no longer gated on options.prIssue"
+    );
+}

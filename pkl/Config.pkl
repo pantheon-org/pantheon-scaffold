@@ -93,6 +93,13 @@ class Options {
   /// are validated and the live comparison is skipped with a warning. Off by default: a consumer that does not opt in gets no workflow and
   /// no new secret.
   rulesets: Boolean = false
+  /// Whether every pull request must name the issue it serves (the `pr-issue` toggle). Renders `.github/workflows/pr-issue.yml`, whose
+  /// `Pull Request Issue` job fails when the description names no issue, and the two scripts beside it: `check-pr-issue.sh`, which that job
+  /// runs, and `check-branch-issue.sh`, which the `hk` pre-push hook runs so the branch names the issue before the code exists. The job is
+  /// meant to be a required status check of `.github/rulesets/protect-main.json`; GitHub has no ruleset rule for a linked issue, so a failing
+  /// check is the only gate. An app's pull request (dependabot, release-please, the release App) and one carrying the `no-issue-needed` label
+  /// are exempt. Off by default: a consumer that does not opt in gets no workflow, no script and no hook step.
+  prIssue: Boolean = false
   /// The parts a contributor chooses from in the issue forms' "Affected part" dropdown, in the order they appear. Empty (the default)
   /// renders no dropdown, so a repository that has no parts worth naming gets the five forms without one. The names are quoted in the YAML,
   /// so a space, a slash or a colon is safe. Read by the `issue-forms` builtin; setting a list while `options.without` leaves it out is an error.

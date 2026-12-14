@@ -96,6 +96,19 @@ fn rust_toolchain_toml_carries_the_one_toolchain_option() {
     );
 }
 
+// #311: without the reason, the first person who wonders why the pin is repeated deletes one of the two copies.
+#[test]
+fn rust_toolchain_toml_says_why_it_repeats_the_mise_pin_and_is_still_the_toolchain_table() {
+    let text = content(&SLICE, "rust-toolchain.toml");
+    assert!(text.starts_with("# "), "{text}");
+    assert!(text.contains(".mise.toml"), "{text}");
+    assert!(text.contains("rustup"), "{text}");
+    assert!(
+        text.contains("[toolchain]\nchannel = \"1.96.1\"\n"),
+        "{text}"
+    );
+}
+
 #[test]
 fn the_toolchain_option_reaches_both_workflows_that_install_it() {
     for name in ["cargo-deny", "rust-ci"] {
@@ -130,13 +143,14 @@ fn rust_ci_caches_cargo_right_after_the_toolchain_install() {
 }
 
 /// Non-circular byte fidelity: the git blob hash of what pkl renders must equal the blob hash of the pinned upstream file. This is the
-/// four TypeScript tests for the files that are still byte for byte pantheon-adr's. `check-toolchain-version.sh` is no longer one of them:
-/// it reads the rust pin from the owned `.mise.toml`, so the test below checks that difference instead.
+/// TypeScript tests for the files that are still byte for byte pantheon-adr's. `check-toolchain-version.sh` is no longer one of them:
+/// it reads the rust pin from the owned `.mise.toml`, and neither is `rust-toolchain.toml`, which carries the comment that explains the
+/// pin (#311); the tests below check those differences instead.
 #[test]
 fn each_verbatim_file_renders_byte_for_byte_as_the_pinned_pantheon_adr_file() {
     let blobs = upstream_json("blobs.json");
     let blobs = blobs.as_object().expect("blobs.json is an object");
-    assert_eq!(blobs.len(), 4);
+    assert_eq!(blobs.len(), 3);
     for (path, blob) in blobs {
         assert_eq!(
             git_blob_sha(content(&SLICE, path)),

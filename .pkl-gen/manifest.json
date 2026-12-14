@@ -255,7 +255,7 @@
     },
     "rust-toolchain.toml": {
       "class": "owned",
-      "hash": "4d0674575b116a100c7d0ad754308dc6dea178b4808c760afc43136db967c7a6"
+      "hash": "d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
     }
   },
   "presets": {

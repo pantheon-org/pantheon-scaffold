@@ -10,6 +10,7 @@ One entry per cause, ordered by the first time this repository met it. Search by
 - [`'bot-conditions' audit failed` from zizmor](#bot-conditions-audit-failed-from-zizmor)
 - [`.gitignore: was edited by hand since the last render`](#gitignore-was-edited-by-hand-since-the-last-render)
 - [`MISSED` in Mutation tests: a mutant that no test kills](#missed-in-mutation-tests-a-mutant-that-no-test-kills)
+- [`.mise.toml not found` in verify-release](#misetoml-not-found-in-verify-release)
 
 ## `.rumdl.toml was edited by hand since the last render`
 
@@ -64,3 +65,12 @@ One entry per cause, ordered by the first time this repository met it. Search by
 - **Fix:** add a test that drives the command the way the binary does — `crates/scaffold-release/tests/<module>.rs` calling `run` — and give a helper that shells out its program as a parameter, so its failure path is reachable without breaking the real tool for every other test. Exclude a mutant only when no test can cause it, by name in `.cargo/mutants.toml`, with the reason beside it.
 - **Verify:** `git diff origin/main...HEAD > /tmp/pr.diff && cargo mutants -p scaffold-release --in-diff /tmp/pr.diff` reports `0 missed`. Run it before the push when the diff holds Rust; CI is otherwise the first to say.
 - **Seen:** 14-12-2026, #326.
+
+## `.mise.toml not found` in verify-release
+
+- **Where:** `release`, the three `Verify the published release on …` jobs, step "Dry-run upgrade against the real release". It runs only after the release is published.
+- **Error:** `.mise.toml not found in /home/runner/work/_temp/old`, before any download.
+- **Cause:** the step builds a synthetic old consumer with `printf` and wrote its runner pin to `mise.toml`, but `upgrade` reads the pin from `.mise.toml` (`MISE_CONFIG` in `crates/scaffold-core/src/pins.rs`). Like the options above, the harness is not rendered from the code it exercises, so the move to `.mise.toml` did not reach it. v0.5.0 failed at an earlier step, so this one first ran on v0.5.1.
+- **Fix:** write the pin to `.mise.toml` in `release.yml`. A rerun of verify uses the tag's `release.yml` and fails again, so the published version cannot be promoted: release the next patch.
+- **Verify:** `cargo test -p scaffold-package-tests --test release_workflow --locked the_old_consumer` runs the step's setup lines and reads the pins with `scaffold_core::pins::read_pins`.
+- **Seen:** 14-12-2026, v0.5.1, #363.

@@ -1,5 +1,40 @@
 # Changelog
 
+## [0.5.1](https://github.com/pantheon-org/pantheon-scaffold/compare/v0.5.0...v0.5.1) (2026-12-14)
+
+
+### Features
+
+* **agents:** add an issue skill that fills the type, axes and dependency ([#328](https://github.com/pantheon-org/pantheon-scaffold/issues/328)) ([a36ba40](https://github.com/pantheon-org/pantheon-scaffold/commit/a36ba403e0e90ba5283ecb9a576e096de5722d7c))
+* **agents:** adjudicate findings and document claims, and grade skills in CI ([#289](https://github.com/pantheon-org/pantheon-scaffold/issues/289)) ([3e8a1e5](https://github.com/pantheon-org/pantheon-scaffold/commit/3e8a1e52bdf518a7e04f4234a8e8e19be56b8383))
+* **ci:** warn when the README's adoption claims go stale ([#295](https://github.com/pantheon-org/pantheon-scaffold/issues/295)) ([382a19e](https://github.com/pantheon-org/pantheon-scaffold/commit/382a19e12450da22475eb3b3e47933520cb90b70))
+* **handover:** keep an interrupted session's work in a note the next session can pick up ([#334](https://github.com/pantheon-org/pantheon-scaffold/issues/334)) ([25894f0](https://github.com/pantheon-org/pantheon-scaffold/commit/25894f09a7c9f2e5f716f5db1d406291da6a67ba))
+* **issues:** add issue forms and render them from a Builtin ([#296](https://github.com/pantheon-org/pantheon-scaffold/issues/296)) ([8e8f56f](https://github.com/pantheon-org/pantheon-scaffold/commit/8e8f56f1a4028a2b12fe7482b4f6c8f4efb22a14))
+* **pkl:** add a ctxharness builtin that reports agent-doc drift ([#280](https://github.com/pantheon-org/pantheon-scaffold/issues/280)) ([6a71ed1](https://github.com/pantheon-org/pantheon-scaffold/commit/6a71ed110efa23b724e3d4df07e0e997b896f073)), closes [#239](https://github.com/pantheon-org/pantheon-scaffold/issues/239)
+* **pkl:** add a secrets builtin that scans for committed secrets ([#268](https://github.com/pantheon-org/pantheon-scaffold/issues/268)) ([c6324ce](https://github.com/pantheon-org/pantheon-scaffold/commit/c6324ce85279bba65ad19e4e0968c59304306d19))
+* **pkl:** gate pull requests on naming an issue ([#333](https://github.com/pantheon-org/pantheon-scaffold/issues/333)) ([93f1c98](https://github.com/pantheon-org/pantheon-scaffold/commit/93f1c98f19357cd5ad6d9fd315c70547bd5a1161)), closes [#327](https://github.com/pantheon-org/pantheon-scaffold/issues/327)
+* **plumber:** show the non-blocking findings in an issue and a pull request comment ([#249](https://github.com/pantheon-org/pantheon-scaffold/issues/249)) ([dff11a6](https://github.com/pantheon-org/pantheon-scaffold/commit/dff11a62cce812e0709465601ce10b1b44fb50eb))
+* **release:** fail a not-planned close that records no outcome ([#338](https://github.com/pantheon-org/pantheon-scaffold/issues/338)) ([3d1b83d](https://github.com/pantheon-org/pantheon-scaffold/commit/3d1b83da3026523302661fc9e3a3144517760df2)), closes [#330](https://github.com/pantheon-org/pantheon-scaffold/issues/330)
+* **release:** merge a rebased release PR in the same run, on a schedule a repository sets ([#357](https://github.com/pantheon-org/pantheon-scaffold/issues/357)) ([f1a0104](https://github.com/pantheon-org/pantheon-scaffold/commit/f1a0104362579605db16545e9b0f28ceee0d73ea))
+* **release:** notify the other live sessions what landed ([#339](https://github.com/pantheon-org/pantheon-scaffold/issues/339)) ([c884e74](https://github.com/pantheon-org/pantheon-scaffold/commit/c884e748c017cf97fe36db6d009785a1f17745c2)), closes [#331](https://github.com/pantheon-org/pantheon-scaffold/issues/331)
+* **rulesets:** check the live repository rulesets on main ([#282](https://github.com/pantheon-org/pantheon-scaffold/issues/282)) ([91cdb62](https://github.com/pantheon-org/pantheon-scaffold/commit/91cdb621827061c266777ce16f4e523ecf48b983))
+* **skills:** add the pr-review-loop skill for review comments and red checks ([#354](https://github.com/pantheon-org/pantheon-scaffold/issues/354)) ([8e997da](https://github.com/pantheon-org/pantheon-scaffold/commit/8e997daaff20dbda639359b66cc973c8913b4dad))
+* **triage:** rate every open issue and render the backlog page ([#326](https://github.com/pantheon-org/pantheon-scaffold/issues/326)) ([8062951](https://github.com/pantheon-org/pantheon-scaffold/commit/806295182df8aa0705f42bbe673e2d53d9c99f56))
+* **triage:** record kind, priority and effort in native issue types and fields ([#351](https://github.com/pantheon-org/pantheon-scaffold/issues/351)) ([e2c4274](https://github.com/pantheon-org/pantheon-scaffold/commit/e2c4274729434ce3555f75c3d5d99a3bc5aa6695))
+
+
+### Bug Fixes
+
+* **core:** reject YAML nested past the depth limit instead of overflowing the stack ([#285](https://github.com/pantheon-org/pantheon-scaffold/issues/285)) ([4c0bc99](https://github.com/pantheon-org/pantheon-scaffold/commit/4c0bc996415f598066a9f123d86710dc360aa062))
+* **doctor:** report unknown instead of invalid when the runner is newer than the package ([#329](https://github.com/pantheon-org/pantheon-scaffold/issues/329)) ([50a0e3b](https://github.com/pantheon-org/pantheon-scaffold/commit/50a0e3b5edb08e6bab1f877a05d47760ee27d587)), closes [#303](https://github.com/pantheon-org/pantheon-scaffold/issues/303)
+* **pkl:** mark hk lazy so an Intel Mac can install the toolset ([#297](https://github.com/pantheon-org/pantheon-scaffold/issues/297)) ([fda16e3](https://github.com/pantheon-org/pantheon-scaffold/commit/fda16e3cd817cd5f4ad7f398a4decf292dfd6cc4))
+* **release:** name the rust ecosystem in the configs verify-release writes ([#261](https://github.com/pantheon-org/pantheon-scaffold/issues/261)) ([b7e297d](https://github.com/pantheon-org/pantheon-scaffold/commit/b7e297d3f3d6c63b130d8e582ddc21eca10e573a))
+* **release:** resolve the baseline scratch directory so a macOS snapshot names no host ([#286](https://github.com/pantheon-org/pantheon-scaffold/issues/286)) ([c74d406](https://github.com/pantheon-org/pantheon-scaffold/commit/c74d406f8692a07d5df2f6dd8d2e73a11b017ae1))
+* **release:** wait for the release pull request's checks before automerge ([#274](https://github.com/pantheon-org/pantheon-scaffold/issues/274)) ([6e95701](https://github.com/pantheon-org/pantheon-scaffold/commit/6e95701f7b343c3ff38bf7dda2cc254ca20c83b7)), closes [#232](https://github.com/pantheon-org/pantheon-scaffold/issues/232)
+* **rumdl:** make the Markdown check pass and pin the linter ([#272](https://github.com/pantheon-org/pantheon-scaffold/issues/272)) ([ec53d96](https://github.com/pantheon-org/pantheon-scaffold/commit/ec53d96e1cf859da1b7dd622dba2de68820e5304))
+* **scripts:** fix four consumer script bugs ([#267](https://github.com/pantheon-org/pantheon-scaffold/issues/267)) ([4b1201b](https://github.com/pantheon-org/pantheon-scaffold/commit/4b1201b234a40aabe39cb43b577219dad0abac85))
+* **scripts:** run on the bash 3.2 that macOS ships, so the shell suite passes there ([#298](https://github.com/pantheon-org/pantheon-scaffold/issues/298)) ([7758fe0](https://github.com/pantheon-org/pantheon-scaffold/commit/7758fe09715e1fae42947973eec13f767c1796a6))
+
 ## [0.5.0](https://github.com/pantheon-org/pantheon-scaffold/compare/v0.4.2...v0.5.0) (2026-12-07)
 
 

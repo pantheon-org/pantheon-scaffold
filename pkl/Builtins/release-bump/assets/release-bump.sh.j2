@@ -2,10 +2,11 @@
 #
 # release-bump.sh
 #
-# After a release is published and verified, sets `version` in {{ version_file }} to the next patch,
+# After a release is published, sets `version` in {{ version_file }} to the next patch,
 # through a pull request that the App token opens and, once its checks are green, squash-merges.
 # Without it the first pull request that changes the package would fail the build: a published version
-# cannot be rebuilt with different contents.
+# cannot be rebuilt with different contents. That holds even when a job after the publish failed (such
+# as verifying the release), so the release run's conclusion does not decide: a published release does.
 # Run by .github/workflows/release-bump.yml from the checkout of main.
 # Env: GH_TOKEN (App token), GH_REPO (owner/name), TAG (the released tag), TAG_SHA (the commit the run was for),
 #      POLL_SECONDS (optional, default 30), MAX_POLLS (optional, default {{ wait_minutes * 2 }}, which is {{ wait_minutes }} minutes at 30 seconds)
@@ -52,6 +53,17 @@ object_sha="$(jq -r .object.sha <<<"$ref_json")"
 [ "$(jq -r .object.type <<<"$ref_json")" = tag ] && object_sha="$(gh api "repos/$GH_REPO/git/tags/$object_sha" --jq .object.sha)"
 if [ "$object_sha" != "$TAG_SHA" ]; then
   echo "::error::$TAG points at $object_sha, not at $TAG_SHA, the commit of the release run. No bump." >&2
+  exit 1
+fi
+
+# A run that stopped before publishing used no version; one that published did, whatever failed after it.
+# The API answers 404 for a tag with no release, and for a draft, which is not public either.
+if ! release_json="$(gh api "repos/$GH_REPO/releases/tags/$TAG" 2>&1)"; then
+  if grep -q 'HTTP 404' <<<"$release_json"; then
+    say "::notice::No published release for $TAG: the release run stopped before publishing, so $released is still free. No bump."
+    exit 0
+  fi
+  echo "::error::Could not read the release for $TAG: $release_json. No bump." >&2
   exit 1
 fi
 

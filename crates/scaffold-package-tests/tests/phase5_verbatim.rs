@@ -80,10 +80,9 @@ fn dist_workspace_toml_is_the_pantheon_adr_file_with_exactly_the_two_action_comm
 }
 
 // Decision 87: the runner keeps its package cache in .pkl-gen/cache, which must not be committed, so the shipped .gitignore is the
-// pantheon-adr file (blob 66e8098 at 1e2fd46) plus the line `.pkl-gen/cache/`.
+// pantheon-adr file (blob 66e8098 at 1e2fd46) plus the line `.pkl-gen/cache/`, and the cache of rumdl, which the package installs (#310).
 #[test]
-fn gitignore_is_the_pantheon_adr_file_plus_exactly_the_line_pkl_gen_cache_owned_and_not_executable()
-{
+fn gitignore_is_the_pantheon_adr_file_plus_the_pkl_gen_and_rumdl_caches_owned_and_not_executable() {
     let upstream = read("crates/scaffold-package-tests/upstream/phase5/pantheon-adr/.gitignore");
     assert_eq!(
         git_blob_sha(&upstream),
@@ -91,7 +90,7 @@ fn gitignore_is_the_pantheon_adr_file_plus_exactly_the_line_pkl_gen_cache_owned_
     );
     assert_eq!(
         content(&BINARY, ".gitignore"),
-        format!("{upstream}.pkl-gen/cache/\n")
+        format!("{upstream}.pkl-gen/cache/\n.rumdl_cache/\n")
     );
     assert_eq!(file(&BINARY, ".gitignore")["class"], "owned");
     assert_eq!(mode(&BINARY, ".gitignore"), "0644");

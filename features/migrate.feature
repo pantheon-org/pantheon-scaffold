@@ -66,10 +66,10 @@ Feature: migrate
 
   Scenario: a file that is not YAML is identical only when it matches byte for byte
     Given a new empty repository
-    And I write '[toolchain]\nchannel = "1.96.1"\ncomponents = ["rustfmt", "clippy"]\n' to the file "rust-toolchain.toml"
+    And I write '# The toolchain of this repository, for the shells and tools that go through rustup rather than mise;\n# .mise.toml pins the same version for mise. Without this file, cargo resolves whatever rustup `stable`\n# happens to be installed, which can be older than the lockfile needs.\n[toolchain]\nchannel = "1.96.1"\ncomponents = ["rustfmt", "clippy"]\n' to the file "rust-toolchain.toml"
     When I run "migrate --root <repo> --allow-local-package <package> --toolchain 1.96.1"
     Then the output contains "identical  rust-toolchain.toml"
-    When I write '[toolchain]\nchannel   = "1.96.1"\ncomponents = ["rustfmt", "clippy"]\n' to the file "rust-toolchain.toml"
+    When I write '# The toolchain of this repository, for the shells and tools that go through rustup rather than mise;\n# .mise.toml pins the same version for mise. Without this file, cargo resolves whatever rustup `stable`\n# happens to be installed, which can be older than the lockfile needs.\n[toolchain]\nchannel   = "1.96.1"\ncomponents = ["rustfmt", "clippy"]\n' to the file "rust-toolchain.toml"
     And I run "migrate --root <repo> --allow-local-package <package> --toolchain 1.96.1"
     Then the output contains "drifted    rust-toolchain.toml"
 

@@ -11,17 +11,20 @@ import "../../Jobs.pkl"
 import "../../Workflows.pkl"
 import "../Shared.pkl"
 
-/// After a release run that published and verified a plain vX.Y.Z tag, opens a pull request that sets the version in `options.versionFile` to the
+/// After a release run that published a plain vX.Y.Z tag, opens a pull request that sets the version in `options.versionFile` to the
 /// next patch, and squash-merges it once its checks are green. Present only when `options.versionFile` is set (docs/release-process.md). It runs
-/// from main, never checks out or runs code from a pull request, and stops with a visible notice when there is nothing to do. A failed release
-/// gets no bump.
+/// from main, never checks out or runs code from a pull request, and stops with a visible notice when there is nothing to do. The run's
+/// conclusion does not decide: a run that failed after publishing (at verify, say) has used its version, so the script bumps whenever the
+/// tag has a published release, and a run that published nothing gets no bump.
 function workflow(opts: Config.Options): Workflows.Workflow = new {
   header = #"""
-    After a release run that published and verified a plain vX.Y.Z tag, opens a pull request that sets
-    the version in \#(opts.versionFile) to the next patch, and squash-merges it once its checks are
-    green. Without it the first change after a release would fail the build, because a published version
-    cannot be rebuilt with different contents. It runs from main, never checks out or runs code from a
-    pull request, and stops with a visible notice when there is nothing to do. A failed release gets no bump.
+    After a release run that published a plain vX.Y.Z tag, opens a pull request that sets the version
+    in \#(opts.versionFile) to the next patch, and squash-merges it once its checks are green.
+    Without it the first change after a release would fail the build, because a published version
+    cannot be rebuilt with different contents. A run that failed after publishing (at verify, say) has
+    used its version too, so the bump follows the published release, not the run's conclusion; a run
+    that published nothing gets no bump. It runs from main, never checks out or runs code from a pull
+    request, and stops with a visible notice when there is nothing to do.
     Needs the secret \#(opts.appPrivateKeySecret).
     """#
   onComment = "zizmor: ignore[dangerous-triggers] runs from main only, on the release workflow's own tag run, and executes nothing from a pull request"
@@ -40,7 +43,7 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
   jobs {
     ["bump"] = Shared.guardApp(opts, new Jobs.Job {
       name = "Bump the version after a release"
-      `if` = "github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'"
+      `if` = "github.event.workflow_run.event == 'push'"
       `timeout-minutes` = Values.releaseBumpWaitMinutes + 15
       permissions = Shared.readOnly
       steps {

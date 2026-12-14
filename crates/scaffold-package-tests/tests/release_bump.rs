@@ -1,4 +1,4 @@
-//! Ported from `runner/test/release-bump.test.ts`: release-bump.yml and release-bump.sh. After a verified release they open and merge the
+//! Ported from `runner/test/release-bump.test.ts`: release-bump.yml and release-bump.sh. After a published release they open and merge the
 //! version bump. The workflow properties are read from the file; the script runs against a stand-in `gh` that records its calls.
 
 use regex::Regex;
@@ -24,7 +24,7 @@ fn steps() -> &'static Vec<Value> {
 }
 
 #[test]
-fn it_runs_only_after_the_release_workflow_completed_and_only_for_a_successful_tag_push() {
+fn it_runs_after_every_release_workflow_tag_push_whatever_its_conclusion() {
     let keys: Vec<&str> = WORKFLOW["on"]
         .as_object()
         .unwrap()
@@ -37,7 +37,8 @@ fn it_runs_only_after_the_release_workflow_completed_and_only_for_a_successful_t
         json!({ "workflows": ["release"], "types": ["completed"] })
     );
     let condition = job()["if"].as_str().unwrap();
-    assert!(condition.contains("workflow_run.conclusion == 'success'"));
+    // A run that failed after publishing has used its version, so the script decides from the published release, not the conclusion.
+    assert!(!condition.contains("conclusion"));
     assert!(condition.contains("workflow_run.event == 'push'"));
     assert!(!WORKFLOW_TEXT.contains("pull_request"));
 }
@@ -147,7 +148,7 @@ fn run_script(case: Case) -> Outcome {
     write_script(
         &gh,
         &format!(
-            "#!/usr/bin/env bash\necho \"$*\" >> \"{log}\"\ncase \"$1 $2\" in\n  \"api repos/o/r/git/ref/tags/\"*) echo '{{\"object\":{{\"sha\":\"abc123\",\"type\":\"commit\"}}}}' ;;\n  \"api repos/o/r/git/ref/heads/main\") echo \"mainsha\" ;;\n  \"api repos/o/r/contents/\"*\"?ref=\"*) echo '{{\"sha\":\"blob1\",\"content\":\"{b64}\"}}' ;;\n  \"pr list\") {pr_list} ;;\n  \"pr create\") {pr_create} ;;\n  \"pr checks\") echo '{checks}' ;;\nesac\nexit 0\n",
+            "#!/usr/bin/env bash\necho \"$*\" >> \"{log}\"\ncase \"$1 $2\" in\n  \"api repos/o/r/git/ref/tags/\"*) echo '{{\"object\":{{\"sha\":\"abc123\",\"type\":\"commit\"}}}}' ;;\n  \"api repos/o/r/releases/tags/\"*) echo '{{\"draft\":false}}' ;;\n  \"api repos/o/r/git/ref/heads/main\") echo \"mainsha\" ;;\n  \"api repos/o/r/contents/\"*\"?ref=\"*) echo '{{\"sha\":\"blob1\",\"content\":\"{b64}\"}}' ;;\n  \"pr list\") {pr_list} ;;\n  \"pr create\") {pr_create} ;;\n  \"pr checks\") echo '{checks}' ;;\nesac\nexit 0\n",
             log = log.display(),
             b64 = b64::encode(file.as_bytes()),
             pr_list = if case.open_pr { "echo 41" } else { "true" },

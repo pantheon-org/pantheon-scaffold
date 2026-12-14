@@ -5,14 +5,18 @@ module pantheon.scaffold.builtins.Gitignore
 import "../../Config.pkl"
 import "../../GenFiles.pkl"
 
-/// The verbatim file of this builtin that `verbatimFiles()` renders. The language-specific build folders follow the ecosystem.
+/// The verbatim file of this builtin that `verbatimFiles()` renders. The language-specific build folders follow the ecosystem, every
+/// ecosystem ignores what the package's own tools write (the runner's cache and rumdl's), and the folder the `pages` build writes is
+/// ignored when there is a site and the ecosystem's list does not already hold it.
 function verbatimFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> = new {
   [".gitignore"] = new GenFiles.GenFile {
-    content = read(
+    local base = read(
       if (opts.ecosystem == "rust") "assets/gitignore"
       else if (opts.ecosystem == "typescript") "assets/gitignore.typescript"
       else if (opts.ecosystem == "python") "assets/gitignore.python"
       else "assets/gitignore.go"
     ).text
+    local site = if (opts.pages == null) null else "\(opts.pages.artifactPath.trim().replaceLast(Regex("/+$"), ""))/"
+    content = if (site == null || base.split("\n").contains(site)) base else base + site + "\n"
   }
 }

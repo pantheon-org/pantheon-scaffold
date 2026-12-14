@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test"
 
-import { DEFAULT_OPTIONS } from "../../src/opencode/config.js"
-import { normaliseSnapshot, triggerWindows } from "../../src/opencode/quota.js"
+import { DEFAULT_OPTIONS } from "./config.js"
+import { normaliseSnapshot, triggerWindows } from "./quota.js"
 
 const now = Date.parse("2026-12-14T02:53:00.000Z")
 const options = { ...DEFAULT_OPTIONS }

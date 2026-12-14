@@ -3,10 +3,10 @@ import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 
-import { findOpenForSession } from "../../src/core/store.js"
-import { DEFAULT_OPTIONS } from "../../src/opencode/config.js"
-import { Engine } from "../../src/opencode/engine.js"
-import type { MessageLike, PluginContext, SessionInfoLike } from "../../src/opencode/types.js"
+import { findOpenForSession } from "../core/store.js"
+import { DEFAULT_OPTIONS } from "./config.js"
+import { Engine } from "./engine.js"
+import type { MessageLike, PluginContext, SessionInfoLike } from "./types.js"
 
 const now = Date.parse("2026-12-14T02:53:00.000Z")
 

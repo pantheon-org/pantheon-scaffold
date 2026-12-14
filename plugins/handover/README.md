@@ -66,8 +66,9 @@ src/opencode/   the adapter that can be replaced
   quota.ts      the quota plugin's RPC and snapshot file
   collect.ts    a live session into the facts a note records
   config.ts     options and defaults
-test/           bun test, one file per module
 ```
+
+Each module's tests sit beside it (`document.ts` → `document.test.ts`), so a module and its tests move together and the imports stay one segment shorter. `bun test` finds them; `files` excludes `*.test.ts`, so a published package would not ship them.
 
 `src/core/` is the part worth sharing across harnesses. It takes a directory, a session header and a set of facts, and writes files a person or another agent can read with `grep` and edit by hand. A bundler for another harness replaces `src/opencode/` and keeps the rest.
 

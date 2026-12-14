@@ -7,7 +7,7 @@ import {
   renderHandover,
   setFrontMatter,
   type HandoverMeta,
-} from "../../src/core/document.js"
+} from "./document.js"
 
 const meta: HandoverMeta = {
   handover: 1,

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
 
-import { redactSecrets } from "../../src/core/redact.js"
+import { redactSecrets } from "./redact.js"
 
 /**
  * Built from parts so the fixture is not itself a credential-shaped literal: a secret scanner

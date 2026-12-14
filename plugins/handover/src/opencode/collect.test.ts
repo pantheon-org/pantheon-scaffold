@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test"
 
-import { collectHandover, isBusy } from "../../src/opencode/collect.js"
-import { DEFAULT_OPTIONS } from "../../src/opencode/config.js"
-import type { MessageLike, PluginContext, SessionInfoLike } from "../../src/opencode/types.js"
+import { collectHandover, isBusy } from "./collect.js"
+import { DEFAULT_OPTIONS } from "./config.js"
+import type { MessageLike, PluginContext, SessionInfoLike } from "./types.js"
 
 const now = Date.parse("2026-12-14T02:53:00.000Z")
 

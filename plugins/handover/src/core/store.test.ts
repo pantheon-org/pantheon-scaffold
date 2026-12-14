@@ -3,7 +3,7 @@ import { mkdtemp, readdir, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 
-import { handoverFileName, type HandoverMeta } from "../../src/core/document.js"
+import { handoverFileName, type HandoverMeta } from "./document.js"
 import {
   completeNote,
   findNoteById,
@@ -11,7 +11,7 @@ import {
   listSummaries,
   readNote,
   writeNote,
-} from "../../src/core/store.js"
+} from "./store.js"
 
 let directory: string
 

@@ -112,6 +112,37 @@ The REST rulesets endpoints need the fine-grained **Administration: read** permi
 
 Checked by `crates/scaffold-package-tests/tests/rulesets.rs` (the workflow, the script rendered executable and byte for byte from its asset, the option error, `actionlint`, and the script against a fake `gh`: a match, each compared field, a missing ruleset, no token and an invalid file), `tests/shell/check-rulesets.bats` and `features/rulesets.feature`.
 
+## The pr-issue Builtin
+
+Every pull request names the issue it serves ([pull-requests.md](../.agents/rules/pull-requests.md)). GitHub has no ruleset rule for a
+linked issue, so there is no setting to tick: the gate is a job that fails, and the repository requires it by name in
+`.github/rulesets/protect-main.json` as `Pull Request Issue`. `options.prIssue` (`false` by default) renders it.
+
+| Part | What it does |
+|---|---|
+| `.github/workflows/pr-issue.yml` | the gate. It runs on every pull request, with no branch or path filter, so a required check always reports. `check-pr-issue.sh` reads the description and fails when it names no issue |
+| The description, not `closingIssuesReferences` | GitHub's linked issues hold only the closing keywords (`Closes`, `Fixes`, `Resolves`). `Refs #N` is a mention: it appears in the timeline and links, but it closes nothing and GitHub does not record it as a link. The rule allows `Refs #N` on a pull request that is one part of an issue, so the description itself is what the gate reads |
+| `.github/scripts/check-pr-issue.sh` | what counts: a closing keyword or `Refs`, an optional colon, an optional `OWNER/REPO` prefix, then `#N`. HTML comments are ignored, so the template's commented examples never count, and a reference to the pull request's own number is not an issue it serves. It looks nothing up: whether the issue exists, is open and is the right one is the reviewer's business |
+| `.github/scripts/check-branch-issue.sh` | the local half, run by the `hk` pre-push hook. The branch is `<type>/<issue>-<slug>` (`feat/312-require-an-issue`), and the type list is a copy of `.github/commit-types.txt`; a test fails when the two drift. `main`, a detached HEAD, `dependabot/*` and `release-please--*` are exempt |
+| Exemptions in the gate | a pull request whose author's user type is `Bot` (Dependabot, release-please, the release App's own pull requests have no issue to name) and one carrying the `no-issue-needed` label. The job reads the labels from the API, and the workflow also runs on `labeled` and `unlabeled`, so adding the label takes effect without a re-run |
+
+The two halves cover different moments. A git hook runs before a pull request exists, so it can only see the branch; the workflow sees the
+description, and is the one GitHub can require. Together they make the issue exist before the code does. The branch half reaches a consumer
+through `hk.shared.pkl`, which the `hk` Builtin renders, and it is gated on the same option.
+
+The `no-issue-needed` label is not in `.github/labels.txt`, which is `pantheon-adr`'s file byte for byte: create it once under **Issues** →
+**Labels** → **New label**, as `docs-not-needed` was created for the docs check. An import of a ruleset is create-only, so a repository that
+already applies `protect-main.json` adds the check by editing the applied ruleset ([rulesets/README.md](../.github/rulesets/README.md#update-an-applied-ruleset)).
+
+Not covered, and accepted: a link made by hand from the pull request's sidebar fires no `pull_request` event, so the check does not run
+again and stays red until the description is edited or the job is re-run. The rule says the reference goes in the description, which is the
+one form the gate can see.
+
+Checked by `crates/scaffold-package-tests/tests/pr_issue.rs` (the default renders nothing, the option renders the workflow and both scripts
+executable and byte for byte from their assets, the trigger types and the absent filters, the job name, the label lookup, the values passed
+through `env:`, the `hk` step in `prePush` and not `preCommit`, the branch types against `commit-types.txt`, the option error and
+`actionlint`), `tests/shell/check-pr-issue.bats` and `tests/shell/check-branch-issue.bats` and `features/pr-issue.feature`.
+
 ## The secrets Builtin
 
 `Builtins.secretScan()` renders `.github/workflows/secret-scan.yml` for every repository, of any ecosystem, so a credential that reaches a commit through `--no-verify`, the web editor or a bot is found before the pull request merges ([issue #240](https://github.com/pantheon-org/pantheon-scaffold/issues/240)). It has two jobs, because the two scanners do different work:

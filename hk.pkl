@@ -52,6 +52,11 @@ local preCommit = new Mapping<String, Step> {
 // Lint before the push, as the hk builtin's clippy step does. Tests stay with CI: the builtin's `test` step runs the whole workspace, and
 // this repository excludes scaffold-features and needs a built CLI for it (.agents/rules/validation.md).
 local prePush = new Mapping<String, Step> {
+    // The branch names the issue the pull request will serve (<type>/<issue>-<slug>), so the issue exists before the code is pushed.
+    // `options.prIssue` turns it on; the script is rendered by the pr-issue builtin.
+    ["issue-branch"] {
+        check = "bash .github/scripts/check-branch-issue.sh"
+    }
     ["clippy"] {
         glob = List("*.rs", "Cargo.toml", "Cargo.lock")
         check = "cargo clippy --workspace --all-targets --locked -- -D warnings"

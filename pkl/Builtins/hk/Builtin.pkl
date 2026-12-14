@@ -19,6 +19,7 @@ function files(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
       context = new Mapping {
         ["hkVersion"] = Tools.hkConfigVersion
         ["allFeatures"] = opts.features == "all"
+        ["prIssue"] = opts.prIssue
         ["present"] = p.presentFlags
         ["tools"] = p.toolFlags
       }

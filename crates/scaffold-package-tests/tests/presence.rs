@@ -36,7 +36,7 @@ fn the_registry_of_builtin_names_in_shared_pkl_is_the_list_of_folders_under_pkl_
         .collect();
     names.sort();
     assert_eq!(names, folders());
-    assert_eq!(folders().len(), 36);
+    assert_eq!(folders().len(), 37);
 }
 
 // What leaving each builtin out removes from the full render (skills and binary on), read from the render and checked against what the builtin
@@ -201,6 +201,9 @@ fn expected() -> Vec<Expected> {
             vec![sc("auto-rebase.sh"), wf("pr-auto-rebase.yml")],
             true,
         ),
+        // Rendered only when `options.prIssue` is on, like `pages` and `mise-ci`: the full render here leaves the option off, so leaving the
+        // builtin out removes nothing. `pr_issue.rs` covers the option on and its error.
+        e("pr-issue", &[], vec![], false),
         e(
             "pull-request-template",
             &[],

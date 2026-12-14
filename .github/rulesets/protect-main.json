@@ -34,6 +34,7 @@
           { "context": "Conventional Commit Title" },
           { "context": "Inline Scripts" },
           { "context": "Plumber Score" },
+          { "context": "Pull Request Issue" },
           { "context": "Scaffold check" },
           { "context": "Shell tests" },
           { "context": "agnix" },

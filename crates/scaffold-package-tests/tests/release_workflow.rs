@@ -714,3 +714,36 @@ fn the_options_verify_release_renders_the_standard_set_with_are_accepted_by_the_
             .contains(&".github/workflows/rust-ci.yml".to_owned())
     );
 }
+
+// Issue #363: verify-release built its synthetic old consumer with the runner pin in `mise.toml`, but the runner reads the pin from
+// `scaffold_core::pins::MISE_CONFIG` (`.mise.toml`), so `upgrade --dry-run` stopped at ".mise.toml not found" and v0.5.1 could not be
+// promoted. Run the lines of the step that build the old consumer, then read its pins the way `upgrade` does.
+#[test]
+fn the_old_consumer_verify_release_upgrades_from_has_the_pins_where_the_runner_reads_them() {
+    let step = WF
+        .steps("verify-release")
+        .iter()
+        .find(|s| run_of(s).contains("upgrade \"$VERSION\" --dry-run"))
+        .expect("the dry-run upgrade step");
+    let setup: String = run_of(step)
+        .lines()
+        .take_while(|l| !l.trim_start().starts_with("cd "))
+        .collect::<Vec<_>>()
+        .join("\n");
+    let temp = tempfile::tempdir().unwrap();
+    let out = std::process::Command::new("bash")
+        .args(["-euo", "pipefail", "-c", &setup])
+        .env("RUNNER_TEMP", temp.path())
+        .env("REPO", "pantheon-org/pantheon-scaffold")
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let pins = scaffold_core::pins::read_pins(&temp.path().join("old"), "scaffold.pkl")
+        .unwrap_or_else(|e| panic!("{setup}\n{e}"));
+    assert_eq!(pins.package_version, "0.0.0");
+    assert_eq!(pins.runner_version, "0.0.0");
+}

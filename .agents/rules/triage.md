@@ -1,26 +1,26 @@
 # Triage
 
-Every open issue carries one label from each of two axes:
+Every open issue carries a native **type** and two issue-field values:
 
-| Axis | Values | Means |
+| Field | Values | Means |
 |---|---|---|
-| `priority` | `now`, `next`, `later` | whether the work stops for it, queues behind something, or waits on a fact |
-| `effort` | `small`, `half-day`, `days` | under an hour; one pull request with its test and docs; a session |
+| Type | `Bug`, `Feature`, `Task`, `Spike`, `Documentation`, `Question` | what kind of work it is, one per issue |
+| `Priority` | `Urgent`, `High`, `Medium`, `Low` | whether the work stops the estate, leads the queue, queues behind something, or waits on a fact |
+| `Effort` | `Low`, `Medium`, `High` | under an hour; one pull request with its test and docs; a session |
 
-An issue with either label missing has not been read yet. That is a state to report, not to hide: `cargo run -p scaffold-release -- backlog check` names the issue and fails.
+An issue missing any of the three has not been read yet. That is a state to report, not to hide: `cargo run -p scaffold-release -- backlog check` names the issue and fails, and it also fails when a retired label still sits on an issue.
 
 ## Rate it when you read it, not when you file it
 
-Filing an issue is evidence that something is wrong or missing; it is not a promise to do it. Rating is the act of reading it, and it happens the first time somebody does — an agent starting a session, the owner scanning the list. `priority: later` with the blocking fact named in the body is the honest home for a record that waits on a decision, a release or a consumer.
+Filing an issue is evidence that something is wrong or missing; it is not a promise to do it. Rating is the act of reading it, and it happens the first time somebody does — an agent starting a session, the owner scanning the list. `Priority: Low` with the blocking fact named in the body is the honest home for a record that waits on a decision, a release or a consumer.
 
-Two axes and one value each. A second `priority:` label on the same issue is a disagreement, not a refinement, and the check reports it as a value the axis does not have.
+One type and one value per field. A second type cannot exist, and a second `Priority` value is an edit, not a refinement; the field holds one value, so the check cannot see a disagreement, only a number somebody typed twice.
 
 ## Two exits, and only two
 
 A triaged finding leaves the unread state by one of two doors, and nothing else counts:
 
-- **It stays open** because it is worth doing: it carries a label from each axis, and a
-  `priority: later` entry names in its body the fact it waits on.
+- **It stays open** because it is worth doing: it carries a type and a `Priority` and `Effort` value, and a `Low` priority names in its body the fact it waits on.
 - **It closes as not planned**, and says which of the two kinds it is:
   - `Not-doing: <id>` in the body names its entry in `docs/not-doing.yaml`, and that entry carries
     the `reopen_if` event that would make the decision true again.
@@ -40,10 +40,16 @@ was looked at and refused, and "we decided not to" reads exactly like "we did it
 
 Priority first, then effort, then age. `docs/backlog.md` is rendered from the tracker, so it cannot disagree with the issues it lists.
 
-Do not keep a rank anywhere else — not in the issue body, not in a milestone, not in a project column, not in a hand-written list. Each is a second copy of the facts that goes stale without anything failing. When the facts change, change the label and render the page again:
+Do not keep a rank anywhere else — not in the issue body, not in a milestone, not in a project column, not in a hand-written list. Each is a second copy of the facts that goes stale without anything failing. When the facts change, change the issue and render the page again:
 
 ```bash
 cargo run -p scaffold-release -- backlog render --write
 ```
 
-The labels are declared in `pkl/Builtins/sync-labels/assets/labels.txt` and reach a repository through the `Sync Labels` workflow, so a consumer gets the same two axes. `docs/backlog.md` says what the page shows.
+The type and the two fields are account settings: the type list in [`.github/issue-types/types.json`](../../.github/issue-types/types.json) and its [README](../../.github/issue-types/README.md), the fields created by GitHub with issue fields. The forms set the type; `.agents/skills/issue/` sets both fields, because `gh` has no flag for them.
+
+## Labels are for what the type and the fields cannot say
+
+A label marks the area or the app that applied it: `dependencies`, `github-actions` and `rust` from Dependabot, `governance-drift` from the rulesets check. It is not a second place for the kind, the priority or the effort. `sync-labels` creates the ones in `.github/labels.txt` and deletes the ten the type and fields replaced, listed in `.github/labels.retired.txt`.
+
+`docs/backlog.md` says what the page shows.

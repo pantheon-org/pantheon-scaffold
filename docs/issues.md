@@ -7,20 +7,31 @@ Builtin, so this repository and every consumer of the package get the same five.
 to the web UI only; an issue created with `gh issue create` or the API writes the body
 itself, and [the issues rule](../.agents/rules/issues.md) says which headings it uses.
 
+Each form sets the issue's native **type**, which is what the tracker filters on. The two
+values that decide what to do next are the `Priority` and `Effort` issue fields, and no form
+can set a field: the sidebar, the API or the command under
+[Setting the fields](#setting-the-fields) does.
+
 ## The five forms
 
-| Form | File | For | Label | Required fields |
+| Form | File | For | Type | Required fields |
 |---|---|---|---|---|
-| Bug report | `bug_report.yml` | Something that should work does not | `bug` | What is broken, steps to reproduce, expected behaviour, actual behaviour, version, environment |
-| Enhancement or gap | `enhancement.yml` | A missing capability, or a gap in what the package or the runner does | `enhancement` | Gap, evidence, proposed change |
-| Spike or investigation | `spike.yml` | A question that needs evidence before a decision | `enhancement` | What, why, questions to answer, scope |
-| Documentation | `documentation.yml` | A page that is wrong, stale or missing | `documentation` | Where, what is wrong or missing |
-| Question | `question.yml` | How something works, when it is not a bug or a change | `question` | Question, context |
+| Bug report | `bug_report.yml` | Something that should work does not | `Bug` | What is broken, steps to reproduce, expected behaviour, actual behaviour, version, environment |
+| Enhancement or gap | `enhancement.yml` | A missing capability, or a gap in what the package or the runner does | `Feature` | Gap, evidence, proposed change |
+| Spike or investigation | `spike.yml` | A question that needs evidence before a decision | `Spike` | What, why, questions to answer, scope |
+| Documentation | `documentation.yml` | A page that is wrong, stale or missing | `Documentation` | Where, what is wrong or missing |
+| Question | `question.yml` | How something works, when it is not a bug or a change | `Question` | Question, context |
 
 `config.yml` sets `blank_issues_enabled` from `options.blankIssues`, `false` by default:
 the web UI offers the five forms and no blank issue, so an issue cannot be opened without a
 shape. An agent, a script or a person who needs a body the forms do not fit opens one
 through the API, with the rule's headings.
+
+`Bug`, `Feature` and `Task` exist in every account. `Spike`, `Documentation` and `Question`
+are this account's own, declared in [`.github/issue-types/types.json`](../.github/issue-types/types.json)
+with the steps to create them in that folder's [README](../.github/issue-types/README.md).
+An account without them gets no type from those three forms; a repository that stays on the
+defaults types a spike as `Task`, a documentation issue as `Task` and a question as `Task`.
 
 `options.issueComponents` adds an **Affected part** dropdown to every form, with one option
 per entry. This repository sets the eight parts of its own map; a repository that sets
@@ -72,72 +83,86 @@ and one bats file; no rendered file changes.
 EOF
 
 gh issue create --type Feature --title "Warn when a required check comes from a filtered workflow" \
-  --label enhancement --label "priority: next" --label "effort: small" \
   --blocked-by 123 --body-file /tmp/issue.md
 ```
 
-`--type` sets the native issue type, which the forms cannot (`Bug`, `Feature` or `Task`), and
-`--blocked-by` records what must land first; both are separate from the labels. The
-[issue skill](../.agents/skills/issue/SKILL.md) is the agent-facing procedure, and it says which
-fields to fill and what each one is for.
+`--type` sets the native issue type, which the forms now also do (`Bug`, `Feature`, `Spike`,
+`Documentation`, `Question`, or `Task`). `--blocked-by` records what must land first; both
+are separate from the labels and from the fields. The
+[issue skill](../.agents/skills/issue/SKILL.md) is the agent-facing procedure, and it says
+which fields to fill and what each one is for.
 
 Use `Refs #N` or `Closes #N` only in a pull request, as
 [pull-requests.md](../.agents/rules/pull-requests.md) says.
 
+## Setting the fields
+
+`gh` has no flag for an issue field, so the two axes are set over GraphQL. The field and
+option ids are account settings; read them once:
+
+```bash
+gh api graphql -f query='
+{ organization(login: "pantheon-org") { issueFields(first: 10) { nodes {
+  ... on IssueFieldSingleSelect { id name options { id name } } } } } }'
+```
+
+Then set one value per call, with the issue's node id from `gh issue view <number> --json id --jq .id`:
+
+```bash
+issue="$(gh issue view 340 --json id --jq .id)"
+
+gh api graphql -f query='
+mutation($issue: ID!, $field: ID!, $option: ID!) {
+  createIssueFieldValue(input: {issueId: $issue, issueField: {fieldId: $field, singleSelectOptionId: $option}}) {
+    issue { number }
+  }
+}' -f issue="$issue" -f field="<Priority field id>" -f option="<option id>"
+```
+
+Run it again for `Effort`. A value that already exists is changed with
+`updateIssueFieldValue` and the same input, and removed with `deleteIssueFieldValue`. The
+values are `Urgent`, `High`, `Medium` and `Low` for `Priority`, and `High`, `Medium` and
+`Low` for `Effort`; [triage.md](../.agents/rules/triage.md) says what each one means.
+
+Read them back, since `gh issue view --json` cannot:
+
+```bash
+gh api graphql -f query='
+{ repository(owner: "pantheon-org", name: "pantheon-scaffold") { issue(number: 340) {
+  issueType { name }
+  issueFieldValues(first: 10) { nodes {
+    ... on IssueFieldSingleSelectValue { field { ... on IssueFieldSingleSelect { name } } value } } }
+} } }'
+```
+
 ## Labels
 
-A form's `labels:` entry is added only when the label exists. `.github/labels.txt` is the
-list the `Sync Labels` workflow creates and updates, and it holds `bug`, `enhancement`,
-`documentation` and `question`, the four a form uses. The last two are the package's
-addition to the pantheon-adr copy, because the documentation and question forms need them.
+A form no longer applies a label. The labels the package manages are the ones an app applies:
+`dependencies`, `github-actions` and `rust` from Dependabot, and they are declared in
+`.github/labels.txt`, which the `Sync Labels` workflow creates and updates. `governance-drift`
+belongs to the rulesets check.
+
+`.github/labels.retired.txt` lists the ten labels the type and the fields replaced — `bug`,
+`enhancement`, `documentation`, `question`, `priority: now|next|later` and
+`effort: small|half-day|days`. `Sync Labels` deletes each one it finds, so a repository stops
+offering a second place to record the same fact. Create a label only for something the type
+and the fields cannot say, and add it to `.github/labels.txt` so every consumer gets it.
+
 After changing `labels.txt`, push to `main` (the workflow runs on a change to that file) or
-run it by hand from **Actions**, **Sync Labels**, **Run workflow**. A form whose label is
-missing still opens; the issue arrives without that label, and the label is added when the
-name reaches the repository.
+run it by hand from **Actions**, **Sync Labels**, **Run workflow**.
 
 ## Rating an issue
 
-Two labels order the open issues, and [the triage rule](../.agents/rules/triage.md) makes them
-part of reading an issue: `priority: now`, `priority: next` or `priority: later`, and
-`effort: small`, `effort: half-day` or `effort: days`. The forms ask for the evidence and the
-cost; the labels carry the verdict.
+The native type and the two fields order the open issues, and [the triage
+rule](../.agents/rules/triage.md) makes them part of reading an issue: `Bug`, `Feature`,
+`Task`, `Spike`, `Documentation` or `Question`; `Priority` `Urgent`, `High`, `Medium` or
+`Low`; `Effort` `Low`, `Medium` or `High`. The forms ask for the evidence and the cost; the
+type and the fields carry the verdict.
 
 `cargo run -p scaffold-release -- backlog render --write` writes
-[backlog.md](backlog.md) from the tracker, and `backlog check` fails while an open issue carries
-neither label. Both read `gh issue list --state all` by default, or a saved payload with
-`--issues <file>`; `render` writes the open issues and `check` reads the closed ones too.
-
-## Closing an issue as not planned
-
-An issue has two exits ([the triage rule](../.agents/rules/triage.md)): it stays open with both
-labels, or it closes as not planned naming which of two things it was. A close that is not doing
-the work names an entry in [not-doing.yaml](not-doing.yaml):
-
-```bash
-$EDITOR docs/not-doing.yaml
-cargo run -p scaffold-release -- not-doing render
-gh issue edit 123 --body-file /tmp/issue.md   # body ends with: Not-doing: no-codeql-for-rust
-gh issue close 123 --reason "not planned"
-```
-
-A close that hands the work to another issue names that issue instead, and needs no entry, because a
-duplicate is not a decision:
-
-```bash
-gh issue edit 123 --body-file /tmp/issue.md   # body ends with: Superseded-by: #124
-gh issue close 123 --reason "not planned"
-```
-
-Either marker goes in the issue **body**. `backlog check` reads the body, so a closing comment alone
-does not satisfy it, and the record and the issue name each other. Check the result:
-
-```bash
-cargo run -p scaffold-release -- backlog check
-```
-
-`not-doing render` rewrites [not-doing.md](not-doing.md) and fails on an invalid entry. `backlog
-check` fails a not-planned close that names neither marker, or names an entry the record does not
-have. A close as completed needs neither, because the work is its own record.
+[backlog.md](backlog.md) from the tracker, and `backlog check` fails while an open issue has
+no type or is missing either field, or still carries a retired label. Both read the tracker
+over GraphQL by default, or a saved payload with `--issues <file>`.
 
 ## Changing a form
 
@@ -148,7 +173,7 @@ The forms are owned files: the runner refuses a hand edit. Change the asset and 
 
 2. Keep every `id` stable: each one names an answer, and renaming it starts a new one.
 
-3. Keep the `name`, `description`, `labels` and `body` keys, and give every `input`,
+3. Keep the `name`, `description`, `type` and `body` keys, and give every `input`,
    `textarea` and `dropdown` an `id` and `validations.required`.
 
 4. Render and commit the asset and the rendered files together:
@@ -166,7 +191,7 @@ The forms are owned files: the runner refuses a hand edit. Change the asset and 
    `main`.
 
 `name` is the button label, in the order GitHub sorts it; `description` is the sentence under
-it; `labels` are the labels the issue starts with; `body` is the list of fields. A
+it; `type` is the issue type the new issue starts with; `body` is the list of fields. A
 `markdown` field holds guidance and is not part of the issue body.
 
 ## What success looks like
@@ -174,7 +199,8 @@ it; `labels` are the labels the issue starts with; `body` is the list of fields.
 - **Issues**, **New issue** lists the five forms and no **Open a blank issue** link.
 - Choosing a form shows every field, and **Submit new issue** stays disabled until the
   required ones are filled.
-- The created issue carries the form's label, and its body has one heading per field.
+- The created issue carries the form's type, and its body has one heading per field.
+- The issue has no label; a label on it means something added one by hand.
 
 ## When it does not work
 
@@ -182,8 +208,9 @@ it; `labels` are the labels the issue starts with; `body` is the list of fields.
   invalid, or its `name` is duplicated.
 - **A blank issue can still be opened.** `options.blankIssues` is `true`, or the rendered
   `config.yml` was hand-edited.
-- **The issue has no label.** The label is not in `.github/labels.txt`, or `Sync Labels` has
-  not run since it was added.
+- **The issue has no type.** The account does not define the type the form names; create it
+  from [`.github/issue-types/types.json`](../.github/issue-types/types.json), or change the
+  form to `Task`.
 - **A required answer is not enforced.** The field has no `validations.required: true`.
 - **The render refuses `.github/ISSUE_TEMPLATE/`.** The file is owned: change the asset
   under `pkl/Builtins/issue-forms/assets/` and render.

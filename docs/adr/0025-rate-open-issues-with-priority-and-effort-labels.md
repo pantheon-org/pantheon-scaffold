@@ -1,6 +1,6 @@
 # ADR-0025: Rate open issues with priority and effort labels, and derive the backlog page
 
-- **Status:** Proposed
+- **Status:** Superseded by [ADR-0028](0028-record-the-kind-priority-and-effort-in-native-issue-types-and-fields.md)
 - **Date:** 2026-12-14
 - **Provenance:** Proposed in the change that adds this file, for issue #319. The owner has not decided.
 

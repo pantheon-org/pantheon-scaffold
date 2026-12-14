@@ -1,7 +1,7 @@
 {
   "instructions": [
     {
-      "instruction": "Set the native issue type with --type, separate from the type label; the web UI forms cannot set it and gh does not read them.",
+      "instruction": "Set the native issue type with --type when filing from gh; the web UI forms set it themselves, and no label is the type.",
       "why_given": "new knowledge"
     },
     {
@@ -29,7 +29,7 @@
       "why_given": "preference"
     },
     {
-      "instruction": "Do not keep a second ranking in a milestone or a project column when the labels already carry priority and effort.",
+      "instruction": "Do not keep a second ranking in a milestone or a project column when the Priority and Effort fields already carry it.",
       "why_given": "new knowledge"
     },
     {
@@ -37,7 +37,7 @@
       "why_given": "preference"
     },
     {
-      "instruction": "Read the created issue back and check the type, labels and dependency landed, because a printed URL proves nothing.",
+      "instruction": "Read the created issue back and check the type, both field values and the dependency landed, because a printed URL proves nothing.",
       "why_given": "new knowledge"
     }
   ]

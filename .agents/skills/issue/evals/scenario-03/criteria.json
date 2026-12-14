@@ -14,7 +14,7 @@
     },
     {
       "name": "Both axes set",
-      "description": "Adds a priority and an effort, with a reason tied to the release job rather than a default.",
+      "description": "Sets the Priority and Effort fields, with a reason tied to the release job rather than a default.",
       "max_score": 20
     },
     {

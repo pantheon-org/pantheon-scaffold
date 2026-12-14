@@ -9,6 +9,7 @@ cargo build --workspace --locked
 cargo test --workspace --exclude scaffold-features --locked
 cargo build -p scaffold-cli && SCAFFOLD_BIN="$PWD/target/debug/pantheon-scaffold" cargo test -p scaffold-features
 bash .github/scripts/check-toolchain-version.sh
+bash .github/scripts/check-not-doing.sh
 mise run test:shell
 rumdl check .
 ```

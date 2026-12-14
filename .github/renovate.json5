@@ -41,6 +41,7 @@
         ".github/workflows/pr-issue.yml",
         ".github/workflows/release-please.yml",
         ".github/workflows/zizmor.yml",
+        ".github/workflows/scorecard.yml",
         ".github/workflows/agnix.yml",
         ".github/workflows/aislop.yml",
         ".github/workflows/pr-agent.yml",

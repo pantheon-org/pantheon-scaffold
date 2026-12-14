@@ -24,6 +24,7 @@ github:
         - googleapis/release-please-action # Release automation (release-please.yml)
         - peter-evans/find-comment # PR comment lookup (agnix.yml)
         - peter-evans/create-or-update-comment # PR comment upsert (agnix.yml)
+        - ossf/scorecard-action # OpenSSF Scorecard (scorecard.yml); published by the OpenSSF, pinned by SHA in Pins.pkl
         - zizmorcore/zizmor-action # Workflow security scan (zizmor.yml); published by the zizmor project's own org, pinned by SHA
         - jdx/mise-action # mise setup (the workflows that install the pinned tools); published by the mise project, pinned by SHA in Pins.pkl
         - Swatinem/rust-cache # Cargo registry and target cache (rust-ci.yml); published by its maintainer, pinned by SHA in Pins.pkl

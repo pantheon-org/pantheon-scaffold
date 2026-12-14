@@ -43,6 +43,7 @@ const builtinNames: List<String> = List(
   "rust-ci",
   "rust-toolchain",
   "scaffold-check",
+  "scorecard",
   "secrets",
   "security",
   "sync-labels",

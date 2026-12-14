@@ -63,7 +63,7 @@
     },
     ".github/renovate.json5": {
       "class": "owned",
-      "hash": "829b5e66b311afcf386f23b5f35025948aac16e339be5044ae89763872c74d50"
+      "hash": "95b44cc783b3e6d1d99a3609732b6b8e419b8ec2e6db297475751bc37c1d275a"
     },
     ".github/scripts/agnix-assemble-comment.sh": {
       "class": "owned",
@@ -213,6 +213,10 @@
       "class": "owned",
       "hash": "aa60774816c5f07a359affdeab3c4bf1739c88103b5c562b0b7ff5d84530b275"
     },
+    ".github/workflows/scorecard.yml": {
+      "class": "owned",
+      "hash": "9a3462c29541f1de99471b965e0bb52b5b9c0ce97034f1dfed7d33c1a8a053c6"
+    },
     ".github/workflows/secret-scan.yml": {
       "class": "owned",
       "hash": "a6d819d9421ca2c0980f59153e643c10efb0e7843c3784d880f02b99fd0e2bf2"
@@ -231,7 +235,7 @@
     },
     ".plumber.yaml": {
       "class": "owned",
-      "hash": "6cf9498daed9bb8919d3aa7492b4326de65ca676ec56fff4fde19701fd6d1815"
+      "hash": "c55a62086045a2c9e7e94211e6116b1a237072e4e07817d67b9aa075dbc5b491"
     },
     ".pr_agent.toml": {
       "class": "owned",

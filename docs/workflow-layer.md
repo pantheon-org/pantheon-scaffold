@@ -171,6 +171,23 @@ Checked by `crates/scaffold-package-tests/tests/actions_lock.rs` (the default re
 triggers and permissions, the upgrade step between the render and the commit with `--no-narrow`, the option error and `actionlint`), the
 `update_pins` tests of `scaffold-release` for the prefixed tag, and `features/actions-lock.feature`.
 
+## The scorecard Builtin
+
+`Builtins.scorecard(options)` renders `.github/workflows/scorecard.yml` for every repository, of any ecosystem, so each one gets a scored, public view of its supply-chain posture from [OpenSSF Scorecard](https://github.com/ossf/scorecard): token permissions, pinned dependencies, branch protection, code review, security policy and maintenance, among others ([issue #229](https://github.com/pantheon-org/pantheon-scaffold/issues/229)). It reports and never blocks: the score describes the repository, not a diff, so it runs on a push to `main` and weekly (Monday 04:29 UTC), never on a pull request, and it is not a required check.
+
+Its one job, `Scorecard analysis`, checks out without credentials, runs the pinned `ossf/scorecard-action` and uploads `results.sarif` to code scanning with the pinned `github/codeql-action/upload-sarif`, even when the scan failed (`always()`), so the findings show in the Security tab. Both actions are in `pkl/Pins.pkl`, so `update-pins` keeps them current, and `ossf/scorecard-action` is a trusted action of `.plumber.yaml`.
+
+| `options.scorecardPublish` | What the job does |
+|---|---|
+| `true` (the default) | Publishes the results to the Scorecard API (`publish_results: true`), which is what the badge `https://api.scorecard.dev/projects/github.com/<owner>/<repo>/badge` reads. The API signs the results with the job's OIDC token, so the job holds `security-events: write` and `id-token: write` and nothing else |
+| `false` | For a private repository, whose results the API does not take. Nothing is published, the score shows in the Security tab only, and the job reads the repository with its own token: `security-events: write`, `contents: read` and `actions: read` |
+
+The package cannot see whether a repository is public, so the default is the public case. The workflow grants nothing at workflow level (`permissions: {}`). That shape is what the Scorecard API asks of a workflow whose results it accepts: no write permission and no `env` or `defaults` at workflow level, `id-token: write` on the Scorecard job only, an Ubuntu runner, no container or services, and only approved actions in that job (`actions/checkout`, `github/codeql-action/upload-sarif` and `ossf/scorecard-action` here). The API rejects results from a workflow that breaks one of them, and the action reports a rejection as a warning, not a failure, so the test asserts each rule.
+
+The SAST check scores low here: the package runs no SAST for Rust and decided not to add CodeQL (`no-codeql-for-rust`, [not-doing.md](not-doing.md)). That is a known cost of the score, not a reason to reopen the decision. The workflow key is `scorecard`, and `without { "scorecard" }` leaves the builtin out. It is not part of the `analysis` recipe: a merged workflow would share its triggers and its workflow-level permissions with the other jobs, and the Scorecard API restrictions apply to the whole workflow.
+
+Checked by `crates/scaffold-package-tests/tests/scorecard.rs` (every ecosystem renders it, `without` removes it, the triggers, the permissions with and without publishing, the Scorecard API restrictions, the pins and `actionlint`).
+
 ## The secrets Builtin
 
 `Builtins.secretScan()` renders `.github/workflows/secret-scan.yml` for every repository, of any ecosystem, so a credential that reaches a commit through `--no-verify`, the web editor or a bot is found before the pull request merges ([issue #240](https://github.com/pantheon-org/pantheon-scaffold/issues/240)). It has two jobs, because the two scanners do different work:

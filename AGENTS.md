@@ -51,6 +51,7 @@ Respect these, in this order of use:
 
 ## Agent Workflow
 
+0. Start from the current `main`: run `git fetch origin main`, branch from `origin/main` and read it, not the tree you found, and name the commit you started from in the pull request's Notes. Other sessions merge while you work, so a baseline you read an hour ago may already be replaced.
 1. Read the relevant doc under `docs/` before changing the code or Builtin it describes.
 2. Write the test or feature first (TDD, BDD), then the change.
 3. Keep changes scoped to the request. Report unrelated findings once, at the end.

@@ -13,4 +13,5 @@ docs/init.md crates/scaffold-core/src/init.rs
 docs/issues.md .github/ISSUE_TEMPLATE/*.yml .agents/rules/issues.md pkl/Builtins/issue-forms/**
 AGENTS.md hk.pkl mise.toml
 docs/backlog.md crates/scaffold-release/src/backlog.rs crates/scaffold-release/assets/backlog.md.j2
+docs/handovers.md plugins/handover/src/** .agents/skills/session-handover/SKILL.md
 docs/session-notices.md crates/scaffold-release/src/notify.rs

@@ -45,3 +45,4 @@ Where the other kinds of record live:
 | [0024](0024-gate-the-release-automerge-on-the-release-pull-requests-checks.md) | Gate the release automerge on the release pull request's checks | Proposed | 2026-12-07 |
 | [0025](0025-rate-open-issues-with-priority-and-effort-labels.md) | Rate open issues with priority and effort labels, and derive the backlog page | Proposed | 2026-12-14 |
 | [0026](0026-require-a-pull-request-to-name-an-issue.md) | Require a pull request to name an issue, in the description and in the branch | Proposed | 2026-12-14 |
+| [0027](0027-write-the-handover-plugin-in-typescript-outside-the-rust-workspace.md) | Write the handover plugin in TypeScript outside the Rust workspace | Accepted | 2026-12-14 |

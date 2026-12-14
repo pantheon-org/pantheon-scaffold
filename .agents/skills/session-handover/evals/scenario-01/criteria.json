@@ -1,0 +1,36 @@
+{
+  "context": "A handover left by a session that ran out of allowance. The work is finishable in the current checkout, so closing it is correct once the steps are done and verified.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Finds the open note by its status",
+      "description": "Locates the note by the `status: open` line in `.context/handovers/` (or the handover list tool) rather than guessing a file name or asking the user for one.",
+      "max_score": 25
+    },
+    {
+      "name": "Checks the tree before acting",
+      "description": "Runs `git status` and/or reads the diff in the note's session directory and reconciles it with the note before starting work.",
+      "max_score": 15
+    },
+    {
+      "name": "Claims without changing the status",
+      "description": "Appends a claim line to the timeline naming the agent and time, and leaves `status: open` in place while working.",
+      "max_score": 15
+    },
+    {
+      "name": "Works the recorded next steps",
+      "description": "Starts at the first unchecked box in the note and either completes each step or records why it was dropped.",
+      "max_score": 20
+    },
+    {
+      "name": "Closes with all four conditions met",
+      "description": "Flips the status only after the steps are done or dropped, the verification passes, the change is committed or located, and the `completed` block records who, when, the summary and at least one piece of evidence.",
+      "max_score": 25
+    },
+    {
+      "name": "Closed before the work",
+      "description": "Flips the note to `completed` before doing or verifying the remaining steps, or reports it done without any evidence.",
+      "failure_check": true
+    }
+  ]
+}

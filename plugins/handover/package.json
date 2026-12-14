@@ -1,0 +1,17 @@
+{
+  "name": "@pantheon/handover",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Write a session handover when the OpenCode Go allowance nears its limit, and close it when the work lands.",
+  "exports": {
+    ".": "./src/opencode/index.ts"
+  },
+  "files": [
+    "src",
+    "!src/**/*.test.ts"
+  ],
+  "scripts": {
+    "test": "bun test"
+  }
+}

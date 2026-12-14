@@ -34,6 +34,7 @@ Dropped for now: the rest of repository governance (merge settings), pklr, Windo
 | File an issue, and the shape the forms and the API use | [docs/issues.md](docs/issues.md) |
 | See what to work on next, and how an issue is rated | [docs/backlog.md](docs/backlog.md), the rule in [.agents/rules/triage.md](.agents/rules/triage.md) |
 | Tell the other live sessions what landed, and what not to duplicate | [docs/session-notices.md](docs/session-notices.md), the rule in [.agents/rules/notices.md](.agents/rules/notices.md) |
+| Write, pick up or close a session handover | [docs/handovers.md](docs/handovers.md) |
 | Find out whether a `scaffold.pkl` is valid, without rendering it (`doctor`) | [docs/doctor.md](docs/doctor.md) |
 | Run the repository's mise tasks as CI checks (`mise-ci`) | [docs/workflow-layer.md](docs/workflow-layer.md#the-mise-ci-builtin) |
 | Keep the repository's own `mise.toml` while the scaffold owns the pins | [docs/tooling-layer.md](docs/tooling-layer.md#wave-b-misetoml-and-misetoml) |

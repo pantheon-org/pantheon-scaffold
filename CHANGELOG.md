@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.5.2](https://github.com/pantheon-org/pantheon-scaffold/compare/v0.5.1...v0.5.2) (2026-12-14)
+
+
+### Features
+
+* **pkl:** add an actions-lock builtin that verifies and regenerates actions.lock ([#368](https://github.com/pantheon-org/pantheon-scaffold/issues/368)) ([feea6ca](https://github.com/pantheon-org/pantheon-scaffold/commit/feea6ca7239f2f4718fe70c6b42b9e0f690da48e))
+* **pkl:** add the renovate builtin and options.updater ([#369](https://github.com/pantheon-org/pantheon-scaffold/issues/369)) ([c9b5835](https://github.com/pantheon-org/pantheon-scaffold/commit/c9b5835f281c3067cfbd29a82fb1eaa7385b076e))
+
+
+### Bug Fixes
+
+* **pkl:** bump the pr-agent image to 0.51.0-github_action ([#360](https://github.com/pantheon-org/pantheon-scaffold/issues/360)) ([c3c20f8](https://github.com/pantheon-org/pantheon-scaffold/commit/c3c20f8b13dc4b5512f0df15e1ff961eae85eb33))
+* **release:** bump after a published release, and fix three builtin bugs ([#366](https://github.com/pantheon-org/pantheon-scaffold/issues/366)) ([d9daf18](https://github.com/pantheon-org/pantheon-scaffold/commit/d9daf186c7033c345aa0af256c0d4436e3833ca7))
+* **release:** write the verify consumer's runner pin to .mise.toml ([#364](https://github.com/pantheon-org/pantheon-scaffold/issues/364)) ([4147aac](https://github.com/pantheon-org/pantheon-scaffold/commit/4147aac4d46d5a23d3d6cad57427e6b7c4e34e39))
+
 ## [0.5.1](https://github.com/pantheon-org/pantheon-scaffold/compare/v0.5.0...v0.5.1) (2026-12-14)
 
 

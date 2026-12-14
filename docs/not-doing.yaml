@@ -133,3 +133,20 @@ entries:
       text: "#321"
       url: https://github.com/pantheon-org/pantheon-scaffold/issues/321
     review_by: "2027-06-14"
+
+  - id: no-test-fuzz
+    what: test-fuzz and an AFL fuzz job
+    why: >-
+      The assessment found no parser here that takes input from an untrusted third
+      party, so a fuzz lane would fuzz nothing and pass on every run. The work that came
+      out of it is the stack overflow fix and the hostile-input corpus, and neither needs
+      a fuzzer to stay fixed.
+    decided: "2026-12-07"
+    status: active
+    reopen_if: >-
+      A parser starts taking input from an untrusted third party, or a nightly fuzz lane
+      with a deterministic replay gate becomes possible.
+    decided_in:
+      text: "#279"
+      url: https://github.com/pantheon-org/pantheon-scaffold/issues/279
+    review_by: "2027-06-07"

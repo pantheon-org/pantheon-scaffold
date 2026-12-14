@@ -111,7 +111,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Install pantheon-skill-auditor
-        uses: pantheon-org/pantheon-skill-auditor@a71472ec078f54ff13b5b74b7e3786779ef28df9 # v0.3.1
+        uses: pantheon-org/pantheon-skill-auditor@80db4b049d7b6e794d198d7d90eb7d318ba0e74c # v0.5.0
         with:
           version: 0.3.1
           sha256: 538863c9929331cd3ff0af6a0f8780fb409592d55757335d91e4627808656799

@@ -28,6 +28,7 @@ export default {
     const engine = new Engine(ctx, options, directory, root)
     let stopped = false
     let running = false
+    let warnedNoQuota = false
 
     const log = (...args: unknown[]): void => {
       if (options.debug) console.error("[handover]", ...args)
@@ -39,7 +40,15 @@ export default {
       try {
         const result = await engine.tick()
         if (result.outcome === "no-quota") {
-          log("no quota source: is the opencode-quota plugin installed?")
+          if (!warnedNoQuota) {
+            warnedNoQuota = true
+            console.error(
+              "[handover] no quota source: add @slkiser/opencode-quota to opencode.jsonc before " +
+                "this plugin. Automatic handovers are off; /handover and the tools still work.",
+            )
+          }
+        } else {
+          warnedNoQuota = false
         }
         if (result.outcome === "stale-quota") log("the quota snapshot is stale; not handing over")
         for (const path of result.paths) log(`wrote ${path}`)

@@ -9,21 +9,22 @@ An OpenCode plugin that writes a handover note for every session still running w
 - It refreshes the same note every `refreshMinutes` while the session stays above the threshold, and never writes a second note for one session.
 - A subagent session is skipped: its work is in the parent's transcript.
 
-With no quota plugin installed the automatic trigger stays quiet, and the `/handover` command and the tools below still work.
+Without the quota plugin, the automatic trigger stays off: the plugin logs one warning and `/handover` and the tools below still work.
 
 ## Install
 
-Add the package to a project's `opencode.jsonc`:
+The trigger reads the OpenCode Go windows from `@slkiser/opencode-quota`, so the two plugins are declared together and the quota plugin comes first:
 
 ```jsonc
 {
   "plugins": [
+    "@slkiser/opencode-quota",
     { "package": "./plugins/handover", "options": { "thresholdPercent": 90 } }
   ]
 }
 ```
 
-For every project, use an absolute path in `~/.config/opencode/opencode.jsonc`. A plugin directory has to be listed this way; `.opencode/plugins/` is the only directory OpenCode discovers on its own.
+A config that lists only the handover plugin loads, writes notes on demand and never fires the automatic trigger. For every project, use an absolute path for the handover package in `~/.config/opencode/opencode.jsonc`. A plugin directory has to be listed this way; `.opencode/plugins/` is the only directory OpenCode discovers on its own.
 
 ## Options
 

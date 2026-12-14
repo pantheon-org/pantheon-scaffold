@@ -135,7 +135,7 @@
     },
     ".github/scripts/release-automerge.sh": {
       "class": "owned",
-      "hash": "3b43765a15f6c4e2a20e8f03072b88df6d44f344fecc55548cf0751c708c90bf"
+      "hash": "b51a2afda19e2c09451fb3164664ba1754f76e15628fc5d3b0d7a6e6da182afd"
     },
     ".github/scripts/release-bump.sh": {
       "class": "owned",

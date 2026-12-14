@@ -22,9 +22,9 @@
     "note": "No longer pantheon-adr's file byte for byte: the package exits 2 with a reason when the type list is empty (#252)."
   },
   ".github/scripts/release-automerge.sh": {
-    "blob": "14603c1a86b5d7e3ffc4f0c49719ba31abd15efc",
+    "blob": "be235f69794a6b5880967c907f75eb2d80c19e56",
     "upstreamMode": "100755",
-    "note": "No longer pantheon-adr's file byte for byte: the package waits for the release PR's checks before it merges (#232)."
+    "note": "No longer pantheon-adr's file byte for byte: the package waits for the release PR's checks before it merges (#232), and it merges a branch it rebased in the same run rather than deferring the merge to the next one (#341)."
   },
   ".github/scripts/sync-labels.sh": {
     "blob": "566d66f5217df60972fb4295999e7b24a75fd905",

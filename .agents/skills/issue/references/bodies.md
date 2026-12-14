@@ -7,11 +7,11 @@ section names are written by hand and must match.
 
 | Type | Sections |
 |---|---|
-| Enhancement or gap | Gap, Evidence, Proposed change |
-| Bug | What is broken, Steps to reproduce, Expected behaviour, Actual behaviour, Version, Environment |
-| Spike | What, Why, Questions to answer, Scope |
-| Documentation | Where, What is wrong or missing |
-| Question | Question, Context |
+| `Feature` | Gap, Evidence, Proposed change |
+| `Bug` | What is broken, Steps to reproduce, Expected behaviour, Actual behaviour, Version, Environment |
+| `Spike` | What, Why, Questions to answer, Scope |
+| `Documentation` | Where, What is wrong or missing |
+| `Question` | Question, Context |
 
 Every shape ends with the blocking fact, in one line: what would make this not worth doing.
 

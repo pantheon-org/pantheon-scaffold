@@ -1,6 +1,6 @@
 name: Bug report
 description: Something the runner or the package does is broken.
-labels: ["bug"]
+type: Bug
 body:
   - type: markdown
     attributes:

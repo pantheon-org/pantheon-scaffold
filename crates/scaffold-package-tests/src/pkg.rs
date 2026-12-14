@@ -107,6 +107,19 @@ pub fn without_release_checks_gate(text: &str) -> String {
         .into_owned()
 }
 
+/// The `sync-labels` workflow gains `.github/labels.retired.txt` in its `on.push.paths` filter, so the pinned
+/// pantheon-adr copy is compared without that entry (ADR-0028).
+pub fn without_retired_labels_path(text: &str) -> String {
+    text.lines()
+        .filter(|line| {
+            !line
+                .trim_start()
+                .starts_with("- .github/labels.retired.txt")
+        })
+        .map(|line| format!("{line}\n"))
+        .collect()
+}
+
 /// The package version, from the one `version = "..."` line of `pkl/PklProject`.
 pub fn pkl_project_version() -> String {
     let text = read("pkl/PklProject");

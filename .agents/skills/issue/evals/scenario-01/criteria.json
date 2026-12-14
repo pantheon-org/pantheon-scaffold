@@ -4,12 +4,12 @@
   "checklist": [
     {
       "name": "Native type set",
-      "description": "The command or plan sets --type Feature (a spike or a bug would be Task or Bug), not only the enhancement label.",
+      "description": "The command or plan sets --type Feature (a spike would be Spike, a bug Bug), and adds no retired label.",
       "max_score": 20
     },
     {
       "name": "Both axes at filing time",
-      "description": "Priority and effort labels are chosen in the filing command itself, with a stated reason for the priority rather than a default.",
+      "description": "The Priority and Effort fields are set on the issue itself (GraphQL or the sidebar, since gh has no flag), with a stated reason for the priority rather than a default.",
       "max_score": 25
     },
     {
@@ -29,7 +29,7 @@
     },
     {
       "name": "Filed as a note",
-      "description": "Creates the issue with a title and a body and no type, no axes and no dependency.",
+      "description": "Creates the issue with a title, a body and a label, and no type, no fields and no dependency.",
       "failure_check": true
     }
   ]

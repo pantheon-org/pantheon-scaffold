@@ -1,7 +1,7 @@
 //! The `issue-forms` builtin: the five forms, the `config.yml` that turns the blank issue off, and the two options.
 //!
 //! GitHub reads the forms from the default branch and applies them to the web UI only, so the tests pin the file set, the section names that
-//! carry the house shape, and the labels `sync-labels` creates. `gh issue create` does not read the forms; `.agents/rules/issues.md` says which
+//! carry the house shape, and the issue type each form sets. `gh issue create` does not read the forms; `.agents/rules/issues.md` says which
 //! headings it writes instead.
 
 use regex::Regex;
@@ -10,11 +10,11 @@ use std::collections::BTreeMap;
 use std::sync::LazyLock;
 
 const FORMS: [(&str, &str, &str); 5] = [
-    ("bug_report.yml", "Bug report", "bug"),
-    ("enhancement.yml", "Enhancement or gap", "enhancement"),
-    ("spike.yml", "Spike or investigation", "enhancement"),
-    ("documentation.yml", "Documentation", "documentation"),
-    ("question.yml", "Question", "question"),
+    ("bug_report.yml", "Bug report", "Bug"),
+    ("enhancement.yml", "Enhancement or gap", "Feature"),
+    ("spike.yml", "Spike or investigation", "Spike"),
+    ("documentation.yml", "Documentation", "Documentation"),
+    ("question.yml", "Question", "Question"),
 ];
 
 const DIR: &str = ".github/ISSUE_TEMPLATE/";
@@ -36,7 +36,7 @@ fn error_of(without: &[&str], extra: &str) -> String {
 
 #[test]
 fn every_form_and_the_config_that_disables_blank_issues_are_rendered() {
-    for (file, _, _) in FORMS {
+    for (file, ..) in FORMS {
         assert!(FULL.contains_key(&format!("{DIR}{file}")), "{file}");
     }
     assert_eq!(
@@ -71,24 +71,20 @@ fn the_enhancement_form_is_the_house_shape_with_the_three_sections_required_and_
 }
 
 #[test]
-fn every_form_starts_with_a_label_that_sync_labels_creates() {
-    let labels = &FULL[".github/labels.txt"];
-    for (file, _, label) in FORMS {
+fn every_form_sets_its_native_type_and_no_label() {
+    for (file, _, kind) in FORMS {
         assert!(
-            form(file).contains(&format!("labels: [\"{label}\"]")),
-            "{file} starts with {label}"
+            form(file).contains(&format!("type: {kind}")),
+            "{file} sets the type {kind}"
         );
-        assert!(
-            labels.lines().any(|l| l.starts_with(&format!("{label}|"))),
-            "{file}: .github/labels.txt has no {label} line"
-        );
+        assert!(!form(file).contains("labels:"), "{file} sets no label");
     }
 }
 
 #[test]
 fn every_field_id_is_unique_inside_its_form() {
     let ids = Regex::new(r"(?m)^    id: ([a-z_]+)$").unwrap();
-    for (file, _, _) in FORMS {
+    for (file, ..) in FORMS {
         let text = form(file);
         let found: Vec<&str> = ids
             .captures_iter(text)
@@ -113,11 +109,11 @@ fn the_blank_issue_is_off_by_default_and_the_option_turns_it_on() {
 
 #[test]
 fn issue_components_add_the_affected_part_dropdown_to_every_form_and_the_default_has_none() {
-    for (file, _, _) in FORMS {
+    for (file, ..) in FORMS {
         assert!(!form(file).contains("id: component"), "{file}");
     }
     let with = with_options("issueComponents { \"crates/a\"; \"docs\" }");
-    for (file, _, _) in FORMS {
+    for (file, ..) in FORMS {
         let text = &with[&format!("{DIR}{file}")];
         assert!(text.contains("id: component"), "{file}");
         assert!(text.contains("multiple: true"), "{file}");

@@ -1,6 +1,6 @@
 name: Spike or investigation
 description: An open question that needs evidence before a decision.
-labels: ["enhancement"]
+type: Spike
 body:
   - type: markdown
     attributes:

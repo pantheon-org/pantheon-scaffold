@@ -1,0 +1,53 @@
+{
+  "$comment": "The issue types this account defines. GitHub has no importer for issue types: .github/scripts/apply-issue-types.sh creates the ones a repository or account is missing, and .github/issue-types/README.md says how to apply them by hand.",
+  "types": [
+    {
+      "name": "Bug",
+      "description": "An unexpected problem or behavior",
+      "color": "RED",
+      "isEnabled": true
+    },
+    {
+      "name": "Feature",
+      "description": "A request, idea, or new functionality",
+      "color": "BLUE",
+      "isEnabled": true
+    },
+    {
+      "name": "Task",
+      "description": "A specific piece of work",
+      "color": "YELLOW",
+      "isEnabled": true
+    },
+    {
+      "name": "Spike",
+      "description": "A question that needs evidence before a decision",
+      "color": "PURPLE",
+      "isEnabled": true
+    },
+    {
+      "name": "Documentation",
+      "description": "A page that is wrong, stale or missing",
+      "color": "GREEN",
+      "isEnabled": true
+    },
+    {
+      "name": "Question",
+      "description": "How something works, when it is not a bug or a change",
+      "color": "PINK",
+      "isEnabled": true
+    }
+  ],
+  "fields": [
+    {
+      "name": "Priority",
+      "dataType": "SINGLE_SELECT",
+      "options": ["Urgent", "High", "Medium", "Low"]
+    },
+    {
+      "name": "Effort",
+      "dataType": "SINGLE_SELECT",
+      "options": ["High", "Medium", "Low"]
+    }
+  ]
+}

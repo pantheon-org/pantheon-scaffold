@@ -23,7 +23,7 @@
     },
     ".github/ISSUE_TEMPLATE/bug_report.yml": {
       "class": "owned",
-      "hash": "2300b6e6cb29ecd0d358d39f7e56b874e85d857118cf7692bdbedd514944530c"
+      "hash": "c27fd36f3bc500eabc4f7d61dc52c4c36adbd34269984ccf1a68fe879bc60631"
     },
     ".github/ISSUE_TEMPLATE/config.yml": {
       "class": "owned",
@@ -31,19 +31,19 @@
     },
     ".github/ISSUE_TEMPLATE/documentation.yml": {
       "class": "owned",
-      "hash": "0c118aecb4b840d57c6d94d847d3957ea7a684e1e2aa939bdd80619dab5447c8"
+      "hash": "5143b6a8c9baea0e4141a7b37a5b994364e993a56f7cdcedc66757cb4ae70caa"
     },
     ".github/ISSUE_TEMPLATE/enhancement.yml": {
       "class": "owned",
-      "hash": "ce1b86d9db334c23902273360a926b75517261497d2c675c5538039be2fb4287"
+      "hash": "f9b0002c6ef49239c53675115f8e4500a86c4ec4133931cf66ca94513879b37d"
     },
     ".github/ISSUE_TEMPLATE/question.yml": {
       "class": "owned",
-      "hash": "b077702882febdf112a2e5cb77eca494789e55a68edf606d2a707f12bc07a65d"
+      "hash": "249e9509fa28c8387251b755ded6d566ff0ebd2a543f58cd4f0fef01c113d7fc"
     },
     ".github/ISSUE_TEMPLATE/spike.yml": {
       "class": "owned",
-      "hash": "36fda8fd7e5b73086325f1cab3e78d0ab6f6a99860756a852885935b3a8affdc"
+      "hash": "65f5b8ab83a32e9ea3f10cf6aebae6eceea39f5ab62001e56d3e2892225e6e99"
     },
     ".github/commit-types.txt": {
       "class": "owned",
@@ -53,9 +53,13 @@
       "class": "owned",
       "hash": "8da3d11ad7a7b5f0c8bf40a1a34987be701191ebfbc3c413804c12920567141b"
     },
+    ".github/labels.retired.txt": {
+      "class": "owned",
+      "hash": "9d24b5bb2bf59535917bcb0dafebd2c7c44ece5bf90ed2cf980fe4f707a94296"
+    },
     ".github/labels.txt": {
       "class": "owned",
-      "hash": "7459a612fcf5405052c4d99075507a77f1c71ad21f2c5dc2f67ff9c4feffe912"
+      "hash": "265d84bd192c4e738f3c85d9a19a5b7210be26edc785e40b5254ea90eca07e2b"
     },
     ".github/pull_request_template.md": {
       "class": "owned",
@@ -139,7 +143,7 @@
     },
     ".github/scripts/sync-labels.sh": {
       "class": "owned",
-      "hash": "1c0e401120d79ce1d65de0c98f0306905cd343e391e93f2bbe054b50ef4143ad"
+      "hash": "678d96a3de3cdd340a2d7e1a0c358f3d1ce475d4fe46f2c6767dfe3c6edb6467"
     },
     ".github/workflows/agent-docs.yml": {
       "class": "owned",
@@ -215,7 +219,7 @@
     },
     ".github/workflows/sync-labels.yml": {
       "class": "owned",
-      "hash": "60027a36a157865517581eacf4bd3a32873a27a19e5127eb019a2b1611b0d7cb"
+      "hash": "1b19fe99ff76892dda6c29ff44e46680d1b6fee4130a56b2ef6ef4465092d74c"
     },
     ".github/workflows/zizmor.yml": {
       "class": "owned",

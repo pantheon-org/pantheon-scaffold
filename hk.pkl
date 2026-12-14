@@ -28,6 +28,7 @@ local preCommit = new Mapping<String, Step> {
     // rewrite them. `hk check` reports a diff; the pre-commit hook rewrites the file.
     ["shfmt"] {
         glob = List(
+            ".github/scripts/apply-issue-types.sh",
             ".github/scripts/apply-pin-update.sh",
             ".github/scripts/changed-paths.sh",
             ".github/scripts/check-docs-drift.sh",

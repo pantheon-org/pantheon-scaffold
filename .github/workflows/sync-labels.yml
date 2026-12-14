@@ -1,6 +1,7 @@
-# Creates the labels in .github/labels.txt. Dependabot cannot create labels
-# itself and comments on its PRs when one is missing. Edit .github/labels.txt
-# to add a label; this runs on push to main or on demand.
+# Creates the labels in .github/labels.txt and deletes the ones in
+# .github/labels.retired.txt. Dependabot cannot create labels itself and
+# comments on its PRs when one is missing. Edit .github/labels.txt to add a
+# label; this runs on push to main or on demand.
 name: Sync Labels
 'on':
   push:
@@ -8,6 +9,7 @@ name: Sync Labels
     - main
     paths:
     - .github/labels.txt
+    - .github/labels.retired.txt
     - .github/scripts/sync-labels.sh
     - .github/workflows/sync-labels.yml
   workflow_dispatch: {}

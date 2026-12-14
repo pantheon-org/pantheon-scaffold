@@ -1,4 +1,4 @@
-# ADR-0028: Require a pull request to name an issue, in the description and in the branch
+# ADR-0026: Require a pull request to name an issue, in the description and in the branch
 
 - **Status:** Proposed
 - **Date:** 2026-12-14

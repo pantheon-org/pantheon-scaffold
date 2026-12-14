@@ -99,8 +99,9 @@ fn every_file_is_an_owned_file_with_content_and_the_phase_3_files_use_no_escape_
     assert_eq!(CONTRACT["escapeHatch"]["uses"], 0);
 }
 
-/// The nine TypeScript tests, one for each entry of `tooling-blobs.json`: every file is the pinned pantheon-adr file byte for byte,
-/// and `.rumdl.toml` is that file with the scaffold's exclude entries and per-file-ignores table.
+/// The nine TypeScript tests, one for each entry of `tooling-blobs.json`: every file is the blob pinned there, which is the
+/// pantheon-adr file unless the entry's `note` says the package has moved on, and `.rumdl.toml` is that file with the scaffold's
+/// exclude entries and per-file-ignores table.
 #[test]
 fn each_pinned_file_renders_byte_for_byte_as_the_pinned_pantheon_adr_file_and_rumdl_toml_with_its_two_changes()
  {

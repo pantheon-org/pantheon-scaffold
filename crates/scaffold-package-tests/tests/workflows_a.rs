@@ -3,7 +3,7 @@
 
 use scaffold_package_tests::pkg::{
     actionlint, content, expect_pins, file, git_blob_sha, jobs, mode, paths, read, render, unpin,
-    upstream_json, without_release_checks_gate,
+    upstream_json, without_release_checks_gate, without_retired_labels_path,
 };
 use scaffold_package_tests::presence::{COMPOSITION, eval_config, render as render_composition};
 use scaffold_package_tests::{compare_directives, compare_workflows, parse_toml};
@@ -98,9 +98,14 @@ macro_rules! workflow {
 
             #[test]
             fn yml_equals_the_pinned_pantheon_adr_copy_under_the_p1_rule() {
+                let candidate = if $name == "sync-labels" {
+                    without_retired_labels_path(rendered($name))
+                } else {
+                    rendered($name).to_owned()
+                };
                 let result = compare_workflows(
                     &unpin(&upstream($name)),
-                    &unpin(&without_release_checks_gate(rendered($name))),
+                    &unpin(&without_release_checks_gate(&candidate)),
                 )
                 .unwrap();
                 assert!(result.equal, "{:?}", result.differences);

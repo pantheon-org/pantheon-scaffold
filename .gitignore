@@ -1,6 +1,7 @@
 target/
 .context/
 .pkl-gen/cache/
+.rumdl_cache/
 
 # This repository
 node_modules/

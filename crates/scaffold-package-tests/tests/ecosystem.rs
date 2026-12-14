@@ -88,6 +88,10 @@ fn python_and_go_reserve_the_value_and_render_the_same_set_as_typescript_for_now
     assert!(content(&python, ".gitignore").contains("__pycache__/"));
     let go = render("ecosystem = \"go\"").unwrap();
     assert!(content(&go, ".gitignore").contains("dist/"));
+    // #310: the cache of rumdl, which the package installs in every ecosystem.
+    for contract in [&typescript, &python, &go] {
+        assert!(content(contract, ".gitignore").contains("\n.rumdl_cache/\n"));
+    }
     assert!(!content(&go, ".gitignore").contains("target/"));
 }
 

@@ -361,3 +361,17 @@ fn calling_the_builtin_with_pages_unset_fails_with_a_clear_message() {
         "{error}"
     );
 }
+
+// #310: the folder the build writes is output, so the rendered .gitignore ignores it, once, and only when the site is built.
+#[test]
+fn the_gitignore_ignores_the_artifact_path_once_and_only_with_a_site() {
+    let site = render(PAGES);
+    let gitignore = content(&site, ".gitignore");
+    assert_eq!(gitignore.matches("\npublic/\n").count(), 1, "{gitignore}");
+    let dist = render(r#"pages = new { buildTask = "build"; artifactPath = "dist" }"#);
+    let already = content(&dist, ".gitignore");
+    assert_eq!(already.matches("dist/\n").count(), 1, "{already}");
+    let plain = render("");
+    let none = content(&plain, ".gitignore");
+    assert!(!none.contains("public/"), "{none}");
+}

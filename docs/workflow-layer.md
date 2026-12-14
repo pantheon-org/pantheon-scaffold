@@ -85,7 +85,7 @@ Checked by `crates/scaffold-package-tests/tests/plumber_comments.rs` (the job, t
 |---|---|---|
 | `buildTask` | `"build"` | the mise task that builds the site (`mise run <buildTask>`). |
 | `installTask` | unset | the mise task run before the build (`mise run <installTask>`), for the dependencies the build needs. Null, no install step. |
-| `artifactPath` | `"public"` | the folder the build writes, handed to `upload-pages-artifact` as `path`. |
+| `artifactPath` | `"public"` | the folder the build writes, handed to `upload-pages-artifact` as `path`. The rendered `.gitignore` ignores it, unless the ecosystem's list already does (`dist/`). |
 | `deploy` | `"dispatch"` | `"dispatch"`: deploy only when the workflow is started by hand on `main`; `"push"`: deploy on every push to `main`. |
 | `needs` | empty | the job ids of the same workflow that the build waits for. Empty, the build waits for nothing. |
 

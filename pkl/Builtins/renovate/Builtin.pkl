@@ -1,0 +1,123 @@
+/// The renovate builtin: `.github/renovate.json5`, the Renovate configuration rendered when `options.updater` resolves to `renovate`. It is the
+/// Renovate counterpart of `dependabot.yml`, with the same schedule, cooldown, grouping and ignores. `Builtins.pkl` re-exports it; import
+/// `Builtins.pkl`, not this file.
+@ModuleInfo { minPklVersion = "0.32.0" }
+module pantheon.scaffold.builtins.Renovate
+
+import "../../Config.pkl"
+import "../../GenFiles.pkl"
+
+/// Where the file is rendered. Renovate reads the first of its configuration files that exists, so a repository with another one would never read
+/// this file: `file` refuses that case and says how to move.
+const path: String = ".github/renovate.json5"
+
+/// Renovate is turned off (`enabled: false`, by `matchFileNames`) for every file in `ownedPins`: the runner owns them, so a Renovate bump of a pin in
+/// one is drift, and `check` exits 4. Their pins move through Pins.pkl, Tools.pkl and `upgrade`. A package rule, not `ignorePaths`: Renovate does not
+/// merge `ignorePaths`, so a repository that added its own list through a preset would silently drop this one. Files the repository writes itself are
+/// still updated. With `githubActions` false (`options.dependabotGithubActions`) the github-actions manager is off altogether. The cargo rules are
+/// there only with `cargo`, as in dependabot.yml.
+function file(opts: Config.Options, ownedPins: List<String>, cargo: Boolean, githubActions: Boolean): GenFiles.GenFile =
+  let (found = opts.foundRenovateConfig())
+  if (found != "" && found != path)
+    throw("The repository has the Renovate configuration \(found), and Renovate reads it before \(path), the file the scaffold renders, so the scaffold's rules would never apply. Move this repository's own rules into a preset that amends \(path) (Presets.amendFile, docs/presets.md), delete \(found), and render again. Or set options.updater = \"dependabot\" to keep the scaffold out of Renovate.")
+  else
+    new GenFiles.GenFile {
+      content = commentBlock(header(opts, cargo)) + json.renderValue(new Dynamic {
+        `$schema` = "https://docs.renovatebot.com/renovate-schema.json"
+        `extends` = new Listing { "config:recommended" }
+        semanticCommits = "enabled"
+        schedule = new Listing { "* 0-8 * * 1" }
+        minimumReleaseAge = "7 days"
+        prConcurrentLimit = 5
+        labels = new Listing { "dependencies" }
+        packageRules = new Listing {
+          new Dynamic {
+            description = "The files the scaffold renders: their pins move with the scaffold (upgrade), and an edit here is drift."
+            matchFileNames = ownedPins.toListing()
+            enabled = false
+          }
+          when (!githubActions) {
+            new Dynamic {
+              description = "options.dependabotGithubActions leaves the GitHub Actions updates out."
+              matchManagers = new Listing { "github-actions" }
+              enabled = false
+            }
+          }
+          when (cargo) {
+            new Dynamic {
+              description = "The Rust toolchain moves by hand, in rust-toolchain.toml, mise and the workflows together (check-toolchain-version.sh)."
+              matchDepNames = new Listing { "rust" }
+              enabled = false
+            }
+            new Dynamic {
+              matchManagers = new Listing { "cargo" }
+              addLabels = new Listing { "rust" }
+              semanticCommitType = "chore"
+            }
+            new Dynamic {
+              groupName = "cargo-minor-patch"
+              matchManagers = new Listing { "cargo" }
+              matchUpdateTypes = new Listing { "minor"; "patch" }
+            }
+            when (!opts.gitDependencyIgnore.isEmpty) {
+              new Dynamic {
+                description = "Git dependencies pinned by tag: bump the tag by hand when the dependency releases."
+                matchPackageNames = opts.gitDependencyIgnore
+                enabled = false
+              }
+            }
+          }
+          new Dynamic {
+            matchManagers = new Listing { "github-actions" }
+            addLabels = new Listing { "github-actions" }
+            semanticCommitType = "ci"
+          }
+          new Dynamic {
+            groupName = "actions-minor-patch"
+            matchManagers = new Listing { "github-actions" }
+            matchUpdateTypes = new Listing { "minor"; "patch" }
+          }
+          when (opts.binary) {
+            new Dynamic {
+              description = "release.yml is written by dist generate: change these commits in dist-workspace.toml."
+              matchPackageNames = new Listing { "actions/upload-artifact"; "actions/download-artifact" }
+              enabled = false
+            }
+          }
+        }
+      }) + "\n"
+    }
+
+/// The header, as `//` lines: JSON5 allows them, and the body is plain JSON.
+local function header(opts: Config.Options, cargo: Boolean): String =
+  (if (cargo) #"""
+    Keeps Cargo dependencies and the SHA-pinned GitHub Actions current, weekly on
+    Monday morning (UTC), once a release is 7 days old.
+    """#
+  else #"""
+    Keeps the dependencies and the SHA-pinned GitHub Actions current, weekly on
+    Monday morning (UTC), once a release is 7 days old.
+    """#) + "\n" + #"""
+    Minor and patch bumps are grouped into one pull request per ecosystem; major
+    bumps are raised individually so breaking changes are reviewed alone. Renovate
+    is off for the files the scaffold renders, whose pins move with the scaffold.
+    Needs the Renovate GitHub App on the repository.
+
+    Rendered by pantheon-scaffold (options.updater). Do not edit it: change it with
+    a preset (Presets.amendFile) in scaffold.pkl.
+    """# + (if (cargo) "\n\n" + cargoCaveat(opts) else "")
+
+local function cargoCaveat(opts: Config.Options): String =
+  if (opts.gitDependencyIgnore.isEmpty) #"""
+    Cargo caveat: the pantheon-agentic-harness-dev-kit crates are git dependencies
+    pinned by tag in Cargo.toml. Bump that tag by hand when the dev-kit cuts a release.
+    """#
+  else #"""
+    Cargo caveat: \#(opts.gitDependencyIgnore.join(" and ")) are git dependencies pinned by tag in
+    Cargo.toml, so they are left out below. Bump the tag by hand when they release.
+    """#
+
+local json = new JsonRenderer {}
+
+local function commentBlock(text: String): String =
+  text.split("\n").map((l) -> if (l == "") "//" else "// \(l)").join("\n") + "\n"

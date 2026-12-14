@@ -243,6 +243,9 @@ fn expected() -> Vec<Expected> {
             ],
             true,
         ),
+        // Not rendered unless options.updater resolves to renovate (the full render here has no Renovate file, so it is Dependabot), so
+        // leaving it out changes nothing; updater.rs renders it.
+        e("renovate", &[], vec![], false),
         // Not rendered until options.rulesets is true (the full render here does not set it), so leaving it out changes nothing; rulesets.rs
         // renders it.
         e("rulesets", &[], vec![], false),

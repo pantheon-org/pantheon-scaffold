@@ -95,7 +95,7 @@
     },
     ".github/scripts/check-branch-issue.sh": {
       "class": "owned",
-      "hash": "37cc22ed9f6b1751362eaa2b2ca060f8cd6aad57aa8e30e604478fb4b4a70288"
+      "hash": "3aa0d62982d16f70d0418029f91fa622badbd150acb273163a5a8ff9ba032ad2"
     },
     ".github/scripts/check-commit-types.sh": {
       "class": "owned",

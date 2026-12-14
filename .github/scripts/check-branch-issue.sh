@@ -11,7 +11,7 @@
 # the two drift.
 #
 # Exempt, because they are not a person's branch or have no issue to name:
-#   main, master, HEAD (a detached checkout), dependabot/*, release-please--*
+#   main, master, HEAD (a detached checkout), dependabot/*, renovate/*, release-please--*
 #
 # Inputs (environment):
 #   BRANCH  the branch to check; the current branch when unset, which is what a test sets
@@ -40,7 +40,7 @@ HEAD)
   echo "check-branch-issue: detached HEAD; the pull request check is the gate for this push."
   exit 0
   ;;
-dependabot/* | release-please--*)
+dependabot/* | renovate/* | release-please--*)
   echo "check-branch-issue: $branch is a bot's branch; nothing to check."
   exit 0
   ;;

@@ -1,0 +1,236 @@
+//! `options.updater`: which dependency updater is rendered, Dependabot or Renovate. `auto` is Renovate when the runner reports a Renovate
+//! configuration file in the repository, and Dependabot otherwise. The Renovate file is `.github/renovate.json5`, owned like `dependabot.yml`,
+//! and it turns Renovate off for every file the package owns, so `upgrade` stays the only thing that moves the pins in them.
+
+use scaffold_package_tests::pkg::{content, eval, paths, root};
+use scaffold_package_tests::presence::{COMPOSITION, eval_config, eval_config_with_renovate};
+use scaffold_package_tests::repo::temp_dir;
+use serde_json::Value;
+
+const DEPENDABOT: &str = ".github/dependabot.yml";
+const RENOVATE: &str = ".github/renovate.json5";
+
+fn has(contract: &Value, path: &str) -> bool {
+    paths(contract).iter().any(|p| p == path)
+}
+
+fn render(without: &[&str], extra: &str) -> Value {
+    eval_config(without, extra, COMPOSITION, "").unwrap_or_else(|e| panic!("{e}"))
+}
+
+fn detecting(found: &str, extra: &str) -> Result<Value, String> {
+    eval_config_with_renovate(found, extra)
+}
+
+/// The rendered file as JSON: its header is `//` comment lines, which JSON5 allows, above plain JSON.
+fn config(contract: &Value) -> Value {
+    let text = content(contract, RENOVATE);
+    let body: String = text
+        .lines()
+        .filter(|l| !l.starts_with("//"))
+        .collect::<Vec<_>>()
+        .join("\n");
+    serde_json::from_str(&body).unwrap_or_else(|e| panic!("{e}\n{text}"))
+}
+
+/// The package rules that turn Renovate off (`enabled: false`).
+fn disabled(contract: &Value) -> Vec<Value> {
+    config(contract)["packageRules"]
+        .as_array()
+        .expect("packageRules")
+        .iter()
+        .filter(|r| r["enabled"] == false)
+        .cloned()
+        .collect()
+}
+
+fn disabled_files(contract: &Value) -> Vec<String> {
+    disabled(contract)
+        .iter()
+        .flat_map(|r| r["matchFileNames"].as_array().cloned().unwrap_or_default())
+        .map(|f| f.as_str().unwrap().to_owned())
+        .collect()
+}
+
+fn disabled_packages(contract: &Value) -> Vec<String> {
+    disabled(contract)
+        .iter()
+        .flat_map(|r| {
+            r["matchPackageNames"]
+                .as_array()
+                .cloned()
+                .unwrap_or_default()
+        })
+        .map(|f| f.as_str().unwrap().to_owned())
+        .collect()
+}
+
+#[test]
+fn a_repository_with_no_renovate_file_gets_dependabot() {
+    let c = detecting("", "").unwrap();
+    assert!(has(&c, DEPENDABOT) && !has(&c, RENOVATE));
+}
+
+#[test]
+fn auto_is_renovate_where_the_repository_has_the_renovate_file() {
+    let c = detecting(RENOVATE, "").unwrap();
+    assert!(has(&c, RENOVATE) && !has(&c, DEPENDABOT));
+}
+
+#[test]
+fn updater_renovate_renders_renovate_where_the_repository_has_no_file_yet() {
+    let c = detecting("", "updater = \"renovate\"").unwrap();
+    assert!(has(&c, RENOVATE) && !has(&c, DEPENDABOT));
+}
+
+#[test]
+fn updater_dependabot_is_dependabot_even_when_the_repository_has_a_renovate_file() {
+    let c = detecting(RENOVATE, "updater = \"dependabot\"").unwrap();
+    assert!(has(&c, DEPENDABOT) && !has(&c, RENOVATE));
+}
+
+#[test]
+fn a_renovate_file_at_another_path_is_refused_with_the_way_out() {
+    for extra in ["", "updater = \"renovate\""] {
+        let e = detecting("renovate.json", extra).expect_err("refused");
+        assert!(e.contains("renovate.json") && e.contains(RENOVATE), "{e}");
+        assert!(e.contains("amendFile"), "{e}");
+    }
+}
+
+#[test]
+fn leaving_out_the_chosen_updater_renders_no_updater() {
+    let c = render(&["renovate"], "updater = \"renovate\"");
+    assert!(!has(&c, RENOVATE) && !has(&c, DEPENDABOT));
+    let c = render(&["dependabot"], "updater = \"dependabot\"");
+    assert!(!has(&c, RENOVATE) && !has(&c, DEPENDABOT));
+}
+
+#[test]
+fn an_unknown_updater_is_refused() {
+    let e = eval_config(&[], "updater = \"renovatebot\"", COMPOSITION, "").unwrap_err();
+    assert!(e.contains("updater"), "{e}");
+}
+
+#[test]
+fn renovate_is_off_for_every_workflow_the_package_renders() {
+    let c = render(&[], "updater = \"renovate\"");
+    let files = disabled_files(&c);
+    let workflows: Vec<String> = paths(&c)
+        .into_iter()
+        .filter(|p| p.starts_with(".github/workflows/") && p.ends_with(".yml"))
+        .filter(|p| p != ".github/workflows/release.yml")
+        .collect();
+    assert!(!workflows.is_empty());
+    for w in &workflows {
+        assert!(files.contains(w), "{w} is not turned off: {files:?}");
+    }
+}
+
+#[test]
+fn renovate_is_off_for_the_owned_tool_pins() {
+    let c = render(&[], "updater = \"renovate\"");
+    let files = disabled_files(&c);
+    assert!(files.contains(&".mise.toml".to_owned()), "{files:?}");
+    assert!(
+        files.contains(&"rust-toolchain.toml".to_owned()),
+        "{files:?}"
+    );
+}
+
+#[test]
+fn renovate_keeps_the_dependabot_schedule_cooldown_and_groups() {
+    let c = render(&[], "updater = \"renovate\"");
+    let v = config(&c);
+    assert_eq!(v["minimumReleaseAge"], "7 days");
+    assert_eq!(v["prConcurrentLimit"], 5);
+    assert_eq!(v["schedule"], serde_json::json!(["* 0-8 * * 1"]));
+    assert_eq!(v["labels"], serde_json::json!(["dependencies"]));
+    let rules = v["packageRules"].as_array().unwrap();
+    let group = |name: &str| {
+        rules
+            .iter()
+            .find(|r| r["groupName"] == name)
+            .unwrap_or_else(|| panic!("no {name} group"))
+            .clone()
+    };
+    assert_eq!(
+        group("cargo-minor-patch")["matchUpdateTypes"],
+        serde_json::json!(["minor", "patch"])
+    );
+    assert_eq!(
+        group("actions-minor-patch")["matchManagers"],
+        serde_json::json!(["github-actions"])
+    );
+    let actions = rules
+        .iter()
+        .find(|r| r["semanticCommitType"] == "ci")
+        .expect("the actions commit type");
+    assert_eq!(
+        actions["matchManagers"],
+        serde_json::json!(["github-actions"])
+    );
+}
+
+#[test]
+fn a_repository_that_is_not_rust_has_no_cargo_rule() {
+    let dir = temp_dir();
+    let path = dir.path().join("typescript.pkl");
+    std::fs::write(
+        &path,
+        format!(
+            "amends \"file://{root}/pkl/Config.pkl\"\nimport \"file://{root}/pkl/Builtins.pkl\"\noptions {{\n  runnerVersion = \"0.4.0\"\n  updater = \"renovate\"\n}}\nworkflows {{ ...Builtins.standardWorkflows(options) }}\nfiles {{ ...Builtins.standardFiles(options) }}\n",
+            root = root().display()
+        ),
+    )
+    .unwrap();
+    let c = eval(&path).unwrap_or_else(|e| panic!("{e}"));
+    let text = content(&c, RENOVATE);
+    assert!(!text.contains("cargo"), "{text}");
+}
+
+#[test]
+fn a_binary_repository_leaves_the_artifact_actions_to_dist() {
+    let c = render(&[], "updater = \"renovate\"; binary = true");
+    let packages = disabled_packages(&c);
+    assert!(packages.contains(&"actions/upload-artifact".to_owned()));
+    assert!(packages.contains(&"actions/download-artifact".to_owned()));
+}
+
+#[test]
+fn the_git_dependencies_dependabot_ignores_are_ignored_too() {
+    let c = render(
+        &[],
+        "updater = \"renovate\"; gitDependencyIgnore { \"pahdk-core\" }",
+    );
+    assert!(disabled_packages(&c).contains(&"pahdk-core".to_owned()));
+}
+
+#[test]
+fn dependabot_github_actions_off_turns_the_actions_manager_off() {
+    let c = render(
+        &[],
+        "updater = \"renovate\"; dependabotGithubActions = \"off\"",
+    );
+    assert!(disabled(&c).iter().any(|r| r["matchManagers"]
+        == serde_json::json!(["github-actions"])
+        && r.get("matchFileNames").is_none()));
+}
+
+#[test]
+fn the_rust_toolchain_is_left_to_the_toolchain_check() {
+    let c = render(&[], "updater = \"renovate\"");
+    assert!(
+        disabled(&c)
+            .iter()
+            .any(|r| r["matchDepNames"] == serde_json::json!(["rust"]))
+    );
+}
+
+#[test]
+fn the_file_ends_with_a_newline_and_says_how_to_change_it() {
+    let c = render(&[], "updater = \"renovate\"");
+    let text = content(&c, RENOVATE);
+    assert!(text.ends_with("}\n"), "{text}");
+    assert!(text.contains("Presets.amendFile"), "{text}");
+}

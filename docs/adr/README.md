@@ -48,3 +48,4 @@ Where the other kinds of record live:
 | [0027](0027-write-the-handover-plugin-in-typescript-outside-the-rust-workspace.md) | Write the handover plugin in TypeScript outside the Rust workspace | Accepted | 2026-12-14 |
 | [0028](0028-record-the-kind-priority-and-effort-in-native-issue-types-and-fields.md) | Record the kind, priority and effort in native issue types and fields | Accepted | 2026-12-14 |
 | [0029](0029-print-the-backlog-order-on-demand-instead-of-storing-a-page.md) | Print the backlog order on demand instead of storing a page | Accepted | 2026-12-14 |
+| [0030](0030-offer-renovate-as-the-dependency-updater-beside-dependabot.md) | Offer Renovate as the dependency updater beside Dependabot | Accepted | 2026-12-14 |

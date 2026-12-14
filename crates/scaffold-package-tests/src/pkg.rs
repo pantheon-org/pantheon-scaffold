@@ -40,9 +40,20 @@ pub fn eval(config: &Path) -> Result<Value, String> {
 /// `eval`, with the answer the runner gives to "does the repository have a .coderabbit.yaml?". The tests do not ask the checkout, which has one
 /// until it renders pr-agent.
 pub fn eval_detecting(config: &Path, coderabbit_yaml: bool) -> Result<Value, String> {
+    eval_with(config, coderabbit_yaml, "")
+}
+
+/// `eval`, with both answers the runner gives about the repository: whether it has a `.coderabbit.yaml`, and which Renovate configuration file it
+/// has (`""` for none). The checkout is never asked: it has a Renovate file of its own.
+pub fn eval_with(
+    config: &Path,
+    coderabbit_yaml: bool,
+    renovate_config: &str,
+) -> Result<Value, String> {
     let opts = EvalOptions {
         allow_files_under: vec![root().join("pkl")],
         coderabbit_yaml: Some(coderabbit_yaml),
+        renovate_config: Some(renovate_config.to_owned()),
         ..EvalOptions::default()
     };
     let json = eval_contract_json(config, &root(), &opts).map_err(|e| e.to_string())?;

@@ -55,7 +55,7 @@ function preCommit(): Mapping<String, hk.Step> = new Mapping<String, hk.Step> {
 function prePush(): Mapping<String, hk.Step> = new Mapping<String, hk.Step> {
 {% if prIssue %}
     // A pull request needs an issue (options.prIssue): the branch names it, so the issue exists before the code does. Exempt: main, a
-    // detached HEAD and a bot's branch (dependabot, release-please). The script is rendered beside the pr-issue workflow.
+    // detached HEAD and a bot's branch (dependabot, renovate, release-please). The script is rendered beside the pr-issue workflow.
     ["issue-branch"] {
         check = "bash .github/scripts/check-branch-issue.sh"
     }

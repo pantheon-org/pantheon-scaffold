@@ -9,6 +9,7 @@ pub mod baseline;
 pub mod build_rust;
 pub mod json;
 pub mod not_doing;
+pub mod notify;
 pub mod promote;
 pub mod smoke;
 pub mod update_pins;
@@ -198,7 +199,7 @@ fn release_assets(args: &[&str], root: &Path, out: &mut dyn Write) -> Result<(),
 }
 
 /// Both commands, for a command line that names neither.
-const ALL_USAGE: &str = "usage: scaffold-release release-assets check-tag <tag> | version | checksums <dir> <version>\n       scaffold-release promote check <tag> | promote <tag>\n       scaffold-release update-pins [--pins <file>] [--no-write] [--freshness-out <file>] [--summary <file>]\n       scaffold-release smoke <binary> [--version <x.y.z>] [--repo <checkout>]\n       scaffold-release baseline snapshot | compare | freeze | packaged | check\n       scaffold-release build-rust --target <linux-x64|linux-arm64|darwin-arm64> [--version <x.y.z>] [--out <dir>]\n       scaffold-release not-doing <render | check | due>\n       scaffold-release backlog <render | check> [--issues <file>] [--write]";
+const ALL_USAGE: &str = "usage: scaffold-release release-assets check-tag <tag> | version | checksums <dir> <version>\n       scaffold-release promote check <tag> | promote <tag>\n       scaffold-release update-pins [--pins <file>] [--no-write] [--freshness-out <file>] [--summary <file>]\n       scaffold-release smoke <binary> [--version <x.y.z>] [--repo <checkout>]\n       scaffold-release baseline snapshot | compare | freeze | packaged | check\n       scaffold-release build-rust --target <linux-x64|linux-arm64|darwin-arm64> [--version <x.y.z>] [--out <dir>]\n       scaffold-release not-doing <render | check | due>\n       scaffold-release backlog <render | check> [--issues <file>] [--write]\n       scaffold-release notify --message-file <file> [--since <hours>] [--dry-run]";
 
 /// Runs the command. Exit 0 on success, 1 for a refusal (its message on `err`), 2 for a usage error.
 pub fn run(args: &[String], root: &Path, out: &mut dyn Write, err: &mut dyn Write) -> i32 {
@@ -212,6 +213,7 @@ pub fn run(args: &[String], root: &Path, out: &mut dyn Write, err: &mut dyn Writ
         Some((&"build-rust", rest)) => return build_rust::command(rest, root, out, err),
         Some((&"not-doing", rest)) => return not_doing::command(rest, root, out, err),
         Some((&"backlog", rest)) => return backlog::command(rest, root, out, err),
+        Some((&"notify", rest)) => return notify::command(rest, root, out, err),
         _ => {
             let _ = writeln!(err, "{ALL_USAGE}");
             return 2;

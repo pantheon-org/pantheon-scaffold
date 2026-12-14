@@ -29,7 +29,7 @@ Respect these, in this order of use:
 
 - `crates/scaffold-cli`: the runner binary.
 - `crates/scaffold-core`: shared library code.
-- `crates/scaffold-release`: the repository's own maintenance tooling (build, smoke, promote, pins, the not-doing page).
+- `crates/scaffold-release`: the repository's own maintenance tooling (build, smoke, promote, pins, the not-doing page, the backlog and the session notices).
 - `crates/scaffold-features`: the cucumber harness for `features/`.
 - `tests/shell/`: bats tests of the Shell scripts in `.github/scripts/`, one `.bats` file per script (`mise run test:shell`; [how to write one](tests/shell/README.md)).
 - `features/`: black-box behaviour of the runner, written as `.feature` files.
@@ -73,6 +73,7 @@ These files are part of these instructions. Read the ones your change touches.
 - [Documentation](.agents/rules/docs.md)
 - [Issues](.agents/rules/issues.md)
 - [Triage](.agents/rules/triage.md)
+- [Session notices](.agents/rules/notices.md)
 - [Step-by-step instructions](.agents/rules/instructions.md)
 - [Rendered files](.agents/rules/rendered-files.md)
 - [CI failures](.agents/rules/failures.md)

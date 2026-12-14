@@ -1,0 +1,84 @@
+# @pantheon/handover
+
+An OpenCode plugin that writes a handover note for every session still running when the OpenCode Go allowance nears its limit, so a session that is cut off leaves its work where the next one can find it. The `session-handover` skill reads those notes in any harness and closes them when the work lands.
+
+## What it does
+
+- Every minute it reads the OpenCode Go windows from the [`opencode-quota`](https://github.com/slkiser/opencode-quota) plugin — over that plugin's RPC, or from its snapshot file when the RPC is not answering.
+- When a window is at or past `thresholdPercent` used (90% by default) and a session is still running, it writes `.context/handovers/<stamp>-<slug>.md` with `status: open`: the mission, the last exchange, the pending todos, the files a tool changed and the commands that ran. No model call is made, because the allowance is exactly what the note exists to preserve.
+- It refreshes the same note every `refreshMinutes` while the session stays above the threshold, and never writes a second note for one session.
+- A subagent session is skipped: its work is in the parent's transcript.
+
+With no quota plugin installed the automatic trigger stays quiet, and the `/handover` command and the tools below still work.
+
+## Install
+
+Add the package to a project's `opencode.jsonc`:
+
+```jsonc
+{
+  "plugins": [
+    { "package": "./plugins/handover", "options": { "thresholdPercent": 90 } }
+  ]
+}
+```
+
+For every project, use an absolute path in `~/.config/opencode/opencode.jsonc`. A plugin directory has to be listed this way; `.opencode/plugins/` is the only directory OpenCode discovers on its own.
+
+## Options
+
+| Option | Default | Means |
+|---|---|---|
+| `enabled` | `true` | Turn the automatic trigger off and keep the tools. |
+| `directory` | `.context/handovers` | Where notes go, relative to the project root or absolute. |
+| `provider` | `opencode-go` | The quota provider to read. |
+| `windows` | `["five_hour", "week", "month"]` | Which windows can trigger a note. Empty means every window. |
+| `thresholdPercent` | `90` | Used percent at which a note is taken. |
+| `pollMs` | `60000` | How often the quota is read. |
+| `refreshMinutes` | `10` | Above the threshold, how long before a session's note is refreshed. |
+| `maxSnapshotAgeMs` | `900000` | A quota reading older than this is ignored. |
+| `quotaRpcTimeoutMs` | `1500` | How long the quota RPC may take before the snapshot file is used. |
+| `includeChildSessions` | `false` | Hand over subagent sessions too. |
+| `busyMaxAgeMs` | `21600000` | A session busy longer than this is a leftover, not in flight. |
+| `redact` | `true` | Redact credentials quoted from the transcript. |
+| `maxFieldChars` | `6000` | Cap on each quoted text field. |
+| `debug` | `false` | Log the decisions to stderr. |
+
+## Tools and command
+
+| Name | Does |
+|---|---|
+| `handover_write` | Write or refresh this session's note now, whatever the quota says. |
+| `handover_list` | List the notes, open by default. |
+| `handover_complete` | Flip an open note to `completed` with a summary and evidence. |
+| `/handover` | Write a note for this session on demand. |
+
+## Layout
+
+```text
+src/core/       the document, the store and the redaction: no OpenCode API, no harness
+  document.ts   front matter, sections, timeline, render and parse
+  store.ts      find, list, write atomically, close
+  redact.ts     credentials out of a quoted transcript
+src/opencode/   the adapter that can be replaced
+  index.ts      the plugin entry: timer, tools, command
+  engine.ts     the rule: is a window spent, and which sessions are owed a note
+  quota.ts      the quota plugin's RPC and snapshot file
+  collect.ts    a live session into the facts a note records
+  config.ts     options and defaults
+test/           bun test, one file per module
+```
+
+`src/core/` is the part worth sharing across harnesses. It takes a directory, a session header and a set of facts, and writes files a person or another agent can read with `grep` and edit by hand. A bundler for another harness replaces `src/opencode/` and keeps the rest.
+
+## Test
+
+```bash
+bun test
+```
+
+The tests drive the engine with a fake OpenCode server: no network, no quota plugin, no running OpenCode.
+
+## Licence
+
+MIT.

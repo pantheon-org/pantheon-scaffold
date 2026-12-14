@@ -5,6 +5,8 @@
   // domain rule from .agents/rules/, so every agent reads the same version.
   "instructions": [".agents/rules/*.md"],
   "skills": ["./.agents/skills"],
+  // A plugin directory beside this file is not discovered automatically, so it is named.
+  "plugins": [{ "package": "./plugins/handover", "options": { "thresholdPercent": 90 } }],
   // Put local worktrees in the project, and keep the nested checkouts out of Git.
   "worktree": {
     "directory": ".opencode/worktrees"

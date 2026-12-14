@@ -9,9 +9,12 @@ import "../../Tools.pkl"
 import "../Shared.pkl"
 
 /// Validates and grades the bundled skill (`skills` toggle, option `skillName`). With `compositeAction` the repository is the skill auditor
-/// itself, so it runs its own action with a bootstrap binary instead of the released action.
+/// itself, so it runs its own action with a bootstrap binary instead of the released action. `skillGate` decides what fails: under
+/// `regression` the skill is graded on the base commit too, in a worktree, and the last step fails only a change that leaves it below B
+/// and lower than it was (or below B with no base grade); under `floor` any grade below B fails.
 function workflow(opts: Config.Options): Workflows.Workflow =
   let (skill = opts.requireSkillName())
+  let (regression = opts.skillGate == "regression")
   let (paths = new Listing {
     "skills/\(skill)/**"
     when (opts.compositeAction) { "action.yml" }
@@ -39,9 +42,13 @@ function workflow(opts: Config.Options): Workflows.Workflow =
     jobs {
       ["audit"] {
         name = "Audit skill"
-        `timeout-minutes` = 5
+        // Two audits under `regression`: the head and the base commit.
+        `timeout-minutes` = if (regression) 10 else 5
         steps {
-          Shared.checkout
+          if (regression)
+            (Shared.checkout) { `with` { ["fetch-depth"] = 0 } }
+          else
+            Shared.checkout
           new {
             name = "Install pantheon-skill-auditor"
             uses = if (opts.compositeAction) "./" else skillAuditorPin
@@ -64,18 +71,73 @@ function workflow(opts: Config.Options): Workflows.Workflow =
 
               """#
           }
-          new {
-            name = "Grade the skill"
-            run = #"""
-              grade=$(pantheon-skill-auditor evaluate ./skills/\#(skill) --json | jq -r '.grade // "?"')
-              echo "grade: $grade"
-              case "$grade" in
-                A|A+) ;;
-                B+|B) echo "::warning::skill grade $grade is below A" ;;
-                *) echo "::error::skill grade $grade is below B"; exit 1 ;;
-              esac
+          when (!regression) {
+            new {
+              name = "Grade the skill"
+              run = #"""
+                grade=$(pantheon-skill-auditor evaluate ./skills/\#(skill) --json | jq -r '.grade // "?"')
+                echo "grade: $grade"
+                case "$grade" in
+                  A|A+) ;;
+                  B+|B) echo "::warning::skill grade $grade is below A" ;;
+                  *) echo "::error::skill grade $grade is below B"; exit 1 ;;
+                esac
 
-              """#
+                """#
+            }
+          }
+          when (regression) {
+            new {
+              name = "Grade the skill"
+              id = "head"
+              run = #"""
+                grade=$(pantheon-skill-auditor evaluate ./skills/\#(skill) --json | jq -r '.grade // "?"') || grade="?"
+                echo "grade: $grade"
+                echo "grade=$grade" >> "$GITHUB_OUTPUT"
+
+                """#
+            }
+            new {
+              name = "Grade the skill on the base commit"
+              id = "base"
+              // The pull request's base, or the commit a push to main moved from. No grade when there is none, the skill is not there yet,
+              // or the audit fails: the gate then holds the skill to B, the safe answer.
+              env = new Mapping { ["BASE_SHA"] = "${{ github.event.pull_request.base.sha || github.event.before }}" }
+              run = #"""
+                grade=""
+                if [ -n "$BASE_SHA" ] && git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null \
+                  && git worktree add --detach "$RUNNER_TEMP/base" "$BASE_SHA" >/dev/null 2>&1 \
+                  && [ -d "$RUNNER_TEMP/base/skills/\#(skill)" ]; then
+                  grade=$(pantheon-skill-auditor evaluate "$RUNNER_TEMP/base/skills/\#(skill)" --json | jq -r '.grade // ""') || grade=""
+                fi
+                echo "base grade: ${grade:-none}"
+                echo "grade=$grade" >> "$GITHUB_OUTPUT"
+
+                """#
+            }
+            // The gate is its own last step, after the advisory output, so the verdict rests on the two grades alone.
+            new {
+              name = "Gate on the grade"
+              env = new Mapping {
+                ["HEAD_GRADE"] = "${{ steps.head.outputs.grade }}"
+                ["BASE_GRADE"] = "${{ steps.base.outputs.grade }}"
+              }
+              run = #"""
+                rank() { case "$1" in A+) echo 8 ;; A) echo 7 ;; B+) echo 6 ;; B) echo 5 ;; C+) echo 4 ;; C) echo 3 ;; D) echo 2 ;; F) echo 1 ;; *) echo 0 ;; esac; }
+                head=$(rank "$HEAD_GRADE") base=$(rank "${BASE_GRADE:-}")
+                if [ "$head" -ge 5 ]; then
+                  [ "$head" -ge 7 ] || echo "::warning::skill grade $HEAD_GRADE is below A"
+                  [ "$head" -ge "$base" ] || echo "::warning::skill grade fell from $BASE_GRADE to $HEAD_GRADE"
+                  exit 0
+                fi
+                if [ "$base" -eq 0 ] || [ "$head" -lt "$base" ]; then
+                  echo "::error::skill grade $HEAD_GRADE is below B (base commit: ${BASE_GRADE:-no grade})"
+                  exit 1
+                fi
+                echo "::warning::skill grade $HEAD_GRADE is below B, as on the base commit ($BASE_GRADE); this change did not lower it"
+
+                """#
+            }
           }
         }
       }

@@ -155,6 +155,10 @@ class Options {
   crateName: String?
   /// The skill folder name under `skills/`, for the files that refer to it (audit-skill.yml, .coderabbit.yaml, SECURITY.md). Needed when `skills` is on.
   skillName: String?
+  /// When audit-skill.yml fails on the skill's grade. `regression` (the default) grades the skill on the base commit too and fails only when
+  /// the head is below B and lower than the base grade, or below B with no base grade (a new skill, or a base that could not be graded): a
+  /// skill already below B that the change did not lower passes with a warning. `floor` fails on any grade below B, the bar before #211.
+  skillGate: ("regression"|"floor") = "regression"
   /// Git dependencies pinned by tag that Dependabot cannot resolve, so it must ignore them.
   gitDependencyIgnore: Listing<String> = new {}
   /// Builtins to leave out, by name: the folder names under `pkl/Builtins/` (`rumdl`, `pull-request-template`, `mise` and the rest). Empty by default,

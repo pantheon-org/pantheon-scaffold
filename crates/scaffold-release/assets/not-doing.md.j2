@@ -1,6 +1,6 @@
 # Not doing
 
-Decisions this repository has considered and will not take. Each row is a decision, not a task: why it was rejected, when it was decided, and the event that would reopen it. Generated from {{ source }} by `cargo run -p scaffold-release -- not-doing render`; edit the YAML, not this page. Run `cargo run -p scaffold-release -- not-doing due` to list the rows whose review date has passed.
+Decisions this repository has considered and will not take. Each row is a decision, not a task: why it was rejected, when it was decided, and the event that would reopen it. Generated from {{ source }} by `cargo run -p scaffold-release -- not-doing render`; edit the YAML, not this page. A pull request fails when this page is not what the YAML renders, and warns when a row is past its `review_by` date, in `.github/scripts/check-not-doing.sh`.
 
 | What | Why not | Decided | Status | Reopen if | Where |
 |---|---|---|---|---|---|

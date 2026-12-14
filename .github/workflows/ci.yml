@@ -75,6 +75,30 @@ jobs:
           fi
           bash .github/scripts/check-docs-drift.sh "$BASE_SHA"
 
+  # The not-doing record, on every pull request and every push to main. `check` fails when docs/not-doing.md is not what
+  # docs/not-doing.yaml renders, which is the same drift the contract guards; `due` warns when a decision is past its review_by
+  # and never fails, because a date passing is not a defect in the diff under review (the script says why at length). No job on
+  # every pull request builds scaffold-release, so this one builds that crate and nothing else.
+  not-doing:
+    name: Not doing review
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # rustup is preinstalled on GitHub-hosted runners. The version must match rust-toolchain.toml.
+      - name: Install the Rust toolchain
+        run: |
+          rustup toolchain install 1.96.1 --profile minimal
+          rustup default 1.96.1
+      - name: Build the release tool
+        run: cargo build -p scaffold-release --locked
+      - name: Check the record and report what is past review
+        run: bash .github/scripts/check-not-doing.sh
+
   # A Markdown-only pull request is the one case every other job skips, so this job has no `if` and no `needs`. rumdl is pinned in
   # mise.toml and reads .rumdl.toml, which leaves out CHANGELOG.md and archive/ (issue #246). A push to main runs it too, so a stale
   # main is seen before the next pull request adds to it.

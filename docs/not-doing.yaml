@@ -85,3 +85,25 @@ entries:
       text: "#216"
       url: https://github.com/pantheon-org/pantheon-scaffold/pull/216
     review_by: "2027-06-01"
+
+  - id: no-gh-project-for-the-census
+    what: A GitHub Project for the consumer census work
+    why: >-
+      All fourteen tickets of #301 live in this repository, and the consumer
+      report stays here too (#317), so a board would redraw the epic's own
+      sub-issue list. It is also the one artifact of that work that cannot be
+      versioned, reviewed at a commit, or checked by CI, which is what every
+      other record here is held to. Creating one needs the `project` token
+      scope, which no job in this repository carries. The runbook that makes
+      creating it cheap when it is worth it is #318.
+    decided: "2026-12-14"
+    status: active
+    reopen_if: >-
+      An open ticket in this work has to be owned in a repository other than
+      this one, so the board aggregates issues from two or more. The first
+      candidate is the git-mirror --dry-run bug, which belongs in
+      thoroc/git-mirror and is referenced from #301 rather than owned there.
+    decided_in:
+      text: "#301"
+      url: https://github.com/pantheon-org/pantheon-scaffold/issues/301
+    review_by: "2027-03-14"

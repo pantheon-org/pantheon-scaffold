@@ -9,6 +9,10 @@ const zizmor: String = "1.32.0"
 const rumdl: String = "0.3.10"
 const agnix: String = "0.56.6"
 
+/// cargo-deny is installed by `.github/scripts/cargo-deny.sh` with `cargo install`, and the cargo-deny workflow caches the binary under a key
+/// that names this version. The script's own default must be the same version (a package test checks it), so a bump changes both.
+const cargoDeny: String = "0.20.2"
+
 /// agnix is downloaded by the agnix workflow from its release URL and checked against this SHA-256, so the digest belongs to the version.
 /// The digest was taken from a tarball whose build attestation verified against agnix's release workflow.
 const agnixSha256: String = "3228e88286c44da93bd591cc6358549c4a3d685b44c9d64625955d668528a155"

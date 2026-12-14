@@ -102,6 +102,18 @@ pub fn without_cargo_cache_step(text: &str) -> String {
     .into_owned()
 }
 
+/// The `Cache cargo-deny` step of issue #342, which the frozen pantheon-adr copy of `cargo-deny.yml` does not have. A comparison with the pinned
+/// copy takes it out first; `cargo_deny_caches_the_binary_under_its_version_before_the_check` (tests/builtins.rs) pins what it is. A text
+/// without it is returned unchanged.
+pub fn without_cargo_deny_cache_step(text: &str) -> String {
+    Regex::new(
+        r"(?m)^[ ]*- name: Cache cargo-deny\n[ ]*uses: actions/cache@[0-9a-f]{40}(?: # v\S+)?\n[ ]*with:\n(?:[ ]+(?:path|key): .*\n){2}\n?",
+    )
+    .expect("valid")
+    .replace(text, "")
+    .into_owned()
+}
+
 /// What `release-automerge` renders that the frozen pantheon-adr copy does not have: the checks gate of issue #232 (the job's read permissions, its
 /// 30-minute timeout and `CHECKS_TOKEN`). A comparison with the pinned copy takes them out first;
 /// `release_automerge_reads_the_checks_with_the_workflow_token_and_has_time_to_wait_for_them` (tests/release_builtins.rs) pins what they are. A text

@@ -988,7 +988,8 @@ fn run_detach(flags: &Flags, io: &mut Io) -> Result<i32, String> {
 }
 
 /// `doctor`: three read-only evaluations of the config (its options, the builtins that are present, the contract), reported as
-/// one document. A problem is pkl's own text, so the command adds no rule. Exit 0 when valid, 1 when not; never 4.
+/// one document. A problem is pkl's own text, so the command adds no rule. Exit 0 when valid, 1 when not valid or when
+/// the verdict is unknown (the package predates the reads), so it never reports a pass it could not verify; never 4.
 fn run_doctor(
     config: Option<&String>,
     cwd: &Path,
@@ -1037,7 +1038,10 @@ fn run_doctor(
     } else {
         io.say(&render_text(&report));
     }
-    Ok(if report.valid { EXIT_OK } else { EXIT_ERROR })
+    Ok(match report.valid {
+        Some(true) => EXIT_OK,
+        _ => EXIT_ERROR,
+    })
 }
 
 fn command(cmd: &str, config: &str, cwd: &Path, flags: &Flags, env: &Env, io: &mut Io) -> i32 {

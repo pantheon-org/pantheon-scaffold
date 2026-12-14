@@ -20,13 +20,25 @@ Without a path it reads `scaffold.pkl` in `--root`, which is the current directo
 
 `--json` prints the same report as one JSON document, with the full list of files and their classes. Its members are `valid`, `config`, `runner`, `package`, `requiresRunner`, `options`, `leftOut`, `files`, `pins`, `presets` and `problems`. Use it from CI or an editor.
 
+`valid` is `true`, `false`, or `null`. `null` means the report could not be made, and it is not the same as `false`: see [A runner newer than the package](#a-runner-newer-than-the-package).
+
+## A runner newer than the package
+
+`doctor` reads two members the package keeps for it, `doctor.options` and `doctor.builtins`, and parses the contract. Those two are not in the contract and change no file, so a package can be older than the runner and still render: `check` passes, and `doctor` has nothing to read.
+
+That is not a broken config, and calling it one is wrong in the direction that matters, because a report that says `valid: false` about a working repository teaches people to ignore the report. When the contract parses and the failure is the package having no `doctor` member, the verdict is **unknown**: `valid` is `null`, `problems` keeps pkl's own message, and the text report says `doctor could not say` and names the cause.
+
+Fix it by moving the package to the runner's release with `upgrade`, which moves them together ([runner-upgrade.md](runner-upgrade.md)).
+
 ## Exit codes
 
 | Code | Meaning |
 |---|---|
 | 0 | The config is valid. |
-| 1 | The config is not valid (the report names the problem), or there is no config to read. |
+| 1 | The config is not valid (the report names the problem), the verdict is unknown, or there is no config to read. |
 | 2 | A usage error. |
+
+An unknown verdict exits 1 on purpose: `doctor` never exits 0 on a report it could not make, the same way `check` fails closed rather than reporting a pass it could not verify.
 
 `doctor` never exits 4: drift between the config and the files on disk is `check`'s to report, and a config that has drifted is still valid. Run `check` as the gate ([check-in-ci.md](check-in-ci.md)) and `doctor` to find out why a config does not evaluate.
 

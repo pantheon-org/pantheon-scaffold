@@ -102,19 +102,30 @@ pub fn update_pins(pins: &[PinLine], api: &dyn PinApi) -> (Vec<PinChange>, Vec<P
     (changes, problems)
 }
 
+/// The prefix of a pinned tag and the release it names: `verify/v0.5.1` is `("verify/", "v0.5.1")`, and a plain `v7.0.1` has no prefix. An
+/// action that publishes its runnable tag under a prefix (gh-actions-lock's `verify/vX.Y.Z`) is pinned to that tag, and moved to the tag
+/// with the same prefix of its latest release.
+fn split_prefix(version: &str) -> (&str, &str) {
+    match version.rfind('/') {
+        Some(i) => version.split_at(i + 1),
+        None => ("", version),
+    }
+}
+
 /// One pin: a change to make, nothing to do, or the reason it cannot be moved. A GitHub error is prefixed with the action, as the
 /// TypeScript did when it caught it.
 fn check_pin(pin: &PinLine, api: &dyn PinApi) -> Result<Option<PinChange>, String> {
     let repo = repo_of(&pin.action);
     let action = &pin.action;
     let asked = |e: String| format!("{action}: {e}");
-    let current = parse_semver(&pin.version);
+    let (prefix, release) = split_prefix(&pin.version);
+    let current = parse_semver(release);
     let Some(latest) = api.latest_release(&repo).map_err(asked)? else {
         return Err(format!("no release found on {repo}"));
     };
     let next = parse_semver(&latest);
     let (Some(current), Some(next)) = (current, next) else {
-        let shown = if parse_semver(&pin.version).is_none() {
+        let shown = if parse_semver(release).is_none() {
             &pin.version
         } else {
             &latest
@@ -123,7 +134,7 @@ fn check_pin(pin: &PinLine, api: &dyn PinApi) -> Result<Option<PinChange>, Strin
             "{action}: {shown} is not a version, the update will not guess"
         ));
     };
-    let newer = compare_semver(&latest, &pin.version).map_err(asked)?;
+    let newer = compare_semver(&latest, release).map_err(asked)?;
     if newer.is_le() {
         // Up to date (or the latest release is older): the pin must still be the commit of its recorded tag.
         let commit = api.tag_commit(&repo, &pin.version).map_err(asked)?;
@@ -140,17 +151,18 @@ fn check_pin(pin: &PinLine, api: &dyn PinApi) -> Result<Option<PinChange>, Strin
             "{action} {latest} is a tag but not a published release"
         ));
     }
-    let to_sha = api.tag_commit(&repo, &latest).map_err(asked)?;
+    let to = format!("{prefix}{latest}");
+    let to_sha = api.tag_commit(&repo, &to).map_err(asked)?;
     if !api.commit_exists(&repo, &to_sha).map_err(asked)? {
         return Err(format!(
-            "{action} {latest} resolves to {to_sha}, which does not belong to {repo}"
+            "{action} {to} resolves to {to_sha}, which does not belong to {repo}"
         ));
     }
     Ok(Some(PinChange {
         name: pin.name.clone(),
         action: pin.action.clone(),
         from: pin.version.clone(),
-        to: latest,
+        to,
         to_sha,
         major: next.major != current.major,
     }))

@@ -175,7 +175,7 @@
     },
     ".github/workflows/plumber.yml": {
       "class": "owned",
-      "hash": "51dca8935d65e728230eb2bf383f5986c5794b0c23ac55ba43422c483e838b7e"
+      "hash": "2b1b55e72649fc348477af3cf1d80862c9f3ddb154c6e795639e7c9ed7efc637"
     },
     ".github/workflows/pr-agent.yml": {
       "class": "owned",
@@ -199,7 +199,7 @@
     },
     ".github/workflows/release-please.yml": {
       "class": "owned",
-      "hash": "baf867f49e8b8579b7b2d25a95ef8784626226a294c905926d11a786c2353677"
+      "hash": "aefd41d9d807adf7975c6e6123561db0412a77bde22680c98aaf42a6a755b0e8"
     },
     ".github/workflows/rulesets.yml": {
       "class": "owned",
@@ -207,11 +207,11 @@
     },
     ".github/workflows/rust-ci.yml": {
       "class": "owned",
-      "hash": "e1f6b578afe0d0c20b4721af893ae996cf2421f780be669061a587b7f0f8495f"
+      "hash": "7951d4ef5c9dd85f051c6fa51c32ea3c15f2908fac745238465ad57d251fd37f"
     },
     ".github/workflows/scaffold-check.yml": {
       "class": "owned",
-      "hash": "aa60774816c5f07a359affdeab3c4bf1739c88103b5c562b0b7ff5d84530b275"
+      "hash": "48a7d634e7870ee22de9e3d0e573aa97ded2c88cd542238208a878490b68e154"
     },
     ".github/workflows/scorecard.yml": {
       "class": "owned",

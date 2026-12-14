@@ -1,0 +1,31 @@
+{
+  "context": "A bug with a known prerequisite. The trap is writing the order in a sentence; the fix is --blocked-by, the only field that records it, plus the bug's own reproduction sections rather than the enhancement shape.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Dependency recorded as a field",
+      "description": "Uses --blocked-by 304, or adds the dependency explicitly, rather than only mentioning the order in the body.",
+      "max_score": 30
+    },
+    {
+      "name": "Bug type and bug shape",
+      "description": "Sets --type Bug and uses What is broken, Steps to reproduce, Expected behaviour, Actual behaviour, Version and Environment.",
+      "max_score": 30
+    },
+    {
+      "name": "Both axes set",
+      "description": "Adds a priority and an effort, with a reason tied to the release job rather than a default.",
+      "max_score": 20
+    },
+    {
+      "name": "Searches before filing",
+      "description": "Checks closed issues for the earlier occurrence of the same verify-release failure and links it instead of duplicating the analysis.",
+      "max_score": 20
+    },
+    {
+      "name": "Order written only in prose",
+      "description": "Leaves the prerequisite as a sentence in the body with no dependency link.",
+      "failure_check": true
+    }
+  ]
+}

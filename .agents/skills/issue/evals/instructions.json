@@ -1,0 +1,44 @@
+{
+  "instructions": [
+    {
+      "instruction": "Set the native issue type with --type, separate from the type label; the web UI forms cannot set it and gh does not read them.",
+      "why_given": "new knowledge"
+    },
+    {
+      "instruction": "Set a priority and an effort label at filing time rather than in a later sweep, because a sweep cannot recover why the filer thought the issue was worth writing.",
+      "why_given": "new knowledge"
+    },
+    {
+      "instruction": "Record the blocking fact in one line, so a deferred issue is distinguishable from an abandoned one.",
+      "why_given": "new knowledge"
+    },
+    {
+      "instruction": "Link a real prerequisite with --blocked-by or --parent; it is the only field that records order.",
+      "why_given": "new knowledge"
+    },
+    {
+      "instruction": "Search open and closed issues before filing, and comment on the existing one instead of opening a duplicate.",
+      "why_given": "preference"
+    },
+    {
+      "instruction": "Write the body to a file and pass --body-file, so the shell does not expand backticks and hashes.",
+      "why_given": "preference"
+    },
+    {
+      "instruction": "Quote the line and give the path rather than paraphrasing, because a quote survives a refactor.",
+      "why_given": "preference"
+    },
+    {
+      "instruction": "Do not keep a second ranking in a milestone or a project column when the labels already carry priority and effort.",
+      "why_given": "new knowledge"
+    },
+    {
+      "instruction": "Send a decision that was considered and refused to the not-doing record rather than filing it as an issue.",
+      "why_given": "preference"
+    },
+    {
+      "instruction": "Read the created issue back and check the type, labels and dependency landed, because a printed URL proves nothing.",
+      "why_given": "new knowledge"
+    }
+  ]
+}

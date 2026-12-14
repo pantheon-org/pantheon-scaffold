@@ -1,0 +1,1 @@
+Recognises a refused decision and routes it to the not-doing record instead of filing an issue that nobody will act on.

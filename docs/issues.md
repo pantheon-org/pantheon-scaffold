@@ -71,9 +71,15 @@ Warn from the rulesets check, and add a shell test for the warning. Cost: one ch
 and one bats file; no rendered file changes.
 EOF
 
-gh issue create --title "Warn when a required check comes from a filtered workflow" \
-  --label enhancement --body-file /tmp/issue.md
+gh issue create --type Feature --title "Warn when a required check comes from a filtered workflow" \
+  --label enhancement --label "priority: next" --label "effort: small" \
+  --blocked-by 123 --body-file /tmp/issue.md
 ```
+
+`--type` sets the native issue type, which the forms cannot (`Bug`, `Feature` or `Task`), and
+`--blocked-by` records what must land first; both are separate from the labels. The
+[issue skill](../.agents/skills/issue/SKILL.md) is the agent-facing procedure, and it says which
+fields to fill and what each one is for.
 
 Use `Refs #N` or `Closes #N` only in a pull request, as
 [pull-requests.md](../.agents/rules/pull-requests.md) says.

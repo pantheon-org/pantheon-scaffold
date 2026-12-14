@@ -62,6 +62,7 @@ fn wave_a_renders_the_six_workflows_the_config_files_they_use_the_seeds_and_the_
             ".github/ISSUE_TEMPLATE/question.yml",
             ".github/ISSUE_TEMPLATE/spike.yml",
             ".github/commit-types.txt",
+            ".github/labels.retired.txt",
             ".github/labels.txt",
             ".github/pull_request_template.md",
             ".github/workflows/commit-types.yml",
@@ -183,18 +184,12 @@ fn the_zizmor_ignore_comment_on_the_pull_request_target_trigger_is_rendered_on_t
 /// compared with the pinned copy.
 const PLUMBER_ADDED: [&str; 2] = ["- jdx/mise-action", "- Swatinem/rust-cache"];
 
-/// The labels on top of the pantheon-adr `labels.txt`: `documentation` and `question` for the two issue forms, and the two
-/// triage axes, `priority:` and `effort:`, which order the open issues (.agents/rules/triage.md).
-/// Removed by content for the same reason as the Plumber lines: the rest of the file is still the pinned copy.
-const LABELS_ADDED: [&str; 8] = [
-    "documentation|0075ca|",
-    "question|d876e3|",
-    "priority: now|",
-    "priority: next|",
-    "priority: later|",
-    "effort: small|",
-    "effort: half-day|",
-    "effort: days|",
+/// The labels this package removes from the pantheon-adr `labels.txt`: `bug` and `enhancement`, because the issue type
+/// carries the kind and `.github/labels.retired.txt` has `sync-labels` delete them (ADR-0027). They sat last in the pinned
+/// copy, so the file is compared by appending them back: the rest is still the pinned copy.
+const LABELS_REMOVED: [&str; 2] = [
+    "bug|d73a4a|Something is not working\n",
+    "enhancement|a2eeef|New feature or request\n",
 ];
 
 fn without_lines_containing(text: &str, needles: &[&str]) -> (String, usize) {
@@ -211,24 +206,27 @@ fn without_lines_containing(text: &str, needles: &[&str]) -> (String, usize) {
 }
 
 #[test]
-fn the_four_config_files_are_the_pinned_pantheon_adr_files_apart_from_the_labels_and_plumber_lines_they_add()
+fn the_four_config_files_are_the_pinned_pantheon_adr_files_apart_from_the_labels_and_plumber_lines_they_change()
  {
     let blobs = upstream_json("workflow-files-blobs.json");
     let blobs = blobs.as_object().unwrap();
     assert_eq!(blobs.len(), 4);
     for (path, blob) in blobs {
         let text = content(&CONTRACT, path);
-        // .plumber.yaml has two lines more than the pantheon-adr copy and labels.txt eight; every other file has none.
-        let (text, removed, wanted) = if path == ".plumber.yaml" {
+        // .plumber.yaml has two lines more than the pantheon-adr copy and labels.txt two fewer; every other file has neither.
+        let (text, changed, wanted) = if path == ".plumber.yaml" {
             let (text, removed) = without_lines_containing(text, &PLUMBER_ADDED);
             (text, removed, 2)
         } else if path == ".github/labels.txt" {
-            let (text, removed) = without_lines_containing(text, &LABELS_ADDED);
-            (text, removed, 8)
+            (
+                format!("{text}{}", LABELS_REMOVED.concat()),
+                LABELS_REMOVED.len(),
+                2,
+            )
         } else {
             (text.to_string(), 0, 0)
         };
-        assert_eq!(removed, wanted, "{path}");
+        assert_eq!(changed, wanted, "{path}");
         assert_eq!(git_blob_sha(&text), blob.as_str().unwrap(), "{path}");
         assert_eq!(mode(&CONTRACT, path), "0644", "{path}");
     }

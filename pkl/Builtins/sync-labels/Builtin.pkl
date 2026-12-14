@@ -7,18 +7,21 @@ import "../../GenFiles.pkl"
 import "../../Workflows.pkl"
 import "../Shared.pkl"
 
-/// Creates the labels Dependabot applies, from .github/labels.txt.
+/// Creates the labels Dependabot applies, from .github/labels.txt, and deletes the labels the
+/// package retired, from .github/labels.retired.txt. The kind of an issue is its type, and its
+/// priority and effort are issue fields, so a repository has one place for each fact.
 function workflow(): Workflows.Workflow = new {
   header = #"""
-    Creates the labels in .github/labels.txt. Dependabot cannot create labels
-    itself and comments on its PRs when one is missing. Edit .github/labels.txt
-    to add a label; this runs on push to main or on demand.
+    Creates the labels in .github/labels.txt and deletes the ones in
+    .github/labels.retired.txt. Dependabot cannot create labels itself and
+    comments on its PRs when one is missing. Edit .github/labels.txt to add a
+    label; this runs on push to main or on demand.
     """#
   name = "Sync Labels"
   on = new Mapping<String, Any?> {
     ["push"] = new Mapping {
       ["branches"] = new Listing { "main" }
-      ["paths"] = new Listing { ".github/labels.txt"; ".github/scripts/sync-labels.sh"; ".github/workflows/sync-labels.yml" }
+      ["paths"] = new Listing { ".github/labels.txt"; ".github/labels.retired.txt"; ".github/scripts/sync-labels.sh"; ".github/workflows/sync-labels.yml" }
     }
     ["workflow_dispatch"] = new Mapping {}
   }
@@ -55,4 +58,5 @@ function workflowFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> 
   [".github/labels.txt"] = new GenFiles.GenFile {
     content = if (opts.ecosystem == "rust") read("assets/labels.txt").text else read("assets/labels.non-rust.txt").text
   }
+  [".github/labels.retired.txt"] = new GenFiles.GenFile { content = read("assets/labels.retired.txt").text }
 }

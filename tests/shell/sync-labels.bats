@@ -37,3 +37,22 @@ setup() {
   [ "$status" -ne 0 ]
   [ ! -s "$CALLS_LOG" ]
 }
+
+@test "sync-labels: deletes every retired label, and ignores one that is already gone" {
+  write_file .github/labels.txt 'keep|111111|Kept'
+  write_file .github/labels.retired.txt $'# retired\n\npriority: now\nbug'
+  stub gh 'case "$*" in *"label delete bug"*) echo "label not found" >&2; exit 1 ;; esac'
+  run bash "$SCRIPTS/sync-labels.sh"
+  [ "$status" -eq 0 ]
+  assert_called "gh label delete priority: now --yes"
+  assert_called "gh label delete bug --yes"
+}
+
+@test "sync-labels: fails when a retired label cannot be deleted for another reason" {
+  write_file .github/labels.txt 'keep|111111|Kept'
+  write_file .github/labels.retired.txt 'bug'
+  stub gh 'case "$*" in *"label delete"*) echo "Resource not accessible by integration" >&2; exit 1 ;; esac'
+  run bash "$SCRIPTS/sync-labels.sh"
+  [ "$status" -ne 0 ]
+  assert_output_has "Resource not accessible by integration"
+}

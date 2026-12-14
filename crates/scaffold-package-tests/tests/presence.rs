@@ -277,6 +277,7 @@ fn expected() -> Vec<Expected> {
             "sync-labels",
             &[],
             vec![
+                ".github/labels.retired.txt".into(),
                 ".github/labels.txt".into(),
                 sc("sync-labels.sh"),
                 wf("sync-labels.yml"),

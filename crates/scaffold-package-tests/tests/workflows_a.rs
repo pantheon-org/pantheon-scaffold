@@ -183,9 +183,19 @@ fn the_zizmor_ignore_comment_on_the_pull_request_target_trigger_is_rendered_on_t
 /// compared with the pinned copy.
 const PLUMBER_ADDED: [&str; 2] = ["- jdx/mise-action", "- Swatinem/rust-cache"];
 
-/// The two labels the issue forms need on top of the pantheon-adr `labels.txt`: `documentation` and `question`, the labels of those two forms.
+/// The labels on top of the pantheon-adr `labels.txt`: `documentation` and `question` for the two issue forms, and the two
+/// triage axes, `priority:` and `effort:`, which order the open issues (.agents/rules/triage.md).
 /// Removed by content for the same reason as the Plumber lines: the rest of the file is still the pinned copy.
-const LABELS_ADDED: [&str; 2] = ["documentation|0075ca|", "question|d876e3|"];
+const LABELS_ADDED: [&str; 8] = [
+    "documentation|0075ca|",
+    "question|d876e3|",
+    "priority: now|",
+    "priority: next|",
+    "priority: later|",
+    "effort: small|",
+    "effort: half-day|",
+    "effort: days|",
+];
 
 fn without_lines_containing(text: &str, needles: &[&str]) -> (String, usize) {
     let mut kept = String::new();
@@ -208,13 +218,13 @@ fn the_four_config_files_are_the_pinned_pantheon_adr_files_apart_from_the_labels
     assert_eq!(blobs.len(), 4);
     for (path, blob) in blobs {
         let text = content(&CONTRACT, path);
-        // .plumber.yaml and labels.txt have exactly two lines more than the pantheon-adr copy; every other file has none.
+        // .plumber.yaml has two lines more than the pantheon-adr copy and labels.txt eight; every other file has none.
         let (text, removed, wanted) = if path == ".plumber.yaml" {
             let (text, removed) = without_lines_containing(text, &PLUMBER_ADDED);
             (text, removed, 2)
         } else if path == ".github/labels.txt" {
             let (text, removed) = without_lines_containing(text, &LABELS_ADDED);
-            (text, removed, 2)
+            (text, removed, 8)
         } else {
             (text.to_string(), 0, 0)
         };

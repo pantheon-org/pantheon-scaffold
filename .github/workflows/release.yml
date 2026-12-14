@@ -379,6 +379,6 @@ jobs:
           mkdir -p "$RUNNER_TEMP/old"
           zeros="$(printf '0%.0s' $(seq 64))"
           printf 'amends "package://github.com/%s/releases/download/v0.0.0/pantheon-scaffold@0.0.0::sha256:%s#/Config.pkl"\n' "$REPO" "$zeros" > "$RUNNER_TEMP/old/scaffold.pkl"
-          printf '[tools]\n"github:%s" = "0.0.0"\n' "$REPO" > "$RUNNER_TEMP/old/mise.toml"
+          printf '[tools]\n"github:%s" = "0.0.0"\n' "$REPO" > "$RUNNER_TEMP/old/.mise.toml"
           cd "$RUNNER_TEMP/consumer"
           mise x -- pantheon-scaffold upgrade "$VERSION" --dry-run --root "$RUNNER_TEMP/old"

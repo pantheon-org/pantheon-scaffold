@@ -3,7 +3,7 @@
 The open issues, ordered by priority, then effort, then age. Rendered on 2026-12-14 from the
 tracker by `cargo run -p scaffold-release -- backlog render --write`. The `Priority` and `Effort`
 fields on the issues are the source of truth: edit an issue, then render this page again.
-36 open, 0 missing a field.
+37 open, 0 missing a field.
 
 ## Urgent (3)
 
@@ -13,7 +13,7 @@ fields on the issues are the source of truth: edit an issue, then render this pa
 | [#211](https://github.com/pantheon-org/pantheon-scaffold/issues/211) | Feature | High | 2026-12-04 | audit-skill Builtin: fail only when the pull request makes the skill worse |
 | [#340](https://github.com/pantheon-org/pantheon-scaffold/issues/340) | Feature | High | 2026-12-14 | feat(triage): record kind, priority and effort in native issue types and fields |
 
-## High (10)
+## High (11)
 
 | Issue | Type | Effort | Opened | Title |
 |---|---|---|---|---|
@@ -25,6 +25,7 @@ fields on the issues are the source of truth: edit an issue, then render this pa
 | [#325](https://github.com/pantheon-org/pantheon-scaffold/issues/325) | Feature | Medium | 2026-12-14 | feat(agents): add an issue skill that sets the type, priority and effort at filing time |
 | [#335](https://github.com/pantheon-org/pantheon-scaffold/issues/335) | Feature | Medium | 2026-12-14 | spike: gate a pull request on meeting the ticket it closes |
 | [#337](https://github.com/pantheon-org/pantheon-scaffold/issues/337) | Feature | Medium | 2026-12-14 | feat(init): onboard pantheon-org/claude-code-personalities |
+| [#341](https://github.com/pantheon-org/pantheon-scaffold/issues/341) | Feature | Medium | 2026-12-14 | fix(release): merge a rebased release PR in the same run instead of a week later |
 | [#206](https://github.com/pantheon-org/pantheon-scaffold/issues/206) | Feature | High | 2026-12-03 | Trigger each workflow from the files it can be affected by, not from every pull request |
 | [#336](https://github.com/pantheon-org/pantheon-scaffold/issues/336) | Feature | High | 2026-12-14 | refactor(handover): bring the plugin into line with the TypeScript standards |
 

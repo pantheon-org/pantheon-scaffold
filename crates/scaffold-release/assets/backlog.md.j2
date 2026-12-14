@@ -11,7 +11,9 @@ are the source of truth: edit an issue, then render this page again. {{ total }}
 |---|---|---|---|
 {% for i in g.rows %}| {{ i.link }} | {{ i.effort }} | {{ i.opened }} | {{ i.title }} |
 {% endfor %}
-{% endfor %}{% if unranked %}## No priority ({{ unranked | length }})
+
+{% endfor %}
+{% if unranked %}## No priority ({{ unranked | length }})
 
 An open issue with no priority label has not been read yet. Add one of `priority: now`,
 `priority: next` or `priority: later`, and one of `effort: small`, `effort: half-day` or

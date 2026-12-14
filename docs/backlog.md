@@ -14,6 +14,7 @@ are the source of truth: edit an issue, then render this page again. 36 open,
 | [#303](https://github.com/pantheon-org/pantheon-scaffold/issues/303) | effort: half-day | 2026-12-14 | fix(doctor): say the verdict is unknown instead of false when the package predates the runner |
 | [#319](https://github.com/pantheon-org/pantheon-scaffold/issues/319) | effort: half-day | 2026-12-14 | feat(triage): give every open issue a priority and an effort, and render the backlog page |
 | [#211](https://github.com/pantheon-org/pantheon-scaffold/issues/211) | effort: days | 2026-12-04 | audit-skill Builtin: fail only when the pull request makes the skill worse |
+
 ## priority: next (7)
 
 | Issue | Effort | Opened | Title |
@@ -25,6 +26,7 @@ are the source of truth: edit an issue, then render this page again. 36 open,
 | [#305](https://github.com/pantheon-org/pantheon-scaffold/issues/305) | effort: half-day | 2026-12-14 | docs(adr): default releaseAutomerge to always |
 | [#306](https://github.com/pantheon-org/pantheon-scaffold/issues/306) | effort: half-day | 2026-12-14 | docs(adr): decide action pinning between gh actions-lock and the package's SHA pins |
 | [#206](https://github.com/pantheon-org/pantheon-scaffold/issues/206) | effort: days | 2026-12-03 | Trigger each workflow from the files it can be affected by, not from every pull request |
+
 ## priority: later (24)
 
 | Issue | Effort | Opened | Title |

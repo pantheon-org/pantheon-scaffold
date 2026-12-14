@@ -70,7 +70,12 @@ pub fn command(args: &[&str], root: &Path, out: &mut dyn Write, err: &mut dyn Wr
             }
             match std::fs::write(root.join(PAGE), page) {
                 Ok(()) => {
-                    let _ = writeln!(out, "wrote {PAGE} ({} {})", issues.len(), plural(issues.len()));
+                    let _ = writeln!(
+                        out,
+                        "wrote {PAGE} ({} {})",
+                        issues.len(),
+                        plural(issues.len())
+                    );
                     0
                 }
                 Err(e) => {
@@ -116,7 +121,10 @@ fn parse_args(args: &[&str]) -> Result<(&'static str, Options), String> {
         Some((&"check", rest)) => ("check", rest),
         _ => return Err(USAGE.to_owned()),
     };
-    let mut options = Options { issues: None, write: false };
+    let mut options = Options {
+        issues: None,
+        write: false,
+    };
     let mut rest = rest.iter();
     while let Some(argument) = rest.next() {
         match *argument {
@@ -135,8 +143,13 @@ fn parse_args(args: &[&str]) -> Result<(&'static str, Options), String> {
 fn load(root: &Path, source: Option<&str>) -> Result<Vec<Issue>, String> {
     match source {
         Some(file) => {
-            let path = if Path::new(file).is_absolute() { Path::new(file).to_path_buf() } else { root.join(file) };
-            let text = std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+            let path = if Path::new(file).is_absolute() {
+                Path::new(file).to_path_buf()
+            } else {
+                root.join(file)
+            };
+            let text =
+                std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
             parse_issues(&text).map_err(|e| format!("{}: {e}", path.display()))
         }
         None => {
@@ -148,7 +161,10 @@ fn load(root: &Path, source: Option<&str>) -> Result<Vec<Issue>, String> {
                     format!("gh issue list: {e}\nInstall the GitHub CLI, or save `gh issue list --json {FIELDS}` and pass --issues <file>")
                 })?;
             if !output.status.success() {
-                return Err(format!("gh issue list: {}", String::from_utf8_lossy(&output.stderr).trim()));
+                return Err(format!(
+                    "gh issue list: {}",
+                    String::from_utf8_lossy(&output.stderr).trim()
+                ));
             }
             parse_issues(&String::from_utf8_lossy(&output.stdout))
         }
@@ -159,7 +175,9 @@ fn load(root: &Path, source: Option<&str>) -> Result<Vec<Issue>, String> {
 /// themselves are the data and this module holds only their vocabulary.
 fn parse_issues(text: &str) -> Result<Vec<Issue>, String> {
     let value: Value = serde_json::from_str(text).map_err(|e| format!("not JSON: {e}"))?;
-    let array = value.as_array().ok_or("expected a JSON array of issues, as `gh issue list --json` prints")?;
+    let array = value
+        .as_array()
+        .ok_or("expected a JSON array of issues, as `gh issue list --json` prints")?;
     let mut issues = Vec::new();
     for entry in array {
         let number = entry
@@ -168,8 +186,16 @@ fn parse_issues(text: &str) -> Result<Vec<Issue>, String> {
             .ok_or("an entry has no integer `number`")?;
         let mut issue = Issue {
             number,
-            title: entry.get("title").and_then(Value::as_str).unwrap_or_default().to_owned(),
-            url: entry.get("url").and_then(Value::as_str).unwrap_or_default().to_owned(),
+            title: entry
+                .get("title")
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+                .to_owned(),
+            url: entry
+                .get("url")
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+                .to_owned(),
             opened: entry
                 .get("createdAt")
                 .and_then(Value::as_str)
@@ -179,8 +205,15 @@ fn parse_issues(text: &str) -> Result<Vec<Issue>, String> {
             effort: None,
             unknown: Vec::new(),
         };
-        for label in entry.get("labels").and_then(Value::as_array).into_iter().flatten() {
-            let Some(name) = label.get("name").and_then(Value::as_str) else { continue };
+        for label in entry
+            .get("labels")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+        {
+            let Some(name) = label.get("name").and_then(Value::as_str) else {
+                continue;
+            };
             if let Some(value) = name.strip_prefix("priority: ") {
                 if PRIORITIES.contains(&value) {
                     issue.priority = Some(value.to_owned());
@@ -219,7 +252,10 @@ fn problems(issues: &[Issue]) -> Vec<String> {
             ));
         }
         for label in &issue.unknown {
-            problems.push(format!("#{}: {label:?} names no value the axis has", issue.number));
+            problems.push(format!(
+                "#{}: {label:?} names no value the axis has",
+                issue.number
+            ));
         }
     }
     problems
@@ -262,6 +298,9 @@ fn render_page(issues: &[Issue], date: &str) -> Result<String, String> {
     context.insert("unranked".to_owned(), Value::Array(unranked));
 
     let mut page = template::render(PAGE, TEMPLATE, &context).map_err(|e| e.to_string())?;
+    while page.ends_with("\n\n") {
+        page.pop();
+    }
     if !page.ends_with('\n') {
         page.push('\n');
     }
@@ -273,7 +312,9 @@ fn sorted(mut issues: Vec<Issue>) -> Vec<Issue> {
     issues.sort_by(|a, b| {
         rank(&PRIORITIES, a.priority.as_deref())
             .cmp(&rank(&PRIORITIES, b.priority.as_deref()))
-            .then_with(|| rank(&EFFORTS, a.effort.as_deref()).cmp(&rank(&EFFORTS, b.effort.as_deref())))
+            .then_with(|| {
+                rank(&EFFORTS, a.effort.as_deref()).cmp(&rank(&EFFORTS, b.effort.as_deref()))
+            })
             .then_with(|| a.opened.cmp(&b.opened))
             .then_with(|| a.number.cmp(&b.number))
     });
@@ -308,12 +349,21 @@ fn row(issue: &Issue) -> Value {
 /// Today in UTC as `YYYY-MM-DD`. The only clock read in this module, and only `render` uses it.
 fn today() -> String {
     let date = time::OffsetDateTime::now_utc().date();
-    format!("{:04}-{:02}-{:02}", date.year(), u8::from(date.month()), date.day())
+    format!(
+        "{:04}-{:02}-{:02}",
+        date.year(),
+        u8::from(date.month()),
+        date.day()
+    )
 }
 
 /// A value that sits in one Markdown table cell: no newline, no run of spaces, and no unescaped pipe.
 fn one_line(value: &str) -> String {
-    value.split_whitespace().collect::<Vec<_>>().join(" ").replace('|', "\\|")
+    value
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .replace('|', "\\|")
 }
 
 fn plural(count: usize) -> &'static str {
@@ -337,7 +387,9 @@ mod tests {
     }
 
     fn lines(page: &str) -> Vec<&str> {
-        page.lines().filter(|line| line.starts_with("| [#")).collect()
+        page.lines()
+            .filter(|line| line.starts_with("| [#"))
+            .collect()
     }
 
     #[test]
@@ -354,7 +406,8 @@ mod tests {
 
     #[test]
     fn an_issue_with_no_priority_is_unranked_and_counted() {
-        let page = render_page(&[issue(7, None, Some("small"), "2026-01-01")], "2026-12-14").unwrap();
+        let page =
+            render_page(&[issue(7, None, Some("small"), "2026-01-01")], "2026-12-14").unwrap();
         assert!(page.contains("## No priority (1)"), "{page}");
         assert!(page.contains("1 open,\n1 missing a label"), "{page}");
         assert!(page.contains("[#7]"), "{page}");
@@ -363,7 +416,10 @@ mod tests {
     #[test]
     fn a_missing_effort_is_a_dash_and_still_counts_as_incomplete() {
         let page = render_page(&[issue(8, Some("now"), None, "2026-01-01")], "2026-12-14").unwrap();
-        assert!(page.contains("| [#8](https://example.com/8) | — |"), "{page}");
+        assert!(
+            page.contains("| [#8](https://example.com/8) | — |"),
+            "{page}"
+        );
         assert!(page.contains("1 missing a label"), "{page}");
         assert!(!page.contains("## No priority"), "{page}");
     }
@@ -378,27 +434,46 @@ mod tests {
 
     #[test]
     fn the_page_is_the_same_every_render() {
-        let issues = vec![issue(2, Some("next"), Some("days"), "2026-02-01"), issue(1, Some("now"), None, "2026-01-01")];
+        let issues = vec![
+            issue(2, Some("next"), Some("days"), "2026-02-01"),
+            issue(1, Some("now"), None, "2026-01-01"),
+        ];
         let first = render_page(&issues, "2026-12-14").unwrap();
         let second = render_page(&issues, "2026-12-14").unwrap();
         assert_eq!(first, second);
+        assert!(first.ends_with("|\n"), "{first:?}");
     }
 
     #[test]
     fn the_groups_are_the_ones_with_issues() {
-        let issues = vec![issue(1, Some("now"), Some("small"), "2026-01-01"), issue(2, Some("later"), Some("days"), "2026-01-01")];
+        let issues = vec![
+            issue(1, Some("now"), Some("small"), "2026-01-01"),
+            issue(2, Some("later"), Some("days"), "2026-01-01"),
+        ];
         let page = render_page(&issues, "2026-12-14").unwrap();
-        let headings: Vec<&str> = page.lines().filter(|line| line.starts_with("## ")).collect();
+        let headings: Vec<&str> = page
+            .lines()
+            .filter(|line| line.starts_with("## "))
+            .collect();
         assert_eq!(headings, ["## priority: now (1)", "## priority: later (1)"]);
         assert_eq!(lines(&page).len(), 2);
     }
 
     #[test]
     fn check_names_the_label_an_issue_is_missing() {
-        let problems = problems(&[issue(4, None, Some("small"), "2026-01-01"), issue(5, Some("now"), None, "2026-01-01")]);
+        let problems = problems(&[
+            issue(4, None, Some("small"), "2026-01-01"),
+            issue(5, Some("now"), None, "2026-01-01"),
+        ]);
         assert_eq!(problems.len(), 2);
-        assert!(problems[0].starts_with("#4: no `priority:` label"), "{problems:?}");
-        assert!(problems[1].starts_with("#5: no `effort:` label"), "{problems:?}");
+        assert!(
+            problems[0].starts_with("#4: no `priority:` label"),
+            "{problems:?}"
+        );
+        assert!(
+            problems[1].starts_with("#5: no `effort:` label"),
+            "{problems:?}"
+        );
     }
 
     #[test]
@@ -435,14 +510,26 @@ mod tests {
     fn a_payload_that_is_not_a_list_of_issues_is_refused() {
         assert!(parse_issues("{}").unwrap_err().contains("JSON array"));
         assert!(parse_issues("not json").unwrap_err().contains("not JSON"));
-        assert!(parse_issues(r#"[{"title":"no number"}]"#).unwrap_err().contains("number"));
+        assert!(
+            parse_issues(r#"[{"title":"no number"}]"#)
+                .unwrap_err()
+                .contains("number")
+        );
     }
 
     #[test]
     fn usage_names_the_actions() {
         assert_eq!(parse_args(&[]).unwrap_err(), USAGE);
-        assert!(parse_args(&["render", "--issues"]).unwrap_err().contains("--issues needs a file"));
-        assert!(parse_args(&["render", "--nope"]).unwrap_err().contains("unknown argument"));
+        assert!(
+            parse_args(&["render", "--issues"])
+                .unwrap_err()
+                .contains("--issues needs a file")
+        );
+        assert!(
+            parse_args(&["render", "--nope"])
+                .unwrap_err()
+                .contains("unknown argument")
+        );
         let (action, options) = parse_args(&["check", "--issues", "x.json"]).unwrap();
         assert_eq!(action, "check");
         assert_eq!(options.issues.as_deref(), Some("x.json"));

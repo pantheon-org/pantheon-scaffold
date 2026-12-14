@@ -2,7 +2,7 @@
 
 use scaffold_package_tests::pkg::{
     asset_path, content, expect_pins, file, git_blob_sha, mode, paths, read, render, unpin,
-    upstream_json, without_cargo_cache_step,
+    upstream_json, without_cargo_cache_step, without_cargo_deny_cache_step,
 };
 use scaffold_package_tests::{compare_workflows, parse_toml};
 use serde_json::Value;
@@ -32,7 +32,7 @@ fn yml_equals_the_pinned_copy(name: &str) {
         "crates/scaffold-package-tests/upstream/workflows/{name}.yml"
     ));
     let rendered = content(&SLICE, &format!(".github/workflows/{name}.yml"));
-    let rendered = without_cargo_cache_step(rendered);
+    let rendered = without_cargo_deny_cache_step(&without_cargo_cache_step(rendered));
     let result = compare_workflows(&unpin(&upstream), &unpin(&rendered)).unwrap();
     assert!(result.equal, "{:?}", result.differences);
     assert!(result.duplicate_keys.is_empty());
@@ -126,8 +126,51 @@ fn the_slice_uses_no_escape_hatch() {
 }
 
 #[test]
-fn the_pins_are_checkout_and_rust_cache_at_their_release_tags() {
-    expect_pins(&SLICE["pins"], &["Swatinem/rust-cache", "actions/checkout"]);
+fn the_pins_are_cache_checkout_and_rust_cache_at_their_release_tags() {
+    expect_pins(
+        &SLICE["pins"],
+        &["Swatinem/rust-cache", "actions/cache", "actions/checkout"],
+    );
+}
+
+/// The version `pkl/Tools.pkl` pins for cargo-deny.
+fn tools_cargo_deny_version() -> String {
+    let tools = read("pkl/Tools.pkl");
+    regex::Regex::new(r#"(?m)^const cargoDeny: String = "([^"]+)"$"#)
+        .expect("valid")
+        .captures(&tools)
+        .expect("Tools.pkl pins cargoDeny")[1]
+        .to_string()
+}
+
+// #342: the binary is cached so a run compiles cargo-deny only on a cold cache, and the key names the version so a bump misses the cache.
+#[test]
+fn cargo_deny_caches_the_binary_under_its_version_before_the_check() {
+    let text = content(&SLICE, ".github/workflows/cargo-deny.yml");
+    let version = tools_cargo_deny_version();
+    let install = text
+        .find("- name: Install Rust toolchain")
+        .expect("install step");
+    let cache = text.find("- name: Cache cargo-deny\n").expect("cache step");
+    let check = text.find("- name: Check dependencies").expect("check step");
+    assert!(install < cache && cache < check, "{text}");
+    assert!(text.contains("path: ~/.cargo/bin/cargo-deny\n"), "{text}");
+    assert!(
+        text.contains(&format!("key: cargo-deny-{version}-${{{{ runner.os }}}}\n")),
+        "{text}"
+    );
+}
+
+// #342: the script installs the version it defaults to, and the cache key names the version Tools.pkl pins. If the two drift, every run
+// restores a binary the script then rejects and compiles again, so the cache stops saving anything without failing.
+#[test]
+fn cargo_deny_sh_defaults_to_the_version_the_cache_key_names() {
+    let script = content(&SLICE, ".github/scripts/cargo-deny.sh");
+    let version = tools_cargo_deny_version();
+    assert!(
+        script.contains(&format!("VERSION=\"${{CARGO_DENY_VERSION:-{version}}}\"\n")),
+        "{script}"
+    );
 }
 
 #[test]

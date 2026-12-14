@@ -3,7 +3,9 @@
 
 use scaffold_package_tests::cli::run;
 use scaffold_package_tests::compare_workflows;
-use scaffold_package_tests::pkg::{fixture, read, root, unpin, without_cargo_cache_step};
+use scaffold_package_tests::pkg::{
+    fixture, read, root, unpin, without_cargo_cache_step, without_cargo_deny_cache_step,
+};
 use scaffold_package_tests::repo::temp_dir;
 
 #[test]
@@ -32,8 +34,13 @@ fn the_rendered_workflows_carry_version_comments_and_still_equal_the_pinned_upst
         let upstream = read(&format!(
             "crates/scaffold-package-tests/upstream/workflows/{name}.yml"
         ));
-        let comparison =
-            compare_workflows(&unpin(&upstream), &unpin(&without_cargo_cache_step(&text))).unwrap();
+        let comparison = compare_workflows(
+            &unpin(&upstream),
+            &unpin(&without_cargo_deny_cache_step(&without_cargo_cache_step(
+                &text,
+            ))),
+        )
+        .unwrap();
         assert!(comparison.equal, "{name}: {:?}", comparison.differences);
         assert!(comparison.duplicate_keys.is_empty(), "{name}");
     }

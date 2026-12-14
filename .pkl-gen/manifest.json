@@ -159,7 +159,7 @@
     },
     ".github/workflows/cargo-deny.yml": {
       "class": "owned",
-      "hash": "1685b2436834409428d4dca2ccfe90daf3e9d8e7b253bd44837beb5d9f261e30"
+      "hash": "019c6e50cd09f79cc2a7c80240841deb398593bbe894285e7a86b1859828ed74"
     },
     ".github/workflows/commit-types.yml": {
       "class": "owned",

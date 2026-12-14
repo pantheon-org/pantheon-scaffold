@@ -179,7 +179,7 @@
     },
     ".github/workflows/pr-agent.yml": {
       "class": "owned",
-      "hash": "e2ced546c619531933dffbda4e0c0dafb5159dbb5986eb79c74ae6a44f300526"
+      "hash": "37335df12a48eab9700ea35417a207977f709e576e0169cce1a967f0f8744064"
     },
     ".github/workflows/pr-auto-rebase.yml": {
       "class": "owned",

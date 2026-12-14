@@ -7,9 +7,14 @@ setup() {
   # The release PR the stand-in gh lists; empty means there is none. NO_CHECKS: how many `gh pr checks` calls find no check yet.
   # CHECKS_EXIT: the exit of `gh pr checks --watch` (1 a failed check). The waits are 0 seconds so the tests do not sleep.
   export RELEASE_PR="" MERGE_EXIT=0 UPDATE_EXIT=0 NO_CHECKS=0 CHECKS_EXIT=0 CHECKS_WAIT_TRIES=3 CHECKS_INTERVAL=0
+  # The files the release PR changes, one per line, as `gh pr view --json files --jq` prints them, and the release-please
+  # configuration of the repository (this repository's draft shape) that says which files a release PR may change.
+  export PR_FILES=$'.release-please-manifest.json\nCHANGELOG.md\npkl/PklProject\nversion.txt'
+  release_config '{"release-type":"simple","packages":{".":{"extra-files":[{"type":"generic","path":"pkl/PklProject"}]}}}'
   stub gh '
 case "$1 $2" in
   "pr list") printf "%s" "$RELEASE_PR" ;;
+  "pr view") [ -z "$PR_FILES" ] || printf "%s\n" "$PR_FILES" ;;
   "pr checks")
     n="$(cat "$STUB_DIR/checks-calls" 2> /dev/null || echo 0)"
     echo $((n + 1)) > "$STUB_DIR/checks-calls"
@@ -19,6 +24,8 @@ case "$1 $2" in
   "pr merge") exit "$MERGE_EXIT" ;;
 esac'
 }
+
+release_config() { printf '%s\n' "$1" > "$WORK/release-please-config.json"; }
 
 release_pr() { printf '{"number":7,"title":"chore: release","mergeStateStatus":"%s","isDraft":%s,"headRefName":"release-please--branches--main"}' "$1" "${2:-false}"; }
 
@@ -138,9 +145,87 @@ release_pr() { printf '{"number":7,"title":"chore: release","mergeStateStatus":"
 case "$1 $2" in
   "pr list") printf "%s" "$RELEASE_PR" ;;
   "pr checks") echo "checks token: $GH_TOKEN" >> "$CALLS_LOG" ;;
+  "pr view") printf "%s\n" "$PR_FILES" ;;
 esac'
   RELEASE_PR="$(release_pr CLEAN)" CHECKS_TOKEN=checks-token run bash "$SCRIPTS/release-automerge.sh"
   [ "$status" -eq 0 ]
   assert_called "checks token: checks-token"
   refute_called "checks token: test-token"
+}
+
+@test "release-automerge: merges a release pull request that changes only the release files" {
+  RELEASE_PR="$(release_pr CLEAN)" run bash "$SCRIPTS/release-automerge.sh"
+  [ "$status" -eq 0 ]
+  assert_called "gh pr view 7 --repo owner/name --json files"
+  assert_called "gh pr merge 7"
+}
+
+@test "release-automerge: reads the changed files after the checks pass and before it merges" {
+  RELEASE_PR="$(release_pr CLEAN)" run bash "$SCRIPTS/release-automerge.sh"
+  [ "$status" -eq 0 ]
+  [ "$(grep -n "pr checks 7 --repo owner/name --watch" "$CALLS_LOG" | cut -d: -f1)" -lt "$(grep -n "pr view 7" "$CALLS_LOG" | cut -d: -f1)" ]
+  [ "$(grep -n "pr view 7" "$CALLS_LOG" | cut -d: -f1)" -lt "$(grep -n "pr merge" "$CALLS_LOG" | cut -d: -f1)" ]
+}
+
+@test "release-automerge: refuses a release pull request that changes a file outside the release files" {
+  RELEASE_PR="$(release_pr CLEAN)" PR_FILES=$'CHANGELOG.md\n.github/workflows/release.yml\nsrc/main.rs' run bash "$SCRIPTS/release-automerge.sh"
+  [ "$status" -ne 0 ]
+  assert_output_has "::error::PR #7 changes .github/workflows/release.yml, which a release pull request may not change"
+  assert_output_has "::error::PR #7 changes src/main.rs, which a release pull request may not change"
+  refute_called "gh pr merge"
+  assert_file_has "$GITHUB_STEP_SUMMARY" "PR #7: changes files outside the release files; not merged."
+}
+
+@test "release-automerge: allows the files of a cargo-dist release, read from the repository's own configuration" {
+  release_config '{"packages":{"crates/adr":{"release-type":"rust","changelog-path":"CHANGELOG.md","extra-files":[{"type":"toml","path":"/Cargo.lock","jsonpath":"$.x"}]}}}'
+  RELEASE_TYPE_FILES='{"rust":["Cargo.toml","Cargo.lock"]}' RELEASE_PR="$(release_pr CLEAN)" PR_FILES=$'.release-please-manifest.json\nCargo.lock\ncrates/adr/CHANGELOG.md\ncrates/adr/Cargo.toml' \
+    run bash "$SCRIPTS/release-automerge.sh"
+  [ "$status" -eq 0 ]
+  assert_called "gh pr merge 7"
+}
+
+@test "release-automerge: resolves a root package's paths and plain-string extra files" {
+  release_config '{"release-type":"simple","changelog-path":"docs/CHANGES.md","packages":{".":{"version-file":"VERSION","extra-files":["crates/a/Cargo.toml"]}}}'
+  RELEASE_PR="$(release_pr CLEAN)" PR_FILES=$'.release-please-manifest.json\nVERSION\ncrates/a/Cargo.toml\ndocs/CHANGES.md' \
+    run bash "$SCRIPTS/release-automerge.sh"
+  [ "$status" -eq 0 ]
+  assert_called "gh pr merge 7"
+}
+
+@test "release-automerge: refuses a release pull request whose file list is empty" {
+  RELEASE_PR="$(release_pr CLEAN)" PR_FILES="" run bash "$SCRIPTS/release-automerge.sh"
+  [ "$status" -ne 0 ]
+  assert_output_has "::error::PR #7: GitHub listed no changed files"
+  refute_called "gh pr merge"
+}
+
+@test "release-automerge: refuses a file list that may be cut off at 100 files" {
+  RELEASE_PR="$(release_pr CLEAN)" PR_FILES="$(for i in $(seq 1 100); do echo "CHANGELOG.md"; done)" run bash "$SCRIPTS/release-automerge.sh"
+  [ "$status" -ne 0 ]
+  assert_output_has "::error::PR #7: GitHub listed 100 changed files"
+  refute_called "gh pr merge"
+}
+
+@test "release-automerge: refuses to merge without a release-please configuration" {
+  rm "$WORK/release-please-config.json"
+  RELEASE_PR="$(release_pr CLEAN)" run bash "$SCRIPTS/release-automerge.sh"
+  [ "$status" -ne 0 ]
+  assert_output_has "::error::Cannot read release-please-config.json"
+  refute_called "gh pr merge"
+}
+
+@test "release-automerge: refuses a release type whose files it does not know" {
+  release_config '{"packages":{".":{"release-type":"node"}}}'
+  RELEASE_PR="$(release_pr CLEAN)" PR_FILES=$'CHANGELOG.md\npackage.json' run bash "$SCRIPTS/release-automerge.sh"
+  [ "$status" -ne 0 ]
+  assert_output_has "release-type node"
+  refute_called "gh pr merge"
+}
+
+@test "release-automerge: refuses a rust release without the files of its release type" {
+  release_config '{"packages":{"crates/adr":{"release-type":"rust"}}}'
+  RELEASE_PR="$(release_pr CLEAN)" PR_FILES=$'CHANGELOG.md\ncrates/adr/Cargo.toml' run bash "$SCRIPTS/release-automerge.sh"
+  [ "$status" -ne 0 ]
+  assert_output_has "release-type rust is not one this check knows the files of: simple"
+  refute_called "gh pr merge"
 }

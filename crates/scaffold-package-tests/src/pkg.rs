@@ -115,16 +115,20 @@ pub fn without_cargo_deny_cache_step(text: &str) -> String {
 }
 
 /// What `release-automerge` renders that the frozen pantheon-adr copy does not have: the checks gate of issue #232 (the job's read permissions, its
-/// 30-minute timeout and `CHECKS_TOKEN`). A comparison with the pinned copy takes them out first;
-/// `release_automerge_reads_the_checks_with_the_workflow_token_and_has_time_to_wait_for_them` (tests/release_builtins.rs) pins what they are. A text
-/// without them is returned unchanged.
+/// 30-minute timeout and `CHECKS_TOKEN`) and the release type files of the file guard of issue #348 (`RELEASE_TYPE_FILES`). A comparison with the
+/// pinned copy takes them out first; `release_automerge_reads_the_checks_with_the_workflow_token_and_has_time_to_wait_for_them` and
+/// `release_automerge_passes_the_files_of_the_rust_release_type_to_the_file_guard` (tests/release_builtins.rs) pin what they are. A text without them
+/// is returned unchanged.
 pub fn without_release_checks_gate(text: &str) -> String {
     let text = Regex::new(
         r"(?m)^([ ]*)permissions:\n[ ]*contents: read\n[ ]*checks: read\n[ ]*statuses: read\n[ ]*pull-requests: read\n([ ]*)timeout-minutes: 30\n",
     )
     .expect("valid")
     .replace(text, "${2}timeout-minutes: 5\n");
-    Regex::new(r"(?m)^[ ]*CHECKS_TOKEN: \$\{\{ github\.token \}\}\n?")
+    let text = Regex::new(r"(?m)^[ ]*CHECKS_TOKEN: \$\{\{ github\.token \}\}\n?")
+        .expect("valid")
+        .replace(&text, "");
+    Regex::new(r"(?m)^[ ]*RELEASE_TYPE_FILES: .*\n?")
         .expect("valid")
         .replace(&text, "")
         .into_owned()

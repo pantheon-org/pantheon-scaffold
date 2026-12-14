@@ -61,3 +61,4 @@ jobs:
         GH_TOKEN: ${{ steps.app-token.outputs.token }}
         GH_REPO: ${{ github.repository }}
         CHECKS_TOKEN: ${{ github.token }}
+        RELEASE_TYPE_FILES: '{"rust":["Cargo.toml","Cargo.lock"]}'

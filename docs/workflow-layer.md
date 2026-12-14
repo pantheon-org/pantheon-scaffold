@@ -23,7 +23,7 @@ The folder is named after the builtin's key in `standardWorkflows` (`rust-ci`, `
 | `Builtins.plumber(options)` | `.github/workflows/plumber.yml` | `.plumber.yaml` |
 | `Builtins.syncLabels()` | `.github/workflows/sync-labels.yml` | `.github/labels.txt`, `.github/labels.retired.txt` |
 | `Builtins.prAutoRebase(options)` | `.github/workflows/pr-auto-rebase.yml` | none |
-| `Builtins.releaseAutomerge(options)` | `.github/workflows/release-automerge.yml` | none |
+| `Builtins.releaseAutomerge(options)` | `.github/workflows/release-automerge.yml` | `release-please-config.json`, read to decide which files a release pull request may change ([release-process.md](release-process.md)) |
 | `Builtins.commitTypes()` | `.github/workflows/commit-types.yml` | `.github/commit-types.txt` |
 | `Builtins.conventionalCommits(options)` | `.github/workflows/conventional-commits.yml` | none |
 

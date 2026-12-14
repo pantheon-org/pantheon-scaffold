@@ -228,6 +228,18 @@ fn release_automerge_reads_the_checks_with_the_workflow_token_and_has_time_to_wa
     }
 }
 
+/// The script allows only the simple release type's files on its own; a Rust repository's workflow passes the files the rust type
+/// writes (#348). A repository that is not Rust gets no such line: `ecosystem.rs` checks it has no Rust wording at all.
+#[test]
+fn release_automerge_passes_the_files_of_the_rust_release_type_to_the_file_guard() {
+    let m = render("binary = false");
+    let wf = text(&m, ".github/workflows/release-automerge.yml");
+    assert!(
+        wf.contains(r#"RELEASE_TYPE_FILES: '{"rust":["Cargo.toml","Cargo.lock"]}'"#),
+        "{wf}"
+    );
+}
+
 #[test]
 fn release_bump_renders_only_with_version_file_as_a_workflow_and_a_script_that_name_the_file_and_the_scope()
  {

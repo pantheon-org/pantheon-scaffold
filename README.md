@@ -32,6 +32,7 @@ Dropped for now: the rest of repository governance (merge settings), pklr, Windo
 | Run `check` in CI | [docs/check-in-ci.md](docs/check-in-ci.md) |
 | See how a pull request is held to updating the pages that describe what it changes (`Docs drift`) | [docs/docs-drift.md](docs/docs-drift.md) |
 | File an issue, and the shape the forms and the API use | [docs/issues.md](docs/issues.md) |
+| See what to work on next, and how an issue is rated | [docs/backlog.md](docs/backlog.md), the rule in [.agents/rules/triage.md](.agents/rules/triage.md) |
 | Find out whether a `scaffold.pkl` is valid, without rendering it (`doctor`) | [docs/doctor.md](docs/doctor.md) |
 | Run the repository's mise tasks as CI checks (`mise-ci`) | [docs/workflow-layer.md](docs/workflow-layer.md#the-mise-ci-builtin) |
 | Keep the repository's own `mise.toml` while the scaffold owns the pins | [docs/tooling-layer.md](docs/tooling-layer.md#wave-b-misetoml-and-misetoml) |

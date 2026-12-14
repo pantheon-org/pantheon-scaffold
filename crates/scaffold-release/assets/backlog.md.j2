@@ -1,0 +1,26 @@
+# Backlog
+
+The open issues, ordered by priority, then effort, then age. Rendered on {{ date }} from the
+tracker by `cargo run -p scaffold-release -- backlog render --write`. The labels on the issues
+are the source of truth: edit an issue, then render this page again. {{ total }} open,
+{{ incomplete }} missing a label.
+
+{% for g in groups %}## {{ g.title }} ({{ g.count }})
+
+| Issue | Effort | Opened | Title |
+|---|---|---|---|
+{% for i in g.rows %}| {{ i.link }} | {{ i.effort }} | {{ i.opened }} | {{ i.title }} |
+{% endfor %}
+
+{% endfor %}
+{% if unranked %}## No priority ({{ unranked | length }})
+
+An open issue with no priority label has not been read yet. Add one of `priority: now`,
+`priority: next` or `priority: later`, and one of `effort: small`, `effort: half-day` or
+`effort: days` ([triage.md](../.agents/rules/triage.md)).
+
+| Issue | Effort | Opened | Title |
+|---|---|---|---|
+{% for i in unranked %}| {{ i.link }} | {{ i.effort }} | {{ i.opened }} | {{ i.title }} |
+{% endfor %}
+{% endif %}

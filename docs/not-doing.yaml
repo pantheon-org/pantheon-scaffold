@@ -107,3 +107,29 @@ entries:
       text: "#301"
       url: https://github.com/pantheon-org/pantheon-scaffold/issues/301
     review_by: "2027-03-14"
+  - id: no-repo-butler
+    what: repo-butler as the estate observer, or as a fork we maintain
+    why: >-
+      Its observation half does what #316 asks for, but both of its foundations
+      are the wrong shape here. OBSERVE writes every snapshot to a
+      repo-butler-data branch through the API and has no off switch
+      (src/observe.js:32, src/store.js:84), while dry-run covers only the write
+      phases. Discovery is one owner's whole portfolio with no include list:
+      188 repositories visible from this machine, 143 of them under the two
+      accounts, for an estate of six. The MCP server answers from a local
+      data-branch ref and never fetches, so an agent session gets an answer that
+      ages quietly, and the AI phases would put repository text through Gemini
+      into a check that should stay offline. Forking trades that for merges
+      against a 3-star single-author upstream that publishes daily, because the
+      snapshot schema it would replace is read by the report, the MCP tools and
+      every governance detector.
+    decided: "2026-12-14"
+    status: active
+    reopen_if: >-
+      The estate dashboard is wanted across both accounts and a six-repository
+      include list is worth owning a fork for, or upstream grows an include list
+      and a local snapshot store.
+    decided_in:
+      text: "#321"
+      url: https://github.com/pantheon-org/pantheon-scaffold/issues/321
+    review_by: "2027-06-14"

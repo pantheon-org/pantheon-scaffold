@@ -12,3 +12,4 @@ docs/check-in-ci.md crates/scaffold-core/src/check.rs
 docs/init.md crates/scaffold-core/src/init.rs
 docs/issues.md .github/ISSUE_TEMPLATE/*.yml .agents/rules/issues.md pkl/Builtins/issue-forms/**
 AGENTS.md hk.pkl mise.toml
+docs/backlog.md crates/scaffold-release/src/backlog.rs crates/scaffold-release/assets/backlog.md.j2

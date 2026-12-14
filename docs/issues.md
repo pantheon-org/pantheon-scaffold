@@ -89,6 +89,17 @@ run it by hand from **Actions**, **Sync Labels**, **Run workflow**. A form whose
 missing still opens; the issue arrives without that label, and the label is added when the
 name reaches the repository.
 
+## Rating an issue
+
+Two labels order the open issues, and [the triage rule](../.agents/rules/triage.md) makes them
+part of reading an issue: `priority: now`, `priority: next` or `priority: later`, and
+`effort: small`, `effort: half-day` or `effort: days`. The forms ask for the evidence and the
+cost; the labels carry the verdict.
+
+`cargo run -p scaffold-release -- backlog render --write` writes
+[backlog.md](backlog.md) from the tracker, and `backlog check` fails while an open issue carries
+neither label. Both read `gh issue list` by default, or a saved payload with `--issues <file>`.
+
 ## Changing a form
 
 The forms are owned files: the runner refuses a hand edit. Change the asset and render:

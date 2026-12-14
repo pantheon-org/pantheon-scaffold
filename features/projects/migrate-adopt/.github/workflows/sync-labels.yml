@@ -3,7 +3,7 @@ name: "Sync Labels"
   workflow_dispatch: {}
   push:
     branches: [main]
-    paths: [".github/labels.txt", ".github/scripts/sync-labels.sh", ".github/workflows/sync-labels.yml"]
+    paths: [".github/labels.txt", ".github/labels.retired.txt", ".github/scripts/sync-labels.sh", ".github/workflows/sync-labels.yml"]
 permissions: {contents: read, issues: write}
 jobs:
   sync-labels:

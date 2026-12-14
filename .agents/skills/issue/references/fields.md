@@ -31,7 +31,7 @@ One value per issue, from the account's list:
 
 `Bug`, `Feature` and `Task` exist in every account. The other three are this account's own; in
 an account that lacks them, `Task` is the fallback. The list is in
-[`.github/issue-types/types.json`](../../../.github/issue-types/types.json).
+[`.github/issue-types/types.json`](../../../../.github/issue-types/types.json).
 
 ## Reading the field and option ids
 

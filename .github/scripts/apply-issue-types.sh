@@ -29,18 +29,51 @@ usage="usage: apply-issue-types.sh [--owner <login>] [--kind <org|user>] [--file
 
 while [ $# -gt 0 ]; do
   case "$1" in
-    --owner) [ $# -ge 2 ] || { printf '%s\n' "$usage" >&2; exit 2; }; owner="$2"; shift 2 ;;
-    --kind) [ $# -ge 2 ] || { printf '%s\n' "$usage" >&2; exit 2; }; kind="$2"; shift 2 ;;
-    --file) [ $# -ge 2 ] || { printf '%s\n' "$usage" >&2; exit 2; }; file="$2"; shift 2 ;;
-    --dry-run) dry_run=1; shift ;;
-    -h|--help) printf '%s\n' "$usage"; exit 0 ;;
-    *) printf 'unknown argument %s\n%s\n' "$1" "$usage" >&2; exit 2 ;;
+  --owner)
+    [ $# -ge 2 ] || {
+      printf '%s\n' "$usage" >&2
+      exit 2
+    }
+    owner="$2"
+    shift 2
+    ;;
+  --kind)
+    [ $# -ge 2 ] || {
+      printf '%s\n' "$usage" >&2
+      exit 2
+    }
+    kind="$2"
+    shift 2
+    ;;
+  --file)
+    [ $# -ge 2 ] || {
+      printf '%s\n' "$usage" >&2
+      exit 2
+    }
+    file="$2"
+    shift 2
+    ;;
+  --dry-run)
+    dry_run=1
+    shift
+    ;;
+  -h | --help)
+    printf '%s\n' "$usage"
+    exit 0
+    ;;
+  *)
+    printf 'unknown argument %s\n%s\n' "$1" "$usage" >&2
+    exit 2
+    ;;
   esac
 done
 
 case "$kind" in
-  org|user) ;;
-  *) printf -- '--kind must be org or user, not %s\n' "$kind" >&2; exit 2 ;;
+org | user) ;;
+*)
+  printf -- '--kind must be org or user, not %s\n' "$kind" >&2
+  exit 2
+  ;;
 esac
 
 if [ -z "$owner" ]; then
@@ -52,11 +85,23 @@ if [ -z "$owner" ]; then
   exit 2
 fi
 
-command -v jq > /dev/null 2>&1 || { printf 'jq is not installed\n' >&2; exit 2; }
-command -v gh > /dev/null 2>&1 || { printf 'gh is not installed\n' >&2; exit 2; }
-[ -f "$file" ] || { printf '%s does not exist\n' "$file" >&2; exit 2; }
+command -v jq > /dev/null 2>&1 || {
+  printf 'jq is not installed\n' >&2
+  exit 2
+}
+command -v gh > /dev/null 2>&1 || {
+  printf 'gh is not installed\n' >&2
+  exit 2
+}
+[ -f "$file" ] || {
+  printf '%s does not exist\n' "$file" >&2
+  exit 2
+}
 jq -e '.types | type == "array"' "$file" > /dev/null 2>&1 ||
-  { printf '%s is not a types file: it needs a types array\n' "$file" >&2; exit 2; }
+  {
+    printf '%s is not a types file: it needs a types array\n' "$file" >&2
+    exit 2
+  }
 
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT

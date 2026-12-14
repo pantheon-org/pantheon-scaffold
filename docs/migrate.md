@@ -13,7 +13,7 @@ mise lock                                          # then commit
 
 The dry run is the success check before writing: it prints one line per file and ends with `migrate: N identical, N drifted, N new, N per-repo. Nothing was written.` With `--write`, read the report and the `git diff`, then commit the result on a branch and open a pull request. A write that is refused is exit 3, with the reason and nothing written (see [Exit codes](#exit-codes)).
 
-It takes the same options as [`init`](init.md) (`--ecosystem` defaults to `typescript`, or `rust` when `--toolchain` is given; with a Rust repository set `--composite-action`, `--git-dependency-ignore` and `--features all` too when the repository does, or `dependabot.yml`, `audit-skill.yml`, `zizmor.yml` and `rust-ci.yml` will show as drifted for that reason) and needs `mise` and the `gh` CLI for the same reason: it pins a verified release.
+It takes the same options as [`init`](init.md) (`--ecosystem` defaults to `typescript`, or `rust` when `--toolchain` is given; with a Rust repository set `--composite-action`, `--git-dependency-ignore` and `--features all` too when the repository does, or `dependabot.yml`, `audit-skill.yml`, `zizmor.yml` and `rust-ci.yml` will show as drifted for that reason) and needs `mise` and the `gh` CLI for the same reason: it pins a verified release. Like `init`, it writes `ecosystem` into `options`, so it needs release 0.5.2 or later, the first release that `latest` offers with that option.
 
 ## What the report says
 

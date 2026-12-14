@@ -75,6 +75,7 @@ These files are part of these instructions. Read the ones your change touches.
 - [Issues](.agents/rules/issues.md)
 - [Triage](.agents/rules/triage.md)
 - [Session notices](.agents/rules/notices.md)
+- [TypeScript standards](.agents/rules/typescript.md)
 - [Step-by-step instructions](.agents/rules/instructions.md)
 - [Rendered files](.agents/rules/rendered-files.md)
 - [CI failures](.agents/rules/failures.md)

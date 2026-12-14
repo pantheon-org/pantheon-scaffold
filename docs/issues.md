@@ -159,10 +159,10 @@ rule](../.agents/rules/triage.md) makes them part of reading an issue: `Bug`, `F
 `Low`; `Effort` `Low`, `Medium` or `High`. The forms ask for the evidence and the cost; the
 type and the fields carry the verdict.
 
-`cargo run -p scaffold-release -- backlog render --write` writes
-[backlog.md](backlog.md) from the tracker, and `backlog check` fails while an open issue has
-no type or is missing either field, or still carries a retired label. Both read the tracker
-over GraphQL by default, or a saved payload with `--issues <file>`.
+`cargo run -p scaffold-release -- backlog render` prints the open issues in that order from the
+tracker, and `backlog check` fails while an open issue has no type or is missing either field, or
+still carries a retired label. Both read the tracker over GraphQL by default, or a saved payload
+with `--issues <file>`.
 
 ## Changing a form
 

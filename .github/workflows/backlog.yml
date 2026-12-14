@@ -1,10 +1,11 @@
 # Fails when an open issue carries no `priority:` or no `effort:` label, so an issue nobody has
-# read is visible instead of quietly unordered. The order itself is rendered by
-# `scaffold-release backlog render`, which writes docs/backlog.md from the same labels.
+# read is visible instead of quietly unordered, and when an issue closed as not planned names no
+# `docs/not-doing.yaml` entry, so a refusal is recorded rather than lost. The order itself is
+# rendered by `scaffold-release backlog render`, which writes docs/backlog.md from the same labels.
 #
 # Weekly and by hand, never on a pull request: this reports on the tracker, and a check that
 # depends on issues could block an unrelated change. The labels are created by Sync Labels from
-# .github/labels.txt, and .agents/rules/triage.md says when an issue is rated.
+# .github/labels.txt, and .agents/rules/triage.md says when an issue is rated and how one is closed.
 name: Backlog
 'on':
   schedule:
@@ -33,7 +34,7 @@ jobs:
         cargo --version
     - name: Build the release tool
       run: cargo build --quiet --locked -p scaffold-release
-    - name: Check every open issue is rated
+    - name: Check every open issue is rated and every refusal is recorded
       env:
         GH_TOKEN: ${{ github.token }}
       run: ./target/debug/scaffold-release backlog check

@@ -1,13 +1,13 @@
-//! The backlog page. The issue type and the `Priority` and `Effort` issue fields on the open issues are
-//! the source of truth, and `docs/backlog.md` is rendered from the tracker, so the page cannot disagree
-//! with the issues it lists.
+//! The backlog order. The issue type and the `Priority` and `Effort` issue fields on the open issues
+//! are the source of truth, and `render` prints the order from the tracker when it is asked for, so
+//! there is no stored page that can disagree with the issues it lists.
 //!
 //! `check` fails when an open issue has no type, no priority or no effort, which is the state of an issue
 //! nobody has read yet, and when it still carries a label the type or the fields replaced. It also fails
 //! when an issue was closed as not planned and names neither a `docs/not-doing.yaml` entry nor the issue
 //! that supersedes it, because an outcome recorded nowhere is indistinguishable from work that was done.
-//! The order is computed from the fields — priority, then effort, then age — and not stored, so it cannot
-//! go stale on its own. Nothing here reads the clock except the date stamped on the page.
+//! The order is computed from the fields — priority, then effort, then age — and stored nowhere, so it
+//! cannot go stale. Nothing here reads the clock.
 //!
 //! `gh issue list` cannot read an issue field, so the tracker is read over GraphQL: one query per page of
 //! issues, following `pageInfo.endCursor` until it runs out.
@@ -21,11 +21,10 @@ use serde_json::{Map, Value, json};
 
 use crate::not_doing;
 
-/// The file `render --write` writes.
-pub const PAGE: &str = "docs/backlog.md";
-
 const TEMPLATE: &str = include_str!("../assets/backlog.md.j2");
-const USAGE: &str = "usage: scaffold-release backlog <render | check> [--issues <file>] [--write]";
+/// The name the template engine reports when the template fails to render.
+const NAME: &str = "backlog";
+const USAGE: &str = "usage: scaffold-release backlog <render | check> [--issues <file>]";
 /// The line an issue closed as not planned carries, naming the record that explains the refusal.
 const MARKER: &str = "Not-doing:";
 /// The line an issue closed as not planned carries when it is a redirect rather than a refusal: the issue that does the work.
@@ -119,7 +118,7 @@ impl Issue {
     }
 }
 
-/// `render` prints the page, `render --write` writes [`PAGE`], `check` reports what is unrated.
+/// `render` prints the order, `check` reports what is unrated.
 pub fn command(args: &[&str], root: &Path, out: &mut dyn Write, err: &mut dyn Write) -> i32 {
     let (action, options) = match parse_args(args) {
         Ok(parsed) => parsed,
@@ -142,24 +141,13 @@ pub fn command(args: &[&str], root: &Path, out: &mut dyn Write, err: &mut dyn Wr
                 .filter(|issue| issue.is_open())
                 .cloned()
                 .collect();
-            let page = match render_page(&open, &today()) {
-                Ok(page) => page,
-                Err(message) => {
-                    let _ = writeln!(err, "{message}");
-                    return 1;
-                }
-            };
-            if !options.write {
-                let _ = write!(out, "{page}");
-                return 0;
-            }
-            match std::fs::write(root.join(PAGE), page) {
-                Ok(()) => {
-                    let _ = writeln!(out, "wrote {PAGE} ({} {})", open.len(), plural(open.len()));
+            match render_page(&open) {
+                Ok(page) => {
+                    let _ = write!(out, "{page}");
                     0
                 }
-                Err(e) => {
-                    let _ = writeln!(err, "{PAGE}: {e}");
+                Err(message) => {
+                    let _ = writeln!(err, "{message}");
                     1
                 }
             }
@@ -191,7 +179,7 @@ pub fn command(args: &[&str], root: &Path, out: &mut dyn Write, err: &mut dyn Wr
             }
             let _ = writeln!(
                 err,
-                "{} problem(s); run `cargo run -p scaffold-release -- backlog render --write` after rating them",
+                "{} problem(s); rate each one, then run `cargo run -p scaffold-release -- backlog render` to see the order",
                 problems.len()
             );
             1
@@ -202,7 +190,6 @@ pub fn command(args: &[&str], root: &Path, out: &mut dyn Write, err: &mut dyn Wr
 #[derive(Debug)]
 struct Options {
     issues: Option<String>,
-    write: bool,
 }
 
 /// Splits `<render | check>` from its flags. The first argument is the action, so a missing one is usage.
@@ -212,14 +199,10 @@ fn parse_args(args: &[&str]) -> Result<(&'static str, Options), String> {
         Some((&"check", rest)) => ("check", rest),
         _ => return Err(USAGE.to_owned()),
     };
-    let mut options = Options {
-        issues: None,
-        write: false,
-    };
+    let mut options = Options { issues: None };
     let mut rest = rest.iter();
     while let Some(argument) = rest.next() {
         match *argument {
-            "--write" => options.write = true,
             "--issues" => match rest.next() {
                 Some(file) => options.issues = Some((*file).to_owned()),
                 None => return Err(format!("--issues needs a file\n{USAGE}")),
@@ -521,8 +504,8 @@ fn problems(issues: &[Issue], entries: &BTreeSet<String>) -> Vec<String> {
     problems
 }
 
-/// The page. `date` is passed in so a test renders the same page twice.
-fn render_page(issues: &[Issue], date: &str) -> Result<String, String> {
+/// The order, as Markdown.
+fn render_page(issues: &[Issue]) -> Result<String, String> {
     let sorted = sorted(issues.to_vec());
     let incomplete = sorted
         .iter()
@@ -551,13 +534,12 @@ fn render_page(issues: &[Issue], date: &str) -> Result<String, String> {
         .collect();
 
     let mut context = Map::new();
-    context.insert("date".to_owned(), json!(date));
     context.insert("total".to_owned(), json!(sorted.len()));
     context.insert("incomplete".to_owned(), json!(incomplete));
     context.insert("groups".to_owned(), Value::Array(groups));
     context.insert("unranked".to_owned(), Value::Array(unranked));
 
-    let mut page = template::render(PAGE, TEMPLATE, &context).map_err(|e| e.to_string())?;
+    let mut page = template::render(NAME, TEMPLATE, &context).map_err(|e| e.to_string())?;
     while page.ends_with("\n\n") {
         page.pop();
     }
@@ -608,17 +590,6 @@ fn row(issue: &Issue) -> Value {
             None => "—".to_owned(),
         },
     })
-}
-
-/// Today in UTC as `YYYY-MM-DD`. The only clock read in this module, and only `render` uses it.
-fn today() -> String {
-    let date = time::OffsetDateTime::now_utc().date();
-    format!(
-        "{:04}-{:02}-{:02}",
-        date.year(),
-        u8::from(date.month()),
-        date.day()
-    )
 }
 
 /// A value that sits in one Markdown table cell: no newline, no run of spaces, and no unescaped pipe.
@@ -676,7 +647,7 @@ mod tests {
 
     #[test]
     fn an_issue_with_no_priority_is_unranked_and_counted() {
-        let page = render_page(&[issue(7, None, Some("Low"), "2026-01-01")], "2026-12-14").unwrap();
+        let page = render_page(&[issue(7, None, Some("Low"), "2026-01-01")]).unwrap();
         assert!(page.contains("## No priority (1)"), "{page}");
         assert!(page.contains("1 open, 1 missing a field"), "{page}");
         assert!(page.contains("[#7]"), "{page}");
@@ -684,11 +655,7 @@ mod tests {
 
     #[test]
     fn a_missing_effort_is_a_dash_and_still_counts_as_incomplete() {
-        let page = render_page(
-            &[issue(8, Some("Urgent"), None, "2026-01-01")],
-            "2026-12-14",
-        )
-        .unwrap();
+        let page = render_page(&[issue(8, Some("Urgent"), None, "2026-01-01")]).unwrap();
         assert!(
             page.contains("| [#8](https://example.com/8) | Task | — |"),
             "{page}"
@@ -701,7 +668,7 @@ mod tests {
     fn a_title_is_one_table_cell() {
         let mut with_pipe = issue(9, Some("Urgent"), Some("Low"), "2026-01-01");
         with_pipe.title = "a | b\nc".to_owned();
-        let page = render_page(&[with_pipe], "2026-12-14").unwrap();
+        let page = render_page(&[with_pipe]).unwrap();
         assert!(page.contains("| a \\| b c |"), "{page}");
     }
 
@@ -711,8 +678,8 @@ mod tests {
             issue(2, Some("High"), Some("High"), "2026-02-01"),
             issue(1, Some("Urgent"), None, "2026-01-01"),
         ];
-        let first = render_page(&issues, "2026-12-14").unwrap();
-        let second = render_page(&issues, "2026-12-14").unwrap();
+        let first = render_page(&issues).unwrap();
+        let second = render_page(&issues).unwrap();
         assert_eq!(first, second);
         assert!(first.ends_with("|\n"), "{first:?}");
     }
@@ -723,7 +690,7 @@ mod tests {
             issue(1, Some("Urgent"), Some("Low"), "2026-01-01"),
             issue(2, Some("Low"), Some("High"), "2026-01-01"),
         ];
-        let page = render_page(&issues, "2026-12-14").unwrap();
+        let page = render_page(&issues).unwrap();
         let headings: Vec<&str> = page
             .lines()
             .filter(|line| line.starts_with("## "))
@@ -845,19 +812,6 @@ mod tests {
     }
 
     #[test]
-    fn today_is_an_iso_date() {
-        let today = today();
-        assert_eq!(today.len(), 10, "{today}");
-        assert_eq!(&today[4..5], "-", "{today}");
-        assert_eq!(&today[7..8], "-", "{today}");
-        assert_eq!(
-            today.chars().filter(char::is_ascii_digit).count(),
-            8,
-            "{today}"
-        );
-    }
-
-    #[test]
     fn a_gh_that_fails_is_an_error_carrying_its_stderr() {
         let dir = tempfile::tempdir().unwrap();
         let program = dir.path().join("gh");
@@ -884,6 +838,9 @@ mod tests {
         let (action, options) = parse_args(&["check", "--issues", "x.json"]).unwrap();
         assert_eq!(action, "check");
         assert_eq!(options.issues.as_deref(), Some("x.json"));
-        assert!(!options.write);
+        assert!(
+            parse_args(&["render", "--write"]).is_err(),
+            "the flag that stored the page is gone, so it is usage"
+        );
     }
 }

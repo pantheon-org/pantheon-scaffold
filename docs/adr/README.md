@@ -47,3 +47,4 @@ Where the other kinds of record live:
 | [0026](0026-require-a-pull-request-to-name-an-issue.md) | Require a pull request to name an issue, in the description and in the branch | Proposed | 2026-12-14 |
 | [0027](0027-write-the-handover-plugin-in-typescript-outside-the-rust-workspace.md) | Write the handover plugin in TypeScript outside the Rust workspace | Accepted | 2026-12-14 |
 | [0028](0028-record-the-kind-priority-and-effort-in-native-issue-types-and-fields.md) | Record the kind, priority and effort in native issue types and fields | Accepted | 2026-12-14 |
+| [0029](0029-print-the-backlog-order-on-demand-instead-of-storing-a-page.md) | Print the backlog order on demand instead of storing a page | Accepted | 2026-12-14 |

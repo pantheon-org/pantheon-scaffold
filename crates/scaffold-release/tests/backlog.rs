@@ -92,10 +92,18 @@ fn render_prints_the_page_and_writes_nothing() {
         !dir.path().join("docs/backlog.md").exists(),
         "render printed the page it also wrote"
     );
+    assert!(
+        !out.contains("Rendered on"),
+        "the order is printed on demand, so it carries no stamp that ages: {out}"
+    );
+    assert!(
+        !out.contains("--write"),
+        "the printed page names no command that stores it: {out}"
+    );
 }
 
 #[test]
-fn render_write_writes_the_page_the_check_then_accepts() {
+fn render_refuses_the_write_flag_it_no_longer_has() {
     let (dir, payload) = project(&[issue(1, "Feature", Some("High"), Some("High"), &[])]);
     let issues = payload.display().to_string();
 
@@ -103,12 +111,13 @@ fn render_write_writes_the_page_the_check_then_accepts() {
         dir.path(),
         &["backlog", "render", "--issues", &issues, "--write"],
     );
-    assert_eq!((code, err.as_str()), (0, ""));
-    assert!(out.contains("wrote docs/backlog.md (1 issue)"), "{out}");
-
-    let page = std::fs::read_to_string(dir.path().join("docs/backlog.md")).unwrap();
-    assert!(page.contains("## High (1)"), "{page}");
-    assert!(page.ends_with("|\n"), "{page:?}");
+    assert_eq!(code, 2, "{out}");
+    assert!(err.contains("unknown argument \"--write\""), "{err}");
+    assert!(
+        err.contains("usage: scaffold-release backlog <render | check> [--issues <file>]"),
+        "a removed flag is a usage error, and the usage lists what is left: {err}"
+    );
+    assert!(!out.contains("## High (1)"), "{out}");
 }
 
 #[test]

@@ -38,12 +38,14 @@ was looked at and refused, and "we decided not to" reads exactly like "we did it
 
 ## The order is derived, never stored
 
-Priority first, then effort, then age. `docs/backlog.md` is rendered from the tracker, so it cannot disagree with the issues it lists.
+Priority first, then effort, then age. `cargo run -p scaffold-release -- backlog render` prints the
+open issues in that order from the tracker, on demand; no file keeps a copy, so there is nothing that
+can disagree with the issues it lists.
 
-Do not keep a rank anywhere else — not in the issue body, not in a milestone, not in a project column, not in a hand-written list. Each is a second copy of the facts that goes stale without anything failing. When the facts change, change the issue and render the page again:
+Do not keep a rank anywhere else — not in the issue body, not in a milestone, not in a project column, not in a hand-written list. Each is a second copy of the facts that goes stale without anything failing. When the facts change, change the issue and ask again:
 
 ```bash
-cargo run -p scaffold-release -- backlog render --write
+cargo run -p scaffold-release -- backlog render
 ```
 
 The type and the two fields are account settings: the type list in [`.github/issue-types/types.json`](../../.github/issue-types/types.json) and its [README](../../.github/issue-types/README.md), the fields created by GitHub with issue fields. The forms set the type; `.agents/skills/issue/` sets both fields, because `gh` has no flag for them.
@@ -51,5 +53,3 @@ The type and the two fields are account settings: the type list in [`.github/iss
 ## Labels are for what the type and the fields cannot say
 
 A label marks the area or the app that applied it: `dependencies`, `github-actions` and `rust` from Dependabot, `governance-drift` from the rulesets check. It is not a second place for the kind, the priority or the effort. `sync-labels` creates the ones in `.github/labels.txt` and deletes the ten the type and fields replaced, listed in `.github/labels.retired.txt`.
-
-`docs/backlog.md` says what the page shows.

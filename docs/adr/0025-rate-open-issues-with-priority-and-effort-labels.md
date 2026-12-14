@@ -34,7 +34,7 @@ Every open issue carries one `priority:` label (`now`, `next`, `later`) and one 
 ## Evidence
 
 - [triage.md](../../.agents/rules/triage.md), the rule every agent and person follows.
-- [backlog.md](../backlog.md), rendered from the tracker.
+- `docs/backlog.md`, once rendered from the tracker, deleted by [ADR-0029](0029-print-the-backlog-order-on-demand-instead-of-storing-a-page.md).
 - [issues.md](../issues.md#rating-an-issue), how to rate an issue.
 - `crates/scaffold-release/src/backlog.rs` and its tests.
 - `pkl/Builtins/sync-labels/assets/labels.txt`, the six labels in both ecosystem sets.

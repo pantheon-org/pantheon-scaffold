@@ -1,8 +1,8 @@
 # Backlog
 
-The open issues, ordered by priority, then effort, then age. Rendered on {{ date }} from the
-tracker by `cargo run -p scaffold-release -- backlog render --write`. The `Priority` and `Effort`
-fields on the issues are the source of truth: edit an issue, then render this page again.
+The open issues, ordered by priority, then effort, then age. `scaffold-release backlog render`
+prints this from the tracker on demand: the `Priority` and `Effort` fields on the issues are the
+source of truth, so edit an issue and ask again. No file keeps a copy.
 {{ total }} open, {{ incomplete }} missing a field.
 
 {% for g in groups %}## {{ g.title }} ({{ g.count }})

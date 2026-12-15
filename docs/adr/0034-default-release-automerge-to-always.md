@@ -1,8 +1,8 @@
 # ADR-0034: Default releaseAutomerge to always, and pin existing consumers to variable on upgrade
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-15
-- **Provenance:** Recommended in issue #305, which thoroc picked for work in the project thread on 2026-12-15. The owner has not ruled on it; the issue's acceptance is that this ADR is `Proposed` and the owner accepts it or does not. Nothing in the code changes until then.
+- **Provenance:** Recommended in issue #305, which thoroc picked for work in the project thread on 2026-12-15, and accepted by the owner (thoroc) on 2026-12-15 when closing the issue.
 
 ## Context
 

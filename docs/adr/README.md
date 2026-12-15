@@ -52,3 +52,4 @@ Where the other kinds of record live:
 | [0031](0031-test-scaffold-core-laws-with-quickcheck-properties.md) | Test scaffold-core's laws with quickcheck properties | Proposed | 2026-12-15 |
 | [0032](0032-warn-about-a-tracked-cache-folder-from-the-rendered-script.md) | Warn about a tracked cache folder from the rendered script | Accepted | 2026-12-15 |
 | [0033](0033-require-a-consumer-impact-answer-on-issues-and-pull-requests.md) | Require a consumer-impact answer on issues and pull requests | Accepted | 2026-12-15 |
+| [0034](0034-default-release-automerge-to-always.md) | Default releaseAutomerge to always, and pin existing consumers to variable on upgrade | Proposed | 2026-12-15 |

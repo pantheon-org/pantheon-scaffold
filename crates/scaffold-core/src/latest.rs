@@ -136,6 +136,28 @@ mod tests {
     use crate::preflight::KnownBadVersion;
     use std::cell::{Cell, RefCell};
 
+    #[test]
+    fn debug_never_shows_the_token() {
+        let fetcher = |_: &str, _: &[(&str, &str)]| Ok(String::new());
+        let opts = FetchOptions {
+            fetcher: &fetcher,
+            url: "https://example.test/releases",
+            token: Some("ghp_secret"),
+            attempts: 2,
+            delay: Duration::ZERO,
+        };
+        let text = format!("{opts:?}");
+        assert_eq!(
+            text,
+            "FetchOptions { url: \"https://example.test/releases\", token: Some(\"<redacted>\"), attempts: 2, delay: 0ns, .. }"
+        );
+        let without = FetchOptions {
+            token: None,
+            ..opts
+        };
+        assert!(format!("{without:?}").contains("token: None"));
+    }
+
     fn r(tag: &str) -> Release {
         Release {
             tag_name: tag.into(),

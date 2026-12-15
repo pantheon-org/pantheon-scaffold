@@ -156,6 +156,23 @@ mod tests {
     const NOW: OffsetDateTime = datetime!(2026-11-08 12:00:00 UTC);
     const DAY_MS: i64 = 86_400_000;
 
+    #[test]
+    fn debug_shows_the_settings_and_leaves_out_the_fetcher() {
+        let fetcher = |_: &str| Ok(String::new());
+        let opts = CheckOptions {
+            fetcher: &fetcher,
+            url: "https://example.test/record.json",
+            now: NOW,
+            max_age_days: 7,
+            attempts: 3,
+            delay: Duration::ZERO,
+        };
+        assert_eq!(
+            format!("{opts:?}"),
+            "CheckOptions { url: \"https://example.test/record.json\", now: 2026-11-08 12:00:00.0 +00:00:00, max_age_days: 7, attempts: 3, delay: 0ns, .. }"
+        );
+    }
+
     fn record(iso: &str) -> String {
         format!("{{\"schemaVersion\":1,\"lastSuccessfulPinCheck\":\"{iso}\"}}")
     }

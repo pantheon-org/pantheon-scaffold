@@ -114,6 +114,21 @@ mod tests {
     use super::*;
     use crate::testutil::{get, has, put};
 
+    #[test]
+    fn debug_shows_the_url_and_the_list_and_leaves_out_the_fetcher() {
+        let fetcher = |_: &str| Ok(String::new());
+        let bundled = KnownBad { versions: vec![] };
+        let opts = KnownBadOptions {
+            url: "https://example.test/known-bad.json",
+            fetcher: &fetcher,
+            bundled: &bundled,
+        };
+        assert_eq!(
+            format!("{opts:?}"),
+            "KnownBadOptions { url: \"https://example.test/known-bad.json\", bundled: KnownBad { versions: [] }, .. }"
+        );
+    }
+
     fn version(v: &str, reason: &str) -> KnownBadVersion {
         KnownBadVersion {
             version: v.into(),

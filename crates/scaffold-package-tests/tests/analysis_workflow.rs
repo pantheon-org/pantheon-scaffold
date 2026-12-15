@@ -42,6 +42,16 @@ fn merged(extra: &str) -> Value {
     ))
 }
 
+/// The job ids of a workflow, without the `-cancel-run` watchers the package adds (options.cancelOnFailure).
+fn own_jobs(workflow: &Value) -> Vec<&String> {
+    workflow["jobs"]
+        .as_object()
+        .unwrap()
+        .keys()
+        .filter(|k| !k.ends_with("-cancel-run"))
+        .collect()
+}
+
 fn workflow(contract: &Value, name: &str) -> Value {
     parse_yaml(content(contract, &format!(".github/workflows/{name}.yml")))
         .unwrap_or_else(|e| panic!("{name}: {e}"))
@@ -100,13 +110,17 @@ fn the_merged_jobs_keep_the_ids_names_and_steps_of_the_separate_workflows() {
             assert_eq!(after[key], before[key], "{tool}: {key}");
         }
     }
-    assert_eq!(analysis["jobs"].as_object().unwrap().len(), 4);
+    // The `-cancel-run` watchers (options.cancelOnFailure, tests/cancel_on_failure.rs) are not merged jobs.
+    assert_eq!(own_jobs(&analysis).len(), 4);
 }
 
 #[test]
 fn the_merged_job_names_are_the_names_of_the_required_status_checks() {
     let names: Vec<(String, Option<String>)> =
-        jobs(content(&merged(""), ".github/workflows/analysis.yml"));
+        jobs(content(&merged(""), ".github/workflows/analysis.yml"))
+            .into_iter()
+            .filter(|(id, _)| !id.ends_with("-cancel-run"))
+            .collect();
     let expected = [
         ("zizmor", "zizmor"),
         ("agnix", "agnix"),

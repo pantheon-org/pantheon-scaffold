@@ -27,6 +27,10 @@ class Workflow {
   onComment: String?
   /// The runner deletes this workflow on `detach` (the consumer upgrade workflow, which would fail on every run once detached).
   removeOnDetach: Boolean = false
+  /// Whether a job that fails cancels the rest of the run (`options.cancelOnFailure`, ADR-0037). Each job that another job can still be running
+  /// beside when it fails gets a watcher job, `<job>-cancel-run`: it needs that job, runs only on `failure()` and calls `gh run cancel`. Only the
+  /// watcher holds `actions: write`. Set false to let every job of this workflow run to the end.
+  cancelOnFailure: Boolean = true
   name: String
   on: Mapping<String, Any?>
   permissions: Mapping<String, String>?
@@ -46,6 +50,47 @@ class Workflow {
   /// How many typed constructs this workflow, its jobs and their steps are, for gate B.
   fixed constructs: Int = 1 + jobList.map((j) -> j.constructs).fold(0, (a, b) -> a + b)
 
+  /// The jobs a job waits for, directly or through another job.
+  local function ancestors(key: String): Set<String> =
+    let (direct = jobs.getOrNull(key)?.needs?.toList() ?? List())
+    direct.fold(Set(), (acc, n) -> acc + Set(n) + ancestors(n))
+
+  /// The jobs that can still be running when `key` fails: those it neither waits for nor is waited for by. A job that needs it is skipped when it
+  /// fails, and a job it needs has already finished.
+  local function besides(key: String): List<String> =
+    jobs.keys.toList().filter((other) -> other != key && !ancestors(key).contains(other) && !ancestors(other).contains(key))
+
+  /// The watcher job of `key`: when `key` fails, it cancels the run, so the jobs beside it stop instead of running to a verdict that cannot change.
+  /// Its token can cancel runs (`actions: write`); a fork's pull request gets a read-only token, so there it warns and the run goes on.
+  local function watcher(key: String): Jobs.Job = new {
+    name = "Cancel the run (\(key) failed)"
+    needs { key }
+    `if` = "failure()"
+    permissions { ["actions"] = "write" }
+    `timeout-minutes` = 5
+    steps {
+      new {
+        name = "Cancel the other jobs of this run"
+        run = """
+          gh run cancel "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" \\
+            || echo "::warning title=Run not cancelled::the token cannot cancel this run (a fork's pull request has a read-only token), so the other jobs run to the end"
+
+          """
+        env { ["GH_TOKEN"] = "${{ github.token }}" }
+      }
+    }
+  }
+
+  local watchedJobs: List<String> = if (cancelOnFailure) jobs.keys.toList().filter((k) -> !besides(k).isEmpty) else List()
+
+  /// The watcher jobs this workflow renders after its own, by job id. Fails when a job of the workflow already has a watcher's id.
+  fixed watchers: Map<String, Jobs.Job> =
+    let (taken = watchedJobs.map((k) -> "\(k)-cancel-run").filter((id) -> jobs.containsKey(id)))
+    if (!taken.isEmpty)
+      throw("workflow \"\(name)\" has a job called \(taken.join(", ")), the id of the job that cancels the run when another fails. Rename the job, or set cancelOnFailure = false on the workflow.")
+    else
+      watchedJobs.toMap((k) -> "\(k)-cancel-run", (k) -> watcher(k))
+
   /// The workflow file's text: the header comment, then the YAML.
   fixed rendered: String =
     let (self = this)
@@ -55,7 +100,7 @@ class Workflow {
       when (self.permissions != null) { permissions = self.permissions }
       when (self.concurrency != null) { concurrency = self.concurrency }
       when (self.env != null) { env = self.env }
-      jobs = self.jobs.toMap().mapValues((_, j) -> j.rendered).toMapping()
+      jobs = (self.jobs.toMap() + self.watchers).mapValues((_, j) -> j.rendered).toMapping()
       when (self.raw != null) { ...self.raw }
     }))
 

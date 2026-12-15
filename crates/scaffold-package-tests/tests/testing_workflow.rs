@@ -41,6 +41,16 @@ fn merged(extra: &str) -> Value {
     ))
 }
 
+/// The job ids of a workflow, without the `-cancel-run` watchers the package adds (options.cancelOnFailure).
+fn own_jobs(workflow: &Value) -> Vec<&String> {
+    workflow["jobs"]
+        .as_object()
+        .unwrap()
+        .keys()
+        .filter(|k| !k.ends_with("-cancel-run"))
+        .collect()
+}
+
 fn workflow(contract: &Value, name: &str) -> Value {
     parse_yaml(content(contract, &format!(".github/workflows/{name}.yml")))
         .unwrap_or_else(|e| panic!("{name}: {e}"))
@@ -101,13 +111,17 @@ fn the_merged_jobs_keep_the_ids_names_and_steps_of_the_separate_workflows() {
             assert_eq!(after[key], before[key], "{check}: {key}");
         }
     }
-    assert_eq!(testing["jobs"].as_object().unwrap().len(), 3);
+    // The `-cancel-run` watchers (options.cancelOnFailure, tests/cancel_on_failure.rs) are not merged jobs.
+    assert_eq!(own_jobs(&testing).len(), 3);
 }
 
 #[test]
 fn the_merged_job_names_are_the_names_of_the_required_status_checks() {
     let names: Vec<(String, Option<String>)> =
-        jobs(content(&merged(""), ".github/workflows/testing.yml"));
+        jobs(content(&merged(""), ".github/workflows/testing.yml"))
+            .into_iter()
+            .filter(|(id, _)| !id.ends_with("-cancel-run"))
+            .collect();
     let expected = [
         ("build-test", "Build, test, lint"),
         ("inline-scripts", "Inline Scripts"),
@@ -157,7 +171,7 @@ fn without_scaffold_check_the_workflow_has_no_guard_and_two_jobs() {
     let testing = workflow(&merged("without { \"scaffold-check\" }"), "testing");
     assert!(testing["jobs"].get("check").is_none());
     assert!(testing["jobs"]["build-test"].get("if").is_none());
-    assert_eq!(testing["jobs"].as_object().unwrap().len(), 2);
+    assert_eq!(own_jobs(&testing).len(), 2);
 }
 
 #[test]
@@ -185,8 +199,11 @@ fn a_repository_that_is_not_rust_merges_the_checks_it_has() {
     std::fs::write(&config, text).unwrap();
     let contract = eval(&config).unwrap_or_else(|e| panic!("{e}"));
     let testing = workflow(&contract, "testing");
-    let ids: Vec<&String> = testing["jobs"].as_object().unwrap().keys().collect();
-    assert_eq!(ids, ["inline-scripts", "check"], "no rust-ci job");
+    assert_eq!(
+        own_jobs(&testing),
+        ["inline-scripts", "check"],
+        "no rust-ci job"
+    );
     assert_eq!(
         testing["jobs"]["check"]["if"],
         "github.event_name == 'pull_request'"

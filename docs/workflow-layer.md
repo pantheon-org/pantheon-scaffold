@@ -419,6 +419,32 @@ How it is checked: `features/analysis.feature` (the behaviour through the runner
 
 How it is checked: `features/testing.feature` (the behaviour through the runner, including a repository that is not Rust and switching from separate to merged) and `crates/scaffold-package-tests/tests/testing_workflow.rs` (the merged jobs against the separate workflows: ids, names, steps, permissions, the `scaffold-check` condition, `actionlint`, the recipe list, Dependabot). The default stays separate, so the 61-configuration baseline does not show the merged render.
 
+## Cancelling the run when a job fails
+
+GitHub Actions has no workflow-level `fail-fast`, so the jobs of a run that have no `needs` between them all run to the end after one fails ([issue #413](https://github.com/pantheon-org/pantheon-scaffold/issues/413)). With `options.cancelOnFailure` on, the default, the package adds a watcher job, `<job>-cancel-run`, for each job that another job can still be running beside when it fails:
+
+```yaml
+  lint-cancel-run:
+    name: Cancel the run (lint failed)
+    runs-on: ubuntu-latest
+    needs: [lint]
+    if: failure()
+    permissions:
+      actions: write
+    timeout-minutes: 5
+    steps:
+    - name: Cancel the other jobs of this run
+      run: gh run cancel "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" || echo "::warning ..."
+      env:
+        GH_TOKEN: ${{ github.token }}
+```
+
+The watcher needs only its own job, so it starts as soon as that job fails, and it is the only job that holds `actions: write`: no job that builds or tests code is given a token that can manage runs ([ADR-0037](adr/0037-cancel-the-run-from-a-watcher-job-when-a-job-fails.md)). It is skipped when its job passes. A job gets no watcher when every other job is one it waits for or one that waits for it, so a workflow of one job, or of a chain, renders none. A fork's pull request has a read-only token, so there the cancel is refused, the watcher warns and the run goes on. A matrix job's watcher starts once every leg has finished, so a matrix that should stop early sets `fail-fast: true` as well.
+
+Today that is the merged `analysis` and `testing` workflows, `mise-ci` with two tasks or more, and any workflow of the repository's own in `workflows`. `secret-scan.yml` opts out (`cancelOnFailure = false` on the workflow): betterleaks and kingfisher are two reports, and kingfisher's live check matters most on the push where betterleaks found something. `options.cancelOnFailure = false` renders no watcher anywhere; a job id that is already `<job>-cancel-run` fails the render. This repository's hand-written `ci.yml` carries the same watchers by hand, and `release.yml` keeps its `fail-fast: false` build matrix.
+
+Checked by `crates/scaffold-package-tests/tests/cancel_on_failure.rs`: the watcher's shape, which jobs get one, the two opt-outs, `actionlint` on the rendered workflows, and that every job of `ci.yml` has its watcher.
+
 ## Wave C: keeping pins current, and proposing upgrades
 
 Wave C is new work with no upstream copy, so it is checked by structure tests (`crates/scaffold-package-tests/tests/workflows_c.rs` and `update_pins_workflow.rs`, and the `update_pins` tests of `scaffold-release`) rather than by P.1 equality. The App token step of `update-pins.yml` has run successfully (the weekly run on 09-11-2026 included). Opening a pin pull request was exercised by the real run of 16-11-2026 (#160, which needed a hand-made render commit and a baseline refresh; #162 removes both), and `upgrade-scaffold.yml` has never run in a consumer repository: that one stays **unverified**.

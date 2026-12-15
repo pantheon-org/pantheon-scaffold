@@ -81,7 +81,13 @@ fn no_mise_task_renders_no_workflow() {
 #[test]
 fn one_job_per_task_is_named_after_the_task_in_the_listed_order() {
     let workflow = workflow(&render(TASKS));
-    let ids: Vec<&String> = workflow["jobs"].as_object().unwrap().keys().collect();
+    // Each task runs beside the others, so each has a `-cancel-run` watcher (options.cancelOnFailure, tests/cancel_on_failure.rs).
+    let ids: Vec<&String> = workflow["jobs"]
+        .as_object()
+        .unwrap()
+        .keys()
+        .filter(|k| !k.ends_with("-cancel-run"))
+        .collect();
     assert_eq!(ids, ["lint", "test", "mutation"]);
     for id in ids {
         assert_eq!(workflow["jobs"][id]["name"], json!(id));

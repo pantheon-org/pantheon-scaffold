@@ -291,7 +291,8 @@ jobs:
     needs: changes
     if: needs.changes.outputs.features == 'true'
     strategy:
-      fail-fast: false
+      # A failing leg cancels the others, so the job fails at once and its cancel-run watcher stops the rest of the run (issue #413).
+      fail-fast: true
       matrix:
         include:
           - { os: ubuntu-latest, target: linux-x64 }
@@ -361,7 +362,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     strategy:
-      fail-fast: false
+      # A failing leg cancels the others, so the job fails at once and its cancel-run watcher stops the rest of the run (issue #413).
+      fail-fast: true
       matrix:
         include:
           - { os: ubuntu-latest, target: linux-x64 }
@@ -396,3 +398,200 @@ jobs:
         run: mise x -- target/release/scaffold-release build-rust --target "${{ matrix.target }}" --version "$BUILD_VERSION" --out dist
       - name: Run the smoke suite against it
         run: mise x -- target/release/scaffold-release smoke "dist/pantheon-scaffold-${{ matrix.target }}" --version "$BUILD_VERSION"
+
+  # One watcher per job (issue #413, ADR-0037): GitHub Actions has no workflow-level fail-fast, so when a job fails its watcher cancels the rest of the
+  # run instead of letting the jobs beside it run to a verdict that cannot change. A watcher needs only its own job, so it starts the moment that job
+  # fails, and it is the only job with `actions: write`. It is skipped when its job passes. A fork's pull request has a read-only token: the cancel is
+  # refused there and the watcher warns. The package renders the same jobs into a consumer's workflows (options.cancelOnFailure); this file is
+  # hand-written, so crates/scaffold-package-tests/tests/cancel_on_failure.rs checks that every job has its watcher, in the rendered shape.
+  changes-cancel-run:
+    name: Cancel the run (changes failed)
+    runs-on: ubuntu-latest
+    needs: [changes]
+    if: failure()
+    permissions:
+      actions: write
+    timeout-minutes: 5
+    steps:
+      - name: Cancel the other jobs of this run
+        run: |
+          gh run cancel "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" \
+            || echo "::warning title=Run not cancelled::the token cannot cancel this run (a fork's pull request has a read-only token), so the other jobs run to the end"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  docs-drift-cancel-run:
+    name: Cancel the run (docs-drift failed)
+    runs-on: ubuntu-latest
+    needs: [docs-drift]
+    if: failure()
+    permissions:
+      actions: write
+    timeout-minutes: 5
+    steps:
+      - name: Cancel the other jobs of this run
+        run: |
+          gh run cancel "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" \
+            || echo "::warning title=Run not cancelled::the token cannot cancel this run (a fork's pull request has a read-only token), so the other jobs run to the end"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  consumer-impact-cancel-run:
+    name: Cancel the run (consumer-impact failed)
+    runs-on: ubuntu-latest
+    needs: [consumer-impact]
+    if: failure()
+    permissions:
+      actions: write
+    timeout-minutes: 5
+    steps:
+      - name: Cancel the other jobs of this run
+        run: |
+          gh run cancel "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" \
+            || echo "::warning title=Run not cancelled::the token cannot cancel this run (a fork's pull request has a read-only token), so the other jobs run to the end"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  not-doing-cancel-run:
+    name: Cancel the run (not-doing failed)
+    runs-on: ubuntu-latest
+    needs: [not-doing]
+    if: failure()
+    permissions:
+      actions: write
+    timeout-minutes: 5
+    steps:
+      - name: Cancel the other jobs of this run
+        run: |
+          gh run cancel "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" \
+            || echo "::warning title=Run not cancelled::the token cannot cancel this run (a fork's pull request has a read-only token), so the other jobs run to the end"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  markdown-cancel-run:
+    name: Cancel the run (markdown failed)
+    runs-on: ubuntu-latest
+    needs: [markdown]
+    if: failure()
+    permissions:
+      actions: write
+    timeout-minutes: 5
+    steps:
+      - name: Cancel the other jobs of this run
+        run: |
+          gh run cancel "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" \
+            || echo "::warning title=Run not cancelled::the token cannot cancel this run (a fork's pull request has a read-only token), so the other jobs run to the end"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  audit-skills-cancel-run:
+    name: Cancel the run (audit-skills failed)
+    runs-on: ubuntu-latest
+    needs: [audit-skills]
+    if: failure()
+    permissions:
+      actions: write
+    timeout-minutes: 5
+    steps:
+      - name: Cancel the other jobs of this run
+        run: |
+          gh run cancel "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" \
+            || echo "::warning title=Run not cancelled::the token cannot cancel this run (a fork's pull request has a read-only token), so the other jobs run to the end"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  checks-cancel-run:
+    name: Cancel the run (checks failed)
+    runs-on: ubuntu-latest
+    needs: [checks]
+    if: failure()
+    permissions:
+      actions: write
+    timeout-minutes: 5
+    steps:
+      - name: Cancel the other jobs of this run
+        run: |
+          gh run cancel "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" \
+            || echo "::warning title=Run not cancelled::the token cannot cancel this run (a fork's pull request has a read-only token), so the other jobs run to the end"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  mutation-cancel-run:
+    name: Cancel the run (mutation failed)
+    runs-on: ubuntu-latest
+    needs: [mutation]
+    if: failure()
+    permissions:
+      actions: write
+    timeout-minutes: 5
+    steps:
+      - name: Cancel the other jobs of this run
+        run: |
+          gh run cancel "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" \
+            || echo "::warning title=Run not cancelled::the token cannot cancel this run (a fork's pull request has a read-only token), so the other jobs run to the end"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  features-rust-cancel-run:
+    name: Cancel the run (features-rust failed)
+    runs-on: ubuntu-latest
+    needs: [features-rust]
+    if: failure()
+    permissions:
+      actions: write
+    timeout-minutes: 5
+    steps:
+      - name: Cancel the other jobs of this run
+        run: |
+          gh run cancel "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" \
+            || echo "::warning title=Run not cancelled::the token cannot cancel this run (a fork's pull request has a read-only token), so the other jobs run to the end"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  features-rust-macos-cancel-run:
+    name: Cancel the run (features-rust-macos failed)
+    runs-on: ubuntu-latest
+    needs: [features-rust-macos]
+    if: failure()
+    permissions:
+      actions: write
+    timeout-minutes: 5
+    steps:
+      - name: Cancel the other jobs of this run
+        run: |
+          gh run cancel "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" \
+            || echo "::warning title=Run not cancelled::the token cannot cancel this run (a fork's pull request has a read-only token), so the other jobs run to the end"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  baseline-cancel-run:
+    name: Cancel the run (baseline failed)
+    runs-on: ubuntu-latest
+    needs: [baseline]
+    if: failure()
+    permissions:
+      actions: write
+    timeout-minutes: 5
+    steps:
+      - name: Cancel the other jobs of this run
+        run: |
+          gh run cancel "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" \
+            || echo "::warning title=Run not cancelled::the token cannot cancel this run (a fork's pull request has a read-only token), so the other jobs run to the end"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  rust-binary-cancel-run:
+    name: Cancel the run (rust-binary failed)
+    runs-on: ubuntu-latest
+    needs: [rust-binary]
+    if: failure()
+    permissions:
+      actions: write
+    timeout-minutes: 5
+    steps:
+      - name: Cancel the other jobs of this run
+        run: |
+          gh run cancel "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" \
+            || echo "::warning title=Run not cancelled::the token cannot cancel this run (a fork's pull request has a read-only token), so the other jobs run to the end"
+        env:
+          GH_TOKEN: ${{ github.token }}

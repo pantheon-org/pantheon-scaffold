@@ -93,6 +93,12 @@ class Options {
   /// are validated and the live comparison is skipped with a warning. Off by default: a consumer that does not opt in gets no workflow and
   /// no new secret.
   rulesets: Boolean = false
+  /// Whether a job that fails cancels the rest of its workflow's run (ADR-0037). GitHub Actions has no workflow-level fail-fast: the jobs of a
+  /// run that have no `needs` between them all run to the end, even after one has failed and the verdict cannot change. On (the default), each
+  /// job that another job can still be running beside gets a watcher job, `<job>-cancel-run`, which needs it, runs only when it fails and calls
+  /// `gh run cancel`. Only the watcher holds `actions: write`. A workflow of one job, or of a chain of jobs, renders none. A workflow opts out
+  /// alone with `cancelOnFailure = false`; false here renders no watcher in any workflow.
+  cancelOnFailure: Boolean = true
   /// Whether every pull request must name the issue it serves (the `pr-issue` toggle). Renders `.github/workflows/pr-issue.yml`, whose
   /// `Pull Request Issue` job fails when the description names no issue, and the two scripts beside it: `check-pr-issue.sh`, which that job
   /// runs, and `check-branch-issue.sh`, which the `hk` pre-push hook runs so the branch names the issue before the code exists. The job is
@@ -342,7 +348,10 @@ local constructCount: Int = workflows.toMap().values.map((w) -> w.constructs).fo
 
 local generated: Map<String, GenFiles.GenFile> =
   workflows.toMap().mapKeys((k, _) -> ".github/workflows/\(k).yml")
-    .mapValues((_, w) -> new GenFiles.GenFile { content = w.rendered; removeOnDetach = w.removeOnDetach })
+    .mapValues((_, w) -> new GenFiles.GenFile {
+      content = (if (options.cancelOnFailure) w else (w) { cancelOnFailure = false }).rendered
+      removeOnDetach = w.removeOnDetach
+    })
   + files.toMap()
 
 contract: Dynamic = new Dynamic {

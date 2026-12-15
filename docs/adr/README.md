@@ -54,3 +54,5 @@ Where the other kinds of record live:
 | [0033](0033-require-a-consumer-impact-answer-on-issues-and-pull-requests.md) | Require a consumer-impact answer on issues and pull requests | Accepted | 2026-12-15 |
 | [0034](0034-default-release-automerge-to-always.md) | Default releaseAutomerge to always, and pin existing consumers to variable on upgrade | Accepted | 2026-12-15 |
 | [0035](0035-publish-the-backlog-order-to-one-pinned-issue.md) | Publish the backlog order to one pinned issue | Accepted | 2026-12-15 |
+| [0036](0036-let-gh-actions-lock-own-action-pinning-in-rendered-workflows.md) | Let gh actions-lock own action pinning in rendered workflows | Accepted | 2026-12-15 |
+| [0037](0037-cancel-the-run-from-a-watcher-job-when-a-job-fails.md) | Cancel the run from a watcher job when a job fails | Proposed | 2026-12-15 |

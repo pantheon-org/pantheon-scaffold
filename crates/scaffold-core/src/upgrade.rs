@@ -49,6 +49,7 @@ pub trait Deps {
 }
 
 /// The real thing: the release over HTTPS, `gh attestation verify`, `mise`, and `pkl`.
+#[derive(Debug)]
 pub struct SystemDeps {
     pub gh: OsString,
     pub mise: OsString,
@@ -160,7 +161,7 @@ fn preset_moves(
     Ok(moves)
 }
 
-#[derive(Default)]
+#[derive(Debug, Default)]
 pub struct UpgradeOptions {
     pub config: Option<String>,
     pub dry_run: bool,

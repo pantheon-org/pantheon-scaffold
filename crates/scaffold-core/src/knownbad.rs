@@ -54,6 +54,15 @@ pub struct KnownBadOptions<'a> {
     pub bundled: &'a KnownBad,
 }
 
+impl std::fmt::Debug for KnownBadOptions<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("KnownBadOptions")
+            .field("url", &self.url)
+            .field("bundled", &self.bundled)
+            .finish_non_exhaustive()
+    }
+}
+
 pub fn load_known_bad(root: &Path, opts: &KnownBadOptions) -> KnownBadResult {
     let cache_path = root.join(CACHE_FILE);
     // Anything that goes wrong while fetching, checking or caching counts as a failed fetch, and the run goes on.

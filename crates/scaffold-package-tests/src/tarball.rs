@@ -1,6 +1,7 @@
 //! A small writer of tar files (the ustar format), so that a test can make the members a real `tar` would refuse to make or would change: a name with
 //! `..` or a newline, a symlink, a hardlink, a pipe, two members with one name.
 
+#[derive(Debug)]
 pub enum Kind {
     File,
     Dir,
@@ -9,6 +10,7 @@ pub enum Kind {
     Fifo,
 }
 
+#[derive(Debug)]
 pub struct Member {
     pub name: String,
     pub kind: Kind,

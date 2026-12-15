@@ -9,6 +9,16 @@ rust-version = "1.96"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
+# The idiomatic Rust rule (.agents/rules/rust.md) names these lints.
+missing_debug_implementations = "warn"
 
 [workspace.lints.clippy]
 all = { level = "warn", priority = -1 }
+# The idiomatic Rust rule (.agents/rules/rust.md) names these lints.
+cast_lossless = "warn"
+cast_possible_truncation = "warn"
+cast_possible_wrap = "warn"
+cast_sign_loss = "warn"
+manual_let_else = "warn"
+undocumented_unsafe_blocks = "warn"
+wildcard_imports = "warn"

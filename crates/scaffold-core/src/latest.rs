@@ -69,6 +69,18 @@ pub struct FetchOptions<'a> {
     pub delay: Duration,
 }
 
+impl std::fmt::Debug for FetchOptions<'_> {
+    /// Leaves out the fetcher, which has no `Debug`, and the token, which must not reach a log.
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("FetchOptions")
+            .field("url", &self.url)
+            .field("token", &self.token.map(|_| "<redacted>"))
+            .field("attempts", &self.attempts)
+            .field("delay", &self.delay)
+            .finish_non_exhaustive()
+    }
+}
+
 /// The first 100 releases of the package repository. A fetch that fails is retried and then fails closed.
 pub fn fetch_releases(opts: &FetchOptions) -> Result<Vec<Release>, LatestError> {
     let mut headers = vec![("Accept", "application/vnd.github+json")];

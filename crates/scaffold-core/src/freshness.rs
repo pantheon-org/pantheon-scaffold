@@ -88,6 +88,18 @@ pub struct CheckOptions<'a> {
     pub delay: Duration,
 }
 
+impl std::fmt::Debug for CheckOptions<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("CheckOptions")
+            .field("url", &self.url)
+            .field("now", &self.now)
+            .field("max_age_days", &self.max_age_days)
+            .field("attempts", &self.attempts)
+            .field("delay", &self.delay)
+            .finish_non_exhaustive()
+    }
+}
+
 /// Fetches the record and says whether it is fresh. A fetch that fails is retried and then fails closed: an unreadable
 /// record is never fresh.
 pub fn check_freshness(opts: &CheckOptions) -> Result<Freshness, FreshnessError> {

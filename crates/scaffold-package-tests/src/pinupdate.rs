@@ -104,6 +104,7 @@ pub fn snapshot(dir: &Path) -> BTreeMap<String, Vec<u8>> {
 
 /// The members of a tar that the collect script would make for a pin update that moves the pins to `c` and `d`, as a list a test edits before
 /// it builds the tar.
+#[derive(Debug)]
 pub struct Artifact {
     pub members: Vec<Member>,
 }
@@ -171,6 +172,7 @@ impl Artifact {
     }
 }
 
+#[derive(Debug)]
 pub struct Run {
     pub code: i32,
     pub stdout: String,

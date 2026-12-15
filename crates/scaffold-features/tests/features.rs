@@ -388,7 +388,7 @@ fn iso_ago(age_secs: i64) -> String {
     let now = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .expect("the clock is after 1970");
-    let (secs, millis) = (now.as_secs() as i64 - age_secs, now.subsec_millis());
+    let (secs, millis) = (now.as_secs().cast_signed() - age_secs, now.subsec_millis());
     let (days, rem) = (secs.div_euclid(86_400), secs.rem_euclid(86_400));
     // Civil date from days since 1970-01-01 (Howard Hinnant's algorithm).
     let z = days + 719_468;

@@ -28,7 +28,7 @@ pub fn decode(text: &str) -> Vec<u8> {
             .iter()
             .position(|a| *a == c)
             .unwrap_or_else(|| panic!("not base64: {}", char::from(c)));
-        buffer = (buffer << 6) | value as u32;
+        buffer = (buffer << 6) | u32::try_from(value).expect("an index into a 64-letter alphabet");
         bits += 6;
         if bits >= 8 {
             bits -= 8;

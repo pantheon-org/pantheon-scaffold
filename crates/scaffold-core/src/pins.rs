@@ -29,6 +29,7 @@ pub struct Pins {
     pub runner_version: String,
 }
 
+#[derive(Debug)]
 pub struct NewPins<'a> {
     pub version: &'a str,
     pub checksum: &'a str,

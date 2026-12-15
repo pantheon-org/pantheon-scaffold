@@ -12,6 +12,6 @@
     "!src/**/*.test.ts"
   ],
   "scripts": {
-    "test": "bun test"
+    "test": "bun test --coverage"
   }
 }

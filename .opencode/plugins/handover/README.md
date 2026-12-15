@@ -4,8 +4,8 @@ An OpenCode plugin that writes a handover note for every session still running w
 
 ## What it does
 
-- Every minute it reads the OpenCode Go windows from the [`opencode-quota`](https://github.com/slkiser/opencode-quota) plugin — over that plugin's RPC, or from its snapshot file when the RPC is not answering.
-- When a window is at or past `thresholdPercent` used (90% by default) and a session is still running, it writes `.context/handovers/<stamp>-<slug>.md` with `status: open`: the mission, the last exchange, the pending todos, the files a tool changed and the commands that ran. No model call is made, because the allowance is exactly what the note exists to preserve.
+- Every minute it reads the OpenCode Go windows from the [`opencode-quota`](https://github.com/slkiser/opencode-quota) plugin — over that plugin's RPC, or from its snapshot file at `${XDG_STATE_HOME:-~/.local/state}/opencode/opencode-quota/snapshot-v6.json` when the RPC is not answering. A reading older than `maxSnapshotAgeMs` is ignored.
+- When a window is at or past `thresholdPercent` used (90% by default) and a session is still running (`time.busy` newer than `time.idle`, not archived), it writes `.context/handovers/<stamp>-<slug>.md` with `status: open`: the mission, the last exchange, the pending todos, the files a tool changed and the commands that ran. No model call is made, because the allowance is exactly what the note exists to preserve.
 - It refreshes the same note every `refreshMinutes` while the session stays above the threshold, and never writes a second note for one session.
 - A subagent session is skipped: its work is in the parent's transcript.
 
@@ -57,29 +57,53 @@ A config that lists only the handover plugin loads, writes notes on demand and n
 ## Layout
 
 ```text
-src/core/       the document, the store and the redaction: no OpenCode API, no harness
-  document.ts   front matter, sections, timeline, render and parse
-  store.ts      find, list, write atomically, close
-  redact.ts     credentials out of a quoted transcript
-src/opencode/   the adapter that can be replaced
-  index.ts      the plugin entry: timer, tools, command
-  engine.ts     the rule: is a window spent, and which sessions are owed a note
-  quota.ts      the quota plugin's RPC and snapshot file
-  collect.ts    a live session into the facts a note records
-  config.ts     options and defaults
+src/core/                the document, the store and the redaction: no OpenCode API, no harness
+  types.ts               the handover document and note types
+  document/              front matter, sections, timeline, render and parse
+  store/                 find, list, write atomically, close
+  redact/                credentials out of a quoted transcript
+  index.ts               barrel
+src/opencode/            the adapter that can be replaced
+  index.ts               the plugin entry (barrel)
+  plugin/                setup, timer, logging and display path
+  engine/                the rule: is a window spent, and which sessions are owed a note
+  quota/                 the quota plugin's RPC and snapshot file
+  collect/               a live session into the facts a note records
+  config/                options and defaults
+  tools/                 write, list and complete tool definitions
+  types.ts               the OpenCode API this plugin uses
 ```
 
-Each module's tests sit beside it (`document.ts` → `document.test.ts`), so a module and its tests move together and the imports stay one segment shorter. `bun test` finds them; `files` excludes `*.test.ts`, so a published package would not ship them.
+Each function is its own module, its tests sit beside it (`foo.ts` → `foo.test.ts`), and each
+directory has an `index.ts` barrel; imports carry no file extension. `bun test --coverage` finds
+the tests and fails below the 90% threshold of `bunfig.toml`; `files` excludes `*.test.ts`, so a
+published package would not ship them.
 
 `src/core/` is the part worth sharing across harnesses. It takes a directory, a session header and a set of facts, and writes files a person or another agent can read with `grep` and edit by hand. A bundler for another harness replaces `src/opencode/` and keeps the rest.
 
 ## Test
 
 ```bash
-bun test
+bun test --coverage
 ```
 
-The tests drive the engine with a fake OpenCode server: no network, no quota plugin, no running OpenCode.
+From the repository root, `mise run test:handover` runs the same command with the plugin directory
+as its working directory, so Bun reads `bunfig.toml`; the `OpenCode plugin tests` workflow runs the same
+task on every pull request and push to `main`. The tests drive the engine with a fake OpenCode
+server: no network, no quota plugin, no running OpenCode.
+
+## Boundaries
+
+- The quota figures belong to `opencode-quota`; this plugin only reads them. If that plugin changes
+  its RPC or its snapshot shape, this one reads nothing, warns once and leaves the automatic trigger
+  off rather than guessing.
+- The note is an index, not a backup. It points at the session transcript, and a session deleted
+  from the harness's history leaves only the note.
+- The repository's code is Rust ([AGENTS.md](../../../AGENTS.md)), and an OpenCode plugin can only
+  be TypeScript. This package is the recorded exception
+  ([ADR-0027](../../../docs/adr/0027-write-the-handover-plugin-in-typescript-outside-the-rust-workspace.md)):
+  it is a local plugin, it has no runtime dependency, and it is expected to move to its own
+  repository with the dev-kit that bundles plugins for several harnesses.
 
 ## Licence
 

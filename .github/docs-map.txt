@@ -12,7 +12,8 @@ docs/check-in-ci.md crates/scaffold-core/src/check.rs
 docs/init.md crates/scaffold-core/src/init.rs
 docs/issues.md .github/ISSUE_TEMPLATE/*.yml .github/issue-types/** .github/scripts/apply-issue-types.sh .agents/rules/issues.md pkl/Builtins/issue-forms/**
 AGENTS.md hk.pkl mise.toml
-docs/handovers.md .opencode/plugins/handover/src/** .agents/skills/session-handover/SKILL.md
+.agents/skills/session-handover/SKILL.md .opencode/plugins/handover/src/** .agents/skills/session-handover/references/**
+.opencode/plugins/handover/README.md .opencode/plugins/handover/src/** .opencode/plugins/handover/bunfig.toml .github/workflows/opencode-plugin.yml mise.toml
 docs/session-notices.md crates/scaffold-release/src/notify.rs
 .agents/rules/validation.md .github/scripts/check-links.sh .github/workflows/links.yml
 docs/workflow-layer.md crates/scaffold-core/src/backlog.rs crates/scaffold-core/assets/backlog.md.j2 pkl/Builtins/backlog-issue/** pkl/Builtins/rust-idioms/**

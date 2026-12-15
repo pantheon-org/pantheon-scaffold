@@ -5,12 +5,12 @@
   // domain rule from .agents/rules/, so every agent reads the same version.
   "instructions": [".agents/rules/*.md"],
   "skills": ["./.agents/skills"],
-  // A plugin directory beside this file is not discovered automatically, so it is named.
-  // The handover plugin reads its trigger from opencode-quota, so that plugin is a dependency
-  // and is declared first: without it the automatic handover never fires.
+  // OpenCode discovers plugin packages under .opencode/plugins/ before configured plugins, so the
+  // handover package is named here as well to keep it after opencode-quota: without that plugin
+  // the automatic handover never fires. OpenCode keeps one instance of the listed package.
   "plugins": [
     "@slkiser/opencode-quota",
-    { "package": "./plugins/handover", "options": { "thresholdPercent": 90 } }
+    { "package": "./.opencode/plugins/handover", "options": { "thresholdPercent": 90 } }
   ],
   // Put local worktrees in the project, and keep the nested checkouts out of Git.
   "worktree": {

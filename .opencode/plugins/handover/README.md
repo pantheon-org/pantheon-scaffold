@@ -19,12 +19,12 @@ The trigger reads the OpenCode Go windows from `@slkiser/opencode-quota`, so the
 {
   "plugins": [
     "@slkiser/opencode-quota",
-    { "package": "./plugins/handover", "options": { "thresholdPercent": 90 } }
+    { "package": "./.opencode/plugins/handover", "options": { "thresholdPercent": 90 } }
   ]
 }
 ```
 
-A config that lists only the handover plugin loads, writes notes on demand and never fires the automatic trigger. For every project, use an absolute path for the handover package in `~/.config/opencode/opencode.jsonc`. A plugin directory has to be listed this way; `.opencode/plugins/` is the only directory OpenCode discovers on its own.
+A config that lists only the handover plugin loads, writes notes on demand and never fires the automatic trigger. For another project, use an absolute path for the handover package in `~/.config/opencode/opencode.jsonc`. OpenCode discovers plugin package directories under `.opencode/plugins/` on its own, but it loads them before configured plugins; because the quota plugin must load first, the handover package is still listed after it here. OpenCode keeps one instance of a package that is both discovered and listed.
 
 ## Options
 

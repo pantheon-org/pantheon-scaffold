@@ -4,7 +4,7 @@ A session that stops mid-work — because the OpenCode Go allowance ran out, the
 
 Two pieces provide this:
 
-- `plugins/handover/` — an OpenCode plugin that writes and refreshes the notes automatically, and registers the tools that read and close them.
+- `.opencode/plugins/handover/` — an OpenCode plugin that writes and refreshes the notes automatically, and registers the tools that read and close them.
 - `.agents/skills/session-handover/` — a harness-neutral skill that tells any agent how to pick a note up and when it may close it.
 
 ## When a note is written
@@ -42,21 +42,21 @@ The plugin registers the same operations as tools, so an OpenCode agent does not
 
 ## Install and configure
 
-The plugin is not loaded by discovery: a plugin directory beside the project's `opencode.jsonc` has to be named. This repository does it in [opencode.jsonc](../opencode.jsonc):
+OpenCode discovers plugin package directories under `.opencode/plugins/`, but it loads discovered plugins before configured ones. The quota plugin must load first, so this repository also names the handover package after it in [opencode.jsonc](../opencode.jsonc); OpenCode keeps one instance of the package:
 
 ```jsonc
 "plugins": [
   "@slkiser/opencode-quota",
-  { "package": "./plugins/handover", "options": { "thresholdPercent": 90 } }
+  { "package": "./.opencode/plugins/handover", "options": { "thresholdPercent": 90 } }
 ]
 ```
 
-For every project, put an absolute path in `~/.config/opencode/opencode.jsonc`. The options, their defaults and the module layout are in [plugins/handover/README.md](../plugins/handover/README.md).
+For another project, put an absolute path in `~/.config/opencode/opencode.jsonc`. The options, their defaults and the module layout are in [.opencode/plugins/handover/README.md](../.opencode/plugins/handover/README.md).
 
 ## Test
 
 ```bash
-bun test plugins/handover
+bun test ./.opencode/plugins/handover
 ```
 
 The tests drive the engine with a fake server — no network, no quota plugin and no running OpenCode — so the trigger rule, the collection, the document and the store are all covered without one.

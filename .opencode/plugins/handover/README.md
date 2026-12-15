@@ -4,8 +4,8 @@ An OpenCode plugin that writes a handover note for every session still running w
 
 ## What it does
 
-- Every minute it reads the OpenCode Go windows from the [`opencode-quota`](https://github.com/slkiser/opencode-quota) plugin — over that plugin's RPC, or from its snapshot file when the RPC is not answering.
-- When a window is at or past `thresholdPercent` used (90% by default) and a session is still running, it writes `.context/handovers/<stamp>-<slug>.md` with `status: open`: the mission, the last exchange, the pending todos, the files a tool changed and the commands that ran. No model call is made, because the allowance is exactly what the note exists to preserve.
+- Every minute it reads the OpenCode Go windows from the [`opencode-quota`](https://github.com/slkiser/opencode-quota) plugin — over that plugin's RPC, or from its snapshot file at `${XDG_STATE_HOME:-~/.local/state}/opencode/opencode-quota/snapshot-v6.json` when the RPC is not answering. A reading older than `maxSnapshotAgeMs` is ignored.
+- When a window is at or past `thresholdPercent` used (90% by default) and a session is still running (`time.busy` newer than `time.idle`, not archived), it writes `.context/handovers/<stamp>-<slug>.md` with `status: open`: the mission, the last exchange, the pending todos, the files a tool changed and the commands that ran. No model call is made, because the allowance is exactly what the note exists to preserve.
 - It refreshes the same note every `refreshMinutes` while the session stays above the threshold, and never writes a second note for one session.
 - A subagent session is skipped: its work is in the parent's transcript.
 
@@ -88,8 +88,22 @@ bun test --coverage
 ```
 
 From the repository root, `mise run test:handover` runs the same command with the plugin directory
-as its working directory, so Bun reads `bunfig.toml`. The tests drive the engine with a fake
-OpenCode server: no network, no quota plugin, no running OpenCode.
+as its working directory, so Bun reads `bunfig.toml`; the `Handover tests` workflow runs the same
+task on every pull request and push to `main`. The tests drive the engine with a fake OpenCode
+server: no network, no quota plugin, no running OpenCode.
+
+## Boundaries
+
+- The quota figures belong to `opencode-quota`; this plugin only reads them. If that plugin changes
+  its RPC or its snapshot shape, this one reads nothing, warns once and leaves the automatic trigger
+  off rather than guessing.
+- The note is an index, not a backup. It points at the session transcript, and a session deleted
+  from the harness's history leaves only the note.
+- The repository's code is Rust ([AGENTS.md](../../../AGENTS.md)), and an OpenCode plugin can only
+  be TypeScript. This package is the recorded exception
+  ([ADR-0027](../../../docs/adr/0027-write-the-handover-plugin-in-typescript-outside-the-rust-workspace.md)):
+  it is a local plugin, it has no runtime dependency, and it is expected to move to its own
+  repository with the dev-kit that bundles plugins for several harnesses.
 
 ## Licence
 

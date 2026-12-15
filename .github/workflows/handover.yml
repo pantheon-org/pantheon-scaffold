@@ -1,7 +1,7 @@
 name: handover
 
 # The handover plugin's tests in .opencode/plugins/handover, with the 90% coverage threshold in its
-# bunfig.toml (docs/handovers.md). They use a fake OpenCode server, so they are offline and quick; the
+# bunfig.toml (.opencode/plugins/handover/README.md). They use a fake OpenCode server, so they are offline and quick; the
 # workflow runs on every pull request and push to main with no path filter. Bun is pinned in mise.toml.
 on:
   pull_request:

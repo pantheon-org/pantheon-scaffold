@@ -32,7 +32,6 @@ The Rust rule still holds for everything else in the repository. This package is
 
 ## Evidence
 
-- [docs/handovers.md](../../docs/handovers.md) — what the plugin does and the boundary it keeps.
 - [.opencode/plugins/handover/README.md](../../.opencode/plugins/handover/README.md) — the package, its options and its module layout.
 - [.agents/skills/session-handover/SKILL.md](../../.agents/skills/session-handover/SKILL.md) — the harness-neutral half.
 - [mise.toml](../../mise.toml) — the `test:handover` task.

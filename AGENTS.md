@@ -37,7 +37,7 @@ Respect these, in this order of use:
 - `presets/`: this repository's own Presets, applied by `scaffold.pkl`.
 - `scaffold.pkl`: this repository, rendered by its own scaffold.
 - `runner/`: only `package.json` is left (see Language Preference).
-- `.opencode/plugins/handover/`: the OpenCode handover plugin, a TypeScript package outside the workspace. `src/core/` is harness-neutral; `src/opencode/` is the adapter. [docs/handovers.md](docs/handovers.md).
+- `.opencode/plugins/handover/`: the OpenCode handover plugin, a TypeScript package outside the workspace. `src/core/` is harness-neutral; `src/opencode/` is the adapter. [.opencode/plugins/handover/README.md](.opencode/plugins/handover/README.md).
 - `docs/`: design and process documents. `README.md` has the reading table.
 - `docs/adr/`: architecture decision records, one file per decision, with an index in `docs/adr/README.md`. The [ADR rule](.agents/rules/adr.md) says when and how to write one.
 - `archive/`: retired work, with its own `README.md`. Do not extend it.

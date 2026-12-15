@@ -200,7 +200,11 @@ fn drifted(path: &str, differences: Vec<String>) -> Entry {
 
 fn compare(path: &str, existing: &[u8], rendered: &str) -> Entry {
     let mut found = compare_files(path, existing, rendered);
-    if found.class == Class::Drifted {
+    let unreadable =
+        |d: &String| d.starts_with("not valid YAML:") || d.starts_with("cannot be read:");
+    if found.differences.first().is_some_and(unreadable) {
+        found.explanation = found.differences.clone();
+    } else if found.class == Class::Drifted {
         found.explanation = crate::drift_summary::explain(
             is_yaml(path),
             rendered,

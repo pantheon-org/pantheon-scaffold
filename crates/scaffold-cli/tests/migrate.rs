@@ -198,10 +198,15 @@ fn a_dry_run_with_a_drifted_file_shows_the_difference_and_says_write_is_refused(
     let r = s.run(&["--toolchain", "1.96.1"]);
     assert_eq!(r.code, 0, "{} {}", r.out, r.err);
     assert!(r.out.contains("drifted    a.toml"), "{}", r.out);
-    assert!(r.out.contains("line 1 on disk:  x = 2"), "{}", r.out);
+    assert!(
+        r.out
+            .contains("yours has the line `x = 2`, which the scaffold's file does not"),
+        "{}",
+        r.out
+    );
     assert!(
         r.out.contains(
-            "migrate: 1 identical, 1 drifted, 1 new, 1 per-repo. Nothing was written. --write is refused while a file has drifted; --as-presets keeps each one as a Preset and --accept-builtins replaces each with the Builtins' file."
+            "migrate: 1 identical, 1 drifted, 1 new, 1 per-repo. Nothing was written. --write is refused while a drifted file has no choice; --keep <path> or --overwrite <path> chooses for one file, --as-presets keeps every unchosen one as a Preset and --accept-builtins replaces every unchosen one with the Builtins' file."
         ),
         "{}",
         r.out
@@ -216,7 +221,7 @@ fn write_is_refused_while_a_file_has_drifted_and_nothing_is_written() {
     let r = s.run(&["--toolchain", "1.96.1", "--write"]);
     assert_eq!(r.code, 3, "{} {}", r.out, r.err);
     assert!(
-        r.err.contains("1 file(s) drifted") && r.err.contains("  a.toml"),
+        r.err.contains("1 drifted file(s) have no choice") && r.err.contains("  a.toml"),
         "{}",
         r.err
     );

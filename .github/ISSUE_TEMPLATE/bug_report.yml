@@ -56,6 +56,18 @@ body:
         - "not sure"
     validations:
       required: false
+  - type: textarea
+    id: consumer-impact
+    attributes:
+      label: Consumer impact
+      description: >-
+        Whether the change reaches anyone outside this repository (its users, or repositories that
+        consume what it ships), and if it does, how it is enforced, how someone on the old behaviour
+        is warned, and how they migrate. Write None and the reason when it reaches nobody.
+      placeholder: |
+        None: this repository's own tests only.
+    validations:
+      required: true
   - type: input
     id: version
     attributes:

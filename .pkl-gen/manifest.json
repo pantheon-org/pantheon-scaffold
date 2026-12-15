@@ -23,7 +23,7 @@
     },
     ".github/ISSUE_TEMPLATE/bug_report.yml": {
       "class": "owned",
-      "hash": "c27fd36f3bc500eabc4f7d61dc52c4c36adbd34269984ccf1a68fe879bc60631"
+      "hash": "b55ddc33caa46f8361de55db18da854faae7b517e80f0bb7541a059d070e7b02"
     },
     ".github/ISSUE_TEMPLATE/config.yml": {
       "class": "owned",
@@ -35,7 +35,7 @@
     },
     ".github/ISSUE_TEMPLATE/enhancement.yml": {
       "class": "owned",
-      "hash": "f9b0002c6ef49239c53675115f8e4500a86c4ec4133931cf66ca94513879b37d"
+      "hash": "fa305d1c4a9ef06a35d09eaf2a76d7589b2733f4c3c11bdaa31b6b08d1b2b8e0"
     },
     ".github/ISSUE_TEMPLATE/question.yml": {
       "class": "owned",

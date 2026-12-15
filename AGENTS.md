@@ -84,5 +84,6 @@ These files are part of these instructions. Read the ones your change touches.
 - [CI scripts](.agents/rules/ci-scripts.md)
 - [Validation commands](.agents/rules/validation.md)
 - [Pull requests](.agents/rules/pull-requests.md)
+- [Consumer impact](.agents/rules/consumer-impact.md)
 - [Git hooks](.agents/rules/git-hooks.md)
 - [Safety constraints](.agents/rules/safety.md)

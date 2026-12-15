@@ -207,6 +207,14 @@ mod tests {
     }
 
     #[test]
+    fn exactly_eight_differences_are_all_named() {
+        let rendered: String = (0..9).map(|n| format!("k{n}: 1\n")).collect();
+        let out = explain(true, &rendered, "k0: 1\n");
+        assert_eq!(out.len(), MAX_LINES, "eight differences, no count line");
+        assert!(out.iter().all(|l| !l.starts_with("and ")), "{out:?}");
+    }
+
+    #[test]
     fn a_file_that_is_not_valid_yaml_falls_back_to_lines() {
         let out = explain(true, "a: 1\n", "a: [\n");
         assert!(out[0].starts_with("yours has the line `a: [`"), "{out:?}");

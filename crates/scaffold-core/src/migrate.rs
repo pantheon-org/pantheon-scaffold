@@ -191,8 +191,10 @@ fn entry(class: Class, path: &str) -> Entry {
     }
 }
 
+/// A drifted file whose own differences are its explanation; `compare` replaces them with a plain-language account when it can.
 fn drifted(path: &str, differences: Vec<String>) -> Entry {
     Entry {
+        explanation: differences.clone(),
         differences,
         ..entry(Class::Drifted, path)
     }
@@ -200,11 +202,12 @@ fn drifted(path: &str, differences: Vec<String>) -> Entry {
 
 fn compare(path: &str, existing: &[u8], rendered: &str) -> Entry {
     let mut found = compare_files(path, existing, rendered);
-    let unreadable =
-        |d: &String| d.starts_with("not valid YAML:") || d.starts_with("cannot be read:");
-    if found.differences.first().is_some_and(unreadable) {
-        found.explanation = found.differences.clone();
-    } else if found.class == Class::Drifted {
+    let explainable = found.class == Class::Drifted
+        && !found
+            .differences
+            .first()
+            .is_some_and(|d| d.starts_with("not valid YAML:"));
+    if explainable {
         found.explanation = crate::drift_summary::explain(
             is_yaml(path),
             rendered,
@@ -718,6 +721,10 @@ mod tests {
         let e = find(&r, "a.yml");
         assert_eq!(e.class, Class::Drifted);
         assert!(e.differences[0].starts_with("not valid YAML: "), "{e:?}");
+        assert_eq!(
+            e.explanation, e.differences,
+            "the reason is the explanation"
+        );
     }
 
     #[test]
@@ -788,7 +795,9 @@ mod tests {
         put(dir.path(), "a.toml/inner", "x\n");
         let c = contract(&[("a.toml", "owned", "x = 1\n")]);
         let r = classify(&c, dir.path()).unwrap();
-        assert_eq!(find(&r, "a.toml").class, Class::Drifted);
+        let e = find(&r, "a.toml");
+        assert_eq!(e.class, Class::Drifted);
+        assert!(e.explanation[0].starts_with("cannot be read: "), "{e:?}");
     }
 
     #[test]

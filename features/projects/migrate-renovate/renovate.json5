@@ -1,0 +1,24 @@
+// Renovate configuration: weekly updates.
+{
+  $schema: 'https://docs.renovatebot.com/renovate-schema.json',
+  extends: ['config:recommended'],
+
+  // Mondays, UK time.
+  timezone: 'Europe/London',
+  schedule: ['* 6-9 * * 1'],
+
+  packageRules: [
+    {
+      description: 'Group every minor and patch update and automerge it.',
+      matchUpdateTypes: ['minor', 'patch'],
+      groupName: 'non-major dependencies',
+      // GitHub merges it once the checks are green.
+      automerge: true,
+    },
+    {
+      description: 'Major updates are reviewed by hand.',
+      matchUpdateTypes: ['major'],
+      reviewers: ['thoroc'],
+    },
+  ],
+}

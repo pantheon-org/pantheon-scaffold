@@ -63,7 +63,7 @@ fn setup_with_presets(files: &[(&str, &str, &str)], with_presets: &[(&str, &str,
     script(
         &bin.path().join("pkl"),
         &format!(
-            "#!/bin/sh\nfor last; do :; done\nuri=$(grep -o 'package://[^\"#]*' \"$last\" | head -1)\ncontract=\"{dir}/contract.json\"\nif grep -q '^presets {{' \"$last\"; then contract=\"{dir}/contract-presets.json\"; fi\nsed \"s|@URI@|$uri|\" \"$contract\"\n",
+            "#!/bin/sh\nfor last; do :; done\ncase \"$*\" in *scaffold.renovateConfig=renovate.json5*) echo \"the repository has the Renovate configuration renovate.json5\" >&2; exit 1;; esac\nuri=$(grep -o 'package://[^\"#]*' \"$last\" | head -1)\ncontract=\"{dir}/contract.json\"\nif grep -q '^presets {{' \"$last\"; then contract=\"{dir}/contract-presets.json\"; fi\nsed \"s|@URI@|$uri|\" \"$contract\"\n",
             dir = bin.path().display()
         ),
     );
@@ -677,4 +677,115 @@ fn features_with_a_value_other_than_default_or_all_is_a_usage_error_and_writes_n
         r.err
     );
     assert!(r.out.is_empty() && !s.exists("scaffold.pkl"), "{}", r.out);
+}
+
+const OLD_RENOVATE: &str = "{\n  timezone: 'Europe/London',\n}\n";
+const RENDERED_RENOVATE: &str = "{\n}\n";
+const MOVED_RENOVATE: &str = "{\n  timezone: 'Europe/London',\n}\n";
+
+/// A repository with a root `renovate.json5`, which the real Renovate Builtin refuses to render beside (the fake pkl does the
+/// same when it is not told the file is the rendered one). The contract with the Preset applied holds the old file's setting.
+fn renovate() -> Setup {
+    let s = setup_with_presets(
+        &[
+            ("new.toml", "owned", "n = 1\n"),
+            (".github/renovate.json5", "owned", RENDERED_RENOVATE),
+        ],
+        &[
+            ("new.toml", "owned", "n = 1\n"),
+            (".github/renovate.json5", "owned", MOVED_RENOVATE),
+        ],
+    );
+    s.put("renovate.json5", OLD_RENOVATE);
+    s
+}
+
+#[test]
+fn a_root_renovate_file_is_reported_as_a_move_and_the_dry_run_writes_nothing() {
+    let s = renovate();
+    let r = s.run(&["--toolchain", "1.96.1"]);
+    assert_eq!(r.code, 0, "{} {}", r.out, r.err);
+    for line in [
+        "move       renovate.json5  Renovate reads it before .github/renovate.json5",
+        "presets/renovate.pkl adds its rules to .github/renovate.json5 and --write deletes it",
+        "           carried: timezone",
+        "0 identical, 0 drifted, 2 new, 0 per-repo. Nothing was written. Run again with --write to write scaffold.pkl, 1 Preset(s) and the new files.",
+    ] {
+        assert!(r.out.contains(line), "{line}\n{}", r.out);
+    }
+    assert!(!r.out.contains("keeps .github/renovate.json5"), "{}", r.out);
+    assert!(!r.out.contains("per-repo   renovate.json5"), "{}", r.out);
+    assert_eq!(s.get("renovate.json5"), OLD_RENOVATE);
+    assert!(!s.exists("presets/renovate.pkl") && !s.exists("scaffold.pkl"));
+}
+
+#[test]
+fn write_keeps_the_rules_in_a_preset_and_then_deletes_the_old_file() {
+    let s = renovate();
+    let r = s.run(&["--toolchain", "1.96.1", "--write"]);
+    assert_eq!(r.code, 0, "{} {}", r.out, r.err);
+    assert!(
+        r.out
+            .contains("deleted renovate.json5: its rules are in presets/renovate.pkl"),
+        "{}",
+        r.out
+    );
+    assert!(!s.exists("renovate.json5"));
+    assert!(
+        s.get("presets/renovate.pkl")
+            .contains("timezone: 'Europe/London',")
+    );
+    assert_eq!(s.get(".github/renovate.json5"), MOVED_RENOVATE);
+    assert!(s.get("scaffold.pkl").contains("\"presets/renovate.pkl\""));
+}
+
+#[test]
+fn the_renovate_preset_never_takes_the_name_of_a_file_already_under_presets() {
+    let s = renovate();
+    s.put("presets/renovate.pkl", "mine\n");
+    let r = s.run(&["--toolchain", "1.96.1", "--write"]);
+    assert_eq!(r.code, 0, "{} {}", r.out, r.err);
+    assert_eq!(s.get("presets/renovate.pkl"), "mine\n");
+    assert!(s.exists("presets/renovate-2.pkl"));
+    assert!(s.get("scaffold.pkl").contains("presets/renovate-2.pkl"));
+}
+
+#[test]
+fn the_renovate_preset_never_takes_the_name_of_a_preset_for_a_drifted_file() {
+    let s = setup_with_presets(
+        &[
+            ("renovate.toml", "owned", "x = 1\n"),
+            (".github/renovate.json5", "owned", RENDERED_RENOVATE),
+        ],
+        &[
+            ("renovate.toml", "owned", "x = 2\n"),
+            (".github/renovate.json5", "owned", MOVED_RENOVATE),
+        ],
+    );
+    s.put("renovate.toml", "x = 2\n");
+    s.put("renovate.json5", OLD_RENOVATE);
+    let r = s.run(&["--toolchain", "1.96.1", "--write", "--as-presets"]);
+    assert_eq!(r.code, 0, "{} {}", r.out, r.err);
+    assert!(
+        r.out
+            .contains("preset     presets/renovate.pkl  keeps renovate.toml"),
+        "{}",
+        r.out
+    );
+    assert!(s.get("presets/renovate.pkl").contains("x = 2"));
+    assert!(s.get("presets/renovate-2.pkl").contains("timezone"));
+}
+
+#[test]
+fn a_root_renovate_file_with_nowhere_to_go_stops_the_run_and_writes_nothing() {
+    let s = setup(&[("new.toml", "owned", "n = 1\n")]);
+    s.put("renovate.json5", OLD_RENOVATE);
+    let r = s.run(&["--toolchain", "1.96.1", "--write"]);
+    assert_eq!(r.code, 1, "{} {}", r.out, r.err);
+    assert!(
+        r.err.contains(".github/renovate.json5 is not rendered"),
+        "{}",
+        r.err
+    );
+    assert!(s.exists("renovate.json5") && !s.exists("scaffold.pkl") && !s.exists("presets"));
 }

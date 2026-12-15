@@ -19,7 +19,15 @@ exclude_globs = ["crates/scaffold-features/**", "crates/scaffold-package-tests/*
 # and by the rust-binary job of ci.yml, which runs the smoke suite against the release binary on the three platforms. In Phases 4 and 5
 # they were also compared with the TypeScript originals on the three platforms, before Phase 6 deleted those. The helpers around them
 # are not excluded.
+# The scanner of crates/scaffold-core/src/renovate_move.rs advances through the text in loops that end when the cursor reaches a
+# closing bracket or the end. A mutant that stops `advance`, `comment` or `string` from moving the cursor (a no-op, `+=` to `*=`, or a
+# `string` that returns without skipping) turns that loop into one that never ends, so the only way a test can see it is a timeout, which
+# cargo-mutants reports as a failure of the run, not as a kill. Every other mutant of the scanner is killed by a test. The loops are not
+# given a progress guard to catch these: the guard's own comparison would be a mutant that hangs the same way.
 exclude_re = [
+    "renovate_move\\.rs:\\d+:\\d+: replace Scanner<'a>::advance with \\(\\)",
+    "renovate_move\\.rs:\\d+:\\d+: replace \\+= with \\*= in Scanner<'a>::(advance|comment)",
+    "renovate_move\\.rs:\\d+:\\d+: replace Scanner<'a>::string -> .* with Ok\\(\\(\\)\\)",
     "replace match guard done\\.refusals\\.is_empty\\(\\) with true in run_migrate",
     "crates/scaffold-release/src/smoke\\.rs:\\d+:\\d+: .*\\b(in|replace) (suite|basics|render_flow|lock_flow|case_flow|orphan_clean|orphan_dirty)( |$)",
     "crates/scaffold-release/src/baseline/packaged\\.rs:\\d+:\\d+: .*\\b(in|replace) (run|compare_set|check_zip|packaged)( |$)",

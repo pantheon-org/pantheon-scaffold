@@ -340,3 +340,39 @@ Feature: migrate
     Then the exit code is 2
     And the error contains "--features must be default or all"
     And the file "scaffold.pkl" does not exist
+
+  Scenario: a root renovate.json5 is moved into a Preset instead of stopping the dry run
+    # Renovate reads renovate.json5 before .github/renovate.json5, so the Renovate Builtin refuses to render beside it (#437).
+    Given the project "migrate-renovate"
+    When I run "migrate --root <repo> --allow-local-package <package>"
+    Then the exit code is 0
+    And the output contains "move       renovate.json5  Renovate reads it before .github/renovate.json5"
+    And the output contains "carried: 2 package rule(s)"
+    And the output contains "carried: schedule, replacing the one the Builtin renders"
+    And the output does not contain "per-repo   renovate.json5"
+    And the output contains "Nothing was written."
+    And the file "renovate.json5" exists
+    And the file "presets/renovate.pkl" does not exist
+    And the file ".github/renovate.json5" does not exist
+
+  Scenario: --write keeps the rules in a Preset, deletes the old file, and check passes
+    Given the project "migrate-renovate"
+    When I run "migrate --root <repo> --allow-local-package <package> --write"
+    Then the exit code is 0
+    And the output contains "deleted renovate.json5: its rules are in presets/renovate.pkl"
+    And the file "renovate.json5" does not exist
+    And the file "scaffold.pkl" contains 'presets/renovate.pkl'
+    And the file ".github/renovate.json5" contains "      // GitHub merges it once the checks are green."
+    And the file ".github/renovate.json5" contains "  schedule: ['* 6-9 * * 1'],"
+    And the file ".github/renovate.json5" contains "The files the scaffold renders"
+    When I run "check <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    Then the exit code is 0
+    And the output contains "preset presets/renovate.pkl"
+
+  Scenario: a file that is not JSON5 stops the run before anything is written
+    Given the project "migrate-renovate"
+    And I write "{ a: [1, 2\n" to the file "renovate.json5"
+    When I run "migrate --root <repo> --allow-local-package <package>"
+    Then the exit code is 1
+    And the error contains "renovate.json5: not valid JSON5 at line"
+    And the file "scaffold.pkl" does not exist

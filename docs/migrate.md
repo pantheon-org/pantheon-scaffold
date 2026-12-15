@@ -65,6 +65,19 @@ It replaces **every** drifted file or none. There is no way to pick some and kee
 
 It is for first adoption. It does not change files a manifest already records, and it cannot be combined with `--as-presets` or used with `init`. The decisions behind it are in [migrate-accept-builtins-design.md](migrate-accept-builtins-design.md).
 
+## A Renovate file at the root: moved into a Preset
+
+Renovate reads the first of its configuration files that exists (`renovate.json`, then `renovate.json5`, then the ones under `.github/`), so a root `renovate.json5` is read instead of the `.github/renovate.json5` the Renovate Builtin renders, and the Builtin refuses to render beside it. When the repository has such a file, `migrate` does not stop. It reads the file and writes `presets/renovate.pkl` (`-2`, `-3` when the name is taken), a Preset that adds the file's rules to the rendered `.github/renovate.json5`:
+
+- Each package rule is added after the Builtin's own, as it was written, comments included. An `extends` entry the Builtin does not have is added to its list.
+- A setting the Builtin also renders (`schedule`, `labels`, `minimumReleaseAge`, `prConcurrentLimit`, `semanticCommits`) is replaced by the old file's value. Any other setting (`timezone`, `reviewers`) is added. The old `$schema` is dropped, because the rendered file has one.
+- The dry run lists the move and what is carried (`move  renovate.json5  ...`, then one `carried:` line each) and writes nothing. A part it cannot carry over is named on a `left out:` line, with the reason, and is also written in the Preset's header.
+- `--write` writes the Preset and then deletes the old file, in the same run, after the render has succeeded. Git holds the old file, so the commit shows the move.
+- Before anything is written, `migrate` evaluates the config with the Preset and checks that every rule and setting of the old file is in the rendered file. If one is missing, it stops with exit 1 and writes nothing.
+- A file that is not JSON5, or not UTF-8 text, stops the run with exit 1, naming the file and the line.
+
+The Preset follows the Builtin: when the package changes what it renders, the Preset applies on top of the new file, and fails, saying which edit found nothing to change, if the Builtin's file no longer has the shape it edits. After the move, `check` and `render` see no root file, so the refusal in the Builtin stays in force against one coming back. The rules are carried over as written; they are not translated into Dependabot settings. Only `renovate.json5` and the other JSON-shaped files in Renovate's list are read.
+
 ## Exit codes
 
 | Code | When |
@@ -76,7 +89,7 @@ It is for first adoption. It does not change files a manifest already records, a
 
 ## What it never does
 
-- It never deletes a file.
+- It deletes no file, with one exception: with `--write` it deletes a root Renovate configuration file once its rules are in a Preset (above).
 - It never overwrites a file that has drifted, unless you add `--accept-builtins` and `--write` in a clean git tree (with `--as-presets` the file is kept by a Preset and is not changed). It overwrites an identical YAML file only to replace it with the same content in the render's text.
 - A failure after `scaffold.pkl` is written takes it back, as `init` does.
 

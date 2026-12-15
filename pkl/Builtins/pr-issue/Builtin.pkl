@@ -11,7 +11,8 @@ import "../../GenFiles.pkl"
 import "../../Workflows.pkl"
 import "../Shared.pkl"
 
-/// Fails a pull request whose description names no issue. The job name is the required status check, so it must not change.
+/// Fails a pull request whose description names no issue, or does not fill in the pull request template (`options.prTemplate`). The job name
+/// is the required status check, so it must not change: the template check is a second step of the same job, not a new check.
 ///
 /// The check reads the description, not GitHub's linked issues: `closingIssuesReferences` holds only the closing keywords (`Closes`, `Fixes`,
 /// `Resolves`), and the rule allows `Refs #N` for a pull request that is one part of an issue. The description reaches the script through
@@ -31,6 +32,12 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
     release App's own pull requests have no issue to name), and one carrying the `no-issue-needed`
     label, which a maintainer adds for a change that needs no issue. The check runs again when a
     label is added or removed, so the escape hatch takes effect without a re-run by hand.
+
+    The same job checks that the description fills in .github/pull_request_template.md: every
+    `##` heading of the template, in its order, with something written under it
+    (.github/scripts/check-pr-template.sh). It runs even when the issue step failed, so both
+    findings arrive in one run. `options.prTemplate` decides whether it fails (`enforce`, the
+    default), only warns (`warn`) or is left out (`off`); a repository with no template is warned.
 
     The branch half is local: `hk` runs .github/scripts/check-branch-issue.sh before a push, so the
     issue exists before the code does. That script is rendered beside this workflow.
@@ -56,28 +63,53 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
       steps {
         Shared.checkout
         new {
-          name = "Check the description names an issue"
+          id = "labels"
+          name = "Read the no-issue-needed label"
           env = new Mapping {
             ["GH_TOKEN"] = "${{ github.token }}"
             ["REPO"] = "${{ github.repository }}"
             ["PR_NUMBER"] = "${{ github.event.pull_request.number }}"
-            ["PR_BODY"] = "${{ github.event.pull_request.body }}"
-            ["PR_AUTHOR_TYPE"] = "${{ github.event.pull_request.user.type }}"
           }
           run = #"""
             if gh api "repos/$REPO/issues/$PR_NUMBER/labels" --jq '.[].name' | grep -qx no-issue-needed; then
-              export NO_ISSUE_NEEDED_LABEL=true
-            fi
-            bash .github/scripts/check-pr-issue.sh\#n
+              echo "no-issue-needed=true" >> "$GITHUB_OUTPUT"
+            fi\#n
             """#
+        }
+        new {
+          name = "Check the description names an issue"
+          env = new Mapping {
+            ["PR_NUMBER"] = "${{ github.event.pull_request.number }}"
+            ["PR_BODY"] = "${{ github.event.pull_request.body }}"
+            ["PR_AUTHOR_TYPE"] = "${{ github.event.pull_request.user.type }}"
+            ["NO_ISSUE_NEEDED_LABEL"] = "${{ steps.labels.outputs.no-issue-needed }}"
+          }
+          run = "bash .github/scripts/check-pr-issue.sh\n"
+        }
+        when (opts.prTemplate != "off") {
+          new {
+            name = "Check the description fills in the template"
+            `if` = "!cancelled()"
+            env = new Mapping {
+              ["PR_BODY"] = "${{ github.event.pull_request.body }}"
+              ["PR_AUTHOR_TYPE"] = "${{ github.event.pull_request.user.type }}"
+              ["NO_ISSUE_NEEDED_LABEL"] = "${{ steps.labels.outputs.no-issue-needed }}"
+              ["PR_TEMPLATE_MODE"] = opts.prTemplate
+            }
+            run = "bash .github/scripts/check-pr-template.sh\n"
+          }
         }
       }
     }
   }
 }
 
-/// The two scripts this builtin renders: the gate its workflow runs, and the branch check the `hk` pre-push hook runs.
-function toolingFiles(): Mapping<String, GenFiles.GenFile> = new {
+/// The scripts this builtin renders: the two gates its workflow runs (the template one unless `options.prTemplate` is `off`), and the
+/// branch check the `hk` pre-push hook runs.
+function toolingFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> = new {
   [".github/scripts/check-pr-issue.sh"] = new GenFiles.GenFile { content = read("assets/check-pr-issue.sh").text; executable = true }
+  when (opts.prTemplate != "off") {
+    [".github/scripts/check-pr-template.sh"] = new GenFiles.GenFile { content = read("assets/check-pr-template.sh").text; executable = true }
+  }
   [".github/scripts/check-branch-issue.sh"] = new GenFiles.GenFile { content = read("assets/check-branch-issue.sh").text; executable = true }
 }

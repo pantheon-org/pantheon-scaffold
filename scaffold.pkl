@@ -7,6 +7,7 @@ import "pkl/Builtins.pkl"
 import "presets/backlog-issue.pkl" as backlogIssue
 import "presets/gitignore.pkl" as gitignore
 import "presets/own-deny.pkl" as ownDeny
+import "presets/renovate.pkl" as renovate
 import "presets/rust-ci.pkl" as rustCi
 import "presets/scaffold-check.pkl" as scaffoldCheck
 
@@ -55,6 +56,7 @@ presets {
   "presets/backlog-issue.pkl"
   "presets/gitignore.pkl"
   "presets/own-deny.pkl"
+  "presets/renovate.pkl"
   "presets/rust-ci.pkl"
   "presets/scaffold-check.pkl"
 }
@@ -65,4 +67,4 @@ workflows = backlogIssue.apply(scaffoldCheck.apply(rustCi.apply(Builtins.standar
 // deny.toml and rust-toolchain.toml), toolingFiles the others (and .rumdl.toml and the Claude Code settings).
 local allFiles = (Builtins.standardFiles(options)) { ...Builtins.baseFiles(options); ...Builtins.toolingFiles(options) }
 
-files = ownDeny.apply(gitignore.apply(allFiles))
+files = renovate.apply(ownDeny.apply(gitignore.apply(allFiles)))

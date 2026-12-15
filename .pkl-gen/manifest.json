@@ -67,7 +67,7 @@
     },
     ".github/renovate.json5": {
       "class": "owned",
-      "hash": "bf6fb5a02c3355456239db7162768e811953c64fe60b7169b75e22bdb34321a2"
+      "hash": "a764fdc5f302ef483acb86ba68fe5970cfbcd55171fefa12112cbffae312c1ff"
     },
     ".github/scripts/agnix-assemble-comment.sh": {
       "class": "owned",
@@ -290,6 +290,7 @@
     "presets/backlog-issue.pkl": "945ba42093358b7596833056905ce0552bc0483550202d51d0a4df2938488452",
     "presets/gitignore.pkl": "6d8ecd8292d64aca7b7123083a619f2d90e51fa4b483ea5872e6d3420030fe8a",
     "presets/own-deny.pkl": "d38d4d58785dc046fb7ebb4a9eb0d8fcf9a7b7b31d584befbd893f65d8f0d2e9",
+    "presets/renovate.pkl": "8c5232483daa5bde56a62b18469df583eb7fd7f5332e24de0873ae4308943e64",
     "presets/rust-ci.pkl": "f9de25e532864ffc56cccf6ac11f65b95459ce32b0882e7aeda7b5dbd7dcc8b2",
     "presets/scaffold-check.pkl": "542c0c97a66c87113c388d47067fef6c08502a092d28ff6f86e869ffa4f81aa4"
   }

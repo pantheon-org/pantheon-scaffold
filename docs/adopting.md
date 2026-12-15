@@ -344,6 +344,8 @@ Run `git merge origin/main` from the repository root, resolve any conflict, run 
 
 Releases before 0.1.5 had two `upgrade` bugs, and they are on the known-bad list. If you are on 0.1.3 or earlier, the old runner moves only the `amends` line: edit the `Builtins.pkl` import to the new version by hand before the first `upgrade`. If you are on 0.1.2, 0.1.3 or 0.1.4, the render at the end of `upgrade` is refused for `mise.toml` (exit 3), because the old runner did not record its pin edit: read the refusal, check that the only difference is the runner pin, and run `render --force`.
 
+**In the release that ships the Renovate fixture exclusions, `.github/renovate.json5` turns Renovate off for archived material and test fixtures.** The rendered file gains a disabled package rule for `archive/**`, `**/fixtures/**`, `**/__fixtures__/**` and `**/testdata/**`, so Renovate stops updating manifests and workflows in test fixtures and archived material. `upgrade` re-renders the file and `check` exits 4 until the repository commits it; a repository that does not use Renovate gets nothing. A repository with other fixture folders adds them with a Preset that amends `.github/renovate.json5` ([presets.md](presets.md)); this repository's own paths are in `presets/renovate.pkl`.
+
 ## Releasing with release-please
 
 `release-please.yml` keeps one release pull request up to date; what happens after you merge it depends on `options.releaseShape`.

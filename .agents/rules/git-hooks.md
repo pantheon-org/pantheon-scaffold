@@ -1,6 +1,6 @@
 # Git hooks
 
-Pre-commit runs through `hk` (`hk.pkl`): `rustfmt` on Rust files, `actionlint` on workflows, `pkl eval` on every package module, `shfmt` on the hand-written scripts under `.github/scripts/`, and the `contract-schema` guard. `rustfmt` and `shfmt` rewrite the files and stage them; the others only check. The package's own scripts are byte-for-byte `pantheon-adr`'s, so they are not formatted.
+Pre-commit runs through `hk` (`hk.pkl`): `rustfmt` on Rust files, `no-cache-files` on every staged file (the script of the `no-cache-files` Builtin, which fails a file under a cache folder such as `target/`), `actionlint` on workflows, `pkl eval` on every package module, `shfmt` on the hand-written scripts under `.github/scripts/`, and the `contract-schema` guard. `rustfmt` and `shfmt` rewrite the files and stage them; the others only check. The package's own scripts are byte-for-byte `pantheon-adr`'s, so they are not formatted.
 
 Pre-push runs `clippy` (`cargo clippy --workspace --all-targets --locked -- -D warnings`) when a `.rs` file, `Cargo.toml` or `Cargo.lock` changed. Both steps are the ones the `hk` Builtin gives a consumer. The Builtin's `test` step is left out on purpose: it runs the whole workspace, and this repository excludes `scaffold-features` and needs a built CLI for it, so the tests stay with [validation.md](validation.md) and CI.
 

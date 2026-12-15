@@ -38,4 +38,4 @@ against the diff: a `none` on a change that moves a rendered file is a finding.
 
 The mechanism for moving a file is [#394](https://github.com/pantheon-org/pantheon-scaffold/issues/394). Until it
 lands, a change that moves a seed file cannot meet the third point and waits for it.
-[ADR-0032](../../docs/adr/0032-require-a-consumer-impact-answer-on-issues-and-pull-requests.md) records the decision.
+[ADR-0033](../../docs/adr/0033-require-a-consumer-impact-answer-on-issues-and-pull-requests.md) records the decision.

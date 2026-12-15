@@ -4,7 +4,7 @@
 pantheon-scaffold doctor [<scaffold.pkl>] [--root <dir>] [--json] [--cache-dir <dir>] [--allow-local-package <dir>]... [--attempts <n>]
 ```
 
-`doctor` answers one question: is this config valid and consistent? It reads the config, says what it found, and exits. It writes no file, changes no manifest, and needs no git state. Like `check` and `render --dry-run` it may use the package cache (`--cache-dir`, `.pkl-gen/cache` by default).
+`doctor` answers one question: is this config valid and consistent? It reads the config, says what it found, and exits. It writes no file, changes no manifest, and needs no git state: the one thing it reads from git, the tracked files for the `warning` lines, is skipped outside a git work tree. Like `check` and `render --dry-run` it may use the package cache (`--cache-dir`, `.pkl-gen/cache` by default).
 
 Without a path it reads `scaffold.pkl` in `--root`, which is the current directory by default. With a path it reads that file, so a config that is not called `scaffold.pkl` works too.
 
@@ -16,9 +16,10 @@ Without a path it reads `scaffold.pkl` in `--root`, which is the current directo
 | `runner` | The runner that made the report, and the oldest runner the package needs (`requires.runner`). |
 | `options` | `ecosystem`, `toolchain`, `skills`, `binary`, `features`, `releaseShape`, `reviewBot`, `crateName`, `skillName` and `versionFile`, with the defaults made explicit. A name that is not set reads `not set`. |
 | `left out` | Each builtin that is not rendered, with the reason: `without` when `options.without` names it, `ecosystem` when the ecosystem leaves it out (a repository that is not Rust has no `rust-ci`, `rust-toolchain` or `cargo-deny`). |
+| `warning` | One line per folder git tracks that the `no-cache-files` check of the rendered config would fail on (`target/`, `node_modules/`, `.cache/` and the rest of the list), with the two commands that fix it ([workflow-layer.md](workflow-layer.md#the-no-cache-files-builtin)). The list is read from the config's rendered `check-no-cache-files.sh`, so a config that leaves the builtin out gets none. A warning never changes `valid` or the exit code. |
 | `would render` | How many files, by class (owned, seed, external), how many pins and how many Presets. It does not compare them with the disk. |
 
-`--json` prints the same report as one JSON document, with the full list of files and their classes. Its members are `valid`, `config`, `runner`, `package`, `packageVersion`, `requiresRunner`, `options`, `leftOut`, `files`, `pins`, `presets` and `problems`. Use it from CI or an editor.
+`--json` prints the same report as one JSON document, with the full list of files and their classes. Its members are `valid`, `config`, `runner`, `package`, `packageVersion`, `requiresRunner`, `options`, `leftOut`, `files`, `pins`, `presets`, `problems` and `warnings`. Use it from CI or an editor.
 
 `package` is the URI the config amends, and `packageVersion` is the version it names, so a report says which pair of runner and package it read without the reader parsing a URI. Both are absent for a local package.
 
@@ -58,6 +59,6 @@ It makes three separate reads of the config, so one failing does not hide what t
 
 ## What it does not do
 
-- It does not compare the config with the disk. That is `check`.
+- It does not compare the config with the disk. That is `check`. The `warning` lines read only which files git tracks.
 - It does not fix anything. A `--fix` that writes the missing option is left out: writing a config is `init` and `migrate`'s job.
 - It reports the first problem, not every problem at once, because pkl stops at the first error it throws.

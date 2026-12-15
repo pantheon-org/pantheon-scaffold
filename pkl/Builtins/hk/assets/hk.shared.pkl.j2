@@ -33,6 +33,13 @@ function preCommit(): Mapping<String, hk.Step> = new Mapping<String, hk.Step> {
         shell = "sh -c"
         check = "command -v shellcheck >/dev/null 2>&1 && shellcheck {% raw %}{{files}}{% endraw %}"
     }
+{% if present["no-cache-files"] %}
+    // A staged file under a cache or dependency folder (the list is in the script) fails the commit. The workflow
+    // no-cache-files.yml runs the same script on every tracked file; a deletion being committed is not checked.
+    ["no-cache-files"] {
+        check = "bash .github/scripts/check-no-cache-files.sh {% raw %}{{files}}{% endraw %}"
+    }
+{% endif %}
 {% if present["actionlint"] %}
     // Catches workflow mistakes yamllint cannot: unknown keys, bad expressions,
     // `needs:` references, and shell problems inside `run:` blocks. Scoped to

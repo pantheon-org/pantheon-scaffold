@@ -47,6 +47,7 @@ import "Builtins/release-bump/Builtin.pkl" as releaseBumpBuiltin
 import "Builtins/pr-auto-rebase/Builtin.pkl" as prAutoRebaseBuiltin
 import "Builtins/sync-labels/Builtin.pkl" as syncLabelsBuiltin
 import "Builtins/inline-scripts/Builtin.pkl" as inlineScriptsBuiltin
+import "Builtins/no-cache-files/Builtin.pkl" as noCacheFilesBuiltin
 import "Builtins/rust-ci/Builtin.pkl" as rustCiBuiltin
 import "Builtins/cargo-deny/Builtin.pkl" as cargoDenyBuiltin
 import "Builtins/plumber/Builtin.pkl" as plumberBuiltin
@@ -73,6 +74,10 @@ function pages(opts: Config.Options): Workflows.Workflow = pagesBuiltin.workflow
 /// A run block in a workflow or composite action may hold at most 15 lines of code.
 function inlineScripts(): Workflows.Workflow = inlineScriptsBuiltin.workflow()
 
+/// Fails when a tracked file sits under a cache or dependency folder (`target/`, `node_modules/`, `.venv/`, `.cache/`; the list follows
+/// `options.ecosystem`). `toolingFiles` renders the script it runs, which the `hk` pre-commit step runs on the staged files too.
+function noCacheFiles(): Workflows.Workflow = noCacheFilesBuiltin.workflow()
+
 /// The verbatim files the three builtins depend on.
 function baseFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
   let (p = Presence.forOptions(opts))
@@ -96,6 +101,7 @@ function toolingFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
     when (p.has("ctxharness")) { ...ctxharnessBuiltin.toolingFiles() }
     when (p.has("pr-auto-rebase")) { ...prAutoRebaseBuiltin.toolingFiles() }
     when (p.has("commit-types")) { ...commitTypesBuiltin.toolingFiles() }
+    when (p.has("no-cache-files")) { ...noCacheFilesBuiltin.toolingFiles(opts) }
     when (p.has("pr-issue") && opts.prIssue) { ...prIssueBuiltin.toolingFiles(opts) }
     when (p.has("release-automerge")) { ...releaseAutomergeBuiltin.toolingFiles() }
     when (p.has("sync-labels")) { ...syncLabelsBuiltin.toolingFiles() }
@@ -320,6 +326,7 @@ function standardWorkflows(opts: Config.Options): Mapping<String, Workflows.Work
     when (p.has("pages") && opts.pages != null) { ["pages"] = pages(opts) }
     when (p.has("cargo-deny")) { ["cargo-deny"] = cargoDeny(opts) }
     when (!testingMerged && p.has("inline-scripts")) { ["inline-scripts"] = inlineScripts() }
+    when (p.has("no-cache-files")) { ["no-cache-files"] = noCacheFiles() }
     when (opts.skills && p.has("audit-skill")) { ["audit-skill"] = auditSkill(opts) }
     when (!testingMerged && p.has("scaffold-check")) { ["scaffold-check"] = scaffoldCheck() }
     when (opts.binary && p.has("release")) { ["dist-check"] = distCheck() }

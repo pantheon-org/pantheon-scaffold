@@ -1,4 +1,4 @@
-# ADR-0032: Require a consumer-impact answer on issues and pull requests
+# ADR-0033: Require a consumer-impact answer on issues and pull requests
 
 - **Status:** Accepted
 - **Date:** 2026-12-15

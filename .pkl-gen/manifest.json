@@ -63,7 +63,7 @@
     },
     ".github/renovate.json5": {
       "class": "owned",
-      "hash": "95b44cc783b3e6d1d99a3609732b6b8e419b8ec2e6db297475751bc37c1d275a"
+      "hash": "0bd8718dbfd33a5d4c50108a7ef8b3d7ce39b333a4bb3b492a031b973d91e515"
     },
     ".github/scripts/agnix-assemble-comment.sh": {
       "class": "owned",
@@ -104,6 +104,10 @@
     ".github/scripts/check-inline-scripts.sh": {
       "class": "owned",
       "hash": "5ba496d995929538be926ee53a7b62705d3f3e92dab7f62a81916e68f3e81491"
+    },
+    ".github/scripts/check-no-cache-files.sh": {
+      "class": "owned",
+      "hash": "4936261c40f20b0f8982a8905d569e37f243b88d9d956ed2eacc915aa526c8cc"
     },
     ".github/scripts/check-pr-issue.sh": {
       "class": "owned",
@@ -176,6 +180,10 @@
     ".github/workflows/inline-scripts.yml": {
       "class": "owned",
       "hash": "0d83b92d7e271e287ab3ca091589225544b03caac4834c5c1d0589eb7bbe93f9"
+    },
+    ".github/workflows/no-cache-files.yml": {
+      "class": "owned",
+      "hash": "d930b96a22329b8a94e9dfab68b87ef547b845ef70642fea7ac6794da6906013"
     },
     ".github/workflows/plumber.yml": {
       "class": "owned",

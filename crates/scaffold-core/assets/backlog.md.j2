@@ -1,0 +1,59 @@
+<!-- pantheon-scaffold:backlog -->
+# Backlog
+
+The open issues, ordered by priority, then effort, then age. `pantheon-scaffold backlog render`
+prints this from the tracker; with the `backlogIssue` option, `pantheon-scaffold backlog publish`
+keeps it in the one issue whose body starts with the marker line above, and overwrites any edit
+on its next run. The `Priority` and `Effort` fields on the issues are the source of truth: change
+an issue, not this page.
+
+{{ total }} open: {{ missing | length }} missing a field, {{ human | length }} waiting on a person, {{ blocked | length }} blocked, {{ progress | length }} with an open pull request.
+
+{% if missing %}## Missing a field ({{ missing | length }})
+
+An open issue with no type, no `Priority` or no `Effort` has not been read yet. Give it a type,
+set `Priority` to `Urgent`, `High`, `Medium` or `Low`, and set `Effort` to `Low`, `Medium` or `High`.
+
+| Issue | Type | Priority | Effort | Opened | Title |
+|---|---|---|---|---|---|
+{% for i in missing %}| {{ i.link }} | {{ i.type }} | {{ i.priority }} | {{ i.effort }} | {{ i.opened }} | {{ i.title }} |
+{% endfor %}
+
+{% endif %}
+{% if human %}## Needs a person ({{ human | length }})
+
+Labelled `{{ human_label }}`: the next step is a decision or an action only a person can take.
+
+| Issue | Type | Priority | Effort | Opened | Title |
+|---|---|---|---|---|---|
+{% for i in human %}| {{ i.link }} | {{ i.type }} | {{ i.priority }} | {{ i.effort }} | {{ i.opened }} | {{ i.title }} |
+{% endfor %}
+
+{% endif %}
+{% for g in groups %}## {{ g.title }} ({{ g.count }})
+
+| Issue | Type | Effort | Opened | Title |
+|---|---|---|---|---|
+{% for i in g.rows %}| {{ i.link }} | {{ i.type }} | {{ i.effort }} | {{ i.opened }} | {{ i.title }} |
+{% endfor %}
+
+{% endfor %}
+{% if blocked %}## Blocked ({{ blocked | length }})
+
+Waiting on another open issue.
+
+| Issue | Blocked by | Priority | Effort | Opened | Title |
+|---|---|---|---|---|---|
+{% for i in blocked %}| {{ i.link }} | {{ i.blockers }} | {{ i.priority }} | {{ i.effort }} | {{ i.opened }} | {{ i.title }} |
+{% endfor %}
+
+{% endif %}
+{% if progress %}## In progress ({{ progress | length }})
+
+An open pull request says it closes the issue.
+
+| Issue | Pull request | Priority | Effort | Opened | Title |
+|---|---|---|---|---|---|
+{% for i in progress %}| {{ i.link }} | {{ i.pulls }} | {{ i.priority }} | {{ i.effort }} | {{ i.opened }} | {{ i.title }} |
+{% endfor %}
+{% endif %}

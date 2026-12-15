@@ -2,7 +2,8 @@
 # issue nobody has read is visible instead of quietly unordered, and when an issue closed as not
 # planned names no `docs/not-doing.yaml` entry, so a refusal is recorded rather than lost, and when an
 # open Bug, Feature or Task has no `## Consumer impact` section (.agents/rules/consumer-impact.md). The order
-# itself is printed by `scaffold-release backlog render` from the same type and fields, on demand.
+# itself is printed by `scaffold-release backlog render` from the same type and fields, on demand, and kept in
+# the pinned Backlog issue by backlog-issue.yml, which this check leaves out.
 #
 # Weekly, by hand, and when an issue is opened, edited or reopened, so a missing section is reported
 # while its author is still there. Never on a pull request: this reports on the tracker, and a check

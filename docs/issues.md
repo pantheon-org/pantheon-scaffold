@@ -163,10 +163,12 @@ rule](../.agents/rules/triage.md) makes them part of reading an issue: `Bug`, `F
 `Low`; `Effort` `Low`, `Medium` or `High`. The forms ask for the evidence and the cost; the
 type and the fields carry the verdict.
 
-`cargo run -p scaffold-release -- backlog render` prints the open issues in that order from the
-tracker, and `backlog check` fails while an open issue has no type or is missing either field, or
-still carries a retired label. Both read the tracker over GraphQL by default, or a saved payload
-with `--issues <file>`.
+`cargo run -p scaffold-release -- backlog render` (or `pantheon-scaffold backlog render`) prints the
+open issues in that order from the tracker, and `backlog check` fails while an open issue has no type
+or is missing either field, or still carries a retired label. Both read the tracker over GraphQL by
+default, or a saved payload with `--issues <file>`. The pinned Backlog issue carries the same page,
+rewritten by the `backlog-issue` workflow when an issue changes and nightly
+([workflow-layer.md](workflow-layer.md#the-backlog-issue-builtin)); `backlog check` leaves that issue out.
 
 ## Changing a form
 

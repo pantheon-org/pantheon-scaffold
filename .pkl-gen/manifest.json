@@ -109,6 +109,10 @@
       "class": "owned",
       "hash": "958289b985c3da57af43b7f6a4b5e94aa461622fea3853b2e84076827927e2e4"
     },
+    ".github/scripts/check-pr-template.sh": {
+      "class": "owned",
+      "hash": "278ea93b3350e93bcfabcfb1b2f334e942c637f1dd0f687ecbf08d3700c5a3d1"
+    },
     ".github/scripts/check-rulesets.sh": {
       "class": "owned",
       "hash": "dc0164ef3f5579cf79ffc86b262bda9796eeee930a84d6b61569ba99d46bc97b"
@@ -187,7 +191,7 @@
     },
     ".github/workflows/pr-issue.yml": {
       "class": "owned",
-      "hash": "2e9d6d4f8bba21b78b30f994ea3f2d315ac5203e7862c3f0b4dc5ab85c541293"
+      "hash": "25b39d9e36279c2a122cd0fbe4c1fa7f20c48769b7666163cd9aba51ea6a442a"
     },
     ".github/workflows/release-automerge.yml": {
       "class": "owned",

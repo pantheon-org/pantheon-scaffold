@@ -96,7 +96,7 @@ function toolingFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
     when (p.has("ctxharness")) { ...ctxharnessBuiltin.toolingFiles() }
     when (p.has("pr-auto-rebase")) { ...prAutoRebaseBuiltin.toolingFiles() }
     when (p.has("commit-types")) { ...commitTypesBuiltin.toolingFiles() }
-    when (p.has("pr-issue") && opts.prIssue) { ...prIssueBuiltin.toolingFiles() }
+    when (p.has("pr-issue") && opts.prIssue) { ...prIssueBuiltin.toolingFiles(opts) }
     when (p.has("release-automerge")) { ...releaseAutomergeBuiltin.toolingFiles() }
     when (p.has("sync-labels")) { ...syncLabelsBuiltin.toolingFiles() }
     when (p.has("rulesets") && opts.rulesets) { ...rulesetsBuiltin.toolingFiles() }

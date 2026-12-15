@@ -39,5 +39,5 @@ description = "Run the bats tests of .github/scripts/ (tests/shell/, docs: tests
 run = "bats --print-output-on-failure tests/shell"
 
 [tasks."test:handover"]
-description = "Run the handover plugin tests in plugins/handover (docs: docs/handovers.md)"
-run = "bun test plugins/handover"
+description = "Run the handover plugin tests in .opencode/plugins/handover (docs: docs/handovers.md)"
+run = "bun test ./.opencode/plugins/handover"

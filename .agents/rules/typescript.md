@@ -1,6 +1,6 @@
 # TypeScript standards
 
-These rules apply to every TypeScript file in this repository. That is `plugins/handover/`
+These rules apply to every TypeScript file in this repository. That is `.opencode/plugins/handover/`
 today: everything else is Rust ([AGENTS.md](../../AGENTS.md)), and the package is the one
 recorded exception ([ADR-0027](../../docs/adr/0027-write-the-handover-plugin-in-typescript-outside-the-rust-workspace.md)).
 A new TypeScript file anywhere else needs an ADR before it exists.
@@ -758,7 +758,7 @@ cli/my-feature/
 
 ## Existing code
 
-`plugins/handover/` predates this file. It does not meet Rules 1, 2, 9 and 15 yet: it uses
+`.opencode/plugins/handover/` predates this file. It does not meet Rules 1, 2, 9 and 15 yet: it uses
 function declarations and a class, several functions per module, `Date` rather than Luxon, and
 plain types rather than Zod. The package also has a deliberate property this file does not
 mention: no runtime dependency, so it loads in OpenCode without an install. Bringing it into line

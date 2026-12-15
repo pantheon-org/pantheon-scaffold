@@ -40,4 +40,4 @@ run = "bats --print-output-on-failure tests/shell"
 
 [tasks."test:handover"]
 description = "Run the handover plugin tests in .opencode/plugins/handover (docs: docs/handovers.md)"
-run = "bun test ./.opencode/plugins/handover"
+run = "bun --cwd .opencode/plugins/handover test --coverage"

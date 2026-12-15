@@ -56,10 +56,13 @@ For another project, put an absolute path in `~/.config/opencode/opencode.jsonc`
 ## Test
 
 ```bash
-bun test ./.opencode/plugins/handover
+mise run test:handover
 ```
 
-The tests drive the engine with a fake server — no network, no quota plugin and no running OpenCode — so the trigger rule, the collection, the document and the store are all covered without one.
+The task runs `bun --cwd .opencode/plugins/handover test --coverage`, with the 90% threshold in
+`bunfig.toml`; the `Handover tests` workflow runs it on every pull request and push to `main`. The
+tests drive the engine with a fake server — no network, no quota plugin and no running OpenCode —
+so the trigger rule, the collection, the document and the store are all covered without one.
 
 ## Boundaries
 

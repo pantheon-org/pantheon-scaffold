@@ -11,6 +11,7 @@ cargo build -p scaffold-cli && SCAFFOLD_BIN="$PWD/target/debug/pantheon-scaffold
 bash .github/scripts/check-toolchain-version.sh
 bash .github/scripts/check-not-doing.sh
 mise run test:shell
+mise run test:handover
 rumdl check .
 bash .github/scripts/check-links.sh
 ```

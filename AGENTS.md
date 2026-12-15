@@ -23,7 +23,7 @@ Respect these, in this order of use:
 
 - The project's code is Rust. Write all new code in Rust.
 - GitHub Actions scripts are Shell scripts under `.github/scripts/`, each with a bats test in `tests/shell/`.
-- No tool or test of this repository is TypeScript any more, with one recorded exception: `.opencode/plugins/handover/` is an OpenCode plugin, which can only be TypeScript ([ADR-0027](docs/adr/0027-write-the-handover-plugin-in-typescript-outside-the-rust-workspace.md)). It sits outside the cargo workspace, has no runtime dependency and is tested with `bun test ./.opencode/plugins/handover` (`mise run test:handover`). Everything else new is Rust. `runner/` holds only `package.json`, which Phase 8 of `docs/ts-tooling-rust-port.md` deletes with the bun pin (history: `docs/runner-file-sort.md`). Do not add to it.
+- No tool or test of this repository is TypeScript any more, with one recorded exception: `.opencode/plugins/handover/` is an OpenCode plugin, which can only be TypeScript ([ADR-0027](docs/adr/0027-write-the-handover-plugin-in-typescript-outside-the-rust-workspace.md)). It sits outside the cargo workspace, has no runtime dependency and is tested with `bun --cwd .opencode/plugins/handover test --coverage` (`mise run test:handover`). Everything else new is Rust. `runner/` holds only `package.json`, which Phase 8 of `docs/ts-tooling-rust-port.md` deletes with the bun pin (history: `docs/runner-file-sort.md`). Do not add to it.
 
 ## Repository Map
 

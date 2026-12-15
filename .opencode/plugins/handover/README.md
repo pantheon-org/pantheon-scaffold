@@ -57,29 +57,39 @@ A config that lists only the handover plugin loads, writes notes on demand and n
 ## Layout
 
 ```text
-src/core/       the document, the store and the redaction: no OpenCode API, no harness
-  document.ts   front matter, sections, timeline, render and parse
-  store.ts      find, list, write atomically, close
-  redact.ts     credentials out of a quoted transcript
-src/opencode/   the adapter that can be replaced
-  index.ts      the plugin entry: timer, tools, command
-  engine.ts     the rule: is a window spent, and which sessions are owed a note
-  quota.ts      the quota plugin's RPC and snapshot file
-  collect.ts    a live session into the facts a note records
-  config.ts     options and defaults
+src/core/                the document, the store and the redaction: no OpenCode API, no harness
+  types.ts               the handover document and note types
+  document/              front matter, sections, timeline, render and parse
+  store/                 find, list, write atomically, close
+  redact/                credentials out of a quoted transcript
+  index.ts               barrel
+src/opencode/            the adapter that can be replaced
+  index.ts               the plugin entry (barrel)
+  plugin/                setup, timer, logging and display path
+  engine/                the rule: is a window spent, and which sessions are owed a note
+  quota/                 the quota plugin's RPC and snapshot file
+  collect/               a live session into the facts a note records
+  config/                options and defaults
+  tools/                 write, list and complete tool definitions
+  types.ts               the OpenCode API this plugin uses
 ```
 
-Each module's tests sit beside it (`document.ts` → `document.test.ts`), so a module and its tests move together and the imports stay one segment shorter. `bun test` finds them; `files` excludes `*.test.ts`, so a published package would not ship them.
+Each function is its own module, its tests sit beside it (`foo.ts` → `foo.test.ts`), and each
+directory has an `index.ts` barrel; imports carry no file extension. `bun test --coverage` finds
+the tests and fails below the 90% threshold of `bunfig.toml`; `files` excludes `*.test.ts`, so a
+published package would not ship them.
 
 `src/core/` is the part worth sharing across harnesses. It takes a directory, a session header and a set of facts, and writes files a person or another agent can read with `grep` and edit by hand. A bundler for another harness replaces `src/opencode/` and keeps the rest.
 
 ## Test
 
 ```bash
-bun test
+bun test --coverage
 ```
 
-The tests drive the engine with a fake OpenCode server: no network, no quota plugin, no running OpenCode.
+From the repository root, `mise run test:handover` runs the same command with the plugin directory
+as its working directory, so Bun reads `bunfig.toml`. The tests drive the engine with a fake
+OpenCode server: no network, no quota plugin, no running OpenCode.
 
 ## Licence
 

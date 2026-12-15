@@ -15,6 +15,7 @@
 #   - the branch holds a commit by someone else: leave it alone and say so. The open pull request is theirs now; the job still records the check.
 #
 # Only tracked files that apply-pin-update.sh changed are committed (git add -u): a file the job did not mean to change is not added.
+# The commit carries a Docs-Not-Needed trailer, so the Docs drift check does not fail a pull request that only moves pins.
 
 set -euo pipefail
 
@@ -47,7 +48,10 @@ fi
 
 git switch -c "$branch"
 git add -u
-git -c "user.name=$bot_name" -c "user.email=$bot_email" commit --message "$title"
+# The trailer opts the pull request out of the Docs drift check (check-docs-drift.sh): a pin moves no behaviour a page describes, but a
+# workflow whose pin moved can be a mapped source, as release-please.yml is for docs/release-process.md.
+git -c "user.name=$bot_name" -c "user.email=$bot_email" commit --message "$title" \
+  --message "Docs-Not-Needed: only moves action and tool pins, which no page describes"
 net push --force-with-lease="$branch:$expected" "$remote" "$branch"
 
 if [ -z "$(gh pr list --repo "$REPO" --head "$branch" --json number --jq '.[].number')" ]; then

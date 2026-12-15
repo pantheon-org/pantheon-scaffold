@@ -84,7 +84,10 @@ fn render_prints_the_page_and_writes_nothing() {
 
     let (code, out, err) = run(dir.path(), &["backlog", "render", "--issues", &issues]);
     assert_eq!((code, err.as_str()), (0, ""));
-    assert!(out.starts_with("# Backlog\n"), "{out}");
+    assert!(
+        out.starts_with("<!-- pantheon-scaffold:backlog -->\n# Backlog\n"),
+        "the page is the runner's, marker line first: {out}"
+    );
     assert!(out.contains("## Urgent (1)"), "{out}");
     assert!(
         out.contains("| [#1](https://example.com/1) | Task | Low |"),

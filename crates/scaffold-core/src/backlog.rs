@@ -1,0 +1,735 @@
+//! The backlog order: the open issues ranked by the `Priority` and `Effort` issue fields, then by age, read from the
+//! tracker over GraphQL. The issue type and the two fields are the source of truth; this module computes the order and
+//! renders it as one Markdown page, and stores nothing.
+//!
+//! `pantheon-scaffold backlog render` prints the page. `pantheon-scaffold backlog publish` writes it into the body of one
+//! issue, found by the marker line the page starts with ([`MARKER`]), creating and pinning that issue the first time, so a
+//! repository that opts in (`options.backlogIssue`) can read its order on GitHub without running a command
+//! (ADR-0035). This repository's own `scaffold-release backlog` uses the same reading and rendering, and adds the checks.
+//!
+//! Each open issue sits in exactly one section of the page: missing a field, then needs a person (the [`HUMAN_LABEL`]
+//! label), then blocked (an open issue in its `blockedBy`), then in progress (an open pull request that closes it), and
+//! otherwise under its priority. Within a section the order is priority, then effort, then the oldest first. Nothing here
+//! reads the clock, so the same tracker renders the same page.
+//!
+//! `gh issue list` cannot read an issue field, so the tracker is read with `gh api graphql`: one query per page of issues,
+//! following `pageInfo.endCursor` until it runs out. The program is a parameter so a test can stand a script in for `gh`.
+
+use std::io::Write;
+use std::path::Path;
+
+use serde_json::{Map, Value, json};
+
+use crate::template;
+
+const TEMPLATE: &str = include_str!("../assets/backlog.md.j2");
+/// The name the template engine reports when the template fails to render.
+const NAME: &str = "backlog";
+/// The first line of the published page, and how `publish` finds the issue that holds it. An HTML comment, so GitHub
+/// does not show it.
+pub const MARKER: &str = "<!-- pantheon-scaffold:backlog -->";
+/// The title `publish` gives the issue it creates. A person may rename it: the marker, not the title, finds it.
+pub const TITLE: &str = "Backlog";
+/// The label that moves an issue to "Needs a person": its next step is a decision or an action only a person can take.
+pub const HUMAN_LABEL: &str = "needs-human";
+/// The largest body GitHub accepts for an issue, in characters.
+pub const MAX_BODY: usize = 65_536;
+/// The line an issue closed as not planned carries, naming the record that explains the refusal.
+pub const NOT_DOING: &str = "Not-doing:";
+/// The line an issue closed as not planned carries when it is a redirect rather than a refusal: the issue that does the work.
+pub const SUPERSEDED: &str = "Superseded-by:";
+
+/// One page of issues, with the type, both axes, what blocks each one and the pull requests that close it. `$after` is
+/// the cursor of the next page.
+pub const QUERY: &str = r#"query($owner: String!, $name: String!, $after: String) {
+  repository(owner: $owner, name: $name) {
+    issues(first: 100, after: $after, states: [OPEN, CLOSED], orderBy: {field: CREATED_AT, direction: ASC}) {
+      pageInfo { hasNextPage endCursor }
+      nodes {
+        id number title url createdAt state stateReason body isPinned
+        issueType { name }
+        labels(first: 30) { nodes { name } }
+        blockedBy(first: 20) { nodes { number state } }
+        closedByPullRequestsReferences(first: 10) { nodes { number state url } }
+        issueFieldValues(first: 20) { nodes {
+          __typename
+          ... on IssueFieldSingleSelectValue {
+            field { ... on IssueFieldSingleSelect { name } }
+            value
+          }
+        } }
+      }
+    }
+  }
+}"#;
+
+/// Pins the issue `publish` created, so it is the first thing on the issues page.
+const PIN: &str = "mutation($id: ID!) { pinIssue(input: {issueId: $id}) { issue { number } } }";
+
+/// The priority values, highest first: the options of the `Priority` issue field.
+pub const PRIORITIES: [&str; 4] = ["Urgent", "High", "Medium", "Low"];
+/// The effort values, smallest first so the cheapest work comes first: the options of the `Effort` issue field.
+pub const EFFORTS: [&str; 3] = ["Low", "Medium", "High"];
+/// The heading an issue's body answers whether the change reaches consumer repositories under.
+pub const IMPACT: &str = "Consumer impact";
+/// The labels the type and the fields replaced. One of these still on an issue is a second copy of a fact.
+pub const RETIRED: [&str; 10] = [
+    "bug",
+    "enhancement",
+    "documentation",
+    "question",
+    "priority: now",
+    "priority: next",
+    "priority: later",
+    "effort: small",
+    "effort: half-day",
+    "effort: days",
+];
+
+/// One issue, as far as the page and the checks need it.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Issue {
+    /// The GraphQL node id, which the pin mutation takes.
+    pub id: String,
+    pub number: u64,
+    pub title: String,
+    pub url: String,
+    /// The date part of `createdAt`, which is what orders two issues of the same priority and effort.
+    pub opened: String,
+    /// The native issue type: `Bug`, `Feature`, `Task`, `Spike`, `Documentation` or `Question`.
+    pub kind: Option<String>,
+    /// The value of the `Priority` field.
+    pub priority: Option<String>,
+    /// The value of the `Effort` field.
+    pub effort: Option<String>,
+    /// Labels the type and the fields replaced, still on the issue, so a stale label is reported instead of ignored.
+    pub retired: Vec<String>,
+    /// A `Priority` or `Effort` value the field no longer offers, so a renamed option is reported rather than silently unranked.
+    pub unknown: Vec<String>,
+    /// `OPEN` or `CLOSED`.
+    pub state: String,
+    /// Why a closed issue was closed: `COMPLETED` or `NOT_PLANNED`.
+    pub state_reason: Option<String>,
+    /// The not-doing entry a `NOT_PLANNED` close names, when it names one.
+    pub not_doing: Option<String>,
+    /// The issue a `NOT_PLANNED` close redirects to, when the close is a duplicate or a supersession rather than a refusal.
+    pub successor: Option<String>,
+    /// Whether the body has a `## Consumer impact` section with an answer in it.
+    pub impact: bool,
+    /// Whether it carries [`HUMAN_LABEL`].
+    pub needs_human: bool,
+    /// The open issues that block it.
+    pub blocked_by: Vec<u64>,
+    /// The open pull requests that close it.
+    pub pull_requests: Vec<u64>,
+    /// Whether it is pinned on the issues page.
+    pub pinned: bool,
+    /// The body, when it starts with [`MARKER`]: this issue is the published page, not work, so the order and the checks
+    /// leave it out.
+    pub page: Option<String>,
+}
+
+impl Issue {
+    pub fn is_open(&self) -> bool {
+        self.state == "OPEN"
+    }
+
+    /// Whether it lacks the type or either field, so it cannot be ranked.
+    pub fn is_missing_a_field(&self) -> bool {
+        self.kind.is_none() || self.priority.is_none() || self.effort.is_none()
+    }
+}
+
+/// Runs one command and returns its stdout, or its stderr as the error.
+fn run(program: &str, root: &Path, args: &[&str]) -> Result<String, String> {
+    let output = std::process::Command::new(program)
+        .args(args)
+        .current_dir(root)
+        .output()
+        .map_err(|e| format!("{program}: {e}"))?;
+    if !output.status.success() {
+        return Err(String::from_utf8_lossy(&output.stderr).trim().to_owned());
+    }
+    Ok(String::from_utf8_lossy(&output.stdout).into_owned())
+}
+
+/// The `owner/name` of the repository `gh` resolves from `root` (or from `GH_REPO`).
+pub fn repository(root: &Path, program: &str) -> Result<(String, String), String> {
+    let repo = run(
+        program,
+        root,
+        &[
+            "repo",
+            "view",
+            "--json",
+            "nameWithOwner",
+            "--jq",
+            ".nameWithOwner",
+        ],
+    )
+    .map_err(|e| format!("gh repo view: {e}"))?;
+    let (owner, name) = repo
+        .trim()
+        .split_once('/')
+        .ok_or_else(|| format!("gh repo view: expected owner/name, got {repo:?}"))?;
+    Ok((owner.to_owned(), name.to_owned()))
+}
+
+/// Reads the issues from a saved payload (relative to `root`): the whole GraphQL response or its `nodes` array.
+pub fn load(root: &Path, file: &str) -> Result<Vec<Issue>, String> {
+    let path = if Path::new(file).is_absolute() {
+        Path::new(file).to_path_buf()
+    } else {
+        root.join(file)
+    };
+    let text = std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+    parse_issues(&text).map_err(|e| format!("{}: {e}", path.display()))
+}
+
+/// Reads every issue of `owner/name` with `gh api graphql`, one page at a time.
+pub fn from_gh(root: &Path, program: &str, owner: &str, name: &str) -> Result<Vec<Issue>, String> {
+    let mut issues = Vec::new();
+    let mut after: Option<String> = None;
+    loop {
+        let mut args = vec![
+            "api".to_owned(),
+            "graphql".to_owned(),
+            "-f".to_owned(),
+            format!("query={QUERY}"),
+            "-f".to_owned(),
+            format!("owner={owner}"),
+            "-f".to_owned(),
+            format!("name={name}"),
+        ];
+        if let Some(cursor) = &after {
+            args.push("-f".to_owned());
+            args.push(format!("after={cursor}"));
+        }
+        let borrowed: Vec<&str> = args.iter().map(String::as_str).collect();
+        let text = run(program, root, &borrowed).map_err(|e| {
+            format!("gh api graphql: {e}\nInstall the GitHub CLI, or save the query's JSON and pass --issues <file>")
+        })?;
+        let (page, next) = parse_page(&text)?;
+        issues.extend(page);
+        match next {
+            Some(cursor) => after = Some(cursor),
+            None => break,
+        }
+    }
+    Ok(issues)
+}
+
+/// One GraphQL page: its issues and, when there is one, the cursor of the next page.
+pub fn parse_page(text: &str) -> Result<(Vec<Issue>, Option<String>), String> {
+    let value: Value = serde_json::from_str(text).map_err(|e| format!("not JSON: {e}"))?;
+    let page = value
+        .pointer("/data/repository/issues")
+        .or_else(|| value.pointer("/repository/issues"))
+        .ok_or("expected a GraphQL payload with data.repository.issues")?;
+    let nodes = page
+        .get("nodes")
+        .ok_or("the GraphQL page has no nodes array")?;
+    let issues = parse_nodes(nodes)?;
+    let has_next = page
+        .pointer("/pageInfo/hasNextPage")
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
+    let next = if has_next {
+        page.pointer("/pageInfo/endCursor")
+            .and_then(Value::as_str)
+            .map(str::to_owned)
+    } else {
+        None
+    };
+    Ok((issues, next))
+}
+
+/// Turns a saved payload into issues. It takes either the whole GraphQL response or the `nodes` array, so `--issues`
+/// reads what a person saved from `gh api graphql` without editing it.
+pub fn parse_issues(text: &str) -> Result<Vec<Issue>, String> {
+    let value: Value = serde_json::from_str(text).map_err(|e| format!("not JSON: {e}"))?;
+    if let Some(nodes) = value.as_array() {
+        return parse_nodes(&Value::Array(nodes.clone()));
+    }
+    parse_page(text).map(|(issues, _)| issues)
+}
+
+fn text(entry: &Value, key: &str) -> String {
+    entry
+        .get(key)
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .to_owned()
+}
+
+/// The numbers of the open entries of a connection, such as `blockedBy` or `closedByPullRequestsReferences`.
+fn open_numbers(entry: &Value, pointer: &str) -> Vec<u64> {
+    entry
+        .pointer(pointer)
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter(|node| node.get("state").and_then(Value::as_str) == Some("OPEN"))
+        .filter_map(|node| node.get("number").and_then(Value::as_u64))
+        .collect()
+}
+
+/// One issue per node, reading the type and the two fields by name.
+fn parse_nodes(nodes: &Value) -> Result<Vec<Issue>, String> {
+    let array = nodes
+        .as_array()
+        .ok_or("expected a JSON array of issues, as `gh api graphql` prints")?;
+    let mut issues = Vec::new();
+    for entry in array {
+        let number = entry
+            .get("number")
+            .and_then(Value::as_u64)
+            .ok_or("an entry has no integer `number`")?;
+        let body = entry.get("body").and_then(Value::as_str);
+        let mut issue = Issue {
+            id: text(entry, "id"),
+            number,
+            title: text(entry, "title"),
+            url: text(entry, "url"),
+            opened: entry
+                .get("createdAt")
+                .and_then(Value::as_str)
+                .map(|created| created.chars().take(10).collect())
+                .unwrap_or_default(),
+            kind: entry
+                .pointer("/issueType/name")
+                .and_then(Value::as_str)
+                .map(str::to_owned),
+            state: entry
+                .get("state")
+                .and_then(Value::as_str)
+                .unwrap_or("OPEN")
+                .to_owned(),
+            state_reason: entry
+                .get("stateReason")
+                .and_then(Value::as_str)
+                .map(str::to_owned),
+            not_doing: body.and_then(|body| marker(body, NOT_DOING)),
+            successor: body.and_then(|body| marker(body, SUPERSEDED)),
+            impact: body.is_some_and(has_impact),
+            blocked_by: open_numbers(entry, "/blockedBy/nodes"),
+            pull_requests: open_numbers(entry, "/closedByPullRequestsReferences/nodes"),
+            pinned: entry
+                .get("isPinned")
+                .and_then(Value::as_bool)
+                .unwrap_or(false),
+            page: body
+                .filter(|body| body.trim_start().starts_with(MARKER))
+                .map(str::to_owned),
+            ..Issue::default()
+        };
+        for label in entry
+            .pointer("/labels/nodes")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+        {
+            let Some(name) = label.get("name").and_then(Value::as_str) else {
+                continue;
+            };
+            if RETIRED.contains(&name) {
+                issue.retired.push(name.to_owned());
+            }
+            if name == HUMAN_LABEL {
+                issue.needs_human = true;
+            }
+        }
+        for field in entry
+            .pointer("/issueFieldValues/nodes")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+        {
+            let name = field
+                .pointer("/field/name")
+                .and_then(Value::as_str)
+                .unwrap_or_default();
+            let value = match field.get("value").and_then(Value::as_str) {
+                Some(value) if !value.is_empty() => value,
+                _ => continue,
+            };
+            let (axis, slot): (&[&str], &mut Option<String>) = match name {
+                "Priority" => (&PRIORITIES, &mut issue.priority),
+                "Effort" => (&EFFORTS, &mut issue.effort),
+                _ => continue,
+            };
+            *slot = Some(value.to_owned());
+            if !axis.contains(&value) {
+                issue
+                    .unknown
+                    .push(format!("{name} {value:?} is not a value the field offers"));
+            }
+        }
+        issues.push(issue);
+    }
+    Ok(issues)
+}
+
+/// The value a line beginning with `marker` gives, with backticks and surrounding whitespace stripped, so the marker may be
+/// written as prose or as code.
+pub fn marker(body: &str, marker: &str) -> Option<String> {
+    body.lines()
+        .find_map(|line| line.trim().strip_prefix(marker))
+        .map(|rest| rest.trim().trim_matches('`').trim().to_owned())
+        .filter(|value| !value.is_empty())
+}
+
+/// Whether `body` has a `Consumer impact` heading (level 2 or deeper) followed, before the next heading, by a line that
+/// says something. A horizontal rule or a `_Generated by ..._` footer is not an answer; `None: <reason>` is.
+pub fn has_impact(body: &str) -> bool {
+    let mut lines = body.lines().map(str::trim);
+    let found = lines.by_ref().any(|line| {
+        line.starts_with("##")
+            && line
+                .trim_start_matches('#')
+                .trim()
+                .eq_ignore_ascii_case(IMPACT)
+    });
+    found
+        && lines.take_while(|line| !line.starts_with('#')).any(|line| {
+            !line.is_empty()
+                && !line.chars().all(|c| c == '-')
+                && !line.starts_with("_Generated by")
+        })
+}
+
+/// Priority, then effort, then the oldest first, then the number so two issues of one day never swap.
+pub fn sorted(mut issues: Vec<Issue>) -> Vec<Issue> {
+    issues.sort_by(|a, b| {
+        rank(&PRIORITIES, a.priority.as_deref())
+            .cmp(&rank(&PRIORITIES, b.priority.as_deref()))
+            .then_with(|| {
+                rank(&EFFORTS, a.effort.as_deref()).cmp(&rank(&EFFORTS, b.effort.as_deref()))
+            })
+            .then_with(|| a.opened.cmp(&b.opened))
+            .then_with(|| a.number.cmp(&b.number))
+    });
+    issues
+}
+
+/// Where a value sits in its axis. A missing or unknown value sorts after every known one.
+fn rank(axis: &[&str], value: Option<&str>) -> usize {
+    value
+        .and_then(|value| axis.iter().position(|known| *known == value))
+        .unwrap_or(axis.len())
+}
+
+/// The section of the page an open issue sits in. The first that applies wins, so an issue is listed once.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Section {
+    Missing,
+    Human,
+    Blocked,
+    Progress,
+    /// Ranked under its priority.
+    Ranked,
+}
+
+pub fn section(issue: &Issue) -> Section {
+    if issue.is_missing_a_field() {
+        Section::Missing
+    } else if issue.needs_human {
+        Section::Human
+    } else if !issue.blocked_by.is_empty() {
+        Section::Blocked
+    } else if !issue.pull_requests.is_empty() {
+        Section::Progress
+    } else {
+        Section::Ranked
+    }
+}
+
+/// The page for the open issues in `issues`: closed issues and the page's own issue are left out.
+pub fn render_page(issues: &[Issue]) -> Result<String, String> {
+    let open: Vec<Issue> = issues
+        .iter()
+        .filter(|issue| issue.is_open() && issue.page.is_none())
+        .cloned()
+        .collect();
+    let sorted = sorted(open);
+    let rows = |wanted: Section| -> Vec<Value> {
+        sorted
+            .iter()
+            .filter(|issue| section(issue) == wanted)
+            .map(row)
+            .collect()
+    };
+
+    let mut groups = Vec::new();
+    for priority in PRIORITIES {
+        let ranked: Vec<Value> = sorted
+            .iter()
+            .filter(|issue| {
+                section(issue) == Section::Ranked && issue.priority.as_deref() == Some(priority)
+            })
+            .map(row)
+            .collect();
+        if ranked.is_empty() {
+            continue;
+        }
+        groups.push(json!({ "title": priority, "count": ranked.len(), "rows": ranked }));
+    }
+
+    let mut context = Map::new();
+    context.insert("total".to_owned(), json!(sorted.len()));
+    context.insert("human_label".to_owned(), json!(HUMAN_LABEL));
+    context.insert("missing".to_owned(), Value::Array(rows(Section::Missing)));
+    context.insert("human".to_owned(), Value::Array(rows(Section::Human)));
+    context.insert("groups".to_owned(), Value::Array(groups));
+    context.insert("blocked".to_owned(), Value::Array(rows(Section::Blocked)));
+    context.insert("progress".to_owned(), Value::Array(rows(Section::Progress)));
+
+    let mut page = template::render(NAME, TEMPLATE, &context).map_err(|e| e.to_string())?;
+    while page.ends_with("\n\n") {
+        page.pop();
+    }
+    if !page.ends_with('\n') {
+        page.push('\n');
+    }
+    Ok(page)
+}
+
+/// One table row, already safe for a Markdown cell.
+fn row(issue: &Issue) -> Value {
+    let or_dash = |value: Option<&str>| value.unwrap_or("—").to_owned();
+    let numbers = |numbers: &[u64]| {
+        numbers
+            .iter()
+            .map(|n| format!("#{n}"))
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
+    json!({
+        "number": issue.number,
+        "link": if issue.url.is_empty() {
+            format!("#{}", issue.number)
+        } else {
+            format!("[#{}]({})", issue.number, issue.url)
+        },
+        "opened": issue.opened,
+        "type": or_dash(issue.kind.as_deref()),
+        "title": one_line(&issue.title),
+        "priority": or_dash(issue.priority.as_deref()),
+        "effort": or_dash(issue.effort.as_deref()),
+        "blockers": numbers(&issue.blocked_by),
+        "pulls": numbers(&issue.pull_requests),
+    })
+}
+
+/// A value that sits in one Markdown table cell: no newline, no run of spaces, and no unescaped pipe.
+fn one_line(value: &str) -> String {
+    value
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .replace('|', "\\|")
+}
+
+/// What `publish` did, or would do with `--dry-run`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Outcome {
+    Unchanged(u64),
+    Updated(u64),
+    Created(u64),
+}
+
+/// The issue that holds the page: the oldest open issue whose body starts with [`MARKER`].
+pub fn page_issue(issues: &[Issue]) -> Option<&Issue> {
+    issues
+        .iter()
+        .filter(|issue| issue.is_open() && issue.page.is_some())
+        .min_by_key(|issue| issue.number)
+}
+
+/// Two bodies are the same page when they differ only in line endings or trailing whitespace, which GitHub may add.
+fn same_page(a: &str, b: &str) -> bool {
+    let normal = |text: &str| text.replace("\r\n", "\n").trim_end().to_owned();
+    normal(a) == normal(b)
+}
+
+/// Writes `page` into the page issue of `owner/name`: nothing when the body is already the page, an edit when it is not,
+/// and a new issue when there is none. A page issue that is not pinned is pinned; a pin GitHub refuses (three issues are
+/// already pinned, or the token cannot) is a warning on `err`, not a failure, because the page is still written.
+pub fn publish(
+    root: &Path,
+    program: &str,
+    (owner, name): (&str, &str),
+    issues: &[Issue],
+    page: &str,
+    err: &mut dyn Write,
+) -> Result<Outcome, String> {
+    if page.chars().count() > MAX_BODY {
+        return Err(format!(
+            "the page is {} characters, more than the {MAX_BODY} GitHub accepts in an issue body",
+            page.chars().count()
+        ));
+    }
+    let endpoint = format!("repos/{owner}/{name}/issues");
+    let body = format!("body={page}");
+    let (outcome, id, pinned) = match page_issue(issues) {
+        Some(existing) => {
+            let current = existing.page.as_deref().unwrap_or_default();
+            let outcome = if same_page(current, page) {
+                Outcome::Unchanged(existing.number)
+            } else {
+                let path = format!("{endpoint}/{}", existing.number);
+                run(
+                    program,
+                    root,
+                    &["api", "-X", "PATCH", &path, "-f", &body, "--jq", ".number"],
+                )
+                .map_err(|e| format!("gh api PATCH {path}: {e}"))?;
+                Outcome::Updated(existing.number)
+            };
+            (outcome, existing.id.clone(), existing.pinned)
+        }
+        None => {
+            let title = format!("title={TITLE}");
+            let created = run(
+                program,
+                root,
+                &[
+                    "api",
+                    "-X",
+                    "POST",
+                    &endpoint,
+                    "-f",
+                    &title,
+                    "-f",
+                    &body,
+                    "--jq",
+                    ".number, .node_id",
+                ],
+            )
+            .map_err(|e| format!("gh api POST {endpoint}: {e}"))?;
+            let mut lines = created.lines();
+            let number = lines
+                .next()
+                .and_then(|line| line.trim().parse::<u64>().ok())
+                .ok_or_else(|| {
+                    format!(
+                        "gh api POST {endpoint}: expected the new issue's number, got {created:?}"
+                    )
+                })?;
+            let id = lines.next().unwrap_or_default().trim().to_owned();
+            (Outcome::Created(number), id, false)
+        }
+    };
+    if !pinned {
+        let pin = run(
+            program,
+            root,
+            &[
+                "api",
+                "graphql",
+                "-f",
+                &format!("query={PIN}"),
+                "-f",
+                &format!("id={id}"),
+            ],
+        );
+        if let Err(message) = pin {
+            let _ = writeln!(
+                err,
+                "warning: the backlog page was written but not pinned ({message}); pin it by hand from the issue's sidebar"
+            );
+        }
+    }
+    Ok(outcome)
+}
+
+/// `backlog <render | publish> [--issues <file>] [--dry-run]`, as the runner's command line takes it. `render` prints the
+/// page; `publish` writes it to the page issue, or with `--dry-run` prints it and says what it would do. Returns the exit
+/// code: 0 done, 1 an error, 2 usage.
+pub fn command(
+    args: &[String],
+    root: &Path,
+    program: &str,
+    out: &mut dyn Write,
+    err: &mut dyn Write,
+) -> i32 {
+    const USAGE: &str =
+        "usage: pantheon-scaffold backlog <render | publish> [--issues <file>] [--dry-run]";
+    let mut args = args.iter().map(String::as_str);
+    let action = match args.next() {
+        Some(action @ ("render" | "publish")) => action,
+        _ => {
+            let _ = writeln!(err, "{USAGE}");
+            return 2;
+        }
+    };
+    let mut source = None;
+    let mut dry_run = false;
+    while let Some(argument) = args.next() {
+        match argument {
+            "--issues" => match args.next() {
+                Some(file) => source = Some(file.to_owned()),
+                None => {
+                    let _ = writeln!(err, "--issues needs a file\n{USAGE}");
+                    return 2;
+                }
+            },
+            "--dry-run" if action == "publish" => dry_run = true,
+            other => {
+                let _ = writeln!(err, "unknown argument {other:?}\n{USAGE}");
+                return 2;
+            }
+        }
+    }
+    let result = (|| -> Result<Option<Outcome>, String> {
+        let writes = action == "publish" && !dry_run;
+        let repo = if source.is_none() || writes {
+            Some(repository(root, program)?)
+        } else {
+            None
+        };
+        let issues = match (&source, &repo) {
+            (Some(file), _) => load(root, file)?,
+            (None, Some((owner, name))) => from_gh(root, program, owner, name)?,
+            (None, None) => unreachable!("a repository is read when there is no saved payload"),
+        };
+        let page = render_page(&issues)?;
+        if action == "render" || dry_run {
+            let _ = write!(out, "{page}");
+            if dry_run {
+                let target = match page_issue(&issues) {
+                    Some(existing)
+                        if same_page(existing.page.as_deref().unwrap_or_default(), &page) =>
+                    {
+                        format!("would leave #{} as it is", existing.number)
+                    }
+                    Some(existing) => format!("would update #{}", existing.number),
+                    None => "would create and pin a new issue".to_owned(),
+                };
+                let _ = writeln!(err, "dry run: {target}");
+            }
+            return Ok(None);
+        }
+        let (owner, name) = repo.expect("publish reads the repository");
+        publish(root, program, (&owner, &name), &issues, &page, err).map(Some)
+    })();
+    match result {
+        Ok(None) => 0,
+        Ok(Some(outcome)) => {
+            let line = match outcome {
+                Outcome::Unchanged(n) => format!("#{n} already shows the backlog; nothing written"),
+                Outcome::Updated(n) => format!("updated the backlog in #{n}"),
+                Outcome::Created(n) => format!("created the backlog issue #{n}"),
+            };
+            let _ = writeln!(out, "{line}");
+            0
+        }
+        Err(message) => {
+            let _ = writeln!(err, "{message}");
+            1
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests;

@@ -1,0 +1,517 @@
+use super::*;
+use std::path::PathBuf;
+
+fn issue(number: u64, priority: Option<&str>, effort: Option<&str>, opened: &str) -> Issue {
+    Issue {
+        id: format!("I_{number}"),
+        number,
+        title: format!("issue {number}"),
+        url: format!("https://example.com/{number}"),
+        opened: opened.to_owned(),
+        kind: Some("Task".to_owned()),
+        priority: priority.map(str::to_owned),
+        effort: effort.map(str::to_owned),
+        state: "OPEN".to_owned(),
+        impact: true,
+        ..Issue::default()
+    }
+}
+
+fn rated(number: u64) -> Issue {
+    issue(number, Some("High"), Some("Low"), "2026-01-01")
+}
+
+fn headings(page: &str) -> Vec<&str> {
+    page.lines()
+        .filter(|line| line.starts_with("## "))
+        .collect()
+}
+
+fn rows(page: &str) -> Vec<&str> {
+    page.lines()
+        .filter(|line| line.starts_with("| [#"))
+        .collect()
+}
+
+#[test]
+fn orders_by_priority_then_effort_then_age() {
+    let sorted = sorted(vec![
+        issue(1, Some("Low"), Some("Low"), "2026-01-01"),
+        issue(2, Some("Urgent"), Some("High"), "2026-01-01"),
+        issue(3, Some("Urgent"), Some("Low"), "2026-02-01"),
+        issue(4, Some("Urgent"), Some("Low"), "2026-01-01"),
+    ]);
+    let numbers: Vec<u64> = sorted.iter().map(|issue| issue.number).collect();
+    assert_eq!(numbers, [4, 3, 2, 1]);
+}
+
+#[test]
+fn the_page_starts_with_the_marker_that_finds_its_issue() {
+    let page = render_page(&[rated(1)]).unwrap();
+    assert!(
+        page.starts_with(&format!("{MARKER}\n# Backlog\n")),
+        "{page}"
+    );
+}
+
+#[test]
+fn an_issue_missing_a_field_is_listed_first_and_once() {
+    let mut untyped = rated(9);
+    untyped.kind = None;
+    let page = render_page(&[
+        rated(1),
+        issue(7, None, Some("Low"), "2026-01-01"),
+        issue(8, Some("Urgent"), None, "2026-01-01"),
+        untyped,
+    ])
+    .unwrap();
+    assert_eq!(headings(&page), ["## Missing a field (3)", "## High (1)"]);
+    assert!(page.contains("4 open: 3 missing a field"), "{page}");
+    assert!(
+        page.contains("| [#8](https://example.com/8) | Task | Urgent | — |"),
+        "{page}"
+    );
+    assert!(
+        page.contains("| [#9](https://example.com/9) | — | High | Low |"),
+        "{page}"
+    );
+    assert_eq!(rows(&page).len(), 4);
+}
+
+#[test]
+fn each_open_issue_sits_in_the_first_section_that_applies() {
+    let mut human = rated(2);
+    human.needs_human = true;
+    human.blocked_by = vec![1];
+    let mut blocked = rated(3);
+    blocked.blocked_by = vec![1, 2];
+    blocked.pull_requests = vec![50];
+    let mut progress = rated(4);
+    progress.pull_requests = vec![51];
+    let page = render_page(&[rated(1), human, blocked, progress]).unwrap();
+    assert_eq!(
+        headings(&page),
+        [
+            "## Needs a person (1)",
+            "## High (1)",
+            "## Blocked (1)",
+            "## In progress (1)"
+        ]
+    );
+    assert!(
+        page.contains("| [#3](https://example.com/3) | #1, #2 | High | Low |"),
+        "{page}"
+    );
+    assert!(
+        page.contains("| [#4](https://example.com/4) | #51 | High | Low |"),
+        "{page}"
+    );
+    assert!(
+        page.contains(&format!("Labelled `{HUMAN_LABEL}`")),
+        "{page}"
+    );
+    assert!(
+        page.contains("4 open: 0 missing a field, 1 waiting on a person, 1 blocked, 1 with an open pull request."),
+        "{page}"
+    );
+    assert_eq!(rows(&page).len(), 4);
+}
+
+#[test]
+fn closed_issues_and_the_page_issue_are_left_off_the_page() {
+    let mut closed = rated(2);
+    closed.state = "CLOSED".to_owned();
+    let mut holder = issue(3, None, None, "2026-01-01");
+    holder.page = Some(format!("{MARKER}\nold"));
+    let page = render_page(&[rated(1), closed, holder]).unwrap();
+    assert!(page.contains("1 open:"), "{page}");
+    assert_eq!(rows(&page).len(), 1);
+    assert!(
+        !headings(&page).contains(&"## Missing a field (1)"),
+        "{page}"
+    );
+}
+
+#[test]
+fn a_title_is_one_table_cell() {
+    let mut with_pipe = rated(9);
+    with_pipe.title = "a | b\nc".to_owned();
+    let page = render_page(&[with_pipe]).unwrap();
+    assert!(page.contains("| a \\| b c |"), "{page}");
+}
+
+#[test]
+fn the_page_is_the_same_every_render_and_ends_in_one_newline() {
+    let issues = vec![issue(2, Some("High"), Some("High"), "2026-02-01"), rated(1)];
+    let first = render_page(&issues).unwrap();
+    assert_eq!(first, render_page(&issues).unwrap());
+    assert!(first.ends_with("|\n"), "{first:?}");
+}
+
+#[test]
+fn an_empty_tracker_is_a_page_with_no_sections() {
+    let page = render_page(&[]).unwrap();
+    assert!(headings(&page).is_empty(), "{page}");
+    assert!(page.contains("0 open:"), "{page}");
+}
+
+#[test]
+fn a_consumer_impact_section_needs_an_answer_and_none_is_one() {
+    assert!(has_impact(
+        "## Gap\n\nx\n\n## Consumer impact\n\nNone: this repository only.\n"
+    ));
+    assert!(has_impact(
+        "### consumer impact\n- **Enforce:** check fails.\n"
+    ));
+    assert!(!has_impact("## Gap\n\nx\n"));
+    assert!(!has_impact("## Consumer impact\n\n## Evidence\n\ny\n"));
+    assert!(!has_impact(
+        "## Consumer impact\n\n---\n_Generated by a tool_\n"
+    ));
+    assert!(!has_impact("We should think about consumer impact."));
+}
+
+#[test]
+fn a_marker_line_gives_its_value_without_backticks() {
+    assert_eq!(
+        marker("Closed.\nNot-doing: `no-codeql`\n", NOT_DOING).as_deref(),
+        Some("no-codeql")
+    );
+    assert_eq!(marker("Not-doing:   \n", NOT_DOING), None);
+    assert_eq!(marker("nothing", SUPERSEDED), None);
+}
+
+const FULL: &str = r###"{"data":{"repository":{"issues":{"nodes":[{"id":"I_kw","number":319,"title":"feat(triage): rate issues","url":"https://github.com/o/r/issues/319","createdAt":"2026-12-14T09:12:00Z","state":"OPEN","isPinned":false,"issueType":{"name":"Task"},"body":"## Consumer impact\n\nNone: docs.","labels":{"nodes":[{"name":"enhancement"},{"name":"needs-human"}]},"blockedBy":{"nodes":[{"number":12,"state":"OPEN"},{"number":13,"state":"CLOSED"}]},"closedByPullRequestsReferences":{"nodes":[{"number":400,"state":"OPEN"},{"number":401,"state":"MERGED"}]},"issueFieldValues":{"nodes":[{"__typename":"IssueFieldSingleSelectValue","field":{"name":"Priority"},"value":"Urgent"},{"__typename":"IssueFieldSingleSelectValue","field":{"name":"Effort"},"value":"Medium"}]}}]}}}}"###;
+
+#[test]
+fn every_fact_is_read_from_the_payload() {
+    let issues = parse_issues(FULL).unwrap();
+    assert_eq!(
+        issues,
+        [Issue {
+            id: "I_kw".to_owned(),
+            number: 319,
+            title: "feat(triage): rate issues".to_owned(),
+            url: "https://github.com/o/r/issues/319".to_owned(),
+            opened: "2026-12-14".to_owned(),
+            kind: Some("Task".to_owned()),
+            priority: Some("Urgent".to_owned()),
+            effort: Some("Medium".to_owned()),
+            retired: vec!["enhancement".to_owned()],
+            state: "OPEN".to_owned(),
+            impact: true,
+            needs_human: true,
+            blocked_by: vec![12],
+            pull_requests: vec![400],
+            ..Issue::default()
+        }]
+    );
+}
+
+#[test]
+fn a_body_that_starts_with_the_marker_is_the_page() {
+    let payload = format!(
+        r#"[{{"number":1,"body":"{MARKER}\n# Backlog","isPinned":true}},{{"number":2,"body":"see {MARKER}"}}]"#
+    );
+    let issues = parse_issues(&payload).unwrap();
+    assert_eq!(
+        issues[0].page.as_deref(),
+        Some(format!("{MARKER}\n# Backlog").as_str())
+    );
+    assert!(issues[0].pinned);
+    assert_eq!(issues[1].page, None, "the marker must start the body");
+}
+
+#[test]
+fn a_value_the_field_no_longer_offers_is_kept_and_reported() {
+    let payload = r#"[{"number":7,"issueFieldValues":{"nodes":[{"field":{"name":"Priority"},"value":"Blocker"},{"field":{"name":"Effort"},"value":""}]}}]"#;
+    let issues = parse_issues(payload).unwrap();
+    assert_eq!(issues[0].priority.as_deref(), Some("Blocker"));
+    assert_eq!(issues[0].effort, None, "an empty value is unset");
+    assert_eq!(
+        issues[0].unknown,
+        ["Priority \"Blocker\" is not a value the field offers"]
+    );
+}
+
+#[test]
+fn a_page_names_the_cursor_of_the_next_one() {
+    let payload = r#"{"data":{"repository":{"issues":{"pageInfo":{"hasNextPage":true,"endCursor":"CUR"},"nodes":[{"number":1}]}}}}"#;
+    let (issues, next) = parse_page(payload).unwrap();
+    assert_eq!(issues.len(), 1);
+    assert_eq!(next.as_deref(), Some("CUR"));
+    let (_, next) = parse_page(&payload.replace("true", "false")).unwrap();
+    assert_eq!(next, None);
+}
+
+#[test]
+fn a_payload_that_is_not_a_list_of_issues_is_refused() {
+    assert!(
+        parse_issues("{}")
+            .unwrap_err()
+            .contains("data.repository.issues")
+    );
+    assert!(parse_issues("not json").unwrap_err().contains("not JSON"));
+    assert!(
+        parse_issues(r#"[{"title":"no number"}]"#)
+            .unwrap_err()
+            .contains("number")
+    );
+}
+
+/// A stand-in for `gh`: it records the first words of every call in `calls`, the whole of the last body it was given in
+/// `body`, and answers each call the way GitHub would. `pin-fails` makes the pin mutation fail.
+struct FakeGh {
+    dir: tempfile::TempDir,
+    program: PathBuf,
+}
+
+impl FakeGh {
+    fn new(issues: &str) -> Self {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("issues.json"), issues).unwrap();
+        let program = dir.path().join("gh");
+        let script = format!(
+            r#"#!/bin/sh
+d='{dir}'
+printf '%s\n' "$1 $2 $3 $4" | head -n 1 | cut -c1-34 >> "$d/calls"
+for a in "$@"; do case "$a" in body=*) printf '%s' "${{a#body=}}" > "$d/body";; esac; done
+case "$1 $2" in
+  "repo view") echo o/r ;;
+  "api graphql")
+    case "$*" in
+      *pinIssue*) [ -e "$d/pin-fails" ] && {{ echo 'pin refused' >&2; exit 1; }}; echo '{{}}' ;;
+      *) cat "$d/issues.json" ;;
+    esac ;;
+  "api -X")
+    case "$3" in
+      PATCH) echo 5 ;;
+      POST) printf '42\nNODE42\n' ;;
+    esac ;;
+  *) echo "unexpected: $*" >&2; exit 9 ;;
+esac
+"#,
+            dir = dir.path().display()
+        );
+        std::fs::write(&program, script).unwrap();
+        crate::testutil::settle(&program);
+        Self { dir, program }
+    }
+
+    fn calls(&self) -> Vec<String> {
+        std::fs::read_to_string(self.dir.path().join("calls"))
+            .unwrap_or_default()
+            .lines()
+            .map(|line| line.trim_end().to_owned())
+            .collect()
+    }
+
+    fn body(&self) -> String {
+        std::fs::read_to_string(self.dir.path().join("body")).unwrap_or_default()
+    }
+
+    fn run(&self, args: &[&str]) -> (i32, String, String) {
+        let args: Vec<String> = args.iter().map(|a| (*a).to_owned()).collect();
+        let mut out = Vec::new();
+        let mut err = Vec::new();
+        let code = command(
+            &args,
+            self.dir.path(),
+            &self.program.display().to_string(),
+            &mut out,
+            &mut err,
+        );
+        (
+            code,
+            String::from_utf8(out).unwrap(),
+            String::from_utf8(err).unwrap(),
+        )
+    }
+}
+
+fn node(number: u64, body: &str, pinned: bool) -> Value {
+    json!({
+        "id": format!("I_{number}"), "number": number, "title": format!("issue {number}"),
+        "url": format!("https://example.com/{number}"), "createdAt": "2026-12-14T01:00:00Z", "state": "OPEN",
+        "isPinned": pinned, "issueType": {"name": "Task"}, "body": body,
+        "issueFieldValues": {"nodes": [
+            {"field": {"name": "Priority"}, "value": "High"}, {"field": {"name": "Effort"}, "value": "Low"}
+        ]},
+    })
+}
+
+fn payload(nodes: &[Value]) -> String {
+    json!({"data": {"repository": {"issues": {"pageInfo": {"hasNextPage": false}, "nodes": nodes}}}}).to_string()
+}
+
+#[test]
+fn render_prints_the_page_read_from_gh_and_writes_nothing() {
+    let gh = FakeGh::new(&payload(&[node(1, "work", false)]));
+    let (code, out, err) = gh.run(&["render"]);
+    assert_eq!((code, err.as_str()), (0, ""));
+    assert!(out.starts_with(MARKER), "{out}");
+    assert!(out.contains("## High (1)"), "{out}");
+    assert_eq!(
+        gh.calls(),
+        [
+            "repo view --json nameWithOwner",
+            "api graphql -f query=query($owner:"
+        ]
+    );
+}
+
+#[test]
+fn publish_creates_and_pins_the_page_issue_when_there_is_none() {
+    let gh = FakeGh::new(&payload(&[node(1, "work", false)]));
+    let (code, out, err) = gh.run(&["publish"]);
+    assert_eq!((code, err.as_str()), (0, ""));
+    assert_eq!(out, "created the backlog issue #42\n");
+    let calls = gh.calls();
+    assert_eq!(calls[2], "api -X POST repos/o/r/issues");
+    assert!(
+        calls[3].starts_with("api graphql -f query=mutation"),
+        "{calls:?}"
+    );
+    assert!(gh.body().starts_with(MARKER), "{}", gh.body());
+    assert!(
+        gh.body().contains("[#1](https://example.com/1)"),
+        "{}",
+        gh.body()
+    );
+}
+
+#[test]
+fn publish_edits_the_page_issue_when_the_order_changed() {
+    let gh = FakeGh::new(&payload(&[
+        node(1, "work", false),
+        node(5, &format!("{MARKER}\nan old page"), true),
+    ]));
+    let (code, out, err) = gh.run(&["publish"]);
+    assert_eq!((code, err.as_str()), (0, ""));
+    assert_eq!(out, "updated the backlog in #5\n");
+    assert_eq!(
+        gh.calls().len(),
+        3,
+        "a pinned issue is not pinned again: {:?}",
+        gh.calls()
+    );
+    assert_eq!(gh.calls()[2], "api -X PATCH repos/o/r/issues/5");
+    assert!(
+        !gh.body().contains("issues/5)"),
+        "the page lists itself: {}",
+        gh.body()
+    );
+}
+
+#[test]
+fn publish_writes_nothing_when_the_page_is_current() {
+    let page = render_page(&parse_issues(&payload(&[node(1, "work", false)])).unwrap()).unwrap();
+    let gh = FakeGh::new(&payload(&[node(1, "work", false), node(5, &page, true)]));
+    let (code, out, err) = gh.run(&["publish"]);
+    assert_eq!((code, err.as_str()), (0, ""));
+    assert_eq!(out, "#5 already shows the backlog; nothing written\n");
+    assert_eq!(gh.calls().len(), 2, "{:?}", gh.calls());
+}
+
+#[test]
+fn publish_pins_an_unpinned_page_issue_and_a_refused_pin_is_only_a_warning() {
+    let gh = FakeGh::new(&payload(&[node(5, &format!("{MARKER}\nold"), false)]));
+    std::fs::write(gh.dir.path().join("pin-fails"), "").unwrap();
+    let (code, out, err) = gh.run(&["publish"]);
+    assert_eq!(code, 0, "{err}");
+    assert_eq!(out, "updated the backlog in #5\n");
+    assert!(
+        err.starts_with("warning: the backlog page was written but not pinned (pin refused)"),
+        "{err}"
+    );
+}
+
+#[test]
+fn the_oldest_page_issue_is_the_one_kept() {
+    let gh = FakeGh::new(&payload(&[
+        node(9, &format!("{MARKER}\nnewer"), true),
+        node(5, &format!("{MARKER}\nolder"), true),
+    ]));
+    let (code, out, _) = gh.run(&["publish"]);
+    assert_eq!(code, 0);
+    assert_eq!(out, "updated the backlog in #5\n");
+}
+
+#[test]
+fn a_dry_run_prints_the_page_and_says_what_it_would_do() {
+    let gh = FakeGh::new(&payload(&[node(1, "work", false)]));
+    let (code, out, err) = gh.run(&["publish", "--dry-run"]);
+    assert_eq!(code, 0);
+    assert!(out.starts_with(MARKER), "{out}");
+    assert_eq!(err, "dry run: would create and pin a new issue\n");
+    assert!(
+        gh.calls().iter().all(|call| !call.contains("-X")),
+        "{:?}",
+        gh.calls()
+    );
+}
+
+#[test]
+fn a_page_too_long_for_an_issue_is_an_error_before_any_write() {
+    let gh = FakeGh::new("[]");
+    let mut err = Vec::new();
+    let long = "x".repeat(MAX_BODY + 1);
+    let error = publish(
+        gh.dir.path(),
+        &gh.program.display().to_string(),
+        ("o", "r"),
+        &[],
+        &long,
+        &mut err,
+    )
+    .unwrap_err();
+    assert!(error.contains("65536"), "{error}");
+    assert!(gh.calls().is_empty());
+}
+
+#[test]
+fn a_gh_that_fails_is_an_error_carrying_its_stderr() {
+    let gh = FakeGh::new("[]");
+    std::fs::write(&gh.program, "#!/bin/sh\necho boom >&2\nexit 1\n").unwrap();
+    crate::testutil::settle(&gh.program);
+    let (code, _, err) = gh.run(&["render"]);
+    assert_eq!(code, 1);
+    assert!(err.starts_with("gh repo view: boom"), "{err}");
+}
+
+#[test]
+fn usage_names_the_actions_and_the_flags() {
+    let gh = FakeGh::new("[]");
+    for args in [
+        &[][..],
+        &["nope"],
+        &["render", "--dry-run"],
+        &["publish", "--issues"],
+        &["render", "--x"],
+    ] {
+        let (code, _, err) = gh.run(args);
+        assert_eq!(code, 2, "{args:?}");
+        assert!(
+            err.contains("usage: pantheon-scaffold backlog <render | publish>"),
+            "{err}"
+        );
+    }
+    assert!(gh.calls().is_empty());
+}
+
+#[test]
+fn render_reads_a_saved_payload_relative_to_the_root() {
+    let gh = FakeGh::new("[]");
+    std::fs::write(
+        gh.dir.path().join("saved.json"),
+        payload(&[node(1, "w", false)]),
+    )
+    .unwrap();
+    let (code, out, _) = gh.run(&["render", "--issues", "saved.json"]);
+    assert_eq!(code, 0);
+    assert!(out.contains("## High (1)"), "{out}");
+    assert!(gh.calls().is_empty(), "a saved payload needs no gh");
+    let (code, _, err) = gh.run(&["render", "--issues", "missing.json"]);
+    assert_eq!(code, 1);
+    assert!(err.contains("missing.json"), "{err}");
+}

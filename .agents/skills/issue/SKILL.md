@@ -166,5 +166,6 @@ at the time, and the cost lands months later on someone who was not in the sessi
 
 - [references/fields.md](references/fields.md) — every field, its flag or command, and the trap in each.
 - [references/bodies.md](references/bodies.md) — the five body shapes, and a worked example.
-- The repository's issues and triage rules, one file each in the agent rules folder, are the
-  house account of the same shape and the two axes; this skill is the procedure that fills them.
+- The repository's issues page — the forms, the five types and the fields.
+- The triage rule in the agent rules folder is the policy for anyone reading, closing or
+  ordering issues; this skill is the procedure that files them.

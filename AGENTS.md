@@ -74,7 +74,7 @@ These files are part of these instructions. Read the ones your change touches.
 - [Shared agent artifacts](.agents/rules/agent-artifacts.md)
 - [Commits](.agents/rules/commits.md)
 - [Documentation](.agents/rules/docs.md)
-- [Issues](.agents/rules/issues.md)
+- Filing an issue: use the [issue skill](.agents/skills/issue/SKILL.md), loaded on demand rather than every session.
 - [Triage](.agents/rules/triage.md)
 - [Session notices](.agents/rules/notices.md)
 - [Idiomatic Rust](.agents/rules/rust.md)

@@ -99,3 +99,36 @@ fn the_pre_push_hook_runs_the_branch_check_the_pr_issue_builtin_renders() {
         "the Builtin's step is no longer gated on options.prIssue"
     );
 }
+
+#[test]
+fn the_pre_push_hook_grades_the_shared_skills_with_the_ci_script() {
+    // The `Audit skills` job of ci.yml is the gate; the hook gives the same answer before the push (#228).
+    let own = own();
+    let push = mapping(&own, "prePush");
+    assert!(push.contains(r#"["skills-audit"]"#), "{push}");
+    assert!(
+        push.contains(r#"glob = List(".agents/skills/**")"#),
+        "{push}"
+    );
+    assert!(
+        push.contains("bash .github/scripts/audit-skills.sh"),
+        "the hook must run the script the CI job runs: {push}"
+    );
+    assert!(
+        read(".github/workflows/ci.yml").contains("bash .github/scripts/audit-skills.sh"),
+        "the CI job no longer runs audit-skills.sh: update hk.pkl to match"
+    );
+    let pre = mapping(&own, "preCommit");
+    assert!(
+        !pre.contains("audit-skills.sh"),
+        "grading is a pre-push step: {pre}"
+    );
+}
+
+#[test]
+fn the_skills_audit_step_skips_with_a_message_when_the_auditor_is_missing() {
+    // The auditor is not pinned in mise.toml (docs/agent-skills.md), so a missing binary must not block a push: CI is the gate.
+    let push = mapping(&own(), "prePush");
+    assert!(push.contains("command -v pantheon-skill-auditor"), "{push}");
+    assert!(push.contains("skipping"), "the skip must say so: {push}");
+}

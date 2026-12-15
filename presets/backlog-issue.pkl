@@ -1,0 +1,19 @@
+// This repository's runner is built from its own checkout, as the scaffold check is (presets/scaffold-check.pkl): the released runner may
+// not have the `backlog` command yet, and the page should be the one the code on main renders.
+import "../pkl/Steps.pkl"
+import "../pkl/Workflows.pkl"
+import "../pkl/Presets.pkl"
+
+local publishStep = "Rank the open issues and rewrite the backlog issue"
+
+function apply(workflows: Mapping<String, Workflows.Workflow>): Mapping<String, Workflows.Workflow> =
+  Presets.amendWorkflow(workflows, "backlog-issue", (w) -> w.amendJob("publish", (j) ->
+    ((j) { env { ["MISE_DISABLE_TOOLS"] = "rust" } })
+      .insertStepsBefore(
+        publishStep,
+        List(new Steps.Step {
+          name = "Install the Rust toolchain"
+          run = "rustup toolchain install 1.96.1 --profile minimal\nrustup default 1.96.1"
+        })
+      )
+      .amendStep(publishStep, (s) -> (s) { run = "mise x -- cargo run -q -p scaffold-cli --locked -- backlog publish" })))

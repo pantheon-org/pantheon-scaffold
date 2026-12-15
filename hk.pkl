@@ -12,6 +12,11 @@ local preCommit = new Mapping<String, Step> {
         check = "cargo fmt --all --check"
         fix = "cargo fmt --all"
     }
+    // A staged file under a cache or dependency folder (target/, mutants.out/, .cache/, .pkl-gen/cache/, ...) fails the commit, as the
+    // hk builtin gives a consumer. no-cache-files.yml runs the same script on every tracked file.
+    ["no-cache-files"] {
+        check = "bash .github/scripts/check-no-cache-files.sh {{files}}"
+    }
     // Workflow mistakes: unknown keys, bad expressions, `needs:` references, shell problems in `run:`.
     ["actionlint"] {
         glob = List(".github/workflows/*.yml", ".github/workflows/*.yaml")
@@ -32,6 +37,7 @@ local preCommit = new Mapping<String, Step> {
             ".github/scripts/apply-pin-update.sh",
             ".github/scripts/changed-paths.sh",
             ".github/scripts/check-docs-drift.sh",
+            ".github/scripts/check-links.sh",
             ".github/scripts/collect-pin-update.sh",
             ".github/scripts/open-pin-pull-request.sh"
         )
@@ -61,6 +67,13 @@ local prePush = new Mapping<String, Step> {
     ["clippy"] {
         glob = List("*.rs", "Cargo.toml", "Cargo.lock")
         check = "cargo clippy --workspace --all-targets --locked -- -D warnings"
+    }
+    // Grade the shared skills with the script the `Audit skills` job of ci.yml runs: a structure error or a grade below B fails the push
+    // (docs/agent-skills.md). The auditor is not pinned in mise.toml, so without it (or jq) the step says so and passes: CI is the gate.
+    ["skills-audit"] {
+        glob = List(".agents/skills/**")
+        shell = "sh -c"
+        check = "if command -v pantheon-skill-auditor >/dev/null 2>&1 && command -v jq >/dev/null 2>&1; then bash .github/scripts/audit-skills.sh; else echo 'skills-audit: pantheon-skill-auditor or jq is not on the PATH, skipping (the Audit skills job of ci.yml still grades the skills)'; fi"
     }
 }
 

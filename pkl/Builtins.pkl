@@ -42,11 +42,13 @@ import "Builtins/commit-types/Builtin.pkl" as commitTypesBuiltin
 import "Builtins/conventional-commits/Builtin.pkl" as conventionalCommitsBuiltin
 import "Builtins/pr-issue/Builtin.pkl" as prIssueBuiltin
 import "Builtins/actions-lock/Builtin.pkl" as actionsLockBuiltin
+import "Builtins/backlog-issue/Builtin.pkl" as backlogIssueBuiltin
 import "Builtins/release-automerge/Builtin.pkl" as releaseAutomergeBuiltin
 import "Builtins/release-bump/Builtin.pkl" as releaseBumpBuiltin
 import "Builtins/pr-auto-rebase/Builtin.pkl" as prAutoRebaseBuiltin
 import "Builtins/sync-labels/Builtin.pkl" as syncLabelsBuiltin
 import "Builtins/inline-scripts/Builtin.pkl" as inlineScriptsBuiltin
+import "Builtins/no-cache-files/Builtin.pkl" as noCacheFilesBuiltin
 import "Builtins/rust-ci/Builtin.pkl" as rustCiBuiltin
 import "Builtins/cargo-deny/Builtin.pkl" as cargoDenyBuiltin
 import "Builtins/plumber/Builtin.pkl" as plumberBuiltin
@@ -73,6 +75,10 @@ function pages(opts: Config.Options): Workflows.Workflow = pagesBuiltin.workflow
 /// A run block in a workflow or composite action may hold at most 15 lines of code.
 function inlineScripts(): Workflows.Workflow = inlineScriptsBuiltin.workflow()
 
+/// Fails when a tracked file sits under a cache or dependency folder (`target/`, `node_modules/`, `.venv/`, `.cache/`; the list follows
+/// `options.ecosystem`). `toolingFiles` renders the script it runs, which the `hk` pre-commit step runs on the staged files too.
+function noCacheFiles(): Workflows.Workflow = noCacheFilesBuiltin.workflow()
+
 /// The verbatim files the three builtins depend on.
 function baseFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
   let (p = Presence.forOptions(opts))
@@ -96,7 +102,8 @@ function toolingFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
     when (p.has("ctxharness")) { ...ctxharnessBuiltin.toolingFiles() }
     when (p.has("pr-auto-rebase")) { ...prAutoRebaseBuiltin.toolingFiles() }
     when (p.has("commit-types")) { ...commitTypesBuiltin.toolingFiles() }
-    when (p.has("pr-issue") && opts.prIssue) { ...prIssueBuiltin.toolingFiles() }
+    when (p.has("no-cache-files")) { ...noCacheFilesBuiltin.toolingFiles(opts) }
+    when (p.has("pr-issue") && opts.prIssue) { ...prIssueBuiltin.toolingFiles(opts) }
     when (p.has("release-automerge")) { ...releaseAutomergeBuiltin.toolingFiles() }
     when (p.has("sync-labels")) { ...syncLabelsBuiltin.toolingFiles() }
     when (p.has("rulesets") && opts.rulesets) { ...rulesetsBuiltin.toolingFiles() }
@@ -162,6 +169,9 @@ function prIssue(opts: Config.Options): Workflows.Workflow = prIssueBuiltin.work
 /// Verifies `.github/workflows/actions.lock` with `gh actions-lock` on every pull request and push to main (`options.actionsLock`). The consumer
 /// upgrade workflow regenerates the lock when the option is on.
 function actionsLock(): Workflows.Workflow = actionsLockBuiltin.workflow()
+
+/// Keeps the backlog order, by priority, effort and age, in the body of one pinned issue (`options.backlogIssue`).
+function backlogIssue(): Workflows.Workflow = backlogIssueBuiltin.workflow()
 
 /// The config files the workflows read and the repository's issue forms: the wave A files, byte for byte from pantheon-adr at 1e2fd46, and the
 /// five forms plus `config.yml` that the `issue-forms` builtin renders.
@@ -307,6 +317,7 @@ function standardWorkflows(opts: Config.Options): Mapping<String, Workflows.Work
     when (p.has("conventional-commits")) { ["conventional-commits"] = conventionalCommits(opts) }
     when (p.has("pr-issue") && opts.prIssue) { ["pr-issue"] = prIssue(opts) }
     when (p.has("actions-lock") && opts.actionsLock) { ["actions-lock"] = actionsLock() }
+    when (p.has("backlog-issue") && opts.backlogIssue) { ["backlog-issue"] = backlogIssue() }
     when (p.has("release-please")) { ["release-please"] = releasePlease(opts) }
     when (!analysisMerged && p.has("zizmor")) { ["zizmor"] = zizmor(opts) }
     when (p.has("scorecard")) { ["scorecard"] = scorecard(opts) }
@@ -320,6 +331,7 @@ function standardWorkflows(opts: Config.Options): Mapping<String, Workflows.Work
     when (p.has("pages") && opts.pages != null) { ["pages"] = pages(opts) }
     when (p.has("cargo-deny")) { ["cargo-deny"] = cargoDeny(opts) }
     when (!testingMerged && p.has("inline-scripts")) { ["inline-scripts"] = inlineScripts() }
+    when (p.has("no-cache-files")) { ["no-cache-files"] = noCacheFiles() }
     when (opts.skills && p.has("audit-skill")) { ["audit-skill"] = auditSkill(opts) }
     when (!testingMerged && p.has("scaffold-check")) { ["scaffold-check"] = scaffoldCheck() }
     when (opts.binary && p.has("release")) { ["dist-check"] = distCheck() }

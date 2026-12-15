@@ -1,4 +1,6 @@
-//! `doctor`: whether a `scaffold.pkl` is valid and consistent, without rendering it or reading the disk (docs/doctor.md).
+//! `doctor`: whether a `scaffold.pkl` is valid and consistent, without rendering it (docs/doctor.md). The one read of the disk is the list
+//! of tracked cache folders the `no-cache-files` check would fail on, which the command passes in as `warnings`: they do not change the
+//! verdict.
 //!
 //! The command makes three independent reads of the config (its options, which builtins are present, and the contract) and this
 //! module turns what they returned into one report. It has no rule of its own: a problem is the text pkl threw, which is the
@@ -70,6 +72,9 @@ pub struct Report {
     pub pins: usize,
     pub presets: Vec<String>,
     pub problems: Vec<String>,
+    /// What the repository would fail on once rendered, and how to fix it, such as a tracked cache folder (`cache_folders`). The caller
+    /// fills it in; a warning never changes `valid`.
+    pub warnings: Vec<String>,
 }
 
 /// Builds the report. Only the first failing read is a problem: the options are read by the builtins and the builtins by the
@@ -88,6 +93,7 @@ pub fn build(config: &str, runner: &str, inputs: Inputs) -> Report {
         pins: 0,
         presets: Vec::new(),
         problems: Vec::new(),
+        warnings: Vec::new(),
     };
     let without = match &inputs.options {
         Ok(Value::Object(options)) => {
@@ -253,6 +259,9 @@ pub fn render_text(report: &Report) -> String {
                 headline(problem).replace('\n', "\n    ")
             ));
         }
+    }
+    for warning in &report.warnings {
+        lines.push(format!("  warning: {warning}"));
     }
     if let Some(package) = &report.package {
         lines.push(format!("  package: {package}"));
@@ -459,6 +468,25 @@ mod tests {
             text.contains("would render: 3 files (owned 2, seed 1, external 0), 1 pins, 1 presets")
         );
         assert!(text.contains("runner: 0.5.0 (the package needs 0.4.0 or newer)"));
+    }
+
+    #[test]
+    fn a_warning_is_shown_and_does_not_change_the_verdict() {
+        let mut report = build("scaffold.pkl", "0.5.0", valid());
+        assert!(report.warnings.is_empty());
+        report.warnings = vec!["target/ is tracked by git".to_owned()];
+        assert_eq!(report.valid, Some(true));
+        let text = render_text(&report);
+        assert!(text.starts_with("doctor ok: scaffold.pkl"), "{text}");
+        assert!(
+            text.contains("\n  warning: target/ is tracked by git\n"),
+            "{text}"
+        );
+        let json = serde_json::to_string(&report).unwrap();
+        assert!(
+            json.contains(r#""warnings":["target/ is tracked by git"]"#),
+            "{json}"
+        );
     }
 
     #[test]

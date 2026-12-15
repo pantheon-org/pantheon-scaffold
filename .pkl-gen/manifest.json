@@ -23,7 +23,7 @@
     },
     ".github/ISSUE_TEMPLATE/bug_report.yml": {
       "class": "owned",
-      "hash": "c27fd36f3bc500eabc4f7d61dc52c4c36adbd34269984ccf1a68fe879bc60631"
+      "hash": "b55ddc33caa46f8361de55db18da854faae7b517e80f0bb7541a059d070e7b02"
     },
     ".github/ISSUE_TEMPLATE/config.yml": {
       "class": "owned",
@@ -35,7 +35,7 @@
     },
     ".github/ISSUE_TEMPLATE/enhancement.yml": {
       "class": "owned",
-      "hash": "f9b0002c6ef49239c53675115f8e4500a86c4ec4133931cf66ca94513879b37d"
+      "hash": "fa305d1c4a9ef06a35d09eaf2a76d7589b2733f4c3c11bdaa31b6b08d1b2b8e0"
     },
     ".github/ISSUE_TEMPLATE/question.yml": {
       "class": "owned",
@@ -55,7 +55,7 @@
     },
     ".github/labels.txt": {
       "class": "owned",
-      "hash": "265d84bd192c4e738f3c85d9a19a5b7210be26edc785e40b5254ea90eca07e2b"
+      "hash": "bd1eb622f45717e0faafc7aab4e9265854d28e69f1178788500aa4f947440368"
     },
     ".github/pull_request_template.md": {
       "class": "owned",
@@ -63,7 +63,7 @@
     },
     ".github/renovate.json5": {
       "class": "owned",
-      "hash": "95b44cc783b3e6d1d99a3609732b6b8e419b8ec2e6db297475751bc37c1d275a"
+      "hash": "bf6fb5a02c3355456239db7162768e811953c64fe60b7169b75e22bdb34321a2"
     },
     ".github/scripts/agnix-assemble-comment.sh": {
       "class": "owned",
@@ -105,9 +105,17 @@
       "class": "owned",
       "hash": "5ba496d995929538be926ee53a7b62705d3f3e92dab7f62a81916e68f3e81491"
     },
+    ".github/scripts/check-no-cache-files.sh": {
+      "class": "owned",
+      "hash": "4936261c40f20b0f8982a8905d569e37f243b88d9d956ed2eacc915aa526c8cc"
+    },
     ".github/scripts/check-pr-issue.sh": {
       "class": "owned",
       "hash": "958289b985c3da57af43b7f6a4b5e94aa461622fea3853b2e84076827927e2e4"
+    },
+    ".github/scripts/check-pr-template.sh": {
+      "class": "owned",
+      "hash": "278ea93b3350e93bcfabcfb1b2f334e942c637f1dd0f687ecbf08d3700c5a3d1"
     },
     ".github/scripts/check-rulesets.sh": {
       "class": "owned",
@@ -157,6 +165,10 @@
       "class": "owned",
       "hash": "c27041feb55fd706b26a9bc88ad351366bd074c3a6a3a5150d15c64bc8f95a00"
     },
+    ".github/workflows/backlog-issue.yml": {
+      "class": "owned",
+      "hash": "224774319fb5c60ad67bfdd26513b7ebccec42aeb0ced21710707b339cfdf70f"
+    },
     ".github/workflows/cargo-deny.yml": {
       "class": "owned",
       "hash": "019c6e50cd09f79cc2a7c80240841deb398593bbe894285e7a86b1859828ed74"
@@ -173,6 +185,10 @@
       "class": "owned",
       "hash": "0d83b92d7e271e287ab3ca091589225544b03caac4834c5c1d0589eb7bbe93f9"
     },
+    ".github/workflows/no-cache-files.yml": {
+      "class": "owned",
+      "hash": "d930b96a22329b8a94e9dfab68b87ef547b845ef70642fea7ac6794da6906013"
+    },
     ".github/workflows/plumber.yml": {
       "class": "owned",
       "hash": "2b1b55e72649fc348477af3cf1d80862c9f3ddb154c6e795639e7c9ed7efc637"
@@ -187,7 +203,7 @@
     },
     ".github/workflows/pr-issue.yml": {
       "class": "owned",
-      "hash": "2e9d6d4f8bba21b78b30f994ea3f2d315ac5203e7862c3f0b4dc5ab85c541293"
+      "hash": "25b39d9e36279c2a122cd0fbe4c1fa7f20c48769b7666163cd9aba51ea6a442a"
     },
     ".github/workflows/release-automerge.yml": {
       "class": "owned",
@@ -263,6 +279,7 @@
     }
   },
   "presets": {
+    "presets/backlog-issue.pkl": "945ba42093358b7596833056905ce0552bc0483550202d51d0a4df2938488452",
     "presets/gitignore.pkl": "6d8ecd8292d64aca7b7123083a619f2d90e51fa4b483ea5872e6d3420030fe8a",
     "presets/own-deny.pkl": "d38d4d58785dc046fb7ebb4a9eb0d8fcf9a7b7b31d584befbd893f65d8f0d2e9",
     "presets/rust-ci.pkl": "f9de25e532864ffc56cccf6ac11f65b95459ce32b0882e7aeda7b5dbd7dcc8b2",

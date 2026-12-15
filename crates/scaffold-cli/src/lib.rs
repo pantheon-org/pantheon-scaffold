@@ -1,7 +1,7 @@
 //! The pantheon-scaffold command line, ported from `runner/src/cli.ts`.
 //!
 //! This build handles every command of the TypeScript runner: `--version`, `contract`, `render`, `check`, `detach`,
-//! `freshness`, `latest` and `upgrade`.
+//! `freshness`, `latest` and `upgrade`; and `backlog`, which prints or publishes the issue order (`scaffold_core::backlog`).
 
 use scaffold_core::config_name::{CONFIG_NAME, refuse_old_name, refuse_old_name_in_root};
 use scaffold_core::init::Ecosystem;
@@ -33,7 +33,8 @@ pub const USAGE: &str = "usage (exit codes: 0 ok, 1 error, 2 usage, 3 refused, 4
   pantheon-scaffold freshness [--url <url>] [--max-age-days <n>] [--attempts <n>]
   pantheon-scaffold upgrade <version> [--root <dir>] [--config <file>] [--dry-run] [--force] [--no-render]
   pantheon-scaffold init [--ecosystem <rust|typescript|python|go>] [--toolchain <x.y.z>] [--package-version <x.y.z>] [--binary --crate-name <name>] [--skills --skill-name <name>] [--composite-action] [--git-dependency-ignore <name>]... [--features <default|all>] [--write] [--root <dir>] [--cache-dir <dir>] [--allow-local-package <dir>] [--attempts <n>]
-  pantheon-scaffold migrate [--ecosystem <rust|typescript|python|go>] [--toolchain <x.y.z>] [--package-version <x.y.z>] [--binary --crate-name <name>] [--skills --skill-name <name>] [--composite-action] [--git-dependency-ignore <name>]... [--features <default|all>] [--write] [--as-presets | --accept-builtins] [--root <dir>] [--cache-dir <dir>] [--allow-local-package <dir>] [--attempts <n>]";
+  pantheon-scaffold migrate [--ecosystem <rust|typescript|python|go>] [--toolchain <x.y.z>] [--package-version <x.y.z>] [--binary --crate-name <name>] [--skills --skill-name <name>] [--composite-action] [--git-dependency-ignore <name>]... [--features <default|all>] [--write] [--as-presets | --accept-builtins] [--root <dir>] [--cache-dir <dir>] [--allow-local-package <dir>] [--attempts <n>]
+  pantheon-scaffold backlog <render | publish> [--issues <file>] [--dry-run]";
 
 /// The default age limit of `freshness`, in days.
 pub const MAX_AGE_DAYS: u64 = 30;
@@ -272,6 +273,10 @@ pub fn run_with_env(
     if cmd == "--version" {
         io.say(VERSION);
         return EXIT_OK;
+    }
+    // `backlog` reads the tracker through `gh`, not a scaffold.pkl, so it takes its own arguments.
+    if cmd == "backlog" {
+        return scaffold_core::backlog::command(rest, cwd, "gh", io.out, io.err);
     }
     // `doctor` takes a config path only when the next word is not an option; without one it reads the config in the root.
     let doctor_config = (cmd == "doctor")
@@ -1032,7 +1037,14 @@ fn run_doctor(
         .unwrap_or(&path)
         .display()
         .to_string();
-    let report = build(&shown, VERSION, inputs);
+    // The one read of the disk: what the no-cache-files check would fail on once this config is rendered. It never changes the verdict.
+    let warnings = inputs
+        .contract
+        .as_ref()
+        .map(|c| scaffold_core::cache_folders::warnings(c, &flags.root))
+        .unwrap_or_default();
+    let mut report = build(&shown, VERSION, inputs);
+    report.warnings = warnings;
     if flags.json {
         io.say(&serde_json::to_string(&report).map_err(|e| e.to_string())?);
     } else {
@@ -1088,6 +1100,10 @@ fn command_inner(
     if cmd == "check" {
         run_check(&contract, flags, &presets, io)
     } else {
+        // Before anything is written: a tracked cache folder fails the no-cache-files check this render may be about to add.
+        for warning in scaffold_core::cache_folders::warnings(&contract, &flags.root) {
+            io.complain(&format!("warning: {warning}"));
+        }
         run_render(&contract, flags, package_version, &presets, io)
     }
 }
@@ -1363,6 +1379,30 @@ mod tests {
 
     fn here() -> PathBuf {
         PathBuf::from("/work")
+    }
+
+    #[test]
+    fn backlog_takes_its_own_arguments_and_needs_no_config() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("issues.json"),
+            r#"[{"number":1,"state":"OPEN"}]"#,
+        )
+        .unwrap();
+        let (code, out, err) = go(
+            &["backlog", "render", "--issues", "issues.json"],
+            dir.path(),
+        );
+        assert_eq!((code, err.as_str()), (EXIT_OK, ""));
+        assert!(
+            out.starts_with("<!-- pantheon-scaffold:backlog -->\n"),
+            "{out}"
+        );
+        assert!(out.contains("## Missing a field (1)"), "{out}");
+        let (code, _, err) = go(&["backlog"], dir.path());
+        assert_eq!(code, EXIT_USAGE);
+        assert!(err.starts_with("usage: pantheon-scaffold backlog"), "{err}");
+        assert!(USAGE.contains("pantheon-scaffold backlog <render | publish>"));
     }
 
     #[test]

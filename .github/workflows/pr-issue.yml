@@ -12,6 +12,12 @@
 # label, which a maintainer adds for a change that needs no issue. The check runs again when a
 # label is added or removed, so the escape hatch takes effect without a re-run by hand.
 #
+# The same job checks that the description fills in .github/pull_request_template.md: every
+# `##` heading of the template, in its order, with something written under it
+# (.github/scripts/check-pr-template.sh). It runs even when the issue step failed, so both
+# findings arrive in one run. `options.prTemplate` decides whether it fails (`enforce`, the
+# default), only warns (`warn`) or is left out (`off`); a repository with no template is warned.
+#
 # The branch half is local: `hk` runs .github/scripts/check-branch-issue.sh before a push, so the
 # issue exists before the code does. That script is rendered beside this workflow.
 name: Pull Request Issue
@@ -39,15 +45,30 @@ jobs:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         persist-credentials: false
-    - name: Check the description names an issue
+    - name: Read the no-issue-needed label
+      id: labels
       run: |
         if gh api "repos/$REPO/issues/$PR_NUMBER/labels" --jq '.[].name' | grep -qx no-issue-needed; then
-          export NO_ISSUE_NEEDED_LABEL=true
+          echo "no-issue-needed=true" >> "$GITHUB_OUTPUT"
         fi
-        bash .github/scripts/check-pr-issue.sh
       env:
         GH_TOKEN: ${{ github.token }}
         REPO: ${{ github.repository }}
         PR_NUMBER: ${{ github.event.pull_request.number }}
+    - name: Check the description names an issue
+      run: |
+        bash .github/scripts/check-pr-issue.sh
+      env:
+        PR_NUMBER: ${{ github.event.pull_request.number }}
         PR_BODY: ${{ github.event.pull_request.body }}
         PR_AUTHOR_TYPE: ${{ github.event.pull_request.user.type }}
+        NO_ISSUE_NEEDED_LABEL: ${{ steps.labels.outputs.no-issue-needed }}
+    - name: Check the description fills in the template
+      if: '!cancelled()'
+      run: |
+        bash .github/scripts/check-pr-template.sh
+      env:
+        PR_BODY: ${{ github.event.pull_request.body }}
+        PR_AUTHOR_TYPE: ${{ github.event.pull_request.user.type }}
+        NO_ISSUE_NEEDED_LABEL: ${{ steps.labels.outputs.no-issue-needed }}
+        PR_TEMPLATE_MODE: enforce

@@ -100,12 +100,25 @@ class Options {
   /// check is the only gate. An app's pull request (dependabot, release-please, the release App) and one carrying the `no-issue-needed` label
   /// are exempt. Off by default: a consumer that does not opt in gets no workflow, no script and no hook step.
   prIssue: Boolean = false
+  /// Whether the `Pull Request Issue` job also checks that the description fills in the repository's pull request template (read by the
+  /// `pr-issue` builtin when `prIssue` is true). `enforce` (the default) adds a step that runs `check-pr-template.sh` and fails when a `##`
+  /// heading of `.github/pull_request_template.md` is missing, out of order or left empty; `warn` reports the same findings as warnings and
+  /// passes, for a repository that is bringing its open pull requests into line; `off` renders neither the step nor the script. A repository
+  /// with no template is warned, not failed. Any value but the default with `prIssue` false is an error.
+  prTemplate: ("enforce"|"warn"|"off") = "enforce"
   /// Whether the repository locks its actions with `gh actions-lock` (the `actions-lock` toggle). Renders `.github/workflows/actions-lock.yml`,
   /// whose `Verify actions.lock` job fails when `.github/workflows/actions.lock` is out of step with the workflows or a locked commit no
   /// longer verifies upstream, and adds a step to the consumer upgrade workflow that regenerates the lock with `--no-narrow` in the upgrade
   /// pull request. The lock itself is the repository's: create it once with `gh actions-lock --no-narrow`, and run that again after a render
   /// changes a `uses:` line. Off by default: a consumer that does not opt in gets no workflow and no upgrade step.
   actionsLock: Boolean = false
+  /// Whether the repository keeps its backlog order in one pinned issue (the `backlog-issue` toggle). Renders
+  /// `.github/workflows/backlog-issue.yml`, whose job runs `pantheon-scaffold backlog publish` when an issue changes and nightly: it ranks the
+  /// open issues by their `Priority` and `Effort` issue fields, then by age, and rewrites the body of the issue that starts with
+  /// `<!-- pantheon-scaffold:backlog -->`, creating and pinning it on the first run. It also adds the `needs-human` label to
+  /// `.github/labels.txt`, for the page's "Needs a person" section. Off by default, because it writes to the tracker: a consumer that does not
+  /// opt in gets no workflow and no label.
+  backlogIssue: Boolean = false
   /// The parts a contributor chooses from in the issue forms' "Affected part" dropdown, in the order they appear. Empty (the default)
   /// renders no dropdown, so a repository that has no parts worth naming gets the five forms without one. The names are quoted in the YAML,
   /// so a space, a slash or a colon is safe. Read by the `issue-forms` builtin; setting a list while `options.without` leaves it out is an error.

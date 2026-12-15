@@ -17,6 +17,9 @@ fnox = "1.33.0"
 # here takes the whole toolset with it on that machine. Lazy keeps it out of `mise install`; install
 # it with `mise install --include-lazy` or `brew install hk` before relying on the git hooks.
 hk = { version = "2.10.0", lazy = true }
+# Link checker: .github/scripts/check-links.sh runs it, offline on every pull request and against the network on a schedule
+# (issue #347). Pinned exactly, like rumdl, so a new release cannot change a verdict.
+lychee = "0.24.2"
 pkl = "0.32.2"
 # Markdown linter: `rumdl check .` is the Markdown step of .agents/rules/validation.md and the seed's lint task. Pinned exactly, like
 # actionlint and shellcheck, so a new release cannot change a verdict; the version matches pkl/Tools.pkl, which pins it for a consumer.

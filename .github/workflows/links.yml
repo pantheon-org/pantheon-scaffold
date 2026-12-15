@@ -1,0 +1,44 @@
+# The external half of the link check (issue #347). Every pull request checks the internal links and anchors offline, in the
+# `markdown` job of ci.yml. The links to other sites are checked here, weekly and by hand, never on a pull request: a third party
+# that moves a page or is down for an hour is not the fault of the change under review, and a red check its author cannot fix is
+# one people learn to ignore. A failure here names the file and the line; fix the link in a pull request of its own.
+name: links
+
+on:
+  schedule:
+    - cron: 41 6 * * 1
+  workflow_dispatch: {}
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # mise cannot lock Rust, and this workflow needs only lychee and git.
+  MISE_DISABLE_TOOLS: rust
+
+jobs:
+  external:
+    name: External links
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        with:
+          version: 2026.10.25
+          install: false
+          cache: false
+      - name: Install the pinned tools from the lock file
+        run: mise install --locked
+      # lychee reads GITHUB_TOKEN itself, so the github.com links are not held to the anonymous rate limit.
+      - name: Check the external links
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: mise x -- bash .github/scripts/check-links.sh online

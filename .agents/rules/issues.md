@@ -6,8 +6,8 @@ hand, using the section names of the form for the type:
 
 | Type | Sections |
 |---|---|
-| `Feature` | Gap, Evidence, Proposed change |
-| `Bug` | What is broken, Steps to reproduce, Expected behaviour, Actual behaviour, Version, Environment |
+| `Feature` | Gap, Evidence, Proposed change, Consumer impact |
+| `Bug` | What is broken, Steps to reproduce, Expected behaviour, Actual behaviour, Consumer impact, Version, Environment |
 | `Spike` | What, Why, Questions to answer, Scope |
 | `Documentation` | Where, What is wrong or missing |
 | `Question` | Question, Context |

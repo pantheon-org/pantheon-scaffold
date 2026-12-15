@@ -1,0 +1,70 @@
+/// The no-cache-files builtin. `Builtins.pkl` re-exports it; import `Builtins.pkl`, not this file.
+///
+/// A cache or dependency folder must not be committed. `.gitignore` stops the usual accident, but not `git add -f`, a commit from the web
+/// editor or a bot, so the same script runs in three places: the `hk` pre-commit step on the staged files, this workflow on every tracked
+/// file, and the runner, which reads the folder list from the rendered script and warns before a render (docs/workflow-layer.md).
+/// Ported from pantheon-org/tekhne at c8416e9, with the folder list following `options.ecosystem`.
+@ModuleInfo { minPklVersion = "0.32.0" }
+module pantheon.scaffold.builtins.NoCacheFiles
+
+import "../../Config.pkl"
+import "../../GenFiles.pkl"
+import "../../Workflows.pkl"
+import "../Shared.pkl"
+
+/// The path of the script. The runner looks for this file in the contract to read its folder list (`crates/scaffold-core/src/cache_folders.rs`).
+const scriptPath: String = ".github/scripts/check-no-cache-files.sh"
+
+/// The folders every ecosystem shares: the scaffold's own package cache, rumdl's cache, and the usual tool cache.
+const sharedFolders: List<String> = List(".cache", ".pkl-gen/cache", ".rumdl_cache")
+
+/// The folders a build, a package manager or a test runner of the ecosystem writes. They match `.gitignore` of the `gitignore` builtin.
+function ecosystemFolders(ecosystem: String): List<String> =
+  if (ecosystem == "rust") List("target", "mutants.out", "mutants.out.old")
+  else if (ecosystem == "typescript") List("node_modules", "dist", "coverage")
+  else if (ecosystem == "python") List("__pycache__", ".venv", ".pytest_cache", "dist")
+  else List("dist")
+
+/// Every folder the check fails on, for these options: the ecosystem's, then the shared ones.
+function folders(opts: Config.Options): List<String> = ecosystemFolders(opts.ecosystem) + sharedFolders
+
+/// Fails when a tracked file sits under a cache folder. No path filter, so the check always reports a conclusion (a required check that is
+/// skipped blocks every pull request); it also runs on push to main as a post-merge safety net. Offline, with no build.
+function workflow(): Workflows.Workflow = new {
+  header = """
+    Rule: a cache or dependency folder (the build, package manager and tool caches on the
+    cache_dirs line of .github/scripts/check-no-cache-files.sh) must not be committed.
+    A tool writes them, so they belong in .gitignore; once committed they stay in the
+    history for good. .gitignore does not stop `git add -f`, a commit from the web
+    editor or a bot, so this job reads every tracked file. The hk pre-commit step runs
+    the same script on the staged files, so the hook and CI give the same answer.
+
+    No path filter, so the check always reports a conclusion; also runs on push to
+    main as a post-merge safety net. Deterministic and offline. Leave it out with
+    options.without { "no-cache-files" } in scaffold.pkl.
+    """
+  name = "No Cache Files"
+  on = Shared.mainTriggers()
+  permissions = Shared.readOnly
+  concurrency = Shared.concurrencyPerRef
+  jobs {
+    ["no-cache-files"] {
+      name = "No Cache Files"
+      `timeout-minutes` = 5
+      steps {
+        Shared.checkout
+        new { name = "Check no cache folder is tracked"; run = "bash \(scriptPath) --tracked" }
+      }
+    }
+  }
+}
+
+/// The script the workflow and the `hk` pre-commit step run, a template with the folder list of these options on its `cache_dirs` line
+/// (context key `cacheDirs`, the folders separated by spaces, which a Preset replaces with `Presets.amendContext`).
+function toolingFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> = new {
+  [scriptPath] = new GenFiles.GenFile {
+    template = read("assets/check-no-cache-files.sh.j2").text
+    context = new Mapping { ["cacheDirs"] = folders(opts).join(" ") }
+    executable = true
+  }
+}

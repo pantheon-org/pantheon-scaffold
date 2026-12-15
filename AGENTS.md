@@ -29,7 +29,7 @@ Respect these, in this order of use:
 
 - `crates/scaffold-cli`: the runner binary.
 - `crates/scaffold-core`: shared library code.
-- `crates/scaffold-release`: the repository's own maintenance tooling (build, smoke, promote, pins, the not-doing page, the backlog and the session notices).
+- `crates/scaffold-release`: the repository's own maintenance tooling (build, smoke, promote, pins, the not-doing page, the backlog check and the session notices). The backlog order itself is `scaffold-core`'s, so the runner's `backlog render` and `backlog publish` use it too.
 - `crates/scaffold-features`: the cucumber harness for `features/`.
 - `tests/shell/`: bats tests of the Shell scripts in `.github/scripts/`, one `.bats` file per script (`mise run test:shell`; [how to write one](tests/shell/README.md)).
 - `features/`: black-box behaviour of the runner, written as `.feature` files.
@@ -44,7 +44,7 @@ Respect these, in this order of use:
 - `.context/`: gitignored working notes. Keep it out of every commit.
 - `AGENTS.md`: this common instruction file, at the repository root.
 - `.agents/rules/`: the domain rules, one file each; they are part of these instructions.
-- `.agents/skills/`: shared skill definitions, one folder per skill with a `SKILL.md`.
+- `.agents/skills/`: shared skill definitions, one folder per skill with a `SKILL.md`. The `skills-audit` pre-push step and CI's `Audit skills` job fail a skill graded below B ([docs/agent-skills.md](docs/agent-skills.md)).
 - `.agents/agents/`: shared agent definitions, one Markdown file per agent.
 - `CLAUDE.md`: Claude Code's entry point; it imports `AGENTS.md`, and `.claude/rules` is a symlink to `.agents/rules`.
 - `opencode.jsonc`: OpenCode's own project configuration; it loads this file and `.agents/rules/*.md`.
@@ -60,6 +60,7 @@ Respect these, in this order of use:
 6. Run the [validation commands](.agents/rules/validation.md) before finishing.
 7. Keep `README.md`, this file (`AGENTS.md`) and the matching `docs/*.md` current: update them in the same commit when behaviour, commands, options or layout change ([docs rule](.agents/rules/docs.md)). `README.md` and `AGENTS.md` are read first by every person and every agent; a stale one is a wrong instruction, not a cosmetic issue.
    CI's `Docs drift` job fails a pull request that changes the source a mapped page describes without touching the page (`.github/docs-map.txt`, [docs/docs-drift.md](docs/docs-drift.md)); a change that needs no documentation says `Docs-Not-Needed: <reason>` in a commit message.
+   CI's `Markdown` job also fails on a link to a file or heading that does not exist (`bash .github/scripts/check-links.sh`, with `lychee` from `mise.toml`); the external links are checked weekly, not on a pull request.
 
 ## Guarded invariants
 
@@ -83,5 +84,6 @@ These files are part of these instructions. Read the ones your change touches.
 - [CI scripts](.agents/rules/ci-scripts.md)
 - [Validation commands](.agents/rules/validation.md)
 - [Pull requests](.agents/rules/pull-requests.md)
+- [Consumer impact](.agents/rules/consumer-impact.md)
 - [Git hooks](.agents/rules/git-hooks.md)
 - [Safety constraints](.agents/rules/safety.md)

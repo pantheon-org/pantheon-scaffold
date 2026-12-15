@@ -50,7 +50,7 @@ pantheon-skill-auditor evaluate ./.agents/skills/<name> --json
 
 `validate structure` exits 0 clean, 1 error, 2 warning. `evaluate` prints a grade and the per-dimension score.
 
-The same two commands run in CI on every pull request, once per folder under `.agents/skills/`, through [`.github/scripts/audit-skills.sh`](../.github/scripts/audit-skills.sh) (the `Audit skills` job of `ci.yml`). The job fails on a structure error or a grade below B, and warns below A without failing, which is the policy the `audit-skill` Builtin gives a consumer. Run the commands locally for a fast loop; the job is the gate.
+The same two commands run in CI on every pull request, once per folder under `.agents/skills/`, through [`.github/scripts/audit-skills.sh`](../.github/scripts/audit-skills.sh) (the `Audit skills` job of `ci.yml`). The job fails on a structure error or a grade below B, and warns below A without failing, which is the policy the `audit-skill` Builtin gives a consumer. The `skills-audit` step of the `hk` pre-push hook runs the same script when a push changes a file under `.agents/skills/`, so a skill below B is caught before it is pushed. Without the auditor or `jq` on the `PATH` the step prints that it is skipping and passes: the job is the gate.
 
 **Pass the path with `./` or as an absolute path.** A bare relative path is read as a skill name under `skills/`, so `evaluate .agents/skills/<name>` fails with `scoring failed: No such file or directory` and looks like a broken skill. `--allow-dirs=evals` stops `validate` warning that the eval folder is an unknown directory.
 

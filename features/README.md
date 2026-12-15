@@ -40,6 +40,8 @@ The step definitions are in `crates/scaffold-features/tests/features.rs`. They s
 | `plumber-comments.feature` | `options.plumberComments`: the Plumber findings issue and the pull request comment, on by default (the job's write permissions and the two scripts), and the job as it was with the option off. |
 | `rulesets.feature` | `options.rulesets`: the weekly check on main, its script, the default that renders nothing, and the option error when the builtin is left out. |
 | `actions-lock.feature` | `options.actionsLock`: the verify job pinned to the `verify/` tag, the upgrade step that regenerates the lock with `--no-narrow`, the default that renders nothing, and the option error when the builtin is left out. |
+| `backlog-issue.feature` | `options.backlogIssue`: the workflow that publishes the backlog issue, its write permission, the `needs-human` label, the default that renders nothing, and the option error when the builtin is left out. |
+| `no-cache-files.feature` | The `no-cache-files` builtin, on by default: the workflow and the script with the ecosystem's folder list, the warning `render` and `doctor` print for a tracked cache folder (and not for an ignored one), and nothing rendered or warned with the builtin left out. |
 
 `--version` is checked against `SCAFFOLD_VERSION` (default `0.0.0`, which is what a build without a version prints). CI sets it to the version it built.
 

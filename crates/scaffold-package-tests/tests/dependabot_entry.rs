@@ -207,7 +207,7 @@ fn the_header_has_its_four_variants_and_none_claims_what_the_file_does_not_do() 
 fn this_repositorys_options_render_the_committed_renovate_file_and_no_dependabot_yml() {
     // This repository uses Renovate (`updater = "renovate"`, ADR-0030), so its updater file is .github/renovate.json5.
     let contract = render(
-        "binary = false; crateName = \"pantheon-scaffold\"; releaseShape = \"draft\"; versionFile = \"pkl/PklProject\"; versionCommitScope = \"pkl\"; releaseAutomerge = \"always\"; features = \"default\"; rulesets = true; prIssue = true; reviewBot = \"pr-agent\"; updater = \"renovate\"",
+        "binary = false; crateName = \"pantheon-scaffold\"; releaseShape = \"draft\"; versionFile = \"pkl/PklProject\"; versionCommitScope = \"pkl\"; releaseAutomerge = \"always\"; features = \"default\"; rulesets = true; prIssue = true; backlogIssue = true; reviewBot = \"pr-agent\"; updater = \"renovate\"",
         &[],
     )
     .unwrap();

@@ -116,7 +116,8 @@ Checked by `crates/scaffold-package-tests/tests/rulesets.rs` (the workflow, the 
 
 Every pull request names the issue it serves ([pull-requests.md](../.agents/rules/pull-requests.md)). GitHub has no ruleset rule for a
 linked issue, so there is no setting to tick: the gate is a job that fails, and the repository requires it by name in
-`.github/rulesets/protect-main.json` as `Pull Request Issue`. `options.prIssue` (`false` by default) renders it.
+`.github/rulesets/protect-main.json` as `Pull Request Issue`. `options.prIssue` (`false` by default) renders it. The same job checks that
+the description fills in the pull request template, unless `options.prTemplate` is `off`.
 
 | Part | What it does |
 |---|---|
@@ -124,7 +125,29 @@ linked issue, so there is no setting to tick: the gate is a job that fails, and 
 | The description, not `closingIssuesReferences` | GitHub's linked issues hold only the closing keywords (`Closes`, `Fixes`, `Resolves`). `Refs #N` is a mention: it appears in the timeline and links, but it closes nothing and GitHub does not record it as a link. The rule allows `Refs #N` on a pull request that is one part of an issue, so the description itself is what the gate reads |
 | `.github/scripts/check-pr-issue.sh` | what counts: a closing keyword or `Refs`, an optional colon, an optional `OWNER/REPO` prefix, then `#N`. HTML comments are ignored, so the template's commented examples never count, and a reference to the pull request's own number is not an issue it serves. It looks nothing up: whether the issue exists, is open and is the right one is the reviewer's business |
 | `.github/scripts/check-branch-issue.sh` | the local half, run by the `hk` pre-push hook. The branch is `<type>/<issue>-<slug>` (`feat/312-require-an-issue`), and the type list is a copy of `.github/commit-types.txt`; a test fails when the two drift. `main`, a detached HEAD, `dependabot/*`, `renovate/*` and `release-please--*` are exempt |
-| Exemptions in the gate | a pull request whose author's user type is `Bot` (Dependabot, release-please, the release App's own pull requests have no issue to name) and one carrying the `no-issue-needed` label. The job reads the labels from the API, and the workflow also runs on `labeled` and `unlabeled`, so adding the label takes effect without a re-run |
+| `.github/scripts/check-pr-template.sh` | the second step of the same job, so no new required check. It reads the level-two headings of the repository's own `.github/pull_request_template.md` (`## What`, `## Why`, `## Notes` in the package's template) and fails when one is missing from the description, comes out of the template's order, or has nothing written under it. HTML comments do not count, nor does an issue line such as `Closes #12` or the template's bare `Refs #`, so a section that holds only its guidance comment is empty; a section that still holds exactly the text the template wrote outside a comment fails too. Extra sections and deeper headings are allowed. The step runs even when the issue step failed (`if: !cancelled()`), so one run reports both |
+| Exemptions in the gate | a pull request whose author's user type is `Bot` (Dependabot, release-please, the release App's own pull requests have no issue to name) and one carrying the `no-issue-needed` label. A first step reads the labels from the API once and hands the result to both checks, so the two share one rule; the workflow also runs on `labeled` and `unlabeled`, so adding the label takes effect without a re-run |
+
+### The template check: enforce, warn, off
+
+`options.prTemplate` decides what the template step does, and is read only when `prIssue` is on; any other value with `prIssue` off stops
+the render with an error that names both options.
+
+| Value | What a consumer gets |
+|---|---|
+| `"enforce"` (default) | the step and `check-pr-template.sh`. A finding is an `::error::` annotation and fails `Pull Request Issue` |
+| `"warn"` | the same step, with `PR_TEMPLATE_MODE: warn`. The same findings are `::warning::` annotations, and the step passes |
+| `"off"` | neither the step nor the script: the job is what it was before the template check |
+
+A repository with no `.github/pull_request_template.md`, or a template with no `##` heading outside a comment, has nothing to compare: the
+step passes with a warning that says how to add one, so turning `prIssue` on never fails a repository for a template it lacks. Because the
+headings come from the template on the pull request's merge commit, a repository that edits its template changes what the gate asks, and
+the change is visible in the same diff.
+
+Moving a repository onto it: the upgrade that brings the step in fails every open pull request whose description is thin the next time its
+check runs. Set `prTemplate = "warn"` for that upgrade, read the warnings on the open pull requests (or run the script locally with
+`PR_BODY="$(gh pr view N --json body -q .body)" bash .github/scripts/check-pr-template.sh`), edit their descriptions (an edit re-runs the
+check), then remove the setting so it enforces. [adopting.md](adopting.md#upgrading) has the upgrade note.
 
 The two halves cover different moments. A git hook runs before a pull request exists, so it can only see the branch; the workflow sees the
 description, and is the one GitHub can require. Together they make the issue exist before the code does. The branch half reaches a consumer
@@ -138,10 +161,11 @@ Not covered, and accepted: a link made by hand from the pull request's sidebar f
 again and stays red until the description is edited or the job is re-run. The rule says the reference goes in the description, which is the
 one form the gate can see.
 
-Checked by `crates/scaffold-package-tests/tests/pr_issue.rs` (the default renders nothing, the option renders the workflow and both scripts
-executable and byte for byte from their assets, the trigger types and the absent filters, the job name, the label lookup, the values passed
-through `env:`, the `hk` step in `prePush` and not `preCommit`, the branch types against `commit-types.txt`, the option error and
-`actionlint`), `tests/shell/check-pr-issue.bats` and `tests/shell/check-branch-issue.bats` and `features/pr-issue.feature`.
+Checked by `crates/scaffold-package-tests/tests/pr_issue.rs` (the default renders nothing, the option renders the workflow and the three
+scripts executable and byte for byte from their assets, the trigger types and the absent filters, the job name, the one label lookup, the
+values passed through `env:`, the template step's `if` and each `prTemplate` value, the `hk` step in `prePush` and not `preCommit`, the
+branch types against `commit-types.txt`, both option errors and `actionlint`), `tests/shell/check-pr-issue.bats`,
+`tests/shell/check-pr-template.bats` and `tests/shell/check-branch-issue.bats` and `features/pr-issue.feature`.
 
 ## The actions-lock Builtin
 
@@ -170,6 +194,35 @@ regeneration is not part of `render`: it reads every action repository over the 
 Checked by `crates/scaffold-package-tests/tests/actions_lock.rs` (the default renders nothing, the pin is the `verify/` tag, the job,
 triggers and permissions, the upgrade step between the render and the commit with `--no-narrow`, the option error and `actionlint`), the
 `update_pins` tests of `scaffold-release` for the prefixed tag, and `features/actions-lock.feature`.
+
+## The backlog-issue Builtin
+
+The backlog order (priority, then effort, then age) comes from each open issue's native type and its `Priority` and `Effort` issue
+fields ([triage.md](../.agents/rules/triage.md)). `pantheon-scaffold backlog render` prints it as one Markdown page; this Builtin keeps the
+same page in the body of one pinned issue, so it can be read on GitHub without a checkout ([ADR-0035](adr/0035-publish-the-backlog-order-to-one-pinned-issue.md)).
+`options.backlogIssue` (`false` by default) renders it, because it writes to the tracker.
+
+| Part | What it does |
+|---|---|
+| `.github/workflows/backlog-issue.yml` | job `Publish the backlog issue`, on every `issues` event that can move the order (`opened`, `edited`, `closed`, `reopened`, `deleted`, `transferred`, `labeled`, `unlabeled`, `typed`, `untyped`), nightly at 03:23 UTC and by hand. It installs the pinned tools with mise and runs `pantheon-scaffold backlog publish` with the job's token. The job holds `contents: read`, `issues: write` and `pull-requests: read`, and no `contents: write`, so the page is never a commit. A concurrency group cancels the runs in progress, so a burst of edits ends in one write, and the job skips the `edited` event of the backlog issue itself |
+| `needs-human` in `.github/labels.txt` | the label that moves an issue to the page's "Needs a person" section, created by `sync-labels` |
+| `pantheon-scaffold backlog publish` | reads every issue over GraphQL (`gh api graphql`), renders the page and writes it into the oldest open issue whose body starts with `<!-- pantheon-scaffold:backlog -->`. It writes nothing when the body is already the page, edits it when it is not, and creates the issue (titled `Backlog`) when there is none. An issue that is not pinned is pinned; a pin GitHub refuses (three issues are already pinned) is a warning, and the page is still written. `--dry-run` prints the page and says what it would do. `render` and `publish` take `--issues <file>`, a saved GraphQL payload, in place of the live read |
+
+Each open issue sits in one section, the first that applies: **Missing a field** (no type, no `Priority` or no `Effort`), **Needs a
+person** (the `needs-human` label), **Blocked** (an open issue in its `blockedBy`), **In progress** (an open pull request that closes it),
+and otherwise a table under its priority. Within a section the order is priority, then effort, then the oldest first. The page reads no
+clock, so the same tracker renders the same page, and the issue changes only when the order does.
+
+A pull request opening or merging, and a field edited on its own, send no `issues` event, so those reach the page at the nightly run.
+A repository without the `Priority` and `Effort` fields gets every issue under "Missing a field". An issue body holds at most 65,536
+characters, and `publish` fails rather than cut the page. The runner that runs the job is the one the repository's mise pins, which
+`upgrade` moves with the package. This repository turns the option on and builds the runner from its own checkout
+(`presets/backlog-issue.pkl`); its own `scaffold-release backlog check` leaves the backlog issue out.
+
+Checked by `crates/scaffold-core/src/backlog/tests.rs` (the sections, the order, the payload, and `publish` against a stand-in `gh`:
+create and pin, edit, nothing to write, a refused pin, the oldest page issue, `--dry-run`, a page too long),
+`crates/scaffold-package-tests/tests/backlog_issue.rs` (the default renders nothing, the triggers, the permissions, the step, the marker
+and the label shared with the runner, the option error and `actionlint`) and `features/backlog-issue.feature`.
 
 ## The scorecard Builtin
 
@@ -250,6 +303,32 @@ P.1 ignores comments, so a render that dropped `# zizmor: ignore[...]` would pas
 `.github/actionlint.yaml` is in three of the four repositories but not the library repository. It only ignores findings in the `cargo-dist`-generated `release.yml`, so it belongs with the `binary` toggle (phase 5).
 
 A note in the `plumber.yml` header: since 0.1.4 it ends with "Generated by pantheon-scaffold from pantheon.pkl: change it there, not in this file." It is the one canonical change of the Phase 7 benefit test (task 7.6): it is in no repository's copy, reaches all four as a comment-only difference, and is the only workflow with it.
+
+## The no-cache-files Builtin
+
+A folder that a tool writes (a build, a package manager, a test runner, the scaffold's own package cache) must not be committed: once it is, it stays in the history for good. `.gitignore` stops the usual accident, but not `git add -f`, a commit from the web editor or a bot ([issue #209](https://github.com/pantheon-org/pantheon-scaffold/issues/209)). The builtin is on for every repository, and runs one script in three places, so they give the same answer:
+
+| Where | What it runs |
+|---|---|
+| `.github/workflows/no-cache-files.yml`, job `No Cache Files` | `bash .github/scripts/check-no-cache-files.sh --tracked` on every pull request to `main` and every push to `main`. No path filter, so it always reports a conclusion and can be required. Offline, no build, five minutes at most |
+| The `no-cache-files` step of the `hk` pre-commit hook (`hk.shared.pkl`) | the same script on the staged files. A deletion being committed is not checked, so removing a cache folder is always allowed |
+| `render` (and `upgrade`, which ends in one) and `doctor` | the runner reads the folder list from the script's `cache_dirs` line in the contract, lists what git tracks, and prints one `warning:` per tracked cache folder, with the fix, before anything is written. It never changes an exit code ([doctor.md](doctor.md#what-it-reports)) |
+
+The script matches whole folder names at any depth (`target/` and `crates/a/target/`, not `target.md` or `my.cache/`), and a name with a slash matches only those folders in that order. It names the outermost match once, and prints `git rm -r --cached <folder>` and the `.gitignore` line that fix it.
+
+The list follows `options.ecosystem`, and matches what the `gitignore` builtin ignores:
+
+| Ecosystem | Folders |
+|---|---|
+| `rust` | `target`, `mutants.out`, `mutants.out.old` |
+| `typescript` | `node_modules`, `dist`, `coverage` |
+| `python` | `__pycache__`, `.venv`, `.pytest_cache`, `dist` |
+| `go` | `dist` |
+| every ecosystem | `.cache`, `.pkl-gen/cache`, `.rumdl_cache` |
+
+A repository that commits one of these on purpose (a JavaScript action that ships `dist/`) leaves the builtin out with `without { "no-cache-files" }`, or replaces the list in a Preset: the script is a template whose one value is `cacheDirs`, the folders separated by spaces, so `Presets.amendContext(files, ".github/scripts/check-no-cache-files.sh", new Mapping { ["cacheDirs"] = "node_modules .cache" })` changes it. The runner's warning reads the rendered script, so it follows the Preset too. The workflow key is `no-cache-files`. `Builtins.toolingFiles(options)` renders the script, so a repository that spreads only `standardFiles` gets a workflow that calls a script it does not have: add the `toolingFiles` spread, or leave the builtin out. Ported from `pantheon-org/tekhne` at c8416e9. [ADR-0032](adr/0032-warn-about-a-tracked-cache-folder-from-the-rendered-script.md) records why the runner reads the list from the script.
+
+Checked by `crates/scaffold-package-tests/tests/no_cache_files.rs` (the files, the folder list of each ecosystem, `without`, the job and its triggers, `actionlint`), `tests/shell/check-no-cache-files.bats` (the script), the `cache_folders` unit tests of `scaffold-core` (the list, the matching, the warning) and `features/no-cache-files.feature` (`render` and `doctor` on a repository that tracks a cache folder).
 
 ## The issue-forms Builtin
 

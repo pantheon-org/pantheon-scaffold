@@ -36,7 +36,7 @@ fn the_registry_of_builtin_names_in_shared_pkl_is_the_list_of_folders_under_pkl_
         .collect();
     names.sort();
     assert_eq!(names, folders());
-    assert_eq!(folders().len(), 40);
+    assert_eq!(folders().len(), 42);
 }
 
 // What leaving each builtin out removes from the full render (skills and binary on), read from the render and checked against what the builtin
@@ -95,6 +95,9 @@ fn expected() -> Vec<Expected> {
         ),
         e("aislop", &[], vec![wf("aislop.yml")], true),
         e("audit-skill", &[], vec![wf("audit-skill.yml")], true),
+        // Rendered only when `options.backlogIssue` is on, like `actions-lock`: the full render here leaves the option off, so leaving the
+        // builtin out removes nothing. `backlog_issue.rs` covers the option on and its error.
+        e("backlog-issue", &[], vec![], false),
         e(
             "cargo-deny",
             &["rust-ci"],
@@ -178,6 +181,12 @@ fn expected() -> Vec<Expected> {
         // Not rendered until options.miseTasks lists a task (the full render here does not), so leaving it out changes nothing; mise_ci.rs
         // renders it.
         e("mise-ci", &[], vec![], false),
+        e(
+            "no-cache-files",
+            &[],
+            vec![sc("check-no-cache-files.sh"), wf("no-cache-files.yml")],
+            true,
+        ),
         // Not rendered until options.pages is set (the full render here does not set it), so leaving it out changes nothing; pages.rs
         // renders it.
         e("pages", &[], vec![], false),
@@ -324,7 +333,7 @@ const READ_PRESENCE: [&str; 6] = [
 fn leaving_a_builtin_out_removes_what_it_owns_changes_only_dependabot_yml_and_the_files_that_read_presence_and_adds_nothing()
  {
     let full = render(&[], "");
-    assert_eq!(full.len(), 70);
+    assert_eq!(full.len(), 72);
     for entry in expected() {
         let mut without = vec![entry.name];
         without.extend(entry.also);

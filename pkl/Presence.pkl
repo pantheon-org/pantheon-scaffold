@@ -14,6 +14,7 @@ const builtinNames: List<String> = List(
   "agnix",
   "aislop",
   "audit-skill",
+  "backlog-issue",
   "cargo-deny",
   "claude-settings",
   "coderabbit",
@@ -27,6 +28,7 @@ const builtinNames: List<String> = List(
   "issue-forms",
   "mise",
   "mise-ci",
+  "no-cache-files",
   "pages",
   "plumber",
   "pr-agent",
@@ -202,6 +204,8 @@ local function issueProblem(opts: Config.Options, without: List<String>): String
 local function prIssueProblem(opts: Config.Options, without: List<String>): String? =
   if (opts.prIssue && without.contains("pr-issue"))
     "options.prIssue is true but options.without leaves out \"pr-issue\", which is the builtin that uses it. Remove one of the two."
+  else if (!opts.prIssue && opts.prTemplate != "enforce")
+    "options.prTemplate is \"\(opts.prTemplate)\" but options.prIssue is false: the template check is a step of the pr-issue job. Set prIssue = true, or remove prTemplate."
   else
     actionsLockProblem(opts, without)
 
@@ -210,6 +214,14 @@ local function prIssueProblem(opts: Config.Options, without: List<String>): Stri
 local function actionsLockProblem(opts: Config.Options, without: List<String>): String? =
   if (opts.actionsLock && without.contains("actions-lock"))
     "options.actionsLock is true but options.without leaves out \"actions-lock\", which is the builtin that uses it. Remove one of the two."
+  else
+    backlogIssueProblem(opts, without)
+
+/// What is wrong with the `backlogIssue` option, or null. The toggle with its builtin left out is an error rather than a page that silently
+/// never renders, as it is for `actionsLock` and `prIssue`.
+local function backlogIssueProblem(opts: Config.Options, without: List<String>): String? =
+  if (opts.backlogIssue && without.contains("backlog-issue"))
+    "options.backlogIssue is true but options.without leaves out \"backlog-issue\", which is the builtin that uses it. Remove one of the two."
   else
     rulesetsProblem(opts, without)
 

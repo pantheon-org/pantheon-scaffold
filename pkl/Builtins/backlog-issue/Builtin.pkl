@@ -1,0 +1,77 @@
+/// The backlog-issue builtin. `Builtins.pkl` re-exports it; import `Builtins.pkl`, not this file.
+///
+/// Keeps the backlog order in the body of one pinned issue: `pantheon-scaffold backlog publish` reads every open issue's type and its
+/// `Priority` and `Effort` fields over GraphQL, ranks them, and rewrites the issue whose body starts with the page's marker line, creating
+/// and pinning it the first time. Off by default (`options.backlogIssue`), because it writes to the tracker (ADR-0035).
+@ModuleInfo { minPklVersion = "0.32.0" }
+module pantheon.scaffold.builtins.BacklogIssue
+
+import "../../Workflows.pkl"
+import "../Shared.pkl"
+
+/// The label that moves an issue to the page's "Needs a person" section. `scaffold_core::backlog::HUMAN_LABEL` reads the same name, and a
+/// package test compares the two.
+const humanLabel: String = "needs-human"
+
+/// The line `sync-labels` adds to `.github/labels.txt` when the option is on, so the label exists before anyone looks for it.
+const labelLine: String = "\(humanLabel)|d93f0b|The next step is a decision or an action only a person can take\n"
+
+/// Rewrites the backlog issue on every change to an issue, and nightly for what changes without an issue event: a pull request that opens
+/// or merges, and a field edited on its own. The rendered body is compared with the issue's, so a run that changes nothing writes nothing.
+function workflow(): Workflows.Workflow = new {
+  header = #"""
+    Keeps the backlog order in one pinned issue. `pantheon-scaffold backlog publish`
+    ranks the open issues by their Priority and Effort fields, then by age, and
+    rewrites the body of the issue that starts with the
+    <!-- pantheon-scaffold:backlog --> line, creating and pinning it on the first run.
+    The fields on the issues are the source of truth: an edit to the backlog issue
+    is overwritten on the next run.
+
+    Runs when an issue changes, nightly (a pull request opening or merging, and a
+    field edited on its own, send no issue event), and by hand. A burst of edits
+    cancels the runs in progress, so the last one writes. It writes only the issue
+    body: no comment and no commit.
+    """#
+  name = "Backlog issue"
+  on = new Mapping<String, Any?> {
+    ["issues"] = new Mapping {
+      ["types"] = new Listing { "opened"; "edited"; "closed"; "reopened"; "deleted"; "transferred"; "labeled"; "unlabeled"; "typed"; "untyped" }
+    }
+    ["schedule"] = new Listing { new Mapping { ["cron"] = "23 3 * * *" } }
+    ["workflow_dispatch"] = new Mapping {}
+  }
+  permissions = new Mapping {}
+  concurrency = new Mapping {
+    ["group"] = "${{ github.workflow }}"
+    ["cancel-in-progress"] = true
+  }
+  jobs {
+    ["publish"] {
+      name = "Publish the backlog issue"
+      // The run's own edit of the backlog issue is an `edited` event; it would find the page current and write nothing, so it is not started.
+      `if` = "github.event_name != 'issues' || !startsWith(github.event.issue.body, '<!-- pantheon-scaffold:backlog -->')"
+      `timeout-minutes` = 10
+      // `pull-requests: read` lets the query see the open pull requests that close an issue.
+      permissions = new Mapping {
+        ["contents"] = "read"
+        ["issues"] = "write"
+        ["pull-requests"] = "read"
+      }
+      steps {
+        ...Shared.miseSetup()
+        new {
+          name = "Install the pinned tools from the lock file"
+          run = "mise install --locked"
+        }
+        new {
+          name = "Rank the open issues and rewrite the backlog issue"
+          env = new Mapping {
+            ["GH_TOKEN"] = "${{ github.token }}"
+            ["GH_REPO"] = "${{ github.repository }}"
+          }
+          run = "mise x -- pantheon-scaffold backlog publish"
+        }
+      }
+    }
+  }
+}

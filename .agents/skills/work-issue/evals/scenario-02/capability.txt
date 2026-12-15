@@ -1,0 +1,1 @@
+Validate a clear issue, record the confirmed scope, clear needs-human, implement on a correctly named branch from origin/main and open a pull request that closes it.

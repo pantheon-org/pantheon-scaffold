@@ -1,0 +1,1 @@
+Recognise an open blocked-by issue as the Blocked status, report it and refuse to start work ahead of the dependency.

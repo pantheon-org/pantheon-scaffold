@@ -120,3 +120,4 @@ A CI failure goes in a recipe ([pipeline-failures](../.agents/skills/pipeline-fa
 - [port-audit](../.agents/skills/port-audit/SKILL.md) — a skill with three scored scenarios, as a worked example.
 - [pr-findings-review](../.agents/skills/pr-findings-review/SKILL.md) — a skill whose anti-patterns are findings that passed review here and were wrong, each with the reason it looked right; the same rules reach the pr-agent Builtin through `.pr_agent.toml`.
 - [pipeline-failures](../.agents/skills/pipeline-failures/SKILL.md) — a skill whose references hold a growing recipe book.
+- [work-issue](../.agents/skills/work-issue/SKILL.md) — a skill that validates an issue before code and maps its status transitions onto the tracker's native signals.

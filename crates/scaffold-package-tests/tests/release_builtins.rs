@@ -202,9 +202,8 @@ fn release_automerge_cron_is_an_option_with_the_previous_monday_default() {
 
 #[test]
 fn release_automerge_rejects_a_cron_that_is_not_five_fields() {
-    let err = match try_render("binary = false; releaseAutomergeCron = \"17 2 * *\"", &[]) {
-        Ok(_) => panic!("a four-field cron must fail the render"),
-        Err(err) => err,
+    let Err(err) = try_render("binary = false; releaseAutomergeCron = \"17 2 * *\"", &[]) else {
+        panic!("a four-field cron must fail the render")
     };
     assert!(err.contains("releaseAutomergeCron"), "{err}");
 }

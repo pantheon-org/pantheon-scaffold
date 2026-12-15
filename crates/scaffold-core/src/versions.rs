@@ -4,12 +4,14 @@
 use crate::contract::Pin;
 
 /// One line of the text, and what it is when it is a pinned `uses:` line.
+#[derive(Debug)]
 pub struct Line {
     pub index: usize,
     pub text: String,
     pub uses: Option<Uses>,
 }
 
+#[derive(Debug)]
 pub struct Uses {
     pub lead: String,
     pub quote: String,

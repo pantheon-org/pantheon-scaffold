@@ -154,6 +154,11 @@ fn to_json_at(node: &saphyr::YamlOwned, depth: usize) -> Result<Value, YamlError
 
 /// Every number is a double, as in JavaScript: an integer past 2^53 loses its low digits, and a whole number reads as an
 /// integer, because `1.0` and `1` are the same number there.
+#[expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "each cast is guarded by a whole-number range check that fits the target type"
+)]
 fn number(f: f64) -> Value {
     let whole = f.is_finite() && f.fract() == 0.0;
     if whole && (0.0..1.8e19).contains(&f) {

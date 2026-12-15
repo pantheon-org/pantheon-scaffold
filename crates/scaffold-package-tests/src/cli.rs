@@ -3,6 +3,7 @@
 use std::path::Path;
 
 /// What a run printed and its exit code. The text is trimmed.
+#[derive(Debug)]
 pub struct Out {
     pub code: i32,
     pub out: String,

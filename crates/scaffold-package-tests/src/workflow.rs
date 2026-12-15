@@ -5,6 +5,7 @@ use serde_json::Value;
 use crate::parse_yaml;
 use crate::pkg::read;
 
+#[derive(Debug)]
 pub struct Workflow {
     pub text: String,
     pub doc: Value,

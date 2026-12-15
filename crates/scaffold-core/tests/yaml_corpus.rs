@@ -67,8 +67,16 @@ fn every_document_parses_to_the_same_data_as_bun() {
 fn every_pair_gets_the_same_equality_verdict_as_bun() {
     let corpus = corpus();
     let docs = corpus["docs"].as_array().unwrap();
-    let text = |i: &Value| docs[i.as_u64().unwrap() as usize]["text"].as_str().unwrap();
-    let name = |i: &Value| docs[i.as_u64().unwrap() as usize]["name"].as_str().unwrap();
+    let text = |i: &Value| {
+        docs[usize::try_from(i.as_u64().unwrap()).unwrap()]["text"]
+            .as_str()
+            .unwrap()
+    };
+    let name = |i: &Value| {
+        docs[usize::try_from(i.as_u64().unwrap()).unwrap()]["name"]
+            .as_str()
+            .unwrap()
+    };
     let mut unexpected = Vec::new();
     let mut compared = 0;
     for pair in corpus["pairs"].as_array().unwrap() {

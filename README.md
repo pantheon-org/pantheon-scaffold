@@ -37,6 +37,7 @@ Dropped for now: the rest of repository governance (merge settings), pklr, Windo
 | Create the issue types and fields the tracker uses | [.github/issue-types/README.md](.github/issue-types/README.md) |
 | See what to work on next, and how an issue is rated | the pinned Backlog issue, or `cargo run -p scaffold-release -- backlog render`; the rule in [.agents/rules/triage.md](.agents/rules/triage.md) |
 | Keep the backlog order in one pinned issue (`options.backlogIssue`) | [docs/workflow-layer.md](docs/workflow-layer.md#the-backlog-issue-builtin), the decision in [ADR-0035](docs/adr/0035-publish-the-backlog-order-to-one-pinned-issue.md) |
+| Write idiomatic Rust, and ship the same rule to another Rust repository (`options.rustIdioms`) | [.agents/rules/rust.md](.agents/rules/rust.md), [docs/workflow-layer.md](docs/workflow-layer.md#the-rust-idioms-builtin), the decision in [ADR-0038](docs/adr/0038-ship-an-idiomatic-rust-rulebook-as-an-opt-in-builtin.md) |
 | Tell the other live sessions what landed, and what not to duplicate | [docs/session-notices.md](docs/session-notices.md), the rule in [.agents/rules/notices.md](.agents/rules/notices.md) |
 | Write, pick up or close a session handover | [docs/handovers.md](docs/handovers.md) |
 | Store a GitHub App token in fnox on a new machine | [docs/guides/fnox-github-app-token.md](docs/guides/fnox-github-app-token.md) |

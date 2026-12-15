@@ -16,6 +16,7 @@ impl std::fmt::Display for LockError {
 }
 impl std::error::Error for LockError {}
 
+#[derive(Debug)]
 pub struct LockOptions {
     /// On CI only the age of a lock counts, because the process id of another job means nothing.
     pub ci: bool,
@@ -32,6 +33,7 @@ impl Default for LockOptions {
 }
 
 /// Held while the runner writes. Dropping it, or calling `release`, removes the lock file.
+#[derive(Debug)]
 pub struct Lock {
     path: PathBuf,
 }

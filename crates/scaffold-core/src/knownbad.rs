@@ -54,6 +54,15 @@ pub struct KnownBadOptions<'a> {
     pub bundled: &'a KnownBad,
 }
 
+impl std::fmt::Debug for KnownBadOptions<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("KnownBadOptions")
+            .field("url", &self.url)
+            .field("bundled", &self.bundled)
+            .finish_non_exhaustive()
+    }
+}
+
 pub fn load_known_bad(root: &Path, opts: &KnownBadOptions) -> KnownBadResult {
     let cache_path = root.join(CACHE_FILE);
     // Anything that goes wrong while fetching, checking or caching counts as a failed fetch, and the run goes on.
@@ -104,6 +113,21 @@ fn write_cache(path: &Path, list: &KnownBad) -> Result<(), String> {
 mod tests {
     use super::*;
     use crate::testutil::{get, has, put};
+
+    #[test]
+    fn debug_shows_the_url_and_the_list_and_leaves_out_the_fetcher() {
+        let fetcher = |_: &str| Ok(String::new());
+        let bundled = KnownBad { versions: vec![] };
+        let opts = KnownBadOptions {
+            url: "https://example.test/known-bad.json",
+            fetcher: &fetcher,
+            bundled: &bundled,
+        };
+        assert_eq!(
+            format!("{opts:?}"),
+            "KnownBadOptions { url: \"https://example.test/known-bad.json\", bundled: KnownBad { versions: [] }, .. }"
+        );
+    }
 
     fn version(v: &str, reason: &str) -> KnownBadVersion {
         KnownBadVersion {

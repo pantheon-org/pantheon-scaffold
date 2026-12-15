@@ -1062,3 +1062,18 @@ fn the_token_is_github_token_then_gh_token_and_an_empty_one_is_no_token() {
     assert_eq!(token_from(None, some("")), None);
     assert_eq!(token_from(some("a"), some("")), some("a"));
 }
+
+#[test]
+fn the_api_debug_never_shows_the_token() {
+    let api = GithubApi::new(
+        "https://api.example.test",
+        Some("ghp_secret".into()),
+        Duration::ZERO,
+    );
+    assert_eq!(
+        format!("{api:?}"),
+        "GithubApi { base: \"https://api.example.test\", token: Some(\"<redacted>\"), delay: 0ns }"
+    );
+    let anonymous = GithubApi::new("https://api.example.test", None, Duration::ZERO);
+    assert!(format!("{anonymous:?}").contains("token: None"));
+}

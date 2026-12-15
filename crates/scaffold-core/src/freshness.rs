@@ -88,6 +88,18 @@ pub struct CheckOptions<'a> {
     pub delay: Duration,
 }
 
+impl std::fmt::Debug for CheckOptions<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("CheckOptions")
+            .field("url", &self.url)
+            .field("now", &self.now)
+            .field("max_age_days", &self.max_age_days)
+            .field("attempts", &self.attempts)
+            .field("delay", &self.delay)
+            .finish_non_exhaustive()
+    }
+}
+
 /// Fetches the record and says whether it is fresh. A fetch that fails is retried and then fails closed: an unreadable
 /// record is never fresh.
 pub fn check_freshness(opts: &CheckOptions) -> Result<Freshness, FreshnessError> {
@@ -143,6 +155,23 @@ mod tests {
 
     const NOW: OffsetDateTime = datetime!(2026-11-08 12:00:00 UTC);
     const DAY_MS: i64 = 86_400_000;
+
+    #[test]
+    fn debug_shows_the_settings_and_leaves_out_the_fetcher() {
+        let fetcher = |_: &str| Ok(String::new());
+        let opts = CheckOptions {
+            fetcher: &fetcher,
+            url: "https://example.test/record.json",
+            now: NOW,
+            max_age_days: 7,
+            attempts: 3,
+            delay: Duration::ZERO,
+        };
+        assert_eq!(
+            format!("{opts:?}"),
+            "CheckOptions { url: \"https://example.test/record.json\", now: 2026-11-08 12:00:00.0 +00:00:00, max_age_days: 7, attempts: 3, delay: 0ns, .. }"
+        );
+    }
 
     fn record(iso: &str) -> String {
         format!("{{\"schemaVersion\":1,\"lastSuccessfulPinCheck\":\"{iso}\"}}")

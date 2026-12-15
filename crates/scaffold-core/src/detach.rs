@@ -41,7 +41,7 @@ pub struct DetachReport {
     pub dry_run: bool,
 }
 
-#[derive(Default)]
+#[derive(Debug, Default)]
 pub struct DetachOptions {
     pub dry_run: bool,
     pub force: bool,

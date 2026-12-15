@@ -349,6 +349,21 @@ A repository that commits one of these on purpose (a JavaScript action that ship
 
 Checked by `crates/scaffold-package-tests/tests/no_cache_files.rs` (the files, the folder list of each ecosystem, `without`, the job and its triggers, `actionlint`), `tests/shell/check-no-cache-files.bats` (the script), the `cache_folders` unit tests of `scaffold-core` (the list, the matching, the warning) and `features/no-cache-files.feature` (`render` and `doctor` on a repository that tracks a cache folder).
 
+## The branch-skew Builtin
+
+CI tests a pull request merged with `main`; the `hk` pre-push hook tests the branch alone. When `main` changed a file the branch also changes, both runs can be green and the merged result red, and the failure arrives after the push ([issue #344](https://github.com/pantheon-org/pantheon-scaffold/issues/344)). It is likelier here than in most repositories, because parts of the test suite read the whole tree rather than the files a change touched. The builtin is on for every repository and renders two things:
+
+| File | What it holds |
+|---|---|
+| `.github/scripts/check-branch-skew.sh` (through `Builtins.toolingFiles(options)`, executable) | Fetches `origin main` quietly, and when `origin/main` is not an ancestor of `HEAD`, compares the files `main` changed since the merge base with the files the branch changed. A file in both fails the push: the script names each one and prints `git merge origin/main` as the fix. A rename counts under both its paths |
+| The `branch-skew` step of the `hk` pre-push hook (`hk.shared.pkl`) | `bash .github/scripts/check-branch-skew.sh`, with no file list: it compares commits, not staged files |
+
+The script is silent and exits 0 when there is nothing to compare: on `main` or `master`, on a detached `HEAD`, when `origin` cannot be fetched (offline, or no `origin` remote), when `origin/main` is already an ancestor of the branch, when the two share no history, and when `main` moved but touched no file the branch changed. It reads the base branch as `main`.
+
+A repository that does not want the check leaves the builtin out with `without { "branch-skew" }`: the next render deletes the script and drops the step from `hk.shared.pkl`. Adapted from `block/buzz` at 5414efb (`scripts/check-branch-skew.sh`). Its companion warn-only lane for a push of a ref that is not the checked-out `HEAD` is not ported: that lane exists because buzz's checks are path-scoped, and these are not ([issue #206](https://github.com/pantheon-org/pantheon-scaffold/issues/206)).
+
+Checked by `crates/scaffold-package-tests/tests/branch_skew.rs` (the script, the step, `without`, another ecosystem), `tests/shell/check-branch-skew.bats` (the script against a bare `origin` on disk), `crates/scaffold-package-tests/tests/own_hk.rs` (this repository's hand-written `hk.pkl` runs the same step) and `features/branch-skew.feature` (`render` with the builtin on and left out).
+
 ## The issue-forms Builtin
 
 `Builtins.workflowFiles(options)` renders `.github/ISSUE_TEMPLATE/` for every repository: `config.yml` and five forms, one for a bug, an enhancement, a spike, a documentation problem and a question. A person opening an issue in the web UI is asked for the house shape (`Gap`, `Evidence`, `Proposed change`) instead of a blank box. The forms apply to the web UI only: `gh issue create` and the API bypass them, so [`.agents/rules/issues.md`](../.agents/rules/issues.md) tells an agent which headings to write, and [docs/issues.md](issues.md) covers both paths and the five types.

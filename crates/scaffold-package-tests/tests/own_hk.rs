@@ -132,3 +132,23 @@ fn the_skills_audit_step_skips_with_a_message_when_the_auditor_is_missing() {
     assert!(push.contains("command -v pantheon-skill-auditor"), "{push}");
     assert!(push.contains("skipping"), "the skip must say so: {push}");
 }
+
+#[test]
+fn the_pre_push_hook_runs_the_branch_skew_check_the_branch_skew_builtin_renders() {
+    // hk.pkl is hand-written here, so this keeps its step saying what the Builtin gives a consumer (issue #344).
+    let push = mapping(&own(), "prePush");
+    assert!(push.contains(r#"["branch-skew"]"#), "{push}");
+    assert!(
+        push.contains(r#"check = "bash .github/scripts/check-branch-skew.sh""#),
+        "{push}"
+    );
+    let shared = shared();
+    assert!(
+        shared.contains(r#"check = "bash .github/scripts/check-branch-skew.sh""#),
+        "the Builtin's pre-push step changed: update hk.pkl to match"
+    );
+    assert!(
+        shared.contains(r#"{% if present["branch-skew"] %}"#),
+        "the Builtin's step is no longer gated on the branch-skew builtin"
+    );
+}

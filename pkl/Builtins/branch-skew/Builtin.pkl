@@ -1,0 +1,22 @@
+/// The branch-skew builtin. `Builtins.pkl` re-exports it; import `Builtins.pkl`, not this file.
+///
+/// CI tests a pull request merged with `main`; the `hk` pre-push hook tests the branch alone. When `main` changed a file the branch also
+/// changes, both can be green and the merged result red, and the failure arrives after the push. The script this builtin renders is the
+/// pre-push step of `hk.shared.pkl` that refuses such a push and names the files and `git merge origin/main`. It is silent offline, on
+/// `main`, and when `origin/main` is already an ancestor of the branch (docs/workflow-layer.md). Adapted from block/buzz at 5414efb
+/// (`scripts/check-branch-skew.sh`). Leave it out with `options.without { "branch-skew" }`: the step goes with the script.
+@ModuleInfo { minPklVersion = "0.32.0" }
+module pantheon.scaffold.builtins.BranchSkew
+
+import "../../GenFiles.pkl"
+
+/// The path of the script, which the `branch-skew` step of `hk.shared.pkl` runs.
+const scriptPath: String = ".github/scripts/check-branch-skew.sh"
+
+/// The script the `hk` pre-push step runs, verbatim.
+function toolingFiles(): Mapping<String, GenFiles.GenFile> = new {
+  [scriptPath] = new GenFiles.GenFile {
+    content = read("assets/check-branch-skew.sh").text
+    executable = true
+  }
+}

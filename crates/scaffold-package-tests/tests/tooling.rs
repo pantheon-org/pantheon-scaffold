@@ -61,6 +61,7 @@ fn the_tooling_files_are_the_nine_shared_scripts_check_toolchain_version_sh_the_
             ".github/scripts/betterleaks-assemble-comment.sh",
             ".github/scripts/betterleaks-scan.sh",
             ".github/scripts/cargo-deny.sh",
+            ".github/scripts/check-branch-skew.sh",
             ".github/scripts/check-commit-types.sh",
             ".github/scripts/check-inline-scripts.sh",
             // The no-cache-files Builtin's script (#209); no_cache_files.rs checks it.

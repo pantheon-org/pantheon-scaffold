@@ -3,7 +3,8 @@
 
 use regex::Regex;
 use scaffold_package_tests::pkg::{
-    content, git_blob_sha, line_diff, paths, read, render, without_no_cache_files_step,
+    content, git_blob_sha, line_diff, paths, read, render, without_branch_skew_step,
+    without_no_cache_files_step,
 };
 use scaffold_package_tests::repo::{git, git_init};
 use serde_json::Value;
@@ -47,8 +48,11 @@ fn up_push(t: &str) -> String {
 fn sh_pre(t: &str) -> String {
     without_no_cache_files_step(&mapping_body(t, "function preCommit()"))
 }
+/// The shared pre-push steps, without the `branch-skew` step the pinned copies predate.
 fn sh_push(t: &str) -> String {
-    mapping_body(t, "function prePush()")
+    without_branch_skew_step(&format!("{}\n", mapping_body(t, "function prePush()")))
+        .trim_end_matches('\n')
+        .to_owned()
 }
 
 #[test]

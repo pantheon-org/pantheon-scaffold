@@ -67,6 +67,13 @@ function prePush(): Mapping<String, hk.Step> = new Mapping<String, hk.Step> {
         check = "bash .github/scripts/check-branch-issue.sh"
     }
 {% endif %}
+{% if present["branch-skew"] %}
+    // CI tests the pull request merged with main; this hook tests the branch alone. When origin/main changed a file the branch also
+    // changes, the push is refused with the files and `git merge origin/main`. Silent offline, on main and when main is an ancestor.
+    ["branch-skew"] {
+        check = "bash .github/scripts/check-branch-skew.sh"
+    }
+{% endif %}
 {% if present["rust-ci"] %}
     ["clippy"] {
         glob = List("*.rs", "Cargo.toml", "Cargo.lock")

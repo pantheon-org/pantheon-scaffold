@@ -14,7 +14,8 @@ bats -f 'tag that is not' tests/shell       # the tests whose name matches
 ```
 
 The suite needs `git`, `jq`, `tar` and mikefarah `yq` v4 on the `PATH`; GitHub-hosted runners have them. Without that `yq`, the tests of
-`check-inline-scripts.sh` that parse YAML are skipped and the guard test still runs.
+`check-inline-scripts.sh` that parse YAML are skipped and the guard test still runs. The tests of `check-links.sh` that check real links run the
+`lychee` pinned in `mise.toml`, offline; without it they are skipped and the tests with a stand-in `lychee` still run.
 
 CI runs the suite as the `Shell tests` required check (`.github/workflows/shell-tests.yml`) on every pull request and every push to `main`.
 It is not part of the pre-commit hook: it takes longer than a hook should.

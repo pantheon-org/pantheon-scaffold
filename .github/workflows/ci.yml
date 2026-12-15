@@ -99,9 +99,9 @@ jobs:
       - name: Check the record and report what is past review
         run: bash .github/scripts/check-not-doing.sh
 
-  # A Markdown-only pull request is the one case every other job skips, so this job has no `if` and no `needs`. rumdl is pinned in
-  # mise.toml and reads .rumdl.toml, which leaves out CHANGELOG.md and archive/ (issue #246). A push to main runs it too, so a stale
-  # main is seen before the next pull request adds to it.
+  # A Markdown-only pull request is the one case every other job skips, so this job has no `if` and no `needs`. rumdl and lychee are
+  # pinned in mise.toml. rumdl reads .rumdl.toml, which leaves out CHANGELOG.md and archive/ (issue #246), and check-links.sh leaves out
+  # the same two. A push to main runs it too, so a stale main is seen before the next pull request adds to it.
   markdown:
     name: Markdown
     runs-on: ubuntu-latest
@@ -121,6 +121,10 @@ jobs:
         run: mise install --locked
       - name: Lint the Markdown
         run: mise x -- rumdl check .
+      # Internal links and anchors only, with no network: an external link is checked weekly by links.yml, so a third party that is
+      # down never fails a pull request (issue #347).
+      - name: Check the internal links
+        run: mise x -- bash .github/scripts/check-links.sh offline
 
   # Every skill under .agents/skills is validated and graded, with the bar docs/agent-skills.md sets: a structure error or a grade
   # below B fails, and a grade below A warns. The loop is a script so this block stays short (.agents/rules/ci-scripts.md).

@@ -14,7 +14,19 @@ bats -f 'tag that is not' tests/shell       # the tests whose name matches
 ```
 
 The suite needs `git`, `jq`, `tar` and mikefarah `yq` v4 on the `PATH`; GitHub-hosted runners have them. Without that `yq`, the tests of
-`check-inline-scripts.sh` that parse YAML are skipped and the guard test still runs.
+`check-inline-scripts.sh` that parse YAML are skipped and the guard test still runs. `fnox-github-app-token-guide.bats` also needs `fnox`,
+`age` and `age-keygen`, which `mise install --locked` installs from the pins in `mise.toml`; on GitHub Actions a missing one fails that file
+instead of skipping it.
+
+## A script that lives in a guide
+
+`fnox-github-app-token-guide.bats` is the one file that does not test a script under `.github/scripts/`. It tests the mise task that
+`docs/guides/fnox-github-app-token.md` ships, by cutting that script out of the guide (the one fenced block whose first line is the indented
+`#!/usr/bin/env bash`, with its 3 leading spaces removed) and running it with the real `fnox` and `age`; only `gh` is stubbed. A guide edit
+that breaks the script, or changes it away from what the tests expect, fails the file. The task header `#MISE tools={ ... }` must name the
+same `fnox` and `age` versions as `mise.toml`, so bumping either pin also means changing the header in the guide and in the task file. The
+interactive prompt needs a terminal and is not tested here. Another fnox provider is stood in for by fnox's `plain` provider (clear text, so
+`--allow-plain`); no real sign-in, keychain or cloud store is exercised.
 
 CI runs the suite as the `Shell tests` required check (`.github/workflows/shell-tests.yml`) on every pull request and every push to `main`.
 It is not part of the pre-commit hook: it takes longer than a hook should.

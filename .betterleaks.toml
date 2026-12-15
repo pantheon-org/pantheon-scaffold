@@ -2,6 +2,12 @@
 # Seeded once by pantheon-scaffold: this file belongs to the repository, and the scaffold never overwrites it.
 # Syntax: https://github.com/betterleaks/betterleaks/blob/main/docs/config.md
 
+# The fnox guide script test writes a fake PEM header to prove a private key is
+# accepted as a key; it is not a credential and never decrypts anything.
+filter = '''
+matchesAny(attributes["path"], [`^tests/shell/fnox-github-app-token-guide\.bats$`])
+'''
+
 # Keep the built-in rules, and add to them.
 [extend]
 useDefault = true

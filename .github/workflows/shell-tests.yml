@@ -3,7 +3,9 @@ name: shell-tests
 # The bats tests of the Shell scripts under .github/scripts/ (tests/shell/README.md). They stub gh and use throwaway git repositories, so they
 # are offline and quick. The workflow runs on every pull request and every push to main, with no path filter, so `Shell tests` can be a
 # required check: a required check must never wait for a run that will not happen (see .github/rulesets/README.md). A change to a script or
-# to the tests is therefore always covered, and any other change finishes in the time it takes to install bats.
+# to the tests is therefore always covered, and any other change finishes in the time it takes to install the pinned tools. One test file also
+# runs the mise task that docs/guides/fnox-github-app-token.md ships, with the real fnox and age, which `mise install --locked` installs from the
+# pins in mise.toml; on GitHub Actions that file fails, and does not skip, when either tool is missing.
 on:
   pull_request:
     branches: [main]

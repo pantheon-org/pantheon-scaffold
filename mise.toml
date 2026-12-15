@@ -4,11 +4,15 @@ locked_verify_provenance = true
 
 [tools]
 actionlint = "1.7.12"
+# Tools of the guide script test: tests/shell/fnox-github-app-token-guide.bats runs the script from docs/guides/fnox-github-app-token.md with the real
+# fnox and age. Pinned exactly like the other test tools, and the `#MISE tools=` header of that script must name the same versions.
+age = "1.3.2"
 # Shell test runner: `mise run test:shell` runs the bats suite in tests/shell/ against the scripts in .github/scripts/. Pinned exactly,
 # like shellcheck and shfmt, so a new release cannot change a verdict.
 bats = "1.13.0"
 bun = "1.4.2"
 cargo-deny = "0.20.2"
+fnox = "1.33.0"
 # hk has no Intel macOS build, and mise resolves every tool before it runs anything, so a hard pin
 # here takes the whole toolset with it on that machine. Lazy keeps it out of `mise install`; install
 # it with `mise install --include-lazy` or `brew install hk` before relying on the git hooks.

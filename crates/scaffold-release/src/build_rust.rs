@@ -90,6 +90,9 @@ pub fn plan(target: &str, version: &str, out: &Path, root: &Path) -> Result<Plan
             format!("CC_{}", triple.replace('-', "_")),
             w.path.to_string_lossy().into_owned(),
         ));
+        // aws-lc-sys (the rustls provider ureq uses since 3.6) compiles its jitter-entropy source with UBSan calls, and a static
+        // musl link has no UBSan runtime to resolve them (`undefined reference to __ubsan_handle_*`). The OS entropy source stays.
+        env.push(("AWS_LC_SYS_NO_JITTER_ENTROPY".to_owned(), "1".to_owned()));
     }
     Ok(Plan {
         triple,

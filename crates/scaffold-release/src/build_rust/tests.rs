@@ -153,6 +153,25 @@ fn the_wrapper_hands_zig_the_other_arguments_untouched_with_spaces_kept_and_drop
 }
 
 #[test]
+fn a_musl_build_leaves_out_the_jitter_entropy_of_aws_lc_and_a_macos_build_keeps_it() {
+    // aws-lc-sys builds its jitter-entropy source with UBSan calls that no static musl link can resolve (`__ubsan_handle_*`).
+    for target in ["linux-x64", "linux-arm64"] {
+        assert!(
+            p(target)
+                .env
+                .contains(&("AWS_LC_SYS_NO_JITTER_ENTROPY".to_owned(), "1".to_owned())),
+            "{target}"
+        );
+    }
+    assert!(
+        !p("darwin-arm64")
+            .env
+            .iter()
+            .any(|(k, _)| k == "AWS_LC_SYS_NO_JITTER_ENTROPY")
+    );
+}
+
+#[test]
 fn only_the_musl_builds_must_be_static() {
     assert!(p("linux-x64").must_be_static);
     assert!(p("linux-arm64").must_be_static);

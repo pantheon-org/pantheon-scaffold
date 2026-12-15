@@ -35,6 +35,8 @@ push_branch() {
   [ "$status" -eq 0 ]
   [ "$(git --git-dir="$REMOTE" log -1 --format=%ae chore/update-pins)" = "$BOT" ]
   [ "$(git --git-dir="$REMOTE" log -1 --format=%s chore/update-pins)" = "chore(deps): update pinned actions" ]
+  # A pin moves no behaviour a page describes, so the Docs drift check must not ask for one (check-docs-drift.sh).
+  git --git-dir="$REMOTE" log -1 --format=%B chore/update-pins | grep -qE '^Docs-Not-Needed: .+'
   assert_called "gh pr create --repo owner/name --head chore/update-pins --title chore(deps): update pinned actions --body-file $SUMMARY"
 }
 

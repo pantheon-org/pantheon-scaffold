@@ -70,6 +70,9 @@ pub struct Flags {
     pub skills: bool,
     /// `contract --json`: print the contract instead of the summary. A seam for tests that read what a package renders.
     pub json: bool,
+    /// Set by `migrate` itself, never by an argument: the repository has a Renovate file that shadows the rendered one, and the config is
+    /// evaluated as if that file were already `.github/renovate.json5`, so the Builtin does not refuse it. `migrate` moves its rules.
+    pub renovate_as_rendered: bool,
 }
 
 /// An absolute path with `.` and `..` folded away, like Node's `path.resolve`. Nothing is read from the disk.
@@ -142,6 +145,7 @@ pub fn parse_flags(args: &[String], cwd: &Path) -> Result<Flags, String> {
         binary: false,
         skills: false,
         json: false,
+        renovate_as_rendered: false,
     };
     let mut rest = args.iter();
     while let Some(a) = rest.next().map(String::as_str) {
@@ -650,6 +654,12 @@ fn run_migrate(flags: &Flags, env: &Env, io: &mut Io) -> Result<i32, String> {
     use scaffold_core::apply::{Options, apply};
     use scaffold_core::init::{config_text_with, module_address};
     use scaffold_core::migrate::{Class, classify, verbatim_presets};
+    use scaffold_core::renovate_move;
+    let shadowing = renovate_move::shadowing(&flags.root);
+    let flags = &Flags {
+        renovate_as_rendered: shadowing.is_some(),
+        ..flags.clone()
+    };
     let Prepared {
         text,
         contract,
@@ -661,6 +671,10 @@ fn run_migrate(flags: &Flags, env: &Env, io: &mut Io) -> Result<i32, String> {
         Err(code) => return Ok(code),
     };
     let mut report = classify(&contract, &flags.root).map_err(|e| e.to_string())?;
+    // The old Renovate file is reported as a move below, not as a file of the repository's own.
+    report
+        .entries
+        .retain(|e| Some(&e.path) != shadowing.as_ref());
     for entry in &report.entries {
         io.say(&format!("{:<10} {}", entry.class.label(), entry.path));
         for difference in &entry.differences {
@@ -710,6 +724,27 @@ fn run_migrate(flags: &Flags, env: &Env, io: &mut Io) -> Result<i32, String> {
         let genfile_import = module_address(&package, "GenFiles.pkl").map_err(|e| e.to_string())?;
         presets =
             verbatim_presets(&report, &flags.root, &genfile_import).map_err(|e| e.to_string())?;
+    }
+    let mut moved = None;
+    if let Some(source) = &shadowing {
+        let genfile_import = module_address(&package, "GenFiles.pkl").map_err(|e| e.to_string())?;
+        let presets_import = module_address(&package, "Presets.pkl").map_err(|e| e.to_string())?;
+        let path = (1..100)
+            .map(|n| match n {
+                1 => "presets/renovate.pkl".to_owned(),
+                n => format!("presets/renovate-{n}.pkl"),
+            })
+            .find(|path| {
+                !presets.iter().any(|p| &p.path == path) && !flags.root.join(path).exists()
+            })
+            .ok_or("there are too many Presets named renovate")?;
+        let plan =
+            renovate_move::plan(&flags.root, source, &path, &genfile_import, &presets_import)
+                .map_err(|e| e.to_string())?;
+        presets.push(plan.preset.clone());
+        moved = Some(plan);
+    }
+    if !presets.is_empty() {
         let paths: Vec<String> = presets.iter().map(|p| p.path.clone()).collect();
         text = config_text_with(&request, &package, &paths).map_err(|e| e.to_string())?;
         let beside: Vec<(String, String)> = presets
@@ -719,6 +754,9 @@ fn run_migrate(flags: &Flags, env: &Env, io: &mut Io) -> Result<i32, String> {
         contract = evaluate_text(&text, &beside, flags)?;
         // The proof that a Preset keeps its file: with the Presets applied, nothing may be left that differs.
         report = classify(&contract, &flags.root).map_err(|e| e.to_string())?;
+        report
+            .entries
+            .retain(|e| Some(&e.path) != shadowing.as_ref());
         if !report.drifted().is_empty() {
             let lines: Vec<String> = report
                 .drifted()
@@ -731,11 +769,46 @@ fn run_migrate(flags: &Flags, env: &Env, io: &mut Io) -> Result<i32, String> {
                 lines.join("\n")
             ));
         }
-        for preset in &presets {
+        if let Some(plan) = &moved {
+            // The same proof for the Renovate move: every rule and setting of the old file must be in the rendered one.
+            let file = contract
+                .files
+                .iter()
+                .find(|f| f.path == renovate_move::RENDERED)
+                .ok_or_else(|| {
+                    format!(
+                        "{} is not rendered, so the rules of {} have nowhere to go; nothing was written",
+                        renovate_move::RENDERED,
+                        plan.source
+                    )
+                })?;
+            let rendered = scaffold_core::render::final_content(file, &contract.pins)
+                .map_err(|e| e.to_string())?;
+            plan.verify(&rendered).map_err(|e| e.to_string())?;
+        }
+        for preset in presets
+            .iter()
+            .filter(|p| moved.as_ref().is_none_or(|m| m.preset.path != p.path))
+        {
             io.say(&format!(
                 "preset     {}  keeps {}",
                 preset.path, preset.target
             ));
+        }
+        if let Some(plan) = &moved {
+            io.say(&format!(
+                "move       {}  Renovate reads it before {}, so the scaffold's rules would never apply; {} adds its rules to {} and --write deletes it",
+                plan.source,
+                renovate_move::RENDERED,
+                plan.preset.path,
+                renovate_move::RENDERED
+            ));
+            for line in &plan.carried {
+                io.say(&format!("           carried: {line}"));
+            }
+            for line in &plan.left_out {
+                io.say(&format!("           left out: {line}"));
+            }
         }
     }
     let render = |dry_run, presets: std::collections::BTreeMap<String, String>| Options {
@@ -810,6 +883,20 @@ fn run_migrate(flags: &Flags, env: &Env, io: &mut Io) -> Result<i32, String> {
             return Err(e.to_string());
         }
     };
+    if let Some(plan) = &moved {
+        // Last, so a refused or failed write leaves the old file where it was. It is in git, which is the way back.
+        std::fs::remove_file(flags.root.join(&plan.source)).map_err(|e| {
+            format!(
+                "{} could not be deleted (delete it by hand: Renovate would read it instead of {}): {e}",
+                plan.source,
+                scaffold_core::renovate_move::RENDERED
+            )
+        })?;
+        io.say(&format!(
+            "deleted {}: its rules are in {}",
+            plan.source, plan.preset.path
+        ));
+    }
     let kept = if presets.is_empty() {
         String::new()
     } else {
@@ -1132,6 +1219,9 @@ fn eval_options(flags: &Flags) -> scaffold_core::pkl::EvalOptions {
         attempts: flags.attempts,
         cache_dir: Some(cache_dir),
         runner_version: Some(VERSION.to_owned()),
+        renovate_config: flags
+            .renovate_as_rendered
+            .then(|| scaffold_core::renovate_move::RENDERED.to_owned()),
         ..scaffold_core::pkl::EvalOptions::default()
     }
 }

@@ -36,6 +36,7 @@ pub mod pins;
 pub mod preflight;
 pub mod presets;
 pub mod render;
+pub mod renovate_move;
 pub mod semver;
 pub mod template;
 #[cfg(test)]

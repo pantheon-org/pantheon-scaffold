@@ -43,6 +43,7 @@ Dropped for now: the rest of repository governance (merge settings), pklr, Windo
 | Run the repository's mise tasks as CI checks (`mise-ci`) | [docs/workflow-layer.md](docs/workflow-layer.md#the-mise-ci-builtin) |
 | Choose Dependabot or Renovate to keep dependencies current (`options.updater`) | [docs/feature-toggles.md](docs/feature-toggles.md#the-dependency-updater), the decision in [ADR-0030](docs/adr/0030-offer-renovate-as-the-dependency-updater-beside-dependabot.md) |
 | Pin and verify the actions a repository's workflows use (`options.actionsLock`) | [docs/workflow-layer.md](docs/workflow-layer.md#the-actions-lock-builtin) |
+| Score a repository's supply-chain posture with OpenSSF Scorecard (`scorecard`, `options.scorecardPublish`) | [docs/workflow-layer.md](docs/workflow-layer.md#the-scorecard-builtin) |
 | Keep the repository's own `mise.toml` while the scaffold owns the pins | [docs/tooling-layer.md](docs/tooling-layer.md#wave-b-misetoml-and-misetoml) |
 | Change what the package renders for your repository (Presets) | [docs/presets.md](docs/presets.md), the design in [docs/presets-design.md](docs/presets-design.md) |
 | See what the package renders | [docs/tooling-layer.md](docs/tooling-layer.md), [docs/workflow-layer.md](docs/workflow-layer.md), [docs/feature-toggles.md](docs/feature-toggles.md) |

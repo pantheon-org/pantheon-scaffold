@@ -53,6 +53,7 @@ import "Builtins/plumber/Builtin.pkl" as plumberBuiltin
 import "Builtins/secrets/Builtin.pkl" as secretsBuiltin
 import "Builtins/ctxharness/Builtin.pkl" as ctxharnessBuiltin
 import "Builtins/rulesets/Builtin.pkl" as rulesetsBuiltin
+import "Builtins/scorecard/Builtin.pkl" as scorecardBuiltin
 
 /// Checks the dependency tree against deny.toml.
 function cargoDeny(opts: Config.Options): Workflows.Workflow = cargoDenyBuiltin.workflow(opts)
@@ -119,6 +120,10 @@ function hkFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
 /// The CI/CD security scan of the repository's workflows (Plumber). Only a Critical finding blocks a pull request, unless `options.plumberMinPoints`
 /// sets a minimum score that blocks too.
 function plumber(opts: Config.Options): Workflows.Workflow = plumberBuiltin.workflow(opts)
+
+/// OpenSSF Scorecard on a push to main and weekly, its findings uploaded as SARIF and, with `options.scorecardPublish` (the default), its
+/// results published for the badge. It reports a score and never blocks.
+function scorecard(opts: Config.Options): Workflows.Workflow = scorecardBuiltin.workflow(opts)
 
 /// The scan for committed secrets: betterleaks gates pull requests and pushes to main on the commits they add and comments on the pull request;
 /// kingfisher scans the whole history on a push to main, weekly and by hand.
@@ -304,6 +309,7 @@ function standardWorkflows(opts: Config.Options): Mapping<String, Workflows.Work
     when (p.has("actions-lock") && opts.actionsLock) { ["actions-lock"] = actionsLock() }
     when (p.has("release-please")) { ["release-please"] = releasePlease(opts) }
     when (!analysisMerged && p.has("zizmor")) { ["zizmor"] = zizmor(opts) }
+    when (p.has("scorecard")) { ["scorecard"] = scorecard(opts) }
     when (!analysisMerged && p.has("agnix")) { ["agnix"] = agnix(opts) }
     when (!analysisMerged && p.has("aislop")) { ["aislop"] = aislop() }
     when (analysisMerged && Recipes.analysisTools.any((t) -> p.has(t))) { ["analysis"] = Recipes.analysis(opts, p) }

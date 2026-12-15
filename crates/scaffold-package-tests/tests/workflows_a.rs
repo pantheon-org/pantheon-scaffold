@@ -185,9 +185,13 @@ fn the_zizmor_ignore_comment_on_the_pull_request_target_trigger_is_rendered_on_t
 }
 
 /// The lines the package adds to `.plumber.yaml` on top of the pantheon-adr copy: the trusted `jdx/mise-action` entry (0.4.2) and the trusted
-/// `Swatinem/rust-cache` entry of a Rust repository (#234). They are removed by content, not by position, so that the rest of the file is still
+/// `Swatinem/rust-cache` entry of a Rust repository (#234), and the trusted `ossf/scorecard-action` entry of the scorecard workflow (#229). They are removed by content, not by position, so that the rest of the file is still
 /// compared with the pinned copy.
-const PLUMBER_ADDED: [&str; 2] = ["- jdx/mise-action", "- Swatinem/rust-cache"];
+const PLUMBER_ADDED: [&str; 3] = [
+    "- jdx/mise-action",
+    "- Swatinem/rust-cache",
+    "- ossf/scorecard-action",
+];
 
 /// The labels this package removes from the pantheon-adr `labels.txt`: `bug` and `enhancement`, because the issue type
 /// carries the kind and `.github/labels.retired.txt` has `sync-labels` delete them (ADR-0027). They sat last in the pinned
@@ -218,10 +222,10 @@ fn the_four_config_files_are_the_pinned_pantheon_adr_files_apart_from_the_labels
     assert_eq!(blobs.len(), 4);
     for (path, blob) in blobs {
         let text = content(&CONTRACT, path);
-        // .plumber.yaml has two lines more than the pantheon-adr copy and labels.txt two fewer; every other file has neither.
+        // .plumber.yaml has three lines more than the pantheon-adr copy and labels.txt two fewer; every other file has neither.
         let (text, changed, wanted) = if path == ".plumber.yaml" {
             let (text, removed) = without_lines_containing(text, &PLUMBER_ADDED);
-            (text, removed, 2)
+            (text, removed, PLUMBER_ADDED.len())
         } else if path == ".github/labels.txt" {
             (
                 format!("{text}{}", LABELS_REMOVED.concat()),
@@ -238,7 +242,7 @@ fn the_four_config_files_are_the_pinned_pantheon_adr_files_apart_from_the_labels
 }
 
 #[test]
-fn the_plumber_configuration_trusts_the_mise_and_rust_cache_actions_by_name_and_keeps_the_five_other_trusted_actions()
+fn the_plumber_configuration_trusts_the_mise_rust_cache_and_scorecard_actions_by_name_and_keeps_the_five_other_trusted_actions()
  {
     let doc = scaffold_package_tests::parse_yaml(content(&CONTRACT, ".plumber.yaml")).unwrap();
     let trusted: Vec<&str> = doc["github"]["controls"]["githubActionMustComeFromAuthorizedSources"]
@@ -255,6 +259,7 @@ fn the_plumber_configuration_trusts_the_mise_and_rust_cache_actions_by_name_and_
             "googleapis/release-please-action",
             "peter-evans/find-comment",
             "peter-evans/create-or-update-comment",
+            "ossf/scorecard-action",
             "zizmorcore/zizmor-action",
             "jdx/mise-action",
             "Swatinem/rust-cache",

@@ -1,6 +1,6 @@
 # ADR-0029: Print the backlog order on demand instead of storing a page
 
-- **Status:** Accepted
+- **Status:** Superseded by [ADR-0035](0035-publish-the-backlog-order-to-one-pinned-issue.md)
 - **Date:** 2026-12-14
 - **Provenance:** Decided by the owner in the session that adds this file, for issue #346: "Drop the page, keep the check". The stored page came from [ADR-0025](0025-rate-open-issues-with-priority-and-effort-labels.md), which [ADR-0028](0028-record-the-kind-priority-and-effort-in-native-issue-types-and-fields.md) superseded while keeping the order derived and saying nothing about where it is kept.
 

@@ -47,9 +47,10 @@ Where the other kinds of record live:
 | [0026](0026-require-a-pull-request-to-name-an-issue.md) | Require a pull request to name an issue, in the description and in the branch | Proposed | 2026-12-14 |
 | [0027](0027-write-the-handover-plugin-in-typescript-outside-the-rust-workspace.md) | Write the handover plugin in TypeScript outside the Rust workspace | Accepted | 2026-12-14 |
 | [0028](0028-record-the-kind-priority-and-effort-in-native-issue-types-and-fields.md) | Record the kind, priority and effort in native issue types and fields | Accepted | 2026-12-14 |
-| [0029](0029-print-the-backlog-order-on-demand-instead-of-storing-a-page.md) | Print the backlog order on demand instead of storing a page | Accepted | 2026-12-14 |
+| [0029](0029-print-the-backlog-order-on-demand-instead-of-storing-a-page.md) | Print the backlog order on demand instead of storing a page | Superseded | 2026-12-14 |
 | [0030](0030-offer-renovate-as-the-dependency-updater-beside-dependabot.md) | Offer Renovate as the dependency updater beside Dependabot | Accepted | 2026-12-14 |
 | [0031](0031-test-scaffold-core-laws-with-quickcheck-properties.md) | Test scaffold-core's laws with quickcheck properties | Proposed | 2026-12-15 |
 | [0032](0032-warn-about-a-tracked-cache-folder-from-the-rendered-script.md) | Warn about a tracked cache folder from the rendered script | Accepted | 2026-12-15 |
 | [0033](0033-require-a-consumer-impact-answer-on-issues-and-pull-requests.md) | Require a consumer-impact answer on issues and pull requests | Accepted | 2026-12-15 |
 | [0034](0034-default-release-automerge-to-always.md) | Default releaseAutomerge to always, and pin existing consumers to variable on upgrade | Proposed | 2026-12-15 |
+| [0035](0035-publish-the-backlog-order-to-one-pinned-issue.md) | Publish the backlog order to one pinned issue | Accepted | 2026-12-15 |

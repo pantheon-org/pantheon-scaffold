@@ -195,6 +195,35 @@ Checked by `crates/scaffold-package-tests/tests/actions_lock.rs` (the default re
 triggers and permissions, the upgrade step between the render and the commit with `--no-narrow`, the option error and `actionlint`), the
 `update_pins` tests of `scaffold-release` for the prefixed tag, and `features/actions-lock.feature`.
 
+## The backlog-issue Builtin
+
+The backlog order (priority, then effort, then age) comes from each open issue's native type and its `Priority` and `Effort` issue
+fields ([triage.md](../.agents/rules/triage.md)). `pantheon-scaffold backlog render` prints it as one Markdown page; this Builtin keeps the
+same page in the body of one pinned issue, so it can be read on GitHub without a checkout ([ADR-0035](adr/0035-publish-the-backlog-order-to-one-pinned-issue.md)).
+`options.backlogIssue` (`false` by default) renders it, because it writes to the tracker.
+
+| Part | What it does |
+|---|---|
+| `.github/workflows/backlog-issue.yml` | job `Publish the backlog issue`, on every `issues` event that can move the order (`opened`, `edited`, `closed`, `reopened`, `deleted`, `transferred`, `labeled`, `unlabeled`, `typed`, `untyped`), nightly at 03:23 UTC and by hand. It installs the pinned tools with mise and runs `pantheon-scaffold backlog publish` with the job's token. The job holds `contents: read`, `issues: write` and `pull-requests: read`, and no `contents: write`, so the page is never a commit. A concurrency group cancels the runs in progress, so a burst of edits ends in one write, and the job skips the `edited` event of the backlog issue itself |
+| `needs-human` in `.github/labels.txt` | the label that moves an issue to the page's "Needs a person" section, created by `sync-labels` |
+| `pantheon-scaffold backlog publish` | reads every issue over GraphQL (`gh api graphql`), renders the page and writes it into the oldest open issue whose body starts with `<!-- pantheon-scaffold:backlog -->`. It writes nothing when the body is already the page, edits it when it is not, and creates the issue (titled `Backlog`) when there is none. An issue that is not pinned is pinned; a pin GitHub refuses (three issues are already pinned) is a warning, and the page is still written. `--dry-run` prints the page and says what it would do. `render` and `publish` take `--issues <file>`, a saved GraphQL payload, in place of the live read |
+
+Each open issue sits in one section, the first that applies: **Missing a field** (no type, no `Priority` or no `Effort`), **Needs a
+person** (the `needs-human` label), **Blocked** (an open issue in its `blockedBy`), **In progress** (an open pull request that closes it),
+and otherwise a table under its priority. Within a section the order is priority, then effort, then the oldest first. The page reads no
+clock, so the same tracker renders the same page, and the issue changes only when the order does.
+
+A pull request opening or merging, and a field edited on its own, send no `issues` event, so those reach the page at the nightly run.
+A repository without the `Priority` and `Effort` fields gets every issue under "Missing a field". An issue body holds at most 65,536
+characters, and `publish` fails rather than cut the page. The runner that runs the job is the one the repository's mise pins, which
+`upgrade` moves with the package. This repository turns the option on and builds the runner from its own checkout
+(`presets/backlog-issue.pkl`); its own `scaffold-release backlog check` leaves the backlog issue out.
+
+Checked by `crates/scaffold-core/src/backlog/tests.rs` (the sections, the order, the payload, and `publish` against a stand-in `gh`:
+create and pin, edit, nothing to write, a refused pin, the oldest page issue, `--dry-run`, a page too long),
+`crates/scaffold-package-tests/tests/backlog_issue.rs` (the default renders nothing, the triggers, the permissions, the step, the marker
+and the label shared with the runner, the option error and `actionlint`) and `features/backlog-issue.feature`.
+
 ## The scorecard Builtin
 
 `Builtins.scorecard(options)` renders `.github/workflows/scorecard.yml` for every repository, of any ecosystem, so each one gets a scored, public view of its supply-chain posture from [OpenSSF Scorecard](https://github.com/ossf/scorecard): token permissions, pinned dependencies, branch protection, code review, security policy and maintenance, among others ([issue #229](https://github.com/pantheon-org/pantheon-scaffold/issues/229)). It reports and never blocks: the score describes the repository, not a diff, so it runs on a push to `main` and weekly (Monday 04:29 UTC), never on a pull request, and it is not a required check.

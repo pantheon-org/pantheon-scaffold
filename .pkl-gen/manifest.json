@@ -55,7 +55,7 @@
     },
     ".github/labels.txt": {
       "class": "owned",
-      "hash": "265d84bd192c4e738f3c85d9a19a5b7210be26edc785e40b5254ea90eca07e2b"
+      "hash": "bd1eb622f45717e0faafc7aab4e9265854d28e69f1178788500aa4f947440368"
     },
     ".github/pull_request_template.md": {
       "class": "owned",
@@ -63,7 +63,7 @@
     },
     ".github/renovate.json5": {
       "class": "owned",
-      "hash": "0bd8718dbfd33a5d4c50108a7ef8b3d7ce39b333a4bb3b492a031b973d91e515"
+      "hash": "bf6fb5a02c3355456239db7162768e811953c64fe60b7169b75e22bdb34321a2"
     },
     ".github/scripts/agnix-assemble-comment.sh": {
       "class": "owned",
@@ -164,6 +164,10 @@
     ".github/workflows/aislop.yml": {
       "class": "owned",
       "hash": "c27041feb55fd706b26a9bc88ad351366bd074c3a6a3a5150d15c64bc8f95a00"
+    },
+    ".github/workflows/backlog-issue.yml": {
+      "class": "owned",
+      "hash": "224774319fb5c60ad67bfdd26513b7ebccec42aeb0ced21710707b339cfdf70f"
     },
     ".github/workflows/cargo-deny.yml": {
       "class": "owned",
@@ -275,6 +279,7 @@
     }
   },
   "presets": {
+    "presets/backlog-issue.pkl": "945ba42093358b7596833056905ce0552bc0483550202d51d0a4df2938488452",
     "presets/gitignore.pkl": "6d8ecd8292d64aca7b7123083a619f2d90e51fa4b483ea5872e6d3420030fe8a",
     "presets/own-deny.pkl": "d38d4d58785dc046fb7ebb4a9eb0d8fcf9a7b7b31d584befbd893f65d8f0d2e9",
     "presets/rust-ci.pkl": "f9de25e532864ffc56cccf6ac11f65b95459ce32b0882e7aeda7b5dbd7dcc8b2",

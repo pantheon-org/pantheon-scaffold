@@ -40,9 +40,13 @@ was looked at and refused, and "we decided not to" reads exactly like "we did it
 
 Priority first, then effort, then age. `cargo run -p scaffold-release -- backlog render` prints the
 open issues in that order from the tracker, on demand; no file keeps a copy, so there is nothing that
-can disagree with the issues it lists.
+can disagree with the issues it lists. The pinned Backlog issue shows the same page: the `backlog-issue`
+workflow rewrites its body from the tracker when an issue changes and nightly, and overwrites any edit
+([ADR-0035](../../docs/adr/0035-publish-the-backlog-order-to-one-pinned-issue.md)). It is the one
+copy a program keeps; read it, never edit it. An issue whose next step only a person can take carries
+the `needs-human` label, which lists it under "Needs a person".
 
-Do not keep a rank anywhere else — not in the issue body, not in a milestone, not in a project column, not in a hand-written list. Each is a second copy of the facts that goes stale without anything failing. When the facts change, change the issue and ask again:
+Do not keep a rank anywhere else — not in another issue body, not in a milestone, not in a project column, not in a hand-written list. Each is a second copy of the facts that goes stale without anything failing. When the facts change, change the issue and ask again:
 
 ```bash
 cargo run -p scaffold-release -- backlog render
@@ -52,4 +56,4 @@ The type and the two fields are account settings: the type list in [`.github/iss
 
 ## Labels are for what the type and the fields cannot say
 
-A label marks the area or the app that applied it: `dependencies`, `github-actions` and `rust` from Dependabot, `governance-drift` from the rulesets check. It is not a second place for the kind, the priority or the effort. `sync-labels` creates the ones in `.github/labels.txt` and deletes the ten the type and fields replaced, listed in `.github/labels.retired.txt`.
+A label marks the area or the app that applied it: `dependencies`, `github-actions` and `rust` from Dependabot, `governance-drift` from the rulesets check, `needs-human` for an issue waiting on a person. It is not a second place for the kind, the priority or the effort. `sync-labels` creates the ones in `.github/labels.txt` and deletes the ten the type and fields replaced, listed in `.github/labels.retired.txt`.

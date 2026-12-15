@@ -6,6 +6,8 @@ import "../../Config.pkl"
 import "../../GenFiles.pkl"
 import "../../Workflows.pkl"
 import "../Shared.pkl"
+import "../../Presence.pkl"
+import "../backlog-issue/Builtin.pkl" as backlogIssue
 
 /// Creates the labels Dependabot applies, from .github/labels.txt, and deletes the labels the
 /// package retired, from .github/labels.retired.txt. The kind of an issue is its type, and its
@@ -56,7 +58,8 @@ function toolingFiles(): Mapping<String, GenFiles.GenFile> = new {
 /// The verbatim file of this builtin that `workflowFiles()` renders. The Rust label exists only in the Rust set.
 function workflowFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> = new {
   [".github/labels.txt"] = new GenFiles.GenFile {
-    content = if (opts.ecosystem == "rust") read("assets/labels.txt").text else read("assets/labels.non-rust.txt").text
+    content = (if (opts.ecosystem == "rust") read("assets/labels.txt").text else read("assets/labels.non-rust.txt").text)
+      + (if (opts.backlogIssue && Presence.forOptions(opts).has("backlog-issue")) backlogIssue.labelLine else "")
   }
   [".github/labels.retired.txt"] = new GenFiles.GenFile { content = read("assets/labels.retired.txt").text }
 }

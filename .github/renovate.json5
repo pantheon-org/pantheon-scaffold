@@ -26,6 +26,14 @@
   ],
   "packageRules": [
     {
+      "description": "This repository's test fixtures: frozen upstream copies and Cucumber projects are not product dependencies.",
+      "matchFileNames": [
+        "crates/scaffold-package-tests/upstream/**",
+        "features/projects/**"
+      ],
+      "enabled": false
+    },
+    {
       "description": "The files the scaffold renders: their pins move with the scaffold (upgrade), and an edit here is drift.",
       "matchFileNames": [
         ".github/workflows/plumber.yml",
@@ -54,6 +62,16 @@
         ".github/workflows/upgrade-scaffold.yml",
         ".mise.toml",
         "rust-toolchain.toml"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "Archived material and test fixtures are not product dependencies: Renovate leaves them alone.",
+      "matchFileNames": [
+        "archive/**",
+        "**/fixtures/**",
+        "**/__fixtures__/**",
+        "**/testdata/**"
       ],
       "enabled": false
     },

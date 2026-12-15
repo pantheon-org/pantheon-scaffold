@@ -1,0 +1,20 @@
+// This repository's test fixtures are not product dependencies: the frozen upstream copies and the Cucumber fixture projects.
+// Renovate must not update them, so a package rule turns it off for these paths. The Builtin already disables archive/** and the
+// usual fixture folders (**/fixtures/**, **/__fixtures__/** and **/testdata/**); these two paths are this repository's own.
+import "../pkl/GenFiles.pkl"
+import "../pkl/Presets.pkl"
+
+local rule =
+  "    {\n" +
+  "      \"description\": \"This repository's test fixtures: frozen upstream copies and Cucumber projects are not product dependencies.\",\n" +
+  "      \"matchFileNames\": [\n" +
+  "        \"crates/scaffold-package-tests/upstream/**\",\n" +
+  "        \"features/projects/**\"\n" +
+  "      ],\n" +
+  "      \"enabled\": false\n" +
+  "    },\n"
+
+function apply(files: Mapping<String, GenFiles.GenFile>): Mapping<String, GenFiles.GenFile> =
+  Presets.amendFile(files, ".github/renovate.json5", (f) -> (f) {
+    content = f.content.replaceFirst("  \"packageRules\": [\n", "  \"packageRules\": [\n\(rule)")
+  })

@@ -139,6 +139,38 @@ fn renovate_is_off_for_the_owned_tool_pins() {
 }
 
 #[test]
+fn renovate_is_off_for_test_fixtures_and_archived_files() {
+    let c = render(&[], "updater = \"renovate\"");
+    let files = disabled_files(&c);
+    for path in [
+        "archive/**",
+        "**/fixtures/**",
+        "**/__fixtures__/**",
+        "**/testdata/**",
+    ] {
+        assert!(
+            files.contains(&path.to_owned()),
+            "{path} is not turned off: {files:?}"
+        );
+    }
+}
+
+#[test]
+fn this_repository_turns_renovate_off_for_its_own_fixtures() {
+    let c = eval(&root().join("scaffold.pkl")).unwrap_or_else(|e| panic!("{e}"));
+    let files = disabled_files(&c);
+    for path in [
+        "crates/scaffold-package-tests/upstream/**",
+        "features/projects/**",
+    ] {
+        assert!(
+            files.contains(&path.to_owned()),
+            "{path} is not turned off: {files:?}"
+        );
+    }
+}
+
+#[test]
 fn renovate_keeps_the_dependabot_schedule_cooldown_and_groups() {
     let c = render(&[], "updater = \"renovate\"");
     let v = config(&c);

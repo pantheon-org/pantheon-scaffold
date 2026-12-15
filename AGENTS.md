@@ -44,7 +44,7 @@ Respect these, in this order of use:
 - `.context/`: gitignored working notes. Keep it out of every commit.
 - `AGENTS.md`: this common instruction file, at the repository root.
 - `.agents/rules/`: the domain rules, one file each; they are part of these instructions.
-- `.agents/skills/`: shared skill definitions, one folder per skill with a `SKILL.md`.
+- `.agents/skills/`: shared skill definitions, one folder per skill with a `SKILL.md`. The `skills-audit` pre-push step and CI's `Audit skills` job fail a skill graded below B ([docs/agent-skills.md](docs/agent-skills.md)).
 - `.agents/agents/`: shared agent definitions, one Markdown file per agent.
 - `CLAUDE.md`: Claude Code's entry point; it imports `AGENTS.md`, and `.claude/rules` is a symlink to `.agents/rules`.
 - `opencode.jsonc`: OpenCode's own project configuration; it loads this file and `.agents/rules/*.md`.

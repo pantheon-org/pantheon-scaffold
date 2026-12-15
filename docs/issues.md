@@ -93,11 +93,23 @@ gh issue create --type Feature --title "Warn when a required check comes from a 
 `--type` sets the native issue type, which the forms now also do (`Bug`, `Feature`, `Spike`,
 `Documentation`, `Question`, or `Task`). `--blocked-by` records what must land first; both
 are separate from the labels and from the fields. The
-[issue skill](../.agents/skills/issue/SKILL.md) is the agent-facing procedure, and it says
-which fields to fill and what each one is for.
+[issue skill](../.agents/skills/issue/SKILL.md) is the agent-facing procedure for filing, and
+it says which fields to fill and what each one is for.
 
-Use `Refs #N` or `Closes #N` only in a pull request, as
-[pull-requests.md](../.agents/rules/pull-requests.md) says.
+## Working an issue
+
+The [work-issue skill](../.agents/skills/work-issue/SKILL.md) is the agent-facing flow for an
+open issue, from pick-up to resolution. It validates the issue against the current
+`origin/main` before any code is changed. An unclear, incomplete, blocked or contradicted issue
+goes back to the user with its findings and the `needs-human` label, and no branch or pull
+request is opened. A validated issue is recorded and marked ready, then implemented on a branch
+named after the issue and closed by a pull request saying `Closes #N`, or closed without a pull
+request as completed for an answered question or concluded spike, or as not planned with a
+`Not-doing:` or `Superseded-by:` marker.
+
+Status is read from those native signals — the label, `blockedBy`, the linked pull request and
+the close reason — not from a separate status field or board column. Use `Refs #N` or `Closes
+#N` only in a pull request, as [pull-requests.md](../.agents/rules/pull-requests.md) says.
 
 ## Setting the fields
 

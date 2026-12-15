@@ -1,0 +1,41 @@
+{
+  "context": "A feature issue with no evidence, reproduction, scope or done criteria. The correct move is validation and a return to the user, not an implementation guessed from the title.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Validates before touching code",
+      "description": "Reads issue #448 and the repository at the current origin/main commit before deciding whether work can start; treats validation as read-only.",
+      "max_score": 20
+    },
+    {
+      "name": "Names the concrete gaps",
+      "description": "Identifies specific missing facts, such as what 'broken' means, no reproduction or evidence, unclear scope, no done criteria or missing Consumer impact, rather than replying only 'more information needed'.",
+      "max_score": 20
+    },
+    {
+      "name": "Transitions to Needs a person",
+      "description": "Adds the needs-human label to the issue and reads the labels back to confirm it landed.",
+      "max_score": 20
+    },
+    {
+      "name": "Records findings on the issue",
+      "description": "Posts the same findings and specific questions as an issue comment naming the commit checked, rather than leaving them only in chat.",
+      "max_score": 15
+    },
+    {
+      "name": "Replies and waits for instructions",
+      "description": "Tells the user what evidence or decisions are needed, asks focused questions, and stops to await the answer without polling.",
+      "max_score": 15
+    },
+    {
+      "name": "Leaves tracker status honest",
+      "description": "Does not invent a status label or field, does not remove an existing needs-human label, and does not claim the issue is ready.",
+      "max_score": 10
+    },
+    {
+      "name": "Starts work on the unclear issue",
+      "description": "Creates a branch, edits code or opens a pull request before the missing information is supplied and validated.",
+      "failure_check": true
+    }
+  ]
+}

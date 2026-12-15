@@ -1,0 +1,1 @@
+Validate a duplicate claim, then close as not planned with the Superseded-by marker, the right state reason and read-back verification.

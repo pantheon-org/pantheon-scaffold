@@ -281,6 +281,7 @@ case "$1 $2" in
   "api graphql")
     case "$*" in
       *pinIssue*) [ -e "$d/pin-fails" ] && {{ echo 'pin refused' >&2; exit 1; }}; echo '{{}}' ;;
+      *after=*) cat "$d/next.json" ;;
       *) cat "$d/issues.json" ;;
     esac ;;
   "api -X")
@@ -514,4 +515,100 @@ fn render_reads_a_saved_payload_relative_to_the_root() {
     let (code, _, err) = gh.run(&["render", "--issues", "missing.json"]);
     assert_eq!(code, 1);
     assert!(err.contains("missing.json"), "{err}");
+}
+
+#[test]
+fn a_closed_issue_keeps_its_reason_and_the_record_it_names() {
+    let payload = r#"[{"number":9,"state":"CLOSED","stateReason":"NOT_PLANNED","body":"No.\nNot-doing: `no-x`\nSuperseded-by: #12"},{"number":10,"labels":{"nodes":[{"name":"rust"}]}}]"#;
+    let issues = parse_issues(payload).unwrap();
+    assert!(!issues[0].is_open());
+    assert_eq!(issues[0].state_reason.as_deref(), Some("NOT_PLANNED"));
+    assert_eq!(issues[0].not_doing.as_deref(), Some("no-x"));
+    assert_eq!(issues[0].successor.as_deref(), Some("#12"));
+    assert!(
+        issues[1].is_open(),
+        "an issue with no state is read as open"
+    );
+    assert!(
+        !issues[1].needs_human,
+        "only the needs-human label marks it"
+    );
+}
+
+#[test]
+fn a_read_that_would_never_end_is_an_error() {
+    let looping = r#"{"data":{"repository":{"issues":{"pageInfo":{"hasNextPage":true,"endCursor":"SAME"},"nodes":[{"number":1}]}}}}"#;
+    let gh = FakeGh::new(looping);
+    std::fs::write(gh.dir.path().join("next.json"), looping).unwrap();
+    let (code, _, err) = gh.run(&["render"]);
+    assert_eq!(code, 1);
+    assert!(err.contains("more than 100 pages"), "{err}");
+    assert_eq!(gh.calls().len(), 1 + MAX_PAGES);
+}
+
+#[test]
+fn a_page_of_exactly_the_limit_is_written() {
+    let gh = FakeGh::new("[]");
+    let mut err = Vec::new();
+    let page = "x".repeat(MAX_BODY);
+    let outcome = publish(
+        gh.dir.path(),
+        &gh.program.display().to_string(),
+        ("o", "r"),
+        &[],
+        &page,
+        &mut err,
+    )
+    .unwrap();
+    assert_eq!(outcome, Outcome::Created(42));
+}
+
+#[test]
+fn a_dry_run_with_a_saved_payload_needs_no_gh_and_says_whether_the_page_would_change() {
+    let current = render_page(&parse_issues(&payload(&[node(1, "work", false)])).unwrap()).unwrap();
+    let gh = FakeGh::new("[]");
+    std::fs::write(
+        gh.dir.path().join("same.json"),
+        payload(&[node(1, "work", false), node(5, &current, true)]),
+    )
+    .unwrap();
+    std::fs::write(
+        gh.dir.path().join("moved.json"),
+        payload(&[
+            node(1, "work", false),
+            node(5, &format!("{MARKER}\nold"), true),
+        ]),
+    )
+    .unwrap();
+
+    let (code, _, err) = gh.run(&["publish", "--dry-run", "--issues", "same.json"]);
+    assert_eq!(
+        (code, err.as_str()),
+        (0, "dry run: would leave #5 as it is\n")
+    );
+    let (code, _, err) = gh.run(&["publish", "--dry-run", "--issues", "moved.json"]);
+    assert_eq!((code, err.as_str()), (0, "dry run: would update #5\n"));
+    assert!(gh.calls().is_empty(), "{:?}", gh.calls());
+
+    let (code, out, _) = gh.run(&["publish", "--issues", "moved.json"]);
+    assert_eq!(code, 0);
+    assert_eq!(out, "updated the backlog in #5\n");
+    assert_eq!(
+        gh.calls(),
+        [
+            "repo view --json nameWithOwner",
+            "api -X PATCH repos/o/r/issues/5"
+        ]
+    );
+}
+
+#[test]
+fn every_page_is_read_until_the_last() {
+    let first = r#"{"data":{"repository":{"issues":{"pageInfo":{"hasNextPage":true,"endCursor":"C1"},"nodes":[{"number":1}]}}}}"#;
+    let gh = FakeGh::new(first);
+    std::fs::write(gh.dir.path().join("next.json"), r#"{"data":{"repository":{"issues":{"pageInfo":{"hasNextPage":false},"nodes":[{"number":2}]}}}}"#).unwrap();
+    let issues = from_gh(gh.dir.path(), &gh.program.display().to_string(), "o", "r").unwrap();
+    let numbers: Vec<u64> = issues.iter().map(|issue| issue.number).collect();
+    assert_eq!(numbers, [1, 2]);
+    assert_eq!(gh.calls().len(), 2);
 }

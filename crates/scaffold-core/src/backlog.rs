@@ -32,6 +32,8 @@ pub const MARKER: &str = "<!-- pantheon-scaffold:backlog -->";
 pub const TITLE: &str = "Backlog";
 /// The label that moves an issue to "Needs a person": its next step is a decision or an action only a person can take.
 pub const HUMAN_LABEL: &str = "needs-human";
+/// The most pages of 100 issues one read follows, so a reply whose cursor never runs out cannot keep the read going for ever.
+pub const MAX_PAGES: usize = 100;
 /// The largest body GitHub accepts for an issue, in characters.
 pub const MAX_BODY: usize = 65_536;
 /// The line an issue closed as not planned carries, naming the record that explains the refusal.
@@ -190,7 +192,7 @@ pub fn load(root: &Path, file: &str) -> Result<Vec<Issue>, String> {
 pub fn from_gh(root: &Path, program: &str, owner: &str, name: &str) -> Result<Vec<Issue>, String> {
     let mut issues = Vec::new();
     let mut after: Option<String> = None;
-    loop {
+    for _ in 0..MAX_PAGES {
         let mut args = vec![
             "api".to_owned(),
             "graphql".to_owned(),
@@ -213,10 +215,12 @@ pub fn from_gh(root: &Path, program: &str, owner: &str, name: &str) -> Result<Ve
         issues.extend(page);
         match next {
             Some(cursor) => after = Some(cursor),
-            None => break,
+            None => return Ok(issues),
         }
     }
-    Ok(issues)
+    Err(format!(
+        "gh api graphql: more than {MAX_PAGES} pages of issues, so the read was stopped rather than left to run on"
+    ))
 }
 
 /// One GraphQL page: its issues and, when there is one, the cursor of the next page.

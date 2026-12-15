@@ -116,7 +116,8 @@ Checked by `crates/scaffold-package-tests/tests/rulesets.rs` (the workflow, the 
 
 Every pull request names the issue it serves ([pull-requests.md](../.agents/rules/pull-requests.md)). GitHub has no ruleset rule for a
 linked issue, so there is no setting to tick: the gate is a job that fails, and the repository requires it by name in
-`.github/rulesets/protect-main.json` as `Pull Request Issue`. `options.prIssue` (`false` by default) renders it.
+`.github/rulesets/protect-main.json` as `Pull Request Issue`. `options.prIssue` (`false` by default) renders it. The same job checks that
+the description fills in the pull request template, unless `options.prTemplate` is `off`.
 
 | Part | What it does |
 |---|---|
@@ -124,7 +125,29 @@ linked issue, so there is no setting to tick: the gate is a job that fails, and 
 | The description, not `closingIssuesReferences` | GitHub's linked issues hold only the closing keywords (`Closes`, `Fixes`, `Resolves`). `Refs #N` is a mention: it appears in the timeline and links, but it closes nothing and GitHub does not record it as a link. The rule allows `Refs #N` on a pull request that is one part of an issue, so the description itself is what the gate reads |
 | `.github/scripts/check-pr-issue.sh` | what counts: a closing keyword or `Refs`, an optional colon, an optional `OWNER/REPO` prefix, then `#N`. HTML comments are ignored, so the template's commented examples never count, and a reference to the pull request's own number is not an issue it serves. It looks nothing up: whether the issue exists, is open and is the right one is the reviewer's business |
 | `.github/scripts/check-branch-issue.sh` | the local half, run by the `hk` pre-push hook. The branch is `<type>/<issue>-<slug>` (`feat/312-require-an-issue`), and the type list is a copy of `.github/commit-types.txt`; a test fails when the two drift. `main`, a detached HEAD, `dependabot/*`, `renovate/*` and `release-please--*` are exempt |
-| Exemptions in the gate | a pull request whose author's user type is `Bot` (Dependabot, release-please, the release App's own pull requests have no issue to name) and one carrying the `no-issue-needed` label. The job reads the labels from the API, and the workflow also runs on `labeled` and `unlabeled`, so adding the label takes effect without a re-run |
+| `.github/scripts/check-pr-template.sh` | the second step of the same job, so no new required check. It reads the level-two headings of the repository's own `.github/pull_request_template.md` (`## What`, `## Why`, `## Notes` in the package's template) and fails when one is missing from the description, comes out of the template's order, or has nothing written under it. HTML comments do not count, nor does an issue line such as `Closes #12` or the template's bare `Refs #`, so a section that holds only its guidance comment is empty; a section that still holds exactly the text the template wrote outside a comment fails too. Extra sections and deeper headings are allowed. The step runs even when the issue step failed (`if: !cancelled()`), so one run reports both |
+| Exemptions in the gate | a pull request whose author's user type is `Bot` (Dependabot, release-please, the release App's own pull requests have no issue to name) and one carrying the `no-issue-needed` label. A first step reads the labels from the API once and hands the result to both checks, so the two share one rule; the workflow also runs on `labeled` and `unlabeled`, so adding the label takes effect without a re-run |
+
+### The template check: enforce, warn, off
+
+`options.prTemplate` decides what the template step does, and is read only when `prIssue` is on; any other value with `prIssue` off stops
+the render with an error that names both options.
+
+| Value | What a consumer gets |
+|---|---|
+| `"enforce"` (default) | the step and `check-pr-template.sh`. A finding is an `::error::` annotation and fails `Pull Request Issue` |
+| `"warn"` | the same step, with `PR_TEMPLATE_MODE: warn`. The same findings are `::warning::` annotations, and the step passes |
+| `"off"` | neither the step nor the script: the job is what it was before the template check |
+
+A repository with no `.github/pull_request_template.md`, or a template with no `##` heading outside a comment, has nothing to compare: the
+step passes with a warning that says how to add one, so turning `prIssue` on never fails a repository for a template it lacks. Because the
+headings come from the template on the pull request's merge commit, a repository that edits its template changes what the gate asks, and
+the change is visible in the same diff.
+
+Moving a repository onto it: the upgrade that brings the step in fails every open pull request whose description is thin the next time its
+check runs. Set `prTemplate = "warn"` for that upgrade, read the warnings on the open pull requests (or run the script locally with
+`PR_BODY="$(gh pr view N --json body -q .body)" bash .github/scripts/check-pr-template.sh`), edit their descriptions (an edit re-runs the
+check), then remove the setting so it enforces. [adopting.md](adopting.md#upgrading) has the upgrade note.
 
 The two halves cover different moments. A git hook runs before a pull request exists, so it can only see the branch; the workflow sees the
 description, and is the one GitHub can require. Together they make the issue exist before the code does. The branch half reaches a consumer
@@ -138,10 +161,11 @@ Not covered, and accepted: a link made by hand from the pull request's sidebar f
 again and stays red until the description is edited or the job is re-run. The rule says the reference goes in the description, which is the
 one form the gate can see.
 
-Checked by `crates/scaffold-package-tests/tests/pr_issue.rs` (the default renders nothing, the option renders the workflow and both scripts
-executable and byte for byte from their assets, the trigger types and the absent filters, the job name, the label lookup, the values passed
-through `env:`, the `hk` step in `prePush` and not `preCommit`, the branch types against `commit-types.txt`, the option error and
-`actionlint`), `tests/shell/check-pr-issue.bats` and `tests/shell/check-branch-issue.bats` and `features/pr-issue.feature`.
+Checked by `crates/scaffold-package-tests/tests/pr_issue.rs` (the default renders nothing, the option renders the workflow and the three
+scripts executable and byte for byte from their assets, the trigger types and the absent filters, the job name, the one label lookup, the
+values passed through `env:`, the template step's `if` and each `prTemplate` value, the `hk` step in `prePush` and not `preCommit`, the
+branch types against `commit-types.txt`, both option errors and `actionlint`), `tests/shell/check-pr-issue.bats`,
+`tests/shell/check-pr-template.bats` and `tests/shell/check-branch-issue.bats` and `features/pr-issue.feature`.
 
 ## The actions-lock Builtin
 

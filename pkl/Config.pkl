@@ -100,6 +100,12 @@ class Options {
   /// check is the only gate. An app's pull request (dependabot, release-please, the release App) and one carrying the `no-issue-needed` label
   /// are exempt. Off by default: a consumer that does not opt in gets no workflow, no script and no hook step.
   prIssue: Boolean = false
+  /// Whether the `Pull Request Issue` job also checks that the description fills in the repository's pull request template (read by the
+  /// `pr-issue` builtin when `prIssue` is true). `enforce` (the default) adds a step that runs `check-pr-template.sh` and fails when a `##`
+  /// heading of `.github/pull_request_template.md` is missing, out of order or left empty; `warn` reports the same findings as warnings and
+  /// passes, for a repository that is bringing its open pull requests into line; `off` renders neither the step nor the script. A repository
+  /// with no template is warned, not failed. Any value but the default with `prIssue` false is an error.
+  prTemplate: ("enforce"|"warn"|"off") = "enforce"
   /// Whether the repository locks its actions with `gh actions-lock` (the `actions-lock` toggle). Renders `.github/workflows/actions-lock.yml`,
   /// whose `Verify actions.lock` job fails when `.github/workflows/actions.lock` is out of step with the workflows or a locked commit no
   /// longer verifies upstream, and adds a step to the consumer upgrade workflow that regenerates the lock with `--no-narrow` in the upgrade

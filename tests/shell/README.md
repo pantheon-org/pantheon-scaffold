@@ -27,7 +27,8 @@ The suite needs `git`, `jq`, `tar` and mikefarah `yq` v4 on the `PATH`; GitHub-h
 that breaks the script, or changes it away from what the tests expect, fails the file. The task header `#MISE tools={ ... }` must name the
 same `fnox` and `age` versions as `mise.toml`, so bumping either pin also means changing the header in the guide and in the task file. The
 interactive prompt needs a terminal and is not tested here. Another fnox provider is stood in for by fnox's `plain` provider (clear text, so
-`--allow-plain`); no real sign-in, keychain or cloud store is exercised.
+`--allow-plain`); no real sign-in, keychain or cloud store is exercised. The file also checks that the guide still documents an existing
+fnox setup (another provider, the native `github-app` lease, its permission filter and the `Resource not accessible by integration` message).
 
 CI runs the suite as the `Shell tests` required check (`.github/workflows/shell-tests.yml`) on every pull request and every push to `main`.
 It is not part of the pre-commit hook: it takes longer than a hook should.

@@ -16,6 +16,8 @@ You need, before step 1:
 2. The App id, the installation id and a private key file for the App. All three come from the App's settings page in GitHub, which only the App's owner can open. If you cannot open it, ask the owner. If the key file is lost, ask the owner for a new one.
 3. A project directory where the token should live. The task writes `fnox.toml` in the directory you run it from.
 
+If `~/.config/fnox/config.toml` already exists, or a `fnox.toml` already sits in the project, do not move or delete it: read "If this machine already has a fnox setup" below first. The age route refuses an existing config with no age key file rather than guessing at it.
+
 ## Steps
 
 1. Install the tools. Run:
@@ -136,9 +138,17 @@ You need, before step 1:
 
    if [ "$route" = "age" ]; then
    	# The age key is created only on a machine that has no global fnox config yet.
-   	# A config with no key file means the key was lost: say so, create nothing.
+   	# If a config exists without the age key, it may use another provider: name it
+   	# and the command that keeps it instead of reporting a lost age key.
    	if [ ! -f "$AGE_KEY_FILE" ]; then
-   		[ ! -f "$GLOBAL_CONFIG" ] || die "the age key file is missing but $GLOBAL_CONFIG exists; restore the key file from your backup, or move the config aside to start again"
+   		[ ! -f "$GLOBAL_CONFIG" ] || {
+   			others="$(fnox provider list -c "$GLOBAL_CONFIG" --no-daemon 2>/dev/null | grep -vx 'age' | tr '\n' ' ' | sed 's/ $//' || true)"
+   			if [ -n "$others" ]; then
+   				first="${others%% *}"
+   				die "the age key file is missing, and $GLOBAL_CONFIG exists and defines the provider(s) '$others'; keep that setup and run with --provider $first (or restore the age key file from your backup)"
+   			fi
+   			die "the age key file is missing but $GLOBAL_CONFIG exists; restore the key file from your backup, or move the config aside to start again"
+   		}
    		mkdir -p "$(dirname "$AGE_KEY_FILE")"
    		(umask 077 && age-keygen -o "$AGE_KEY_FILE" 2>/dev/null)
    		say "created a new age key file for fnox"
@@ -340,6 +350,36 @@ Things to know:
 - **Config location.** On this route the task stops when `XDG_CONFIG_HOME` or `FNOX_CONFIG_DIR` is set, because fnox would then read a different global file from the one the task writes.
 - **Tests.** The tests of this script run the age provider and fnox's test-only `plain` provider. They do not exercise a real sign-in, a keychain or a cloud store.
 
+## If this machine already has a fnox setup
+
+An existing `~/.config/fnox/config.toml` usually has a provider such as `keychain` and possibly a profile with a `github-app` lease. Keep it: the age script is the fresh-machine path, and it never overwrites a provider another setup owns.
+
+- A config with another provider and no age key file stops the default run with a message naming the provider (for example `the provider(s) 'keychain'`) and `--provider keychain`. Run the task with that flag (`mise run gh-token:generate -- --provider <name>`): it stores the App values through that provider and leaves its declaration untouched. A clear-text provider still needs `--allow-plain` (tests only).
+- A profile with a native `github-app` lease needs no task and no `gh token` extension at all. fnox 1.51 can sign a JWT and mint the installation token itself:
+  ```toml
+  [providers.keychain]
+  type = "keychain"
+  service = "fnox"
+
+  [profiles.pantheon-org.secrets]
+  FNOX_GITHUB_APP_PRIVATE_KEY = { provider = "keychain", value = "github-app-private-key", env = false }
+
+  [profiles.pantheon-org.leases.github]
+  type = "github-app"
+  app_id = "12345"
+  installation_id = "67890"
+  env_var = "GH_TOKEN"
+  duration = "1h"
+
+  [profiles.pantheon-org.leases.github.permissions]
+  contents = "read"
+  issues = "write"
+  issue_types = "write"
+  issue_fields = "read"
+  pull_requests = "write"
+  ```
+  Then run any command through the lease: `fnox -P pantheon-org --no-daemon exec -- gh api ...`. The token is minted on demand and lasts about an hour. The `permissions` table only **narrows** the installation token; omitting it gives the token every permission the App was granted. A permission missing from the table makes the API answer `Resource not accessible by integration` even when the App has it: add the permission there (for example `issue_types = "write"` and `issue_fields = "read"` to manage issue types on the organisation, or `issue_fields = "read"` to read the issue fields), then run the command again. Check the App's installation permissions before blaming the App.
+
 ## Every day
 
 - The token lives for about 1 hour. Run `mise run gh-token:generate` again when `gh` or an API call reports a bad credential. Each run replaces the token and changes nothing else.
@@ -367,7 +407,9 @@ Things to know:
 | `the App values were stored with another provider than '<name>'` | The entries remember the provider that stored them | Run with `--reset` and `--provider <name>`, then delete the old copies |
 | `cannot read the stored ... from the provider` | The provider is not signed in or unlocked | Sign in or unlock it, then run the task again |
 | `the private key read back from '<name>' differs from the file given` | The provider changed the key while storing it | Choose another provider |
-| `the age key file is missing but ... exists` | The age key was deleted or never copied | Restore it from your backup, or move the global fnox config aside and start again with step 3 |
+| `the age key file is missing, and ... defines the provider(s) ...` | The global fnox config belongs to another setup (for example `keychain`), not to an age setup whose key was lost | Keep that setup and run with the named provider: `--provider <name>` |
+| `the age key file is missing but ... exists` | The age key was deleted or never copied, and the config defines only age | Restore it from your backup, or move the global fnox config aside and start again with step 3 |
+| `Resource not accessible by integration` from an API call with a lease token | The lease `permissions` table narrows the token and lacks a permission, or the App installation was not granted it | Add the missing permission to the lease `permissions` table (for example `issue_types = "write"` and `issue_fields = "read"`), or remove the table to use all installation grants; check the App's installation permissions first |
 | `cannot decrypt the stored ...` | The age key file is not the one that encrypted the values | Restore the right key file, or run with `--reset` after moving the config aside |
 | `gh token generate failed; the stored token was left unchanged` | GitHub refused: wrong ids, a key that does not belong to the App, an App not installed on the account, or no network | Check the three values on the App's settings page, then run with `--reset`. The previous token is still stored |
 | `gh token generate returned an unusable value` | GitHub answered with something that is not a token | Run with `--reset`. If it repeats, check the App's status on GitHub |
@@ -375,6 +417,7 @@ Things to know:
 ## Where things end up and when they stop working
 
 - The App values sit in the global fnox config, and the token sits in the project's `fnox.toml`. With the age provider, the age key file sits next to the global config in the fnox folder under `~/.config`.
+- An existing setup with another provider or a native `github-app` lease is kept: pass `--provider <name>` to the task or run commands through the lease with `fnox -P <profile> exec -- <command>`. Its provider declarations and lease `permissions` table stay yours; the task never edits them.
 - A project directory whose parent folders hold a `fnox.toml` that redefines the provider name makes `fnox exec` print an empty `GH_TOKEN` without an error. If the token is empty and the task succeeded, look in the parent folders.
 - Losing the age key file makes the stored values unreadable. The App's private key is not lost: GitHub can issue a new one, and `--reset` stores it.
 - Deleting a project's `fnox.toml` removes that project's token. Nothing else depends on it.

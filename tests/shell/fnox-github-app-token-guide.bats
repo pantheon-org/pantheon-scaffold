@@ -132,6 +132,16 @@ define_plain_provider() { # define_plain_provider <name> [section]: a provider o
   grep -qF "#MISE tools={ fnox = \"$want_fnox\", age = \"$want_age\" }" "$WORK/generate"
 }
 
+@test "guide: covers an existing fnox setup and the native github-app lease permission filter" {
+  local phrase
+  for phrase in 'type = "github-app"' 'issue_types = "write"' 'issue_fields = "read"' 'Resource not accessible by integration' '--provider <name>'; do
+    grep -qF -- "$phrase" "$GUIDE" || {
+      echo "guide lacks: $phrase" >&2
+      return 1
+    }
+  done
+}
+
 # --- the age route (the default) -------------------------------------------------------------------------------------
 
 @test "guide script: with no terminal and no flags it asks for nothing and stops" {
@@ -210,6 +220,24 @@ define_plain_provider() { # define_plain_provider <name> [section]: a provider o
   [ "$status" -ne 0 ]
   assert_output_has "age key file is missing"
   [ ! -e "$AGE_KEY" ]
+}
+
+@test "guide script: an existing non-age config stops the default age route naming the provider and --provider, and is used with --provider" {
+  define_plain_provider keychain section
+  cp "$GLOBAL" "$WORK/global.copy"
+  make_pem "$WORK/key.pem" one
+  task --app-id 111 --installation-id 222 --key-file "$WORK/key.pem"
+  [ "$status" -ne 0 ]
+  assert_output_has "provider"
+  assert_output_has "keychain"
+  assert_output_has "--provider keychain"
+  [ ! -e "$AGE_KEY" ]
+  cmp -s "$WORK/global.copy" "$GLOBAL"
+  refute_called "token generate"
+  task --provider keychain --allow-plain --app-id 111 --installation-id 222 --key-file "$WORK/key.pem"
+  [ "$status" -eq 0 ]
+  [ "$(grep -c '^\[providers' "$GLOBAL")" -eq "$(grep -c '^\[providers' "$WORK/global.copy")" ]
+  [ "$(fget "$GLOBAL" GITHUB_APP_ID)" = "111" ]
 }
 
 @test "guide script: a file that is not a PEM key, a missing file and a non-numeric id are refused and nothing is stored" {

@@ -134,6 +134,30 @@ entries:
       url: https://github.com/pantheon-org/pantheon-scaffold/issues/321
     review_by: "2027-06-14"
 
+  - id: no-ticket-compliance-gate
+    what: A failing pull request gate on ticket compliance
+    why: >-
+      PR-Agent 0.51.0 reports ticket compliance only in the review comment: no
+      setting fails a check on it, and the action exits non-zero on a command
+      failure such as a provider outage, not on a compliance verdict. The
+      review step's JSON output carries ticket_compliance_check, so a second
+      step could fail on it, but
+      that gates merges on a non-deterministic model verdict and turns a
+      provider outage into a red required check. A deterministic checkbox gate
+      would need a required acceptance checklist in every issue form and would
+      still check self-attestation, not the code. The duty is stated in the
+      pull request rule instead (#335).
+    decided: "2026-12-15"
+    status: active
+    reopen_if: >-
+      PR-Agent gains a deterministic failing mode for ticket compliance that
+      separates provider failure from non-compliance, or the issue forms require
+      an acceptance checklist and a gate on it is worth the model-checked step.
+    decided_in:
+      text: "#335"
+      url: https://github.com/pantheon-org/pantheon-scaffold/issues/335
+    review_by: "2027-06-15"
+
   - id: no-test-fuzz
     what: test-fuzz and an AFL fuzz job
     why: >-

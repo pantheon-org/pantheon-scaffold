@@ -33,7 +33,7 @@ Dropped for now: the rest of repository governance (merge settings), pklr, Windo
 | Change the contract (generated from the Rust types), or check that the schema, the runner and the package agree | [docs/contract-drift.md](docs/contract-drift.md) |
 | Run `check` in CI | [docs/check-in-ci.md](docs/check-in-ci.md) |
 | See how a pull request is held to updating the pages that describe what it changes (`Docs drift`) | [docs/docs-drift.md](docs/docs-drift.md) |
-| File an issue, and the shape the forms and the API use | [docs/issues.md](docs/issues.md) |
+| File or work an issue, and the shape the forms and the API use | [docs/issues.md](docs/issues.md) |
 | Create the issue types and fields the tracker uses | [.github/issue-types/README.md](.github/issue-types/README.md) |
 | See what to work on next, and how an issue is rated | the pinned Backlog issue, or `cargo run -p scaffold-release -- backlog render`; the rule in [.agents/rules/triage.md](.agents/rules/triage.md) |
 | Keep the backlog order in one pinned issue (`options.backlogIssue`) | [docs/workflow-layer.md](docs/workflow-layer.md#the-backlog-issue-builtin), the decision in [ADR-0035](docs/adr/0035-publish-the-backlog-order-to-one-pinned-issue.md) |

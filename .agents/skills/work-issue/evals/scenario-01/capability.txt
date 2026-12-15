@@ -1,0 +1,1 @@
+Validate an underspecified issue, return concrete findings and questions to the user with the needs-human label, and stop before touching code.

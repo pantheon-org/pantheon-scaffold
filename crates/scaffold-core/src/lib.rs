@@ -23,6 +23,7 @@ pub mod check;
 pub mod checksums;
 pub mod detach;
 pub mod doctor;
+pub mod drift_summary;
 pub mod equality;
 pub mod freshness;
 pub mod http;

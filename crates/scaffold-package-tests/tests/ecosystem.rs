@@ -72,7 +72,10 @@ fn python_and_go_reserve_the_value_and_render_the_same_set_as_typescript_for_now
     let typescript = render("ecosystem = \"typescript\"").expect("typescript renders");
     let without_gitignore = |contract: &Value| {
         let mut files = contract["files"].as_array().unwrap().clone();
-        files.retain(|f| f["path"] != ".gitignore");
+        // .gitignore and the no-cache-files script hold the ecosystem's folders; no_cache_files.rs checks the script's list.
+        files.retain(|f| {
+            f["path"] != ".gitignore" && f["path"] != ".github/scripts/check-no-cache-files.sh"
+        });
         files
     };
     for ecosystem in ["python", "go"] {

@@ -1032,7 +1032,14 @@ fn run_doctor(
         .unwrap_or(&path)
         .display()
         .to_string();
-    let report = build(&shown, VERSION, inputs);
+    // The one read of the disk: what the no-cache-files check would fail on once this config is rendered. It never changes the verdict.
+    let warnings = inputs
+        .contract
+        .as_ref()
+        .map(|c| scaffold_core::cache_folders::warnings(c, &flags.root))
+        .unwrap_or_default();
+    let mut report = build(&shown, VERSION, inputs);
+    report.warnings = warnings;
     if flags.json {
         io.say(&serde_json::to_string(&report).map_err(|e| e.to_string())?);
     } else {
@@ -1088,6 +1095,10 @@ fn command_inner(
     if cmd == "check" {
         run_check(&contract, flags, &presets, io)
     } else {
+        // Before anything is written: a tracked cache folder fails the no-cache-files check this render may be about to add.
+        for warning in scaffold_core::cache_folders::warnings(&contract, &flags.root) {
+            io.complain(&format!("warning: {warning}"));
+        }
         run_render(&contract, flags, package_version, &presets, io)
     }
 }

@@ -27,6 +27,7 @@ const builtinNames: List<String> = List(
   "issue-forms",
   "mise",
   "mise-ci",
+  "no-cache-files",
   "pages",
   "plumber",
   "pr-agent",

@@ -2,7 +2,9 @@
 //! the render. The tests that run hk need `hk` on the PATH (mise puts it there), and the last one needs `shellcheck`.
 
 use regex::Regex;
-use scaffold_package_tests::pkg::{content, git_blob_sha, line_diff, paths, read, render};
+use scaffold_package_tests::pkg::{
+    content, git_blob_sha, line_diff, paths, read, render, without_no_cache_files_step,
+};
 use scaffold_package_tests::repo::{git, git_init};
 use serde_json::Value;
 use std::path::Path;
@@ -41,8 +43,9 @@ fn up_pre(t: &str) -> String {
 fn up_push(t: &str) -> String {
     mapping_body(t, "local prePush")
 }
+/// The shared pre-commit steps, without the `no-cache-files` step the pinned copies predate.
 fn sh_pre(t: &str) -> String {
-    mapping_body(t, "function preCommit()")
+    without_no_cache_files_step(&mapping_body(t, "function preCommit()"))
 }
 fn sh_push(t: &str) -> String {
     mapping_body(t, "function prePush()")

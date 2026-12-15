@@ -715,4 +715,100 @@ mod tests {
         let all = moved.snippets.join("\n");
         assert!(moved.verify(&all).is_ok());
     }
+
+    #[test]
+    fn an_error_names_the_line_it_is_on() {
+        let err = parse("{\n  a: 1,\n  b: ]\n}").unwrap_err();
+        assert!(err.0.contains("at line 3"), "{err}");
+    }
+
+    #[test]
+    fn a_block_comment_is_kept_whole_and_the_text_after_it_still_parses() {
+        let parsed = parse("/* top */\n{ /* one */ a: 1, /* two\n */ b: 2 }").unwrap();
+        assert_eq!(parsed.header[0].text, "/* top */");
+        assert_eq!(parsed.members[0].leading[0].text, "/* one */");
+        assert_eq!(parsed.members[1].leading[0].text, "/* two\n */");
+        assert_eq!(parsed.members[1].value.text, "2");
+        assert!(parse("{ /* open a: 1 }").is_err());
+    }
+
+    #[test]
+    fn a_comment_inside_a_value_is_not_part_of_it_and_a_lone_slash_is() {
+        let parsed = parse("{ a: 1 // note\n, b: 4/2 }").unwrap();
+        assert_eq!(parsed.members[0].value.text, "1");
+        assert_eq!(parsed.members[1].value.text, "4/2");
+    }
+
+    #[test]
+    fn a_quoted_key_loses_only_its_quotes() {
+        let parsed = parse("{ \"a-b\": 1, 'c': 2 }").unwrap();
+        assert_eq!(parsed.members[0].key, "a-b");
+        assert_eq!(parsed.members[0].key_text, "\"a-b\"");
+        assert_eq!(parsed.members[1].key, "c");
+    }
+
+    #[test]
+    fn a_closing_bracket_of_the_wrong_kind_is_refused() {
+        let err = parse("{ a: 1 ]").unwrap_err();
+        assert!(err.0.contains("`,` or the end of the list"), "{err}");
+    }
+
+    #[test]
+    fn a_block_comment_keeps_its_stars_aligned_and_other_text_is_not_nudged() {
+        let comment = Piece {
+            text: "/* a\n * b\n   c */".to_owned(),
+            col: 2,
+        };
+        assert_eq!(indented(&comment, 4), "    /* a\n     * b\n     c */");
+        let value = Piece {
+            text: "a\n*y".to_owned(),
+            col: 0,
+        };
+        assert_eq!(indented(&value, 2), "  a\n  *y");
+    }
+
+    #[test]
+    fn the_preset_names_what_it_carries_leaves_out_and_keeps_from_the_header() {
+        let moved = planned(
+            "// Top note.\n{ $schema: 'https://example.com/x.json', extends: ['config:recommended', ':dependencyDashboard'],\n  timezone: 'Europe/London', // trailing\n}",
+        );
+        let text = &moved.preset.text;
+        assert!(text.contains("// Carried over, as written, comments included:\n//   extends ':dependencyDashboard'\n//   timezone\n"), "{text}");
+        assert!(
+            text.contains("// Left out:\n//   $schema 'https://example.com/x.json'"),
+            "{text}"
+        );
+        assert!(
+            text.contains("// The comments at the top of the old file:\n//   // Top note.\n"),
+            "{text}"
+        );
+        assert!(
+            text.contains("\"config:recommended\",\n    ':dependencyDashboard'"),
+            "{text}"
+        );
+        assert!(
+            moved
+                .left_out
+                .iter()
+                .any(|l| l.contains("comments after the last setting: // trailing")),
+            "{:?}",
+            moved.left_out
+        );
+    }
+
+    #[test]
+    fn a_file_with_nothing_to_carry_writes_a_preset_with_no_edit_and_no_lists() {
+        let moved = planned("{ extends: ['config:recommended'] }");
+        let text = &moved.preset.text;
+        for absent in ["Carried over", "Left out", "comments at the top", "Regex("] {
+            assert!(!text.contains(absent), "{absent} in {text}");
+        }
+        assert!(moved.left_out.is_empty());
+    }
+
+    #[test]
+    fn a_raw_string_has_more_hashes_than_any_run_in_the_text() {
+        assert_eq!(raw_string_inline("a"), "#\"a\"#");
+        assert_eq!(raw_string_inline("a##b#"), "###\"a##b#\"###");
+    }
 }

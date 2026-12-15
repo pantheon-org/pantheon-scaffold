@@ -75,6 +75,34 @@ jobs:
           fi
           bash .github/scripts/check-docs-drift.sh "$BASE_SHA"
 
+  # A pull request that changes the package or the runner says what it does to consumer repositories (.agents/rules/consumer-impact.md):
+  # a `Consumer-Impact:` line in its description, naming the issue whose `## Consumer impact` section covers it, or `none: <reason>`.
+  # The description is read when the job runs, so a re-run after editing it sees the new text. Not a required check yet, as Docs drift.
+  consumer-impact:
+    name: Consumer impact
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Check the description answers the consumer-impact question
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          PR_BODY="$(gh api "repos/$REPO/pulls/$PR_NUMBER" --jq '.body // ""')"
+          export PR_BODY
+          bash .github/scripts/check-consumer-impact.sh "$BASE_SHA"
+
   # The not-doing record, on every pull request and every push to main. `check` fails when docs/not-doing.md is not what
   # docs/not-doing.yaml renders, which is the same drift the contract guards; `due` warns when a decision is past its review_by
   # and never fails, because a date passing is not a defect in the diff under review (the script says why at length). No job on

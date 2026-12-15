@@ -5,7 +5,8 @@ use std::path::{Path, PathBuf};
 
 use serde_json::{Value, json};
 
-/// One `repository.issues.nodes` entry: a type, the two fields when they are set, and any labels.
+/// One `repository.issues.nodes` entry: a type, the two fields when they are set, any labels, and a body that answers the
+/// consumer-impact question, so only the tests about that section see an issue without one.
 fn issue(
     number: u64,
     kind: &str,
@@ -27,6 +28,7 @@ fn issue(
         "createdAt": "2026-12-14T01:00:00Z",
         "state": "OPEN",
         "issueType": {"name": kind},
+        "body": "## Consumer impact\n\nNone: a test issue.",
         "labels": {"nodes": labels.iter().map(|name| json!({"name": name})).collect::<Vec<_>>()},
         "issueFieldValues": {"nodes": fields},
     })
@@ -187,6 +189,27 @@ fn check_names_an_issue_with_no_type_and_one_still_carrying_a_retired_label() {
         err.contains("#6: label \"enhancement\" is retired"),
         "{err}"
     );
+}
+
+#[test]
+fn check_names_a_change_with_no_consumer_impact_section_and_spares_a_spike() {
+    let mut feature = issue(7, "Feature", Some("Low"), Some("Low"), &[]);
+    feature["body"] = Value::from("## Gap\n\nSomething.");
+    let mut spike = issue(8, "Spike", Some("Low"), Some("Low"), &[]);
+    spike["body"] = Value::Null;
+    let (dir, payload) = project(&[feature, spike]);
+    let (code, out, err) = run(
+        dir.path(),
+        &[
+            "backlog",
+            "check",
+            "--issues",
+            &payload.display().to_string(),
+        ],
+    );
+    assert_eq!(code, 1, "{out}");
+    assert!(err.contains("#7: no `## Consumer impact` section"), "{err}");
+    assert!(!err.contains("#8:"), "{err}");
 }
 
 #[test]

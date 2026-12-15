@@ -25,14 +25,13 @@ The Rust rule still holds for everything else in the repository. This package is
 
 ## Consequences
 
-- The repository has a second language again, in one directory, with its own test command (`bun test ./.opencode/plugins/handover`, also `mise run test:handover`). The cargo workspace, `hk` and the Rust gates do not see it.
+- The repository has a second language again, in one directory, with its own test command (`bun --cwd .opencode/plugins/handover test --coverage`, also `mise run test:handover`). The cargo workspace, `hk` and the Rust gates do not see it.
 - Bun is already pinned in `mise.toml`; no new tool is added.
 - Every consumer of the plugin gets the note format and the `session-handover` skill, so the two must move together when the package moves.
 - The move to its own repository is a follow-up change, not part of this one.
 
 ## Evidence
 
-- [docs/handovers.md](../../docs/handovers.md) — what the plugin does and the boundary it keeps.
 - [.opencode/plugins/handover/README.md](../../.opencode/plugins/handover/README.md) — the package, its options and its module layout.
 - [.agents/skills/session-handover/SKILL.md](../../.agents/skills/session-handover/SKILL.md) — the harness-neutral half.
 - [mise.toml](../../mise.toml) — the `test:handover` task.

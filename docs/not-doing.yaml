@@ -3,6 +3,23 @@
 # Shape: docs/not-doing.schema.json. Every entry needs a reopen_if: the event that would make it false.
 version: 1
 entries:
+  - id: no-luxon-zod-in-handover-plugin
+    what: Adding Luxon and Zod as runtime dependencies of the handover plugin
+    why: >-
+      ADR-0027 and the plugin README promise no runtime dependency, so the
+      package loads in OpenCode without an install. Luxon and Zod would break
+      that property to satisfy Rules 9 and 15 of the TypeScript standards for
+      one plugin; the other rules are met without dependencies, and the Date
+      calls and plain interfaces stay documented under Existing code.
+    decided: "2026-12-15"
+    status: active
+    reopen_if: >-
+      OpenCode installs a local plugin's dependencies automatically, or the
+      handover plugin moves to its own repository with a package install step.
+    decided_in:
+      text: "#336"
+      url: https://github.com/pantheon-org/pantheon-scaffold/issues/336
+    review_by: "2027-06-15"
   - id: no-codeql-for-rust
     what: CodeQL code scanning for this repository
     why: >-

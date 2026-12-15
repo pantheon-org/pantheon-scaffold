@@ -758,9 +758,9 @@ cli/my-feature/
 
 ## Existing code
 
-`.opencode/plugins/handover/` predates this file. It does not meet Rules 1, 2, 9 and 15 yet: it uses
-function declarations and a class, several functions per module, `Date` rather than Luxon, and
-plain types rather than Zod. The package also has a deliberate property this file does not
-mention: no runtime dependency, so it loads in OpenCode without an install. Bringing it into line
-is a refactor of its own; a module is moved towards these rules when it is touched, and no second
-exception is added in the meantime.
+`.opencode/plugins/handover/` predates this file. It meets every rule except Rules 9 and 15: it
+uses `Date` rather than Luxon and plain types rather than Zod. The package has a deliberate
+property this file does not mention: no runtime dependency, so it loads in OpenCode without an
+install. Adding Luxon or Zod was considered and recorded as not doing in
+[docs/not-doing.yaml](../../docs/not-doing.yaml); the remaining two rules wait on that decision,
+and no second exception is added in the meantime.

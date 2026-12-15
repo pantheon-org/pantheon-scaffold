@@ -720,7 +720,6 @@ fn run_migrate(flags: &Flags, env: &Env, io: &mut Io) -> Result<i32, String> {
     );
     let (mut text, mut contract) = (text, contract);
     let mut presets = Vec::new();
-    let drifted = report.drifted().len();
     let choices = Choices {
         keep: flags.keep.clone(),
         overwrite: flags.overwrite.clone(),
@@ -748,7 +747,7 @@ fn run_migrate(flags: &Flags, env: &Env, io: &mut Io) -> Result<i32, String> {
     } else {
         Vec::new()
     };
-    if drifted > 0 && (!resolved.keep.is_empty() || !resolved.undecided.is_empty()) {
+    if !resolved.keep.is_empty() || !resolved.undecided.is_empty() {
         if !resolved.undecided.is_empty() {
             if flags.write {
                 let lines: Vec<String> = resolved
@@ -1502,6 +1501,19 @@ mod tests {
         assert_eq!(f.keep, vec!["a", "b"]);
         assert_eq!(f.overwrite, vec!["c"]);
         assert_eq!(flag_error(&["--keep"]), "--keep needs a value");
+    }
+
+    #[test]
+    fn init_refuses_keep_and_overwrite_each_on_its_own() {
+        let dir = tempfile::tempdir().unwrap();
+        for flag in ["--keep", "--overwrite"] {
+            let (code, _, err) = go(&["init", flag, "a.toml"], dir.path());
+            assert_eq!(code, EXIT_USAGE, "{flag}: {err}");
+            assert!(
+                err.contains("--keep and --overwrite belong to migrate"),
+                "{flag}: {err}"
+            );
+        }
     }
 
     fn flag_error(items: &[&str]) -> String {

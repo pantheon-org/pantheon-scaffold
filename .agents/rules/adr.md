@@ -36,7 +36,7 @@ A long design record (`docs/presets-design.md` is the model) stays where it is a
 5. Add one row to the index in [`docs/adr/README.md`](../../docs/adr/README.md), in number order, with the same title, status and date.
 6. Update the pages the decision touches ([docs.md](docs.md)) and link them from the ADR's Evidence.
 7. Commit the ADR with the change that carries out the decision ([commits.md](commits.md)), and name it in the pull request's Notes (`Records ADR-NNNN`). A decision that is taken before its code is a `docs` commit of its own.
-8. Run `rumdl check docs/adr .agents/rules` and open the links you added.
+8. Run `rumdl check docs/adr .agents/rules` and `bash .github/scripts/check-links.sh`, and open the external links you added.
 
 ## Changing or retiring one
 

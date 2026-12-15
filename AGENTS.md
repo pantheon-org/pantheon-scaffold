@@ -60,6 +60,7 @@ Respect these, in this order of use:
 6. Run the [validation commands](.agents/rules/validation.md) before finishing.
 7. Keep `README.md`, this file (`AGENTS.md`) and the matching `docs/*.md` current: update them in the same commit when behaviour, commands, options or layout change ([docs rule](.agents/rules/docs.md)). `README.md` and `AGENTS.md` are read first by every person and every agent; a stale one is a wrong instruction, not a cosmetic issue.
    CI's `Docs drift` job fails a pull request that changes the source a mapped page describes without touching the page (`.github/docs-map.txt`, [docs/docs-drift.md](docs/docs-drift.md)); a change that needs no documentation says `Docs-Not-Needed: <reason>` in a commit message.
+   CI's `Markdown` job also fails on a link to a file or heading that does not exist (`bash .github/scripts/check-links.sh`, with `lychee` from `mise.toml`); the external links are checked weekly, not on a pull request.
 
 ## Guarded invariants
 

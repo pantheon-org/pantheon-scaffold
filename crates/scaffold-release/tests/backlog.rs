@@ -354,3 +354,22 @@ fn render_leaves_a_closed_issue_off_the_page() {
     assert!(out.contains("1 open"), "{out}");
     assert!(!out.contains("issues/9"), "{out}");
 }
+
+#[test]
+fn check_leaves_the_backlog_issue_and_closed_issues_out_of_its_count() {
+    let mut page = issue(5, "Task", None, None, &[]);
+    page["issueType"] = Value::Null;
+    page["body"] = Value::from("<!-- pantheon-scaffold:backlog -->\n# Backlog");
+    let (dir, payload) = project(&[
+        issue(1, "Task", Some("Urgent"), Some("Low"), &[]),
+        page,
+        closed(9, "COMPLETED", "Done."),
+    ]);
+    let (code, out, err) = check(dir.path(), &payload);
+    assert_eq!(
+        (code, err.as_str()),
+        (0, ""),
+        "the unrated backlog issue is not work: {out}"
+    );
+    assert!(out.contains("(1 issue)"), "{out}");
+}

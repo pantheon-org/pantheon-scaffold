@@ -1,8 +1,8 @@
 # ADR-0038: Ship an idiomatic Rust rulebook as an opt-in Builtin
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-15
-- **Provenance:** Requested by the owner (thoroc) on 2026-12-15, who chose "rule here plus an opt-in Builtin" over "on by default" and "rule here only" ([#429](https://github.com/pantheon-org/pantheon-scaffold/issues/429)). Proposed until the owner accepts it.
+- **Provenance:** Decided by the owner (thoroc) on 2026-12-15 in the project thread that asked for the rulebook: they chose "rule here plus an opt-in Builtin" over "on by default" and "rule here only", and accepted this record ([#429](https://github.com/pantheon-org/pantheon-scaffold/issues/429)).
 
 ## Context
 

@@ -21,7 +21,7 @@ Respect these, in this order of use:
 
 ## Language Preference
 
-- The project's code is Rust. Write all new code in Rust.
+- The project's code is Rust. Write all new code in Rust, to the [idiomatic Rust rule](.agents/rules/rust.md).
 - GitHub Actions scripts are Shell scripts under `.github/scripts/`, each with a bats test in `tests/shell/`.
 - No tool or test of this repository is TypeScript any more, with one recorded exception: `plugins/handover/` is an OpenCode plugin, which can only be TypeScript ([ADR-0027](docs/adr/0027-write-the-handover-plugin-in-typescript-outside-the-rust-workspace.md)). It sits outside the cargo workspace, has no runtime dependency and is tested with `bun test plugins/handover` (`mise run test:handover`). Everything else new is Rust. `runner/` holds only `package.json`, which Phase 8 of `docs/ts-tooling-rust-port.md` deletes with the bun pin (history: `docs/runner-file-sort.md`). Do not add to it.
 
@@ -77,6 +77,7 @@ These files are part of these instructions. Read the ones your change touches.
 - [Issues](.agents/rules/issues.md)
 - [Triage](.agents/rules/triage.md)
 - [Session notices](.agents/rules/notices.md)
+- [Idiomatic Rust](.agents/rules/rust.md)
 - [TypeScript standards](.agents/rules/typescript.md)
 - [Step-by-step instructions](.agents/rules/instructions.md)
 - [Rendered files](.agents/rules/rendered-files.md)

@@ -15,4 +15,4 @@ AGENTS.md hk.pkl mise.toml
 docs/handovers.md plugins/handover/src/** .agents/skills/session-handover/SKILL.md
 docs/session-notices.md crates/scaffold-release/src/notify.rs
 .agents/rules/validation.md .github/scripts/check-links.sh .github/workflows/links.yml
-docs/workflow-layer.md crates/scaffold-core/src/backlog.rs crates/scaffold-core/assets/backlog.md.j2 pkl/Builtins/backlog-issue/**
+docs/workflow-layer.md crates/scaffold-core/src/backlog.rs crates/scaffold-core/assets/backlog.md.j2 pkl/Builtins/backlog-issue/** pkl/Builtins/rust-idioms/**

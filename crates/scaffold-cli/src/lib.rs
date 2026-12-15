@@ -102,6 +102,11 @@ fn features_is_all(value: &str) -> Result<bool, String> {
 }
 
 /// A whole number of at least 1, read the way JavaScript's `Number()` reads it.
+#[expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "the value is checked to be a whole number between 1 and 9e15 before the cast"
+)]
 fn whole_number(text: Option<&String>) -> Option<u64> {
     let n = text?.trim().parse::<f64>().ok()?;
     (n.is_finite() && n.fract() == 0.0 && (1.0..9.0e15).contains(&n)).then_some(n as u64)

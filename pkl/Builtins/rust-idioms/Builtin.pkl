@@ -1,0 +1,32 @@
+/// The rust-idioms builtin. `Builtins.pkl` re-exports it; import `Builtins.pkl`, not this file.
+///
+/// An idiomatic Rust rulebook for agents and reviewers, distilled from the resources listed by mre/idiomatic-rust (ADR-0038). Off by
+/// default: `options.rustIdioms = true` renders the rule as `.agents/rules/rust.md` and adds the lints it names to the `rust-ci` Clippy step.
+@ModuleInfo { minPklVersion = "0.32.0" }
+module pantheon.scaffold.builtins.RustIdioms
+
+import "../../GenFiles.pkl"
+
+/// Where the rule is written: the shared agent rules folder, which `AGENTS.md`, Claude Code (`.claude/rules`) and OpenCode read.
+const rulePath: String = ".agents/rules/rust.md"
+
+/// The lints the rule names beyond `clippy::all`, in the order the rule lists them. A test compares this list with the rule's Enforcement
+/// section, so the two cannot drift.
+const lints: List<String> = List(
+  "clippy::cast_lossless",
+  "clippy::cast_possible_truncation",
+  "clippy::cast_possible_wrap",
+  "clippy::cast_sign_loss",
+  "clippy::manual_let_else",
+  "clippy::undocumented_unsafe_blocks",
+  "clippy::wildcard_imports",
+  "missing_debug_implementations"
+)
+
+/// The lints as clippy arguments, to go before `-D warnings`, which turns them into errors.
+const clippyFlags: String = lints.map((l) -> "-W \(l)").join(" ")
+
+/// The rule, written as an owned file: `check` fails when the copy is edited by hand.
+function toolingFiles(): Mapping<String, GenFiles.GenFile> = new {
+  [rulePath] = new GenFiles.GenFile { content = read("assets/rust.md").text }
+}

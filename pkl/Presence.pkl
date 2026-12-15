@@ -44,6 +44,7 @@ const builtinNames: List<String> = List(
   "rulesets",
   "rumdl",
   "rust-ci",
+  "rust-idioms",
   "rust-toolchain",
   "scaffold-check",
   "scorecard",
@@ -223,6 +224,16 @@ local function actionsLockProblem(opts: Config.Options, without: List<String>): 
 local function backlogIssueProblem(opts: Config.Options, without: List<String>): String? =
   if (opts.backlogIssue && without.contains("backlog-issue"))
     "options.backlogIssue is true but options.without leaves out \"backlog-issue\", which is the builtin that uses it. Remove one of the two."
+  else
+    rustIdiomsProblem(opts, without)
+
+/// What is wrong with the `rustIdioms` option, or null. The toggle with its builtin left out, or in a repository that is not Rust, is an error
+/// rather than a rule that silently never renders, as it is for `backlogIssue`.
+local function rustIdiomsProblem(opts: Config.Options, without: List<String>): String? =
+  if (opts.rustIdioms && opts.ecosystem != "rust")
+    "options.rustIdioms is true but options.ecosystem is \"\(opts.ecosystem)\": the idiomatic Rust rulebook is for a Rust repository. Remove rustIdioms."
+  else if (opts.rustIdioms && without.contains("rust-idioms"))
+    "options.rustIdioms is true but options.without leaves out \"rust-idioms\", which is the builtin that uses it. Remove one of the two."
   else
     rulesetsProblem(opts, without)
 

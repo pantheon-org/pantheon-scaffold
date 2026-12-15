@@ -17,12 +17,13 @@ pub struct KnownBad {
     pub versions: Vec<KnownBadVersion>,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Mode {
     Render,
     Check,
 }
 
+#[derive(Debug)]
 pub struct PreflightOptions<'a> {
     pub mode: Mode,
     pub runner_version: &'a str,

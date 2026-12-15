@@ -57,7 +57,7 @@ fn percent_decode(text: &str) -> String {
             _ => None,
         };
         if let Some((high, low)) = escaped {
-            out.push((high * 16 + low) as u8);
+            out.push(u8::try_from(high * 16 + low).expect("two hex digits make one byte"));
             rest.nth(1);
         } else {
             out.push(*byte);

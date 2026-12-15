@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 
 /// A server that answers every request with the file of that name (the last segment of the path, percent-decoded) in a folder, or a 404.
 /// It runs for as long as the process does.
+#[derive(Debug)]
 pub struct Server {
     pub port: u16,
 }
@@ -33,7 +34,7 @@ fn percent_decode(text: &str) -> String {
             _ => None,
         };
         if let Some((high, low)) = escaped {
-            out.push((high * 16 + low) as u8);
+            out.push(u8::try_from(high * 16 + low).expect("two hex digits make one byte"));
             rest.nth(1);
         } else {
             out.push(*byte);

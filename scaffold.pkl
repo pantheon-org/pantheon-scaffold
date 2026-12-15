@@ -29,6 +29,8 @@ options {
   // The backlog order is kept in one pinned issue, rewritten when an issue changes and nightly, so it can be read on GitHub without running
   // `backlog render` (ADR-0035). This repository dogfoods the backlog-issue Builtin and builds the runner from its own checkout.
   backlogIssue = true
+  // The idiomatic Rust rule (.agents/rules/rust.md) and its lints on the Clippy step: this repository dogfoods the rust-idioms Builtin (ADR-0038).
+  rustIdioms = true
   // The issue forms list these parts in their "Affected part" dropdown. A repository that names none renders no dropdown.
   issueComponents {
     "crates/scaffold-cli"

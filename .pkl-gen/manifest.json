@@ -1,6 +1,10 @@
 {
   "manifestVersion": 1,
   "files": {
+    ".agents/rules/rust.md": {
+      "class": "owned",
+      "hash": "3060ff612f38e5c35cffc64b16ce5b843dd8d9f014043afefb685d39c5c2944c"
+    },
     ".agnix.toml": {
       "class": "owned",
       "hash": "13b326e825933e49cef5736af6351738aa28a08621b1b79722a2297c4dcdf580"
@@ -227,7 +231,7 @@
     },
     ".github/workflows/rust-ci.yml": {
       "class": "owned",
-      "hash": "7951d4ef5c9dd85f051c6fa51c32ea3c15f2908fac745238465ad57d251fd37f"
+      "hash": "c58eb8a5e5ee9813dcd920fcadf82cd188aabce73070b44f8fd2fe2d0005f794"
     },
     ".github/workflows/scaffold-check.yml": {
       "class": "owned",

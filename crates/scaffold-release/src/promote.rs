@@ -308,6 +308,7 @@ pub fn promote(
 }
 
 /// The real calls: the `gh` command line, with the arguments the TypeScript passed.
+#[derive(Debug)]
 pub struct Gh {
     program: PathBuf,
     repo: String,

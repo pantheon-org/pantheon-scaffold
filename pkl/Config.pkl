@@ -125,6 +125,11 @@ class Options {
   /// `.github/labels.txt`, for the page's "Needs a person" section. Off by default, because it writes to the tracker: a consumer that does not
   /// opt in gets no workflow and no label.
   backlogIssue: Boolean = false
+  /// Whether the repository follows the idiomatic Rust rulebook (the `rust-idioms` toggle, ADR-0038). Renders `.agents/rules/rust.md`, the
+  /// rule agents and reviewers read, as an owned file, and adds the lints the rule names (`RustIdioms.lints`) to the `rust-ci` Clippy step,
+  /// before `-D warnings`, so CI fails on them. Rust only: setting it with `ecosystem = "typescript"` is an error. Off by default: a consumer
+  /// that does not opt in gets no rule and no extra lint.
+  rustIdioms: Boolean = false
   /// The parts a contributor chooses from in the issue forms' "Affected part" dropdown, in the order they appear. Empty (the default)
   /// renders no dropdown, so a repository that has no parts worth naming gets the five forms without one. The names are quoted in the YAML,
   /// so a space, a slash or a colon is safe. Read by the `issue-forms` builtin; setting a list while `options.without` leaves it out is an error.

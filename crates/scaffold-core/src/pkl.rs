@@ -13,6 +13,7 @@ pub const ALLOWED_MODULES: &str = "pkl:,file:,package:,projectpackage:";
 // (`scaffold.*`, see `once`) and the `pkl.*` ones pkl reads itself, and nothing else.
 pub const ALLOWED_RESOURCES: &str = r"package:,projectpackage:,https:,^prop:(scaffold|pkl)\.";
 
+#[derive(Debug)]
 pub struct EvalOptions {
     /// Absolute folders whose files a local (file:) package may read, for working on a checkout of the package.
     pub allow_files_under: Vec<PathBuf>,

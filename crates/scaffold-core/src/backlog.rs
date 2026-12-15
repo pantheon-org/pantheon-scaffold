@@ -660,12 +660,9 @@ pub fn command(
     const USAGE: &str =
         "usage: pantheon-scaffold backlog <render | publish> [--issues <file>] [--dry-run]";
     let mut args = args.iter().map(String::as_str);
-    let action = match args.next() {
-        Some(action @ ("render" | "publish")) => action,
-        _ => {
-            let _ = writeln!(err, "{USAGE}");
-            return 2;
-        }
+    let Some(action @ ("render" | "publish")) = args.next() else {
+        let _ = writeln!(err, "{USAGE}");
+        return 2;
     };
     let mut source = None;
     let mut dry_run = false;

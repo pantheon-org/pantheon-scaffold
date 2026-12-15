@@ -225,6 +225,17 @@ pub struct GithubApi {
     delay: Duration,
 }
 
+impl std::fmt::Debug for GithubApi {
+    /// Leaves out the token, which must not reach a log.
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("GithubApi")
+            .field("base", &self.base)
+            .field("token", &self.token.as_ref().map(|_| "<redacted>"))
+            .field("delay", &self.delay)
+            .finish()
+    }
+}
+
 /// Attempts at one request, the first one included.
 const ATTEMPTS: u32 = 3;
 const TIMEOUT: Duration = Duration::from_secs(20);

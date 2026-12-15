@@ -13,7 +13,7 @@ use crate::manifest::{
 use crate::paths::{PathError, find_case_collisions, resolve_inside};
 use crate::render::{final_content, short_diff};
 
-#[derive(Default)]
+#[derive(Debug, Default)]
 pub struct Options {
     pub force: bool,
     pub dry_run: bool,
@@ -127,6 +127,7 @@ impl From<ManifestError> for ApplyError {
 }
 
 /// Everything a run decided, before anything is written.
+#[derive(Debug)]
 pub struct Plan {
     pub actions: Vec<Action>,
     pub refusals: Vec<String>,

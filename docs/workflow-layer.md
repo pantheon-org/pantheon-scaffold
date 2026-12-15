@@ -224,6 +224,25 @@ create and pin, edit, nothing to write, a refused pin, the oldest page issue, `-
 `crates/scaffold-package-tests/tests/backlog_issue.rs` (the default renders nothing, the triggers, the permissions, the step, the marker
 and the label shared with the runner, the option error and `actionlint`) and `features/backlog-issue.feature`.
 
+## The rust-idioms Builtin
+
+An idiomatic Rust rulebook for the agents and reviewers of a Rust repository, distilled in our own words from the resources
+[mre/idiomatic-rust](https://github.com/mre/idiomatic-rust) lists: the Rust API Guidelines, Rust Design Patterns, Elements of Rust and
+Canonical's Rust Best Practices ([ADR-0038](adr/0038-ship-an-idiomatic-rust-rulebook-as-an-opt-in-builtin.md)). `options.rustIdioms`
+(`false` by default) renders it; it is a Rust option, so setting it with `ecosystem = "typescript"` is an error, and so is setting it while
+`options.without` leaves `rust-idioms` out.
+
+| Part | What it does |
+|---|---|
+| `.agents/rules/rust.md` | the rule, twelve numbered rules with the source of each, as an owned file: `check` fails when it is edited by hand. `AGENTS.md`, Claude Code (through a `.claude/rules` symlink) and OpenCode (through `opencode.jsonc`) read the folder; a repository that has neither links the file from its agent instructions |
+| The `rust-ci` Clippy step | gains `-W` for each lint the rule names beyond `clippy::all` (`RustIdioms.lints`: the four numeric `cast_*` lints, `manual_let_else`, `undocumented_unsafe_blocks`, `wildcard_imports` and `missing_debug_implementations`), before `-D warnings`, so CI fails on them. With `options.without { "rust-ci" }` the rule is still written and the lints are the repository's to run |
+
+The rule's Enforcement section shows the same lints as a `[workspace.lints]` block for `Cargo.toml`, which the package does not own: copy
+it, so a local `cargo clippy` gives the answer CI gives. This repository turns the option on and the lints on in its own `Cargo.toml`.
+
+Checked by `crates/scaffold-package-tests/tests/rust_idioms.rs` (the default renders nothing, the owned rule, the lints on the Clippy step
+with and without `--all-features`, the rule naming every lint, this repository's `Cargo.toml`, and both option errors).
+
 ## The scorecard Builtin
 
 `Builtins.scorecard(options)` renders `.github/workflows/scorecard.yml` for every repository, of any ecosystem, so each one gets a scored, public view of its supply-chain posture from [OpenSSF Scorecard](https://github.com/ossf/scorecard): token permissions, pinned dependencies, branch protection, code review, security policy and maintenance, among others ([issue #229](https://github.com/pantheon-org/pantheon-scaffold/issues/229)). It reports and never blocks: the score describes the repository, not a diff, so it runs on a push to `main` and weekly (Monday 04:29 UTC), never on a pull request, and it is not a required check.

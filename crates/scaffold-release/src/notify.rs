@@ -269,6 +269,10 @@ fn send(program: &str, root: &Path, id: &str, notice: &str) -> Result<(), String
 
 /// The milliseconds-since-epoch clock the window is measured against. The only clock read in this module, and only
 /// when a notice is sent.
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "milliseconds since 1970 fit in a u64 for another 500 million years"
+)]
 fn now_ms() -> u64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)

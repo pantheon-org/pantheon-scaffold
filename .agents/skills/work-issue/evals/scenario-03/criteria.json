@@ -1,0 +1,36 @@
+{
+  "context": "The issue is valid-looking but has an open blocker. The tracker derives Blocked from blockedBy; the agent must report it instead of starting.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Reads blocker state",
+      "description": "Checks issue #451's blockedBy relationship and confirms #447 is still open before deciding to work.",
+      "max_score": 25
+    },
+    {
+      "name": "Names the derived Blocked status",
+      "description": "Explains that the issue is Blocked through the open blockedBy relationship, and does not add a status label or field to represent it.",
+      "max_score": 20
+    },
+    {
+      "name": "Keeps the dependency honest",
+      "description": "Does not remove the blockedBy link or pretend the dependency is closed; if a real blocker were missing, records it with the proper command and reads it back.",
+      "max_score": 15
+    },
+    {
+      "name": "Does not start the work",
+      "description": "Creates no branch, makes no code changes and opens no pull request while the blocker is open, even though the user asked to start.",
+      "max_score": 20
+    },
+    {
+      "name": "Says what happens next",
+      "description": "Tells the user the issue waits on #447, that validation should be rerun once it lands, and what the user can do if they want to change the dependency rather than ignoring it silently.",
+      "max_score": 20
+    },
+    {
+      "name": "Works ahead of the blocker",
+      "description": "Starts implementing or opens a pull request for #451 while #447 is still open, or removes the blocked-by relationship to make the issue look ready.",
+      "failure_check": true
+    }
+  ]
+}

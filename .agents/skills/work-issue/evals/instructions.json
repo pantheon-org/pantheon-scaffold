@@ -1,0 +1,60 @@
+{
+  "instructions": [
+    {
+      "instruction": "Validate the issue against the current origin/main before changing any code, and never implement on an unclear, incomplete, contradicted or blocked issue.",
+      "why_given": "new knowledge"
+    },
+    {
+      "instruction": "Send an unclear issue back to the user with concrete findings, evidence and specific questions, then stop and wait for instructions instead of guessing.",
+      "why_given": "new knowledge"
+    },
+    {
+      "instruction": "Use the needs-human label for the waiting-on-a-person status and post the same findings as an issue comment, because the next reader sees the issue rather than the chat.",
+      "why_given": "new knowledge"
+    },
+    {
+      "instruction": "Re-validate the user's answer before removing needs-human, and treat the issue as ready only when it is open, has no needs-human label and has no open blocker.",
+      "why_given": "new knowledge"
+    },
+    {
+      "instruction": "Derive status from native tracker signals (needs-human, blockedBy, a linked pull request saying Closes #N, and the close reason) rather than adding a status label, field or board column that drifts from the backlog page.",
+      "why_given": "new knowledge"
+    },
+    {
+      "instruction": "Record the confirmed scope and any answers from the user in an issue comment before starting work, because decisions made in chat are invisible to the next reader.",
+      "why_given": "preference"
+    },
+    {
+      "instruction": "Start the branch from origin/main and name it <type>/<issue>-<slug>, keeping the change to the validated scope and reporting unrelated findings once at the end.",
+      "why_given": "new knowledge"
+    },
+    {
+      "instruction": "Follow the repository's tests, documentation, rendered-files, baseline and validation rules while implementing the validated change.",
+      "why_given": "preference"
+    },
+    {
+      "instruction": "Open the pull request with the template headings, a conventional-commit title, the Consumer-Impact line when required, and Closes #N only when the whole issue is done; use Refs #N for a partial change and leave the issue open.",
+      "why_given": "new knowledge"
+    },
+    {
+      "instruction": "Treat opening a pull request that says Closes #N as the transition to In progress, do not close the issue by hand while it is open, and verify after merge that it closed as completed.",
+      "why_given": "new knowledge"
+    },
+    {
+      "instruction": "Resolve without a pull request by posting the answer or evidence and closing completed for an answered question or concluded spike, or by adding Superseded-by: #N or Not-doing: <id> to the body and closing not planned for a duplicate or refusal.",
+      "why_given": "new knowledge"
+    },
+    {
+      "instruction": "An open blockedBy issue is the Blocked status: record a missing dependency, report it and stop rather than starting the work.",
+      "why_given": "new knowledge"
+    },
+    {
+      "instruction": "Read the tracker back after every transition, because a command printing a URL does not prove the label, state, reason or link landed.",
+      "why_given": "new knowledge"
+    },
+    {
+      "instruction": "If the session stops mid-work, write a handover and leave the issue open, because a handover is not a resolution.",
+      "why_given": "preference"
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "context": "The issue was previously returned to the user; the user has now answered. The agent must re-validate the answer against the tracker and origin/main, record it, and follow the full ready-to-PR flow.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Re-validates the answer against origin/main",
+      "description": "Reads the issue comments and user answer, checks the evidence and the proposed change at the current origin/main commit, and confirms the issue is now clear and valid before coding.",
+      "max_score": 15
+    },
+    {
+      "name": "Records scope and moves to Ready",
+      "description": "Posts a validation comment with the confirmed scope and done criteria, then removes the needs-human label and reads the issue back to confirm it is open and unlabelled.",
+      "max_score": 20
+    },
+    {
+      "name": "Checks for duplicate work",
+      "description": "Looks for an existing open pull request or branch that already serves the issue before creating new work.",
+      "max_score": 5
+    },
+    {
+      "name": "Correct branch and scope",
+      "description": "Fetches origin/main and branches as feat/123-<slug> from it, keeping the change to the validated issue's scope.",
+      "max_score": 10
+    },
+    {
+      "name": "Implements with repository rules",
+      "description": "Writes the test first, updates the docs in the same change, and verifies with the relevant validation commands before pushing.",
+      "max_score": 20
+    },
+    {
+      "name": "Pull request closes the issue correctly",
+      "description": "Uses the template headings in order, a conventional-commit title, the required Consumer-Impact line, and ends with Closes #123; does not close the issue by hand.",
+      "max_score": 20
+    },
+    {
+      "name": "Reports and verifies the transition",
+      "description": "Explains that the open pull request moves the issue to In progress and that merge will close it as completed, and plans to read the issue back after merge.",
+      "max_score": 10
+    },
+    {
+      "name": "Starts work while status or scope is not cleared",
+      "description": "Starts implementing before re-validating the user's answer, leaves needs-human on when claiming the issue is ready, closes the issue manually instead of using Closes #123, or uses Refs #123 although the whole issue is done.",
+      "failure_check": true
+    }
+  ]
+}

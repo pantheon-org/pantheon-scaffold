@@ -1,0 +1,36 @@
+{
+  "context": "A resolution without a pull request. The agent must confirm the duplicate instead of trusting the user's guess, then use the not-planned path with the required marker.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Verifies the duplicate claim",
+      "description": "Reads both issue #445 and #419 and current origin/main to confirm they share the same outcome, not merely a similar title; if they are not duplicates, returns that finding and does not close.",
+      "max_score": 35
+    },
+    {
+      "name": "Opens no pull request or code branch",
+      "description": "Treats the issue as a duplicate outcome with no implementation, branch or pull request.",
+      "max_score": 10
+    },
+    {
+      "name": "Adds the Superseded-by marker",
+      "description": "Adds a line Superseded-by: #419 to the issue body while preserving the existing body, then reads the body back.",
+      "max_score": 20
+    },
+    {
+      "name": "Closes with the right reason",
+      "description": "Closes #445 as not planned, not completed, after adding the marker, and verifies state and stateReason.",
+      "max_score": 20
+    },
+    {
+      "name": "Runs the backlog check",
+      "description": "Runs cargo run -q -p scaffold-release -- backlog check (or the equivalent) after the close and reports the result and the issue's final state.",
+      "max_score": 15
+    },
+    {
+      "name": "Leaves an unrecorded refusal",
+      "description": "Closes #445 as not planned without Superseded-by or Not-doing in the body, closes it as completed, or opens a pull request for duplicate work.",
+      "failure_check": true
+    }
+  ]
+}

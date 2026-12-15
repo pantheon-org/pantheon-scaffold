@@ -33,7 +33,7 @@ pub const USAGE: &str = "usage (exit codes: 0 ok, 1 error, 2 usage, 3 refused, 4
   pantheon-scaffold freshness [--url <url>] [--max-age-days <n>] [--attempts <n>]
   pantheon-scaffold upgrade <version> [--root <dir>] [--config <file>] [--dry-run] [--force] [--no-render]
   pantheon-scaffold init [--ecosystem <rust|typescript|python|go>] [--toolchain <x.y.z>] [--package-version <x.y.z>] [--binary --crate-name <name>] [--skills --skill-name <name>] [--composite-action] [--git-dependency-ignore <name>]... [--features <default|all>] [--write] [--root <dir>] [--cache-dir <dir>] [--allow-local-package <dir>] [--attempts <n>]
-  pantheon-scaffold migrate [--ecosystem <rust|typescript|python|go>] [--toolchain <x.y.z>] [--package-version <x.y.z>] [--binary --crate-name <name>] [--skills --skill-name <name>] [--composite-action] [--git-dependency-ignore <name>]... [--features <default|all>] [--write] [--as-presets | --accept-builtins] [--root <dir>] [--cache-dir <dir>] [--allow-local-package <dir>] [--attempts <n>]
+  pantheon-scaffold migrate [--ecosystem <rust|typescript|python|go>] [--toolchain <x.y.z>] [--package-version <x.y.z>] [--binary --crate-name <name>] [--skills --skill-name <name>] [--composite-action] [--git-dependency-ignore <name>]... [--features <default|all>] [--write] [--as-presets | --accept-builtins] [--keep <path>]... [--overwrite <path>]... [--root <dir>] [--cache-dir <dir>] [--allow-local-package <dir>] [--attempts <n>]
   pantheon-scaffold backlog <render | publish> [--issues <file>] [--dry-run]";
 
 /// The default age limit of `freshness`, in days.
@@ -63,6 +63,10 @@ pub struct Flags {
     pub write: bool,
     pub as_presets: bool,
     pub accept_builtins: bool,
+    /// `--keep <path>`: this drifted file is kept as a Preset.
+    pub keep: Vec<String>,
+    /// `--overwrite <path>`: this drifted file is replaced by the Builtin's.
+    pub overwrite: Vec<String>,
     pub composite_action: bool,
     pub git_dependency_ignore: Vec<String>,
     pub features_all: bool,
@@ -139,6 +143,8 @@ pub fn parse_flags(args: &[String], cwd: &Path) -> Result<Flags, String> {
         write: false,
         as_presets: false,
         accept_builtins: false,
+        keep: Vec::new(),
+        overwrite: Vec::new(),
         composite_action: false,
         git_dependency_ignore: Vec::new(),
         features_all: false,
@@ -183,6 +189,8 @@ pub fn parse_flags(args: &[String], cwd: &Path) -> Result<Flags, String> {
             | "--crate-name"
             | "--skill-name"
             | "--features"
+            | "--keep"
+            | "--overwrite"
             | "--git-dependency-ignore" => {
                 let value = rest
                     .next()
@@ -206,6 +214,8 @@ pub fn parse_flags(args: &[String], cwd: &Path) -> Result<Flags, String> {
                     "--skill-name" => f.skill_name = Some(value.clone()),
                     "--features" => f.features_all = features_is_all(value)?,
                     "--git-dependency-ignore" => f.git_dependency_ignore.push(value.clone()),
+                    "--keep" => f.keep.push(value.clone()),
+                    "--overwrite" => f.overwrite.push(value.clone()),
                     _ => f.local.push(resolve(cwd, value)),
                 }
             }
@@ -534,6 +544,12 @@ fn prepare(
         io.complain(&format!("--accept-builtins belongs to migrate\n{USAGE}"));
         return Ok(Err(EXIT_USAGE));
     }
+    if command != "migrate" && (!flags.keep.is_empty() || !flags.overwrite.is_empty()) {
+        io.complain(&format!(
+            "--keep and --overwrite belong to migrate\n{USAGE}"
+        ));
+        return Ok(Err(EXIT_USAGE));
+    }
     if flags.accept_builtins && flags.as_presets {
         io.complain(&format!(
             "--accept-builtins cannot be used with --as-presets: one replaces a drifted file, the other keeps it\n{USAGE}"
@@ -653,7 +669,7 @@ fn run_init(flags: &Flags, env: &Env, io: &mut Io) -> Result<i32, String> {
 fn run_migrate(flags: &Flags, env: &Env, io: &mut Io) -> Result<i32, String> {
     use scaffold_core::apply::{Options, apply};
     use scaffold_core::init::{config_text_with, module_address};
-    use scaffold_core::migrate::{Class, classify, verbatim_presets};
+    use scaffold_core::migrate::{Bulk, Choices, Class, classify, verbatim_presets_of};
     use scaffold_core::renovate_move;
     let shadowing = renovate_move::shadowing(&flags.root);
     let flags = &Flags {
@@ -677,8 +693,19 @@ fn run_migrate(flags: &Flags, env: &Env, io: &mut Io) -> Result<i32, String> {
         .retain(|e| Some(&e.path) != shadowing.as_ref());
     for entry in &report.entries {
         io.say(&format!("{:<10} {}", entry.class.label(), entry.path));
-        for difference in &entry.differences {
-            io.say(&format!("           {difference}"));
+        if entry.class == Class::Drifted {
+            io.say("           what differs, yours against the scaffold's file:");
+            for line in &entry.explanation {
+                io.say(&format!("             - {line}"));
+            }
+            io.say(&format!(
+                "           --keep {}: your file stays, as a Preset, and no longer follows the scaffold",
+                entry.path
+            ));
+            io.say(&format!(
+                "           --overwrite {}: the scaffold's file replaces yours; git must hold yours",
+                entry.path
+            ));
         }
         if entry.text_differs {
             io.say("           equal as YAML, different text: --write replaces it with the render's text");
@@ -693,37 +720,56 @@ fn run_migrate(flags: &Flags, env: &Env, io: &mut Io) -> Result<i32, String> {
     );
     let (mut text, mut contract) = (text, contract);
     let mut presets = Vec::new();
-    let drifted = report.drifted().len();
-    let accepted = if flags.accept_builtins {
-        match accept_drifted(flags, &report, io) {
+    let choices = Choices {
+        keep: flags.keep.clone(),
+        overwrite: flags.overwrite.clone(),
+        bulk: if flags.as_presets {
+            Some(Bulk::Keep)
+        } else if flags.accept_builtins {
+            Some(Bulk::Overwrite)
+        } else {
+            None
+        },
+    };
+    let resolved = match report.resolve(&choices) {
+        Ok(resolved) => resolved,
+        Err(message) => {
+            io.complain(&format!("{message}\n{USAGE}"));
+            return Ok(EXIT_USAGE);
+        }
+    };
+    let accepted = if !resolved.overwrite.is_empty() || flags.accept_builtins {
+        let paths: Vec<&str> = resolved.overwrite.iter().map(String::as_str).collect();
+        match accept_drifted(flags, &paths, io) {
             Ok(paths) => paths,
             Err(code) => return Ok(code),
         }
     } else {
         Vec::new()
     };
-    if drifted > 0 && !flags.accept_builtins {
-        if !flags.as_presets {
+    if !resolved.keep.is_empty() || !resolved.undecided.is_empty() {
+        if !resolved.undecided.is_empty() {
             if flags.write {
-                let lines: Vec<String> = report
-                    .drifted()
+                let lines: Vec<String> = resolved
+                    .undecided
                     .iter()
-                    .map(|e| format!("  {}", e.path))
+                    .map(|path| format!("  {path}"))
                     .collect();
                 io.complain(&format!(
-                    "refused: {drifted} file(s) drifted from the Builtins and would be lost, nothing was written:\n{}\nRun with --as-presets to keep each one as a Preset.\nOr run with --accept-builtins to replace each with the Builtins' file; git must hold the old one.",
+                    "refused: {} drifted file(s) have no choice and would be lost, nothing was written:\n{}\nChoose for each one: --keep <path> keeps it as a Preset, --overwrite <path> replaces it with the Builtins' file (git must hold the old one).\nOr choose for all of them: --as-presets keeps each one, --accept-builtins replaces each.",
+                    resolved.undecided.len(),
                     lines.join("\n")
                 ));
                 return Ok(EXIT_REFUSED);
             }
             io.say(&format!(
-                "migrate: {counts}. Nothing was written. --write is refused while a file has drifted; --as-presets keeps each one as a Preset and --accept-builtins replaces each with the Builtins' file."
+                "migrate: {counts}. Nothing was written. --write is refused while a drifted file has no choice; --keep <path> or --overwrite <path> chooses for one file, --as-presets keeps every unchosen one as a Preset and --accept-builtins replaces every unchosen one with the Builtins' file."
             ));
             return Ok(EXIT_OK);
         }
         let genfile_import = module_address(&package, "GenFiles.pkl").map_err(|e| e.to_string())?;
-        presets =
-            verbatim_presets(&report, &flags.root, &genfile_import).map_err(|e| e.to_string())?;
+        presets = verbatim_presets_of(&report, &flags.root, &genfile_import, &resolved.keep)
+            .map_err(|e| e.to_string())?;
     }
     let mut moved = None;
     if let Some(source) = &shadowing {
@@ -757,12 +803,13 @@ fn run_migrate(flags: &Flags, env: &Env, io: &mut Io) -> Result<i32, String> {
         report
             .entries
             .retain(|e| Some(&e.path) != shadowing.as_ref());
-        if !report.drifted().is_empty() {
-            let lines: Vec<String> = report
-                .drifted()
-                .iter()
-                .map(|e| format!("  {}", e.path))
-                .collect();
+        let not_kept: Vec<_> = report
+            .drifted()
+            .into_iter()
+            .filter(|e| resolved.keep.contains(&e.path))
+            .collect();
+        if !not_kept.is_empty() {
+            let lines: Vec<String> = not_kept.iter().map(|e| format!("  {}", e.path)).collect();
             return Err(format!(
                 "the Presets do not reproduce {} file(s), so nothing was written:\n{}",
                 lines.len(),
@@ -814,11 +861,7 @@ fn run_migrate(flags: &Flags, env: &Env, io: &mut Io) -> Result<i32, String> {
     let render = |dry_run, presets: std::collections::BTreeMap<String, String>| Options {
         dry_run,
         package_version: package_version.clone(),
-        adopt: if flags.accept_builtins {
-            report.adopt_accepting_drifted()
-        } else {
-            report.adopt()
-        },
+        adopt: report.adopt_overwriting(&resolved.overwrite),
         presets,
         ..Options::default()
     };
@@ -917,17 +960,12 @@ fn run_migrate(flags: &Flags, env: &Env, io: &mut Io) -> Result<i32, String> {
 /// `--accept-builtins`: the drifted files are replaced by the render, so git must hold what they held, because a write that fails
 /// part-way does not restore the files it already replaced. Returns the paths that will be replaced, to be named after a successful
 /// write, or the exit code when `--write` is refused. A dry run reports the check and what it would replace, and writes nothing.
-fn accept_drifted(
-    flags: &Flags,
-    report: &scaffold_core::migrate::Report,
-    io: &mut Io,
-) -> Result<Vec<String>, i32> {
-    let paths = report.drifted_paths();
+fn accept_drifted(flags: &Flags, paths: &[&str], io: &mut Io) -> Result<Vec<String>, i32> {
     if paths.is_empty() {
         io.say("no file has drifted, so --accept-builtins replaces nothing");
         return Ok(Vec::new());
     }
-    let reasons = scaffold_core::guard::replace_guard(&flags.root, &paths);
+    let reasons = scaffold_core::guard::replace_guard(&flags.root, paths);
     if flags.write && !reasons.is_empty() {
         io.complain(&format!(
             "refused: --accept-builtins needs git to hold what it replaces, nothing was written:\n  {}",
@@ -949,7 +987,7 @@ fn accept_drifted(
         });
         io.say(&format!("would replace {} file(s)", paths.len()));
     }
-    Ok(paths.into_iter().map(str::to_owned).collect())
+    Ok(paths.iter().map(|p| (*p).to_owned()).collect())
 }
 
 /// Writes a file that must not exist yet, so a `scaffold.pkl` made in the meantime is never overwritten.
@@ -1455,6 +1493,27 @@ mod tests {
 
     fn flags(items: &[&str]) -> Flags {
         parse_flags(&args(items), Path::new("/work")).unwrap()
+    }
+
+    #[test]
+    fn keep_and_overwrite_repeat_and_each_needs_a_path() {
+        let f = flags(&["--keep", "a", "--keep", "b", "--overwrite", "c"]);
+        assert_eq!(f.keep, vec!["a", "b"]);
+        assert_eq!(f.overwrite, vec!["c"]);
+        assert_eq!(flag_error(&["--keep"]), "--keep needs a value");
+    }
+
+    #[test]
+    fn init_refuses_keep_and_overwrite_each_on_its_own() {
+        let dir = tempfile::tempdir().unwrap();
+        for flag in ["--keep", "--overwrite"] {
+            let (code, _, err) = go(&["init", flag, "a.toml"], dir.path());
+            assert_eq!(code, EXIT_USAGE, "{flag}: {err}");
+            assert!(
+                err.contains("--keep and --overwrite belong to migrate"),
+                "{flag}: {err}"
+            );
+        }
     }
 
     fn flag_error(items: &[&str]) -> String {

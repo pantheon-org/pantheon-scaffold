@@ -44,6 +44,31 @@ pub struct Entry {
     pub differences: Vec<String>,
     /// An `identical` YAML file whose text is not the render's: writing the render would change its comments or layout.
     pub text_differs: bool,
+    /// For a drifted file, what differs in plain words (see `drift_summary`), so the person can choose what happens to it.
+    pub explanation: Vec<String>,
+}
+
+/// What `--keep` and `--overwrite` name, and which bulk flag stands for the files they do not name.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Choices {
+    pub keep: Vec<String>,
+    pub overwrite: Vec<String>,
+    /// `--as-presets` is [`Bulk::Keep`], `--accept-builtins` is [`Bulk::Overwrite`].
+    pub bulk: Option<Bulk>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Bulk {
+    Keep,
+    Overwrite,
+}
+
+/// Every drifted file sorted into what happens to it. `undecided` holds the ones nobody chose for.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct Resolved {
+    pub keep: BTreeSet<String>,
+    pub overwrite: BTreeSet<String>,
+    pub undecided: Vec<String>,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -87,6 +112,62 @@ impl Report {
         self.drifted().iter().map(|e| e.path.as_str()).collect()
     }
 
+    /// Sorts the drifted files by what `choices` say. A path named by `--keep` or `--overwrite` must be a drifted file of this
+    /// report and must not be named by both; a file nobody named takes the bulk choice, or is `undecided` when there is none.
+    pub fn resolve(&self, choices: &Choices) -> Result<Resolved, String> {
+        let drifted: BTreeSet<&str> = self.drifted_paths().into_iter().collect();
+        for (flag, paths) in [
+            ("--keep", &choices.keep),
+            ("--overwrite", &choices.overwrite),
+        ] {
+            if let Some(path) = paths.iter().find(|p| !drifted.contains(p.as_str())) {
+                return Err(format!(
+                    "{flag} {path}: that file has not drifted from the Builtins, so there is nothing to choose; the drifted files are: {}",
+                    if drifted.is_empty() {
+                        "none".to_owned()
+                    } else {
+                        drifted.iter().copied().collect::<Vec<_>>().join(", ")
+                    }
+                ));
+            }
+        }
+        if let Some(path) = choices.keep.iter().find(|p| choices.overwrite.contains(p)) {
+            return Err(format!("{path} is named by both --keep and --overwrite"));
+        }
+        let mut out = Resolved::default();
+        for path in drifted {
+            let owned = path.to_owned();
+            if choices.keep.contains(&owned) {
+                out.keep.insert(owned);
+            } else if choices.overwrite.contains(&owned) {
+                out.overwrite.insert(owned);
+            } else {
+                match choices.bulk {
+                    Some(Bulk::Keep) => out.keep.insert(owned),
+                    Some(Bulk::Overwrite) => out.overwrite.insert(owned),
+                    None => {
+                        out.undecided.push(owned);
+                        true
+                    }
+                };
+            }
+        }
+        Ok(out)
+    }
+
+    /// [`Report::adopt`] plus the drifted files in `overwrite`: the files a write may overwrite when only some drifted files are
+    /// replaced by the Builtins' version.
+    pub fn adopt_overwriting(&self, overwrite: &BTreeSet<String>) -> BTreeSet<String> {
+        let mut paths = self.adopt();
+        paths.extend(
+            self.drifted_paths()
+                .into_iter()
+                .filter(|p| overwrite.contains(*p))
+                .map(str::to_owned),
+        );
+        paths
+    }
+
     /// [`Report::adopt`] plus every drifted file: the files a write may overwrite when the owner has accepted the Builtins'
     /// version of each drifted one. A new file is never in it, and neither is a file the render does not list.
     pub fn adopt_accepting_drifted(&self) -> BTreeSet<String> {
@@ -106,17 +187,37 @@ fn entry(class: Class, path: &str) -> Entry {
         path: path.to_owned(),
         differences: Vec::new(),
         text_differs: false,
+        explanation: Vec::new(),
     }
 }
 
+/// A drifted file whose own differences are its explanation; `compare` replaces them with a plain-language account when it can.
 fn drifted(path: &str, differences: Vec<String>) -> Entry {
     Entry {
+        explanation: differences.clone(),
         differences,
         ..entry(Class::Drifted, path)
     }
 }
 
 fn compare(path: &str, existing: &[u8], rendered: &str) -> Entry {
+    let mut found = compare_files(path, existing, rendered);
+    let explainable = found.class == Class::Drifted
+        && !found
+            .differences
+            .first()
+            .is_some_and(|d| d.starts_with("not valid YAML:"));
+    if explainable {
+        found.explanation = crate::drift_summary::explain(
+            is_yaml(path),
+            rendered,
+            &String::from_utf8_lossy(existing),
+        );
+    }
+    found
+}
+
+fn compare_files(path: &str, existing: &[u8], rendered: &str) -> Entry {
     let text = String::from_utf8_lossy(existing);
     if existing == rendered.as_bytes() {
         return entry(Class::Identical, path);
@@ -283,9 +384,28 @@ pub fn verbatim_presets(
     root: &Path,
     genfile_import: &str,
 ) -> Result<Vec<PresetFile>, MigrateError> {
+    let all: BTreeSet<String> = report
+        .drifted_paths()
+        .into_iter()
+        .map(str::to_owned)
+        .collect();
+    verbatim_presets_of(report, root, genfile_import, &all)
+}
+
+/// [`verbatim_presets`] for only the drifted files named in `keep`.
+pub fn verbatim_presets_of(
+    report: &Report,
+    root: &Path,
+    genfile_import: &str,
+    keep: &BTreeSet<String>,
+) -> Result<Vec<PresetFile>, MigrateError> {
     let mut taken: BTreeSet<String> = BTreeSet::new();
     let mut out = Vec::new();
-    for entry in report.drifted() {
+    for entry in report
+        .drifted()
+        .into_iter()
+        .filter(|e| keep.contains(&e.path))
+    {
         let abs = resolve_inside(root, &entry.path).map_err(|e| MigrateError(e.to_string()))?;
         let text = std::fs::read(&abs)
             .map_err(|e| MigrateError(format!("{} cannot be read: {e}", entry.path)))
@@ -357,6 +477,115 @@ mod tests {
 
     const WORKFLOW: &str =
         "# a comment\nname: CI\n'on': push\njobs:\n  test:\n    timeout-minutes: 10\n";
+
+    fn three_drifted() -> (tempfile::TempDir, Report) {
+        let dir = tempfile::tempdir().unwrap();
+        for name in ["a.toml", "b.toml", "c.toml"] {
+            put(dir.path(), name, "x = 0\n");
+        }
+        put(dir.path(), "same.toml", "x = 1\n");
+        let c = contract(&[
+            ("a.toml", "owned", "x = 1\n"),
+            ("b.toml", "owned", "x = 1\n"),
+            ("c.toml", "owned", "x = 1\n"),
+            ("same.toml", "owned", "x = 1\n"),
+        ]);
+        let report = classify(&c, dir.path()).unwrap();
+        (dir, report)
+    }
+
+    fn names(paths: &[&str]) -> Vec<String> {
+        paths.iter().map(|p| (*p).to_owned()).collect()
+    }
+
+    #[test]
+    fn a_drifted_file_carries_a_plain_explanation_and_an_identical_one_does_not() {
+        let (_dir, r) = three_drifted();
+        assert_eq!(
+            find(&r, "a.toml").explanation,
+            vec![
+                "yours has the line `x = 0`, which the scaffold's file does not; an overwrite removes it",
+                "the scaffold's file has the line `x = 1`, which yours does not",
+            ]
+        );
+        assert!(find(&r, "same.toml").explanation.is_empty());
+    }
+
+    #[test]
+    fn each_drifted_file_takes_its_own_choice_and_the_bulk_choice_covers_the_rest() {
+        let (_dir, r) = three_drifted();
+        let got = r
+            .resolve(&Choices {
+                keep: names(&["a.toml"]),
+                overwrite: names(&["b.toml"]),
+                bulk: Some(Bulk::Overwrite),
+            })
+            .unwrap();
+        assert_eq!(got.keep.into_iter().collect::<Vec<_>>(), names(&["a.toml"]));
+        assert_eq!(
+            got.overwrite.into_iter().collect::<Vec<_>>(),
+            names(&["b.toml", "c.toml"])
+        );
+        assert!(got.undecided.is_empty());
+    }
+
+    #[test]
+    fn without_a_bulk_choice_the_files_nobody_named_are_undecided() {
+        let (_dir, r) = three_drifted();
+        let got = r
+            .resolve(&Choices {
+                keep: names(&["a.toml"]),
+                ..Choices::default()
+            })
+            .unwrap();
+        assert_eq!(got.undecided, names(&["b.toml", "c.toml"]));
+    }
+
+    #[test]
+    fn a_choice_for_a_file_that_has_not_drifted_or_is_named_twice_is_an_error() {
+        let (_dir, r) = three_drifted();
+        let err = r
+            .resolve(&Choices {
+                keep: names(&["same.toml"]),
+                ..Choices::default()
+            })
+            .unwrap_err();
+        assert!(
+            err.starts_with("--keep same.toml: that file has not drifted"),
+            "{err}"
+        );
+        assert!(err.contains("a.toml, b.toml, c.toml"), "{err}");
+        let err = r
+            .resolve(&Choices {
+                keep: names(&["a.toml"]),
+                overwrite: names(&["a.toml"]),
+                bulk: None,
+            })
+            .unwrap_err();
+        assert_eq!(err, "a.toml is named by both --keep and --overwrite");
+    }
+
+    #[test]
+    fn only_the_kept_files_become_presets_and_only_the_overwritten_ones_may_be_replaced() {
+        let (dir, r) = three_drifted();
+        let keep: BTreeSet<String> = names(&["b.toml"]).into_iter().collect();
+        let presets =
+            verbatim_presets_of(&r, dir.path(), "package://x/GenFiles.pkl", &keep).unwrap();
+        assert_eq!(
+            presets
+                .iter()
+                .map(|p| p.target.as_str())
+                .collect::<Vec<_>>(),
+            vec!["b.toml"]
+        );
+        let overwrite: BTreeSet<String> = names(&["a.toml"]).into_iter().collect();
+        assert_eq!(
+            r.adopt_overwriting(&overwrite)
+                .into_iter()
+                .collect::<Vec<_>>(),
+            names(&["a.toml"])
+        );
+    }
 
     #[test]
     fn a_file_with_the_same_bytes_is_identical_and_a_missing_one_is_new() {
@@ -492,6 +721,10 @@ mod tests {
         let e = find(&r, "a.yml");
         assert_eq!(e.class, Class::Drifted);
         assert!(e.differences[0].starts_with("not valid YAML: "), "{e:?}");
+        assert_eq!(
+            e.explanation, e.differences,
+            "the reason is the explanation"
+        );
     }
 
     #[test]
@@ -562,7 +795,9 @@ mod tests {
         put(dir.path(), "a.toml/inner", "x\n");
         let c = contract(&[("a.toml", "owned", "x = 1\n")]);
         let r = classify(&c, dir.path()).unwrap();
-        assert_eq!(find(&r, "a.toml").class, Class::Drifted);
+        let e = find(&r, "a.toml");
+        assert_eq!(e.class, Class::Drifted);
+        assert!(e.explanation[0].starts_with("cannot be read: "), "{e:?}");
     }
 
     #[test]

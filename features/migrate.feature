@@ -53,7 +53,8 @@ Feature: migrate
     Given the project "migrate-mixed"
     When I run "migrate --root <repo> --allow-local-package <package> --toolchain 1.96.1"
     Then the output contains "drifted    .github/workflows/aislop.yml"
-    And the output contains "timeout-minutes: 10 vs 20"
+    And the output contains "what differs, yours against the scaffold's file:"
+    And the output contains "timeout-minutes` is 20 in yours and 10 in the scaffold's"
 
   Scenario: a workflow nested too deeply is a drift entry, not a crash
     # 8,000 levels is the document on #277: 16,002 bytes of valid YAML, which used to abort the process inside the parser.
@@ -209,7 +210,8 @@ Feature: migrate
     Given the project "migrate-mixed"
     When I run "migrate --root <repo> --allow-local-package <package> --toolchain 1.96.1 --write"
     Then the exit code is 3
-    And the error contains "Run with --as-presets to keep each one as a Preset."
+    And the error contains "--keep <path> keeps it as a Preset"
+    And the error contains "--overwrite <path> replaces it"
 
   Scenario: --as-presets belongs to migrate, not to init
     Given a new empty repository
@@ -325,7 +327,70 @@ Feature: migrate
     When I run "migrate --root <repo> --allow-local-package <package> --toolchain 1.96.1 --write"
     Then the exit code is 3
     And the error contains "--accept-builtins"
-    And the error contains "Run with --as-presets to keep each one as a Preset."
+    And the error contains "--keep <path> keeps it as a Preset"
+    And the error contains "--overwrite <path> replaces it"
+
+  # A choice per drifted file (issue 438). --keep and --overwrite name one file each; --as-presets and --accept-builtins stand for
+  # the drifted files nobody named. A drifted file with no choice refuses --write, and every drifted file is explained in words.
+
+  Scenario: a drifted file is explained in words, with what each choice does to it
+    Given the project "migrate-two-drifted"
+    When I run "migrate --root <repo> --allow-local-package <package> --toolchain 1.96.1"
+    Then the exit code is 0
+    And the output contains "drifted    rust-toolchain.toml"
+    And the output contains "yours has the line `channel = "
+    And the output contains "`, which the scaffold's file does not; an overwrite removes it"
+    And the output contains "the scaffold's file has the line `channel = "
+    And the output contains "`, which yours does not"
+    And the output contains "--keep rust-toolchain.toml: your file stays, as a Preset, and no longer follows the scaffold"
+    And the output contains "--overwrite rust-toolchain.toml: the scaffold's file replaces yours; git must hold yours"
+
+  Scenario: one file kept and one overwritten, each by its own flag, leaves the repository in sync
+    Given the project "migrate-two-drifted"
+    And a new git repository
+    And I commit everything
+    When I run "migrate --root <repo> --allow-local-package <package> --toolchain 1.96.1 --keep rust-toolchain.toml --overwrite .github/workflows/aislop.yml --write"
+    Then the exit code is 0
+    And the output contains "preset     presets/rust-toolchain.pkl  keeps rust-toolchain.toml"
+    And the output does not contain "preset     presets/aislop.pkl"
+    And the output contains "  .github/workflows/aislop.yml"
+    And the file "rust-toolchain.toml" contains "1.90.0"
+    And the file ".github/workflows/aislop.yml" does not contain "timeout-minutes: 20"
+    When I run "check <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    Then the exit code is 0
+
+  Scenario: a file named by a flag takes its choice, and the bulk flag covers the others
+    Given the project "migrate-two-drifted"
+    And a new git repository
+    And I commit everything
+    When I run "migrate --root <repo> --allow-local-package <package> --toolchain 1.96.1 --accept-builtins --keep rust-toolchain.toml"
+    Then the exit code is 0
+    And the output contains "would replace 1 file(s)"
+    And the output contains "preset     presets/rust-toolchain.pkl  keeps rust-toolchain.toml"
+
+  Scenario: --write is refused for a drifted file nobody chose for, and nothing is written
+    Given the project "migrate-two-drifted"
+    When I run "migrate --root <repo> --allow-local-package <package> --toolchain 1.96.1 --keep rust-toolchain.toml --write"
+    Then the exit code is 3
+    And the error contains "1 drifted file(s) have no choice"
+    And the error contains "  .github/workflows/aislop.yml"
+    And the file "scaffold.pkl" does not exist
+    And the file "presets/rust-toolchain.pkl" does not exist
+
+  Scenario: a choice for a file that has not drifted, or named twice, is a usage error
+    Given the project "migrate-two-drifted"
+    When I run "migrate --root <repo> --allow-local-package <package> --toolchain 1.96.1 --keep .github/workflows/sync-labels.yml"
+    Then the exit code is 2
+    And the error contains "--keep .github/workflows/sync-labels.yml: that file has not drifted"
+    When I run "migrate --root <repo> --allow-local-package <package> --toolchain 1.96.1 --keep rust-toolchain.toml --overwrite rust-toolchain.toml"
+    Then the exit code is 2
+    And the error contains "rust-toolchain.toml is named by both --keep and --overwrite"
+
+  Scenario: --keep and --overwrite belong to migrate, not to init
+    Given a new empty repository
+    When I run "init --root <repo> --allow-local-package <package> --toolchain 1.96.1 --keep rust-toolchain.toml"
+    Then the exit code is 2
+    And the error contains "--keep and --overwrite belong to migrate"
 
   Scenario: --features all is written to the config by migrate and reaches the Rust CI workflow
     Given a new empty repository

@@ -198,10 +198,15 @@ fn a_dry_run_with_a_drifted_file_shows_the_difference_and_says_write_is_refused(
     let r = s.run(&["--toolchain", "1.96.1"]);
     assert_eq!(r.code, 0, "{} {}", r.out, r.err);
     assert!(r.out.contains("drifted    a.toml"), "{}", r.out);
-    assert!(r.out.contains("line 1 on disk:  x = 2"), "{}", r.out);
+    assert!(
+        r.out
+            .contains("yours has the line `x = 2`, which the scaffold's file does not"),
+        "{}",
+        r.out
+    );
     assert!(
         r.out.contains(
-            "migrate: 1 identical, 1 drifted, 1 new, 1 per-repo. Nothing was written. --write is refused while a file has drifted; --as-presets keeps each one as a Preset and --accept-builtins replaces each with the Builtins' file."
+            "migrate: 1 identical, 1 drifted, 1 new, 1 per-repo. Nothing was written. --write is refused while a drifted file has no choice; --keep <path> or --overwrite <path> chooses for one file, --as-presets keeps every unchosen one as a Preset and --accept-builtins replaces every unchosen one with the Builtins' file."
         ),
         "{}",
         r.out
@@ -216,7 +221,7 @@ fn write_is_refused_while_a_file_has_drifted_and_nothing_is_written() {
     let r = s.run(&["--toolchain", "1.96.1", "--write"]);
     assert_eq!(r.code, 3, "{} {}", r.out, r.err);
     assert!(
-        r.err.contains("1 file(s) drifted") && r.err.contains("  a.toml"),
+        r.err.contains("1 drifted file(s) have no choice") && r.err.contains("  a.toml"),
         "{}",
         r.err
     );
@@ -496,6 +501,47 @@ impl Setup {
             );
         }
     }
+}
+
+#[test]
+fn keep_with_write_keeps_the_named_file_as_a_preset_and_replaces_nothing() {
+    let s = drifted();
+    let r = s.run(&["--toolchain", "1.96.1", "--keep", "a.toml", "--write"]);
+    assert_eq!(r.code, 0, "{} {}", r.out, r.err);
+    assert!(r.out.contains("1 Preset(s)"), "{}", r.out);
+    assert!(s.exists("presets/a.pkl"));
+    assert_eq!(s.get("a.toml"), "x = 2\n");
+    assert!(!r.out.contains("replaces nothing"), "{}", r.out);
+    assert!(
+        !r.out.contains("replaced by --accept-builtins"),
+        "{}",
+        r.out
+    );
+}
+
+#[test]
+fn overwrite_with_write_replaces_the_named_file_and_writes_no_preset() {
+    let s = drifted();
+    s.commit_all();
+    let r = s.run(&["--toolchain", "1.96.1", "--overwrite", "a.toml", "--write"]);
+    assert_eq!(r.code, 0, "{} {}", r.out, r.err);
+    assert_eq!(s.get("a.toml"), "x = 1\n");
+    assert!(!s.exists("presets"), "no Preset for a replaced file");
+    assert!(!r.out.contains("Preset(s)"), "{}", r.out);
+    assert!(r.out.ends_with("replaced by --accept-builtins (the git diff of the adoption commit is the full record):\n  a.toml"), "{}", r.out);
+}
+
+#[test]
+fn a_choice_for_a_file_that_has_not_drifted_is_a_usage_error_and_writes_nothing() {
+    let s = drifted();
+    let r = s.run(&["--toolchain", "1.96.1", "--keep", "new.toml", "--write"]);
+    assert_eq!(r.code, 2, "{} {}", r.out, r.err);
+    assert!(
+        r.err.contains("--keep new.toml: that file has not drifted"),
+        "{}",
+        r.err
+    );
+    assert!(!s.exists("scaffold.pkl"));
 }
 
 #[test]

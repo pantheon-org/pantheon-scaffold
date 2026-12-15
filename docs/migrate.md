@@ -1,6 +1,6 @@
 # `migrate`: bringing an existing project under the scaffold
 
-Written for the owner of a repository that already has its own workflows and files. `pantheon-scaffold migrate` compares what the standard set would render with what the repository has, and lists the difference. It is in release 0.1.8 and later (not in 0.1.7). `--write` is refused while a file has drifted, unless you add `--as-presets`, which keeps each drifted file as a Preset, or `--accept-builtins`, which replaces each one with the Builtin's file (both below). Turning a difference into a smaller Preset, such as a changed `timeout-minutes`, is task 5.4b and is not built yet.
+Written for the owner of a repository that already has its own workflows and files. `pantheon-scaffold migrate` compares what the standard set would render with what the repository has, and lists the difference. It is in release 0.1.8 and later (not in 0.1.7). `--write` is refused while a drifted file has no choice. Choose for one file with `--keep <path>` (keep it as a Preset) or `--overwrite <path>` (replace it with the Builtin's file), or for every file you do not name with `--as-presets` (keep) or `--accept-builtins` (replace); all four are below. Turning a difference into a smaller Preset, such as a changed `timeout-minutes`, is task 5.4b and is not built yet.
 
 Run the commands from the **root of the repository you are adopting** (the folder with `.git`), in a terminal, with the runner already installed ([runner-install.md](runner-install.md)) and `gh` signed in (`gh auth login`), because `migrate` pins a verified release.
 
@@ -17,12 +17,12 @@ It takes the same options as [`init`](init.md) (`--ecosystem` defaults to `types
 
 ## What the report says
 
-One line per file, the class padded to ten columns, then the path. A drifted file is followed by its differences.
+One line per file, the class padded to ten columns, then the path. A drifted file is followed by what differs, in words, and by the two commands that choose what happens to it.
 
 | Class | Meaning | What `--write` does |
 |---|---|---|
 | `identical` | The file is the same as the Builtin. A `.yml` or `.yaml` file is compared as YAML by the equality rule (`crates/scaffold-core/src/equality.rs`), so quoting, comments and layout do not count; `check` does not use that rule, it compares the text as it is. Any other file must match byte for byte. | Nothing, or, for a YAML file whose text differs, replaces it with the render's text. Its comments and layout change; the report marks these files with `equal as YAML, different text`. |
-| `drifted` | The path is a Builtin's and the content differs. | Refuses. Nothing is written. With `--as-presets`, keeps the file as a Preset. With `--accept-builtins`, replaces it with the render. |
+| `drifted` | The path is a Builtin's and the content differs. | Refuses while the file has no choice. Nothing is written. With `--keep <path>` or `--as-presets`, keeps the file as a Preset. With `--overwrite <path>` or `--accept-builtins`, replaces it with the render. |
 | `new` | The standard set has this file and the repository does not. | Creates it. |
 | `seed-kept` | A seed file (such as `SECURITY.md`) that exists. The render never overwrites a seed. | Nothing. Not counted. |
 | `external` | A file another tool writes (`release.yml` from cargo-dist). | Nothing. Not counted. |
@@ -30,7 +30,31 @@ One line per file, the class padded to ten columns, then the path. A drifted fil
 
 The last line gives the four counts: `migrate: 2 identical, 1 drifted, 38 new, 3 per-repo. Nothing was written.`
 
-No YAML file can stop the run. A file that cannot be read as YAML is `drifted` like any other, with `not valid YAML: <reason>` as its first difference, and so is one nested deeper than 128 levels, which is rejected before it is parsed because the parser would otherwise run out of stack on it.
+No YAML file can stop the run. A file that cannot be read as YAML is `drifted` like any other, with `not valid YAML: <reason>` as its only explanation, and so is one nested deeper than 128 levels, which is rejected before it is parsed because the parser would otherwise run out of stack on it.
+
+## Reading what differs
+
+Each drifted file is explained under its line, yours against the scaffold's file, one sentence per difference:
+
+```text
+drifted    .github/workflows/plumber.yml
+           what differs, yours against the scaffold's file:
+             - `jobs.plumber.timeout-minutes` is 30 in yours and 5 in the scaffold's
+             - yours sets `jobs.plumber.permissions` to a group of 2 settings; the scaffold does not set it, so an overwrite removes it
+           --keep .github/workflows/plumber.yml: your file stays, as a Preset, and no longer follows the scaffold
+           --overwrite .github/workflows/plumber.yml: the scaffold's file replaces yours; git must hold yours
+```
+
+A YAML file is compared by value, so quoting, comments and layout never appear. A list or a group is counted, not printed, and a long value is cut at 60 characters. Any other file is compared by line: a line only yours has is one an overwrite removes, and a line only the scaffold's file has is one it adds. At most eight differences are named per file, then a count of the rest. The Preset's header keeps the raw comparison.
+
+## Choosing per file: `--keep` and `--overwrite`
+
+```sh
+pantheon-scaffold migrate --toolchain 1.96.1 --keep .gitignore --keep .plumber.yaml --overwrite .github/workflows/pr-agent.yml
+pantheon-scaffold migrate --toolchain 1.96.1 --accept-builtins --keep .gitignore --write
+```
+
+Both flags take one path and repeat. A path must be a file the report lists as `drifted`, and no path may be in both; either mistake is exit 2 and names the drifted files. `--as-presets` and `--accept-builtins` become the choice for every drifted file you did not name. With neither, `--write` is refused while any drifted file is unchosen, and the refusal lists them. `--overwrite` carries the same git guard as `--accept-builtins`, for the files it replaces only.
 
 ## Keeping drifted files: `--as-presets`
 
@@ -55,7 +79,7 @@ pantheon-scaffold migrate --toolchain 1.96.1 --accept-builtins --write   # repla
 git diff                                                                  # read what was replaced, then commit
 ```
 
-It replaces **every** drifted file or none. There is no way to pick some and keep another. A mixed repository is not supported yet.
+It replaces every drifted file you did not name with `--keep`. To keep some and replace others, name the ones to keep, or use `--overwrite` for the ones to replace (see above).
 
 **Git is the record and the way back.** `--write` is refused (exit 3, nothing written) unless the folder is a git work tree, is not a sparse or partial checkout, has no uncommitted changes to tracked files, and tracks every drifted file. The lines `migrate` prints for a non-YAML file are only the first differences, so read the `git diff` of the adoption commit, which is the full record. If a write fails part-way, the files it already replaced stay replaced, and git restores them. After a successful write, `migrate` names the replaced files on its last lines. A dry run runs the same git check and says whether a write would be refused.
 
@@ -63,7 +87,7 @@ It replaces **every** drifted file or none. There is no way to pick some and kee
 
 **Set every option first.** A file that drifts because an option is missing (`--composite-action`, `--git-dependency-ignore` and `--features all`) is not stale. `--accept-builtins` would replace it with the wrong render. The dev-kit's `rust-ci.yml` is the known case: run `migrate --features all` first, and check that `rust-ci.yml` is `identical` before you accept the rest.
 
-It is for first adoption. It does not change files a manifest already records, and it cannot be combined with `--as-presets` or used with `init`. The decisions behind it are in [migrate-accept-builtins-design.md](migrate-accept-builtins-design.md).
+It is for first adoption. It does not change files a manifest already records, and it cannot be combined with `--as-presets` or used with `init`; `--keep` and `--overwrite` are `migrate` only too. The decisions behind it are in [migrate-accept-builtins-design.md](migrate-accept-builtins-design.md).
 
 ## A Renovate file at the root: moved into a Preset
 
@@ -83,14 +107,14 @@ The Preset follows the Builtin: when the package changes what it renders, the Pr
 | Code | When |
 |---|---|
 | 0 | A report was produced (even with drift), or `--write` finished. |
-| 2 | `--ecosystem rust` without `--toolchain`, `--toolchain` with a repository that is not Rust, or an option does not fit (for example `--binary` without `--crate-name`, or `--accept-builtins` with `--as-presets`). |
-| 3 | `scaffold.pkl` already exists, or `--write` was asked while a file has drifted (and neither `--as-presets` nor `--accept-builtins`), or `--accept-builtins --write` found that git cannot hold what it would replace, or the render would be refused. Nothing is written. |
+| 2 | `--ecosystem rust` without `--toolchain`, `--toolchain` with a repository that is not Rust, or an option does not fit (for example `--binary` without `--crate-name`, or `--accept-builtins` with `--as-presets`, or `--keep` or `--overwrite` naming a file that has not drifted). |
+| 3 | `scaffold.pkl` already exists, or `--write` was asked while a drifted file has no choice, or `--overwrite` or `--accept-builtins` with `--write` found that git cannot hold what it would replace, or the render would be refused. Nothing is written. |
 | 1 | An error: the release could not be verified, a file could not be read, or the Presets would not reproduce a file. |
 
 ## What it never does
 
 - It deletes no file, with one exception: with `--write` it deletes a root Renovate configuration file once its rules are in a Preset (above).
-- It never overwrites a file that has drifted, unless you add `--accept-builtins` and `--write` in a clean git tree (with `--as-presets` the file is kept by a Preset and is not changed). It overwrites an identical YAML file only to replace it with the same content in the render's text.
+- It never overwrites a file that has drifted, unless you add `--overwrite <path>` or `--accept-builtins` and `--write` in a clean git tree (with `--as-presets` the file is kept by a Preset and is not changed). It overwrites an identical YAML file only to replace it with the same content in the render's text.
 - A failure after `scaffold.pkl` is written takes it back, as `init` does.
 
 ## Checks

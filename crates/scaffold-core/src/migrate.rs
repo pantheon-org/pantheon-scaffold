@@ -248,7 +248,7 @@ fn stem(target: &str) -> String {
 
 /// A pkl raw string holding `text` exactly. The delimiter has more `#` than any run in the text, so nothing in the text can end the
 /// string or start an interpolation. A multi-line string leaves out the line break before its closing delimiter, so one is added.
-fn raw_string(text: &str) -> String {
+pub(crate) fn raw_string(text: &str) -> String {
     let longest = text
         .split(|c| c != '#')
         .map(str::len)

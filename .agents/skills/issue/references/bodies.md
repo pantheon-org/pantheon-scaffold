@@ -7,13 +7,14 @@ section names are written by hand and must match.
 
 | Type | Sections |
 |---|---|
-| `Feature` | Gap, Evidence, Proposed change |
-| `Bug` | What is broken, Steps to reproduce, Expected behaviour, Actual behaviour, Version, Environment |
+| `Feature` | Gap, Evidence, Proposed change, Consumer impact |
+| `Bug` | What is broken, Steps to reproduce, Expected behaviour, Actual behaviour, Consumer impact, Version, Environment |
 | `Spike` | What, Why, Questions to answer, Scope |
 | `Documentation` | Where, What is wrong or missing |
 | `Question` | Question, Context |
 
-Every shape ends with the blocking fact, in one line: what would make this not worth doing.
+A `Task` body uses the Feature shape. Every `Bug`, `Feature` and `Task` body has a `## Consumer impact` section, which
+`backlog check` requires: see [Consumer impact](#consumer-impact). Every shape ends with the blocking fact, in one line: what would make this not worth doing.
 
 ## Gap
 
@@ -33,6 +34,20 @@ type, 2026-12-14" is evidence, "nobody uses types" is an opinion.
 What to build, in enough detail to estimate, then the cost and what it deliberately does not do.
 The last part is not filler: it stops the next reader from widening the scope, and it is the
 sentence a reviewer quotes when the issue is done.
+
+## Consumer impact
+
+Whether the change reaches consumer repositories, and if it does, how it is enforced, how a consumer on the old shape
+is warned, and how they migrate. The rule is `.agents/rules/consumer-impact.md`. One line is enough when it reaches
+nobody, and the reason is required:
+
+```markdown
+## Consumer impact
+
+None: this repository's own CI only; nothing under `pkl/` or the runner changes.
+```
+
+Remember that every Builtin is on by default, so a new Builtin reaches every consumer unless it is opt-in.
 
 ## Worked example
 
@@ -55,6 +70,10 @@ title, a body and a label. Five fields are at zero across 77 issues.
 Add a skill that sets the type and both axes at filing time and requires the blocking fact.
 Cost: one skill and its eval scenarios. Deliberately not done: backfilling the existing issues,
 which is a separate sweep.
+
+## Consumer impact
+
+None: an agent skill of this repository; nothing it renders changes.
 
 Blocking fact: waiting on the triage rule, so there is a shape to enforce.
 ```

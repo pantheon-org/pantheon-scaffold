@@ -8,7 +8,7 @@ Every open issue carries a native **type** and two issue-field values:
 | `Priority` | `Urgent`, `High`, `Medium`, `Low` | whether the work stops the estate, leads the queue, queues behind something, or waits on a fact |
 | `Effort` | `Low`, `Medium`, `High` | under an hour; one pull request with its test and docs; a session |
 
-An issue missing any of the three has not been read yet. That is a state to report, not to hide: `cargo run -p scaffold-release -- backlog check` names the issue and fails, and it also fails when a retired label still sits on an issue.
+An issue missing any of the three has not been read yet. A `Bug`, `Feature` or `Task` also answers whether it reaches consumer repositories, in a `## Consumer impact` section ([consumer-impact.md](consumer-impact.md)), and the same check fails one that does not. That is a state to report, not to hide: `cargo run -p scaffold-release -- backlog check` names the issue and fails, and it also fails when a retired label still sits on an issue.
 
 ## Rate it when you read it, not when you file it
 

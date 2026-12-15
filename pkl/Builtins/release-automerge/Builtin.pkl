@@ -76,6 +76,7 @@ function workflow(opts: Config.Options): Workflows.Workflow =
             }
           }
           gate.apply(Shared.mintToken(opts))
+          // A cone-mode sparse checkout keeps the files at the root, so the script reads release-please-config.json from main here (#348).
           gate.apply(Shared.checkoutScripts)
           gate.apply(new Steps.Step {
             name = "Merge open release-please PR"
@@ -83,6 +84,11 @@ function workflow(opts: Config.Options): Workflows.Workflow =
               ["GH_TOKEN"] = "${{ steps.app-token.outputs.token }}"
               ["GH_REPO"] = "${{ github.repository }}"
               ["CHECKS_TOKEN"] = "${{ github.token }}"
+              // The files the rust release type writes, which the script allows beside the simple type's own (#348). A repository that is not
+              // Rust gets no Rust wording, so it only knows the simple type.
+              when (opts.ecosystem == "rust") {
+                ["RELEASE_TYPE_FILES"] = #"{"rust":["Cargo.toml","Cargo.lock"]}"#
+              }
             }
             run = "bash .github/scripts/release-automerge.sh"
           })

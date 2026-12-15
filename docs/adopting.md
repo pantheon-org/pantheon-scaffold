@@ -326,6 +326,21 @@ warning: node_modules/ is tracked by git, and the no-cache-files check fails on 
 
 The render still succeeds; the warning is a heads-up for the pull request the upgrade goes into, whose `No Cache Files` job would fail. The weekly `upgrade-scaffold.yml` prints it in its run log. After the upgrade, `mise x -- pantheon-scaffold doctor` lists the same folders again (an older runner does not know the check). To keep the upgrade pull request green, for each folder named run the two commands it gives from the repository root, for example `git rm -r --cached node_modules` (this removes the folder from git, not from your disk) and `echo 'node_modules/' >> .gitignore`, then commit both in the upgrade pull request. Success is `doctor` printing no `warning:` line, and `bash .github/scripts/check-no-cache-files.sh --tracked` exiting 0 after the render. A folder you commit on purpose, such as the `dist/` of a JavaScript action, is the one case to keep: leave the builtin out with `options { without { "no-cache-files" } }` in `scaffold.pkl`, and the next render deletes the workflow and the script. A repository that spreads only `standardFiles` has the workflow call a script it does not have, so add the `toolingFiles` spread, or leave the builtin out. To make `No Cache Files` a required check, add it to the ruleset after it has reported once.
 
+**In the release that ships the `branch-skew` Builtin, a script appears and a push can be refused.** Every repository gets `.github/scripts/check-branch-skew.sh` through `Builtins.toolingFiles(options)`, and a `branch-skew` step in the pre-push hook of `hk.shared.pkl`. `upgrade` writes both and `check` exits 4 until the repository commits them. From then on, `git push` from a branch fails when `origin/main` changed a file the branch also changes, because CI tests the branch merged with `main` and the hook's checks ran on a tree CI never sees. The refusal names the files and the fix:
+
+```text
+check-branch-skew: origin/main changed files that feat/12-thing also changes:
+
+  src/lib.rs
+
+The hook's checks ran on a tree CI will never test: CI tests this branch merged with main. Merge main, resolve,
+run the checks again, then push:
+
+  git merge origin/main
+```
+
+Run `git merge origin/main` from the repository root, resolve any conflict, run your checks again, and push. Success is the step printing `already contains origin/main`. Nothing changes offline, on `main`, or for a branch that already contains `origin/main`. A repository that spreads only `standardFiles` gets a hook step that calls a script it does not have: add the `toolingFiles` spread, or leave the builtin out with `options { without { "branch-skew" } }` in `scaffold.pkl`, which removes the script and the step on the next render. A repository whose `hk.pkl` does not import `hk.shared.pkl` gets the script and no step; add `["branch-skew"] { check = "bash .github/scripts/check-branch-skew.sh" }` to its pre-push steps to use it. See [workflow-layer.md](workflow-layer.md#the-branch-skew-builtin).
+
 Releases before 0.1.5 had two `upgrade` bugs, and they are on the known-bad list. If you are on 0.1.3 or earlier, the old runner moves only the `amends` line: edit the `Builtins.pkl` import to the new version by hand before the first `upgrade`. If you are on 0.1.2, 0.1.3 or 0.1.4, the render at the end of `upgrade` is refused for `mise.toml` (exit 3), because the old runner did not record its pin edit: read the refusal, check that the only difference is the runner pin, and run `render --force`.
 
 ## Releasing with release-please

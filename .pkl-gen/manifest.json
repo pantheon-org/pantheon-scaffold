@@ -97,6 +97,10 @@
       "class": "owned",
       "hash": "3aa0d62982d16f70d0418029f91fa622badbd150acb273163a5a8ff9ba032ad2"
     },
+    ".github/scripts/check-branch-skew.sh": {
+      "class": "owned",
+      "hash": "b67f4248a6679519682d87d33fe72ac51307fbf204b87ce5a7690a181dd141a4"
+    },
     ".github/scripts/check-commit-types.sh": {
       "class": "owned",
       "hash": "867bf1c34c6416da24867145660b5fbe63f9f34563d68c7fc5e9aff7c76184d1"

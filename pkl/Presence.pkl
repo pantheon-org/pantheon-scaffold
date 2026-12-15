@@ -15,6 +15,7 @@ const builtinNames: List<String> = List(
   "aislop",
   "audit-skill",
   "backlog-issue",
+  "branch-skew",
   "cargo-deny",
   "claude-settings",
   "coderabbit",

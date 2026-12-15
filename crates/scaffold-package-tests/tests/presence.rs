@@ -36,7 +36,7 @@ fn the_registry_of_builtin_names_in_shared_pkl_is_the_list_of_folders_under_pkl_
         .collect();
     names.sort();
     assert_eq!(names, folders());
-    assert_eq!(folders().len(), 42);
+    assert_eq!(folders().len(), 43);
 }
 
 // What leaving each builtin out removes from the full render (skills and binary on), read from the render and checked against what the builtin
@@ -98,6 +98,8 @@ fn expected() -> Vec<Expected> {
         // Rendered only when `options.backlogIssue` is on, like `actions-lock`: the full render here leaves the option off, so leaving the
         // builtin out removes nothing. `backlog_issue.rs` covers the option on and its error.
         e("backlog-issue", &[], vec![], false),
+        // The script of the hk pre-push step; hk.shared.pkl drops the step with it (READ_PRESENCE).
+        e("branch-skew", &[], vec![sc("check-branch-skew.sh")], false),
         e(
             "cargo-deny",
             &["rust-ci"],
@@ -333,7 +335,7 @@ const READ_PRESENCE: [&str; 6] = [
 fn leaving_a_builtin_out_removes_what_it_owns_changes_only_dependabot_yml_and_the_files_that_read_presence_and_adds_nothing()
  {
     let full = render(&[], "");
-    assert_eq!(full.len(), 72);
+    assert_eq!(full.len(), 73);
     for entry in expected() {
         let mut without = vec![entry.name];
         without.extend(entry.also);

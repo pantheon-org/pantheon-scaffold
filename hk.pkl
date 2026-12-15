@@ -64,6 +64,12 @@ local prePush = new Mapping<String, Step> {
     ["issue-branch"] {
         check = "bash .github/scripts/check-branch-issue.sh"
     }
+    // CI tests the pull request merged with main; this hook tests the branch alone. When origin/main changed a file the branch also
+    // changes, the push is refused with the files and `git merge origin/main`, as the hk builtin gives a consumer. The script is rendered
+    // by the branch-skew builtin; it is silent offline, on main and when main is already an ancestor.
+    ["branch-skew"] {
+        check = "bash .github/scripts/check-branch-skew.sh"
+    }
     ["clippy"] {
         glob = List("*.rs", "Cargo.toml", "Cargo.lock")
         check = "cargo clippy --workspace --all-targets --locked -- -D warnings"

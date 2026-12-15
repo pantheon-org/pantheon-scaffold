@@ -63,7 +63,7 @@ function workflow(): Workflows.Workflow = new {
 /// (context key `cacheDirs`, the folders separated by spaces, which a Preset replaces with `Presets.amendContext`).
 function toolingFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> = new {
   [scriptPath] = new GenFiles.GenFile {
-    template = read("assets/check-no-cache-files.sh").text
+    template = read("assets/check-no-cache-files.sh.j2").text
     context = new Mapping { ["cacheDirs"] = folders(opts).join(" ") }
     executable = true
   }

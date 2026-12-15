@@ -110,7 +110,7 @@ fn the_folder_list_follows_the_ecosystem() {
 
 #[test]
 fn the_script_is_a_template_whose_only_value_is_the_folder_list() {
-    let asset = read(&asset_path("check-no-cache-files.sh"));
+    let asset = read(&asset_path("check-no-cache-files.sh.j2"));
     assert_eq!(asset.matches("{{").count(), 1, "one value");
     assert!(asset.contains("cache_dirs=\"{{ cacheDirs }}\"\n"));
     assert!(!asset.contains("{%") && !asset.contains("{#"));

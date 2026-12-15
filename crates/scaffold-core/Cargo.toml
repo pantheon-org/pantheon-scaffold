@@ -30,6 +30,8 @@ name = "render-contract-schema"
 required-features = ["schema"]
 
 [dev-dependencies]
+# Property tests (tests/properties.rs). Without default features: they only pull in env_logger, for its log output.
+quickcheck = { version = "1.1", default-features = false }
 tempfile = "3"
 
 [lints]

@@ -49,3 +49,4 @@ Where the other kinds of record live:
 | [0028](0028-record-the-kind-priority-and-effort-in-native-issue-types-and-fields.md) | Record the kind, priority and effort in native issue types and fields | Accepted | 2026-12-14 |
 | [0029](0029-print-the-backlog-order-on-demand-instead-of-storing-a-page.md) | Print the backlog order on demand instead of storing a page | Accepted | 2026-12-14 |
 | [0030](0030-offer-renovate-as-the-dependency-updater-beside-dependabot.md) | Offer Renovate as the dependency updater beside Dependabot | Accepted | 2026-12-14 |
+| [0031](0031-test-scaffold-core-laws-with-quickcheck-properties.md) | Test scaffold-core's laws with quickcheck properties | Proposed | 2026-12-15 |

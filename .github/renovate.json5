@@ -26,10 +26,21 @@
   ],
   "packageRules": [
     {
-      "description": "This repository's test fixtures: frozen upstream copies and Cucumber projects are not product dependencies.",
+      "description": "This repository's test fixtures and test-only crates: frozen upstream copies, Cucumber projects and the test-only crates are not product dependencies.",
       "matchFileNames": [
-        "crates/scaffold-package-tests/upstream/**",
+        "crates/scaffold-features/**",
+        "crates/scaffold-package-tests/**",
         "features/projects/**"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "Cargo dev-dependencies are test-only dependencies: Renovate leaves them alone.",
+      "matchManagers": [
+        "cargo"
+      ],
+      "matchDepTypes": [
+        "dev-dependencies"
       ],
       "enabled": false
     },

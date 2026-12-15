@@ -2088,7 +2088,7 @@
    ".github/labels.retired.txt 644 9d24b5bb2bf59535917bcb0dafebd2c7c44ece5bf90ed2cf980fe4f707a94296",
    ".github/labels.txt 644 bd1eb622f45717e0faafc7aab4e9265854d28e69f1178788500aa4f947440368",
    ".github/pull_request_template.md 644 40b8b7e522dd84b62e96013d3a384e3920c11f15cdc80855c396332d30c0440b",
-   ".github/renovate.json5 644 a764fdc5f302ef483acb86ba68fe5970cfbcd55171fefa12112cbffae312c1ff",
+   ".github/renovate.json5 644 6ccdd9a3aa72b3c16e72a654bbddb41c46a985d9f1d9436b83d18405c2cd198e",
    ".github/scripts/agnix-assemble-comment.sh 755 5647822da19bbb4bd89008e91e5467964c4a4b4ced985f0ee67d7aa446b5be9f",
    ".github/scripts/agnix-file-issues.sh 755 00b086909f7d1520688851aebbeb77fa42f776681c7c6b21b5bf3efded0f1ed1",
    ".github/scripts/agnix-introduced-errors.sh 755 0bf5a51f2d11760ac0d0edeb96ce53c0a37595294b9b908125ea37fc4b0d3f0c",
@@ -2136,7 +2136,7 @@
    ".github/workflows/sync-labels.yml 644 abc09f23ad428060ea30ea414dd4d4b3fb5cf06b3667f5455361a07982b4f15c",
    ".github/workflows/zizmor.yml 644 b7ef7df36c7f2d3bd2dd7133402a1038e427525f1bbbcea0142ee60b25ed45dc",
    ".gitignore 644 e41346c7ebf34da70815a4c946143651593d1580cc32f5c3b4b23374d89b13fa",
-   ".pkl-gen/manifest.json 644 f93e2669ac49d2e44f3c05485ed645edd256621ca07fdf91b31b22908708dbd1",
+   ".pkl-gen/manifest.json 644 6d7ec80fbfb7f4607ac1372a1a9ea8e6d226572a49b6e342c030cf7a78daa57b",
    ".plumber.yaml 644 c55a62086045a2c9e7e94211e6116b1a237072e4e07817d67b9aa075dbc5b491",
    ".pr_agent.toml 644 4c35d72f8d9ccd76236991137ce29a59c20c892db67d784532ae9b37615d165b",
    ".release-please-manifest.json 644 b9c66e0126774ab9fa34536f15972438356e7035724a2c0f0ca3b125967e6399",
@@ -2145,7 +2145,7 @@
    "release-please-config.json 644 a55806ded9141ec0d51a7ef98be7c17a7265f0632ac762012f6a41d2899f07da",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "f93e2669ac49d2e44f3c05485ed645edd256621ca07fdf91b31b22908708dbd1"
+  "manifest": "6d7ec80fbfb7f4607ac1372a1a9ea8e6d226572a49b6e342c030cf7a78daa57b"
  },
  "w-hk-and-mise": {
   "codes": [

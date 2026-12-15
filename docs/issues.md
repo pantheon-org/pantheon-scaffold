@@ -16,8 +16,8 @@ can set a field: the sidebar, the API or the command under
 
 | Form | File | For | Type | Required fields |
 |---|---|---|---|---|
-| Bug report | `bug_report.yml` | Something that should work does not | `Bug` | What is broken, steps to reproduce, expected behaviour, actual behaviour, version, environment |
-| Enhancement or gap | `enhancement.yml` | A missing capability, or a gap in what the package or the runner does | `Feature` | Gap, evidence, proposed change |
+| Bug report | `bug_report.yml` | Something that should work does not | `Bug` | What is broken, steps to reproduce, expected behaviour, actual behaviour, consumer impact, version, environment |
+| Enhancement or gap | `enhancement.yml` | A missing capability, or a gap in what the package or the runner does | `Feature` | Gap, evidence, proposed change, consumer impact |
 | Spike or investigation | `spike.yml` | A question that needs evidence before a decision | `Spike` | What, why, questions to answer, scope |
 | Documentation | `documentation.yml` | A page that is wrong, stale or missing | `Documentation` | Where, what is wrong or missing |
 | Question | `question.yml` | How something works, when it is not a bug or a change | `Question` | Question, context |
@@ -53,6 +53,10 @@ The enhancement form is the house shape, and the other forms keep its discipline
   is here instead. A quote survives a refactor; a paraphrase does not.
 - **Proposed change**: what to build, in enough detail to estimate. Then the cost, and what
   it deliberately does not do.
+- **Consumer impact**: whether the change reaches anyone outside the repository, and if it
+  does, how it is enforced, how someone on the old behaviour is warned, and how they migrate.
+  `None` and the reason is an answer. In this repository `backlog check` fails an open `Bug`,
+  `Feature` or `Task` without the section ([consumer-impact.md](../.agents/rules/consumer-impact.md)).
 
 A bug report adds the steps that reproduce it and the expected and actual behaviour. A
 spike adds the questions to answer and its scope. A documentation issue names the page and

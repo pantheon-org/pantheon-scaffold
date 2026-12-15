@@ -134,6 +134,17 @@ pub fn without_release_checks_gate(text: &str) -> String {
         .into_owned()
 }
 
+/// The `no-cache-files` pre-commit step of issue #209 in `hk.shared.pkl`, which the frozen pantheon-adr and library copies of `hk.pkl` do not
+/// have: its comment and its `["no-cache-files"]` entry. A comparison with a pinned copy takes it out first;
+/// `every_consumer_gets_the_workflow_the_script_and_the_hook_step_by_default` (tests/no_cache_files.rs) pins what it is. A text without it is
+/// returned unchanged.
+pub fn without_no_cache_files_step(text: &str) -> String {
+    Regex::new(r#"(?m)^(?:[ ]*//.*\n)*[ ]*\["no-cache-files"\] \{\n(?:.*\n)*?[ ]*\}\n"#)
+        .expect("valid")
+        .replace(text, "")
+        .into_owned()
+}
+
 /// The `sync-labels` workflow gains `.github/labels.retired.txt` in its `on.push.paths` filter, so the pinned
 /// pantheon-adr copy is compared without that entry (ADR-0028).
 pub fn without_retired_labels_path(text: &str) -> String {

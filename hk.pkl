@@ -12,6 +12,11 @@ local preCommit = new Mapping<String, Step> {
         check = "cargo fmt --all --check"
         fix = "cargo fmt --all"
     }
+    // A staged file under a cache or dependency folder (target/, mutants.out/, .cache/, .pkl-gen/cache/, ...) fails the commit, as the
+    // hk builtin gives a consumer. no-cache-files.yml runs the same script on every tracked file.
+    ["no-cache-files"] {
+        check = "bash .github/scripts/check-no-cache-files.sh {{files}}"
+    }
     // Workflow mistakes: unknown keys, bad expressions, `needs:` references, shell problems in `run:`.
     ["actionlint"] {
         glob = List(".github/workflows/*.yml", ".github/workflows/*.yaml")

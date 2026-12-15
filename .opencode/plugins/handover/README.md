@@ -88,7 +88,7 @@ bun test --coverage
 ```
 
 From the repository root, `mise run test:handover` runs the same command with the plugin directory
-as its working directory, so Bun reads `bunfig.toml`; the `Handover tests` workflow runs the same
+as its working directory, so Bun reads `bunfig.toml`; the `OpenCode plugin tests` workflow runs the same
 task on every pull request and push to `main`. The tests drive the engine with a fake OpenCode
 server: no network, no quota plugin, no running OpenCode.
 

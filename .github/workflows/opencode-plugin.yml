@@ -1,6 +1,6 @@
-name: handover
+name: opencode-plugin
 
-# The handover plugin's tests in .opencode/plugins/handover, with the 90% coverage threshold in its
+# The OpenCode plugin tests in .opencode/plugins/handover, with the 90% coverage threshold in its
 # bunfig.toml (.opencode/plugins/handover/README.md). They use a fake OpenCode server, so they are offline and quick; the
 # workflow runs on every pull request and push to main with no path filter. Bun is pinned in mise.toml.
 on:
@@ -20,8 +20,8 @@ env:
   MISE_DISABLE_TOOLS: rust
 
 jobs:
-  handover:
-    name: Handover tests
+  opencode-plugin:
+    name: OpenCode plugin tests
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -37,5 +37,5 @@ jobs:
           cache: false
       - name: Install the pinned tools from the lock file
         run: mise install --locked
-      - name: Run the handover tests with coverage
+      - name: Run the OpenCode plugin tests with coverage
         run: mise run test:handover

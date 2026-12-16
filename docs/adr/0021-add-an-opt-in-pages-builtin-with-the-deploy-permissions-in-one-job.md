@@ -2,7 +2,7 @@
 
 - **Status:** Proposed
 - **Date:** 2026-12-06
-- **Provenance:** Inferred on 2026-12-06 from [workflow-layer.md](../workflow-layer.md), `pkl/Config.pkl`, `features/pages.feature` and `crates/scaffold-package-tests/tests/pages.rs`. The commit message of #223 has no body, so no reason was recorded; the design below is read from what was built. The owner should confirm why a `pages` Builtin was wanted.
+- **Provenance:** Inferred on 2026-12-06 from [workflow-layer.md](../workflow-layer.md), `pkl/Config.pkl`, `pkl/Builtins/pages/tests/pages.feature` and `crates/scaffold-package-tests/tests/pages.rs`. The commit message of #223 has no body, so no reason was recorded; the design below is read from what was built. The owner should confirm why a `pages` Builtin was wanted.
 
 ## Context
 
@@ -27,9 +27,9 @@ None recorded.
 
 - The permission split follows [ADR-0018](0018-build-release-tooling-in-a-job-with-no-token.md): the job that runs the build holds no deploy token.
 - Pins are checked by `update-pins` ([workflow-layer.md](../workflow-layer.md)), so the three actions move with the rest.
-- The Builtin is tested by structure (`pages.rs`, including `actionlint`) and by `features/pages.feature`. No repository has adopted the package yet, so no real site has been deployed with it.
+- The Builtin is tested by structure (`pages.rs`, including `actionlint`) and by `pkl/Builtins/pages/tests/pages.feature`. No repository has adopted the package yet, so no real site has been deployed with it.
 
 ## Evidence
 
 - [workflow-layer.md](../workflow-layer.md#the-pages-builtin), [feature-toggles.md](../feature-toggles.md)
-- #223; `pkl/Builtins/pages/Builtin.pkl`, `crates/scaffold-package-tests/tests/pages.rs`, `features/pages.feature`
+- #223; `pkl/Builtins/pages/Builtin.pkl`, `crates/scaffold-package-tests/tests/pages.rs`, `pkl/Builtins/pages/tests/pages.feature`

@@ -1,6 +1,6 @@
 # ADR-0023: Test the CI shell scripts with bats
 
-- **Status:** Proposed
+- **Status:** Superseded by [ADR-0042](0042-colocate-each-builtins-tests-with-the-builtin.md) (the location of the tests and the single copy of each script)
 - **Date:** 2026-12-06
 - **Provenance:** Recommended in the change that adds this file, from issue #245, which asks for it. The owner has not yet confirmed the decision.
 

@@ -52,6 +52,6 @@ page's issue out, because it is not work.
 
 - #407, the issue; #346 and ADR-0029, the decision this replaces.
 - `crates/scaffold-core/src/backlog.rs` and its tests, `pkl/Builtins/backlog-issue/Builtin.pkl`,
-  `crates/scaffold-package-tests/tests/backlog_issue.rs` and `features/backlog-issue.feature`.
+  `crates/scaffold-package-tests/tests/backlog_issue.rs` and `pkl/Builtins/backlog-issue/tests/backlog-issue.feature`.
 - [workflow-layer.md](../workflow-layer.md#the-backlog-issue-builtin), [triage.md](../../.agents/rules/triage.md),
   [issues.md](../issues.md).

@@ -10,12 +10,12 @@ Feature: command line
   Scenario: an unknown command is a usage error
     When I run "nope"
     Then the exit code is 2
-    And the error contains "usage"
+    And the error contains "unrecognized subcommand"
 
   Scenario: an unknown option is a usage error
     When I run "detach --nope"
     Then the exit code is 2
-    And the error contains "unknown option --nope"
+    And the error contains "unexpected argument '--nope' found"
 
   Scenario: contract evaluates a config and reports what it holds
     When I run "contract <fixture:minimal> --allow-local-package <package>"

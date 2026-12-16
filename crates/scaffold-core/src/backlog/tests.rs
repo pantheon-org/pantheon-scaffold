@@ -312,11 +312,27 @@ esac
     }
 
     fn run(&self, args: &[&str]) -> (i32, String, String) {
-        let args: Vec<String> = args.iter().map(|a| (*a).to_owned()).collect();
+        let mut words = args.iter();
+        let action = match words.next() {
+            Some(&"render") => Action::Render,
+            Some(&"publish") => Action::Publish,
+            other => panic!("test helper only accepts render or publish, got {other:?}"),
+        };
+        let mut issues = None;
+        let mut dry_run = false;
+        while let Some(word) = words.next() {
+            match *word {
+                "--issues" => issues = Some(*words.next().expect("the test passes an issue file")),
+                "--dry-run" => dry_run = true,
+                other => panic!("test helper does not understand {other:?}"),
+            }
+        }
         let mut out = Vec::new();
         let mut err = Vec::new();
         let code = command(
-            &args,
+            action,
+            issues,
+            dry_run,
             self.dir.path(),
             &self.program.display().to_string(),
             &mut out,
@@ -478,26 +494,6 @@ fn a_gh_that_fails_is_an_error_carrying_its_stderr() {
     let (code, _, err) = gh.run(&["render"]);
     assert_eq!(code, 1);
     assert!(err.starts_with("gh repo view: boom"), "{err}");
-}
-
-#[test]
-fn usage_names_the_actions_and_the_flags() {
-    let gh = FakeGh::new("[]");
-    for args in [
-        &[][..],
-        &["nope"],
-        &["render", "--dry-run"],
-        &["publish", "--issues"],
-        &["render", "--x"],
-    ] {
-        let (code, _, err) = gh.run(args);
-        assert_eq!(code, 2, "{args:?}");
-        assert!(
-            err.contains("usage: pantheon-scaffold backlog <render | publish>"),
-            "{err}"
-        );
-    }
-    assert!(gh.calls().is_empty());
 }
 
 #[test]

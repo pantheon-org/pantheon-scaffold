@@ -6,6 +6,8 @@ A notice tells the other sessions working in this project what just landed on `m
 cargo run -q -p scaffold-release -- notify --message-file /tmp/notice.md [--since <hours>] [--dry-run]
 ```
 
+The flags are listed by `scaffold-release notify --help` and in the [release reference](release-reference.md#scaffold-release-notify).
+
 ## What the command does
 
 1. Reads the body from `--message-file`, relative to the checkout unless the path is absolute.

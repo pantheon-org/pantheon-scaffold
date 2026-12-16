@@ -155,9 +155,10 @@ fn a_binary_that_cannot_be_run_is_an_error_and_no_binary_is_a_usage_error() {
         .output()
         .unwrap();
     assert_eq!(usage.status.code(), Some(2));
-    assert_eq!(
-        String::from_utf8_lossy(&usage.stderr),
-        "usage: scaffold-release smoke <binary> [--version <x.y.z>] [--repo <checkout>]\n"
+    let err = String::from_utf8_lossy(&usage.stderr);
+    assert!(
+        err.contains("BINARY") && err.contains("scaffold-release smoke"),
+        "{err}"
     );
 }
 

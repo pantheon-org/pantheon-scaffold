@@ -693,59 +693,24 @@ fn a_pins_file_that_is_missing_or_has_a_line_that_cannot_be_read_exits_1() {
 
 #[test]
 fn the_options_are_read_and_an_unknown_one_or_a_missing_value_is_a_usage_error() {
-    let root = Path::new("/checkout");
-    assert_eq!(
-        parse_options(&[], root).unwrap(),
-        Options {
-            pins: PathBuf::from("/checkout/pkl/Pins.pkl"),
-            no_write: false,
-            freshness_out: None,
-            summary: None
-        }
-    );
-    assert_eq!(
-        parse_options(
-            &[
-                "--no-write",
-                "--pins",
-                "p.pkl",
-                "--freshness-out",
-                "f.json",
-                "--summary",
-                "s.md"
-            ],
-            root
-        )
-        .unwrap(),
-        Options {
-            pins: PathBuf::from("p.pkl"),
-            no_write: true,
-            freshness_out: Some(PathBuf::from("f.json")),
-            summary: Some(PathBuf::from("s.md"))
-        }
-    );
-    assert_eq!(
-        parse_options(&["--nope"], root).unwrap_err(),
-        format!("unknown option --nope\n{USAGE}")
-    );
-    for flag in ["--pins", "--freshness-out", "--summary"] {
-        assert_eq!(
-            parse_options(&[flag], root).unwrap_err(),
-            format!("{flag} needs a value")
+    for args in [
+        &["update-pins", "--nope"][..],
+        &["update-pins", "--pins"][..],
+        &["update-pins", "--freshness-out"][..],
+        &["update-pins", "--summary"][..],
+    ] {
+        let (mut out, mut err) = (Vec::new(), Vec::new());
+        let code = crate::run(
+            &args.iter().map(|a| (*a).to_owned()).collect::<Vec<_>>(),
+            Path::new("/checkout"),
+            &mut out,
+            &mut err,
         );
+        assert_eq!(code, 2, "{args:?}");
+        assert_eq!(String::from_utf8(out).unwrap(), "");
+        let err = String::from_utf8(err).unwrap();
+        assert!(err.starts_with("error:"), "{args:?}: {err}");
     }
-}
-
-#[test]
-fn the_command_reports_a_usage_error_with_exit_2() {
-    let (mut out, mut err) = (Vec::new(), Vec::new());
-    assert_eq!(command(&["--nope"], Path::new("/x"), &mut out, &mut err), 2);
-    assert_eq!(String::from_utf8(out).unwrap(), "");
-    assert!(
-        String::from_utf8(err)
-            .unwrap()
-            .starts_with("unknown option --nope")
-    );
 }
 
 // The real client against a local server standing in for GitHub.

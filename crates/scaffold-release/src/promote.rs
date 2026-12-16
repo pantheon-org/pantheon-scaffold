@@ -584,8 +584,6 @@ impl PromoteDeps for Gh {
     }
 }
 
-pub const USAGE: &str = "usage: scaffold-release promote check <tag> | promote <tag>";
-
 /// Runs the guards and prints the report the way the TypeScript did. Exit 0 on success, 1 for a refusal or a failure.
 pub fn execute(
     tag: &str,
@@ -632,15 +630,13 @@ pub fn execute(
 
 /// `promote check <tag>` or `promote promote <tag>`, with the real `gh`. Reads `GH_REPO` (default
 /// `pantheon-org/pantheon-scaffold`) and `GITHUB_REF`, and `known-bad.json` under `root`.
-pub fn command(args: &[&str], root: &Path, out: &mut dyn Write, err: &mut dyn Write) -> i32 {
-    let (dry_run, tag) = match args {
-        ["check", tag] => (true, *tag),
-        ["promote", tag] => (false, *tag),
-        _ => {
-            let _ = writeln!(err, "{USAGE}");
-            return 2;
-        }
-    };
+pub(crate) fn command(
+    tag: &str,
+    dry_run: bool,
+    root: &Path,
+    out: &mut dyn Write,
+    err: &mut dyn Write,
+) -> i32 {
     let repo =
         std::env::var("GH_REPO").unwrap_or_else(|_| "pantheon-org/pantheon-scaffold".to_owned());
     let git_ref = std::env::var("GITHUB_REF").unwrap_or_default();

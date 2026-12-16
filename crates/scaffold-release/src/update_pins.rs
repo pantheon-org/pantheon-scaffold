@@ -376,8 +376,6 @@ impl PinApi for GithubApi {
     }
 }
 
-pub const USAGE: &str = "usage: scaffold-release update-pins [--pins <file>] [--no-write] [--freshness-out <file>] [--summary <file>]";
-
 /// What the command line asked for.
 #[derive(Debug, PartialEq, Eq)]
 pub struct Options {
@@ -385,37 +383,6 @@ pub struct Options {
     pub no_write: bool,
     pub freshness_out: Option<PathBuf>,
     pub summary: Option<PathBuf>,
-}
-
-/// The options, or the message for a usage error (an empty message means print the usage line).
-///
-/// # Errors
-///
-/// Returns a message when an option is unknown or a flag that takes a value (`--pins`, `--freshness-out` or `--summary`)
-/// has none.
-pub fn parse_options(args: &[&str], root: &Path) -> Result<Options, String> {
-    let mut options = Options {
-        pins: root.join("pkl/Pins.pkl"),
-        no_write: false,
-        freshness_out: None,
-        summary: None,
-    };
-    let mut iter = args.iter();
-    while let Some(&arg) = iter.next() {
-        let mut value = || {
-            iter.next()
-                .map(PathBuf::from)
-                .ok_or_else(|| format!("{arg} needs a value"))
-        };
-        match arg {
-            "--no-write" => options.no_write = true,
-            "--pins" => options.pins = value()?,
-            "--freshness-out" => options.freshness_out = Some(value()?),
-            "--summary" => options.summary = Some(value()?),
-            other => return Err(format!("unknown option {other}\n{USAGE}")),
-        }
-    }
-    Ok(options)
 }
 
 fn write(path: &Path, text: &str) -> Result<(), String> {
@@ -492,14 +459,7 @@ pub fn token_from(github_token: Option<String>, gh_token: Option<String>) -> Opt
 
 /// `update-pins [options]`, with the real GitHub. Reads `GITHUB_TOKEN` (then `GH_TOKEN`) and `PANTHEON_SCAFFOLD_GITHUB_API`, which
 /// replaces the API address for tests, and `pkl/Pins.pkl` under `root` unless `--pins` names another file.
-pub fn command(args: &[&str], root: &Path, out: &mut dyn Write, err: &mut dyn Write) -> i32 {
-    let options = match parse_options(args, root) {
-        Ok(options) => options,
-        Err(message) => {
-            let _ = writeln!(err, "{message}");
-            return 2;
-        }
-    };
+pub(crate) fn command(options: Options, out: &mut dyn Write, err: &mut dyn Write) -> i32 {
     let token = token_from(
         std::env::var("GITHUB_TOKEN").ok(),
         std::env::var("GH_TOKEN").ok(),

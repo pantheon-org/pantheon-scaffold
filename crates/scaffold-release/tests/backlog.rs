@@ -117,10 +117,10 @@ fn render_refuses_the_write_flag_it_no_longer_has() {
         &["backlog", "render", "--issues", &issues, "--write"],
     );
     assert_eq!(code, 2, "{out}");
-    assert!(err.contains("unknown argument \"--write\""), "{err}");
+    assert!(err.contains("unexpected argument '--write' found"), "{err}");
     assert!(
-        err.contains("usage: scaffold-release backlog <render | check> [--issues <file>]"),
-        "a removed flag is a usage error, and the usage lists what is left: {err}"
+        err.contains("Usage: scaffold-release backlog render"),
+        "a removed flag is a usage error, and per-command help lists what is left: {err}"
     );
     assert!(!out.contains("## High (1)"), "{out}");
 }
@@ -228,7 +228,7 @@ fn an_unknown_action_is_usage() {
     let (dir, _) = project(&[]);
     let (code, _, err) = run(dir.path(), &["backlog", "nope"]);
     assert_eq!(code, 2);
-    assert!(err.starts_with("usage: scaffold-release backlog"), "{err}");
+    assert!(err.contains("unrecognized subcommand 'nope'"), "{err}");
 }
 
 /// One valid entry, so `Not-doing: no-codeql-for-rust` names something that exists.

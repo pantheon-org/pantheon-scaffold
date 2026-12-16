@@ -70,7 +70,7 @@ pantheon-scaffold skill --file references/classify-drift.md
 pantheon-scaffold skill --write <dir>          # write it to <dir>/migrate-repository/
 ```
 
-It works before the repository has any scaffold file, which is why the runner holds it. `--install` and `--write` replace files of the same name and delete none. The agent folders come from the [agentic harness dev kit](https://github.com/pantheon-org/pantheon-agentic-harness-dev-kit), the same list pantheon-journal and pantheon-adr install into. The decision is [ADR-0040](adr/0040-ship-the-migrate-skill-inside-the-runner.md).
+It works before the repository has any scaffold file, which is why the runner holds it. `--install` and `--write` replace files of the same name and delete none. The agent folders come from the [agentic harness dev kit](https://github.com/pantheon-org/pantheon-agentic-harness-dev-kit), the same list pantheon-journal and pantheon-adr install into. The flags are listed by `pantheon-scaffold skill --help` and in the [CLI reference](cli-reference.md#pantheon-scaffold-skill). The decision is [ADR-0040](adr/0040-ship-the-migrate-skill-inside-the-runner.md).
 
 ## Tools the repository already uses
 

@@ -14,9 +14,6 @@ use std::process::{Command, Stdio};
 
 use serde_json::Value;
 
-const USAGE: &str =
-    "usage: scaffold-release notify --message-file <file> [--since <hours>] [--dry-run]";
-
 /// How many archived sessions are read per API page.
 const ARCHIVED_PAGE: usize = 200;
 
@@ -40,14 +37,12 @@ pub struct Session {
 }
 
 /// `notify` frames the body and mails it to every other session active in the window.
-pub fn command(args: &[&str], root: &Path, out: &mut dyn Write, err: &mut dyn Write) -> i32 {
-    let options = match parse_args(args) {
-        Ok(options) => options,
-        Err(message) => {
-            let _ = writeln!(err, "{message}");
-            return 2;
-        }
-    };
+pub(crate) fn command(
+    options: Options,
+    root: &Path,
+    out: &mut dyn Write,
+    err: &mut dyn Write,
+) -> i32 {
     dispatch(
         &options,
         &program(std::env::var("SCAFFOLD_OPENCODE").ok()),
@@ -126,47 +121,10 @@ fn dispatch(
 }
 
 #[derive(Debug)]
-struct Options {
-    message: String,
-    hours: u64,
-    dry_run: bool,
-}
-
-/// Splits the flags of `notify`. `--message-file` is the only required one.
-fn parse_args(args: &[&str]) -> Result<Options, String> {
-    let mut message: Option<String> = None;
-    let mut hours = DEFAULT_HOURS;
-    let mut dry_run = false;
-    let mut rest = args.iter();
-    while let Some(argument) = rest.next() {
-        match *argument {
-            "--dry-run" => dry_run = true,
-            "--message-file" => match rest.next() {
-                Some(file) => message = Some((*file).to_owned()),
-                None => return Err(format!("--message-file needs a file\n{USAGE}")),
-            },
-            "--since" => match rest.next() {
-                Some(value) => match value.parse::<u64>() {
-                    Ok(parsed) if parsed > 0 => hours = parsed,
-                    _ => {
-                        return Err(format!(
-                            "--since needs a positive number of hours, not {value:?}\n{USAGE}"
-                        ));
-                    }
-                },
-                None => return Err(format!("--since needs a positive number of hours\n{USAGE}")),
-            },
-            other => return Err(format!("unknown argument {other:?}\n{USAGE}")),
-        }
-    }
-    match message {
-        Some(message) => Ok(Options {
-            message,
-            hours,
-            dry_run,
-        }),
-        None => Err(format!("--message-file is required\n{USAGE}")),
-    }
+pub(crate) struct Options {
+    pub(crate) message: String,
+    pub(crate) hours: u64,
+    pub(crate) dry_run: bool,
 }
 
 /// The body to send, from the file the caller wrote. An empty body is refused: it would reach another session as a
@@ -541,53 +499,6 @@ mod tests {
         );
         assert_eq!(names(&[]), "no session");
         assert_eq!(hours(24), "24 h");
-    }
-
-    #[test]
-    fn the_message_defaults_to_a_day_and_takes_its_flags_in_any_order() {
-        let options = parse_args(&["--message-file", "note.md"]).unwrap();
-        assert_eq!(options.message, "note.md");
-        assert_eq!(options.hours, DEFAULT_HOURS);
-        assert!(!options.dry_run);
-
-        let options =
-            parse_args(&["--dry-run", "--since", "2", "--message-file", "note.md"]).unwrap();
-        assert_eq!(options.hours, 2);
-        assert!(options.dry_run);
-    }
-
-    #[test]
-    fn a_missing_file_or_a_bad_hour_count_is_usage() {
-        assert!(
-            parse_args(&[])
-                .unwrap_err()
-                .contains("--message-file is required")
-        );
-        assert!(
-            parse_args(&["--message-file"])
-                .unwrap_err()
-                .contains("--message-file needs a file")
-        );
-        assert!(
-            parse_args(&["--message-file", "n", "--since"])
-                .unwrap_err()
-                .contains("--since needs a positive number")
-        );
-        assert!(
-            parse_args(&["--message-file", "n", "--since", "0"])
-                .unwrap_err()
-                .contains("not \"0\"")
-        );
-        assert!(
-            parse_args(&["--message-file", "n", "--since", "many"])
-                .unwrap_err()
-                .contains("not \"many\"")
-        );
-        assert!(
-            parse_args(&["--message-file", "n", "--nope"])
-                .unwrap_err()
-                .contains("unknown argument")
-        );
     }
 
     #[test]

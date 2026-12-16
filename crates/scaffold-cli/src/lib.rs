@@ -5,9 +5,11 @@
 
 use scaffold_core::config_name::{CONFIG_NAME, refuse_old_name, refuse_old_name_in_root};
 use scaffold_core::init::Ecosystem;
+use std::ffi::OsStr;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
+pub mod cli;
 pub mod skill;
 
 /// The version the binary was built for: `SCAFFOLD_VERSION` at build time, or 0.0.0 when it is not set.
@@ -24,25 +26,10 @@ pub const EXIT_USAGE: i32 = 2;
 pub const EXIT_REFUSED: i32 = 3;
 pub const EXIT_DRIFT: i32 = 4;
 
-pub const USAGE: &str = "usage (exit codes: 0 ok, 1 error, 2 usage, 3 refused, 4 drift; --dry-run exits 3 when the render would be refused, otherwise 0):
-  pantheon-scaffold --version
-  pantheon-scaffold contract <scaffold.pkl> [--json] [--cache-dir <dir>] [--allow-local-package <dir>]...
-  pantheon-scaffold render <scaffold.pkl> [--root <dir>] [--dry-run] [--force] [--repair] [--strict] [--cache-dir <dir>] [--allow-local-package <dir>]... [--attempts <n>]
-  pantheon-scaffold check <scaffold.pkl> [--root <dir>] [--strict] [--cache-dir <dir>] [--allow-local-package <dir>]... [--attempts <n>]
-  pantheon-scaffold doctor [<scaffold.pkl>] [--root <dir>] [--json] [--cache-dir <dir>] [--allow-local-package <dir>]... [--attempts <n>]
-  pantheon-scaffold detach [--root <dir>] [--dry-run] [--force]
-  pantheon-scaffold latest [--include-prereleases] [--url <url>] [--root <dir>] [--attempts <n>]
-  pantheon-scaffold freshness [--url <url>] [--max-age-days <n>] [--attempts <n>]
-  pantheon-scaffold upgrade <version> [--root <dir>] [--config <file>] [--dry-run] [--force] [--no-render]
-  pantheon-scaffold init [--ecosystem <rust|typescript|python|go>] [--toolchain <x.y.z>] [--package-version <x.y.z>] [--binary --crate-name <name>] [--skills --skill-name <name>] [--composite-action] [--git-dependency-ignore <name>]... [--features <default|all>] [--write] [--root <dir>] [--cache-dir <dir>] [--allow-local-package <dir>] [--attempts <n>]
-  pantheon-scaffold migrate [--ecosystem <rust|typescript|python|go>] [--toolchain <x.y.z>] [--package-version <x.y.z>] [--binary --crate-name <name>] [--skills --skill-name <name>] [--composite-action] [--git-dependency-ignore <name>]... [--features <default|all>] [--write] [--as-presets | --accept-builtins] [--keep <path>]... [--overwrite <path>]... [--root <dir>] [--cache-dir <dir>] [--allow-local-package <dir>] [--attempts <n>]
-  pantheon-scaffold skill [--list | --file <path> | --write <dir>]
-  pantheon-scaffold backlog <render | publish> [--issues <file>] [--dry-run]";
-
 /// The default age limit of `freshness`, in days.
 pub const MAX_AGE_DAYS: u64 = 30;
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Flags {
     pub include_prereleases: bool,
     pub url: Option<String>,
@@ -99,140 +86,6 @@ fn resolve(cwd: &Path, value: &str) -> PathBuf {
     out
 }
 
-/// The value of `--features`: the package's `features` option, which is `default` or `all`. It is not cargo's list of features,
-/// so `foo,bar` and `All` are errors. Whether it means `all` is returned, so the last flag given wins.
-fn features_is_all(value: &str) -> Result<bool, String> {
-    match value {
-        "all" => Ok(true),
-        "default" => Ok(false),
-        other => Err(format!(
-            "--features must be default or all (the package's features option, not a list of cargo features), not {other:?}"
-        )),
-    }
-}
-
-/// A whole number of at least 1, read the way JavaScript's `Number()` reads it.
-#[expect(
-    clippy::cast_possible_truncation,
-    clippy::cast_sign_loss,
-    reason = "the value is checked to be a whole number between 1 and 9e15 before the cast"
-)]
-fn whole_number(text: Option<&String>) -> Option<u64> {
-    let n = text?.trim().parse::<f64>().ok()?;
-    (n.is_finite() && n.fract() == 0.0 && (1.0..9.0e15).contains(&n)).then_some(n as u64)
-}
-
-/// Reads the options that follow the command. An error is the message to print before the usage text.
-///
-/// # Errors
-///
-/// Returns a message when an option is unknown, a flag has no value, `--max-age-days` or `--attempts` is not a whole
-/// number of at least 1, or `--ecosystem` or `--features` has an unknown value.
-pub fn parse_flags(args: &[String], cwd: &Path) -> Result<Flags, String> {
-    let mut f = Flags {
-        include_prereleases: false,
-        url: None,
-        max_age_days: MAX_AGE_DAYS,
-        root: cwd.to_owned(),
-        dry_run: false,
-        force: false,
-        repair: false,
-        strict: false,
-        no_render: false,
-        config: None,
-        cache_dir: None,
-        local: Vec::new(),
-        attempts: 3,
-        ecosystem: None,
-        toolchain: None,
-        package_version: None,
-        crate_name: None,
-        skill_name: None,
-        write: false,
-        as_presets: false,
-        accept_builtins: false,
-        keep: Vec::new(),
-        overwrite: Vec::new(),
-        composite_action: false,
-        git_dependency_ignore: Vec::new(),
-        features_all: false,
-        binary: false,
-        skills: false,
-        json: false,
-        renovate_as_rendered: false,
-    };
-    let mut rest = args.iter();
-    while let Some(a) = rest.next().map(String::as_str) {
-        match a {
-            "--dry-run" => f.dry_run = true,
-            "--force" => f.force = true,
-            "--repair" => f.repair = true,
-            "--strict" => f.strict = true,
-            "--json" => f.json = true,
-            "--no-render" => f.no_render = true,
-            "--include-prereleases" => f.include_prereleases = true,
-            "--write" => f.write = true,
-            "--as-presets" => f.as_presets = true,
-            "--accept-builtins" => f.accept_builtins = true,
-            "--composite-action" => f.composite_action = true,
-            "--binary" => f.binary = true,
-            "--skills" => f.skills = true,
-            "--max-age-days" | "--attempts" => {
-                let n = whole_number(rest.next())
-                    .ok_or_else(|| format!("{a} needs a whole number of at least 1"))?;
-                if a == "--attempts" {
-                    f.attempts = u32::try_from(n).unwrap_or(u32::MAX);
-                } else {
-                    f.max_age_days = n;
-                }
-            }
-            "--url"
-            | "--root"
-            | "--allow-local-package"
-            | "--cache-dir"
-            | "--config"
-            | "--ecosystem"
-            | "--toolchain"
-            | "--package-version"
-            | "--crate-name"
-            | "--skill-name"
-            | "--features"
-            | "--keep"
-            | "--overwrite"
-            | "--git-dependency-ignore" => {
-                let value = rest
-                    .next()
-                    .filter(|v| !v.is_empty())
-                    .ok_or_else(|| format!("{a} needs a value"))?;
-                match a {
-                    "--url" => f.url = Some(value.clone()),
-                    "--root" => f.root = resolve(cwd, value),
-                    "--cache-dir" => f.cache_dir = Some(resolve(cwd, value)),
-                    "--config" => f.config = Some(value.clone()),
-                    "--ecosystem" => {
-                        f.ecosystem = Some(Ecosystem::parse(value).ok_or_else(|| {
-                            format!(
-                                "--ecosystem must be rust, typescript, python or go, not {value:?}"
-                            )
-                        })?)
-                    }
-                    "--toolchain" => f.toolchain = Some(value.clone()),
-                    "--package-version" => f.package_version = Some(value.clone()),
-                    "--crate-name" => f.crate_name = Some(value.clone()),
-                    "--skill-name" => f.skill_name = Some(value.clone()),
-                    "--features" => f.features_all = features_is_all(value)?,
-                    "--git-dependency-ignore" => f.git_dependency_ignore.push(value.clone()),
-                    "--keep" => f.keep.push(value.clone()),
-                    "--overwrite" => f.overwrite.push(value.clone()),
-                    _ => f.local.push(resolve(cwd, value)),
-                }
-            }
-            _ => return Err(format!("unknown option {a}")),
-        }
-    }
-    Ok(f)
-}
-
 struct Io<'a> {
     out: &'a mut dyn Write,
     err: &'a mut dyn Write,
@@ -280,89 +133,112 @@ fn github_token(github: Option<String>, gh: Option<String>) -> Option<String> {
 }
 
 /// Runs the command line and returns the exit code. `cwd` is where relative paths start.
-pub fn run(argv: &[String], cwd: &Path, out: &mut dyn Write, err: &mut dyn Write) -> i32 {
+pub fn run<S: AsRef<OsStr>>(
+    argv: &[S],
+    cwd: &Path,
+    out: &mut dyn Write,
+    err: &mut dyn Write,
+) -> i32 {
     run_with_env(argv, cwd, &Env::from_process(), out, err)
 }
 
 /// Like `run`, with the environment given instead of read.
-///
-/// # Panics
-///
-/// If a command that needs a config reaches its branch without one, or `rest` is empty when it is sliced. The usage checks
-/// above reject both cases with a usage error before they are reached.
-pub fn run_with_env(
-    argv: &[String],
+pub fn run_with_env<S: AsRef<OsStr>>(
+    argv: &[S],
     cwd: &Path,
     env: &Env,
     out: &mut dyn Write,
     err: &mut dyn Write,
 ) -> i32 {
     let mut io = Io { out, err };
-    let Some((cmd, rest)) = argv.split_first() else {
-        io.complain(USAGE);
-        return EXIT_USAGE;
-    };
-    if cmd == "--version" {
-        io.say(VERSION);
+    let words: Vec<&OsStr> = argv.iter().map(AsRef::as_ref).collect();
+    if let Some(spec) = cli::RunnerCli::spec_request(&words) {
+        let _ = write!(io.out, "{spec}");
         return EXIT_OK;
     }
-    // `backlog` reads the tracker through `gh`, not a scaffold.pkl, so it takes its own arguments.
-    if cmd == "backlog" {
-        return scaffold_core::backlog::command(rest, cwd, "gh", io.out, io.err);
-    }
-    // `skill` prints the embedded migrate-repository skill; it reads no configuration and takes its own arguments.
-    if cmd == "skill" {
-        return skill::command(rest, cwd, io.out, io.err);
-    }
-    // `doctor` takes a config path only when the next word is not an option; without one it reads the config in the root.
-    let doctor_config = (cmd == "doctor")
-        .then(|| rest.first().filter(|a| !a.starts_with("--")))
-        .flatten();
-    let no_config = matches!(
-        cmd.as_str(),
-        "detach" | "freshness" | "latest" | "init" | "migrate" | "doctor"
-    );
-    let needs_config = matches!(cmd.as_str(), "contract" | "render" | "check" | "upgrade");
-    let config = if no_config { None } else { rest.first() };
-    if !(no_config || needs_config && config.is_some()) {
-        io.complain(USAGE);
-        return EXIT_USAGE;
-    }
-    let flag_args = if no_config && doctor_config.is_none() {
-        rest
-    } else {
-        &rest[1..]
-    };
-    let flags = match parse_flags(flag_args, cwd) {
-        Ok(flags) => flags,
-        Err(message) => {
-            io.complain(&format!("{message}\n{USAGE}"));
+    let parsed = match cli::RunnerCli::parse_from(&words) {
+        Ok(parsed) => parsed,
+        Err(usage_rs::Error::Version { .. }) => {
+            io.say(VERSION);
+            return EXIT_OK;
+        }
+        Err(usage_rs::Error::Help { cmd, long }) => {
+            if let Some(page) =
+                cli::RunnerCli::render_help_styled(cmd, long, usage_rs::help::Style::PLAIN)
+            {
+                let _ = write!(io.out, "{page}");
+            }
+            return EXIT_OK;
+        }
+        Err(usage_rs::Error::HelpAll { cmd }) => {
+            if let Some(page) = usage_rs::help::render_all(cli::RunnerCli::spec(), cmd) {
+                let _ = write!(io.out, "{page}");
+            }
+            return EXIT_OK;
+        }
+        Err(usage_rs::Error::MissingArgsHelp { cmd }) => {
+            if let Some(page) =
+                cli::RunnerCli::render_help_styled(cmd, false, usage_rs::help::Style::PLAIN)
+            {
+                let _ = write!(io.err, "{page}");
+            }
+            return EXIT_USAGE;
+        }
+        Err(error) => {
+            let message = usage_rs::render_failure_plain(cli::RunnerCli::spec(), &words, &error);
+            let _ = write!(io.err, "{message}");
             return EXIT_USAGE;
         }
     };
-    match cmd.as_str() {
-        "contract" | "render" | "check" => {
-            let config = config.expect("checked above");
-            if let Err(message) = refuse_old_name(&cwd.join(config)) {
+    match cli::invoke(parsed, cwd) {
+        cli::Invocation::Contract { config, flags } => {
+            if let Err(message) = refuse_old_name(&cwd.join(&config)) {
                 io.complain(&message);
                 return EXIT_ERROR;
             }
-            command(cmd, config, cwd, &flags, env, &mut io)
+            command("contract", &config, cwd, &flags, env, &mut io)
         }
-        "doctor" => finish(run_doctor(doctor_config, cwd, &flags, &mut io), &mut io),
-        "detach" => finish(run_detach(&flags, &mut io), &mut io),
-        "freshness" => finish(run_freshness(&flags, env, &mut io), &mut io),
-        "latest" => finish(run_latest(&flags, env, &mut io), &mut io),
-        "init" => finish(run_init(&flags, env, &mut io), &mut io),
-        "migrate" => finish(run_migrate(&flags, env, &mut io), &mut io),
-        "upgrade" => {
-            let version = config.expect("checked above");
-            finish(run_upgrade(version, &flags, env, &mut io), &mut io)
+        cli::Invocation::Render { config, flags } => {
+            if let Err(message) = refuse_old_name(&cwd.join(&config)) {
+                io.complain(&message);
+                return EXIT_ERROR;
+            }
+            command("render", &config, cwd, &flags, env, &mut io)
         }
-        _ => {
-            io.complain(&format!("{cmd} is not a pantheon-scaffold command"));
-            EXIT_ERROR
+        cli::Invocation::Check { config, flags } => {
+            if let Err(message) = refuse_old_name(&cwd.join(&config)) {
+                io.complain(&message);
+                return EXIT_ERROR;
+            }
+            command("check", &config, cwd, &flags, env, &mut io)
         }
+        cli::Invocation::Doctor { config, flags } => {
+            finish(run_doctor(config.as_ref(), cwd, &flags, &mut io), &mut io)
+        }
+        cli::Invocation::Detach { flags } => finish(run_detach(&flags, &mut io), &mut io),
+        cli::Invocation::Freshness { flags } => {
+            finish(run_freshness(&flags, env, &mut io), &mut io)
+        }
+        cli::Invocation::Latest { flags } => finish(run_latest(&flags, env, &mut io), &mut io),
+        cli::Invocation::Init { flags } => finish(run_init(&flags, env, &mut io), &mut io),
+        cli::Invocation::Migrate { flags } => finish(run_migrate(&flags, env, &mut io), &mut io),
+        cli::Invocation::Upgrade { version, flags } => {
+            finish(run_upgrade(&version, &flags, env, &mut io), &mut io)
+        }
+        cli::Invocation::Skill(args) => skill::command(args, cwd, io.out, io.err),
+        cli::Invocation::Backlog {
+            action,
+            issues,
+            dry_run,
+        } => scaffold_core::backlog::command(
+            action,
+            issues.as_deref(),
+            dry_run,
+            cwd,
+            "gh",
+            io.out,
+            io.err,
+        ),
     }
 }
 
@@ -559,33 +435,29 @@ fn prepare(
         ));
     }
     if let Err(problem) = validate_for(command, &request) {
-        io.complain(&format!("{problem}\n{USAGE}"));
+        io.complain(&problem.to_string());
         return Ok(Err(EXIT_USAGE));
     }
     if flags.local.len() > 1 {
-        io.complain(&format!(
-            "{command} takes one --allow-local-package folder\n{USAGE}"
-        ));
+        io.complain(&format!("{command} takes one --allow-local-package folder"));
         return Ok(Err(EXIT_USAGE));
     }
     if command == "init" && flags.as_presets {
-        io.complain(&format!("--as-presets belongs to migrate\n{USAGE}"));
+        io.complain("--as-presets belongs to migrate");
         return Ok(Err(EXIT_USAGE));
     }
     if command == "init" && flags.accept_builtins {
-        io.complain(&format!("--accept-builtins belongs to migrate\n{USAGE}"));
+        io.complain("--accept-builtins belongs to migrate");
         return Ok(Err(EXIT_USAGE));
     }
     if command != "migrate" && (!flags.keep.is_empty() || !flags.overwrite.is_empty()) {
-        io.complain(&format!(
-            "--keep and --overwrite belong to migrate\n{USAGE}"
-        ));
+        io.complain("--keep and --overwrite belong to migrate");
         return Ok(Err(EXIT_USAGE));
     }
     if flags.accept_builtins && flags.as_presets {
-        io.complain(&format!(
-            "--accept-builtins cannot be used with --as-presets: one replaces a drifted file, the other keeps it\n{USAGE}"
-        ));
+        io.complain(
+            "--accept-builtins cannot be used with --as-presets: one replaces a drifted file, the other keeps it",
+        );
         return Ok(Err(EXIT_USAGE));
     }
     if let Err(message) = refuse_old_name_in_root(&flags.root) {
@@ -766,7 +638,7 @@ fn run_migrate(flags: &Flags, env: &Env, io: &mut Io) -> Result<i32, String> {
     let resolved = match report.resolve(&choices) {
         Ok(resolved) => resolved,
         Err(message) => {
-            io.complain(&format!("{message}\n{USAGE}"));
+            io.complain(&message);
             return Ok(EXIT_USAGE);
         }
     };
@@ -1526,16 +1398,42 @@ mod tests {
         items.iter().map(|s| (*s).to_owned()).collect()
     }
 
+    /// Parses a command line in the test working directory, the way the runner would.
+    fn parse(items: &[&str]) -> cli::Invocation {
+        cli::parse_for_test(items, Path::new("/work")).unwrap()
+    }
+
     fn flags(items: &[&str]) -> Flags {
-        parse_flags(&args(items), Path::new("/work")).unwrap()
+        match parse(items) {
+            cli::Invocation::Contract { flags, .. }
+            | cli::Invocation::Render { flags, .. }
+            | cli::Invocation::Check { flags, .. }
+            | cli::Invocation::Doctor { flags, .. }
+            | cli::Invocation::Detach { flags }
+            | cli::Invocation::Latest { flags }
+            | cli::Invocation::Freshness { flags }
+            | cli::Invocation::Upgrade { flags, .. }
+            | cli::Invocation::Init { flags }
+            | cli::Invocation::Migrate { flags } => flags,
+            other => panic!("no flags for {other:?}"),
+        }
+    }
+
+    fn flag_error(items: &[&str]) -> String {
+        cli::parse_for_test(items, Path::new("/work"))
+            .expect_err("the command line should be refused")
     }
 
     #[test]
     fn keep_and_overwrite_repeat_and_each_needs_a_path() {
-        let f = flags(&["--keep", "a", "--keep", "b", "--overwrite", "c"]);
+        let f = flags(&["migrate", "--keep", "a", "--keep", "b", "--overwrite", "c"]);
         assert_eq!(f.keep, vec!["a", "b"]);
         assert_eq!(f.overwrite, vec!["c"]);
-        assert_eq!(flag_error(&["--keep"]), "--keep needs a value");
+        let error = flag_error(&["migrate", "--keep"]);
+        assert!(
+            error.contains("a value is required for '--keep <PATH>'"),
+            "{error}"
+        );
     }
 
     #[test]
@@ -1549,10 +1447,6 @@ mod tests {
                 "{flag}: {err}"
             );
         }
-    }
-
-    fn flag_error(items: &[&str]) -> String {
-        parse_flags(&args(items), Path::new("/work")).unwrap_err()
     }
 
     /// Runs the command line and returns (exit code, stdout, stderr).
@@ -1590,15 +1484,14 @@ mod tests {
         assert!(out.contains("## Missing a field (1)"), "{out}");
         let (code, _, err) = go(&["backlog"], dir.path());
         assert_eq!(code, EXIT_USAGE);
-        assert!(err.starts_with("usage: pantheon-scaffold backlog"), "{err}");
-        assert!(USAGE.contains("pantheon-scaffold backlog <render | publish>"));
+        assert!(err.contains("pantheon-scaffold backlog"), "{err}");
     }
 
     #[test]
     fn the_defaults() {
-        let f = flags(&[]);
+        let f = flags(&["render", "x.pkl"]);
         assert_eq!(f.root, PathBuf::from("/work"));
-        assert_eq!((f.attempts, f.max_age_days), (3, 30));
+        assert_eq!(f.attempts, 3);
         assert!(
             !(f.dry_run || f.force || f.repair || f.strict || f.no_render || f.include_prereleases)
         );
@@ -1606,69 +1499,56 @@ mod tests {
             (f.url, f.config, f.cache_dir, f.local),
             (None, None, None, vec![])
         );
+        let freshness = flags(&["freshness"]);
+        assert_eq!((freshness.attempts, freshness.max_age_days), (3, 30));
     }
 
     #[test]
     fn each_switch_turns_on_only_itself() {
-        assert!(flags(&["--dry-run"]).dry_run);
-        assert!(flags(&["--force"]).force);
-        assert!(flags(&["--repair"]).repair);
-        assert!(flags(&["--strict"]).strict);
-        assert!(flags(&["--json"]).json);
-        assert!(flags(&["--no-render"]).no_render);
-        assert!(flags(&["--include-prereleases"]).include_prereleases);
-        let all = flags(&[
+        let render = flags(&[
+            "render",
+            "x.pkl",
             "--dry-run",
             "--force",
             "--repair",
             "--strict",
-            "--no-render",
-            "--include-prereleases",
         ]);
+        assert!(render.dry_run && render.force && render.repair && render.strict);
+        assert!(!(render.no_render || render.include_prereleases || render.json));
+        assert!(flags(&["contract", "x.pkl", "--json"]).json);
+        assert!(flags(&["upgrade", "0.2.0", "--no-render"]).no_render);
+        assert!(flags(&["latest", "--include-prereleases"]).include_prereleases);
+        let only_force = flags(&["render", "x.pkl", "--force"]);
         assert!(
-            all.dry_run
-                && all.force
-                && all.repair
-                && all.strict
-                && all.no_render
-                && all.include_prereleases
-        );
-        let only_force = flags(&["--force"]);
-        assert!(
-            !(only_force.dry_run
-                || only_force.repair
-                || only_force.strict
-                || only_force.no_render
-                || only_force.include_prereleases)
+            !(only_force.dry_run || only_force.repair || only_force.strict),
+            "{only_force:?}"
         );
     }
 
     #[test]
     fn options_with_a_value() {
         let f = flags(&[
+            "freshness",
             "--url",
             "http://x/y",
-            "--config",
-            "c.pkl",
             "--attempts",
             "5",
             "--max-age-days",
             "7",
         ]);
         assert_eq!(
-            (
-                f.url.as_deref(),
-                f.config.as_deref(),
-                f.attempts,
-                f.max_age_days
-            ),
-            (Some("http://x/y"), Some("c.pkl"), 5, 7)
+            (f.url.as_deref(), f.attempts, f.max_age_days),
+            (Some("http://x/y"), 5, 7)
         );
+        let upgrade = flags(&["upgrade", "0.2.0", "--config", "c.pkl"]);
+        assert_eq!(upgrade.config.as_deref(), Some("c.pkl"));
     }
 
     #[test]
     fn paths_are_made_absolute_from_the_working_directory() {
         let f = flags(&[
+            "render",
+            "x.pkl",
             "--root",
             "sub/../x",
             "--cache-dir",
@@ -1684,40 +1564,101 @@ mod tests {
     }
 
     #[test]
+    fn a_repeated_scalar_option_keeps_the_last_value() {
+        let f = flags(&[
+            "render",
+            "x.pkl",
+            "--root",
+            "a",
+            "--root",
+            "b",
+            "--attempts",
+            "2",
+            "--attempts",
+            "4",
+        ]);
+        assert_eq!(f.root, PathBuf::from("/work/b"));
+        assert_eq!(f.attempts, 4);
+        let init = flags(&["init", "--ecosystem", "rust", "--ecosystem", "go"]);
+        assert_eq!(init.ecosystem, Some(Ecosystem::Go));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_non_utf8_argument_is_a_usage_error_not_a_panic() {
+        use std::ffi::OsString;
+        use std::os::unix::ffi::OsStringExt;
+        let (mut out, mut err) = (Vec::new(), Vec::new());
+        let argv = [OsString::from("render"), OsString::from_vec(vec![0xff])];
+        let code = run(&argv, &here(), &mut out, &mut err);
+        assert_eq!(code, EXIT_USAGE);
+        assert_eq!(String::from_utf8_lossy(&out), "");
+        assert!(
+            String::from_utf8_lossy(&err).contains("invalid utf-8 sequence"),
+            "{}",
+            String::from_utf8_lossy(&err)
+        );
+    }
+
+    #[test]
     fn a_number_option_needs_a_whole_number_of_at_least_one() {
         for flag in ["--attempts", "--max-age-days"] {
-            let message = format!("{flag} needs a whole number of at least 1");
-            for bad in ["0", "-2", "1.5", "abc", "", "NaN", "Infinity"] {
-                assert_eq!(flag_error(&[flag, bad]), message, "{flag} {bad:?}");
+            for bad in ["0", "-2", "1.5", "abc", "NaN", "Infinity"] {
+                let error = flag_error(&["freshness", flag, bad]);
+                assert!(
+                    error.contains("needs a whole number of at least 1"),
+                    "{flag} {bad:?}: {error}"
+                );
             }
-            assert_eq!(flag_error(&[flag]), message);
+            let error = flag_error(&["freshness", flag]);
+            assert!(error.contains("a value is required"), "{flag}: {error}");
         }
-        assert_eq!(flags(&["--attempts", " 4 "]).attempts, 4);
-        assert_eq!(flags(&["--attempts", "2.0"]).attempts, 2);
-        assert_eq!(flags(&["--attempts", "1e1"]).attempts, 10);
+        let error = flag_error(&["freshness", "--attempts", ""]);
+        assert!(
+            error.contains("invalid value ''")
+                && error.contains("needs a whole number of at least 1"),
+            "{error}"
+        );
+        assert_eq!(flags(&["freshness", "--attempts", " 4 "]).attempts, 4);
+        assert_eq!(flags(&["freshness", "--attempts", "2.0"]).attempts, 2);
+        assert_eq!(flags(&["freshness", "--attempts", "1e1"]).attempts, 10);
     }
 
     #[test]
     fn a_value_option_needs_a_value() {
-        for flag in [
-            "--url",
-            "--root",
-            "--allow-local-package",
-            "--cache-dir",
-            "--config",
+        for items in [
+            &["freshness", "--url"][..],
+            &["render", "x.pkl", "--root"][..],
+            &["render", "x.pkl", "--allow-local-package"][..],
+            &["render", "x.pkl", "--cache-dir"][..],
+            &["upgrade", "0.2.0", "--config"][..],
         ] {
-            assert_eq!(flag_error(&[flag]), format!("{flag} needs a value"));
-            assert_eq!(flag_error(&[flag, ""]), format!("{flag} needs a value"));
+            let error = flag_error(items);
+            assert!(error.contains("a value is required"), "{items:?}: {error}");
         }
     }
 
     #[test]
     fn an_unknown_option_is_named() {
-        assert_eq!(
-            flag_error(&["--dry-run", "--nope"]),
-            "unknown option --nope"
+        let error = flag_error(&["detach", "--dry-run", "--nope"]);
+        assert!(
+            error.contains("unexpected argument '--nope' found"),
+            "{error}"
         );
-        assert_eq!(flag_error(&["stray"]), "unknown option stray");
+        let error = flag_error(&["detach", "stray"]);
+        assert!(
+            error.contains("unexpected argument 'stray' found"),
+            "{error}"
+        );
+    }
+
+    #[test]
+    fn the_spec_endpoint_prints_the_usage_spec() {
+        let (code, out, err) = go(&["__usage_spec__"], &here());
+        assert_eq!((code, err.as_str()), (EXIT_OK, ""));
+        assert!(out.starts_with("name pantheon-scaffold\n"), "{out}");
+        assert!(out.contains("cmd render"), "{out}");
+        assert!(out.contains("cmd skill"), "{out}");
     }
 
     #[test]
@@ -1738,26 +1679,49 @@ mod tests {
             &["check"],
             &["upgrade"],
         ] {
-            assert_eq!(
-                go(items, &here()),
-                (EXIT_USAGE, String::new(), format!("{USAGE}\n")),
-                "{items:?}"
-            );
+            let (code, out, err) = go(items, &here());
+            assert_eq!(code, EXIT_USAGE, "{items:?}");
+            assert_eq!(out, "", "{items:?}");
+            assert!(err.contains("pantheon-scaffold"), "{items:?}: {err}");
         }
     }
 
     #[test]
     fn a_bad_option_prints_the_message_and_the_usage() {
-        assert_eq!(
-            go(&["detach", "--nope"], &here()),
-            (
-                EXIT_USAGE,
-                String::new(),
-                format!("unknown option --nope\n{USAGE}\n")
-            )
-        );
+        let (code, out, err) = go(&["detach", "--nope"], &here());
+        assert_eq!((code, out.as_str()), (EXIT_USAGE, ""));
+        assert!(err.contains("unexpected argument '--nope' found"), "{err}");
         assert_eq!(go(&["render", "x.pkl", "--url"], &here()).0, EXIT_USAGE);
         assert_eq!(go(&["latest", "--url"], &here()).0, EXIT_USAGE);
+        assert_eq!(go(&["render", "x.pkl", "--json"], &here()).0, EXIT_USAGE);
+    }
+
+    #[test]
+    fn help_is_generated_per_command_and_exits_zero() {
+        let (code, out, err) = go(&["--help"], &here());
+        assert_eq!((code, err.as_str()), (EXIT_OK, ""));
+        assert!(out.contains("Usage: pantheon-scaffold"), "{out}");
+        assert!(out.contains("skill"), "{out}");
+        let (code, out, err) = go(&["render", "--help"], &here());
+        assert_eq!((code, err.as_str()), (EXIT_OK, ""));
+        assert!(out.contains("--allow-local-package"), "{out}");
+        assert!(out.contains("--root"), "{out}");
+    }
+
+    #[test]
+    fn malformed_invocations_are_refused_before_the_command_runs() {
+        let (code, _, err) = go(&["render", "x.pkl", "--root", "--dry-run"], &here());
+        assert_eq!(code, EXIT_USAGE);
+        assert!(
+            err.contains("a value is required for '--root <DIR>'"),
+            "{err}"
+        );
+        let (code, _, err) = go(&["backlog", "render", "--dry-run"], &here());
+        assert_eq!(code, EXIT_USAGE);
+        assert!(
+            err.contains("unexpected argument '--dry-run' found"),
+            "{err}"
+        );
     }
 
     /// A repository pinned to 0.1.0, for the refusals `upgrade` makes before it reaches for the network.
@@ -1829,18 +1793,12 @@ mod tests {
 
     #[test]
     fn upgrade_needs_a_version_and_knows_its_options() {
-        assert_eq!(
-            go(&["upgrade"], &here()),
-            (EXIT_USAGE, String::new(), format!("{USAGE}\n"))
-        );
+        let (code, out, err) = go(&["upgrade"], &here());
+        assert_eq!((code, out.as_str()), (EXIT_USAGE, ""));
+        assert!(err.contains("required arguments"), "{err}");
         let (code, _, err) = go(&["upgrade", "0.2.0", "--nope"], &here());
-        assert_eq!(
-            (code, err.as_str()),
-            (
-                EXIT_USAGE,
-                format!("unknown option --nope\n{USAGE}\n").as_str()
-            )
-        );
+        assert_eq!(code, EXIT_USAGE);
+        assert!(err.contains("unexpected argument '--nope' found"), "{err}");
     }
 
     #[test]
@@ -1854,6 +1812,8 @@ mod tests {
     #[test]
     fn the_pkl_options_come_from_the_flags() {
         let given = flags(&[
+            "render",
+            "x.pkl",
             "--allow-local-package",
             "p",
             "--attempts",
@@ -1868,7 +1828,7 @@ mod tests {
             (o.allow_files_under, o.attempts, o.cache_dir),
             (vec![PathBuf::from("/work/p")], 7, Some(PathBuf::from("/c")))
         );
-        let o = eval_options(&flags(&["--root", "/r"]));
+        let o = eval_options(&flags(&["render", "x.pkl", "--root", "/r"]));
         assert_eq!(
             (o.attempts, o.cache_dir),
             (3, Some(PathBuf::from("/r/.pkl-gen/cache")))
@@ -1877,7 +1837,7 @@ mod tests {
 
     #[test]
     fn the_pkl_options_carry_this_runner_version_so_a_failed_evaluation_can_say_to_upgrade() {
-        let o = eval_options(&flags(&["--root", "/r"]));
+        let o = eval_options(&flags(&["render", "x.pkl", "--root", "/r"]));
         assert_eq!(o.runner_version.as_deref(), Some(VERSION));
     }
 
@@ -1896,7 +1856,7 @@ mod tests {
     #[test]
     fn the_render_options_come_from_the_flags_and_carry_the_preset_hashes() {
         let o = render_options(
-            &flags(&["--force", "--dry-run", "--repair"]),
+            &flags(&["render", "x.pkl", "--force", "--dry-run", "--repair"]),
             Some("1.2.3".into()),
             &preset_inputs(&[("presets/a.pkl", "h1")]),
         );
@@ -1904,7 +1864,7 @@ mod tests {
         assert_eq!(o.package_version.as_deref(), Some("1.2.3"));
         assert_eq!(o.presets.len(), 1);
         assert_eq!(o.presets["presets/a.pkl"], "h1");
-        let o = render_options(&flags(&[]), None, &preset_inputs(&[]));
+        let o = render_options(&flags(&["render", "x.pkl"]), None, &preset_inputs(&[]));
         assert!(!(o.force || o.dry_run || o.repair));
         assert_eq!(o.package_version, None);
         assert!(o.presets.is_empty());
@@ -2119,6 +2079,7 @@ mod tests {
     #[test]
     fn init_reads_its_options() {
         let f = flags(&[
+            "init",
             "--ecosystem",
             "rust",
             "--toolchain",
@@ -2139,7 +2100,7 @@ mod tests {
         assert_eq!(f.crate_name.as_deref(), Some("c"));
         assert_eq!(f.skill_name.as_deref(), Some("s"));
         assert!(f.write && f.binary && f.skills);
-        let d = flags(&[]);
+        let d = flags(&["init"]);
         assert!(!(d.write || d.binary || d.skills));
         assert_eq!(
             (
@@ -2158,7 +2119,8 @@ mod tests {
             "--crate-name",
             "--skill-name",
         ] {
-            assert_eq!(flag_error(&[option]), format!("{option} needs a value"));
+            let error = flag_error(&["init", option]);
+            assert!(error.contains("a value is required"), "{option}: {error}");
         }
     }
 
@@ -2170,11 +2132,15 @@ mod tests {
             ("python", Ecosystem::Python),
             ("go", Ecosystem::Go),
         ] {
-            assert_eq!(flags(&["--ecosystem", name]).ecosystem, Some(ecosystem));
+            assert_eq!(
+                flags(&["init", "--ecosystem", name]).ecosystem,
+                Some(ecosystem)
+            );
         }
-        assert_eq!(
-            flag_error(&["--ecosystem", "elixir"]),
-            "--ecosystem must be rust, typescript, python or go, not \"elixir\""
+        let error = flag_error(&["init", "--ecosystem", "elixir"]);
+        assert!(
+            error.contains("--ecosystem must be rust, typescript, python or go, not \"elixir\""),
+            "{error}"
         );
     }
 
@@ -2182,6 +2148,7 @@ mod tests {
     fn the_composite_action_and_the_ignored_dependencies_are_read_and_the_ignores_can_be_repeated()
     {
         let f = flags(&[
+            "init",
             "--composite-action",
             "--git-dependency-ignore",
             "a",
@@ -2190,21 +2157,19 @@ mod tests {
         ]);
         assert!(f.composite_action);
         assert_eq!(f.git_dependency_ignore, ["a", "b"]);
-        let d = flags(&[]);
+        let d = flags(&["init"]);
         assert!(!d.composite_action && d.git_dependency_ignore.is_empty());
-        assert_eq!(
-            flag_error(&["--git-dependency-ignore"]),
-            "--git-dependency-ignore needs a value"
-        );
+        let error = flag_error(&["init", "--git-dependency-ignore"]);
+        assert!(error.contains("a value is required"), "{error}");
     }
 
     #[test]
     fn features_takes_default_or_all_and_the_last_one_given_wins() {
-        assert!(flags(&["--features", "all"]).features_all);
-        assert!(!flags(&["--features", "default"]).features_all);
-        assert!(!flags(&[]).features_all);
-        assert!(!flags(&["--features", "all", "--features", "default"]).features_all);
-        assert!(flags(&["--features", "default", "--features", "all"]).features_all);
+        assert!(flags(&["init", "--features", "all"]).features_all);
+        assert!(!flags(&["init", "--features", "default"]).features_all);
+        assert!(!flags(&["init"]).features_all);
+        assert!(!flags(&["init", "--features", "all", "--features", "default"]).features_all);
+        assert!(flags(&["init", "--features", "default", "--features", "all"]).features_all);
     }
 
     #[test]
@@ -2214,14 +2179,14 @@ mod tests {
                 "--features must be default or all (the package's features option, not a list of cargo features), not {value:?}"
             )
         };
-        assert_eq!(flag_error(&["--features", "foo,bar"]), bad("foo,bar"));
-        assert_eq!(flag_error(&["--features", "All"]), bad("All"));
-        assert_eq!(
-            flag_error(&["--features", "all", "--features", "other"]),
-            bad("other")
+        assert!(flag_error(&["init", "--features", "foo,bar"]).contains(&bad("foo,bar")));
+        assert!(flag_error(&["init", "--features", "All"]).contains(&bad("All")));
+        assert!(
+            flag_error(&["init", "--features", "all", "--features", "other"])
+                .contains(&bad("other"))
         );
-        assert_eq!(flag_error(&["--features"]), "--features needs a value");
-        assert_eq!(flag_error(&["--features", ""]), "--features needs a value");
+        assert!(flag_error(&["init", "--features"]).contains("a value is required"));
+        assert!(flag_error(&["init", "--features", ""]).contains(&bad("")));
     }
 
     #[test]
@@ -2237,16 +2202,13 @@ mod tests {
         assert_eq!((code, out.as_str()), (EXIT_USAGE, ""));
         assert!(
             err.starts_with(
-                "init needs --toolchain with --ecosystem rust, for example --toolchain 1.96.1\nusage"
+                "init needs --toolchain with --ecosystem rust, for example --toolchain 1.96.1"
             ),
             "{err}"
         );
         let (code, _, err) = init_in(dir.path(), &["--toolchain", "1.96.1", "--binary"]);
         assert_eq!(code, EXIT_USAGE);
-        assert!(
-            err.starts_with("--binary needs --crate-name\nusage"),
-            "{err}"
-        );
+        assert!(err.starts_with("--binary needs --crate-name"), "{err}");
         assert!(!dir.path().join("scaffold.pkl").exists());
     }
 
@@ -2399,15 +2361,12 @@ mod tests {
         let json: serde_json::Value = serde_json::from_str(out.trim()).expect("one JSON document");
         assert_eq!(json["schemaVersion"], 2);
         assert_eq!(json["files"].as_array().map(Vec::len), Some(4));
-        // render with --json still renders: it prints the plan, not the contract.
+        // `render --json` is a usage error now: a flag belongs to the command that declares it.
         let repo = tempfile::tempdir().unwrap();
         let (code, out, err) = with_repo("render", &["--json"], repo.path());
-        assert_eq!((code, err.as_str()), (EXIT_OK, ""));
-        assert!(
-            out.starts_with("create    .github/scripts/hello.sh\n"),
-            "{out}"
-        );
-        assert!(repo.path().join("rust-toolchain.toml").exists());
+        assert_eq!((code, out.as_str()), (EXIT_USAGE, ""));
+        assert!(err.contains("unexpected argument '--json' found"), "{err}");
+        assert!(!repo.path().join("rust-toolchain.toml").exists());
     }
 
     #[test]
@@ -2780,18 +2739,18 @@ mod tests {
     #[test]
     fn the_url_comes_from_the_flag_then_the_environment_then_the_default() {
         use scaffold_core::freshness::FRESHNESS_URL;
-        let with_flag = flags(&["--url", "http://flag"]);
+        let with_flag = flags(&["freshness", "--url", "http://flag"]);
         assert_eq!(
             freshness_url(&with_flag, Some("http://env".into())),
             "http://flag"
         );
         assert_eq!(
-            freshness_url(&flags(&[]), Some("http://env".into())),
+            freshness_url(&flags(&["freshness"]), Some("http://env".into())),
             "http://env"
         );
-        assert_eq!(freshness_url(&flags(&[]), None), FRESHNESS_URL);
+        assert_eq!(freshness_url(&flags(&["freshness"]), None), FRESHNESS_URL);
         assert_eq!(
-            freshness_url(&flags(&[]), Some(String::new())),
+            freshness_url(&flags(&["freshness"]), Some(String::new())),
             FRESHNESS_URL,
             "an empty variable is not an address"
         );
@@ -3123,7 +3082,7 @@ mod tests {
         let repo = tempfile::tempdir().unwrap();
         let f = Flags {
             root: repo.path().to_owned(),
-            ..flags(&[])
+            ..flags(&["render", "x.pkl"])
         };
         let c = contract_with(Some(&uri("0.2.0")));
         let (code, version, err) = gate_env(&c, &f, Mode::Render, &known_bad_env(&server));
@@ -3157,7 +3116,7 @@ mod tests {
         let f = Flags {
             root: repo.path().to_owned(),
             strict: true,
-            ..flags(&[])
+            ..flags(&["render", "x.pkl"])
         };
         let (code, version, err) = gate_env(
             &contract_with(Some(&uri("0.2.0"))),
@@ -3185,7 +3144,7 @@ mod tests {
         let server = stub(vec![(KNOWN_BAD_PATH, 500, "boom".to_owned())]);
         let f = Flags {
             root: repo.path().to_owned(),
-            ..flags(&[])
+            ..flags(&["render", "x.pkl"])
         };
         let (code, _, err) = gate_env(
             &contract_with(Some(&uri("0.2.0"))),
@@ -3262,7 +3221,7 @@ mod tests {
         let repo = tempfile::tempdir().unwrap();
         let f = Flags {
             root: repo.path().to_owned(),
-            ..flags(&[])
+            ..flags(&["render", "x.pkl"])
         };
         let (code, version, err) = gate_with(
             &contract_with(Some(&uri("0.2.0"))),
@@ -3304,7 +3263,7 @@ mod tests {
         .unwrap();
         let f = Flags {
             root: repo.path().to_owned(),
-            ..flags(&[])
+            ..flags(&["render", "x.pkl"])
         };
         let c = contract_with(Some(&uri("0.2.0")));
         let (code, _, err) = gate_with(&c, &f, scaffold_core::preflight::Mode::Render);
@@ -3329,7 +3288,7 @@ mod tests {
         let repo = tempfile::tempdir().unwrap();
         let f = Flags {
             root: repo.path().to_owned(),
-            ..flags(&[])
+            ..flags(&["render", "x.pkl"])
         };
         let mut c = contract_with(None);
         c.requires = Some(scaffold_core::contract::Requires {
@@ -3360,7 +3319,7 @@ mod tests {
         let f = Flags {
             root: repo.path().to_owned(),
             repair: true,
-            ..flags(&[])
+            ..flags(&["render", "x.pkl"])
         };
         let mut c = contract_with(None);
         c.security_builtins = Some(vec![scaffold_core::contract::SecurityBuiltin {

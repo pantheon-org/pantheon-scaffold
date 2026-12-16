@@ -191,17 +191,20 @@ rewritten by the `backlog-issue` workflow when an issue changes and nightly
 
 ## Changing a form
 
-The forms are owned files: the runner refuses a hand edit. Change the asset and render:
+The forms are owned files: the runner refuses a hand edit. Change the form in the
+Builtin and render:
 
-1. Edit the form's asset under `pkl/Builtins/issue-forms/assets/`. The file name keeps the
-   `.yml.j2` suffix, because the runner renders every structured asset as a Jinja template.
+1. Edit the form's function in `pkl/Builtins/issue-forms/Builtin.pkl`. The six files are
+   generated as `content` in Pkl, with no `.yml.j2` asset: `config.yml` from `options.blankIssues`,
+   the dropdown from `options.issueComponents`, and the bug report's environment wording from
+   `options.ecosystem`.
 
 2. Keep every `id` stable: each one names an answer, and renaming it starts a new one.
 
 3. Keep the `name`, `description`, `type` and `body` keys, and give every `input`,
    `textarea` and `dropdown` an `id` and `validations.required`.
 
-4. Render and commit the asset and the rendered files together:
+4. Render and commit the Builtin and the rendered files together:
 
    ```bash
    cargo run -p scaffold-cli -- render scaffold.pkl --allow-local-package pkl
@@ -238,5 +241,6 @@ it; `type` is the issue type the new issue starts with; `body` is the list of fi
   from [`.github/issue-types/types.json`](../.github/issue-types/types.json), or change the
   form to `Task`.
 - **A required answer is not enforced.** The field has no `validations.required: true`.
-- **The render refuses `.github/ISSUE_TEMPLATE/`.** The file is owned: change the asset
-  under `pkl/Builtins/issue-forms/assets/` and render.
+- **The render refuses `.github/ISSUE_TEMPLATE/`.** The file is owned: change the form
+  in `pkl/Builtins/issue-forms/Builtin.pkl` and render. A Preset that changed one with
+  `Presets.amendContext` must use `Presets.amendFile` instead.

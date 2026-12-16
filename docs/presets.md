@@ -66,6 +66,15 @@ Paths in `presets { }` are relative to the directory of `scaffold.pkl`, and must
 
 A step is found by its `name`. A step without one cannot be targeted.
 
+A file generated as `content` in its Builtin's Pkl code (for example the issue forms under
+`.github/ISSUE_TEMPLATE/`, `hk.shared.pkl` and `hk.pkl`) is not a template and has no context.
+`amendContext` on one fails with `preset: file "..." is not a template, so it has no context.
+Change its content with amendFile, or replace the file.` Use `amendFile` and change `content`:
+
+```pkl
+Presets.amendFile(files, ".github/ISSUE_TEMPLATE/config.yml", (f) -> (f) { content = f.content.replaceFirst("blank_issues_enabled: false", "blank_issues_enabled: true") })
+```
+
 ## Recipes
 
 **Append steps to a job.** Amending `steps { ... }` appends:
@@ -154,6 +163,7 @@ Editing a Preset is how you change what is rendered: edit it and run `render`. I
 | `preset: workflow "rust-cii" is not a builtin of this package version. Builtins: ...` | A typo, a package that no longer has that workflow, or a builtin that `options.without` leaves out (the message ends by saying so). |
 | `preset: job "build" does not exist in workflow "Rust CI". Jobs: build-test` | The same, for a job. |
 | `preset: context key "licenses" does not exist in the template "deny.toml". Keys: ...` | A misspelt variable, or a package version that renamed it. The message lists the keys. |
+| `preset: file "..." is not a template, so it has no context. Change its content with amendFile, or replace the file.` | `amendContext` was called on a file generated as `content` in its Builtin's Pkl code. Use `amendFile` instead. |
 | `preset presets/x.pkl is listed by scaffold.pkl but the file does not exist` | `presets { }` lists a file that is not there. |
 | `scaffold.pkl does not evaluate with 0.1.8, so nothing was changed:` followed by pkl's message | `upgrade` found that the new package breaks the config or a Preset. |
 | `#/presets/0: does not match ...` | A path in `presets { }` is not a `.pkl` file under `presets/`. |

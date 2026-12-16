@@ -5,7 +5,9 @@
 //! headings it writes instead.
 
 use regex::Regex;
-use scaffold_package_tests::presence::{COMPOSITION, eval_config, render};
+use scaffold_package_tests::pkg::{file, raw_contract, root};
+use scaffold_package_tests::presence::{COMPOSITION, config, eval_config, render};
+use scaffold_package_tests::repo::temp_dir;
 use std::collections::BTreeMap;
 use std::sync::LazyLock;
 
@@ -42,6 +44,44 @@ fn every_form_and_the_config_that_disables_blank_issues_are_rendered() {
     assert_eq!(
         FULL[&format!("{DIR}config.yml")],
         "blank_issues_enabled: false\n"
+    );
+}
+
+#[test]
+fn every_form_and_config_is_generated_content_with_no_template_or_context() {
+    let (_keep, path) = config(&[], "", COMPOSITION, "");
+    let raw = raw_contract(&path).expect("the raw contract evaluates");
+    for file_name in FORMS
+        .map(|(name, ..)| name)
+        .into_iter()
+        .chain(["config.yml"])
+    {
+        let path = format!("{DIR}{file_name}");
+        let entry = file(&raw, &path);
+        assert!(entry.get("content").is_some(), "{path}: no content");
+        assert!(entry.get("template").is_none(), "{path}: has template");
+        assert!(entry.get("context").is_none(), "{path}: has context");
+    }
+}
+
+#[test]
+fn a_preset_using_amend_context_on_a_form_fails_and_names_amend_file() {
+    let dir = temp_dir();
+    let path = dir.path().join("scaffold.pkl");
+    std::fs::write(
+        &path,
+        format!(
+            "amends \"file://{root}/pkl/Config.pkl\"\nimport \"file://{root}/pkl/Builtins.pkl\"\nimport \"file://{root}/pkl/GenFiles.pkl\"\nimport \"file://{root}/pkl/Presets.pkl\"\noptions {{ ecosystem = \"rust\"; toolchain = \"1.96.1\" }}\nfiles = Presets.amendContext(Builtins.workflowFiles(options), \".github/ISSUE_TEMPLATE/config.yml\", new Mapping {{ [\"blank_issues\"] = \"true\" }})\n",
+            root = root().display()
+        ),
+    )
+    .unwrap();
+    let error = raw_contract(&path).expect_err("the render is refused");
+    assert!(
+        error.contains(
+            "preset: file \".github/ISSUE_TEMPLATE/config.yml\" is not a template, so it has no context. Change its content with amendFile, or replace the file."
+        ),
+        "{error}"
     );
 }
 

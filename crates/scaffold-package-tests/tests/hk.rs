@@ -3,8 +3,8 @@
 
 use regex::Regex;
 use scaffold_package_tests::pkg::{
-    content, git_blob_sha, line_diff, paths, read, render, without_branch_skew_step,
-    without_no_cache_files_step,
+    content, file, fixture, git_blob_sha, line_diff, paths, raw_contract, read, render,
+    without_branch_skew_step, without_no_cache_files_step,
 };
 use scaffold_package_tests::repo::{git, git_init};
 use serde_json::Value;
@@ -88,6 +88,17 @@ fn the_hook_files_are_the_owned_shared_steps_module_and_the_seeded_hk_pkl() {
     let mut all = paths(&ALL);
     all.sort();
     assert_eq!(all, ["hk.pkl", "hk.shared.pkl"]);
+}
+
+#[test]
+fn both_hook_files_are_generated_content_with_no_template_or_context() {
+    let raw = raw_contract(&fixture("hk")).expect("the raw contract evaluates");
+    for path in ["hk.pkl", "hk.shared.pkl"] {
+        let entry = file(&raw, path);
+        assert!(entry.get("content").is_some(), "{path}: no content");
+        assert!(entry.get("template").is_none(), "{path}: has template");
+        assert!(entry.get("context").is_none(), "{path}: has context");
+    }
 }
 
 #[test]

@@ -62,6 +62,28 @@ Respect these, in this order of use:
    CI's `Docs drift` job fails a pull request that changes the source a mapped page describes without touching the page (`.github/docs-map.txt`, [docs/docs-drift.md](docs/docs-drift.md)); a change that needs no documentation says `Docs-Not-Needed: <reason>` in a commit message.
    CI's `Markdown` job also fails on a link to a file or heading that does not exist (`bash .github/scripts/check-links.sh`, with `lychee` from `mise.toml`); the external links are checked weekly, not on a pull request.
 
+## Reviewing a Spike
+
+A Spike review is a read-only assessment, not the Spike itself. Use the `spike-review` skill
+when asked to review a completed Spike issue, report or evidence bundle.
+
+- Pin the artifact (issue or path, commit or ref) and the decision it must unlock before
+  spawning reviewers. If it has no answerable question or recommendation, report that instead
+  of reviewing it.
+- Spawn the four reviewers independently and in parallel: Skeptic, Builder, Security and
+  Steward. Give each the same brief and none of the others' reports. They do not edit files,
+  post comments, open pull requests or spawn agents; each returns one structured report to
+  the lead.
+- The Security reviewer owns the threat model and reports assets, trust boundaries, abuse
+  paths, controls, mitigations and residual risk. Every other reviewer still flags a security
+  concern it notices; the lead does not accept a critical or high security finding until it is
+  fixed or explicitly accepted by the owner.
+- The lead checks contested and blocking claims itself. Do not decide by majority vote: an
+  evidence-backed blocker stands until answered or explicitly accepted by the owner.
+- Return one verdict — `accept`, `accept with conditions`, `return for evidence`, `reject` or
+  `decision needed` — with the evidence table, disagreements and next action. A review closes
+  no issue, posts no comment and writes no ADR unless the user asks.
+
 ## Guarded invariants
 
 - **The contract.** `contract.schema.json` is generated from the `serde` types in `crates/scaffold-core/src/contract.rs`, and `pkl/Config.pkl` renders the document. Change the types, run `cargo run -p scaffold-core --example render-contract-schema --features schema`, and commit the file it writes; never edit the schema by hand. The `contract_drift` and `contract_schema` tests, the `contract-schema` hook step and the `Contract schema drift` CI job fail on drift ([docs/contract-drift.md](docs/contract-drift.md)).

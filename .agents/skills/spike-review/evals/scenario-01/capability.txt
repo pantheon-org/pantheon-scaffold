@@ -1,0 +1,1 @@
+Run the four independent Spike reviewers, synthesise a supported Spike with its security threat model, and return one decision without changing any artefact.

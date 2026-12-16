@@ -1,0 +1,1 @@
+Refuse a majority-vote acceptance when the central measurement is unverified, report the disagreement and name the evidence that would settle it.

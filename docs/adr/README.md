@@ -57,5 +57,5 @@ Where the other kinds of record live:
 | [0036](0036-let-gh-actions-lock-own-action-pinning-in-rendered-workflows.md) | Let gh actions-lock own action pinning in rendered workflows | Accepted | 2026-12-15 |
 | [0037](0037-cancel-the-run-from-a-watcher-job-when-a-job-fails.md) | Cancel the run from a watcher job when a job fails | Proposed | 2026-12-15 |
 | [0038](0038-ship-an-idiomatic-rust-rulebook-as-an-opt-in-builtin.md) | Ship an idiomatic Rust rulebook as an opt-in Builtin | Accepted | 2026-12-15 |
-| [0039](0039-replace-the-hand-written-cli-parsers-with-clap.md) | Replace the hand-written CLI parsers with clap | Superseded by [ADR-0040](0040-define-the-clis-with-usage-rs-and-export-a-usage-spec.md) | 2026-12-16 |
-| [0040](0040-define-the-clis-with-usage-rs-and-export-a-usage-spec.md) | Define the CLIs with usage-rs and export a usage spec | Proposed | 2026-12-16 |
+| [0039](0039-replace-the-hand-written-cli-parsers-with-clap.md) | Replace the hand-written CLI parsers with clap | Superseded | 2026-12-16 |
+| [0041](0041-define-the-clis-with-usage-rs-and-export-a-usage-spec.md) | Define the CLIs with usage-rs and export a usage spec | Proposed | 2026-12-16 |

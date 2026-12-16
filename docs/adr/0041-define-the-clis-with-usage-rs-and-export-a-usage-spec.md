@@ -1,4 +1,4 @@
-# ADR-0040: Define the CLIs with usage-rs and export a usage spec
+# ADR-0041: Define the CLIs with usage-rs and export a usage spec
 
 - **Status:** Proposed
 - **Date:** 2026-12-16

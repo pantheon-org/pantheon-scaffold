@@ -20,7 +20,7 @@ clap, `clap_complete`, `clap_mangen` and `clap_usage` are not adopted. [Issue #4
 tracks the implementation; #469 (adopt clap) is closed as superseded, and [the clap evaluation](clap-evaluation.md) remains
 the record of the #463 prototype.
 
-The decision is [ADR-0040](adr/0040-define-the-clis-with-usage-rs-and-export-a-usage-spec.md). The cost is one new
+The decision is [ADR-0041](adr/0041-define-the-clis-with-usage-rs-and-export-a-usage-spec.md). The cost is one new
 runtime dependency tree (three MIT crates plus proc-macro build time, measured below), a pinned `usage` CLI for
 generated files, and the usual wording changes in parser tests and feature scenarios. The follow-up issue is
 [#474](https://github.com/pantheon-org/pantheon-scaffold/issues/474).

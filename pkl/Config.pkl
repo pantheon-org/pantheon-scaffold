@@ -130,6 +130,15 @@ class Options {
   /// before `-D warnings`, so CI fails on them. Rust only: setting it with `ecosystem = "typescript"` is an error. Off by default: a consumer
   /// that does not opt in gets no rule and no extra lint.
   rustIdioms: Boolean = false
+  /// Whether the repository lints its Markdown with markdownlint-cli2 instead of rumdl (the `markdownlint` toggle, #491). Pins `markdownlint-cli2`
+  /// in `.mise.toml`, adds a `markdownlint` step to the hooks and the `lint` tasks of `mise.toml`. It renders no configuration: the repository owns
+  /// its `.markdownlint.yaml` or `.markdownlint-cli2.*`. It replaces `rumdl`, which is left out for it, and leaving `markdownlint` out
+  /// with `options.without` while the option is on is an error. Off by default: a consumer that does not opt in keeps rumdl and gets nothing new.
+  markdownlint: Boolean = false
+  /// Whether the repository checks and formats its JavaScript, TypeScript and JSON with Biome (the `biome` toggle, #491). Pins `biome` in
+  /// `.mise.toml` and adds a `biome` step to the hooks. It renders no configuration: the repository owns its `biome.json`. Off by default: a consumer
+  /// that does not opt in gets nothing new.
+  biome: Boolean = false
   /// The parts a contributor chooses from in the issue forms' "Affected part" dropdown, in the order they appear. Empty (the default)
   /// renders no dropdown, so a repository that has no parts worth naming gets the five forms without one. The names are quoted in the YAML,
   /// so a space, a slash or a colon is safe. Read by the `issue-forms` builtin; setting a list while `options.without` leaves it out is an error.

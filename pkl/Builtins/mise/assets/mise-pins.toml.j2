@@ -48,6 +48,14 @@ shellcheck = "latest"
 # reports. Pinned exactly (unlike the other linters), bumped on purpose.
 rumdl = "{{ rumdl }}"
 {% endif %}
+{% if tools["markdownlint"] %}
+# Lints the Markdown; the repository owns its markdownlint configuration. Pinned in the scaffold package (Tools.pkl).
+"npm:markdownlint-cli2" = "{{ markdownlintCli2 }}"
+{% endif %}
+{% if tools["biome"] %}
+# Checks and formats JavaScript, TypeScript and JSON; the repository owns biome.json. Pinned in the scaffold package (Tools.pkl).
+biome = "{{ biome }}"
+{% endif %}
 {% if tools["agnix"] %}
 # Lints skill frontmatter and agent files. Pinned in the scaffold package (Tools.pkl).
 "github:agent-sh/agnix" = "{{ agnix }}"

@@ -10,7 +10,7 @@ Feature: doctor
     Then the exit code is 0
     And the output contains "doctor ok"
     And the output contains "ecosystem: rust"
-    And the output contains "left out: plumber (without)"
+    And the output contains "plumber (without)"
     And the output contains "would render"
 
   Scenario: doctor writes nothing

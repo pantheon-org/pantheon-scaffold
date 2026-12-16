@@ -1,0 +1,7 @@
+/// The markdownlint builtin: markdownlint-cli2 lints the repository's Markdown in place of rumdl. It renders no file of its own. Present only when
+/// `options.markdownlint` is on (`Presence.forOptions` leaves it out otherwise, and refuses it while `rumdl` is still on), it pins `markdownlint-cli2`
+/// in `.mise.toml`, adds the `markdownlint` step to `hk.shared.pkl` and the `lint` tasks to the seeded `mise.toml`. The repository owns its
+/// `.markdownlint.yaml` or `.markdownlint-cli2.*`. `Builtins.pkl` has no function for it, because the other builtins' templates read
+/// `present["markdownlint"]`.
+@ModuleInfo { minPklVersion = "0.32.0" }
+module pantheon.scaffold.builtins.Markdownlint

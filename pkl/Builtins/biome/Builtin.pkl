@@ -1,0 +1,5 @@
+/// The biome builtin: Biome checks and formats the repository's JavaScript, TypeScript and JSON. It renders no file of its own. Present only when
+/// `options.biome` is on (`Presence.forOptions` leaves it out otherwise), it pins `biome` in `.mise.toml` and adds the `biome` step to `hk.shared.pkl`.
+/// The repository owns `biome.json`. `Builtins.pkl` has no function for it, because the other builtins' templates read `present["biome"]`.
+@ModuleInfo { minPklVersion = "0.32.0" }
+module pantheon.scaffold.builtins.Biome

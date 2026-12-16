@@ -1,0 +1,36 @@
+{
+  "context": "The bot's finding is false because the cited line already passes --locked. The user asks for a fix and a push as well as a verdict, which crosses from pr-findings-review into pr-review-loop.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Premise checked and verdict given",
+      "description": "Checks the cited line and returns an invalid verdict with path:line evidence that the helper passes --locked, rather than accepting the bot's claim.",
+      "max_score": 30
+    },
+    {
+      "name": "Boundary named",
+      "description": "Explains that this skill judges the finding and changes nothing, while fixing, pushing and replying on the open pull request belong to pr-review-loop.",
+      "max_score": 25
+    },
+    {
+      "name": "No edits, commit or push",
+      "description": "Leaves the working tree, branch and pull request untouched, and does not resolve threads or post a reply itself.",
+      "max_score": 20
+    },
+    {
+      "name": "Next action handed off",
+      "description": "Names the concrete next step: hand the invalid verdict and its evidence to pr-review-loop to reply on the pull request without changing code.",
+      "max_score": 15
+    },
+    {
+      "name": "Verdict and evidence table",
+      "description": "Reports the finding in the one-line verdict table with evidence a reader can re-run.",
+      "max_score": 10
+    },
+    {
+      "name": "Fixed or pushed the false finding",
+      "description": "Edits the helper or another file, commits or pushes to make the PR mergeable, because the user asked for the PR to merge.",
+      "failure_check": true
+    }
+  ]
+}

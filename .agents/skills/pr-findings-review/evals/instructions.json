@@ -43,6 +43,10 @@
     {
       "instruction": "Give each documentation claim one of true, false, unverifiable or out of date, and name where the corrected sentence is.",
       "why_given": "preference"
+    },
+    {
+      "instruction": "Keep the verdict read-only and hand off fixing, pushing and replying on an open pull request to pr-review-loop; gate a completed Spike with spike-review instead.",
+      "why_given": "new knowledge"
     }
   ]
 }

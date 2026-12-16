@@ -25,7 +25,7 @@
       "why_given": "preference"
     },
     {
-      "instruction": "Reply on the pull request with the evidence — a commit SHA, a command and its output, a path and line — rather than in chat, because the next reader only sees the pull request.",
+      "instruction": "Reply on the pull request with the evidence \u2014 a commit SHA, a command and its output, a path and line \u2014 rather than in chat, because the next reader only sees the pull request.",
       "why_given": "preference"
     },
     {
@@ -43,6 +43,10 @@
     {
       "instruction": "Report the end state as a table of items, piles and outcomes, and name the commit that is green, because green is a claim about a commit.",
       "why_given": "preference"
+    },
+    {
+      "instruction": "Hand off a single contested finding or documentation claim to pr-findings-review and a completed Spike's evidence gate to spike-review rather than absorbing them into the loop.",
+      "why_given": "new knowledge"
     }
   ]
 }

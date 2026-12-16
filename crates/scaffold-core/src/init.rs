@@ -67,6 +67,8 @@ pub struct InitOptions {
     /// The package's `features = "all"`: the Rust CI workflow and the hooks build, lint and test with `--all-features`.
     /// `default` is the package's own default, so it is not written.
     pub features_all: bool,
+    /// Builtins to leave out (`options.without`), because the repository already has a tool for the job (`tools::left_out`).
+    pub without: Vec<String>,
 }
 
 /// Which package the config amends.
@@ -297,6 +299,10 @@ pub fn config_text_with(
     }
     if opts.features_all {
         options.push_str("  features = \"all\"\n");
+    }
+    if !opts.without.is_empty() {
+        let names: Vec<String> = opts.without.iter().map(|n| format!("\"{n}\"")).collect();
+        options.push_str(&format!("  without {{ {} }}\n", names.join("; ")));
     }
     Ok(format!(
         "// Written by `pantheon-scaffold init`. From here on `pantheon-scaffold upgrade` edits the amends line and the imports of the package, and everything else is yours.\namends \"{}\"\n\nimport \"{}\"\n{imports}\noptions {{\n{options}}}\n\n{listed}workflows {{ ...Builtins.standardWorkflows(options) }}\n\n{files}",
@@ -536,6 +542,24 @@ mod tests {
         assert!(
             plain.contains("  skills = false\n  binary = false\n}\n"),
             "default adds nothing after the other options: {plain}"
+        );
+    }
+
+    #[test]
+    fn a_builtin_the_repository_has_its_own_tool_for_is_left_out_by_name() {
+        let o = InitOptions {
+            without: vec!["rumdl".into(), "mise".into()],
+            ..opts()
+        };
+        let text = config_text(&o, &release()).unwrap();
+        assert!(
+            text.contains("  without { \"rumdl\"; \"mise\" }\n"),
+            "{text}"
+        );
+        assert!(
+            !config_text(&opts(), &release())
+                .unwrap()
+                .contains("without")
         );
     }
 

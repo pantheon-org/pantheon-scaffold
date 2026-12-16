@@ -41,6 +41,8 @@ Both toggles are written out in `scaffold.pkl` (`skills = false`, `binary = fals
 3. Dry run: prints the config and the list of files the render would write, then `dry run: init would write scaffold.pkl and N file(s). Run again with --write to write them.`
 4. With `--write`: writes `scaffold.pkl` (never over an existing one), then renders. A failure after that removes `scaffold.pkl` again.
 
+Before it builds the config, it looks at the root for a linter or formatter the project already uses. One that a Builtin duplicates (markdownlint, against `rumdl`) puts that Builtin in `options.without`, and each tool found is listed as a `tool` line; see [migrate.md](migrate.md#tools-the-repository-already-uses).
+
 A dry run may leave pkl's download cache in `.pkl-gen/cache/`, as `render --dry-run` does. It is ignored by the `.gitignore` the render writes.
 
 ## What `scaffold.pkl` holds

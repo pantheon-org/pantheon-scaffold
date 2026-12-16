@@ -5,7 +5,7 @@
 # `Pull Request Issue` (.github/rulesets/protect-main.json), so it is the gate that makes "no pull request without an issue" true.
 
 setup() {
-  load test_helper
+  load ../../../../tests/shell/test_helper
   common_setup
 }
 

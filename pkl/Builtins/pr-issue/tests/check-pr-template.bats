@@ -6,7 +6,7 @@
 # the required check `Pull Request Issue`, so an empty description fails the same gate as one that names no issue.
 
 setup() {
-  load test_helper
+  load ../../../../tests/shell/test_helper
   common_setup
   mkdir -p .github
   cp "$REPO_ROOT/.github/pull_request_template.md" .github/pull_request_template.md

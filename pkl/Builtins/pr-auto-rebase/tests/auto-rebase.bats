@@ -2,7 +2,7 @@
 # shellcheck disable=SC2016,SC1007
 
 setup() {
-  load test_helper
+  load ../../../../tests/shell/test_helper
   common_setup
   # PRS: the numbers gh lists. BEHIND_<n>: what the compare API says for PR n ("fail" makes it error). REBASE_FAILS: PR numbers whose rebase fails. LIST_FAILS: gh pr list fails.
   export PRS="" REBASE_FAILS="" LIST_FAILS=""

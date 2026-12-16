@@ -1,7 +1,8 @@
 # shellcheck shell=bash disable=SC2034,SC2154,SC2016
-# Shared setup for the bats suite in tests/shell/ (see tests/shell/README.md).
+# Shared setup for the bats suite (tests/shell/ and pkl/Builtins/<name>/tests/; see tests/shell/README.md).
 #
-# Every test file loads it with `load test_helper` and calls `common_setup` from its own `setup`. That gives each test:
+# Every test file loads it (`load test_helper` in tests/shell/, `load ../../../../tests/shell/test_helper` in a Builtin's tests/) and
+# calls `common_setup` from its own `setup`. That gives each test:
 #   - a private working directory ($WORK) it runs in, and a private $HOME, so nothing leaks from the machine or into it;
 #   - a directory of stand-in commands ($STUBS) in front of $PATH, with `gh` already stubbed to fail loudly, so a test that forgets to
 #     stub a GitHub call fails instead of reaching the network;
@@ -10,7 +11,7 @@
 #
 # Tests never need the network. `git` is the real one, but only ever runs in a repository the test made under $WORK.
 
-REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 SCRIPTS="$REPO_ROOT/.github/scripts"
 
 common_setup() {

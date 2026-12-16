@@ -2,7 +2,7 @@
 # shellcheck disable=SC2016
 
 setup() {
-  load test_helper
+  load ../../../../tests/shell/test_helper
   common_setup
   export CTXHARNESS_VERSION=1.2.3 RUN_URL="https://example.test/run/1"
   printf 'version: 1\n' > .ctxharness.yml

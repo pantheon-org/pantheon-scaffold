@@ -5,7 +5,7 @@
 # folders every ecosystem shares (.cache, .pkl-gen/cache, .rumdl_cache).
 
 setup() {
-  load test_helper
+  load ../../../../tests/shell/test_helper
   common_setup
   git init -q -b main .
 }

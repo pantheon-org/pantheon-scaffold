@@ -1,6 +1,7 @@
 name: shell-tests
 
-# The bats tests of the Shell scripts under .github/scripts/ (tests/shell/README.md). They stub gh and use throwaway git repositories, so they
+# The bats tests of the Shell scripts under .github/scripts/ (tests/shell/README.md), in tests/shell/ and beside each Builtin under
+# pkl/Builtins/<name>/tests/. They stub gh and use throwaway git repositories, so they
 # are offline and quick. The workflow runs on every pull request and every push to main, with no path filter, so `Shell tests` can be a
 # required check: a required check must never wait for a run that will not happen (see .github/rulesets/README.md). A change to a script or
 # to the tests is therefore always covered, and any other change finishes in the time it takes to install the pinned tools. One test file also

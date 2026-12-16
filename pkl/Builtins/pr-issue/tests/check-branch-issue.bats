@@ -5,7 +5,7 @@
 # the branch before the code is pushed. The workflow pr-issue.yml is the other half, on the description.
 
 setup() {
-  load test_helper
+  load ../../../../tests/shell/test_helper
   common_setup
 }
 

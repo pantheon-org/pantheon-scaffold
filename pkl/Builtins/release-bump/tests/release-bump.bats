@@ -2,7 +2,7 @@
 # shellcheck disable=SC2016,SC1007
 
 setup() {
-  load test_helper
+  load ../../../../tests/shell/test_helper
   common_setup
   export TAG=v1.2.3 TAG_SHA=abc123 POLL_SECONDS=0 MAX_POLLS=3
   write_file pkl/PklProject 'version = "1.2.3"'

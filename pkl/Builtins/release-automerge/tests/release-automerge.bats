@@ -2,7 +2,7 @@
 # shellcheck disable=SC2016,SC1007
 
 setup() {
-  load test_helper
+  load ../../../../tests/shell/test_helper
   common_setup
   # The release PR the stand-in gh lists; empty means there is none. NO_CHECKS: how many `gh pr checks` calls find no check yet.
   # CHECKS_EXIT: the exit of `gh pr checks --watch` (1 a failed check). The waits are 0 seconds so the tests do not sleep.

@@ -1,16 +1,21 @@
 # Shell script tests
 
 [bats-core](https://github.com/bats-core/bats-core) tests for the Shell scripts under `.github/scripts/`: one `<script>.bats` file per
-script, plus a shared `test_helper.bash`. [ADR-0023](../../docs/adr/0023-test-the-ci-shell-scripts-with-bats.md) says why.
+script. A script that is a Builtin asset has its test beside the Builtin, in `pkl/Builtins/<name>/tests/`; a script that belongs to no
+Builtin keeps its test in `tests/shell/`. `tests/shell/test_helper.bash` is shared by both trees.
+[ADR-0023](../../docs/adr/0023-test-the-ci-shell-scripts-with-bats.md) says why.
 
 ## Run them
 
 ```bash
-mise install --locked                       # pins bats, with the other tools
-mise run test:shell                         # the whole suite, in a few seconds
-bats tests/shell/release-bump.bats          # one file
-bats -f 'tag that is not' tests/shell       # the tests whose name matches
+mise install --locked                                      # pins bats, with the other tools
+mise run test:shell                                        # the whole suite, in a few seconds
+bats pkl/Builtins/release-bump/tests/release-bump.bats     # one Builtin's test file
+bats tests/shell/check-links.bats                          # one script that belongs to no Builtin
+bats -f 'tag that is not' tests/shell pkl/Builtins/*/tests  # the tests whose name matches
 ```
+
+`mise run test:shell` runs `tests/shell` and every folder matching `pkl/Builtins/*/tests`.
 
 The suite needs `git`, `jq`, `tar` and mikefarah `yq` v4 on the `PATH`; GitHub-hosted runners have them. Without that `yq`, the tests of
 `check-inline-scripts.sh` that parse YAML are skipped and the guard test still runs. The tests of `check-links.sh` that check real links run the
@@ -58,15 +63,16 @@ use `refute_*`.
 
 ## Add a test for a new script
 
-1. Create `tests/shell/<script-name>.bats`. Start from a small one such as `sync-labels.bats`:
+1. Create `<script-name>.bats` beside the Builtin that ships the script, in `pkl/Builtins/<name>/tests/`, or in `tests/shell/` when the
+   script belongs to no Builtin. Start from a small one such as `pkl/Builtins/sync-labels/tests/sync-labels.bats`:
 
    ```bash
    #!/usr/bin/env bats
 
    setup() {
-     load test_helper
+     load ../../../../tests/shell/test_helper   # in a Builtin test; `load test_helper` in tests/shell/
      common_setup
-     stub gh ':'            # or a body that answers by "$*", see release-automerge.bats
+     stub gh ':'            # or a body that answers by "$*", see pkl/Builtins/release-automerge/tests/release-automerge.bats
    }
 
    @test "my-script: does the thing on the happy path" {
@@ -80,15 +86,16 @@ use `refute_*`.
    command the script calls. Name each test `<script>: <what it does>`.
 
 3. Give the stand-in `gh` an answer for every call the script makes, and no more. If the script needs state between calls, keep it in
-   `$STUB_DIR` (see `agnix-file-issues.bats`).
+   `$STUB_DIR` (see `pkl/Builtins/agnix/tests/agnix-file-issues.bats`).
 
-4. Run `shellcheck -s bats tests/shell/*.bats`, then the suite. To see whether a test can fail, break the script on purpose (drop a flag, flip
+4. Run `shellcheck -s bats tests/shell/*.bats pkl/Builtins/*/tests/*.bats`, then the suite. To see whether a test can fail, break the script on purpose (drop a flag, flip
    an exit code) and watch the test go red before you restore it.
 
 A script that cannot be tested without changing it (a hard-coded path, a command that cannot be replaced on the `PATH`) may get the smallest
 refactor that makes it testable, such as reading a path from an environment variable with the current value as the default. Say so in the
 pull request. A change to what a script does is a separate pull request.
 
-A script that is also a Builtin asset is rendered into `.github/scripts/` by this repository's own `scaffold.pkl`. Change its asset under
-`pkl/Builtins/<name>/assets/`, then render it with `cargo run -p scaffold-cli -- render scaffold.pkl --allow-local-package pkl`; `check`
-fails when the rendered copy drifts from the asset. Templated scripts are tested through their rendered copy under `.github/scripts/`.
+A script that is also a Builtin asset is rendered into `.github/scripts/` by this repository's own `scaffold.pkl`, and its test lives
+beside the Builtin in `pkl/Builtins/<name>/tests/`. Change its asset under `pkl/Builtins/<name>/assets/`, then render it with
+`cargo run -p scaffold-cli -- render scaffold.pkl --allow-local-package pkl`; `check` fails when the rendered copy drifts from the asset.
+Templated scripts are tested through their rendered copy under `.github/scripts/`.

@@ -22,7 +22,8 @@ Respect these, in this order of use:
 ## Language Preference
 
 - The project's code is Rust. Write all new code in Rust, to the [idiomatic Rust rule](.agents/rules/rust.md).
-- GitHub Actions scripts are Shell scripts under `.github/scripts/`, each with a bats test in `tests/shell/`.
+- GitHub Actions scripts are Shell scripts under `.github/scripts/`, each with a bats test beside the Builtin that ships it
+  (`pkl/Builtins/<name>/tests/`), or in `tests/shell/` when it belongs to no Builtin.
 - No tool or test of this repository is TypeScript any more, with one recorded exception: `.opencode/plugins/handover/` is an OpenCode plugin, which can only be TypeScript ([ADR-0027](docs/adr/0027-write-the-handover-plugin-in-typescript-outside-the-rust-workspace.md)). It sits outside the cargo workspace, has no runtime dependency and is tested with `bun --cwd .opencode/plugins/handover test --coverage` (`mise run test:handover`). Everything else new is Rust. `runner/` holds only `package.json`, which Phase 8 of `docs/ts-tooling-rust-port.md` deletes with the bun pin (history: `docs/runner-file-sort.md`). Do not add to it.
 
 ## Repository Map
@@ -31,7 +32,7 @@ Respect these, in this order of use:
 - `crates/scaffold-core`: shared library code.
 - `crates/scaffold-release`: the repository's own maintenance tooling (build, smoke, promote, pins, the not-doing page, the backlog check and the session notices). The backlog order itself is `scaffold-core`'s, so the runner's `backlog render` and `backlog publish` use it too.
 - `crates/scaffold-features`: the cucumber harness for `features/`.
-- `tests/shell/`: bats tests of the Shell scripts in `.github/scripts/`, one `.bats` file per script (`mise run test:shell`; [how to write one](tests/shell/README.md)).
+- `tests/shell/`: the shared `test_helper.bash` and the bats tests of the Shell scripts in `.github/scripts/` that belong to no Builtin; a Builtin's tests live in `pkl/Builtins/<name>/tests/` (`mise run test:shell`; [how to write one](tests/shell/README.md)).
 - `features/`: black-box behaviour of the runner, written as `.feature` files.
 - `pkl/`: the package. `pkl/Builtins/<name>/` is one Builtin. `pkl/PklProject` holds the package version.
 - `presets/`: this repository's own Presets, applied by `scaffold.pkl`.

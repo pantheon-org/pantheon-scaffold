@@ -2,7 +2,7 @@
 # shellcheck disable=SC2016,SC1007
 
 setup() {
-  load test_helper
+  load ../../../../tests/shell/test_helper
   common_setup
   export TAG=v1.2.3 DIST_DIR="$WORK/dist"
   mkdir -p "$DIST_DIR"

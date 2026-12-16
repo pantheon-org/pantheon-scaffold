@@ -12,7 +12,7 @@ The flags are listed by `scaffold-release notify --help` and in the [release ref
 
 1. Reads the body from `--message-file`, relative to the checkout unless the path is absolute.
 2. Runs `opencode session list --format json` and keeps the top-level sessions of this project.
-3. Asks `opencode api get /api/session?archived=true` for the archived session IDs, following `cursor.next` across pages, and drops every archived session. The CLI list still includes archived sessions and does not say which they are.
+3. Asks `opencode api get /api/session?archived=true` for the archived session IDs, following `cursor.next` across pages, and drops every archived session. The CLI list still includes archived sessions and does not say which they are. A repeated cursor is refused rather than paged forever.
 4. Drops the session that is sending (`$OPENCODE_SESSION_ID`) and every session whose last activity is older than the window: 24 hours by default, `--since <hours>` otherwise. A session updated exactly on the boundary is kept.
 5. Frames the body with the two lines every notice carries, then sends one `opencode run --session <id> "<notice>"` per session.
 

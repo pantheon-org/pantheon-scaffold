@@ -29,7 +29,7 @@
       "why_given": "new knowledge"
     },
     {
-      "instruction": "Answer each Spike question and return one lead verdict — accept, accept with conditions, return for evidence, reject or decision needed — with the evidence table, disagreements and next action.",
+      "instruction": "Answer each Spike question and return one lead verdict \u2014 accept, accept with conditions, return for evidence, reject or decision needed \u2014 with the evidence table, disagreements and next action.",
       "why_given": "new knowledge"
     },
     {
@@ -39,6 +39,10 @@
     {
       "instruction": "Name what was not checked or what evidence would settle an open question instead of stretching the review into a second Spike.",
       "why_given": "preference"
+    },
+    {
+      "instruction": "Use pr-findings-review for a pull request's findings, claimed fixes or documentation claims, and pr-review-loop to drive an open pull request, instead of running the four Spike reviewers on them.",
+      "why_given": "new knowledge"
     }
   ]
 }

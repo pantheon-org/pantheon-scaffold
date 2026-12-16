@@ -1,0 +1,1 @@
+Recognises that a pull request's findings and a documentation claim are not a completed Spike, and routes them to pr-findings-review and pr-review-loop instead of running the four Spike reviewers.

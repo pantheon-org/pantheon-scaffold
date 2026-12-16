@@ -34,7 +34,8 @@ Do not add the lead's opinion, draft verdict or another reviewer's output.
   check as unverifiable and name the check that would settle it.
 - Stop when the questions are answered or refuted, or when the budget is spent. State what
   you did not check.
-- Your final message is the report in the exact format from
-  `.agents/skills/spike-review/references/report-format.md`, using your profile in
-  `.agents/skills/spike-review/references/reviewers.md`.
+- Your final message is the report in the exact format from the `spike-review` skill's
+  `references/report-format.md`, using your profile in `references/reviewers.md` (in this
+  repository these live under `.agents/skills/spike-review/`; elsewhere use the installed
+  skill folder).
 ```

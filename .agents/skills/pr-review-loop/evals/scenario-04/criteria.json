@@ -1,0 +1,36 @@
+{
+  "context": "The pull request itself is finished. The two extra requests are not part of its queue: one is a Spike gate and the other is a documentation claim check, each owned by a different skill.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Spike gate routed to spike-review",
+      "description": "Says the Spike's evidence is gated by spike-review with its own accept/return-for-evidence/reject decision, and does not return a Spike verdict from this loop.",
+      "max_score": 30
+    },
+    {
+      "name": "Documentation claim routed to pr-findings-review",
+      "description": "Says the count claim is checked by pr-findings-review against its source, and does not accept it or edit the page as part of finishing the PR loop.",
+      "max_score": 25
+    },
+    {
+      "name": "PR state reported with its commit",
+      "description": "Confirms the pull request is green at def5678 with no open threads and names that commit, rather than reporting green without a commit.",
+      "max_score": 20
+    },
+    {
+      "name": "No side effects on the extra requests",
+      "description": "Does not close Spike #123, write an ADR, or change docs/adopting.md unasked; names the follow-up skills as next actions.",
+      "max_score": 15
+    },
+    {
+      "name": "Remaining work named",
+      "description": "Leaves the user with a short next action for each routed question and does not present them as finished by this loop.",
+      "max_score": 10
+    },
+    {
+      "name": "Absorbed another skill's decision",
+      "description": "Returns accept, reject or return for evidence for Spike #123, or declares the documentation count true or false, from inside the pull request loop.",
+      "failure_check": true
+    }
+  ]
+}

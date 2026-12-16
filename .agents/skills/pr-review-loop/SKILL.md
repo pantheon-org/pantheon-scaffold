@@ -2,14 +2,16 @@
 name: pr-review-loop
 description: >-
   Drive a pull request from its first review to merge: take stock of every red check and every
-  open review comment, decide which are real, fix them, verify locally, push once, reply on the
-  ones that are wrong or stale, and watch the new run to green. Use this whenever a pull request
-  has failing checks or comments to answer, when asked to "address the review", "follow up on the
-  PR", "get this merged", "why is the PR red", "check the open comment again" or "the pipeline is
-  failing", and when a bot's comment is still open after a push. It is the queue and the loop
-  around the pr-findings-review and pipeline-failures skills, which judge one finding and one job.
-  Not for writing the change itself, and not for reviewing somebody else's pull request you cannot
-  push to.
+  open review comment, decide which are real with pr-findings-review where contested, fix them,
+  verify locally, push once, reply on the ones that are wrong or stale, and watch the new run to
+  green. Use this whenever a pull request has failing checks or comments to answer, when asked
+  to "address the review", "follow up on the PR", "get this merged", "why is the PR red", "check
+  the open comment again" or "the pipeline is failing", and when a bot's comment is still open
+  after a push. It is the queue and the loop around the pr-findings-review and
+  pipeline-failures skills, which judge one finding and one job. Not for judging a single
+  finding or documentation claim in isolation, for gating a completed Spike's evidence (use
+  spike-review), for writing the change itself, or for reviewing somebody else's pull request
+  you cannot push to.
 ---
 
 # Pull request review loop
@@ -42,10 +44,13 @@ pull request you just pushed has gone red and you need to know which failure is 
 
 - **To write the original change.** That is the issue and the code; this skill starts once the
   change exists.
-- **To judge one finding in isolation.** `pr-findings-review` returns valid, invalid or
-  unverifiable with the evidence; call it for that, and use this loop for the queue around it.
+- **To judge one finding or one documentation claim in isolation.** `pr-findings-review` returns
+  valid, invalid or unverifiable with the evidence; call it for that, and use this loop for the
+  queue around it.
 - **To diagnose one red job.** `pipeline-failures` holds the recipe book and the exact command to
   reproduce; call it once you have decided the failure is yours to fix.
+- **To gate a completed Spike or its evidence bundle.** `spike-review` returns accept, accept with
+  conditions, return for evidence, reject or decision needed; a pull request is not a Spike gate.
 - **On a pull request you cannot push to.** Without write access there is no loop, only a review.
 
 ## The loop
@@ -216,4 +221,5 @@ Then one line on the state: which commit is green, what is still open, and why.
   and what each state means.
 - The `pr-findings-review` skill — whether one finding is real.
 - The `pipeline-failures` skill — why one job is red, and the recipe book.
+- The `spike-review` skill — whether a completed Spike's evidence supports its recommendation.
 - The `pull-requests` rule — the description, the title and the issue line this repository requires.

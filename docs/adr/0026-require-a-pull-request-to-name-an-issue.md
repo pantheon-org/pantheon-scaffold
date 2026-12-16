@@ -65,6 +65,6 @@ the option is off by default.
 - `pkl/Builtins/pr-issue/`, `.github/workflows/pr-issue.yml`, `.github/scripts/check-pr-issue.sh` and
   `.github/scripts/check-branch-issue.sh`.
 - `crates/scaffold-package-tests/tests/pr_issue.rs`, `pkl/Builtins/pr-issue/tests/check-pr-issue.bats`, `pkl/Builtins/pr-issue/tests/check-branch-issue.bats` and
-  `features/pr-issue.feature`.
+  `pkl/Builtins/pr-issue/tests/pr-issue.feature`.
 - [.github/rulesets/README.md](../../.github/rulesets/README.md): `Pull Request Issue` among the required checks, and how to add it to an
   applied ruleset.

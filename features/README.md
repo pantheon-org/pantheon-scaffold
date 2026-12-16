@@ -23,7 +23,7 @@ What a repository renders is checked by `crates/scaffold-release/baseline/` (55 
 
 ## Write a scenario
 
-The step definitions are in `crates/scaffold-features/tests/features.rs`. They stay thin and say nothing about the language of the runner. A command line may use `<repo>` (the repository under test), `<package>` (this repository's `pkl` folder) and `<fixture:NAME>` (the `scaffold.pkl` in the fixture folder of that name under `crates/scaffold-package-tests/fixtures`). In a file written with `I write "..." to the file "..."`, `\n` is a newline. The harness runs `features/` and every `pkl/Builtins/<name>/tests/` folder in the package; a single-Builtin feature lives beside its Builtin and its path is given in full below.
+The step definitions are in `crates/scaffold-features/tests/features.rs`. They stay thin and say nothing about the language of the runner. A command line may use `<repo>` (the repository under test), `<package>` (this repository's `pkl` folder) and `<fixture:NAME>` (the `scaffold.pkl` in the fixture folder of that name under `crates/scaffold-package-tests/fixtures`). In a file written with `I write "..." to the file "..."`, `\n` is a newline. The harness runs `features/` and every `pkl/Builtins/<name>/tests/` folder in the repository; a single-Builtin feature lives beside its Builtin and its path is given in full below. [ADR-0042](../docs/adr/0042-colocate-each-builtins-tests-with-the-builtin.md) records the layout.
 
 | File | What it covers |
 |---|---|

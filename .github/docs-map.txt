@@ -17,3 +17,5 @@ AGENTS.md hk.pkl mise.toml
 docs/session-notices.md crates/scaffold-release/src/notify.rs
 .agents/rules/validation.md .github/scripts/check-links.sh .github/workflows/links.yml
 docs/workflow-layer.md crates/scaffold-core/src/backlog.rs crates/scaffold-core/assets/backlog.md.j2 pkl/Builtins/backlog-issue/** pkl/Builtins/rust-idioms/**
+tests/shell/README.md mise.toml .github/workflows/shell-tests.yml tests/shell/*.bats pkl/Builtins/*/tests/*.bats
+features/README.md crates/scaffold-features/tests/features.rs features/*.feature pkl/Builtins/*/tests/*.feature

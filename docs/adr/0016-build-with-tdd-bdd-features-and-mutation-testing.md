@@ -10,7 +10,7 @@ The runner writes into other repositories ([ADR-0008](0008-classify-files-and-gu
 
 ## Decision
 
-The engineering principles, in order, are TDD, BDD, KISS, YAGNI, DRY and SOLID, the last three where they apply. The test or feature is written first. Runner behaviour is specified as cucumber `.feature` files in `features/`, black-box: each scenario runs a binary and looks at its exit code, output and files, so the same files can run against any build. Step definitions stay thin and say nothing about the language of the runner. Mutation testing (`cargo-mutants`) runs on the Rust a pull request touches (`--in-diff`); a survivor is excluded by name in `.cargo/mutants.toml` with the reason beside it. `cargo-deny` checks advisories, licences and sources.
+The engineering principles, in order, are TDD, BDD, KISS, YAGNI, DRY and SOLID, the last three where they apply. The test or feature is written first. Runner behaviour is specified as cucumber `.feature` files in `features/` and in each Builtin's `tests/` folder where a feature covers that Builtin alone, black-box: each scenario runs a binary and looks at its exit code, output and files, so the same files can run against any build. Step definitions stay thin and say nothing about the language of the runner. Mutation testing (`cargo-mutants`) runs on the Rust a pull request touches (`--in-diff`); a survivor is excluded by name in `.cargo/mutants.toml` with the reason beside it. `cargo-deny` checks advisories, licences and sources.
 
 ## Alternatives considered
 

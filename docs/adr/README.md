@@ -4,7 +4,7 @@ An ADR records one decision that shapes how this repository is built: what was d
 
 ADR-0002 to ADR-0022 were written on 2026-12-06 from the design records, the git history and the code, and are marked `Inferred`. Their dates are the day each decision landed. Where a source gave no alternatives or no reason, the ADR says so.
 
-ADR-0019 to ADR-0023 are `Proposed`: they record what was built, and wait for the owner to confirm the reasons before they become `Accepted`.
+ADR-0019 to ADR-0022 are `Proposed`: they record what was built, and wait for the owner to confirm the reasons before they become `Accepted`.
 
 Where the other kinds of record live:
 
@@ -41,7 +41,7 @@ Where the other kinds of record live:
 | [0020](0020-leave-builtins-out-with-options-without.md) | Leave Builtins out with `options.without`, and fail when one that is needed is left out | Proposed | 2026-11-13 |
 | [0021](0021-add-an-opt-in-pages-builtin-with-the-deploy-permissions-in-one-job.md) | Add an opt-in `pages` Builtin that keeps the deploy permissions in one job | Proposed | 2026-12-06 |
 | [0022](0022-add-a-doctor-command-that-shows-the-packages-own-errors.md) | Add a read-only `doctor` command that shows the package's own errors | Proposed | 2026-12-06 |
-| [0023](0023-test-the-ci-shell-scripts-with-bats.md) | Test the CI shell scripts with bats | Proposed | 2026-12-06 |
+| [0023](0023-test-the-ci-shell-scripts-with-bats.md) | Test the CI shell scripts with bats | Superseded | 2026-12-06 |
 | [0024](0024-gate-the-release-automerge-on-the-release-pull-requests-checks.md) | Gate the release automerge on the release pull request's checks | Proposed | 2026-12-07 |
 | [0025](0025-rate-open-issues-with-priority-and-effort-labels.md) | Rate open issues with priority and effort labels, and derive the backlog page | Superseded | 2026-12-14 |
 | [0026](0026-require-a-pull-request-to-name-an-issue.md) | Require a pull request to name an issue, in the description and in the branch | Proposed | 2026-12-14 |
@@ -60,3 +60,4 @@ Where the other kinds of record live:
 | [0039](0039-replace-the-hand-written-cli-parsers-with-clap.md) | Replace the hand-written CLI parsers with clap | Superseded | 2026-12-16 |
 | [0040](0040-ship-the-migrate-skill-inside-the-runner.md) | Ship the migrate skill inside the runner | Proposed | 2026-12-16 |
 | [0041](0041-define-the-clis-with-usage-rs-and-export-a-usage-spec.md) | Define the CLIs with usage-rs and export a usage spec | Proposed | 2026-12-16 |
+| [0042](0042-colocate-each-builtins-tests-with-the-builtin.md) | Colocate each Builtin's tests with the Builtin | Proposed | 2026-12-16 |

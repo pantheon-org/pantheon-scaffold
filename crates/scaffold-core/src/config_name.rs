@@ -17,6 +17,9 @@ fn renamed() -> String {
 
 /// Refuses a config path whose file name is the old one. The match is exact and case-sensitive, and a directory of that name
 /// is not a config file, so it is let through.
+///
+/// # Errors
+/// Returns an error when `path` is a file named `pantheon.pkl`.
 pub fn refuse_old_name(path: &Path) -> Result<(), String> {
     if path.file_name().is_some_and(|n| n == OLD_CONFIG_NAME) && !path.is_dir() {
         return Err(renamed());
@@ -25,6 +28,9 @@ pub fn refuse_old_name(path: &Path) -> Result<(), String> {
 }
 
 /// Refuses a root that holds the old config file and not the new one, for a command that looks for the config in the root.
+///
+/// # Errors
+/// Returns an error when `root` holds `pantheon.pkl` and no `scaffold.pkl`.
 pub fn refuse_old_name_in_root(root: &Path) -> Result<(), String> {
     if !root.join(CONFIG_NAME).exists() && root.join(OLD_CONFIG_NAME).is_file() {
         return Err(renamed());

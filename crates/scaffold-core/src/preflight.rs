@@ -42,6 +42,9 @@ pub struct Preflight {
 
 /// The version the package was loaded as, read from its `package://` URI. A local package has none. A package URI whose
 /// version cannot be read is an error, never ignored.
+///
+/// # Errors
+/// Returns an error when the URI starts with `package://` but holds no version that parses as a semantic version.
 pub fn package_version_of(uri: Option<&str>) -> Result<Option<String>, String> {
     static VERSION: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
         regex::Regex::new(r"@([^@#/:]+)(?:::sha256:[0-9a-f]{64})?#").expect("valid")

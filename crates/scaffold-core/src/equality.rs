@@ -40,6 +40,9 @@ fn invalid_yaml(e: saphyr::ScanError) -> YamlError {
 }
 
 /// Parses YAML text into JSON data. Several documents become an array, none become null.
+///
+/// # Errors
+/// Returns an error when the text is not valid YAML, is nested deeper than the nesting limit, or contains an alias or a value that cannot be read.
 pub fn parse_yaml(text: &str) -> Result<Value, YamlError> {
     use saphyr::{YamlLoader, YamlOwned};
     check_nesting(text)?;
@@ -235,6 +238,9 @@ fn block_scalar_column(line: &str) -> Option<usize> {
 }
 
 /// Block-style duplicate key detection. Flow mappings on one line and block scalar contents are not inspected.
+///
+/// # Panics
+/// Panics if no mapping level is on the stack after a key is found, which cannot happen because one is pushed just before.
 pub fn find_duplicate_keys(text: &str) -> Vec<String> {
     let mut dups = Vec::new();
     let mut stack: Vec<(usize, std::collections::HashSet<String>)> = Vec::new();
@@ -321,6 +327,10 @@ fn diff(a: Option<&Value>, b: Option<&Value>, path: &str, out: &mut Vec<String>)
     }
 }
 
+/// Compares two workflows by the equality rule: parsed data, with `run:` scripts compared exactly and `on:` null as `{}`.
+///
+/// # Errors
+/// Returns an error when either workflow is not valid YAML, including a document nested deeper than the nesting limit or one that uses an unsupported alias.
 pub fn compare_workflows(canonical: &str, rendered: &str) -> Result<Comparison, YamlError> {
     let mut differences = Vec::new();
     let left = normalise(parse_yaml(canonical)?);

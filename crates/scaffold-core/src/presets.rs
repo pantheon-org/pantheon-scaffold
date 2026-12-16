@@ -20,6 +20,9 @@ impl std::error::Error for PresetError {}
 
 /// The hash of every listed Preset, by path. A listed file that is not there, or cannot be read as text, is an error naming the
 /// config that listed it.
+///
+/// # Errors
+/// Returns an error when a listed Preset file does not exist or cannot be read as UTF-8 text.
 pub fn read_listed(
     config_dir: &Path,
     config_name: &str,

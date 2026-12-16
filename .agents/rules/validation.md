@@ -4,7 +4,7 @@ Run these before finishing:
 
 ```bash
 cargo fmt --all --check
-cargo clippy --workspace --all-targets --locked -- -D warnings
+cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
 cargo build --workspace --locked
 cargo test --workspace --exclude scaffold-features --locked
 cargo build -p scaffold-cli && SCAFFOLD_BIN="$PWD/target/debug/pantheon-scaffold" cargo test -p scaffold-features

@@ -19,6 +19,11 @@ pub fn encode(bytes: &[u8]) -> String {
     out
 }
 
+/// Decodes standard base64 text, ignoring padding.
+///
+/// # Panics
+///
+/// Panics when `text` contains a byte outside the base64 alphabet and padding.
 pub fn decode(text: &str) -> Vec<u8> {
     let mut out = Vec::new();
     let mut buffer = 0u32;

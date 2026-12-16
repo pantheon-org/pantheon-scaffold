@@ -5,6 +5,10 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 /// An empty temporary directory, removed when it is dropped.
+///
+/// # Panics
+///
+/// Panics when the temporary directory cannot be created.
 pub fn temp_dir() -> tempfile::TempDir {
     tempfile::Builder::new()
         .prefix("scaffold-test-")
@@ -13,6 +17,10 @@ pub fn temp_dir() -> tempfile::TempDir {
 }
 
 /// Runs git in a directory with the `GIT_*` variables removed, so a hook or a worktree environment cannot redirect it. Returns stdout.
+///
+/// # Panics
+///
+/// Panics when git cannot be run or exits non-zero.
 pub fn git(dir: &Path, args: &[&str]) -> String {
     let mut command = Command::new("git");
     command
@@ -55,6 +63,10 @@ pub fn commit_all(dir: &Path, message: &str) {
 }
 
 /// The file modes git has in its index, by path.
+///
+/// # Panics
+///
+/// Panics when git fails, or when an entry of `git ls-files -s` has no tab or no mode.
 pub fn modes(dir: &Path) -> BTreeMap<String, String> {
     git(dir, &["ls-files", "-s"])
         .lines()
@@ -93,12 +105,21 @@ pub fn tracked_files() -> Vec<String> {
 }
 
 /// Writes a file under a directory, making the folders it needs.
+///
+/// # Panics
+///
+/// Panics when `rel` has no parent folder, or when the folders or the file cannot be created.
 pub fn put(root: &Path, rel: &str, text: &str) {
     let path = root.join(rel);
     std::fs::create_dir_all(path.parent().expect("a parent folder")).unwrap();
     std::fs::write(path, text).unwrap();
 }
 
+/// Reads a file under a directory, named relative to it.
+///
+/// # Panics
+///
+/// Panics when the file cannot be read.
 pub fn get(root: &Path, rel: &str) -> String {
     std::fs::read_to_string(root.join(rel)).unwrap_or_else(|e| panic!("{rel}: {e}"))
 }
@@ -120,6 +141,10 @@ pub fn git_repo(files: &[(&str, &str)]) -> tempfile::TempDir {
 /// Writes an executable script and waits until it can be run. Running a file fails with ETXTBSY ("text file busy") while any process
 /// still holds it open for writing, and a test thread that forks at the wrong moment holds a copy of the descriptor until its own exec. So
 /// the script gets a guard line that makes a probe run exit at once, and the probe is repeated until it is no longer refused.
+///
+/// # Panics
+///
+/// Panics when `body` has no newline after its shebang line, when the script cannot be written or made executable, when the probe fails for a reason other than ETXTBSY, or when it stays busy after 500 attempts.
 pub fn write_script(path: &Path, body: &str) {
     use std::os::unix::fs::PermissionsExt;
     use std::process::Stdio;

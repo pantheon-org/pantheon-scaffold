@@ -14,6 +14,10 @@ use crate::json::{resolve, sort_like_javascript, stringify_indent_1};
 pub const USAGE: &str = "usage: scaffold-release baseline freeze <snapshot dir> > baseline.json";
 
 /// The frozen text of a snapshot folder, with a line break at the end.
+///
+/// # Errors
+///
+/// Returns a message when `dir` or a `.json` file in it cannot be read, or when a file is not valid JSON.
 pub fn freeze_text(dir: &Path) -> Result<String, String> {
     let mut files: Vec<String> = std::fs::read_dir(dir)
         .map_err(|e| format!("{}: {e}", dir.display()))?

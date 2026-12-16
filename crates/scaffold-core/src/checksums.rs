@@ -8,6 +8,9 @@ pub struct Checksum {
 
 /// Release assets are listed in sha256sum format: 64 hex characters, a space, an optional `*` binary marker, then the file
 /// name. A line that is not in that format is an error, never skipped.
+///
+/// # Errors
+/// Returns an error when a non-blank line is not a valid sha256sum line.
 pub fn parse_checksums(text: &str) -> Result<Vec<Checksum>, String> {
     // A name cannot hold a line break: JavaScript's `.` stops at \r,   and   as well as \n.
     static LINE: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
@@ -37,6 +40,9 @@ fn json(text: &str) -> String {
 }
 
 /// The checksum of one named file. A missing or repeated name is an error: a checksum must never be guessed or picked.
+///
+/// # Errors
+/// Returns an error when the checksums text is invalid, the named file has no checksum, or it has more than one.
 pub fn find_checksum(text: &str, name: &str) -> Result<String, String> {
     let all = parse_checksums(text)?;
     let mut hits = all.iter().filter(|c| c.name == name);
@@ -57,6 +63,9 @@ pub fn checksum_asset_url(base: &str, version: &str) -> String {
 }
 
 /// The inverse of `parse_checksums`, sorted by name so the file is the same however it was assembled.
+///
+/// # Errors
+/// Returns an error when an entry's checksum is not 64 lowercase hex characters or its name is empty, contains a line break, or has surrounding whitespace.
 pub fn format_checksums(list: &[Checksum]) -> Result<String, String> {
     for c in list {
         if c.sha256.len() != 64

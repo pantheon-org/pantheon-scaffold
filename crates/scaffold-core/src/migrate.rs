@@ -114,6 +114,9 @@ impl Report {
 
     /// Sorts the drifted files by what `choices` say. A path named by `--keep` or `--overwrite` must be a drifted file of this
     /// report and must not be named by both; a file nobody named takes the bulk choice, or is `undecided` when there is none.
+    ///
+    /// # Errors
+    /// Returns an error when `--keep` or `--overwrite` names a file that has not drifted, or a file is named by both.
     pub fn resolve(&self, choices: &Choices) -> Result<Resolved, String> {
         let drifted: BTreeSet<&str> = self.drifted_paths().into_iter().collect();
         for (flag, paths) in [
@@ -276,6 +279,10 @@ fn candidates(root: &Path) -> Result<Vec<String>, MigrateError> {
     Ok(out)
 }
 
+/// Classifies every file the contract lists and every candidate file under `root` as identical, drifted, new, seed-kept, external or per-repo.
+///
+/// # Errors
+/// Returns an error when a contract path escapes the repository, a file's content cannot be rendered, or a candidate directory or file under `root` cannot be read.
 pub fn classify(contract: &Contract, root: &Path) -> Result<Report, MigrateError> {
     let mut entries = Vec::new();
     for file in &contract.files {
@@ -379,6 +386,9 @@ fn preset_text(genfile_import: &str, target: &str, text: &str, differences: &[St
 
 /// One Preset per drifted file, each keeping the file as it is. `genfile_import` is the address of the package's `GenFiles.pkl`. A file
 /// that is not text cannot be kept this way. A Preset never takes the name of a file that is already under `presets/`.
+///
+/// # Errors
+/// Returns an error when a drifted file cannot be read, is not UTF-8 text, or there are too many Presets with the same name.
 pub fn verbatim_presets(
     report: &Report,
     root: &Path,
@@ -393,6 +403,9 @@ pub fn verbatim_presets(
 }
 
 /// [`verbatim_presets`] for only the drifted files named in `keep`.
+///
+/// # Errors
+/// Returns an error when a kept file's path escapes the repository, the file cannot be read, it is not UTF-8 text, or there are too many Presets with the same name.
 pub fn verbatim_presets_of(
     report: &Report,
     root: &Path,

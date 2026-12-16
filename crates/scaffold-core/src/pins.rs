@@ -175,6 +175,10 @@ fn only_amends<'t>(text: &'t str, file: &str) -> Result<regex::Captures<'t>, Pin
     }
 }
 
+/// Reads the package version and checksum from the config's amends line, and the runner version from `.mise.toml`.
+///
+/// # Errors
+/// Returns an error when the config or `.mise.toml` is missing or unreadable, the config has no or more than one package amends line, or `.mise.toml` has no or more than one runner entry.
 pub fn read_pins(root: &Path, config: &str) -> Result<Pins, PinError> {
     let pkl = read_text(root, config)?;
     let amends = only_amends(&pkl, config)?;
@@ -188,6 +192,9 @@ pub fn read_pins(root: &Path, config: &str) -> Result<Pins, PinError> {
 }
 
 /// How many imports of the package the config has, which move with the amends line.
+///
+/// # Errors
+/// Returns an error when the config file is missing or cannot be read.
 pub fn count_package_imports(root: &Path, config: &str) -> Result<usize, PinError> {
     Ok(import_pattern()
         .find_iter(&read_text(root, config)?)
@@ -240,6 +247,9 @@ fn moved_config(pkl: &str, next: &NewPins) -> String {
 /// A Preset's text with every import of the package moved to the new version and checksum, and how many imports there are, or
 /// `None` when there is nothing to change: no import of the package, or all of them already there. A Preset that imports the package
 /// at another version than the config makes pkl stop with `Module version conflict`, so `upgrade` moves them together.
+///
+/// # Errors
+/// Returns an error when the next version is not a version or its checksum is not 64 lowercase hex characters.
 pub fn moved_imports(text: &str, next: &NewPins) -> Result<Option<(String, usize)>, PinError> {
     check_next(next)?;
     let count = import_pattern().find_iter(text).count();
@@ -248,6 +258,9 @@ pub fn moved_imports(text: &str, next: &NewPins) -> Result<Option<(String, usize
 }
 
 /// Rewrites both files in memory first, and writes either only when both rewrites worked.
+///
+/// # Errors
+/// Returns an error when the next version or checksum is invalid, either file is missing or unreadable, the config has no or more than one package amends line, `.mise.toml` has no or more than one runner entry, or a file cannot be written.
 pub fn write_pins(root: &Path, config: &str, next: &NewPins) -> Result<(), PinError> {
     check_next(next)?;
     let pkl = read_text(root, config)?;

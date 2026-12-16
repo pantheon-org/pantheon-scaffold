@@ -9,6 +9,10 @@ use scaffold_core::contract::parse_contract;
 use scaffold_core::pkl::{EvalOptions, eval_contract_json};
 
 /// The root of the repository.
+///
+/// # Panics
+///
+/// Panics when the repository root cannot be found or canonicalized.
 pub fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../..")
@@ -17,6 +21,10 @@ pub fn root() -> PathBuf {
 }
 
 /// Text of a file, named from the root of the repository.
+///
+/// # Panics
+///
+/// Panics when the file cannot be read.
 pub fn read(rel: &str) -> String {
     let path = root().join(rel);
     std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
@@ -33,18 +41,30 @@ pub fn fixture(name: &str) -> PathBuf {
 /// The contract of a config, as `pantheon-scaffold contract --json` prints it: evaluated with the core library, with the package in
 /// `pkl/` allowed as a local package, then parsed, which renders the files that are templates, and serialized again. The error is the
 /// message of the runner.
+///
+/// # Errors
+///
+/// Returns the runner's error when the config cannot be evaluated, or when its contract cannot be parsed or serialized.
 pub fn eval(config: &Path) -> Result<Value, String> {
     eval_detecting(config, false)
 }
 
 /// `eval`, with the answer the runner gives to "does the repository have a .coderabbit.yaml?". The tests do not ask the checkout, which has one
 /// until it renders pr-agent.
+///
+/// # Errors
+///
+/// Returns the runner's error when the config cannot be evaluated, or when its contract cannot be parsed or serialized.
 pub fn eval_detecting(config: &Path, coderabbit_yaml: bool) -> Result<Value, String> {
     eval_with(config, coderabbit_yaml, "")
 }
 
 /// `eval`, with both answers the runner gives about the repository: whether it has a `.coderabbit.yaml`, and which Renovate configuration file it
 /// has (`""` for none). The checkout is never asked: it has a Renovate file of its own.
+///
+/// # Errors
+///
+/// Returns the runner's error when the config cannot be evaluated, or when its contract cannot be parsed or serialized.
 pub fn eval_with(
     config: &Path,
     coderabbit_yaml: bool,
@@ -62,6 +82,10 @@ pub fn eval_with(
 }
 
 /// The files of a contract, by path, in the order the contract has them.
+///
+/// # Panics
+///
+/// Panics when the contract has no `files` list or a file has no `path` string.
 pub fn paths(contract: &Value) -> Vec<String> {
     contract["files"]
         .as_array()
@@ -72,6 +96,10 @@ pub fn paths(contract: &Value) -> Vec<String> {
 }
 
 /// The file of a contract with this path.
+///
+/// # Panics
+///
+/// Panics when the contract has no `files` list or no file with `path`.
 pub fn file<'a>(contract: &'a Value, path: &str) -> &'a Value {
     contract["files"]
         .as_array()
@@ -83,6 +111,10 @@ pub fn file<'a>(contract: &'a Value, path: &str) -> &'a Value {
 
 /// Replaces the commit of every pinned action with a marker, so a pin moving to a newer release does not break a comparison with a pinned
 /// upstream copy.
+///
+/// # Panics
+///
+/// Never panics; the regular expression is a fixed valid pattern.
 pub fn unpin(text: &str) -> String {
     Regex::new(r"@[0-9a-f]{40}\b")
         .expect("valid")
@@ -93,6 +125,10 @@ pub fn unpin(text: &str) -> String {
 /// The one step `rust-ci` renders that the frozen pantheon-adr copy does not have: the cargo cache of issue #234. A comparison with the pinned copy
 /// removes it first; `rust_ci_caches_cargo_right_after_the_toolchain_install` (tests/builtins.rs) pins where it sits and what it is. The version
 /// comment is optional because a contract has none and a rendered file has one. A text without the step is returned unchanged.
+///
+/// # Panics
+///
+/// Never panics; the regular expression is a fixed valid pattern.
 pub fn without_cargo_cache_step(text: &str) -> String {
     Regex::new(
         r"(?m)^[ ]*- name: Cache cargo\n[ ]*uses: Swatinem/rust-cache@[0-9a-f]{40}(?: # v\S+)?\n",
@@ -105,6 +141,10 @@ pub fn without_cargo_cache_step(text: &str) -> String {
 /// The `Cache cargo-deny` step of issue #342, which the frozen pantheon-adr copy of `cargo-deny.yml` does not have. A comparison with the pinned
 /// copy takes it out first; `cargo_deny_caches_the_binary_under_its_version_before_the_check` (tests/builtins.rs) pins what it is. A text
 /// without it is returned unchanged.
+///
+/// # Panics
+///
+/// Never panics; the regular expression is a fixed valid pattern.
 pub fn without_cargo_deny_cache_step(text: &str) -> String {
     Regex::new(
         r"(?m)^[ ]*- name: Cache cargo-deny\n[ ]*uses: actions/cache@[0-9a-f]{40}(?: # v\S+)?\n[ ]*with:\n(?:[ ]+(?:path|key): .*\n){2}\n?",
@@ -119,6 +159,10 @@ pub fn without_cargo_deny_cache_step(text: &str) -> String {
 /// pinned copy takes them out first; `release_automerge_reads_the_checks_with_the_workflow_token_and_has_time_to_wait_for_them` and
 /// `release_automerge_passes_the_files_of_the_rust_release_type_to_the_file_guard` (tests/release_builtins.rs) pin what they are. A text without them
 /// is returned unchanged.
+///
+/// # Panics
+///
+/// Never panics; the regular expressions are fixed valid patterns.
 pub fn without_release_checks_gate(text: &str) -> String {
     let text = Regex::new(
         r"(?m)^([ ]*)permissions:\n[ ]*contents: read\n[ ]*checks: read\n[ ]*statuses: read\n[ ]*pull-requests: read\n([ ]*)timeout-minutes: 30\n",
@@ -138,6 +182,10 @@ pub fn without_release_checks_gate(text: &str) -> String {
 /// have: its comment and its `["no-cache-files"]` entry. A comparison with a pinned copy takes it out first;
 /// `every_consumer_gets_the_workflow_the_script_and_the_hook_step_by_default` (tests/no_cache_files.rs) pins what it is. A text without it is
 /// returned unchanged.
+///
+/// # Panics
+///
+/// Never panics; the regular expression is a fixed valid pattern.
 pub fn without_no_cache_files_step(text: &str) -> String {
     Regex::new(r#"(?m)^(?:[ ]*//.*\n)*[ ]*\["no-cache-files"\] \{\n(?:.*\n)*?[ ]*\}\n"#)
         .expect("valid")
@@ -149,6 +197,10 @@ pub fn without_no_cache_files_step(text: &str) -> String {
 /// its comment and its `["branch-skew"]` entry. A comparison with a pinned copy takes it out first;
 /// `every_consumer_gets_the_script_and_the_pre_push_step_by_default` (tests/branch_skew.rs) pins what it is. A text without it is returned
 /// unchanged.
+///
+/// # Panics
+///
+/// Never panics; the regular expression is a fixed valid pattern.
 pub fn without_branch_skew_step(text: &str) -> String {
     Regex::new(r#"(?m)^(?:[ ]*//.*\n)*[ ]*\["branch-skew"\] \{\n(?:.*\n)*?[ ]*\}\n"#)
         .expect("valid")
@@ -170,6 +222,10 @@ pub fn without_retired_labels_path(text: &str) -> String {
 }
 
 /// The package version, from the one `version = "..."` line of `pkl/PklProject`.
+///
+/// # Panics
+///
+/// Panics when `pkl/PklProject` cannot be read or does not have exactly one version line.
 pub fn pkl_project_version() -> String {
     let text = read("pkl/PklProject");
     let line = Regex::new(r#"(?m)^[ \t]*version[ \t]*=[ \t]*"([^"]+)""#).expect("valid");
@@ -179,11 +235,19 @@ pub fn pkl_project_version() -> String {
 }
 
 /// The contract of a fixture, evaluated once for the process: a test file reads it from a `static`.
+///
+/// # Panics
+///
+/// Panics when the fixture's config cannot be evaluated.
 pub fn render(fixture_name: &str) -> Value {
     eval(&fixture(fixture_name)).unwrap_or_else(|e| panic!("{fixture_name}: {e}"))
 }
 
 /// The text of a file of a contract. Panics when the file has no content (an external file).
+///
+/// # Panics
+///
+/// Panics when the contract has no file with `path`, or that file has no `content` string.
 pub fn content<'a>(contract: &'a Value, path: &str) -> &'a str {
     file(contract, path)["content"]
         .as_str()
@@ -191,6 +255,10 @@ pub fn content<'a>(contract: &'a Value, path: &str) -> &'a str {
 }
 
 /// The mode of a file of a contract, as the contract writes it (`"0644"`).
+///
+/// # Panics
+///
+/// Panics when the contract has no file with `path`, or that file has no `mode` string.
 pub fn mode<'a>(contract: &'a Value, path: &str) -> &'a str {
     file(contract, path)["mode"]
         .as_str()
@@ -198,6 +266,10 @@ pub fn mode<'a>(contract: &'a Value, path: &str) -> &'a str {
 }
 
 /// The git blob hash of a text, as git computes it.
+///
+/// # Panics
+///
+/// Panics when git cannot be spawned, its stdin is unavailable, writing to it fails, or it cannot be waited on.
 pub fn git_blob_sha(text: &str) -> String {
     use std::io::Write;
     use std::process::{Command, Stdio};
@@ -218,6 +290,10 @@ pub fn git_blob_sha(text: &str) -> String {
 }
 
 /// A JSON file of the pinned upstream copies, such as `blobs.json`, read from `crates/scaffold-package-tests/upstream`.
+///
+/// # Panics
+///
+/// Panics when the file cannot be read or is not valid JSON.
 pub fn upstream_json(name: &str) -> Value {
     serde_json::from_str(&read(&format!(
         "crates/scaffold-package-tests/upstream/{name}"
@@ -227,6 +303,10 @@ pub fn upstream_json(name: &str) -> Value {
 
 /// The repository-relative path of an asset the package ships, found by name under `pkl/Builtins/<builtin>/assets/`. Panics when there is
 /// no copy, or more than one, and names what it found.
+///
+/// # Panics
+///
+/// Panics when `pkl/Builtins` cannot be read, or when the asset has zero or more than one copy.
 pub fn asset_path(name: &str) -> String {
     let builtins = root().join("pkl/Builtins");
     let mut found: Vec<String> = std::fs::read_dir(&builtins)
@@ -253,6 +333,10 @@ pub fn asset_path(name: &str) -> String {
 
 /// The pins are exactly these actions, each a 40 character commit with a version tag. The values move with the pin update workflow, so
 /// they are not asserted.
+///
+/// # Panics
+///
+/// Panics when `pins` is not a list, a pin lacks a string `action`, `sha` or `version`, or the actions or their shapes differ from what is expected.
 pub fn expect_pins(pins: &Value, actions: &[&str]) {
     let list = pins.as_array().expect("pins is a list");
     let mut got: Vec<&str> = list.iter().map(|p| p["action"].as_str().unwrap()).collect();
@@ -273,6 +357,10 @@ pub fn expect_pins(pins: &Value, actions: &[&str]) {
 }
 
 /// Runs `actionlint` over workflow files in a temporary repository and returns what it printed. Empty means clean.
+///
+/// # Panics
+///
+/// Panics when the temporary directory or a workflow file cannot be written, or when `actionlint` cannot be run.
 pub fn actionlint(files: &[(&str, &str)]) -> String {
     let dir = crate::repo::temp_dir();
     for (path, text) in files {
@@ -293,6 +381,10 @@ pub fn actionlint(files: &[(&str, &str)]) -> String {
 }
 
 /// The job ids of a workflow with their names, in the order the workflow has them.
+///
+/// # Panics
+///
+/// Panics when the workflow is not valid YAML or has no `jobs` object.
 pub fn jobs(workflow: &str) -> Vec<(String, Option<String>)> {
     let doc = crate::parse_yaml(workflow).expect("the workflow parses");
     doc["jobs"]
@@ -304,6 +396,10 @@ pub fn jobs(workflow: &str) -> Vec<(String, Option<String>)> {
 }
 
 /// The lines that differ between two texts, from `diff -U0`: the ones only in `a` and the ones only in `b`.
+///
+/// # Panics
+///
+/// Panics when the temporary directory or the files cannot be written, or when `diff` cannot be run.
 pub fn line_diff(a: &str, b: &str) -> (Vec<String>, Vec<String>) {
     let dir = crate::repo::temp_dir();
     std::fs::write(dir.path().join("a"), a).unwrap();

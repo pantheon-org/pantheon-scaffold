@@ -156,6 +156,9 @@ fn run(program: &str, root: &Path, args: &[&str]) -> Result<String, String> {
 }
 
 /// The `owner/name` of the repository `gh` resolves from `root` (or from `GH_REPO`).
+///
+/// # Errors
+/// Returns an error when `gh repo view` fails or its output is not `owner/name`.
 pub fn repository(root: &Path, program: &str) -> Result<(String, String), String> {
     let repo = run(
         program,
@@ -178,6 +181,9 @@ pub fn repository(root: &Path, program: &str) -> Result<(String, String), String
 }
 
 /// Reads the issues from a saved payload (relative to `root`): the whole GraphQL response or its `nodes` array.
+///
+/// # Errors
+/// Returns an error when the payload file cannot be read or is not a valid payload of issues.
 pub fn load(root: &Path, file: &str) -> Result<Vec<Issue>, String> {
     let path = if Path::new(file).is_absolute() {
         Path::new(file).to_path_buf()
@@ -189,6 +195,9 @@ pub fn load(root: &Path, file: &str) -> Result<Vec<Issue>, String> {
 }
 
 /// Reads every issue of `owner/name` with `gh api graphql`, one page at a time.
+///
+/// # Errors
+/// Returns an error when `gh api graphql` fails, a page cannot be parsed, or the read exceeds [`MAX_PAGES`] pages.
 pub fn from_gh(root: &Path, program: &str, owner: &str, name: &str) -> Result<Vec<Issue>, String> {
     let mut issues = Vec::new();
     let mut after: Option<String> = None;
@@ -224,6 +233,9 @@ pub fn from_gh(root: &Path, program: &str, owner: &str, name: &str) -> Result<Ve
 }
 
 /// One GraphQL page: its issues and, when there is one, the cursor of the next page.
+///
+/// # Errors
+/// Returns an error when the text is not JSON, is not a GraphQL payload with a `nodes` array, or an entry is invalid.
 pub fn parse_page(text: &str) -> Result<(Vec<Issue>, Option<String>), String> {
     let value: Value = serde_json::from_str(text).map_err(|e| format!("not JSON: {e}"))?;
     let page = value
@@ -250,6 +262,9 @@ pub fn parse_page(text: &str) -> Result<(Vec<Issue>, Option<String>), String> {
 
 /// Turns a saved payload into issues. It takes either the whole GraphQL response or the `nodes` array, so `--issues`
 /// reads what a person saved from `gh api graphql` without editing it.
+///
+/// # Errors
+/// Returns an error when the text is not JSON, is not a node array or GraphQL page, or an entry is invalid.
 pub fn parse_issues(text: &str) -> Result<Vec<Issue>, String> {
     let value: Value = serde_json::from_str(text).map_err(|e| format!("not JSON: {e}"))?;
     if let Some(nodes) = value.as_array() {
@@ -449,6 +464,9 @@ pub fn section(issue: &Issue) -> Section {
 }
 
 /// The page for the open issues in `issues`: closed issues and the page's own issue are left out.
+///
+/// # Errors
+/// Returns an error when the backlog template fails to render.
 pub fn render_page(issues: &[Issue]) -> Result<String, String> {
     let open: Vec<Issue> = issues
         .iter()
@@ -559,6 +577,9 @@ fn same_page(a: &str, b: &str) -> bool {
 /// Writes `page` into the page issue of `owner/name`: nothing when the body is already the page, an edit when it is not,
 /// and a new issue when there is none. A page issue that is not pinned is pinned; a pin GitHub refuses (three issues are
 /// already pinned, or the token cannot) is a warning on `err`, not a failure, because the page is still written.
+///
+/// # Errors
+/// Returns an error when the page is longer than [`MAX_BODY`] characters, `gh api` fails, or the response to creating the issue does not name its number.
 pub fn publish(
     root: &Path,
     program: &str,
@@ -650,6 +671,9 @@ pub fn publish(
 /// `backlog <render | publish> [--issues <file>] [--dry-run]`, as the runner's command line takes it. `render` prints the
 /// page; `publish` writes it to the page issue, or with `--dry-run` prints it and says what it would do. Returns the exit
 /// code: 0 done, 1 an error, 2 usage.
+///
+/// # Panics
+/// Panics if the repository owner and name were not read when publishing, an internal invariant: publishing always reads the repository.
 pub fn command(
     args: &[String],
     root: &Path,

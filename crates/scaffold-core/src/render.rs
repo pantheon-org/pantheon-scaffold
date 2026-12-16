@@ -4,6 +4,9 @@ use crate::contract::{ContractError, ContractFile, Pin};
 
 /// The text that lands on disk and is hashed: version comments are added to pinned `uses` lines of workflows and
 /// composite actions first.
+///
+/// # Errors
+/// Returns an error when a pinned `uses` line names an action and commit with no known version in `pins`, or carries a version comment that differs from the pin's version.
 pub fn final_content(f: &ContractFile, pins: &[Pin]) -> Result<String, ContractError> {
     static WORKFLOW: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
         regex::Regex::new(r"^\.github/(workflows/[^/]+\.ya?ml|actions/[^/]+/action\.ya?ml)$")

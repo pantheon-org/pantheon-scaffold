@@ -240,6 +240,9 @@ fn once(
 }
 
 /// Fails closed: after the attempts are used up a fetch problem is an error, never a pass.
+///
+/// # Errors
+/// Returns an error when pkl cannot be started, fails or times out after the allowed attempts, or its output is not JSON.
 pub fn eval_contract_json(
     config: &Path,
     cwd: &Path,
@@ -252,6 +255,9 @@ pub fn eval_contract_json(
 /// The value of one expression of the config, as JSON. The expression is the runner's own, never the consumer's: `pkl eval -x`
 /// prints a string raw, so the expression renders its value itself (`new JsonRenderer {}.renderValue(...)`). Read-only like the
 /// contract, with the same attempts and the same refusal to read a local package that was not allowed.
+///
+/// # Errors
+/// Returns an error when pkl cannot be started, the expression fails or times out after the allowed attempts, or its output is not JSON.
 pub fn eval_expression_json(
     config: &Path,
     cwd: &Path,

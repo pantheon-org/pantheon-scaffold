@@ -32,6 +32,12 @@ fn is_numeric(part: &str) -> bool {
 }
 
 /// Semver 2.0 precedence. Text that is not a version is an error, never a guess.
+///
+/// # Errors
+/// Returns an error when either argument is not a valid semantic version.
+///
+/// # Panics
+/// Panics if a version cannot be serialised for the error message, which cannot happen for a string.
 pub fn compare_semver(a: &str, b: &str) -> Result<Ordering, String> {
     let not_a_version = |text: &str| {
         format!(

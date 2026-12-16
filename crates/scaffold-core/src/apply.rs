@@ -190,6 +190,9 @@ fn settle(plan: &mut Plan, f: &ContractFile, abs: &Path, adopt: bool) -> Result<
 }
 
 /// Plans every action without touching the disk. Refusals are collected so the run can stop before writing anything.
+///
+/// # Errors
+/// Returns an error when two contract paths differ only by case, a path escapes the repository, a file cannot be read, or a file's content cannot be rendered (for example, an unknown pin).
 pub fn plan(
     contract: &Contract,
     root: &Path,
@@ -393,6 +396,10 @@ fn write_atomic(root: &Path, f: &ContractFile) -> Result<(), ApplyError> {
     std::fs::rename(&tmp, &abs).map_err(|e| io_error(&f.path, &e))
 }
 
+/// Applies the contract to the files under `root`, taking the write lock unless `opts.dry_run`, and writes the manifest.
+///
+/// # Errors
+/// Returns an error when `root` is not a directory, the lock cannot be acquired, the manifest cannot be read or written, planning fails, or a file cannot be written, chmodded, or deleted.
 pub fn apply(contract: &Contract, root: &Path, opts: &Options) -> Result<Report, ApplyError> {
     if !root.is_dir() {
         return Err(PathError(format!("{}: not a directory", root.display())).into());

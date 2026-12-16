@@ -12,6 +12,10 @@ pub use scaffold_core::equality::compare_directives;
 pub use scaffold_core::equality::{compare_workflows, parse_yaml};
 
 /// Parses TOML text.
+///
+/// # Panics
+///
+/// Panics when `text` is not valid TOML.
 pub fn parse_toml(text: &str) -> toml::Table {
     text.parse().expect("the TOML parses")
 }

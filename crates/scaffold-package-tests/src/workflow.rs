@@ -13,12 +13,21 @@ pub struct Workflow {
 
 impl Workflow {
     /// Reads and parses a workflow, named from the root of the repository.
+    ///
+    /// # Panics
+    ///
+    /// Panics when the file cannot be read or the text is not valid YAML.
     pub fn load(rel: &str) -> Self {
         let text = read(rel);
         let doc = parse_yaml(&text).unwrap_or_else(|e| panic!("{rel}: {e}"));
         Self { text, doc }
     }
 
+    /// The jobs of the workflow, in document order.
+    ///
+    /// # Panics
+    ///
+    /// Panics when the document has no `jobs` object.
     pub fn jobs(&self) -> Vec<(&str, &Value)> {
         self.doc["jobs"]
             .as_object()
@@ -28,6 +37,11 @@ impl Workflow {
             .collect()
     }
 
+    /// The job with this id.
+    ///
+    /// # Panics
+    ///
+    /// Panics when the workflow has no job named `name`.
     pub fn job(&self, name: &str) -> &Value {
         let job = &self.doc["jobs"][name];
         assert!(!job.is_null(), "no job {name}");
@@ -52,6 +66,10 @@ pub fn steps_of(job: &Value) -> &[Value] {
 }
 
 /// The jobs a job needs, whether `needs` is one name or a list.
+///
+/// # Panics
+///
+/// Panics when `needs` is a list with an entry that is not a string.
 pub fn needs(job: &Value) -> Vec<String> {
     match &job["needs"] {
         Value::String(one) => vec![one.clone()],
@@ -74,6 +92,10 @@ pub fn uses_of(step: &Value) -> &str {
 }
 
 /// The permissions of a job that are `write`, as `(permission, value)` pairs.
+///
+/// # Panics
+///
+/// Never panics; every matched value is the string `"write"`.
 pub fn writes(job: &Value) -> Vec<(String, String)> {
     job["permissions"]
         .as_object()

@@ -48,6 +48,10 @@ pub fn asset_names(version: &str) -> Vec<String> {
 }
 
 /// The package version, from the one `version = "..."` line of `pkl/PklProject`.
+///
+/// # Errors
+///
+/// Returns a message when `text` has no version line, or more than one.
 pub fn pkl_project_version(text: &str) -> Result<String, String> {
     static LINE: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
         regex::Regex::new(r#"(?m)^[ \t]*version[ \t]*=[ \t]*"([^"]+)""#).expect("valid")
@@ -75,6 +79,11 @@ pub(crate) fn tag_version(tag: &str) -> Option<String> {
 
 /// A release is cut from a tag `v<version>`, and the version must be the one in `pkl/PklProject`, because the package URI is
 /// built from it.
+///
+/// # Errors
+///
+/// Returns a message when `tag` is not a `v<version>` release tag, when `pkl_project` has no single version line, or when
+/// the tag's version differs from the declared one.
 pub fn check_tag(tag: &str, pkl_project: &str) -> Result<String, String> {
     let version = tag_version(tag).ok_or_else(|| {
         format!(
@@ -119,6 +128,11 @@ fn shown(version: Option<&Value>) -> String {
 /// The contents of `checksums.txt`: the three binaries, the package metadata file (its checksum is the one pkl checks with
 /// `::sha256`) and the zip. Before it is written the package files are checked against each other, so a release that
 /// disagrees with itself is never attested.
+///
+/// # Errors
+///
+/// Returns a message when a release file is missing or cannot be read, when the package metadata is not valid JSON or
+/// names another version, or when the metadata, the zip and the `.sha256` files disagree with one another.
 pub fn assemble_checksums(dir: &Path, version: &str) -> Result<String, String> {
     let missing: Vec<String> = asset_names(version)
         .into_iter()

@@ -51,13 +51,49 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
 /// The verbatim files of this builtin that `baseFiles()` renders: the policy `deny.toml` and the script that runs cargo-deny against it.
 function baseFiles(): Mapping<String, GenFiles.GenFile> = new {
   ["deny.toml"] = new GenFiles.GenFile {
-    template = read("assets/deny.toml.j2").text
-    context = new Mapping {
-      ["ignoreNote"] = Values.denyIgnoreNote
-      ["ignoreIds"] = Values.denyIgnoreIds
-      ["licences"] = Values.denyLicences
-      ["allowGit"] = Values.denyAllowGit
-    }
+    content = denyToml()
   }
   [".github/scripts/cargo-deny.sh"] = new GenFiles.GenFile { content = read("assets/cargo-deny.sh").text; executable = true }
 }
+
+/// `deny.toml`, generated from the policy lists in Values.pkl.
+local function denyToml(): String =
+  (List(
+    "# cargo-deny policy. Checked by .github/workflows/cargo-deny.yml.",
+    "# Shared across the pantheon-* tool repositories; keep the copies in step.",
+    "",
+    "[graph]",
+    "all-features = true",
+    "",
+    "[advisories]",
+    "# Fail on any RustSec advisory (vulnerability, unmaintained, unsound) and on",
+    "# yanked releases. To accept one deliberately, add its id to `ignore` with a reason.",
+    "yanked = \"deny\""
+  ) + Values.denyIgnoreNote.map((line) -> "# \(line)") + List(
+    "ignore = [\(quoted(Values.denyIgnoreIds))]",
+    "",
+    "[licenses]",
+    "allow = ["
+  ) + Values.denyLicences.map((l) -> "    \"\(l)\",") + List(
+    "]",
+    "confidence-threshold = 0.9",
+    "# The list is shared across repositories, so not every entry is used in each.",
+    "unused-allowed-license = \"allow\"",
+    "",
+    "[bans]",
+    "multiple-versions = \"warn\"",
+    "wildcards = \"deny\"",
+    "# Path dependencies inside the workspace have no version requirement.",
+    "allow-wildcard-paths = true",
+    "",
+    "[sources]",
+    "unknown-registry = \"deny\"",
+    "unknown-git = \"deny\"",
+    "allow-registry = [\"https://github.com/rust-lang/crates.io-index\"]",
+    "# The shared dev-kit is a git dependency until it is published to crates.io.",
+    "unused-allowed-source = \"allow\"",
+    "allow-git = [\(quoted(Values.denyAllowGit))]"
+  )).join("\n") + "\n"
+
+/// The values as a comma-separated TOML list of quoted strings.
+local function quoted(values: List<String>): String = values.map((v) -> "\"\(v)\"").join(", ")

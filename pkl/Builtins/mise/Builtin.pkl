@@ -15,34 +15,166 @@ import "../Shared.pkl"
 /// come from Tools.pkl, and the runner pin from the package version.
 function files(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
   let (p = Presence.forOptions(opts))
+  let (present = p.presentFlags)
+  let (tools = p.toolFlags)
   let (runner = opts.runnerVersion ?? packageVersion ?? throw("runnerVersion is not set and the package version cannot be read from a package URI: set options.runnerVersion when the package is loaded from a folder"))
   let (toolchain = if (p.hasRust()) opts.requireToolchain() else "")
-  let (templateContext = new Mapping {
-    ["present"] = p.presentFlags
-    ["tools"] = p.toolFlags
-    ["toolchain"] = toolchain
-    ["actionlint"] = Tools.actionlint
-    ["zizmor"] = Tools.zizmor
-    ["rumdl"] = Tools.rumdl
-    ["biome"] = Tools.biome
-    ["markdownlintCli2"] = Tools.markdownlintCli2
-    ["agnix"] = Tools.agnix
-    ["runner"] = runner
-    ["minimumReleaseAge"] = Tools.minimumReleaseAge
-    ["lockfilePlatforms"] = Tools.lockfilePlatforms
-  })
-    new {
-      ["mise.toml"] = new GenFiles.GenFile {
-        `class` = "seed"
-        template = read("assets/mise.toml.j2").text
-        context = templateContext
-      }
-      [".mise.toml"] = new GenFiles.GenFile {
-        template = read("assets/mise-pins.toml.j2").text
-        context = templateContext
-      }
-      ["mise.lock"] = new GenFiles.GenFile { `class` = "external" }
+  new {
+    ["mise.toml"] = new GenFiles.GenFile {
+      `class` = "seed"
+      content = miseSeed(present, tools)
     }
+    [".mise.toml"] = new GenFiles.GenFile {
+      content = misePins(present, tools, toolchain, runner)
+    }
+    ["mise.lock"] = new GenFiles.GenFile { `class` = "external" }
+  }
+
+/// `mise.toml`, the seeded repository config: a starting set of tasks for the builtins that are present and Rust tools.
+local function miseSeed(present: Mapping<String, Boolean>, tools: Mapping<String, Boolean>): String =
+  let (setup = if (present["hk"]) List(
+    "",
+    "[tasks.setup]",
+    "description = \"Install tools and git hooks\"",
+    "run = \"hk install\""
+  ) else List())
+  let (rumdl = if (present["rumdl"]) List(
+    "",
+    "[tasks.lint]",
+    "description = \"Lint all markdown (git-independent)\"",
+    "run = \"rumdl check .\"",
+    "",
+    "[tasks.lint-fix]",
+    "run = \"rumdl check --fix .\""
+  ) else List())
+  let (markdownlint = if (present["markdownlint"]) List(
+    "",
+    "[tasks.lint]",
+    "description = \"Lint all markdown (git-independent)\"",
+    "run = \"markdownlint-cli2 '**/*.md'\"",
+    "",
+    "[tasks.lint-fix]",
+    "run = \"markdownlint-cli2 --fix '**/*.md'\""
+  ) else List())
+  let (fmt = if (tools["rust"]) List(
+    "",
+    "[tasks.fmt]",
+    "description = \"Format Rust sources\"",
+    "run = \"cargo fmt --all\""
+  ) else List())
+  let (check = if (present["hk"]) List(
+    "",
+    "[tasks.check]",
+    "description = \"Run every hk check (the same steps as the git hooks)\"",
+    "run = \"hk check --all\""
+  ) else List())
+  (List(
+    "# This repository's mise config. Seeded once by pantheon-scaffold and yours to edit: the runner never",
+    "# rewrites it. The scaffold's tools and lockfile settings live in .mise.toml, which mise loads with",
+    "# this file and which wins a conflict. Add your own tools, hooks and tasks here.",
+    "",
+    "# Add your own tools here, for example:",
+    "# [tools]",
+    "# bun = \"1.4.2\"",
+    ""
+  ) + setup + rumdl + markdownlint + fmt + check).join("\n") + "\n"
+
+/// `.mise.toml`, the owned pins, lockfile policy, env and hooks, from Tools.pkl and the package version.
+local function misePins(present: Mapping<String, Boolean>, tools: Mapping<String, Boolean>, toolchain: String, runner: String): String =
+  let (rust = if (tools["rust"])
+    (if (present["rust-ci"]) List(
+      "# Same toolchain as rust-toolchain.toml; .github/scripts/check-toolchain-version.sh",
+      "# fails CI if they differ."
+    ) else List(
+      "# Same toolchain as rust-toolchain.toml."
+    )) + List(
+      "rust = { version = \"\(toolchain)\", components = \"rustfmt,clippy\" }"
+    )
+    else List())
+  let (actionlint = if (tools["actionlint"]) (if (tools["zizmor"]) List(
+      "# Workflow linter (expressions, `needs:`, shell in `run:` blocks). Pinned exactly,",
+      "# like zizmor, so a new release cannot fail a commit that did not touch a rule."
+    ) else List(
+      "# Workflow linter (expressions, `needs:`, shell in `run:` blocks). Pinned exactly,",
+      "# so a new release cannot fail a commit that did not touch a rule."
+    )) + List(
+      "actionlint = \"\(Tools.actionlint)\""
+    ) else List())
+  let (zizmor = if (tools["zizmor"]) List(
+    "# Workflow security linter. Pinned in the scaffold package (Tools.pkl).",
+    "zizmor = \"\(Tools.zizmor)\""
+  ) else List())
+  let (hk = if (tools["hk"]) List(
+    "# hk publishes no Intel macOS build, and mise resolves every tool in the config before it runs",
+    "# anything, so a hard pin here fails `mise install` on such a machine and takes the rest of the",
+    "# toolset with it. Lazy keeps it out of `mise install`; the postinstall hook below skips the",
+    "# wiring where it is not installed, and `mise install --include-lazy` (or `brew install hk`)",
+    "# installs it for someone who runs the hooks.",
+    "hk = { version = \"latest\", lazy = true }"
+  ) else List())
+  let (yq = if (tools["yq"]) List("yq = \"latest\"") else List())
+  let (jq = if (tools["jq"]) List("jq = \"latest\"") else List())
+  let (shellcheck = if (tools["shellcheck"]) List("shellcheck = \"latest\"") else List())
+  let (rumdl = if (tools["rumdl"]) List(
+    "# rumdl is pre-1.0, so a minor bump can add rules and change what the lint gate",
+    "# reports. Pinned exactly (unlike the other linters), bumped on purpose.",
+    "rumdl = \"\(Tools.rumdl)\""
+  ) else List())
+  let (markdownlint = if (tools["markdownlint"]) List(
+    "# Lints the Markdown; the repository owns its markdownlint configuration. Pinned in the scaffold package (Tools.pkl).",
+    "\"npm:markdownlint-cli2\" = \"\(Tools.markdownlintCli2)\""
+  ) else List())
+  let (biome = if (tools["biome"]) List(
+    "# Checks and formats JavaScript, TypeScript and JSON; the repository owns biome.json. Pinned in the scaffold package (Tools.pkl).",
+    "biome = \"\(Tools.biome)\""
+  ) else List())
+  let (agnix = if (tools["agnix"]) List(
+    "# Lints skill frontmatter and agent files. Pinned in the scaffold package (Tools.pkl).",
+    "\"github:agent-sh/agnix\" = \"\(Tools.agnix)\""
+  ) else List())
+  let (env = if (present["hk"]) List(
+    "",
+    "[env]",
+    "# Wrap hk-invoked git hooks in `mise x` so pinned tools are on PATH without",
+    "# shell activation.",
+    "HK_MISE = \"1\""
+  ) else List())
+  let (hooks = if (present["hk"]) List(
+    "# After tools are installed, wire up the git hooks (idempotent). Skipped where hk was not installed:",
+    "# it is lazy, because it has no Intel macOS build, and `mise install` has to keep working there.",
+    "postinstall = \"if command -v hk >/dev/null; then hk install; fi\"",
+    "# On entering the project, ensure tools are installed. On first run this",
+    "# triggers postinstall (which installs the git hooks); afterwards it is a no-op."
+  ) else List(
+    "# On entering the project, ensure tools are installed."
+  ))
+  (List(
+    "# The scaffold's tools and mise policy. mise reads this file together with mise.toml, and a tool or",
+    "# setting listed in both takes its value here. The runner owns this file: put your own tools and",
+    "# tasks in mise.toml.",
+    "",
+    "[tools]"
+  ) + rust + actionlint + zizmor + hk + List(
+    "pkl = \"latest\""
+  ) + yq + jq + shellcheck + rumdl + markdownlint + biome + agnix + List(
+    "# The scaffold runner, released together with the package that rendered this file.",
+    "\"github:pantheon-org/pantheon-scaffold\" = \"\(runner)\"",
+    "",
+    "[settings]",
+    "# Refuse tool releases younger than a week when resolving versions.",
+    "minimum_release_age = \"\(Tools.minimumReleaseAge)\"",
+    "# Record every tool in mise.lock with its checksum, and refuse a tool whose provenance",
+    "# attestation does not verify. Limited to the platforms the runner is built for: with no",
+    "# list mise locks every platform and names the package zip for the ones with no runner.",
+    "lockfile = true",
+    "locked_verify_provenance = true",
+    "lockfile_platforms = [\(Tools.lockfilePlatforms.map((p) -> "\"\(p)\"").join(", "))]"
+  ) + env + List(
+    "",
+    "[hooks]"
+  ) + hooks + List(
+    "enter = \"mise install -q\""
+  )).join("\n") + "\n"
 
 /// The version of the package this module was loaded from, read from its package URI, or null for a package loaded from a folder.
 local packageVersion: String? =

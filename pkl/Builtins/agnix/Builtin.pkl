@@ -171,14 +171,54 @@ function toolingFiles(): Mapping<String, GenFiles.GenFile> = new {
 }
 
 /// The `.agnix.toml` that `analysisFiles()` renders; the first line depends on whether the repository has a skill.
-function analysisFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> = new {
-  [".agnix.toml"] = new GenFiles.GenFile {
-    template = read("assets/agnix.toml.j2").text
-    context = new Mapping {
-      ["skills"] = opts.skills
-      ["target"] = Values.agnixTarget
-      ["exclude"] = if (opts.ecosystem == "rust") Values.agnixExclude else Values.agnixExclude.filter((e) -> e.path != "target/**")
-      ["disabledRuleLines"] = Values.agnixDisabledRuleLines
+function analysisFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
+  let (exclude = if (opts.ecosystem == "rust") Values.agnixExclude else Values.agnixExclude.filter((e) -> e.path != "target/**"))
+  new {
+    [".agnix.toml"] = new GenFiles.GenFile {
+      content = agnixToml(opts.skills, Values.agnixTarget, exclude, Values.agnixDisabledRuleLines)
     }
   }
-}
+
+/// `.agnix.toml`, generated from the options and the lists in Values.pkl.
+local function agnixToml(skills: Boolean, target: String, exclude: List<Values.ExcludeEntry>, disabledRuleLines: List<String>): String =
+  let (first = if (skills)
+    "# agnix lints the bundled skill against Claude Code's documented formats:"
+    else
+    "# agnix lints agent skills and config files against Claude Code's documented formats:")
+  let (excludeLines = exclude.flatMap((e) -> if (e.comment == "")
+    List("  \"\(e.path)\",")
+    else
+    List("  # \(e.comment)", "  \"\(e.path)\",")))
+  (List(
+    first,
+    "# frontmatter fields and values, allowed-tools names, broken links, leaked",
+    "# tool-call markup. Run: agnix -c .agnix.toml .",
+    "# CI (.github/workflows/agnix.yml) fails a pull request only on an error it",
+    "# introduces. Never run agnix with --fix: its autofixes have changed instruction",
+    "# meaning and corrupted files in testing.",
+    "# Ported from pantheon-org/tekhne.",
+    "target = \"\(target)\"",
+    "exclude = ["
+  ) + excludeLines + List(
+    "]",
+    "",
+    "[rules]",
+    "# Other agents' rule families: the skill is linted against Claude Code.",
+    "codex = false",
+    "cursor = false",
+    "copilot = false",
+    "cline = false",
+    "gemini_md = false",
+    "kiro_agents = false",
+    "kiro_steering = false",
+    "amp_checks = false",
+    "opencode = false",
+    "roo_code = false",
+    "windsurf = false",
+    "# Portability and wording heuristics: no true positives when graded on these skills.",
+    "cross_platform = false",
+    "prompt_engineering = false",
+    "disabled_rules = ["
+  ) + disabledRuleLines.map((line) -> "  \(line)") + List(
+    "]"
+  )).join("\n") + "\n"

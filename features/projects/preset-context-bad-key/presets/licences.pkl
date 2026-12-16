@@ -1,6 +1,6 @@
-// Narrows the licences cargo-deny allows, by changing the context of deny.toml.
+// Names a context key the no-cache-files script does not have.
 import "@PACKAGE@/GenFiles.pkl"
 import "@PACKAGE@/Presets.pkl"
 
 function apply(files: Mapping<String, GenFiles.GenFile>): Mapping<String, GenFiles.GenFile> =
-  Presets.amendContext(files, "deny.toml", new Mapping { ["licenses"] = List("MIT") })
+  Presets.amendContext(files, ".github/scripts/check-no-cache-files.sh", new Mapping { ["cacheDirsX"] = "node_modules .cache" })

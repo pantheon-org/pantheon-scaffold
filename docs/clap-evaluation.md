@@ -5,21 +5,43 @@ repository changed, and no dependency was added. Checked on 16-12-2026 against c
 `Cargo.lock` through cucumber) and `clap_complete` 4.6.9, with a throwaway crate outside the repository on the pinned
 Rust 1.96.1 toolchain.
 
-## Recommendation: no-go for now
+## Recommendation: adopt clap derive
 
-Keep the hand-written argument parsers in `scaffold-cli`, `scaffold-core::backlog` and `scaffold-release`. Do not add
-clap, `clap_complete` or `clap_mangen`.
+Replace the hand-written argument parsers in `scaffold-cli`, `scaffold-core::backlog` and `scaffold-release` with clap
+derive. Keep the semantic validations that are not a single token (`--ecosystem`, `--features`, whole numbers,
+`validate_for`, the migrate choice and conflict rules) in application code. Keep the consumer contract: exit codes 0
+ok, 1 error, 2 usage, 3 refused, 4 drift; all existing commands and documented flags; and `--version` printing the
+bare version. Accept clap's usage-error wording and per-command help, and update the tests, feature scenarios and docs
+that assert the old wording. Do not add `clap_complete` or `clap_mangen` now.
 
-The prototype could preserve the exit-code contract (0 ok, 1 error, 2 usage, 3 refused, 4 drift), but not the wording
-of a usage error, the single aggregated `USAGE` text, the permissive shared flags of the runner, or the bare version
-output of `--version` without a wrapper layer and special cases. Preserving the current contract would leave more code
-than the parsers it replaces, and accepting clap's wording would change tests, feature scenarios and a rendered
-consumer workflow for a feature (help and shell completion) that nobody has asked for yet. The decision is
-[ADR-0039](adr/0039-keep-the-hand-written-cli-parser-instead-of-adopting-clap.md).
+An earlier revision of this evaluation recommended keeping the hand-written parsers because they reproduce the exact
+error text and aggregated usage with a smaller diff. The owner rejected that recommendation: a mature parser is less
+likely to accept a malformed invocation and do the wrong thing, and the hand-written code has concrete failures of
+that kind (see below). The cost of adoption is measured in the last section, and the implementation is tracked in
+[issue #469](https://github.com/pantheon-org/pantheon-scaffold/issues/469); the decision is
+[ADR-0039](adr/0039-replace-the-hand-written-cli-parsers-with-clap.md).
 
-Look at clap again if [issue #462](https://github.com/pantheon-org/pantheon-scaffold/issues/462) chooses `usage-rs` or
-a `usage` plus clap combination, if generated help or completions become a requirement, or if the project decides the
-current error wording is not part of its contract.
+## The hand-written parsers' safety gaps
+
+These are cases where the current parser accepts input instead of refusing it; the clap prototype rejects them.
+
+- `crates/scaffold-cli/src/lib.rs:193-198` reads the next token as an option value whenever it is non-empty, without
+  checking whether it is another option. `pantheon-scaffold render scaffold.pkl --root --dry-run` therefore sets
+  `root` to `<cwd>/--dry-run` and leaves `dry_run` false: the command performs a real render rather than a dry run.
+- The same shape is in `crates/scaffold-release/src/update_pins.rs:369-386` (`--pins --no-write`), `notify.rs:132-166`
+  (`--message-file --dry-run`), `crates/scaffold-core/src/backlog.rs:671-676` and
+  `crates/scaffold-release/src/backlog.rs:135-139` (`--issues --dry-run`).
+- `crates/scaffold-release/src/build_rust.rs:169-185` ignores unknown flags and keeps the first occurrence of a flag.
+  `crates/scaffold-release/src/baseline/snapshot.rs:57`, `compare.rs:19` and `packaged.rs:21` ignore extra positionals;
+  `crates/scaffold-release/src/baseline/tests.rs:452` pins `out extra` as accepted.
+- `crates/scaffold-cli/src/lib.rs:123-226` is one flat parser for every command, so irrelevant flags are accepted and
+  ignored; `contract_json_prints_the_contract_and_the_flag_means_nothing_to_other_commands` pins `render --json`.
+- `crates/scaffold-cli/src/main.rs:2` and `crates/scaffold-release/src/main.rs:2` call `std::env::args()`, which
+  panics on a non-UTF-8 argument instead of reporting a usage error; clap parses OS arguments and reports the error.
+
+Correcting these is the main gain of the switch. The exact-wording compatibility the first recommendation protected
+is asserted by our own tests (and one consumer workflow for `--version`), not by anything else in the consumer
+contract; the `--version` line is kept explicitly.
 
 ## What the prototype covered
 
@@ -57,10 +79,9 @@ The wording and shape of a usage error do not survive without translation:
 | `--version` | `0.5.2` | `pantheon-scaffold 0.5.2`, and `-V` is added |
 
 The clap errors keep the old sentence only as a suffix, and the aggregated usage text is replaced by one per-command
-layout. To keep the old output the application must discard clap's rendering and rebuild the message from
-`ErrorKind` and `ContextKind`. That translation is version-coupled to clap's error internals, and the per-argument
-detail (`--root` versus `--url`, and `--attempts` versus `--max-age-days` inside a custom value parser) has to be
-passed back in by hand. The current `USAGE` constant and its exact tests would stay either way.
+layout. Preserving the old output would require discarding clap's rendering and rebuilding the message from
+`ErrorKind` and `ContextKind`, a translation coupled to clap's error internals; the recommendation instead accepts
+clap's wording and moves the assertions with it. The alternative is rejected as the smaller-safety-gain path.
 
 Other accepted forms differ in both directions:
 
@@ -105,9 +126,9 @@ code keeps the existing validation, so clap replaces only the tokenisation and v
 ## 3. `--help`, `--version`, completions and man pages
 
 - **Help.** clap prints per-command help (`render --help` lists its arguments and options; `init --help` lists all
-  init options). It is clear and standard, but it is a second description beside the `USAGE` constant, and the
-  current aggregate `USAGE` has the exit-code legend at the top which clap's format does not carry unless the
-  command's about/after-help text is written by hand.
+  init options). It is clear and standard and is a gain of adoption; the current aggregate `USAGE` has the exit-code
+  legend at the top, which clap's format can carry through `about`/`after_help` text if wanted. `--help` and `-h`
+  become valid (exit 0) where they are currently a usage error (exit 2).
 - **Version.** clap prints `<name> <version>` and adds `-V`. This is not cosmetic: the `upgrade` Builtin renders
   `current="$(mise x -- pantheon-scaffold --version)"` into every consumer repository
   (`pkl/Builtins/upgrade/Builtin.pkl:67`), and the release workflow checks the same equality. A bare version is part
@@ -135,11 +156,12 @@ Three parsers are involved, and they can move separately, but not cleanly:
 
 `scaffold-release::backlog` is a second copy of a similar parser with different actions (`check` instead of `publish`).
 A single shared parser would need a home in `scaffold-core` or a new crate; that makes clap a runtime dependency of
-the core library and both binaries, and still leaves the per-command option sets to describe. If clap were ever
-adopted, doing `scaffold-cli` first behind its existing `run` and `parse_flags` boundary is smaller than touching all
-three at once, and the release tool can stay on its hand parsers until the runner proves the shape.
+the core library and both binaries, and still leaves the per-command option sets to describe. The implementation in
+[#469](https://github.com/pantheon-org/pantheon-scaffold/issues/469) can do `scaffold-cli` first behind its existing
+`run` and `parse_flags` boundary and make sure the shape works before converting `scaffold-release` and the core
+backlog command.
 
-Tests and documents that would move under the "accept clap wording" path, before any code changes:
+Tests and documents that move under the adopted path:
 
 - `crates/scaffold-cli/src/lib.rs` tests that assert exact parser messages or the full `USAGE` text, including
   `a_bad_option_prints_the_message_and_the_usage`, `a_number_option_needs_a_whole_number_of_at_least_one`,
@@ -158,11 +180,12 @@ Tests and documents that would move under the "accept clap wording" path, before
 - If `--help` or completions are added: `README.md` and `docs/runner-install.md` for the command and where the
   completion script goes, and `features/cli.feature` for help.
 
-Under the "preserve wording" path, the existing message tests can stay only if `parse_flags`/`parse_args` keep their
-`Result<_, String>` signatures and translate clap errors back into the old strings. That wrapper plus the clap
+If exact wording were preserved instead, the existing message tests would stay only if `parse_flags`/`parse_args` kept
+their `Result<_, String>` signatures and translated clap errors back into the old strings. That wrapper plus the clap
 definitions plus the retained semantic validation is more code than the current parsers: `parse_flags` and its
 dispatch are about 150 lines today, and the release parsers about 300. The prototype's definitions for the whole
-runner were already roughly 200 lines of structs and attributes before mapping to `Flags` or translating errors.
+runner were already roughly 200 lines of structs and attributes before mapping to `Flags` or translating errors. The
+adopted path drops the translation and accepts clap's output.
 
 The lockfile and supply chain are mild in themselves: clap 4.6.7 is already in `Cargo.lock` as a dev dependency of
 `cucumber`, and its MIT/Apache-2.0 licence is already allowed in `deny.toml`. Adding it to a shipped crate changes the
@@ -170,15 +193,16 @@ graph of the binaries and adds the package to the release build; `clap_complete`
 (`clap_complete` 4.6.9 depends only on the clap already present), and `clap_mangen` adds more. None of them changes
 `cargo deny`'s policy, only its inventory and lockfile entries.
 
-Mutation testing would gain the mapping and wrapper functions as mutants. The current parser tests already cover the
-branches; if exact-message assertions are replaced by clap's own tests, the wrapper's branch coverage needs new tests,
-otherwise the mutation baseline in `.cargo/mutants.toml` grows. No `.cargo/mutants.toml` exception was needed in the
-prototype, because the prototype is not in the tree.
+Mutation testing would gain the mapping functions and the `--version` guard as mutants. The current parser tests
+cover the hand-written branches; the mapping from clap matches to `Flags`/`Options` and the bare-version guard need
+their own tests, otherwise the mutation baseline in `.cargo/mutants.toml` grows. No `.cargo/mutants.toml` exception
+was needed in the prototype, because the prototype is not in the tree.
 
 ## 5. Derive against builder for this repository's tests
 
-Both forms keep parsing injectable. In the binary, `main` still reads `std::env::args().skip(1)` and passes a
-`&[String]`; inside the library:
+Both forms keep parsing injectable. The binary's `main` passes the arguments to the library; to stop panicking on a
+non-UTF-8 argument it has to read `std::env::args_os()` (or convert with a usage error) rather than `args()`, and
+clap parses OS arguments. Inside the library:
 
 ```rust
 // derive
@@ -193,9 +217,9 @@ needed in both forms; the current tests call `parse_flags(args, cwd)` and assert
 thin function with the same signature is the natural seam either way. Derive shortens the declaration and gives
 typed structs per command, at the cost of `clap_derive` and its proc-macro build. Builder avoids the proc macro and
 keeps one function to inspect in a test, at the cost of more verbose `Arg` definitions and manual extraction. Neither
-form changes clap's parsing, error text or help format, so the recommendation is the same for both. If the project
-ever accepts clap's wording, the builder is the smaller dependency and produces a slightly smaller binary; derive is
-the more idiomatic clap style for many subcommands.
+form changes clap's parsing, error text or help format, so both have the same safety gain. Derive is chosen for the
+typed subcommand structs across the 11 runner and 9 release command groups; builder is the fallback if the
+proc-macro build cost becomes a problem, and would give back about 29 KB and 10 s in the measured clean build.
 
 ## Cost measured on the throwaway crate
 
@@ -214,24 +238,23 @@ dependency, not a promise about the release binary's exact size.
 
 ## 6. Gains, losses and the relation to `jdx/usage`
 
-What adopting clap would gain: generated per-command help, standard option syntax (`--flag=value`, options before
-positionals, `--`), one place to declare flags for new subcommands, and `clap_complete` for free if a completion
-command is added. It would also make the parser and help agree by construction, which the current `USAGE` string and
-`parse_flags` do not guarantee.
+Adopting clap gains the rejection of malformed inputs (option-as-value, unknown flags, extra positionals, non-UTF-8
+arguments), generated per-command help, standard option syntax (`--flag=value`, options before positionals, `--`), one
+place to declare flags for new subcommands, and `clap_complete` for free if a completion command is added. It also
+makes the parser and help agree by construction, which the current `USAGE` string and `parse_flags` do not guarantee.
 
-What it would lose: the exact wording and aggregated usage text that the tests and features assert; the flat
-permissive flag handling across commands; the bare `--version` contract that rendered consumers use; the tiny release
-build and no runtime dependency; and a direct path to a single CLI specification before
-[issue #462](https://github.com/pantheon-org/pantheon-scaffold/issues/462) decides whether `jdx/usage` should own the
-definition. `usage-rs` has a clap migration path and can wrap or generate a clap command, so if the project chooses
-`usage` it could bring clap in under one spec for parsing, help, completions and docs together; choosing clap now
-would either preempt that or create a second definition to keep in sync. The hand-written parsers are small enough
-that the maintenance cost is low today, and the issue's own stop condition is met: preserving the wording and exit
-codes costs more wrapper code than the parser it replaces.
+It costs the exact error wording and aggregated `USAGE` text that some tests and features assert; the flat permissive
+flag handling (rejecting an irrelevant flag is safer but is a change); a runtime dependency and the measured build and
+binary cost; and a decision that overlaps [issue #462](https://github.com/pantheon-org/pantheon-scaffold/issues/462).
+`usage-rs` has a clap migration path and can wrap or generate a clap command, so if #462 chooses `usage` later it can
+sit on top of clap or replace it; adopting clap now still leaves that path open, with the caveat that the definition
+would move from clap derive to the `usage` spec at that point. The bare `--version` output used by the rendered upgrade
+workflow is kept explicitly and guarded by a test; clap's generated version flag must not replace it.
 
-If it is revisited, the smallest adoption is: one crate (`scaffold-cli`) first; accept clap's usage-error wording and
-update that crate's tests and `features/cli.feature` (the exit code stays 2); keep `--version` printing the bare
-version by disabling clap's flag and handling it explicitly, with a test that catches the regression; keep the
-semantic validations in `validate_for` and the migrate checks; and leave `scaffold-release` and
-`scaffold-core::backlog` hand-parsed until the runner proves it. Add `clap_complete` only when a completion command
-and its install instructions are wanted, and do not add `clap_mangen`.
+Implementation plan for [#469](https://github.com/pantheon-org/pantheon-scaffold/issues/469): start with
+`scaffold-cli` behind its existing `run` and `parse_flags` boundary and accept clap's usage-error wording, updating
+that crate's tests and `features/cli.feature` (the exit code stays 2); keep `--version` printing the bare version by
+disabling clap's flag and handling it explicitly, with a unit test and feature scenario; keep the semantic
+validations in `validate_for` and the migrate checks; then convert `scaffold-core::backlog` and `scaffold-release`.
+Add `clap_complete` only when a completion command and its install instructions are wanted, and do not add
+`clap_mangen`.

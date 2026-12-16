@@ -194,7 +194,7 @@ rewritten by the `backlog-issue` workflow when an issue changes and nightly
 The forms are owned files: the runner refuses a hand edit. Change the asset and render:
 
 1. Edit the form's asset under `pkl/Builtins/issue-forms/assets/`. The file name keeps the
-   `.yml.j2` suffix, because the runner renders every structured asset as a Jinja template.
+   `.yml.j2` suffix, because the runner renders the form's asset as a Jinja template.
 
 2. Keep every `id` stable: each one names an answer, and renaming it starts a new one.
 

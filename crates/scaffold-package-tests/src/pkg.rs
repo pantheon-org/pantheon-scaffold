@@ -81,6 +81,21 @@ pub fn eval_with(
     serde_json::to_value(&contract).map_err(|e| e.to_string())
 }
 
+/// The contract of a config before `parse_contract` renders the templates, as pkl prints it. A template file carries
+/// `template` and `context` and no `content`; a content file carries `content` and neither.
+///
+/// # Errors
+/// Returns the runner's error when the config cannot be evaluated or pkl does not print JSON.
+pub fn raw_eval(config: &Path) -> Result<Value, String> {
+    let opts = EvalOptions {
+        allow_files_under: vec![root().join("pkl")],
+        coderabbit_yaml: Some(false),
+        renovate_config: Some(String::new()),
+        ..EvalOptions::default()
+    };
+    eval_contract_json(config, &root(), &opts).map_err(|e| e.to_string())
+}
+
 /// The files of a contract, by path, in the order the contract has them.
 ///
 /// # Panics

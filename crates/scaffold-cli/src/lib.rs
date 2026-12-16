@@ -542,7 +542,19 @@ fn prepare(
         composite_action: flags.composite_action,
         git_dependency_ignore: flags.git_dependency_ignore.clone(),
         features_all: flags.features_all,
+        without: scaffold_core::tools::left_out(&scaffold_core::tools::detect(&flags.root)),
     };
+    for found in scaffold_core::tools::detect(&flags.root) {
+        let tool = found.tool;
+        let note = match tool.replaces {
+            Some(builtin) => format!("the scaffold's {builtin} is left out (options.without)"),
+            None => "kept as it is, the scaffold ships none for this".to_owned(),
+        };
+        io.say(&format!(
+            "tool       {}: {} ({}): {note}",
+            tool.kind, tool.name, found.config
+        ));
+    }
     if let Err(problem) = validate_for(command, &request) {
         io.complain(&format!("{problem}\n{USAGE}"));
         return Ok(Err(EXIT_USAGE));
@@ -1244,6 +1256,9 @@ fn command_inner(
         Gate::Stop(code) => return Ok(code),
         Gate::Go(version) => version,
     };
+    for warning in scaffold_core::tools::warnings(&contract, &flags.root) {
+        io.complain(&format!("warning: {warning}"));
+    }
     if cmd == "check" {
         run_check(&contract, flags, &presets, io)
     } else {

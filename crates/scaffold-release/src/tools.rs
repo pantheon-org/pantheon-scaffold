@@ -47,7 +47,7 @@ pub(crate) fn command(root: &Path, out: &mut dyn Write, err: &mut dyn Write) -> 
 /// Checks every top-level constant in `text` against `today`, returning the number of pinned values.
 fn check_text(text: &str, today: Date) -> Result<usize, Vec<String>> {
     let mut problems = Vec::new();
-    let mut constants = 0;
+    let mut saw_const = false;
     let mut pinned = 0;
     let mut doc: Vec<(usize, String)> = Vec::new();
 
@@ -62,15 +62,19 @@ fn check_text(text: &str, today: Date) -> Result<usize, Vec<String>> {
             continue;
         }
         if let Some(name) = const_name(line) {
-            constants += 1;
-            pinned += inspect(name, line_no, &doc, today, &mut problems);
+            saw_const = true;
+            match inspect(name, line_no, &doc, today) {
+                Ok(true) => pinned += 1,
+                Ok(false) => {}
+                Err(mut found) => problems.append(&mut found),
+            }
             doc.clear();
             continue;
         }
         doc.clear();
     }
 
-    if constants == 0 {
+    if !saw_const {
         return Err(vec![format!("{SOURCE}: no top-level constants found")]);
     }
     if problems.is_empty() {
@@ -88,14 +92,15 @@ fn const_name(line: &str) -> Option<&str> {
         .then_some(name)
 }
 
-/// Inspects one constant's doc comment and returns 1 when it is a pinned value within the window, 0 otherwise.
+/// Inspects one constant's doc comment: `Ok(true)` for a pinned value within the window, `Ok(false)` for an unpinned
+/// configuration constant, and the problems when the marker or date is wrong.
 fn inspect(
     name: &str,
     line_no: usize,
     doc: &[(usize, String)],
     today: Date,
-    problems: &mut Vec<String>,
-) -> usize {
+) -> Result<bool, Vec<String>> {
+    let mut problems = Vec::new();
     let mut verified: Option<(usize, &str)> = None;
     let mut unpinned: Option<(usize, &str)> = None;
     for (comment_line, comment) in doc {
@@ -118,41 +123,27 @@ fn inspect(
         }
     }
 
+    let pinned = verified.is_some();
     match (verified, unpinned) {
-        (None, None) => {
-            problems.push(format!(
-                "{SOURCE}:{line_no}: const {name} has neither `verified: YYYY-MM-DD` nor `unpinned: <reason>` in its doc comment"
-            ));
-            0
-        }
-        (Some(_), Some(_)) => {
-            problems.push(format!(
-                "{SOURCE}:{line_no}: const {name} has both `verified:` and `unpinned:` markers"
-            ));
-            0
-        }
+        (None, None) => problems.push(format!(
+            "{SOURCE}:{line_no}: const {name} has neither `verified: YYYY-MM-DD` nor `unpinned: <reason>` in its doc comment"
+        )),
+        (Some(_), Some(_)) => problems.push(format!(
+            "{SOURCE}:{line_no}: const {name} has both `verified:` and `unpinned:` markers"
+        )),
         (Some((marker_line, date_text)), None) => match parse_date(date_text) {
-            None => {
-                problems.push(format!(
-                    "{SOURCE}:{marker_line}: const {name} has verified date {date_text:?}, expected a real YYYY-MM-DD date"
-                ));
-                0
-            }
-            Some(date) if date > today => {
-                problems.push(format!(
-                    "{SOURCE}:{marker_line}: const {name} was verified on {date_text}, which is in the future"
-                ));
-                0
-            }
+            None => problems.push(format!(
+                "{SOURCE}:{marker_line}: const {name} has verified date {date_text:?}, expected a real YYYY-MM-DD date"
+            )),
+            Some(date) if date > today => problems.push(format!(
+                "{SOURCE}:{marker_line}: const {name} was verified on {date_text}, which is in the future"
+            )),
             Some(date) => {
                 let age = i64::from(today.to_julian_day() - date.to_julian_day());
                 if age > MAX_AGE_DAYS {
                     problems.push(format!(
                         "{SOURCE}:{marker_line}: const {name} was verified on {date_text} ({age} days ago), older than {MAX_AGE_DAYS} days; check upstream and update its verified date"
                     ));
-                    0
-                } else {
-                    1
                 }
             }
         },
@@ -162,8 +153,13 @@ fn inspect(
                     "{SOURCE}:{marker_line}: const {name} has an empty `unpinned:` reason"
                 ));
             }
-            0
         }
+    }
+
+    if problems.is_empty() {
+        Ok(pinned)
+    } else {
+        Err(problems)
     }
 }
 
@@ -284,5 +280,29 @@ mod tests {
     fn a_file_without_constants_is_refused() {
         let error = check_text("module test.Tools\n", date(2026, 12, 16)).unwrap_err();
         assert!(error[0].contains("no top-level constants"), "{error:?}");
+    }
+
+    #[test]
+    fn every_pinned_value_is_counted() {
+        let source = format!(
+            "{}\n{}",
+            text("verified: 2026-12-16"),
+            text("verified: 2026-12-15")
+        );
+        assert_eq!(check_text(&source, date(2026, 12, 16)), Ok(2));
+    }
+
+    #[test]
+    fn a_constant_name_is_read_from_the_opening_line_only() {
+        assert_eq!(const_name("const tool: String = \"x\""), Some("tool"));
+        assert_eq!(
+            const_name("const tool_2 : List<String> = List()"),
+            Some("tool_2")
+        );
+        assert_eq!(const_name("local tool: String = \"x\""), None);
+        assert_eq!(const_name("  const tool: String = \"x\""), None);
+        assert_eq!(const_name("const : String = \"x\""), None);
+        assert_eq!(const_name("const bad-name: String = \"x\""), None);
+        assert_eq!(const_name("const tool = \"x\""), None);
     }
 }

@@ -52,6 +52,19 @@ fn check_passes_when_a_verified_date_is_within_ninety_days() {
 }
 
 #[test]
+fn check_counts_every_pinned_value() {
+    let text = format!(
+        "{}\n/// zizmor.\n/// verified: {}\nconst zizmor: String = \"1.32.0\"\n",
+        tools(&today()),
+        today()
+    );
+    let dir = project(&text);
+    let (code, out, err) = run(dir.path(), &["tools", "check"]);
+    assert_eq!((code, err.as_str()), (0, ""));
+    assert!(out.contains("2 pinned values"), "{out}");
+}
+
+#[test]
 fn check_fails_when_a_verified_date_is_older_than_ninety_days() {
     let dir = project(&tools("2000-01-01"));
     let (code, out, err) = run(dir.path(), &["tools", "check"]);

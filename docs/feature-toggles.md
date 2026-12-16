@@ -135,10 +135,10 @@ Known limit, not verified: whether a Dependabot `ignore` entry also stops Depend
 
 Checks: `crates/scaffold-package-tests/tests/phase5_dependabot.rs`, the adjusted equality test in `crates/scaffold-package-tests/tests/workflows_b.rs`, the mutation check in `archive/spikes/phase-5-dependabot` (5 of 5 caught) and the real-repository render.
 
-## Presence inside templates: what a left-out builtin changes in the files that stay
+## Presence inside templates and generated configs: what a left-out builtin changes in the files that stay
 
 `options.without` leaves whole builtins out ([adopting.md](adopting.md#leaving-builtins-out-optionswithout)). A few files that stay mention or pin what another builtin
-provides, so they change too. A template reads two mappings that `Presence.pkl` builds from the same `Present` value: `present["rumdl"]` (every builtin) and
+provides, so they change too. A template or a config generated from Pkl code reads two mappings that `Presence.pkl` builds from the same `Present` value: `present["rumdl"]` (every builtin) and
 `tools["jq"]` (every tool `.mise.toml` pins). The subscript form is the only one that works, because builtin names have hyphens, and a name that does not
 exist is an error, not a false.
 
@@ -200,6 +200,5 @@ the toolchain or the runner.
 - **`mise` left out** drops the sentences about mise from the hk files, `.rumdl.toml` and the `zizmor` header, and the header then runs `zizmor` directly.
 - A seeded `hk.pkl` is never re-rendered, so a step that goes can break an `hk.pkl` of yours that calls it by name. `mise.lock` is not touched: run `mise lock`
   after changing `options.without`. A `.mise.toml` edited by hand is refused on the next render.
-- `Presets.amendContext` refuses the keys `present` and `tools`: the package sets them from `options.without`, so `.mise.toml` cannot disagree with the files
-  that are rendered. Change `options.without` instead.
+- `Presets.amendContext` refuses the keys `present` and `tools`: the package sets them from `options.without` in the templates that read them (`hk.shared.pkl`, the seeded `hk.pkl` and `.rumdl.toml`), so they cannot disagree with the files that are rendered. Change `options.without` instead. `.mise.toml` and the seeded `mise.toml` are generated from Pkl code and are changed with `Presets.amendFile`.
 - `crates/scaffold-release/baseline` freezes six configurations with builtins left out (`w-*`), so a later change to these files shows as a difference.

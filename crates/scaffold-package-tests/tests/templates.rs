@@ -1,8 +1,12 @@
-//! Ported from `runner/test/templates.test.ts`: the assets the builtins ship are templates, and no builtin patches rendered text.
+//! Ported from `runner/test/templates.test.ts`: the structured assets the builtins still ship as Jinja templates, the configs generated
+//! from Pkl code are content, and no builtin patches rendered text.
 
 use regex::Regex;
 use scaffold_package_tests::pkg::root;
+use scaffold_package_tests::repo::temp_dir;
+use serde_json::Value;
 use std::path::PathBuf;
+use std::process::Command;
 
 struct Asset {
     builtin: String,
@@ -43,6 +47,44 @@ fn every_toml_yaml_and_json_asset_a_builtin_ships_is_a_jinja_template() {
         .collect();
     assert_eq!(plain, Vec::<String>::new());
     assert!(!assets().is_empty(), "the builtins ship assets");
+}
+
+#[test]
+fn the_mise_agnix_and_cargo_deny_configs_are_content_and_not_templates_or_context() {
+    let dir = temp_dir();
+    let config = dir.path().join("scaffold.pkl");
+    std::fs::write(
+        &config,
+        format!(
+            "amends \"file://{root}/pkl/Config.pkl\"\nimport \"file://{root}/pkl/Builtins.pkl\"\noptions {{\n  ecosystem = \"rust\"\n  toolchain = \"1.96.1\"\n  runnerVersion = \"9.9.9\"\n  skillName = \"demo-skill\"\n  crateName = \"demo\"\n}}\nfiles {{\n  ...Builtins.standardFiles(options)\n  ...Builtins.baseFiles(options)\n  ...Builtins.miseFiles(options)\n}}\n",
+            root = root().display()
+        ),
+    )
+    .unwrap();
+    let output = Command::new("pkl")
+        .args(["eval", "-f", "json", "--allowed-resources", "file:,prop:"])
+        .arg(&config)
+        .output()
+        .expect("pkl runs");
+    assert_eq!(
+        String::from_utf8_lossy(&output.stderr),
+        "",
+        "pkl evaluates the config"
+    );
+    let contract: Value = serde_json::from_slice(&output.stdout).expect("pkl prints JSON");
+    let files = contract["files"].as_array().expect("a contract has files");
+    for path in ["mise.toml", ".mise.toml", ".agnix.toml", "deny.toml"] {
+        let file = files
+            .iter()
+            .find(|f| f["path"] == path)
+            .unwrap_or_else(|| panic!("{path} is rendered"));
+        assert!(
+            file.get("content").and_then(Value::as_str).is_some(),
+            "{path} has content"
+        );
+        assert!(file.get("template").is_none(), "{path} has no template");
+        assert!(file.get("context").is_none(), "{path} has no context");
+    }
 }
 
 #[test]

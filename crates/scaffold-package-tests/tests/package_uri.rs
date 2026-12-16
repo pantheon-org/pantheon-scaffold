@@ -163,13 +163,16 @@ fn the_mise_builtin_pins_the_runner_at_the_package_version(pin_checksum: bool) {
         .iter()
         .find(|f| f["path"] == ".mise.toml")
         .expect("a .mise.toml");
+    let content = mise["content"].as_str().expect("a .mise.toml content");
     assert!(
-        mise["template"]
-            .as_str()
-            .unwrap()
-            .contains(r#""github:pantheon-org/pantheon-scaffold" = "{{ runner }}""#)
+        content.contains(&format!(
+            "\"github:pantheon-org/pantheon-scaffold\" = \"{}\"",
+            pkl_project_version()
+        )),
+        "{content}"
     );
-    assert_eq!(mise["context"]["runner"], pkl_project_version());
+    assert!(mise.get("template").is_none(), "{mise}");
+    assert!(mise.get("context").is_none(), "{mise}");
 }
 
 #[test]

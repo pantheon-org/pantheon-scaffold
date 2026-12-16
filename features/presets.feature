@@ -161,17 +161,17 @@ Feature: Presets
     And the project "preset-context"
     When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
-    And the file "deny.toml" contains '"Apache-2.0",'
-    And the file "deny.toml" does not contain "BSD-3-Clause"
+    And the file "rust-toolchain.toml" contains 'channel = "1.90.0"'
+    And the file "rust-toolchain.toml" does not contain 'channel = "1.96.1"'
 
   Scenario: a Preset that names a context key the template does not have fails and says which keys exist
     Given a new empty repository
     And the project "preset-context-bad-key"
     When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 1
-    And the error contains 'preset: context key "licenses" does not exist in the template "deny.toml". Keys: '
-    And the error contains "licences"
-    And the file "deny.toml" does not exist
+    And the error contains 'preset: context key "toolchains" does not exist in the template "rust-toolchain.toml". Keys: '
+    And the error contains "toolchain"
+    And the file "rust-toolchain.toml" does not exist
 
   Scenario: a Preset cannot replace the flags that say which builtins are present
     Given a new empty repository
@@ -180,4 +180,12 @@ Feature: Presets
     Then the exit code is 1
     And the error contains 'preset: context key "present" says which builtins and tools are present'
     And the error contains "change options.without instead"
-    And the file ".mise.toml" does not exist
+    And the file ".rumdl.toml" does not exist
+
+  Scenario: a Preset that calls the context helper on a generated config fails and points to the file helper
+    Given a new empty repository
+    And the project "preset-context-not-template"
+    When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    Then the exit code is 1
+    And the error contains 'preset: file "deny.toml" is not a template, so it has no context. Change its content with amendFile, or replace the file.'
+    And the file "deny.toml" does not exist

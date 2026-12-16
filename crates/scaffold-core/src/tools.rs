@@ -113,13 +113,9 @@ pub fn detect(root: &Path) -> Vec<Found> {
 /// The Builtins to leave out because the repository already has a tool for the job, each named once.
 #[must_use]
 pub fn left_out(found: &[Found]) -> Vec<String> {
-    let mut names: Vec<String> = Vec::new();
-    for name in found.iter().filter_map(|f| f.tool.replaces) {
-        if !names.iter().any(|n| n == name) {
-            names.push(name.to_owned());
-        }
-    }
-    names
+    let names: std::collections::BTreeSet<&str> =
+        found.iter().filter_map(|f| f.tool.replaces).collect();
+    names.into_iter().map(str::to_owned).collect()
 }
 
 /// One warning for each tool the repository uses whose Builtin the contract still renders: two tools of one kind, with the way out.

@@ -118,13 +118,18 @@ fn each_open_issue_sits_in_the_first_section_that_applies() {
 }
 
 const DASHBOARD_BODY: &str = "This issue lists Renovate updates and detected dependencies. Read the [Dependency Dashboard](https://docs.renovatebot.com/key-concepts/dashboard/) docs to learn more.";
+const DASHBOARD_SIGNATURE_ONLY: &str =
+    "This issue lists Renovate updates and detected dependencies. Read the docs to learn more.";
+const DASHBOARD_DOCS_ONLY: &str = "Read the [Dependency Dashboard](https://docs.renovatebot.com/key-concepts/dashboard/) docs to learn more.";
 
 #[test]
 fn renovates_dependency_dashboard_is_non_work_but_a_lookalike_is_work() {
     let payload = json!([
         {"number": 436, "title": "Dependency Dashboard", "body": DASHBOARD_BODY, "state": "OPEN"},
         {"number": 437, "title": "Dependency Dashboard", "body": "An ordinary work issue.", "state": "OPEN"},
-        {"number": 438, "title": "Not the dashboard", "body": DASHBOARD_BODY, "state": "OPEN"}
+        {"number": 438, "title": "Not the dashboard", "body": DASHBOARD_BODY, "state": "OPEN"},
+        {"number": 439, "title": "Dependency Dashboard", "body": DASHBOARD_SIGNATURE_ONLY, "state": "OPEN"},
+        {"number": 440, "title": "Dependency Dashboard", "body": DASHBOARD_DOCS_ONLY, "state": "OPEN"}
     ])
     .to_string();
     let issues = parse_issues(&payload).unwrap();
@@ -132,6 +137,14 @@ fn renovates_dependency_dashboard_is_non_work_but_a_lookalike_is_work() {
     assert!(issues[0].is_non_work());
     assert!(!issues[1].dashboard);
     assert!(!issues[2].dashboard);
+    assert!(
+        issues[3].dashboard,
+        "the Renovate signature alone identifies it"
+    );
+    assert!(
+        issues[4].dashboard,
+        "Renovate's docs link alone identifies it"
+    );
 }
 
 #[test]

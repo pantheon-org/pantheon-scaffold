@@ -461,6 +461,13 @@ mod tests {
     }
 
     #[test]
+    fn install_through_the_command_reaches_the_installer() {
+        let (code, out, err) = run(&["--install", "--agent", "nope"], Path::new("."));
+        assert_eq!((code, out.as_str()), (2, ""));
+        assert!(err.starts_with("skill: no agent nope"), "{err}");
+    }
+
+    #[test]
     fn install_reports_an_agent_folder_it_cannot_write() {
         let (_dir, env) = sandbox();
         let blocked = env.cwd.join(by_name("claude-code").unwrap().skills_dir);

@@ -1,12 +1,14 @@
 ---
 name: spike-review
 description: >-
-  Review a completed Spike — an issue, report or evidence bundle — with four independent
+  Review a completed Spike — a Spike issue, report or evidence bundle — with four independent
   reviewers (Skeptic, Builder, Security and Steward) and return one evidence-backed
   decision: accept, accept with conditions, return for evidence, reject or decision needed.
   Use when asked to review, assess, gate or conclude a Spike, test whether its evidence
   supports its recommendation, or decide whether it is ready for an ADR or implementation.
-  Not for performing the Spike, filing or validating an issue, reviewing a pull request,
+  Not for performing the Spike, filing or validating an issue, reviewing a pull request, its
+  findings or claimed fixes (use pr-findings-review, or pr-review-loop to drive the PR to
+  green), fact-checking an ordinary documentation page or command (use pr-findings-review),
   or making the architectural decision yourself.
 ---
 
@@ -35,8 +37,11 @@ Use it when the request is to review, assess, gate or conclude a Spike:
   open-ended investigation.
 - **Filing or validating the issue.** Use `issue` to write it and `work-issue` to validate
   its scope before work starts.
-- **Reviewing a pull request or its claims.** Use `pr-findings-review` for findings and
-  claimed fixes.
+- **Reviewing a pull request or its claims.** Use `pr-findings-review` for findings and claimed
+  fixes; use `pr-review-loop` to drive an open pull request's checks, comments and fixes to
+  green. A pull request that implements a Spike's recommendation is not a Spike gate.
+- **Fact-checking ordinary documentation.** A docs page, README or `AGENTS.md` whose command,
+  path, count or behaviour needs checking is `pr-findings-review`, not a Spike review.
 - **Deciding for the owner.** A trade-off the evidence cannot settle is `decision needed`,
   not a reviewer's preference.
 - **No subagent capability and no way to keep four lenses separate.** Run the reviewers as
@@ -204,3 +209,5 @@ or decision record changed unless the user asked for it.
 - [Reviewers](references/reviewers.md): the four personalities, their lens and mandatory checks.
 - [Review brief](references/review-brief.md): the shared brief every reviewer receives.
 - [Report format](references/report-format.md): the exact reviewer report contract.
+- The `pr-findings-review` skill — findings, claimed fixes and documentation claims on a pull request.
+- The `pr-review-loop` skill — driving an open pull request's checks and comments to green.

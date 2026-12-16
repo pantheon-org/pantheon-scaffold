@@ -430,6 +430,7 @@ Feature: migrate
     And the file ".github/renovate.json5" contains "      // GitHub merges it once the checks are green."
     And the file ".github/renovate.json5" contains "  schedule: ['* 6-9 * * 1'],"
     And the file ".github/renovate.json5" contains "The files the scaffold renders"
+    And the file ".github/renovate.json5" contains "matchCurrentVersion: '!/^0\\./',"
     When I run "check <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
     And the output contains "preset presets/renovate.pkl"

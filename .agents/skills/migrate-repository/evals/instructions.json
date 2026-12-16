@@ -1,0 +1,44 @@
+{
+  "instructions": [
+    {
+      "instruction": "Run `migrate` without `--write` first and confirm the report ends with `Nothing was written.`, because the dry run is the only step that shows every file before anything moves.",
+      "why_given": "new knowledge"
+    },
+    {
+      "instruction": "Open both files when the explanation only counts a list, such as `steps: 6 vs 8`, because the runner cannot name the extra steps.",
+      "why_given": "new knowledge"
+    },
+    {
+      "instruction": "Sort each difference as cosmetic, a pin or timeout, or behaviour, because the kind decides whether you or the owner chooses.",
+      "why_given": "new knowledge"
+    },
+    {
+      "instruction": "Keep `.gitignore` when the scaffold's list would stop ignoring `.env` or other secret files.",
+      "why_given": "new knowledge"
+    },
+    {
+      "instruction": "Treat a merge step or trigger in a release workflow as behaviour and ask the owner, even though the scaffold renders release-automerge separately.",
+      "why_given": "new knowledge"
+    },
+    {
+      "instruction": "Ask the owner only about behaviour rows, and state the recommendation for cosmetic and pin rows.",
+      "why_given": "preference"
+    },
+    {
+      "instruction": "Name every drifted file with `--keep` or `--overwrite` before `--write`, because `--write` is refused while a drifted file has no choice.",
+      "why_given": "new knowledge"
+    },
+    {
+      "instruction": "Start from a clean git tree on a new branch, because `--overwrite` needs git to hold the files it replaces.",
+      "why_given": "new knowledge"
+    },
+    {
+      "instruction": "Do not use `--accept-builtins` to clear the refusal, because it replaces files that carry the repository's own protections.",
+      "why_given": "new knowledge"
+    },
+    {
+      "instruction": "Run `pantheon-scaffold check scaffold.pkl` after the write and open one pull request listing each file's choice and reason.",
+      "why_given": "preference"
+    }
+  ]
+}

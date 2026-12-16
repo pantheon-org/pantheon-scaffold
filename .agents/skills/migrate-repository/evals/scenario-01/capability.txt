@@ -1,0 +1,1 @@
+Sorts drifted files by kind and asks the owner only about the ones that change behaviour.

@@ -12,8 +12,9 @@ The flags are listed by `scaffold-release notify --help` and in the [release ref
 
 1. Reads the body from `--message-file`, relative to the checkout unless the path is absolute.
 2. Runs `opencode session list --format json` and keeps the top-level sessions of this project.
-3. Drops the session that is sending (`$OPENCODE_SESSION_ID`) and every session whose last activity is older than the window: 24 hours by default, `--since <hours>` otherwise. A session updated exactly on the boundary is kept.
-4. Frames the body with the two lines every notice carries, then sends one `opencode run --session <id> "<notice>"` per session.
+3. Asks `opencode api get /api/session?archived=true` for the archived session IDs, following `cursor.next` across pages, and drops every archived session. The CLI list still includes archived sessions and does not say which they are. A repeated cursor is refused rather than paged forever.
+4. Drops the session that is sending (`$OPENCODE_SESSION_ID`) and every session whose last activity is older than the window: 24 hours by default, `--since <hours>` otherwise. A session updated exactly on the boundary is kept.
+5. Frames the body with the two lines every notice carries, then sends one `opencode run --session <id> "<notice>"` per session.
 
 The send does not wait. A session that is running receives the notice after its current turn, and the command exits as soon as each message is handed over. `opencode run` prints nothing because its output is discarded: what the recipient does with the notice is its own turn, not this one's.
 
@@ -36,7 +37,7 @@ The body is the four facts from the rule. The first and last lines are the comma
 | Code | Means |
 |---|---|
 | 0 | The notice was sent to every session in the window, or there was nothing to send |
-| 1 | A refusal: the message file is missing or empty, `opencode` is not installed or could not list the sessions, or a send could not start |
+| 1 | A refusal: the message file is missing or empty, `opencode` is not installed or could not list the sessions or their archived state, or a send could not start |
 | 2 | The command line is wrong: no `--message-file`, a bad `--since`, an unknown argument |
 
 ```text
@@ -46,7 +47,7 @@ notified 2 sessions: feat/331 session notices (ses_abc), feat/305 release autome
 
 ## Limits
 
-- A session on another machine, or one that has been archived, is not listed and is not reached. Say which sessions the notice reached in the pull request's Notes when it matters.
+- A session on another machine is not listed and is not reached. So is an archived session: `opencode session list` still prints it, so the command subtracts the IDs `/api/session?archived=true` reports. Say which sessions the notice reached in the pull request's Notes when it matters.
 - A send cannot be recalled. `--dry-run` is the way to read the text and the recipients before it goes.
 - The notice is not a handover note: a handover is for a session that has stopped, and a running session never reads it.
 - The command needs a checkout with the OpenCode CLI on the `PATH`. In CI it is not run: a notice belongs to the session that merged the change, not to the pipeline.

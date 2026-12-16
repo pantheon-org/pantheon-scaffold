@@ -7,11 +7,15 @@
 //! notice starts with the same "heads-up only" line and asks for no reply. A send never waits for the answer: the
 //! session it reaches spends its own turn on it, not this command's.
 
+use std::collections::HashSet;
 use std::io::Write;
 use std::path::Path;
 use std::process::{Command, Stdio};
 
 use serde_json::Value;
+
+/// How many archived sessions are read per API page.
+const ARCHIVED_PAGE: usize = 200;
 
 /// How long a session counts as live when `--since` is not given.
 pub const DEFAULT_HOURS: u64 = 24;
@@ -147,8 +151,19 @@ fn program(configured: Option<String>) -> String {
         .unwrap_or_else(|| "opencode".to_owned())
 }
 
-/// Runs `opencode session list` and reads what it prints.
+/// The sessions of this project that are not archived: the CLI list, minus the IDs `/api/session?archived=true`
+/// reports. `opencode session list` still includes archived sessions and does not say which they are.
 fn list(program: &str, root: &Path) -> Result<Vec<Session>, String> {
+    let sessions = list_sessions(program, root)?;
+    let archived = archived_ids(program, root)?;
+    Ok(sessions
+        .into_iter()
+        .filter(|session| !archived.contains(&session.id))
+        .collect())
+}
+
+/// Runs `opencode session list` and reads what it prints.
+fn list_sessions(program: &str, root: &Path) -> Result<Vec<Session>, String> {
     let output = Command::new(program)
         .args(["session", "list", "--format", "json"])
         .current_dir(root)
@@ -165,6 +180,70 @@ fn list(program: &str, root: &Path) -> Result<Vec<Session>, String> {
         ));
     }
     parse_sessions(&String::from_utf8_lossy(&output.stdout))
+}
+
+/// Reads the archived session IDs from the API, following `cursor.next` across pages.
+fn archived_ids(program: &str, root: &Path) -> Result<HashSet<String>, String> {
+    let mut ids = HashSet::new();
+    let mut cursor: Option<String> = None;
+    let mut seen_cursors = HashSet::new();
+    loop {
+        let path = match cursor.as_deref() {
+            Some(cursor) => {
+                format!("/api/session?archived=true&limit={ARCHIVED_PAGE}&cursor={cursor}")
+            }
+            None => format!("/api/session?archived=true&limit={ARCHIVED_PAGE}"),
+        };
+        let output = Command::new(program)
+            .args(["api", "get", &path])
+            .current_dir(root)
+            .output()
+            .map_err(|e| {
+                format!(
+                    "{program} api get {path}: {e}\nInstall the OpenCode CLI, or send the notice by hand"
+                )
+            })?;
+        if !output.status.success() {
+            return Err(format!(
+                "{program} api get {path}: {}",
+                String::from_utf8_lossy(&output.stderr).trim()
+            ));
+        }
+        let (page, next) = parse_archived(&String::from_utf8_lossy(&output.stdout))?;
+        ids.extend(page);
+        let Some(next) = next else { break };
+        if !seen_cursors.insert(next.clone()) {
+            return Err("the archived session listing repeated a cursor".to_owned());
+        }
+        cursor = Some(next);
+    }
+    Ok(ids)
+}
+
+/// Reads one page of `GET /api/session?archived=true`: its session IDs and the cursor to the next page, if any.
+fn parse_archived(text: &str) -> Result<(Vec<String>, Option<String>), String> {
+    let value: Value = serde_json::from_str(text).map_err(|e| format!("not JSON: {e}"))?;
+    let data = value
+        .get("data")
+        .and_then(Value::as_array)
+        .ok_or("expected the JSON object `opencode api get /api/session?archived=true` prints")?;
+    let mut ids = Vec::with_capacity(data.len());
+    for entry in data {
+        ids.push(
+            entry
+                .get("id")
+                .and_then(Value::as_str)
+                .ok_or("an archived session has no string `id`")?
+                .to_owned(),
+        );
+    }
+    let next = value
+        .get("cursor")
+        .and_then(|cursor| cursor.get("next"))
+        .and_then(Value::as_str)
+        .filter(|next| !next.is_empty())
+        .map(str::to_owned);
+    Ok((ids, next))
 }
 
 /// Turns the payload into sessions. A session with no `updated` counts as never active, so it is not mailed.
@@ -359,6 +438,80 @@ mod tests {
     }
 
     #[test]
+    fn an_archived_page_yields_its_ids_and_the_next_cursor() {
+        let page = r#"{"data":[{"id":"ses_a","time":{"archived":1}},{"id":"ses_b"}],"cursor":{"next":"abc"}}"#;
+        assert_eq!(
+            parse_archived(page).unwrap(),
+            (
+                vec!["ses_a".to_owned(), "ses_b".to_owned()],
+                Some("abc".to_owned())
+            )
+        );
+    }
+
+    #[test]
+    fn the_last_archived_page_has_no_next_cursor() {
+        assert_eq!(
+            parse_archived(r#"{"data":[],"cursor":{}}"#).unwrap(),
+            (vec![], None)
+        );
+        assert_eq!(
+            parse_archived(r#"{"data":[{"id":"ses_a"}]}"#).unwrap(),
+            (vec!["ses_a".to_owned()], None)
+        );
+    }
+
+    #[test]
+    fn a_broken_archived_page_is_refused() {
+        assert!(parse_archived("not json").unwrap_err().contains("not JSON"));
+        assert!(
+            parse_archived("{}")
+                .unwrap_err()
+                .contains("/api/session?archived=true")
+        );
+        assert!(
+            parse_archived(r#"{"data":[{"title":"no id"}]}"#)
+                .unwrap_err()
+                .contains("id")
+        );
+    }
+
+    #[test]
+    fn archived_ids_follows_the_cursor_across_pages() {
+        let dir = tempfile::tempdir().unwrap();
+        let program = dir.path().join("opencode");
+        std::fs::write(
+            &program,
+            r#"#!/bin/sh
+case "$3" in
+  *cursor=second*) printf '%s' '{"data":[{"id":"ses_b"}],"cursor":{}}' ;;
+  *) printf '%s' '{"data":[{"id":"ses_a"}],"cursor":{"next":"second"}}' ;;
+esac
+"#,
+        )
+        .unwrap();
+        crate::testutil::settle(&program);
+        let ids = archived_ids(&program.display().to_string(), dir.path()).unwrap();
+        assert_eq!(ids, HashSet::from(["ses_a".to_owned(), "ses_b".to_owned()]));
+    }
+
+    #[test]
+    fn archived_ids_refuses_a_repeated_cursor() {
+        let dir = tempfile::tempdir().unwrap();
+        let program = dir.path().join("opencode");
+        std::fs::write(
+            &program,
+            r#"#!/bin/sh
+printf '%s' '{"data":[],"cursor":{"next":"same"}}'
+"#,
+        )
+        .unwrap();
+        crate::testutil::settle(&program);
+        let error = archived_ids(&program.display().to_string(), dir.path()).unwrap_err();
+        assert!(error.contains("repeated a cursor"), "{error}");
+    }
+
+    #[test]
     fn the_program_is_opencode_unless_the_environment_names_another() {
         assert_eq!(program(None), "opencode");
         assert_eq!(program(Some(String::new())), "opencode");
@@ -438,7 +591,7 @@ mod tests {
         let program = dir.path().join("opencode");
         std::fs::write(
             &program,
-            "#!/bin/sh\ncase \"$1\" in\n  session) printf '[{\"id\":\"ses_a\",\"title\":\"first\",\"updated\":9000000000000},{\"id\":\"ses_b\",\"title\":\"second\",\"updated\":9000000000000}]' ;;\n  run) shift; printf '%s\\n' \"$2\" >> \"$(dirname \"$0\")/sent\" ;;\nesac\n",
+            "#!/bin/sh\ncase \"$1\" in\n  session) printf '[{\"id\":\"ses_a\",\"title\":\"first\",\"updated\":9000000000000},{\"id\":\"ses_b\",\"title\":\"second\",\"updated\":9000000000000}]' ;;\n  api) printf '{\"data\":[],\"cursor\":{}}' ;;\n  run) shift; printf '%s\\n' \"$2\" >> \"$(dirname \"$0\")/sent\" ;;\nesac\n",
         )
         .unwrap();
         crate::testutil::settle(&program);

@@ -10,6 +10,7 @@ Workflows the four Rust repositories share, rendered from typed pkl by the built
 |---|---|
 | `pkl/Builtins/<name>/Builtin.pkl` | One builtin: its workflow function (`workflow`) and the slices of the file aggregators it feeds (`baseFiles`, `toolingFiles`, `workflowFiles`, `analysisFiles`, `verbatimFiles`, `parameterisedFiles`), or `files` for a builtin that renders only files (`mise`, `hk`). |
 | `pkl/Builtins/<name>/assets/` | The verbatim files and templates that builtin reads, found with `read("assets/...")` from its own module. Each asset has exactly one copy. |
+| `pkl/Builtins/<name>/tests/` | The bats tests of the Shell scripts that builtin ships (`tests/shell/README.md`). They never render into a consumer repository. |
 | `pkl/Builtins/Shared.pkl` | The steps and values several builtins use (`checkout`, `mainTriggers`, `mintToken` and others), Internal: not part of the API, and not for Presets. |
 | `pkl/Presence.pkl` | The `Present` class, which says which builtins are present: the registry of builtin names, the table of hard requirements behind `options.without`, the tool owners, and the `present` and `tools` mappings a template reads. A class-as-a-function whose input is `without`. |
 | `pkl/Steps.pkl`, `pkl/Jobs.pkl`, `pkl/Workflows.pkl`, `pkl/GenFiles.pkl` | One module each, named in the plural and holding the singular class (`Steps.Step`, `Jobs.Job`, `Workflows.Workflow`, `GenFiles.GenFile`), as a class-as-a-function: the typed keys are the inputs, `fixed` properties and methods are the outputs (`rendered`, `pins`, `amendStep`, `amendJob`, `entry`, `withContext`). `import "Steps.pkl"` and `new Steps.Step { }`. |
@@ -110,7 +111,7 @@ The rulesets are kept as importable files under `.github/rulesets/` and applied 
 
 The REST rulesets endpoints need the fine-grained **Administration: read** permission, which the default `GITHUB_TOKEN` cannot have and which `permissions:` cannot grant. The check reads the token in the `RULESET_READ_TOKEN` secret; a repository that opts in creates it ([adopting.md](adopting.md#reading-the-live-rulesets)). The files stay the repository's own: the package does not render them, because the required check names and the bypass actor differ per repository.
 
-Checked by `crates/scaffold-package-tests/tests/rulesets.rs` (the workflow, the script rendered executable and byte for byte from its asset, the option error, `actionlint`, and the script against a fake `gh`: a match, each compared field, a missing ruleset, no token and an invalid file), `tests/shell/check-rulesets.bats` and `features/rulesets.feature`.
+Checked by `crates/scaffold-package-tests/tests/rulesets.rs` (the workflow, the script rendered executable and byte for byte from its asset, the option error, `actionlint`, and the script against a fake `gh`: a match, each compared field, a missing ruleset, no token and an invalid file), `pkl/Builtins/rulesets/tests/check-rulesets.bats` and `features/rulesets.feature`.
 
 ## The pr-issue Builtin
 
@@ -164,8 +165,8 @@ one form the gate can see.
 Checked by `crates/scaffold-package-tests/tests/pr_issue.rs` (the default renders nothing, the option renders the workflow and the three
 scripts executable and byte for byte from their assets, the trigger types and the absent filters, the job name, the one label lookup, the
 values passed through `env:`, the template step's `if` and each `prTemplate` value, the `hk` step in `prePush` and not `preCommit`, the
-branch types against `commit-types.txt`, both option errors and `actionlint`), `tests/shell/check-pr-issue.bats`,
-`tests/shell/check-pr-template.bats` and `tests/shell/check-branch-issue.bats` and `features/pr-issue.feature`.
+branch types against `commit-types.txt`, both option errors and `actionlint`), `pkl/Builtins/pr-issue/tests/check-pr-issue.bats`,
+`pkl/Builtins/pr-issue/tests/check-pr-template.bats` and `pkl/Builtins/pr-issue/tests/check-branch-issue.bats` and `features/pr-issue.feature`.
 
 ## The actions-lock Builtin
 
@@ -281,7 +282,7 @@ Neither scanner runs through a third-party action: each pinned release is downlo
 
 Not done yet, from the issue: a betterleaks pre-commit step in the `hk` Builtin, which needs betterleaks pinned in `.mise.toml` and `mise.lock`. Until then the scan runs in CI only.
 
-Checked by `crates/scaffold-package-tests/tests/secrets.rs` (the files, triggers, permissions, pins, comment guards, the kingfisher conditions and `actionlint`) and `tests/shell/betterleaks-scan.bats` and `tests/shell/betterleaks-assemble-comment.bats` (the scripts, with betterleaks stubbed).
+Checked by `crates/scaffold-package-tests/tests/secrets.rs` (the files, triggers, permissions, pins, comment guards, the kingfisher conditions and `actionlint`) and `pkl/Builtins/secrets/tests/betterleaks-scan.bats` and `pkl/Builtins/secrets/tests/betterleaks-assemble-comment.bats` (the scripts, with betterleaks stubbed).
 
 ## The ctxharness Builtin
 
@@ -296,7 +297,7 @@ The script writes the report, `PASS`, `DRIFT` or `SKIPPED` with both outputs in 
 
 ctxharness runs as `npx --yes ctxharness@<version>`, directly and not through a mise task, with the version pinned by hand in `pkl/Tools.pkl` (`ctxharness`), because Dependabot does not read an inline npx version. `Builtins.toolingFiles(options)` renders the script; `Builtins.standardFiles(options)` seeds `.ctxharness.yml` and `.ctxharness-ignore`, which belong to the repository. The workflow key is `agent-docs`, and `without { "ctxharness" }` leaves the builtin out. The aislop gate stays as it is, blocking and with no comment: thoroc chose to keep aislop out of this report.
 
-Checked by `crates/scaffold-package-tests/tests/ctxharness.rs` (the files, triggers, permissions, the pin, the comment guards, that nothing can fail the job, and `actionlint`) and `tests/shell/ctxharness-report.bats` (the script, with ctxharness stubbed).
+Checked by `crates/scaffold-package-tests/tests/ctxharness.rs` (the files, triggers, permissions, the pin, the comment guards, that nothing can fail the job, and `actionlint`) and `pkl/Builtins/ctxharness/tests/ctxharness-report.bats` (the script, with ctxharness stubbed).
 
 Each workflow is compared with the pinned `pantheon-adr` copy under the P.1 rule, job ids and job names are compared (the required status checks depend on them), and `actionlint` runs over the render.
 
@@ -351,7 +352,7 @@ The list follows `options.ecosystem`, and matches what the `gitignore` builtin i
 
 A repository that commits one of these on purpose (a JavaScript action that ships `dist/`) leaves the builtin out with `without { "no-cache-files" }`, or replaces the list in a Preset: the script is a template whose one value is `cacheDirs`, the folders separated by spaces, so `Presets.amendContext(files, ".github/scripts/check-no-cache-files.sh", new Mapping { ["cacheDirs"] = "node_modules .cache" })` changes it. The runner's warning reads the rendered script, so it follows the Preset too. The workflow key is `no-cache-files`. `Builtins.toolingFiles(options)` renders the script, so a repository that spreads only `standardFiles` gets a workflow that calls a script it does not have: add the `toolingFiles` spread, or leave the builtin out. Ported from `pantheon-org/tekhne` at c8416e9. [ADR-0032](adr/0032-warn-about-a-tracked-cache-folder-from-the-rendered-script.md) records why the runner reads the list from the script.
 
-Checked by `crates/scaffold-package-tests/tests/no_cache_files.rs` (the files, the folder list of each ecosystem, `without`, the job and its triggers, `actionlint`), `tests/shell/check-no-cache-files.bats` (the script), the `cache_folders` unit tests of `scaffold-core` (the list, the matching, the warning) and `features/no-cache-files.feature` (`render` and `doctor` on a repository that tracks a cache folder).
+Checked by `crates/scaffold-package-tests/tests/no_cache_files.rs` (the files, the folder list of each ecosystem, `without`, the job and its triggers, `actionlint`), `pkl/Builtins/no-cache-files/tests/check-no-cache-files.bats` (the script), the `cache_folders` unit tests of `scaffold-core` (the list, the matching, the warning) and `features/no-cache-files.feature` (`render` and `doctor` on a repository that tracks a cache folder).
 
 ## The branch-skew Builtin
 
@@ -366,7 +367,7 @@ The script is silent and exits 0 when there is nothing to compare: on `main` or 
 
 A repository that does not want the check leaves the builtin out with `without { "branch-skew" }`: the next render deletes the script and drops the step from `hk.shared.pkl`. Adapted from `block/buzz` at 5414efb (`scripts/check-branch-skew.sh`). Its companion warn-only lane for a push of a ref that is not the checked-out `HEAD` is not ported: that lane exists because buzz's checks are path-scoped, and these are not ([issue #206](https://github.com/pantheon-org/pantheon-scaffold/issues/206)).
 
-Checked by `crates/scaffold-package-tests/tests/branch_skew.rs` (the script, the step, `without`, another ecosystem), `tests/shell/check-branch-skew.bats` (the script against a bare `origin` on disk), `crates/scaffold-package-tests/tests/own_hk.rs` (this repository's hand-written `hk.pkl` runs the same step) and `features/branch-skew.feature` (`render` with the builtin on and left out).
+Checked by `crates/scaffold-package-tests/tests/branch_skew.rs` (the script, the step, `without`, another ecosystem), `pkl/Builtins/branch-skew/tests/check-branch-skew.bats` (the script against a bare `origin` on disk), `crates/scaffold-package-tests/tests/own_hk.rs` (this repository's hand-written `hk.pkl` runs the same step) and `features/branch-skew.feature` (`render` with the builtin on and left out).
 
 ## The issue-forms Builtin
 

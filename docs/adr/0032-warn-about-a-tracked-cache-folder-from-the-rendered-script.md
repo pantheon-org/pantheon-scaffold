@@ -20,7 +20,7 @@ The runner reads the folder list from the rendered script: the `cache_dirs="..."
 
 ## Consequences
 
-The warning, the `hk` step and the CI job read one list, and a Preset that changes the script changes all three. The matching exists twice, in Rust and in the script; the `cache_folders` unit tests and `tests/shell/check-no-cache-files.bats` hold the same cases (whole names, any depth, a name with a slash, the outermost match), so a change to one shows in the other's tests. The line format is a contract between the asset and the runner that no schema checks: `crates/scaffold-package-tests/tests/no_cache_files.rs` reads the line from every ecosystem's render. `doctor` now reads which files git tracks, which `docs/doctor.md` says.
+The warning, the `hk` step and the CI job read one list, and a Preset that changes the script changes all three. The matching exists twice, in Rust and in the script; the `cache_folders` unit tests and `pkl/Builtins/no-cache-files/tests/check-no-cache-files.bats` hold the same cases (whole names, any depth, a name with a slash, the outermost match), so a change to one shows in the other's tests. The line format is a contract between the asset and the runner that no schema checks: `crates/scaffold-package-tests/tests/no_cache_files.rs` reads the line from every ecosystem's render. `doctor` now reads which files git tracks, which `docs/doctor.md` says.
 
 ## Evidence
 

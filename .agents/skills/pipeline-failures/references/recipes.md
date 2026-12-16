@@ -13,6 +13,7 @@ One entry per cause, ordered by the first time this repository met it. Search by
 - [`.mise.toml not found` in verify-release](#misetoml-not-found-in-verify-release)
 - [Contract schema drift: docs for function which may panic missing Panics section](#contract-schema-drift-docs-for-function-which-may-panic-missing-panics-section)
 - [`docs/adr/README.md` has no row for an ADR because the index mirrors only the status word](#docsadrreadmemd-has-no-row-for-an-adr-because-the-index-mirrors-only-the-status-word)
+- [`Docs drift` names `.opencode/plugins/handover/README.md: mise.toml` after an unrelated `mise.toml` change](#docs-drift-names-opencodepluginshandoverreadmemd-misetoml-after-an-unrelated-misetoml-change)
 
 ## `.rumdl.toml was edited by hand since the last render`
 
@@ -85,6 +86,15 @@ One entry per cause, ordered by the first time this repository met it. Search by
 - **Fix:** document the generator's `expect` invariants with `# Panics` in `contract_schema.rs`. Run the workspace Clippy check with `--all-features` so feature-gated code is covered too.
 - **Verify:** `cargo clippy --workspace --all-targets --all-features --locked -- -D warnings` and `cargo clippy -p scaffold-core --all-targets --features schema --locked -- -D warnings` pass.
 - **Seen:** 16-12-2026, #470.
+
+## `Docs drift` names `.opencode/plugins/handover/README.md: mise.toml` after an unrelated `mise.toml` change
+
+- **Where:** `Docs drift`, step "Check the pages against the diff".
+- **Error:** `The source below changed, and the page that describes it did not` followed by `.opencode/plugins/handover/README.md: mise.toml`.
+- **Cause:** `.github/docs-map.txt` maps all of `mise.toml` to the handover README because that page describes `mise run test:handover`. A change to another task in `mise.toml`, such as `test:shell`, still counts as changing the whole file, even though the README is unaffected.
+- **Fix:** when the change does not alter anything the handover README says, add a `Docs-Not-Needed: <reason>` trailer to a commit message (or use the `docs-not-needed` label) saying that only the unrelated task changed. When the handover task itself changed, update the README instead.
+- **Verify:** `bash .github/scripts/check-docs-drift.sh <base>` prints the `Docs-Not-Needed:` reason and `Skipped, these pages were not touched: .opencode/plugins/handover/README.md`.
+- **Seen:** 16-12-2026, #482.
 
 ## `docs/adr/README.md` has no row for an ADR because the index mirrors only the status word
 

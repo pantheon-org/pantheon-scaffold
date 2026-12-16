@@ -2,7 +2,7 @@
 # shellcheck disable=SC2016,SC1007
 
 setup() {
-  load test_helper
+  load ../../../../tests/shell/test_helper
   common_setup
   new_repo
   write_file rust-toolchain.toml $'[toolchain]\nchannel = "1.96.1"'

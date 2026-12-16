@@ -1,6 +1,6 @@
 //! The secrets builtin (issue #240): betterleaks gates pull requests and pushes to main on the commits they add and comments on the pull
 //! request; kingfisher scans the whole history on a push to main, weekly and by hand. These tests fix the shape of the workflow, so a trigger,
-//! permission, pin or guard cannot move without a test failing. tests/shell/betterleaks-*.bats cover the two scripts.
+//! permission, pin or guard cannot move without a test failing. pkl/Builtins/secrets/tests/betterleaks-*.bats cover the two scripts.
 
 use scaffold_package_tests::parse_yaml;
 use scaffold_package_tests::pkg::{actionlint, content, eval, file, mode, paths, read, root};

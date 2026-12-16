@@ -25,6 +25,6 @@ A release is never merged on a red or missing pipeline, with or without a rulese
 ## Evidence
 
 - `pkl/Builtins/release-automerge/assets/release-automerge.sh` and `pkl/Builtins/release-automerge/Builtin.pkl`
-- `tests/shell/release-automerge.bats` and `release_automerge_reads_the_checks_with_the_workflow_token_and_has_time_to_wait_for_them` in `crates/scaffold-package-tests/tests/release_builtins.rs`
+- `pkl/Builtins/release-automerge/tests/release-automerge.bats` and `release_automerge_reads_the_checks_with_the_workflow_token_and_has_time_to_wait_for_them` in `crates/scaffold-package-tests/tests/release_builtins.rs`
 - [docs/release-process.md](../release-process.md)
 - Issue #232

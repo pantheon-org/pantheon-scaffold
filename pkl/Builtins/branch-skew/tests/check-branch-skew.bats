@@ -5,7 +5,7 @@
 # tests the branch alone, CI tests the branch merged with main. Each test pushes to a bare "origin" on disk, never to a URL.
 
 setup() {
-  load test_helper
+  load ../../../../tests/shell/test_helper
   common_setup
   git init -q --bare -b main "$WORK/origin.git"
   new_repo "$WORK/repo"

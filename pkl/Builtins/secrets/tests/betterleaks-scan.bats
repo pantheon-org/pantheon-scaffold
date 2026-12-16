@@ -5,7 +5,7 @@
 # script asks betterleaks to scan and how its exit status becomes the `outcome` output.
 
 setup() {
-  load test_helper
+  load ../../../../tests/shell/test_helper
   common_setup
   new_repo
   write_file a.txt one

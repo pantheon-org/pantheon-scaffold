@@ -64,7 +64,7 @@ the option is off by default.
 - [pull-requests.md](../../.agents/rules/pull-requests.md): the rule the gate enforces.
 - `pkl/Builtins/pr-issue/`, `.github/workflows/pr-issue.yml`, `.github/scripts/check-pr-issue.sh` and
   `.github/scripts/check-branch-issue.sh`.
-- `crates/scaffold-package-tests/tests/pr_issue.rs`, `tests/shell/check-pr-issue.bats`, `tests/shell/check-branch-issue.bats` and
+- `crates/scaffold-package-tests/tests/pr_issue.rs`, `pkl/Builtins/pr-issue/tests/check-pr-issue.bats`, `pkl/Builtins/pr-issue/tests/check-branch-issue.bats` and
   `features/pr-issue.feature`.
 - [.github/rulesets/README.md](../../.github/rulesets/README.md): `Pull Request Issue` among the required checks, and how to add it to an
   applied ruleset.

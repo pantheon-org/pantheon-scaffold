@@ -2,7 +2,7 @@
 # shellcheck disable=SC2016,SC1007
 
 setup() {
-  load test_helper
+  load ../../../../tests/shell/test_helper
   common_setup
   cp "$REPO_ROOT/.github/commit-types.txt" types.txt
   cp "$REPO_ROOT/.github/workflows/conventional-commits.yml" gate.yml

@@ -2,7 +2,7 @@
 # shellcheck disable=SC2016,SC1007
 
 setup() {
-  load test_helper
+  load ../../../../tests/shell/test_helper
   common_setup
   export GITHUB_REPOSITORY=owner/name MODE=main TRACKED_FILE="$WORK/tracked.md"
   unset PR_NUMBER RUN_URL DRY_RUN

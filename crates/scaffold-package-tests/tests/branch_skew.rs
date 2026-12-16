@@ -1,6 +1,6 @@
 //! The `branch-skew` builtin: the script that refuses a push when `origin/main` changed a file the branch also changes, and the `hk`
 //! pre-push step of `hk.shared.pkl` that runs it. On by default, so every consumer gets both; `options.without` leaves both out. What the
-//! script does is tested by `tests/shell/check-branch-skew.bats`.
+//! script does is tested by `pkl/Builtins/branch-skew/tests/check-branch-skew.bats`.
 
 use scaffold_package_tests::pkg::{content, eval, mode, read, root};
 use scaffold_package_tests::repo::temp_dir;

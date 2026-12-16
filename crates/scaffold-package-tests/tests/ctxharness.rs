@@ -1,7 +1,7 @@
 //! The ctxharness builtin (issue #239): an advisory report of agent-doc drift. ctxharness runs the assertions in the seeded `.ctxharness.yml`,
 //! and the report goes to the job summary and one pull request comment, updated in place. These tests fix the shape of the workflow, so a
 //! trigger, permission, pin or guard cannot move without a test failing, and check that it can never fail the build.
-//! tests/shell/ctxharness-report.bats covers the script.
+//! pkl/Builtins/ctxharness/tests/ctxharness-report.bats covers the script.
 
 use scaffold_package_tests::parse_yaml;
 use scaffold_package_tests::pkg::{actionlint, content, eval, file, mode, paths, read, root};

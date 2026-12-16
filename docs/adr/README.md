@@ -58,3 +58,4 @@ Where the other kinds of record live:
 | [0037](0037-cancel-the-run-from-a-watcher-job-when-a-job-fails.md) | Cancel the run from a watcher job when a job fails | Proposed | 2026-12-15 |
 | [0038](0038-ship-an-idiomatic-rust-rulebook-as-an-opt-in-builtin.md) | Ship an idiomatic Rust rulebook as an opt-in Builtin | Accepted | 2026-12-15 |
 | [0039](0039-replace-the-hand-written-cli-parsers-with-clap.md) | Replace the hand-written CLI parsers with clap | Proposed | 2026-12-16 |
+| [0040](0040-ship-the-migrate-skill-inside-the-runner.md) | Ship the migrate skill inside the runner | Proposed | 2026-12-16 |

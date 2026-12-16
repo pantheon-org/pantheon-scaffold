@@ -27,7 +27,7 @@ Respect these, in this order of use:
 
 ## Repository Map
 
-- `crates/scaffold-cli`: the runner binary.
+- `crates/scaffold-cli`: the runner binary. `src/skill.rs` and `build.rs` carry the `migrate-repository` skill from `.agents/skills/` ([ADR-0040](docs/adr/0040-ship-the-migrate-skill-inside-the-runner.md)); a change to that skill changes the binary.
 - `crates/scaffold-core`: shared library code.
 - `crates/scaffold-release`: the repository's own maintenance tooling (build, smoke, promote, pins, the not-doing page, the backlog check and the session notices). The backlog order itself is `scaffold-core`'s, so the runner's `backlog render` and `backlog publish` use it too.
 - `crates/scaffold-features`: the cucumber harness for `features/`.

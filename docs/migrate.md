@@ -56,6 +56,22 @@ pantheon-scaffold migrate --toolchain 1.96.1 --accept-builtins --keep .gitignore
 
 Both flags take one path and repeat. A path must be a file the report lists as `drifted`, and no path may be in both; either mistake is exit 2 and names the drifted files. `--as-presets` and `--accept-builtins` become the choice for every drifted file you did not name. With neither, `--write` is refused while any drifted file is unchosen, and the refusal lists them. `--overwrite` carries the same git guard as `--accept-builtins`, for the files it replaces only.
 
+## The `migrate-repository` skill
+
+A list of differences does not say whether a difference matters. The runner carries a skill that does the sorting with an agent: it runs the dry run, reads each drifted file against the scaffold's, calls each difference cosmetic, a pin or timeout, or a change of behaviour, recommends `--keep` or `--overwrite` per file, asks you only about the behaviour changes, then writes, checks and opens one pull request.
+
+```sh
+pantheon-scaffold skill --install              # copy it into the skills folder of each agent found on this machine, for this project
+pantheon-scaffold skill --install --global     # or into your home folder, for every project
+pantheon-scaffold skill --install --agent claude-code --dry-run   # name an agent; list the folders, write nothing
+pantheon-scaffold skill                        # print SKILL.md
+pantheon-scaffold skill --list                 # the skill's files
+pantheon-scaffold skill --file references/classify-drift.md
+pantheon-scaffold skill --write <dir>          # write it to <dir>/migrate-repository/
+```
+
+It works before the repository has any scaffold file, which is why the runner holds it. `--install` and `--write` replace files of the same name and delete none. The agent folders come from the [agentic harness dev kit](https://github.com/pantheon-org/pantheon-agentic-harness-dev-kit), the same list pantheon-journal and pantheon-adr install into. The decision is [ADR-0040](adr/0040-ship-the-migrate-skill-inside-the-runner.md).
+
 ## Keeping drifted files: `--as-presets`
 
 ```sh

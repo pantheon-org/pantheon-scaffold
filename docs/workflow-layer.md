@@ -10,7 +10,7 @@ Workflows the four Rust repositories share, rendered from typed pkl by the built
 |---|---|
 | `pkl/Builtins/<name>/Builtin.pkl` | One builtin: its workflow function (`workflow`) and the slices of the file aggregators it feeds (`baseFiles`, `toolingFiles`, `workflowFiles`, `analysisFiles`, `verbatimFiles`, `parameterisedFiles`), or `files` for a builtin that renders only files (`mise`, `hk`). |
 | `pkl/Builtins/<name>/assets/` | The verbatim files and templates that builtin reads, found with `read("assets/...")` from its own module. Each asset has exactly one copy. |
-| `pkl/Builtins/<name>/tests/` | The bats tests of the Shell scripts that builtin ships (`tests/shell/README.md`). They never render into a consumer repository. |
+| `pkl/Builtins/<name>/tests/` | The builtin's own tests: the bats tests of the Shell scripts it ships (`tests/shell/README.md`) and the black-box Cucumber features that cover it alone, discovered by `crates/scaffold-features`. Neither renders into a consumer repository, and `pkl/PklProject` excludes every `tests/` folder from the package zip. Features shared by several builtins live in `features/`. |
 | `pkl/Builtins/Shared.pkl` | The steps and values several builtins use (`checkout`, `mainTriggers`, `mintToken` and others), Internal: not part of the API, and not for Presets. |
 | `pkl/Presence.pkl` | The `Present` class, which says which builtins are present: the registry of builtin names, the table of hard requirements behind `options.without`, the tool owners, and the `present` and `tools` mappings a template reads. A class-as-a-function whose input is `without`. |
 | `pkl/Steps.pkl`, `pkl/Jobs.pkl`, `pkl/Workflows.pkl`, `pkl/GenFiles.pkl` | One module each, named in the plural and holding the singular class (`Steps.Step`, `Jobs.Job`, `Workflows.Workflow`, `GenFiles.GenFile`), as a class-as-a-function: the typed keys are the inputs, `fixed` properties and methods are the outputs (`rendered`, `pins`, `amendStep`, `amendJob`, `entry`, `withContext`). `import "Steps.pkl"` and `new Steps.Step { }`. |
@@ -44,7 +44,7 @@ Each job trusts the repository for mise (`MISE_TRUSTED_CONFIG_PATHS`), installs 
 
 The builtin renders nothing until `miseTasks` lists a task. It is not part of the merged `testing` recipe: its jobs come from the repository's own tasks, while the recipe merges the checks every repository has. A Rust repository can keep `rust-ci` and add `mise-ci` beside it.
 
-Checked by `crates/scaffold-package-tests/tests/mise_ci.rs` (the workflow's jobs, names, token, base-ref path, install step, pins and option errors, and `actionlint`) and `features/mise-ci.feature` (the same through the runner).
+Checked by `crates/scaffold-package-tests/tests/mise_ci.rs` (the workflow's jobs, names, token, base-ref path, install step, pins and option errors, and `actionlint`) and `pkl/Builtins/mise-ci/tests/mise-ci.feature` (the same through the runner).
 
 ## The Plumber score gate
 
@@ -52,7 +52,7 @@ By default only a Critical finding blocks a pull request: the Plumber action run
 
 Two things follow from it, and the header of `plumber.yml` says both: a transient scan error now fails the job too (the action's runtime errors fail even with the score gate satisfied), and `Builtins.plumber` takes `options`, so a `scaffold.pkl` that calls `Builtins.plumber()` by hand calls `Builtins.plumber(options)`. The job id, job name and permissions are the same either way, so the required status check keeps its name, and the merged `analysis` layout carries the gate too. A minimum outside 0 to 100, or one set while `options.without` leaves out `plumber`, stops the render with an error that names the option.
 
-Checked by `crates/scaffold-package-tests/tests/plumber_gate.rs` (the default is unchanged, the step with the gate on, the Critical step, the header, the unchanged job, the ends of the range, the merged layout, the option errors and `actionlint`) and by `features/plumber-gate.feature`.
+Checked by `crates/scaffold-package-tests/tests/plumber_gate.rs` (the default is unchanged, the step with the gate on, the Critical step, the header, the unchanged job, the ends of the range, the merged layout, the option errors and `actionlint`) and by `pkl/Builtins/plumber/tests/plumber-gate.feature`.
 
 ## The Plumber findings issue and comment
 
@@ -76,7 +76,7 @@ The scripts are new code, not a copy of the `skill-quality-auditor` ones; where 
 
 What the scripts read from `results.json` is `.plumberScore.counts` (`critical`, `high`, `medium`, `low`) and `.plumberScore.codeLosses` (`code`, `severity`, `count`), the same fields the Critical gate reads. The report has no per-finding file or line that the scripts rely on, so the issue and the comment name the control and link to the Code Scanning alerts for the location. The format of the report is not documented by Plumber, so re-check these fields when `Pins.plumber` moves.
 
-Checked by `crates/scaffold-package-tests/tests/plumber_comments.rs` (the job, the steps and their guards, the option off, the merged layout, the 15-line limit, `actionlint`, and both scripts run against a fake `gh`) and by `features/plumber-comments.feature`. The fixtures that are compared with the pantheon-adr files set `plumberComments = false`.
+Checked by `crates/scaffold-package-tests/tests/plumber_comments.rs` (the job, the steps and their guards, the option off, the merged layout, the 15-line limit, `actionlint`, and both scripts run against a fake `gh`) and by `pkl/Builtins/plumber/tests/plumber-comments.feature`. The fixtures that are compared with the pantheon-adr files set `plumberComments = false`.
 
 ## The pages Builtin
 
@@ -96,7 +96,7 @@ The workflow runs on every pull request, every push to `main`, and by hand. The 
 
 Three pins are new in `Pins.pkl`: `actions/configure-pages` v6.0.0, `actions/upload-pages-artifact` v5.0.0 and `actions/deploy-pages` v5.0.1, each the commit of a release tag, so `update-pins` keeps them current.
 
-Checked by `crates/scaffold-package-tests/tests/pages.rs` (the workflow's jobs, triggers, deploy conditions, permissions, environment, artifact path, `needs`, pins and option errors, and `actionlint`) and `features/pages.feature` (the same through the runner).
+Checked by `crates/scaffold-package-tests/tests/pages.rs` (the workflow's jobs, triggers, deploy conditions, permissions, environment, artifact path, `needs`, pins and option errors, and `actionlint`) and `pkl/Builtins/pages/tests/pages.feature` (the same through the runner).
 
 ## The rulesets Builtin
 
@@ -111,7 +111,7 @@ The rulesets are kept as importable files under `.github/rulesets/` and applied 
 
 The REST rulesets endpoints need the fine-grained **Administration: read** permission, which the default `GITHUB_TOKEN` cannot have and which `permissions:` cannot grant. The check reads the token in the `RULESET_READ_TOKEN` secret; a repository that opts in creates it ([adopting.md](adopting.md#reading-the-live-rulesets)). The files stay the repository's own: the package does not render them, because the required check names and the bypass actor differ per repository.
 
-Checked by `crates/scaffold-package-tests/tests/rulesets.rs` (the workflow, the script rendered executable and byte for byte from its asset, the option error, `actionlint`, and the script against a fake `gh`: a match, each compared field, a missing ruleset, no token and an invalid file), `pkl/Builtins/rulesets/tests/check-rulesets.bats` and `features/rulesets.feature`.
+Checked by `crates/scaffold-package-tests/tests/rulesets.rs` (the workflow, the script rendered executable and byte for byte from its asset, the option error, `actionlint`, and the script against a fake `gh`: a match, each compared field, a missing ruleset, no token and an invalid file), `pkl/Builtins/rulesets/tests/check-rulesets.bats` and `pkl/Builtins/rulesets/tests/rulesets.feature`.
 
 ## The pr-issue Builtin
 
@@ -166,7 +166,7 @@ Checked by `crates/scaffold-package-tests/tests/pr_issue.rs` (the default render
 scripts executable and byte for byte from their assets, the trigger types and the absent filters, the job name, the one label lookup, the
 values passed through `env:`, the template step's `if` and each `prTemplate` value, the `hk` step in `prePush` and not `preCommit`, the
 branch types against `commit-types.txt`, both option errors and `actionlint`), `pkl/Builtins/pr-issue/tests/check-pr-issue.bats`,
-`pkl/Builtins/pr-issue/tests/check-pr-template.bats` and `pkl/Builtins/pr-issue/tests/check-branch-issue.bats` and `features/pr-issue.feature`.
+`pkl/Builtins/pr-issue/tests/check-pr-template.bats` and `pkl/Builtins/pr-issue/tests/check-branch-issue.bats` and `pkl/Builtins/pr-issue/tests/pr-issue.feature`.
 
 ## The actions-lock Builtin
 
@@ -194,7 +194,7 @@ regeneration is not part of `render`: it reads every action repository over the 
 
 Checked by `crates/scaffold-package-tests/tests/actions_lock.rs` (the default renders nothing, the pin is the `verify/` tag, the job,
 triggers and permissions, the upgrade step between the render and the commit with `--no-narrow`, the option error and `actionlint`), the
-`update_pins` tests of `scaffold-release` for the prefixed tag, and `features/actions-lock.feature`.
+`update_pins` tests of `scaffold-release` for the prefixed tag, and `pkl/Builtins/actions-lock/tests/actions-lock.feature`.
 
 ## The backlog-issue Builtin
 
@@ -223,7 +223,7 @@ characters, and `publish` fails rather than cut the page. The runner that runs t
 Checked by `crates/scaffold-core/src/backlog/tests.rs` (the sections, the order, the payload, and `publish` against a stand-in `gh`:
 create and pin, edit, nothing to write, a refused pin, the oldest page issue, `--dry-run`, a page too long),
 `crates/scaffold-package-tests/tests/backlog_issue.rs` (the default renders nothing, the triggers, the permissions, the step, the marker
-and the label shared with the runner, the option error and `actionlint`) and `features/backlog-issue.feature`.
+and the label shared with the runner, the option error and `actionlint`) and `pkl/Builtins/backlog-issue/tests/backlog-issue.feature`.
 
 ## The rust-idioms Builtin
 
@@ -352,7 +352,7 @@ The list follows `options.ecosystem`, and matches what the `gitignore` builtin i
 
 A repository that commits one of these on purpose (a JavaScript action that ships `dist/`) leaves the builtin out with `without { "no-cache-files" }`, or replaces the list in a Preset: the script is a template whose one value is `cacheDirs`, the folders separated by spaces, so `Presets.amendContext(files, ".github/scripts/check-no-cache-files.sh", new Mapping { ["cacheDirs"] = "node_modules .cache" })` changes it. The runner's warning reads the rendered script, so it follows the Preset too. The workflow key is `no-cache-files`. `Builtins.toolingFiles(options)` renders the script, so a repository that spreads only `standardFiles` gets a workflow that calls a script it does not have: add the `toolingFiles` spread, or leave the builtin out. Ported from `pantheon-org/tekhne` at c8416e9. [ADR-0032](adr/0032-warn-about-a-tracked-cache-folder-from-the-rendered-script.md) records why the runner reads the list from the script.
 
-Checked by `crates/scaffold-package-tests/tests/no_cache_files.rs` (the files, the folder list of each ecosystem, `without`, the job and its triggers, `actionlint`), `pkl/Builtins/no-cache-files/tests/check-no-cache-files.bats` (the script), the `cache_folders` unit tests of `scaffold-core` (the list, the matching, the warning) and `features/no-cache-files.feature` (`render` and `doctor` on a repository that tracks a cache folder).
+Checked by `crates/scaffold-package-tests/tests/no_cache_files.rs` (the files, the folder list of each ecosystem, `without`, the job and its triggers, `actionlint`), `pkl/Builtins/no-cache-files/tests/check-no-cache-files.bats` (the script), the `cache_folders` unit tests of `scaffold-core` (the list, the matching, the warning) and `pkl/Builtins/no-cache-files/tests/no-cache-files.feature` (`render` and `doctor` on a repository that tracks a cache folder).
 
 ## The branch-skew Builtin
 
@@ -367,7 +367,7 @@ The script is silent and exits 0 when there is nothing to compare: on `main` or 
 
 A repository that does not want the check leaves the builtin out with `without { "branch-skew" }`: the next render deletes the script and drops the step from `hk.shared.pkl`. Adapted from `block/buzz` at 5414efb (`scripts/check-branch-skew.sh`). Its companion warn-only lane for a push of a ref that is not the checked-out `HEAD` is not ported: that lane exists because buzz's checks are path-scoped, and these are not ([issue #206](https://github.com/pantheon-org/pantheon-scaffold/issues/206)).
 
-Checked by `crates/scaffold-package-tests/tests/branch_skew.rs` (the script, the step, `without`, another ecosystem), `pkl/Builtins/branch-skew/tests/check-branch-skew.bats` (the script against a bare `origin` on disk), `crates/scaffold-package-tests/tests/own_hk.rs` (this repository's hand-written `hk.pkl` runs the same step) and `features/branch-skew.feature` (`render` with the builtin on and left out).
+Checked by `crates/scaffold-package-tests/tests/branch_skew.rs` (the script, the step, `without`, another ecosystem), `pkl/Builtins/branch-skew/tests/check-branch-skew.bats` (the script against a bare `origin` on disk), `crates/scaffold-package-tests/tests/own_hk.rs` (this repository's hand-written `hk.pkl` runs the same step) and `pkl/Builtins/branch-skew/tests/branch-skew.feature` (`render` with the builtin on and left out).
 
 ## The issue-forms Builtin
 

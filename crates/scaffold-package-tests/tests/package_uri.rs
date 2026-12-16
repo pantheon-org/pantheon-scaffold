@@ -173,6 +173,46 @@ fn the_mise_builtin_pins_the_runner_at_the_package_version(pin_checksum: bool) {
 }
 
 #[test]
+fn the_package_zip_leaves_out_every_builtins_tests_folder() {
+    let package = package();
+    let version = pkl_project_version();
+    let zip = package.out.join(format!("pantheon-scaffold@{version}.zip"));
+    let listing = Command::new("unzip")
+        .arg("-Z1")
+        .arg(&zip)
+        .output()
+        .expect("unzip runs");
+    assert!(
+        listing.status.success(),
+        "{}",
+        String::from_utf8_lossy(&listing.stderr)
+    );
+    let entries: Vec<String> = String::from_utf8_lossy(&listing.stdout)
+        .lines()
+        .map(str::to_owned)
+        .collect();
+    assert!(
+        entries.iter().any(|e| e == "Builtins/pages/Builtin.pkl"),
+        "{entries:?}"
+    );
+    let leaked: Vec<&str> = entries
+        .iter()
+        .filter(|e| e.split('/').any(|part| part == "tests"))
+        .map(String::as_str)
+        .collect();
+    assert!(
+        leaked.is_empty(),
+        "the package zip carries test files: {leaked:?}"
+    );
+    let folders = std::fs::read_dir(root().join("pkl/Builtins"))
+        .unwrap()
+        .filter_map(Result::ok)
+        .filter(|entry| entry.path().join("tests").is_dir())
+        .count();
+    assert!(folders > 0, "no Builtin has a tests folder");
+}
+
+#[test]
 fn the_mise_builtin_pins_the_runner_at_the_package_version_when_loaded_from_a_package_uri() {
     the_mise_builtin_pins_the_runner_at_the_package_version(false);
 }

@@ -1,4 +1,5 @@
-//! The pages builtin: a static site built with a mise task and deployed to GitHub Pages. features/pages.feature shows the behaviour through
+//! The pages builtin: a static site built with a mise task and deployed to GitHub Pages. pkl/Builtins/pages/tests/pages.feature shows
+//! the behaviour through
 //! the runner. These tests fix the shape of the workflow and the option checks, so a task, artifact path, deploy mode or job id cannot move
 //! without a test failing.
 

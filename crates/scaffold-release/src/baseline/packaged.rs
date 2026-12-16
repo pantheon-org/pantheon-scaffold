@@ -2,9 +2,10 @@
 //! for a few option sets, and compares each with the folder render of the same tree. Ported from
 //! `runner/scripts/builtins-baseline/packaged.ts`.
 //!
-//! Checks: (1) every file under `pkl/` is in the package zip, (2) the packaged contract equals the folder contract (`packageUri` aside), so
-//! `read()` of a submodule's assets and the types of `Config.*` work from a package URI. This is a local zip, not the published package: the
-//! true `package://` path is proven only by `verify-release` at the next release.
+//! Checks: (1) every file under `pkl/` except the `tests` folders is in the package zip and no `tests` folder leaked in, (2) the
+//! packaged contract equals the folder contract (`packageUri` aside), so `read()` of a submodule's assets and the types of `Config.*`
+//! work from a package URI. This is a local zip, not the published package: the true `package://` path is proven only by
+//! `verify-release` at the next release.
 
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
@@ -154,11 +155,17 @@ fn say(out: &mut dyn Write, line: String) -> Result<(), String> {
     writeln!(out, "{line}").map_err(|e| e.to_string())
 }
 
-/// (1) The zip lists every file of `pkl/`. Prints what it found, and returns whether a file is missing from the zip.
+/// Whether a path lies in a `tests` folder at the project root or anywhere below it.
+fn in_tests_folder(path: &str) -> bool {
+    path.split('/').any(|part| part == "tests")
+}
+
+/// (1) The zip lists every file of `pkl/` that the package ships, and no `tests` folder. Prints what it found, and returns whether
+/// a file is missing from the zip or a test folder leaked into it.
 fn check_zip(tree: &Path, zip: &Path, out: &mut dyn Write) -> Result<bool, String> {
     let mut on_disk: Vec<String> = walk(&tree.join("pkl"), &tree.join("pkl"))
         .into_iter()
-        .filter(|p| p != "PklProject" && p != "PklProject.deps.json")
+        .filter(|p| p != "PklProject" && p != "PklProject.deps.json" && !in_tests_folder(p))
         .collect();
     sort_like_javascript(&mut on_disk);
     let listing = Command::new("unzip")
@@ -178,6 +185,11 @@ fn check_zip(tree: &Path, zip: &Path, out: &mut dyn Write) -> Result<bool, Strin
         .map(String::as_str)
         .collect();
     let extra = listed.iter().filter(|p| !on_disk.contains(p)).count();
+    let leaked: Vec<&str> = listed
+        .iter()
+        .filter(|p| in_tests_folder(p))
+        .map(String::as_str)
+        .collect();
     say(
         out,
         format!(
@@ -190,7 +202,10 @@ fn check_zip(tree: &Path, zip: &Path, out: &mut dyn Write) -> Result<bool, Strin
     if !missing.is_empty() {
         say(out, format!("  missing: {}", missing.join(", ")))?;
     }
-    Ok(!missing.is_empty())
+    if !leaked.is_empty() {
+        say(out, format!("  tests in the zip: {}", leaked.join(", ")))?;
+    }
+    Ok(!missing.is_empty() || !leaked.is_empty())
 }
 
 /// What one option set is rendered with: the package through its URI and the folder, to be compared.
@@ -346,6 +361,14 @@ mod tests {
         assert_eq!(percent_decode("%41%42"), "AB");
         assert_eq!(percent_decode("x%7e"), "x~");
         assert_eq!(percent_decode("%%41"), "%A");
+    }
+
+    #[test]
+    fn a_file_is_omitted_when_any_part_of_its_path_is_a_tests_folder() {
+        assert!(in_tests_folder("tests/a.feature"));
+        assert!(in_tests_folder("Builtins/pages/tests/pages.feature"));
+        assert!(!in_tests_folder("Builtins/pages/Builtin.pkl"));
+        assert!(!in_tests_folder("Builtins/testsx/Builtin.pkl"));
     }
 
     #[test]

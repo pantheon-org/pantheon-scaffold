@@ -1,6 +1,6 @@
 # Features
 
-The behaviour of the runner, written as cucumber features. They are black-box: each scenario runs a binary and looks at its exit code, its output and the files it leaves, so the same files run against any build of the runner. There are two builds, and both pass every scenario: the TypeScript build, and the Rust build (`crates/scaffold-cli`), which Phase 2 of the refocus plan made pass the same files.
+The behaviour of the runner, written as cucumber features. They are black-box: each scenario runs a binary and looks at its exit code, its output and the files it leaves, so the same files run against any build of the runner. There are two builds, and both pass every scenario: the TypeScript build, and the Rust build (`crates/scaffold-cli`), which Phase 2 of the refocus plan made pass the same files. A feature that covers one Builtin alone lives beside it in `pkl/Builtins/<name>/tests/`; features shared by Builtins or covering the runner live in `features/`, and the harness discovers both.
 
 ## Run them
 
@@ -23,7 +23,7 @@ What a repository renders is checked by `crates/scaffold-release/baseline/` (55 
 
 ## Write a scenario
 
-The step definitions are in `crates/scaffold-features/tests/features.rs`. They stay thin and say nothing about the language of the runner. A command line may use `<repo>` (the repository under test), `<package>` (this repository's `pkl` folder) and `<fixture:NAME>` (the `scaffold.pkl` in the fixture folder of that name under `crates/scaffold-package-tests/fixtures`). In a file written with `I write "..." to the file "..."`, `\n` is a newline.
+The step definitions are in `crates/scaffold-features/tests/features.rs`. They stay thin and say nothing about the language of the runner. A command line may use `<repo>` (the repository under test), `<package>` (this repository's `pkl` folder) and `<fixture:NAME>` (the `scaffold.pkl` in the fixture folder of that name under `crates/scaffold-package-tests/fixtures`). In a file written with `I write "..." to the file "..."`, `\n` is a newline. The harness runs `features/` and every `pkl/Builtins/<name>/tests/` folder in the package; a single-Builtin feature lives beside its Builtin and its path is given in full below.
 
 | File | What it covers |
 |---|---|
@@ -34,15 +34,15 @@ The step definitions are in `crates/scaffold-features/tests/features.rs`. They s
 | `lifecycle.feature` | Seeds (written once, kept, dropped from the config, turned into an owned file), an orphan edited by hand with and without `--force`, `--repair`, and `detach` (dry run, an edited file, `--force`, no manifest). |
 | `releases.feature` | `latest` (newest stable, pre-releases, known-bad, a tag that is not a version, nothing qualifies, a failed or malformed list), `freshness` (fresh, stale, `--max-age-days`, a malformed record, a record from the future, a failed fetch), and the checks `upgrade` makes before it reaches the network. |
 | `encoding.feature` | An owned file whose line endings became CRLF (a recorded gap, see below), and a file name with an accented letter. |
-| `mise-ci.feature` | `options.miseTasks`: one job per task, named after the task, with the install step, the token on the tasks that ask for it, a pull-request-only task against the base branch, and the option errors. |
-| `pages.feature` | `options.pages`: the build on every change, the deploy by hand on main or on every push to main, the `github-pages` environment and the deploy-only permissions, and the option errors. |
-| `plumber-gate.feature` | `options.plumberMinPoints`: the action's own score gate switched back on beside the Critical gate, and the option errors (a score outside 0 to 100, plumber left out). |
-| `plumber-comments.feature` | `options.plumberComments`: the Plumber findings issue and the pull request comment, on by default (the job's write permissions and the two scripts), and the job as it was with the option off. |
-| `rulesets.feature` | `options.rulesets`: the weekly check on main, its script, the default that renders nothing, and the option error when the builtin is left out. |
-| `actions-lock.feature` | `options.actionsLock`: the verify job pinned to the `verify/` tag, the upgrade step that regenerates the lock with `--no-narrow`, the default that renders nothing, and the option error when the builtin is left out. |
-| `backlog-issue.feature` | `options.backlogIssue`: the workflow that publishes the backlog issue, its write permission, the `needs-human` label, the default that renders nothing, and the option error when the builtin is left out. |
-| `no-cache-files.feature` | The `no-cache-files` builtin, on by default: the workflow and the script with the ecosystem's folder list, the warning `render` and `doctor` print for a tracked cache folder (and not for an ignored one), and nothing rendered or warned with the builtin left out. |
-| `branch-skew.feature` | The `branch-skew` builtin, on by default: the script and the pre-push step of `hk.shared.pkl`, and neither with the builtin left out. |
+| `pkl/Builtins/mise-ci/tests/mise-ci.feature` | `options.miseTasks`: one job per task, named after the task, with the install step, the token on the tasks that ask for it, a pull-request-only task against the base branch, and the option errors. |
+| `pkl/Builtins/pages/tests/pages.feature` | `options.pages`: the build on every change, the deploy by hand on main or on every push to main, the `github-pages` environment and the deploy-only permissions, and the option errors. |
+| `pkl/Builtins/plumber/tests/plumber-gate.feature` | `options.plumberMinPoints`: the action's own score gate switched back on beside the Critical gate, and the option errors (a score outside 0 to 100, plumber left out). |
+| `pkl/Builtins/plumber/tests/plumber-comments.feature` | `options.plumberComments`: the Plumber findings issue and the pull request comment, on by default (the job's write permissions and the two scripts), and the job as it was with the option off. |
+| `pkl/Builtins/rulesets/tests/rulesets.feature` | `options.rulesets`: the weekly check on main, its script, the default that renders nothing, and the option error when the builtin is left out. |
+| `pkl/Builtins/actions-lock/tests/actions-lock.feature` | `options.actionsLock`: the verify job pinned to the `verify/` tag, the upgrade step that regenerates the lock with `--no-narrow`, the default that renders nothing, and the option error when the builtin is left out. |
+| `pkl/Builtins/backlog-issue/tests/backlog-issue.feature` | `options.backlogIssue`: the workflow that publishes the backlog issue, its write permission, the `needs-human` label, the default that renders nothing, and the option error when the builtin is left out. |
+| `pkl/Builtins/no-cache-files/tests/no-cache-files.feature` | The `no-cache-files` builtin, on by default: the workflow and the script with the ecosystem's folder list, the warning `render` and `doctor` print for a tracked cache folder (and not for an ignored one), and nothing rendered or warned with the builtin left out. |
+| `pkl/Builtins/branch-skew/tests/branch-skew.feature` | The `branch-skew` builtin, on by default: the script and the pre-push step of `hk.shared.pkl`, and neither with the builtin left out. |
 
 `--version` is checked against `SCAFFOLD_VERSION` (default `0.0.0`, which is what a build without a version prints). CI sets it to the version it built.
 

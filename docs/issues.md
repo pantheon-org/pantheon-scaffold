@@ -5,7 +5,7 @@ This repository files issues through the forms in
 web UI is asked for the same shape every time. The forms are rendered by the `issue-forms`
 Builtin, so this repository and every consumer of the package get the same five. They apply
 to the web UI only; an issue created with `gh issue create` or the API writes the body
-itself, and [the issues rule](../.agents/rules/issues.md) says which headings it uses.
+itself, and [the issue skill](../.agents/skills/issue/SKILL.md) says which headings it uses.
 
 Each form sets the issue's native **type**, which is what the tracker filters on. The two
 values that decide what to do next are the `Priority` and `Effort` issue fields, and no form
@@ -25,7 +25,7 @@ can set a field: the sidebar, the API or the command under
 `config.yml` sets `blank_issues_enabled` from `options.blankIssues`, `false` by default:
 the web UI offers the five forms and no blank issue, so an issue cannot be opened without a
 shape. An agent, a script or a person who needs a body the forms do not fit opens one
-through the API, with the rule's headings.
+through the API, with the issue skill's headings.
 
 `Bug`, `Feature` and `Task` exist in every account. `Spike`, `Documentation` and `Question`
 are this account's own, declared in [`.github/issue-types/types.json`](../.github/issue-types/types.json)

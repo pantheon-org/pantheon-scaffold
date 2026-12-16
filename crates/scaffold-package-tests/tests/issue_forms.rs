@@ -1,7 +1,7 @@
 //! The `issue-forms` builtin: the five forms, the `config.yml` that turns the blank issue off, and the two options.
 //!
 //! GitHub reads the forms from the default branch and applies them to the web UI only, so the tests pin the file set, the section names that
-//! carry the house shape, and the issue type each form sets. `gh issue create` does not read the forms; `.agents/rules/issues.md` says which
+//! carry the house shape, and the issue type each form sets. `gh issue create` does not read the forms; `.agents/skills/issue/SKILL.md` says which
 //! headings it writes instead.
 
 use regex::Regex;

@@ -18,7 +18,8 @@ one: what goes wrong when it is left empty.
 
 ## The type
 
-One value per issue, from the account's list:
+The type is the native issue type, not a label: `gh issue create --type Feature` sets it, and
+the web UI forms set the same value. One value per issue, from the account's list:
 
 | Type | Form | For |
 |---|---|---|
@@ -29,9 +30,13 @@ One value per issue, from the account's list:
 | `Documentation` | Documentation | A page that is wrong, stale or missing |
 | `Question` | Question | How something works, when it is not a bug or a change |
 
-`Bug`, `Feature` and `Task` exist in every account. The other three are this account's own; in
-an account that lacks them, `Task` is the fallback. The list is in
-[`.github/issue-types/types.json`](../../../../.github/issue-types/types.json).
+`Bug`, `Feature` and `Task` exist in every account. The other three are this account's own,
+declared in [`.github/issue-types/types.json`](../../../../.github/issue-types/types.json); a
+repository in another account uses `Task` instead of `Spike`, `Documentation` and `Question`
+unless it creates them.
+
+An issue with neither the `Priority` nor the `Effort` field has not been read yet, and
+`cargo run -p scaffold-release -- backlog check` fails on it.
 
 ## Reading the field and option ids
 
@@ -67,9 +72,10 @@ organised.
 ## The labels are not fields
 
 `bug`, `enhancement`, `documentation`, `question`, `priority: …` and `effort: …` are retired.
-The type and the two fields carry everything they said, and `Sync Labels` deletes them from the
-repository. A label is for the area or the app that applied it — `dependencies`,
-`github-actions`, `rust`, `governance-drift` — never for the kind, the priority or the effort.
+The type and the two fields carry everything they said, `Sync Labels` deletes them from the
+repository, and `backlog check` reports one that comes back. A label is for the area or the app
+that applied it — `dependencies`, `github-actions`, `rust`, `governance-drift` — never for the
+kind, the priority or the effort.
 
 ## The dependency field is the one that replaces prose
 

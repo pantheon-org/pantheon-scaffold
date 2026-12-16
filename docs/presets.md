@@ -64,9 +64,18 @@ Paths in `presets { }` are relative to the directory of `scaffold.pkl`, and must
 | `amendFile(files, path, change)` | one file of a mapping | there is no such file. The message lists the files. |
 | `amendContext(files, path, overrides)` | the variables of a template file, each replaced whole. A file generated as `content` has no context and uses `amendFile` | the file is not a template, or the context has no such key. The message lists the keys. |
 
-A **template** is a file the Builtin ships as a Jinja asset (`*.j2`) with a `context`; `amendContext` changes one of its variables. A config the Builtin generates as `content` in Pkl (for example `mise.toml`, `.mise.toml`, `.agnix.toml`, `deny.toml`, `rust-toolchain.toml`, `.rumdl.toml`, `dist-workspace.toml` or `.betterleaks.toml`) has no context: a Preset that calls `amendContext` on one fails with `preset: file "<path>" is not a template, so it has no context. Change its content with amendFile, or replace the file.` Change it with `Presets.amendFile` on its `content`, or filter the file out of the mapping and replace it.
-
 A step is found by its `name`. A step without one cannot be targeted.
+
+Only a template file has a context. A config the Builtin generates as `content` in Pkl
+(for example `rust-toolchain.toml`, `.rumdl.toml`, `dist-workspace.toml`, `.betterleaks.toml`,
+the issue forms under `.github/ISSUE_TEMPLATE/`, `hk.shared.pkl`, `hk.pkl`, `mise.toml`, `.mise.toml`,
+`.agnix.toml` or `deny.toml`) rejects `Presets.amendContext` with `preset: file "..." is not a template,
+so it has no context. Change its content with amendFile, or replace the file.` Change it with
+`Presets.amendFile`, for example:
+
+```pkl
+Presets.amendFile(files, ".github/ISSUE_TEMPLATE/config.yml", (f) -> (f) { content = f.content.replaceFirst("blank_issues_enabled: false", "blank_issues_enabled: true") })
+```
 
 ## Recipes
 

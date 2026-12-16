@@ -180,7 +180,7 @@ Feature: Presets
     Then the exit code is 1
     And the error contains 'preset: context key "present" says which builtins and tools are present'
     And the error contains "change options.without instead"
-    And the file "hk.shared.pkl" does not exist
+    And the file ".claude/settings.json" does not exist
 
   Scenario: a Preset that calls the context helper on a generated config fails and points to the file helper
     Given a new empty repository

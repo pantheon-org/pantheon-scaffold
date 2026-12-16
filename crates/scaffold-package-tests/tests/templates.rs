@@ -57,7 +57,7 @@ fn the_converted_configs_are_content_with_no_template_or_context() {
     std::fs::write(
         &config,
         format!(
-            "amends \"file://{r}/pkl/Config.pkl\"\nimport \"file://{r}/pkl/Builtins.pkl\"\noptions {{ ecosystem = \"rust\"; toolchain = \"1.96.1\"; binary = true; skills = true; runnerVersion = \"0.1.9\"; crateName = \"demo\"; skillName = \"demo-skill\" }}\nfiles {{\n  ...Builtins.baseFiles(options)\n  ...Builtins.toolingFiles(options)\n  ...Builtins.standardFiles(options)\n  ...Builtins.miseFiles(options)\n}}\n",
+            "amends \"file://{r}/pkl/Config.pkl\"\nimport \"file://{r}/pkl/Builtins.pkl\"\noptions {{ ecosystem = \"rust\"; toolchain = \"1.96.1\"; binary = true; skills = true; runnerVersion = \"0.1.9\"; crateName = \"demo\"; skillName = \"demo-skill\" }}\nfiles {{\n  ...Builtins.baseFiles(options)\n  ...Builtins.toolingFiles(options)\n  ...Builtins.standardFiles(options)\n  ...Builtins.hkFiles(options)\n  ...Builtins.miseFiles(options)\n}}\n",
             r = r.display()
         ),
     )
@@ -69,6 +69,14 @@ fn the_converted_configs_are_content_with_no_template_or_context() {
         ".rumdl.toml",
         "dist-workspace.toml",
         ".betterleaks.toml",
+        ".github/ISSUE_TEMPLATE/config.yml",
+        ".github/ISSUE_TEMPLATE/bug_report.yml",
+        ".github/ISSUE_TEMPLATE/enhancement.yml",
+        ".github/ISSUE_TEMPLATE/spike.yml",
+        ".github/ISSUE_TEMPLATE/documentation.yml",
+        ".github/ISSUE_TEMPLATE/question.yml",
+        "hk.shared.pkl",
+        "hk.pkl",
         "mise.toml",
         ".mise.toml",
         ".agnix.toml",

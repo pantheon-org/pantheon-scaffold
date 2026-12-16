@@ -2,14 +2,15 @@
 //! lint error is found before the push and not by CI. It mirrors the Builtin's `rustfmt` and `clippy` steps; it leaves the tests to CI,
 //! because the Builtin's `test` step runs the whole workspace and this repository excludes `scaffold-features` (`.agents/rules/validation.md`).
 
-use scaffold_package_tests::pkg::read;
+use scaffold_package_tests::pkg::{content, read, render};
+use scaffold_package_tests::presence::render as render_composition;
 
 fn own() -> String {
     read("hk.pkl")
 }
 
 fn shared() -> String {
-    read("pkl/Builtins/hk/assets/hk.shared.pkl.j2")
+    content(&render("hk"), "hk.shared.pkl").to_owned()
 }
 
 /// The text from the line that starts `local <name> = new Mapping` to the first closing brace at column 0.
@@ -68,8 +69,16 @@ fn a_pre_push_hook_runs_clippy_as_the_builtin_does_without_all_features() {
         "hk.pkl wires no pre-push hook"
     );
     assert!(
-        shared().contains("cargo clippy --workspace --all-targets {% if allFeatures %}--all-features {% endif %}--locked -- -D warnings"),
+        shared().contains(
+            r#"check = "cargo clippy --workspace --all-targets --locked -- -D warnings""#
+        ),
         "the Builtin's clippy command changed: update hk.pkl to match"
+    );
+    assert!(
+        content(&render("hk-all"), "hk.shared.pkl").contains(
+            r#"check = "cargo clippy --workspace --all-targets --all-features --locked -- -D warnings""#
+        ),
+        "the Builtin's all-features clippy command changed"
     );
 }
 
@@ -89,13 +98,15 @@ fn the_pre_push_hook_runs_the_branch_check_the_pr_issue_builtin_renders() {
         push.contains(r#"check = "bash .github/scripts/check-branch-issue.sh""#),
         "{push}"
     );
-    let shared = shared();
+    let with_pr_issue = render_composition(&[], "prIssue = true");
+    let with_pr = &with_pr_issue["hk.shared.pkl"];
+    assert!(with_pr.contains(r#"["issue-branch"]"#), "{with_pr}");
     assert!(
-        shared.contains(r#"check = "bash .github/scripts/check-branch-issue.sh""#),
+        with_pr.contains(r#"check = "bash .github/scripts/check-branch-issue.sh""#),
         "the Builtin's pre-push step changed: update hk.pkl to match"
     );
     assert!(
-        shared.contains("{% if prIssue %}"),
+        !shared().contains("issue-branch"),
         "the Builtin's step is no longer gated on options.prIssue"
     );
 }
@@ -142,13 +153,12 @@ fn the_pre_push_hook_runs_the_branch_skew_check_the_branch_skew_builtin_renders(
         push.contains(r#"check = "bash .github/scripts/check-branch-skew.sh""#),
         "{push}"
     );
-    let shared = shared();
     assert!(
-        shared.contains(r#"check = "bash .github/scripts/check-branch-skew.sh""#),
+        shared().contains(r#"check = "bash .github/scripts/check-branch-skew.sh""#),
         "the Builtin's pre-push step changed: update hk.pkl to match"
     );
     assert!(
-        shared.contains(r#"{% if present["branch-skew"] %}"#),
+        !render_composition(&["branch-skew"], "")["hk.shared.pkl"].contains("branch-skew"),
         "the Builtin's step is no longer gated on the branch-skew builtin"
     );
 }

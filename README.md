@@ -29,6 +29,7 @@ Dropped for now: the rest of repository governance (merge settings), pklr, Windo
 | Replace stale drifted files with the package's (`migrate --accept-builtins`), and why it needs git | [docs/migrate.md](docs/migrate.md), the design in [docs/migrate-accept-builtins-design.md](docs/migrate-accept-builtins-design.md) |
 | Cut or promote a release, and the accepted risks | [docs/release-process.md](docs/release-process.md) |
 | Why git-cliff does not replace release-please (yet) | [docs/git-cliff-evaluation.md](docs/git-cliff-evaluation.md) |
+| Why the CLI keeps its hand-written parser instead of adopting clap | [docs/clap-evaluation.md](docs/clap-evaluation.md), [ADR-0039](docs/adr/0039-keep-the-hand-written-cli-parser-instead-of-adopting-clap.md) |
 | Where CI time goes, and what to change about caching, cancellation and runners | [docs/ci-time-analysis.md](docs/ci-time-analysis.md) |
 | Install the runner, and what `upgrade`, `render`, `check` and `detach` do | [docs/runner-install.md](docs/runner-install.md), [docs/runner-upgrade.md](docs/runner-upgrade.md), [docs/runner-lifecycle.md](docs/runner-lifecycle.md), [docs/runner-safety.md](docs/runner-safety.md) |
 | Change the contract (generated from the Rust types), or check that the schema, the runner and the package agree | [docs/contract-drift.md](docs/contract-drift.md) |

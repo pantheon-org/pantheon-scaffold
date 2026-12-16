@@ -74,18 +74,18 @@ It works before the repository has any scaffold file, which is why the runner ho
 
 ## Tools the repository already uses
 
-The scaffold ships one tool of each kind, and a repository that already runs another one keeps it. `init` and `migrate` look at the root for the configuration files below. A tool that has a Builtin doing the same job leaves that Builtin out: the generated `scaffold.pkl` gets `without { "rumdl" }`, so no second Markdown linter is added beside the first. A tool the scaffold has no Builtin for is only reported and left alone.
+The scaffold ships `rumdl` for Markdown, and a Builtin for each of the tools below that it runs when asked: `options.markdownlint` and `options.biome`, both off by default. `init` and `migrate` look at the root for the configuration files below and write `<option> = true` into the generated `scaffold.pkl` for each tool they find, so the scaffold pins and runs the tool the repository already uses and does not add a second one beside it. `markdownlint = true` also leaves `rumdl` out. The Builtins render no configuration: the repository keeps its own `.markdownlint.yaml` and `biome.json`. A tool the scaffold has no Builtin for is only reported and left alone.
 
-| Kind | Tool | Found by | Builtin left out |
+| Kind | Tool | Found by | Option it turns on |
 |---|---|---|---|
-| markdown lint | markdownlint | `.markdownlint.json`, `.jsonc`, `.yaml` or `.yml`; `.markdownlint-cli2.jsonc`, `.yaml` or `.cjs`; `.markdownlintrc` | `rumdl` |
-| typescript lint and format | Biome | `biome.json`, `biome.jsonc` | none |
+| markdown lint | markdownlint | `.markdownlint.json`, `.jsonc`, `.yaml` or `.yml`; `.markdownlint-cli2.jsonc`, `.yaml` or `.cjs`; `.markdownlintrc` | `markdownlint` (leaves `rumdl` out) |
+| typescript lint and format | Biome | `biome.json`, `biome.jsonc` | `biome` |
 | typescript format | Prettier | `.prettierrc` and its variants, `prettier.config.*` | none |
 | typescript lint | ESLint | `.eslintrc*`, `eslint.config.*` | none |
 
-The report says what it found, one line each: `tool       markdown lint: markdownlint (.markdownlint.yaml): the scaffold's rumdl is left out (options.without)`. The matrix is `TOOLS` in `crates/scaffold-core/src/tools.rs`; a new row there is one more recognised tool.
+The report says what it found, one line each: `tool       markdown lint: markdownlint (.markdownlint.yaml): markdownlint = true: the scaffold runs it and leaves its rumdl out`. The matrix is `TOOLS` in `crates/scaffold-core/src/tools.rs`; a new row there is one more recognised tool, and a Builtin and an option for it make it one the scaffold runs.
 
-`check` and `render` warn about a repository that still renders a Builtin for a tool it also uses, and give the fix, which is to add the Builtin to `options.without` and render. The warning never changes the verdict. A repository adopted before this was written carries both tools until it does that.
+`check` and `render` warn about a repository that still renders `rumdl` while it has a markdownlint config, and give the fix, which is to add `markdownlint = true` to `options` and render. The warning never changes the verdict. A repository adopted before this was written carries both tools until it does that. markdownlint-cli2 is installed from npm, so the repository needs node in its `mise.toml`.
 
 ## Keeping drifted files: `--as-presets`
 

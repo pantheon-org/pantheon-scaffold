@@ -25,7 +25,7 @@ Where the other kinds of record live:
 | [0004](0004-port-the-remaining-typescript-tooling-to-rust.md) | Port the remaining TypeScript tooling to Rust and remove bun | Accepted | 2026-11-15 |
 | [0005](0005-generate-the-contract-schema-from-rust-types.md) | Generate the contract schema from the Rust types and guard it against drift | Accepted | 2026-12-04 |
 | [0006](0006-customise-builtins-with-presets.md) | Customise Builtins with Presets | Accepted | 2026-11-11 |
-| [0007](0007-render-builtin-templates-with-minijinja.md) | Render Builtin templates with minijinja in the runner | Accepted | 2026-11-14 |
+| [0007](0007-render-builtin-templates-with-minijinja.md) | Render Builtin templates with minijinja in the runner | Superseded | 2026-11-14 |
 | [0008](0008-classify-files-and-guard-writes-and-deletes.md) | Classify rendered files as owned, seed or external, and guard writes and deletes | Accepted | 2026-11-07 |
 | [0009](0009-release-as-a-pre-release-and-promote-separately.md) | Release the package and the runner together as a pre-release, and promote separately | Accepted | 2026-11-07 |
 | [0010](0010-let-release-please-own-versions-and-do-not-adopt-git-cliff.md) | Let release-please own versions and changelog, and do not adopt git-cliff | Accepted | 2026-11-15 |
@@ -61,3 +61,4 @@ Where the other kinds of record live:
 | [0040](0040-ship-the-migrate-skill-inside-the-runner.md) | Ship the migrate skill inside the runner | Proposed | 2026-12-16 |
 | [0041](0041-define-the-clis-with-usage-rs-and-export-a-usage-spec.md) | Define the CLIs with usage-rs and export a usage spec | Proposed | 2026-12-16 |
 | [0042](0042-colocate-each-builtins-tests-with-the-builtin.md) | Colocate each Builtin's tests with the Builtin | Proposed | 2026-12-16 |
+| [0043](0043-generate-builtin-configs-from-pkl-code.md) | Generate Builtin config files from Pkl code | Proposed | 2026-12-16 |

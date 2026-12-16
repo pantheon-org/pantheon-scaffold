@@ -64,19 +64,83 @@ function workflow(opts: Config.Options): Workflows.Workflow =
     }
   }
 
+/// The zizmor configuration, generated in Pkl (issue #496). The header comments and inline rule notes are emitted as text so the rendered
+/// bytes stay identical; the variant with the composite action adds the github-env entry for action.yml. Rendered for a repository with a
+/// binary only.
+local function zizmorConfig(opts: Config.Options): String =
+  let (composite = opts.compositeAction)
+  (List(
+    "# zizmor rule configuration for the zizmor workflow (.github/workflows/zizmor.yml).",
+    "#",
+    "# Every entry is a finding that existed when the gate was added and is",
+    "# deliberately not fixed. The default answer to a zizmor finding is to fix the",
+    "# workflow; an entry here needs a reason, and should be as narrow as the tool",
+    "# allows so it cannot hide anything else.",
+    "#",
+  ) + (if (composite)
+    List(
+      "# Four entries are in .github/workflows/\(Values.releaseWorkflow), which cargo-dist generates",
+      "# and overwrites on `dist generate`. Entries match on file, line and column, so",
+      "# a regenerated file that moves a line makes the finding reappear and fails the",
+      "# gate. When that happens, run the command in the workflow header, check the",
+      "# finding is still the same one, and update the line and column here. Do not",
+      "# edit \(Values.releaseWorkflow) by hand to avoid it: dist would undo the edit. The fifth is",
+      "# in the repository's own action.yml.",
+    )
+    else
+    List(
+      "# All four entries are in .github/workflows/\(Values.releaseWorkflow), which cargo-dist",
+      "# generates and overwrites on `dist generate`. Entries match on file, line and",
+      "# column, so a regenerated file that moves a line makes the finding reappear and",
+      "# fails the gate. When that happens, run the command in the workflow header,",
+      "# check the finding is still the same one, and update the line and column here.",
+      "# Do not edit \(Values.releaseWorkflow) by hand to avoid it: dist would undo the edit.",
+    ))
+  + List("", "rules:")
+  + (if (composite)
+    List(
+      "  github-env:",
+      "    ignore:",
+      "      # action.yml writes the directory it installs the auditor into onto",
+      "      # GITHUB_PATH, so later steps can call `pantheon-skill-auditor` by name.",
+      "      # zizmor flags any write to that file. Here the value is a fixed directory",
+      "      # under RUNNER_TEMP, not input from a pull request, and the download is",
+      "      # verified against a SHA-256 first. Callers rely on the binary being on",
+      "      # PATH, so removing the write would break them. Pinned to the line and",
+      "      # column so a second write elsewhere in the file is still reported.",
+    )
+    + Values.zizmorGithubEnv.map((r) -> "      - \(r)")
+    else List())
+  + List(
+    "  excessive-permissions:",
+    "    ignore:",
+    "      # The workflow-level `contents: write` is what dist emits, so the release",
+    "      # job can create the GitHub release and upload artifacts. The workflow",
+    "      # runs only on a pushed version tag (pr-run-mode = \"skip\" in",
+    "      # dist-workspace.toml).",
+  )
+  + Values.zizmorExcessivePermissions.map((r) -> "      - \(r)")
+  + List(
+    "  template-injection:",
+    "    ignore:",
+    "      # The `dist` plan step expands `github.ref_name` into its command. The",
+    "      # workflow runs only on a pushed version tag, and tags are created by",
+    "      # maintainers, not by a pull request.",
+  )
+  + Values.zizmorTemplateInjection.map((r) -> "      - \(r)")
+  + List(
+    "  unpinned-images:",
+    "    ignore:",
+    "      # The build matrix is produced by dist's plan job. The container image",
+    "      # comes from dist's own output, not from a pull request.",
+  )
+  + Values.zizmorUnpinnedImages.map((r) -> "      - \(r)")).join("\n") + "\n"
+
 /// The zizmor configuration that `analysisFiles()` renders, for a repository with a binary (the variant with the extra entry for action.yml when there is a composite action).
 function analysisFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> = new {
   when (opts.binary) {
     [".github/zizmor.yml"] = new GenFiles.GenFile {
-      template = read("assets/zizmor.yml.j2").text
-      context = new Mapping {
-        ["composite"] = opts.compositeAction
-        ["releaseWorkflow"] = Values.releaseWorkflow
-        ["githubEnv"] = Values.zizmorGithubEnv
-        ["excessivePermissions"] = Values.zizmorExcessivePermissions
-        ["templateInjection"] = Values.zizmorTemplateInjection
-        ["unpinnedImages"] = Values.zizmorUnpinnedImages
-      }
+      content = zizmorConfig(opts)
     }
   }
 }

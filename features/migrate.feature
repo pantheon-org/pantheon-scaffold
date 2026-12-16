@@ -447,15 +447,18 @@ Feature: migrate
     Given the project "migrate-own-tools"
     When I run "migrate --root <repo> --allow-local-package <package> --toolchain 1.96.1"
     Then the exit code is 0
-    And the output contains "tool       markdown lint: markdownlint (.markdownlint.yaml): the scaffold's rumdl is left out (options.without)"
-    And the output contains "tool       typescript lint and format: Biome (biome.json): kept as it is, the scaffold ships none for this"
+    And the output contains "tool       markdown lint: markdownlint (.markdownlint.yaml): markdownlint = true: the scaffold runs it and leaves its rumdl out"
+    And the output contains "tool       typescript lint and format: Biome (biome.json): biome = true: the scaffold runs it"
     And the output does not contain "new        .rumdl.toml"
 
-  Scenario: --write records the left-out Builtin in scaffold.pkl and check passes without it
+  Scenario: --write turns the options on in scaffold.pkl and check passes without a second linter
     Given the project "migrate-own-tools"
     When I run "migrate --root <repo> --allow-local-package <package> --toolchain 1.96.1 --write"
     Then the exit code is 0
-    And the file "scaffold.pkl" contains 'without { "rumdl" }'
+    And the file "scaffold.pkl" contains "markdownlint = true"
+    And the file "scaffold.pkl" contains "biome = true"
+    And the file ".mise.toml" contains "markdownlint-cli2"
+    And the file "hk.shared.pkl" contains "biome check"
     And the file ".rumdl.toml" does not exist
     And the file ".markdownlint.yaml" contains "MD013: false"
     When I run "check <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
@@ -469,4 +472,4 @@ Feature: migrate
     And I run "check <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
     And the error contains "warning: markdownlint (.markdownlint.yaml) and the scaffold's rumdl both do markdown lint"
-    And the error contains 'add `without { "rumdl" }` to options in scaffold.pkl'
+    And the error contains 'add `markdownlint = true` to options in scaffold.pkl, which leaves rumdl out'

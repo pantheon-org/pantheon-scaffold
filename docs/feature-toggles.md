@@ -135,11 +135,11 @@ Known limit, not verified: whether a Dependabot `ignore` entry also stops Depend
 
 Checks: `crates/scaffold-package-tests/tests/phase5_dependabot.rs`, the adjusted equality test in `crates/scaffold-package-tests/tests/workflows_b.rs`, the mutation check in `archive/spikes/phase-5-dependabot` (5 of 5 caught) and the real-repository render.
 
-## Presence inside templates: what a left-out builtin changes in the files that stay
+## What a left-out builtin changes in the files that stay
 
 `options.without` leaves whole builtins out ([adopting.md](adopting.md#leaving-builtins-out-optionswithout)). A few files that stay mention or pin what another builtin
-provides, so they change too. A template reads two mappings that `Presence.pkl` builds from the same `Present` value: `present["rumdl"]` (every builtin) and
-`tools["jq"]` (every tool `.mise.toml` pins). The subscript form is the only one that works, because builtin names have hyphens, and a name that does not
+provides, so they change too. A file that varies with presence reads two mappings that `Presence.pkl` builds from the same `Present` value: `present["rumdl"]` (every builtin) and
+`tools["jq"]` (every tool `.mise.toml` pins), either from its template context or from the Builtin's Pkl code directly (`.rumdl.toml` reads `p.presentFlags["mise"]`). The subscript form is the only one that works, because builtin names have hyphens, and a name that does not
 exist is an error, not a false.
 
 ### Which builtins own which tool
@@ -154,6 +154,8 @@ script names a tool outside its comments whose builtin is not an owner.
 | `actionlint` | `actionlint` | the `actionlint` hook step |
 | `zizmor` | `zizmor` | the local `zizmor` command in the workflow header |
 | `rumdl` | `rumdl` | the `rumdl` hook step and the `lint` tasks |
+| `markdownlint` | `markdownlint` | the `markdownlint` hook step and the `lint` tasks, instead of rumdl's (`options.markdownlint`) |
+| `biome` | `biome` | the `biome` hook step (`options.biome`) |
 | `agnix` | `agnix` | the local run of the agnix scripts |
 | `hk` | `hk` | the hooks and the `setup` and `check` tasks |
 | `yq` | `hk`, `inline-scripts` | the `yamllint` hook step, and `check-inline-scripts.sh` |
@@ -198,6 +200,5 @@ the toolchain or the runner.
 - **`mise` left out** drops the sentences about mise from the hk files, `.rumdl.toml` and the `zizmor` header, and the header then runs `zizmor` directly.
 - A seeded `hk.pkl` is never re-rendered, so a step that goes can break an `hk.pkl` of yours that calls it by name. `mise.lock` is not touched: run `mise lock`
   after changing `options.without`. A `.mise.toml` edited by hand is refused on the next render.
-- `Presets.amendContext` refuses the keys `present` and `tools`: the package sets them from `options.without`, so `.mise.toml` cannot disagree with the files
-  that are rendered. Change `options.without` instead.
+- `Presets.amendContext` refuses the keys `present` and `tools` on any template: the package sets them from `options.without`, so a Preset cannot disagree with the files that are rendered. Change `options.without` instead. Files generated as `content` in Pkl (`mise.toml`, `.mise.toml`, `.agnix.toml`, `deny.toml`, `.rumdl.toml`, `hk.shared.pkl`, `hk.pkl`, `.github/ISSUE_TEMPLATE/*.yml` and the other generated configs) have no context; change them with `Presets.amendFile`.
 - `crates/scaffold-release/baseline` freezes six configurations with builtins left out (`w-*`), so a later change to these files shows as a difference.

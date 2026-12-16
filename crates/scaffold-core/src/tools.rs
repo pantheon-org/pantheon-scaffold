@@ -1,8 +1,9 @@
 //! The linters and formatters a repository already uses, and the Builtin each one stands in for.
 //!
-//! The scaffold ships one tool of each kind (`rumdl` for Markdown). A repository that already runs another one keeps it:
-//! `init` and `migrate` leave the Builtin out through `options.without` instead of adding a second tool beside it.
-//! The table is the matrix of recognised tools; a row with no Builtin is recognised and reported, and renders nothing.
+//! The scaffold ships `rumdl` for Markdown, and opt-in Builtins for the two tools below (`options.markdownlint`, `options.biome`). A repository
+//! that already runs one of them keeps it: `init` and `migrate` turn the option on, which makes the scaffold run that tool and, for
+//! markdownlint, leaves `rumdl` out, instead of adding a second tool beside it. The table is the matrix of recognised tools; a row with no
+//! option is recognised and reported, and renders nothing.
 
 use std::path::Path;
 
@@ -17,7 +18,9 @@ pub struct Tool {
     pub name: &'static str,
     /// Its configuration files at the root; any one of them means the repository uses it.
     pub configs: &'static [&'static str],
-    /// The scaffold Builtin that does the same job, left out when the repository uses this tool.
+    /// The option (`options.<name>`) that has the scaffold run this tool, written as `<name> = true` into the generated `scaffold.pkl`.
+    pub option: Option<&'static str>,
+    /// The Builtin this tool replaces, which the option leaves out.
     pub replaces: Option<&'static str>,
     /// The file that Builtin renders, which a repository using this tool does not want.
     pub replaces_file: Option<&'static str>,
@@ -38,6 +41,7 @@ pub const TOOLS: &[Tool] = &[
             ".markdownlint-cli2.cjs",
             ".markdownlintrc",
         ],
+        option: Some("markdownlint"),
         replaces: Some("rumdl"),
         replaces_file: Some(".rumdl.toml"),
     },
@@ -45,6 +49,7 @@ pub const TOOLS: &[Tool] = &[
         kind: "typescript lint and format",
         name: "Biome",
         configs: &["biome.json", "biome.jsonc"],
+        option: Some("biome"),
         replaces: None,
         replaces_file: None,
     },
@@ -63,6 +68,7 @@ pub const TOOLS: &[Tool] = &[
             "prettier.config.cjs",
             "prettier.config.mjs",
         ],
+        option: None,
         replaces: None,
         replaces_file: None,
     },
@@ -81,6 +87,7 @@ pub const TOOLS: &[Tool] = &[
             "eslint.config.cjs",
             "eslint.config.ts",
         ],
+        option: None,
         replaces: None,
         replaces_file: None,
     },
@@ -110,11 +117,11 @@ pub fn detect(root: &Path) -> Vec<Found> {
         .collect()
 }
 
-/// The Builtins to leave out because the repository already has a tool for the job, each named once.
+/// The options to turn on because the repository already has the tool they run, each named once and in name order.
 #[must_use]
-pub fn left_out(found: &[Found]) -> Vec<String> {
+pub fn enabled(found: &[Found]) -> Vec<String> {
     let names: std::collections::BTreeSet<&str> =
-        found.iter().filter_map(|f| f.tool.replaces).collect();
+        found.iter().filter_map(|f| f.tool.option).collect();
     names.into_iter().map(str::to_owned).collect()
 }
 
@@ -125,10 +132,14 @@ pub fn warnings(contract: &Contract, root: &Path) -> Vec<String> {
     detect(root)
         .iter()
         .filter_map(|found| {
-            let (builtin, file) = (found.tool.replaces?, found.tool.replaces_file?);
+            let (option, builtin, file) = (
+                found.tool.option?,
+                found.tool.replaces?,
+                found.tool.replaces_file?,
+            );
             contract.files.iter().any(|f| f.path == file).then(|| {
                 format!(
-                    "{} ({}) and the scaffold's {builtin} both do {}. Fix: add `without {{ \"{builtin}\" }}` to options in scaffold.pkl, then render (docs/migrate.md#tools-the-repository-already-uses)",
+                    "{} ({}) and the scaffold's {builtin} both do {}. Fix: add `{option} = true` to options in scaffold.pkl, which leaves {builtin} out, then render (docs/migrate.md#tools-the-repository-already-uses)",
                     found.tool.name,
                     found.config,
                     found.tool.kind
@@ -167,7 +178,7 @@ mod tests {
             both[0].contains("markdownlint (.markdownlint.yaml) and the scaffold's rumdl"),
             "{both:?}"
         );
-        assert!(both[0].contains("without { \"rumdl\" }"));
+        assert!(both[0].contains("`markdownlint = true`"), "{both:?}");
         assert!(warnings(&contract(&["mise.toml"]), dir.path()).is_empty());
         let bare = tempfile::tempdir().unwrap();
         assert!(warnings(&contract(&[".rumdl.toml"]), bare.path()).is_empty());
@@ -181,7 +192,7 @@ mod tests {
     fn a_repository_with_none_of_them_has_nothing_to_report() {
         let dir = tempfile::tempdir().unwrap();
         assert!(detect(dir.path()).is_empty());
-        assert!(left_out(&[]).is_empty());
+        assert!(enabled(&[]).is_empty());
     }
 
     #[test]
@@ -203,17 +214,28 @@ mod tests {
     }
 
     #[test]
-    fn only_a_tool_with_a_builtin_to_replace_leaves_one_out_and_it_is_named_once() {
+    fn a_tool_with_an_option_turns_it_on_once_and_one_without_turns_nothing_on() {
         let dir = tempfile::tempdir().unwrap();
+        put(dir.path(), ".prettierrc", "{}");
+        assert!(enabled(&detect(dir.path())).is_empty());
         put(dir.path(), "biome.json", "{}");
-        assert!(left_out(&detect(dir.path())).is_empty());
         put(dir.path(), ".markdownlint.json", "{}");
         put(dir.path(), ".markdownlintrc", "{}");
-        assert_eq!(left_out(&detect(dir.path())), ["rumdl"]);
+        assert_eq!(enabled(&detect(dir.path())), ["biome", "markdownlint"]);
     }
 
     #[test]
-    fn every_builtin_the_matrix_replaces_is_a_builtin_the_package_has() {
+    fn every_option_the_matrix_turns_on_is_an_option_of_the_package() {
+        let config = std::fs::read_to_string(
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("../../pkl/Config.pkl"),
+        )
+        .unwrap();
+        for name in TOOLS.iter().filter_map(|t| t.option) {
+            assert!(
+                config.contains(&format!("  {name}: Boolean = false")),
+                "{name}"
+            );
+        }
         let presence = std::fs::read_to_string(
             Path::new(env!("CARGO_MANIFEST_DIR")).join("../../pkl/Presence.pkl"),
         )

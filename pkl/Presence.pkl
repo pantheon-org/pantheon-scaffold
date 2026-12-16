@@ -15,6 +15,7 @@ const builtinNames: List<String> = List(
   "aislop",
   "audit-skill",
   "backlog-issue",
+  "biome",
   "branch-skew",
   "cargo-deny",
   "claude-settings",
@@ -27,6 +28,7 @@ const builtinNames: List<String> = List(
   "hk",
   "inline-scripts",
   "issue-forms",
+  "markdownlint",
   "mise",
   "mise-ci",
   "no-cache-files",
@@ -100,6 +102,8 @@ const toolOwners: Map<String, List<String>> = Map(
   "actionlint", List("actionlint"),
   "zizmor", List("zizmor"),
   "rumdl", List("rumdl"),
+  "markdownlint", List("markdownlint"),
+  "biome", List("biome"),
   "agnix", List("agnix"),
   "hk", List("hk"),
   "yq", List("hk", "inline-scripts"),
@@ -154,10 +158,17 @@ class Present {
 /// present without `options.toolchain`, or when a Rust-only option (`toolchain`, `binary`) is set outside the Rust ecosystem.
 function forOptions(opts: Config.Options): Present =
   let (written = opts.without.toList())
-  let (leftOut = if (opts.ecosystem == "rust") written else written + rustBuiltins.filter((n) -> !written.contains(n)))
+  let (ecosystemLeftOut = if (opts.ecosystem == "rust") written else written + rustBuiltins.filter((n) -> !written.contains(n)))
+  let (leftOut = ecosystemLeftOut + optInBuiltins(opts).filter((n) -> !ecosystemLeftOut.contains(n)))
   let (checked = (new Present { without = leftOut }).checked)
   let (problem = optionProblem(opts, checked))
   if (problem != null) throw(problem) else new Present { without = checked }
+
+/// The builtins an option switches: `markdownlint` and `biome` render nothing until their option is on, so while it is off they are left out, like the
+/// Rust builtins of a repository that is not Rust, and a template reads `present["biome"]`. `options.markdownlint` also leaves `rumdl` out, because it
+/// replaces it: a repository never has two Markdown linters, and a consumer that did not opt in sees no change.
+local function optInBuiltins(opts: Config.Options): List<String> =
+  (if (opts.markdownlint) List("rumdl") else List("markdownlint")) + (if (opts.biome) List() else List("biome"))
 
 /// What is wrong with the release options, or null. They are checked here because every aggregator reads `forOptions`, and pkl only evaluates
 /// what something reads. `without` is already expanded with the builtins the ecosystem leaves out.
@@ -234,6 +245,16 @@ local function rustIdiomsProblem(opts: Config.Options, without: List<String>): S
     "options.rustIdioms is true but options.ecosystem is \"\(opts.ecosystem)\": the idiomatic Rust rulebook is for a Rust repository. Remove rustIdioms."
   else if (opts.rustIdioms && without.contains("rust-idioms"))
     "options.rustIdioms is true but options.without leaves out \"rust-idioms\", which is the builtin that uses it. Remove one of the two."
+  else
+    lintersProblem(opts, without)
+
+/// What is wrong with the `markdownlint` and `biome` options, or null. A toggle with its builtin left out is an error rather than a tool that
+/// silently never renders, 
+local function lintersProblem(opts: Config.Options, without: List<String>): String? =
+  if (opts.markdownlint && opts.without.toList().contains("markdownlint"))
+    "options.markdownlint is true but options.without leaves out \"markdownlint\", which is the builtin that uses it. Remove one of the two."
+  else if (opts.biome && opts.without.toList().contains("biome"))
+    "options.biome is true but options.without leaves out \"biome\", which is the builtin that uses it. Remove one of the two."
   else
     rulesetsProblem(opts, without)
 

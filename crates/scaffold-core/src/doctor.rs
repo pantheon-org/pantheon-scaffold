@@ -10,6 +10,10 @@ use crate::contract::{Contract, FileClass};
 use serde::Serialize;
 use serde_json::{Map, Value};
 
+/// The builtins an option switches (`options.markdownlint` turns `markdownlint` on and `rumdl` off, `options.biome` turns `biome` on):
+/// absent without being in `without`, they are left out by an option, not by the ecosystem.
+const OPT_IN: [&str; 3] = ["biome", "markdownlint", "rumdl"];
+
 /// The options the report shows, in the order it shows them. `doctor.options` in `pkl/Config.pkl` supplies them.
 const SHOWN: [&str; 10] = [
     "ecosystem",
@@ -123,6 +127,8 @@ pub fn build(config: &str, runner: &str, inputs: Inputs) -> Report {
                     name: name.clone(),
                     reason: if without.contains(name) {
                         "without"
+                    } else if OPT_IN.contains(&name.as_str()) {
+                        "option"
                     } else {
                         "ecosystem"
                     },
@@ -401,6 +407,30 @@ mod tests {
                     name: "plumber".to_owned(),
                     reason: "without"
                 },
+            ]
+        );
+    }
+
+    #[test]
+    fn a_builtin_an_option_switches_is_left_out_by_the_option_and_not_by_the_ecosystem() {
+        let mut inputs = valid();
+        inputs.builtins = Ok(
+            json!({"biome": false, "markdownlint": false, "rumdl": false, "plumber": false, "cargo-deny": false}),
+        );
+        let report = build("scaffold.pkl", "0.5.0", inputs);
+        let reasons: Vec<_> = report
+            .left_out
+            .iter()
+            .map(|l| format!("{} {}", l.name, l.reason))
+            .collect();
+        assert_eq!(
+            reasons,
+            [
+                "biome option",
+                "cargo-deny ecosystem",
+                "markdownlint option",
+                "plumber without",
+                "rumdl option"
             ]
         );
     }

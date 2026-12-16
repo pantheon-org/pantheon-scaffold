@@ -418,13 +418,16 @@ fn prepare(
         composite_action: flags.composite_action,
         git_dependency_ignore: flags.git_dependency_ignore.clone(),
         features_all: flags.features_all,
-        without: scaffold_core::tools::left_out(&scaffold_core::tools::detect(&flags.root)),
+        enable: scaffold_core::tools::enabled(&scaffold_core::tools::detect(&flags.root)),
     };
     for found in scaffold_core::tools::detect(&flags.root) {
         let tool = found.tool;
-        let note = match tool.replaces {
-            Some(builtin) => format!("the scaffold's {builtin} is left out (options.without)"),
-            None => "kept as it is, the scaffold ships none for this".to_owned(),
+        let note = match (tool.option, tool.replaces) {
+            (Some(option), Some(builtin)) => {
+                format!("{option} = true: the scaffold runs it and leaves its {builtin} out")
+            }
+            (Some(option), None) => format!("{option} = true: the scaffold runs it"),
+            (None, _) => "kept as it is, the scaffold has no Builtin for it".to_owned(),
         };
         io.say(&format!(
             "tool       {}: {} ({}): {note}",

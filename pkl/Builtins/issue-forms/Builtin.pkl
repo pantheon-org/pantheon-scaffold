@@ -5,36 +5,315 @@ module pantheon.scaffold.builtins.IssueForms
 import "../../Config.pkl"
 import "../../GenFiles.pkl"
 
+/// The optional "Affected part" dropdown, shared by the five forms: empty when `components` is empty, or the YAML block with one option per
+/// entry. Each entry is quoted by the caller (Presence refuses quotes, backslashes and newlines), and the block ends in a newline.
+local function componentDropdown(components: List<String>): String =
+  if (components.isEmpty) ""
+  else
+    let (options = components.map((c) -> "        - \"\(c)\"").join("\n"))
+    """
+      - type: dropdown
+        id: component
+        attributes:
+          label: Affected part
+          description: Which part of the repository this touches. Select every one that applies.
+          multiple: true
+          options:
+    \(options)
+        validations:
+          required: false
+
+    """
+
+/// `config.yml`: the blank issue is off unless `options.blankIssues` is true.
+local function configFile(opts: Config.Options): String =
+  let (blank = if (opts.blankIssues) "true" else "false")
+  "blank_issues_enabled: \(blank)\n"
+
+/// `bug_report.yml`, with the Rust wording for the environment field on a Rust repository and the generic wording otherwise.
+local function bugReport(opts: Config.Options, components: List<String>): String =
+  let (environment =
+    if (opts.ecosystem == "rust")
+      """
+            description: The operating system, the architecture and the Rust version.
+            placeholder: macOS 15.7 arm64, Rust 1.96.1
+
+      """
+    else
+      """
+            description: The operating system, the architecture and the version of the language runtime or toolchain.
+            placeholder: macOS 15.7 arm64, the runtime or toolchain version
+
+      """)
+  """
+  name: Bug report
+  description: Something the runner or the package does is broken.
+  type: Bug
+  body:
+    - type: markdown
+      attributes:
+        value: |
+          Search the existing issues before filing a new one. A bug is something that
+          should work and does not; a gap or a missing capability is an enhancement.
+    - type: textarea
+      id: symptom
+      attributes:
+        label: What is broken
+        description: The failure and its consequence, in two or three sentences.
+        placeholder: The runner refuses to render a config that rendered before.
+      validations:
+        required: true
+    - type: textarea
+      id: reproduction
+      attributes:
+        label: Steps to reproduce
+        description: The smallest sequence that shows it, with the exact command.
+        placeholder: |
+          1. Run `mise x -- pantheon-scaffold render scaffold.pkl`
+          2. Observe the exit code and the message
+      validations:
+        required: true
+    - type: textarea
+      id: expected
+      attributes:
+        label: Expected behaviour
+        description: What should have happened instead.
+      validations:
+        required: true
+    - type: textarea
+      id: actual
+      attributes:
+        label: Actual behaviour
+        description: The output, exit code or error text, quoted rather than paraphrased.
+      validations:
+        required: true
+
+  """ + componentDropdown(components) + """
+    - type: textarea
+      id: consumer-impact
+      attributes:
+        label: Consumer impact
+        description: >-
+          Whether the change reaches anyone outside this repository (its users, or repositories that
+          consume what it ships), and if it does, how it is enforced, how someone on the old behaviour
+          is warned, and how they migrate. Write None and the reason when it reaches nobody.
+        placeholder: |
+          None: this repository's own tests only.
+      validations:
+        required: true
+    - type: input
+      id: version
+      attributes:
+        label: Version
+        description: The output of `pantheon-scaffold latest`, or the release tag.
+        placeholder: 0.6.1
+      validations:
+        required: true
+    - type: input
+      id: environment
+      attributes:
+        label: Environment
+
+  """ + environment + """
+      validations:
+        required: true
+    - type: textarea
+      id: evidence
+      attributes:
+        label: Evidence
+        description: The line that proves it, a log, or the URL of a failing run.
+      validations:
+        required: false
+
+  """
+
+/// `enhancement.yml`.
+local function enhancement(components: List<String>): String =
+  """
+  name: Enhancement or gap
+  description: A missing capability, or a gap in what the package or the runner does.
+  type: Feature
+  body:
+    - type: markdown
+      attributes:
+        value: |
+          The body carries its own proof. Every claim gets a path and, where a line is
+          the proof, the line quoted rather than paraphrased. Say what is here instead.
+    - type: textarea
+      id: gap
+      attributes:
+        label: Gap
+        description: What is missing or wrong, and the consequence. Name the failure, not the missing file.
+      validations:
+        required: true
+    - type: textarea
+      id: evidence
+      attributes:
+        label: Evidence
+        description: The paths, line numbers, quoted lines and commits that show it, and what is here instead.
+        placeholder: |
+          - this repository at abc1234: path/to/file:12, which says "..."
+          - the consumer at def5678: path/to/file:34, which has no such check
+      validations:
+        required: true
+    - type: textarea
+      id: proposed
+      attributes:
+        label: Proposed change
+        description: What to build, in enough detail to estimate. Then the cost, and what it deliberately does not do.
+      validations:
+        required: true
+    - type: textarea
+      id: consumer-impact
+      attributes:
+        label: Consumer impact
+        description: >-
+          Whether the change reaches anyone outside this repository (its users, or repositories that
+          consume what it ships), and if it does, how it is enforced, how someone on the old behaviour
+          is warned, and how they migrate. Write None and the reason when it reaches nobody.
+        placeholder: |
+          None: this repository's own tests only.
+      validations:
+        required: true
+    - type: textarea
+      id: acceptance
+      attributes:
+        label: Acceptance criteria
+        description: A checkbox list that decides when the issue can be closed.
+        placeholder: |
+          - [ ] The check fails on the case above
+          - [ ] A test covers the success path and the failure path
+      validations:
+        required: false
+
+  """ + componentDropdown(components)
+
+/// `spike.yml`.
+local function spike(components: List<String>): String =
+  """
+  name: Spike or investigation
+  description: An open question that needs evidence before a decision.
+  type: Spike
+  body:
+    - type: markdown
+      attributes:
+        value: |
+          A spike ends in a decision, not in shipped code. Name the questions, the
+          evidence that would answer them, and the deliverable: a recommendation, an
+          ADR, or the change the decision calls for.
+    - type: textarea
+      id: what
+      attributes:
+        label: What
+        description: The question and the decision it feeds, in two or three sentences.
+      validations:
+        required: true
+    - type: textarea
+      id: why
+      attributes:
+        label: Why
+        description: What is wrong today, or what would go wrong without the decision.
+      validations:
+        required: true
+    - type: textarea
+      id: questions
+      attributes:
+        label: Questions to answer
+        description: One bullet per question, each with the evidence or measurement that would answer it.
+      validations:
+        required: true
+    - type: textarea
+      id: scope
+      attributes:
+        label: Scope
+        description: What is in, what is out, and the deliverable (an ADR, a recommendation, a change).
+      validations:
+        required: true
+
+  """ + componentDropdown(components) + """
+    - type: textarea
+      id: notes
+      attributes:
+        label: Notes
+        description: Links, prior discussion, and anything already measured.
+      validations:
+        required: false
+
+  """
+
+/// `documentation.yml`.
+local function documentation(components: List<String>): String =
+  """
+  name: Documentation
+  description: A page is wrong, stale or missing.
+  type: Documentation
+  body:
+    - type: input
+      id: where
+      attributes:
+        label: Where
+        description: The path or URL of the page, and the section or heading when it is a long page.
+        placeholder: docs/runner-install.md, "Install the runner"
+      validations:
+        required: true
+    - type: textarea
+      id: problem
+      attributes:
+        label: What is wrong or missing
+        description: Quote the sentence that is wrong, or say what a reader cannot find.
+      validations:
+        required: true
+    - type: textarea
+      id: suggestion
+      attributes:
+        label: Suggested correction
+        description: The corrected text, or the outline of what should be added. Optional.
+      validations:
+        required: false
+
+  """ + componentDropdown(components)
+
+/// `question.yml`.
+local function question(components: List<String>): String =
+  """
+  name: Question
+  description: Ask how something works. A bug or a change request belongs in another form.
+  type: Question
+  body:
+    - type: textarea
+      id: question
+      attributes:
+        label: Question
+        description: What you need to know, in one or two sentences.
+      validations:
+        required: true
+    - type: textarea
+      id: context
+      attributes:
+        label: Context
+        description: What you are trying to do, and the command, file or page you are working with.
+      validations:
+        required: true
+    - type: textarea
+      id: tried
+      attributes:
+        label: What you tried
+        description: The pages you read and the commands you ran, so an answer does not repeat them.
+      validations:
+        required: false
+
+  """ + componentDropdown(components)
+
 /// The six files of this builtin that `workflowFiles()` renders: `config.yml`, which leaves the blank issue off unless `options.blankIssues`
 /// is true, and one form for each kind of issue. `options.issueComponents` adds the "Affected part" dropdown to every form; empty (the
 /// default) renders no dropdown, so a repository that does not name its parts gets the forms without one.
 function workflowFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
   let (components = opts.issueComponents.toList())
-  let (formContext = new Mapping<String, Any> { ["components"] = components })
-  let (bugContext = new Mapping<String, Any> { ["components"] = components; ["rust"] = (opts.ecosystem == "rust") })
   new {
-    [".github/ISSUE_TEMPLATE/config.yml"] = new GenFiles.GenFile {
-      template = read("assets/config.yml.j2").text
-      context = new Mapping<String, Any> { ["blank_issues"] = (if (opts.blankIssues) "true" else "false") }
-    }
-    [".github/ISSUE_TEMPLATE/bug_report.yml"] = new GenFiles.GenFile {
-      template = read("assets/bug_report.yml.j2").text
-      context = bugContext
-    }
-    [".github/ISSUE_TEMPLATE/enhancement.yml"] = new GenFiles.GenFile {
-      template = read("assets/enhancement.yml.j2").text
-      context = formContext
-    }
-    [".github/ISSUE_TEMPLATE/spike.yml"] = new GenFiles.GenFile {
-      template = read("assets/spike.yml.j2").text
-      context = formContext
-    }
-    [".github/ISSUE_TEMPLATE/documentation.yml"] = new GenFiles.GenFile {
-      template = read("assets/documentation.yml.j2").text
-      context = formContext
-    }
-    [".github/ISSUE_TEMPLATE/question.yml"] = new GenFiles.GenFile {
-      template = read("assets/question.yml.j2").text
-      context = formContext
-    }
+    [".github/ISSUE_TEMPLATE/config.yml"] = new GenFiles.GenFile { content = configFile(opts) }
+    [".github/ISSUE_TEMPLATE/bug_report.yml"] = new GenFiles.GenFile { content = bugReport(opts, components) }
+    [".github/ISSUE_TEMPLATE/enhancement.yml"] = new GenFiles.GenFile { content = enhancement(components) }
+    [".github/ISSUE_TEMPLATE/spike.yml"] = new GenFiles.GenFile { content = spike(components) }
+    [".github/ISSUE_TEMPLATE/documentation.yml"] = new GenFiles.GenFile { content = documentation(components) }
+    [".github/ISSUE_TEMPLATE/question.yml"] = new GenFiles.GenFile { content = question(components) }
   }

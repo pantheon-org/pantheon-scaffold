@@ -8,28 +8,214 @@ import "../../Tools.pkl"
 import "../../Presence.pkl"
 import "../Shared.pkl"
 
+/// Whether the pre-commit hook runs `rustfmt`, the `rumdl` step, the `markdownlint` step, the `biome` step, `no-cache-files` or `actionlint`.
+/// Each block is emitted whole, or not at all, and ends in a newline.
+local function preCommitStep(
+  name: String,
+  present: Mapping<String, Boolean>,
+  tools: Mapping<String, Boolean>
+): String =
+  if (name == "rustfmt" && tools["rust"])
+    """
+        ["rustfmt"] {
+            glob = List("*.rs")
+            check = "cargo fmt --all --check"
+            fix = "cargo fmt --all"
+        }
+
+    """
+  else if (name == "rumdl" && present["rumdl"])
+    """
+        ["rumdl"] {
+            glob = List("*.md")
+            check = "rumdl check --config .rumdl.toml {{files}}"
+            fix = "rumdl check --fix --config .rumdl.toml {{files}}"
+        }
+
+    """
+  else if (name == "markdownlint" && present["markdownlint"])
+    """
+        ["markdownlint"] {
+            glob = List("*.md")
+            check = "markdownlint-cli2 {{files}}"
+            fix = "markdownlint-cli2 --fix {{files}}"
+        }
+
+    """
+  else if (name == "biome" && present["biome"])
+    """
+        ["biome"] {
+            glob = List("*.js", "*.jsx", "*.ts", "*.tsx", "*.mjs", "*.cjs", "*.json", "*.jsonc")
+            check = "biome check {{files}}"
+            fix = "biome check --write {{files}}"
+        }
+
+    """
+  else if (name == "no-cache-files" && present["no-cache-files"])
+    """
+        // A staged file under a cache or dependency folder (the list is in the script) fails the commit. The workflow
+        // no-cache-files.yml runs the same script on every tracked file; a deletion being committed is not checked.
+        ["no-cache-files"] {
+            check = "bash .github/scripts/check-no-cache-files.sh {{files}}"
+        }
+
+    """
+  else if (name == "actionlint" && present["actionlint"])
+    """
+        // Catches workflow mistakes yamllint cannot: unknown keys, bad expressions,
+        // `needs:` references, and shell problems inside `run:` blocks. Scoped to
+        // the workflow files so it only runs when one is staged. Reads
+        // .github/actionlint.yaml. It is a local gate: there is no actionlint
+        // workflow, so it is not a required status check.
+        ["actionlint"] {
+            glob = List(".github/workflows/*.yml", ".github/workflows/*.yaml")
+            shell = "sh -c"
+            check = "command -v actionlint >/dev/null 2>&1 && actionlint {{files}}"
+        }
+
+    """
+  else ""
+
+/// The steps of the shared hooks module (`hk.shared.pkl`), owned by the runner.
+local function sharedPkl(
+  hkVersion: String,
+  allFeatures: Boolean,
+  prIssue: Boolean,
+  present: Mapping<String, Boolean>,
+  tools: Mapping<String, Boolean>
+): String =
+  let (allFeaturesFlag = if (allFeatures) "--all-features " else "")
+  let (miseNote = if (present["mise"]) "// Tools are pinned in .mise.toml; HK_MISE=1 runs each hook under `mise x`.\n" else "")
+  let (prePushHeading =
+    if (present["rust-ci"]) "/// The steps of the pre-push hook, matching the rust-ci workflow.\n"
+    else "/// The steps of the pre-push hook.\n")
+  let (issueBranch =
+    if (prIssue)
+      """
+          // A pull request needs an issue (options.prIssue): the branch names it, so the issue exists before the code does. Exempt: main, a
+          // detached HEAD and a bot's branch (dependabot, renovate, release-please). The script is rendered beside the pr-issue workflow.
+          ["issue-branch"] {
+              check = "bash .github/scripts/check-branch-issue.sh"
+          }
+
+      """
+    else "")
+  let (branchSkew =
+    if (present["branch-skew"])
+      """
+          // CI tests the pull request merged with main; this hook tests the branch alone. When origin/main changed a file the branch also
+          // changes, the push is refused with the files and `git merge origin/main`. Silent offline, on main and when main is an ancestor.
+          ["branch-skew"] {
+              check = "bash .github/scripts/check-branch-skew.sh"
+          }
+
+      """
+    else "")
+  let (rustCiSteps =
+    if (present["rust-ci"])
+      """
+          ["clippy"] {
+              glob = List("*.rs", "Cargo.toml", "Cargo.lock")
+              check = "cargo clippy --workspace --all-targets \(allFeaturesFlag)--locked -- -D warnings"
+          }
+          ["test"] {
+              glob = List("*.rs", "Cargo.toml", "Cargo.lock")
+              check = "cargo test --workspace \(allFeaturesFlag)--locked"
+          }
+
+      """
+    else "")
+  """
+      // Rendered by pantheon-scaffold from scaffold.pkl. Do not edit: the runner owns this file and refuses to overwrite a hand edit.
+      // The steps of the shared hooks. hk.pkl imports this file and adds the repository's own steps.
+
+      """ + miseNote + """
+      module pantheon.hk.shared
+
+      import "package://github.com/jdx/hk/releases/download/v\(hkVersion)/hk@\(hkVersion)#/Config.pkl" as hk
+
+      /// The steps of the pre-commit hook and of `hk check` and `hk fix`: fast, staged files only. `check` verifies, `fix` mutates.
+      function preCommit(): Mapping<String, hk.Step> = new Mapping<String, hk.Step> {
+
+      """ + preCommitStep("rustfmt", present, tools) + preCommitStep("rumdl", present, tools) + preCommitStep("markdownlint", present, tools) + preCommitStep("biome", present, tools) + """
+          ["yamllint"] {
+              glob = List("*.yml", "*.yaml")
+              shell = "sh -c"
+              check = "command -v yq >/dev/null 2>&1 && yq eval '.' {{files}} >/dev/null"
+          }
+          ["shellcheck"] {
+              glob = List("*.sh")
+              shell = "sh -c"
+              check = "command -v shellcheck >/dev/null 2>&1 && shellcheck {{files}}"
+          }
+
+      """ + preCommitStep("no-cache-files", present, tools) + preCommitStep("actionlint", present, tools) + """
+      }
+
+
+      """ + prePushHeading + """
+      function prePush(): Mapping<String, hk.Step> = new Mapping<String, hk.Step> {
+
+      """ + issueBranch + branchSkew + rustCiSteps + """
+      }
+
+      """
+
+/// The seeded `hk.pkl`, with the hooks and the two comments that depend on which builtins are present.
+local function seedPkl(hkVersion: String, present: Mapping<String, Boolean>): String =
+  let (miseNote =
+    if (present["mise"])
+      "// Tools are pinned in .mise.toml; HK_MISE=1 runs each hook under `mise x`.\n"
+    else "")
+  """
+      amends "package://github.com/jdx/hk/releases/download/v\(hkVersion)/hk@\(hkVersion)#/Config.pkl"
+      import "package://github.com/jdx/hk/releases/download/v\(hkVersion)/hk@\(hkVersion)#/Builtins.pkl"
+      import "hk.shared.pkl" as shared
+
+      // This file is seeded once by pantheon-scaffold and is yours to edit. The steps every repository shares are in
+      // hk.shared.pkl, which the runner renders and owns: do not edit that file. To add a step of your own, edit a hook below (a module can
+      // define `hooks` only once), for example in the check hook
+      //
+      //   steps { ...shared.preCommit(); ["my-step"] { glob = List("*.txt"); check = "my-check {{files}}" } }
+      //
+
+      """ + miseNote + """
+      // `check` is the non-mutating verification (used by `hk check` and CI); `fix`
+      // is the mutating variant (used by the pre-commit hook, which stages results).
+
+      hooks {
+          ["pre-commit"] {
+              fix = true       // apply fix steps and stage the results
+              stash = "git"    // stash unstaged changes so only staged content is linted
+              steps = shared.preCommit()
+          }
+          ["pre-push"] {
+              steps = shared.prePush()
+          }
+          // Special hooks powering `hk fix` and `hk check`.
+          ["fix"] {
+              fix = true
+              steps = shared.preCommit()
+          }
+          ["check"] {
+              steps = shared.preCommit()
+          }
+      }
+
+      """
+
 /// The hook steps the four Rust repositories share (decision 31): `hk.shared.pkl`, owned by the runner, holds the steps, and `hk.pkl` is
 /// seeded once, imports it and holds only the hooks. Each repository adds its own steps in `hk.pkl`. `options.features = "all"` is the
 /// library repository's `--all-features` in the pre-push clippy and test steps. Checked against real hk in crates/scaffold-package-tests/tests/hk.rs.
 function files(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
   let (p = Presence.forOptions(opts))
+  let (hkVersion = Tools.hkConfigVersion)
   new {
     ["hk.shared.pkl"] = new GenFiles.GenFile {
-      template = read("assets/hk.shared.pkl.j2").text
-      context = new Mapping {
-        ["hkVersion"] = Tools.hkConfigVersion
-        ["allFeatures"] = opts.features == "all"
-        ["prIssue"] = opts.prIssue
-        ["present"] = p.presentFlags
-        ["tools"] = p.toolFlags
-      }
+      content = sharedPkl(hkVersion, opts.features == "all", opts.prIssue, p.presentFlags, p.toolFlags)
     }
     ["hk.pkl"] = new GenFiles.GenFile {
       `class` = "seed"
-      template = read("assets/hk.pkl.j2").text
-      context = new Mapping {
-        ["hkVersion"] = Tools.hkConfigVersion
-        ["present"] = p.presentFlags
-      }
+      content = seedPkl(hkVersion, p.presentFlags)
     }
   }

@@ -57,3 +57,4 @@ Where the other kinds of record live:
 | [0036](0036-let-gh-actions-lock-own-action-pinning-in-rendered-workflows.md) | Let gh actions-lock own action pinning in rendered workflows | Accepted | 2026-12-15 |
 | [0037](0037-cancel-the-run-from-a-watcher-job-when-a-job-fails.md) | Cancel the run from a watcher job when a job fails | Proposed | 2026-12-15 |
 | [0038](0038-ship-an-idiomatic-rust-rulebook-as-an-opt-in-builtin.md) | Ship an idiomatic Rust rulebook as an opt-in Builtin | Accepted | 2026-12-15 |
+| [0039](0039-replace-the-hand-written-cli-parsers-with-clap.md) | Replace the hand-written CLI parsers with clap | Proposed | 2026-12-16 |

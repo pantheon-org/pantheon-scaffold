@@ -12,6 +12,7 @@ One entry per cause, ordered by the first time this repository met it. Search by
 - [`MISSED` in Mutation tests: a mutant that no test kills](#missed-in-mutation-tests-a-mutant-that-no-test-kills)
 - [`.mise.toml not found` in verify-release](#misetoml-not-found-in-verify-release)
 - [Contract schema drift: docs for function which may panic missing Panics section](#contract-schema-drift-docs-for-function-which-may-panic-missing-panics-section)
+- [`docs/adr/README.md` has no row for an ADR because the index mirrors only the status word](#docsadrreadmemd-has-no-row-for-an-adr-because-the-index-mirrors-only-the-status-word)
 
 ## `.rumdl.toml was edited by hand since the last render`
 
@@ -84,3 +85,12 @@ One entry per cause, ordered by the first time this repository met it. Search by
 - **Fix:** document the generator's `expect` invariants with `# Panics` in `contract_schema.rs`. Run the workspace Clippy check with `--all-features` so feature-gated code is covered too.
 - **Verify:** `cargo clippy --workspace --all-targets --all-features --locked -- -D warnings` and `cargo clippy -p scaffold-core --all-targets --features schema --locked -- -D warnings` pass.
 - **Seen:** 16-12-2026, #470.
+
+## `docs/adr/README.md` has no row for an ADR because the index mirrors only the status word
+
+- **Where:** `Build, test, lint`, `Test` step, `-p scaffold-package-tests --test adr`, test `every_adr_has_a_title_a_status_and_a_date_and_is_listed_in_the_index`.
+- **Error:** ``docs/adr/README.md has no row `| [0039](0039-replace-the-hand-written-cli-parsers-with-clap.md) | Replace the hand-written CLI parsers with clap | Superseded | 2026-12-16 |`: add it, with the same title, status and date as the ADR``.
+- **Cause:** an ADR's `- **Status:**` line may say `Superseded by [ADR-NNNN](…)`, but the index row must hold only the first word of the status (`Superseded`). The test builds the expected row from that word; writing the link into the index cell fails.
+- **Fix:** put the link to the new ADR on the old ADR's Status line, and keep `Superseded`, `Proposed`, `Accepted` or `Deprecated` alone in the index status column.
+- **Verify:** `cargo test -p scaffold-package-tests --test adr --locked`.
+- **Seen:** 16-12-2026, #476.

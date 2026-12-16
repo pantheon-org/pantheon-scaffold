@@ -66,6 +66,8 @@ Paths in `presets { }` are relative to the directory of `scaffold.pkl`, and must
 
 A step is found by its `name`. A step without one cannot be targeted.
 
+`amendContext` works only on files the package still renders from a template (`template` and `context`). Files it generates in Pkl as `content`, such as the YAML and JSON tool configs (`.github/actionlint.yaml`, `.coderabbit.yaml`, `.ctxharness.yml`, `.plumber.yaml`, `.github/zizmor.yml` and `.claude/settings.json`), have no context: `amendContext` fails with the message that names `amendFile`. Change one of them with `Presets.amendFile`, which edits the rendered text.
+
 ## Recipes
 
 **Append steps to a job.** Amending `steps { ... }` appends:
@@ -154,6 +156,7 @@ Editing a Preset is how you change what is rendered: edit it and run `render`. I
 | `preset: workflow "rust-cii" is not a builtin of this package version. Builtins: ...` | A typo, a package that no longer has that workflow, or a builtin that `options.without` leaves out (the message ends by saying so). |
 | `preset: job "build" does not exist in workflow "Rust CI". Jobs: build-test` | The same, for a job. |
 | `preset: context key "licenses" does not exist in the template "deny.toml". Keys: ...` | A misspelt variable, or a package version that renamed it. The message lists the keys. |
+| `preset: file ".plumber.yaml" is not a template, so it has no context. Change its content with amendFile, or replace the file.` | `amendContext` was called on a file generated in Pkl as `content`. Use `amendFile` instead. |
 | `preset presets/x.pkl is listed by scaffold.pkl but the file does not exist` | `presets { }` lists a file that is not there. |
 | `scaffold.pkl does not evaluate with 0.1.8, so nothing was changed:` followed by pkl's message | `upgrade` found that the new package breaks the config or a Preset. |
 | `#/presets/0: does not match ...` | A path in `presets { }` is not a `.pkl` file under `presets/`. |

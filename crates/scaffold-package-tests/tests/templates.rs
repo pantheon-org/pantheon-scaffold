@@ -1,7 +1,8 @@
 //! Ported from `runner/test/templates.test.ts`: the assets the builtins ship are templates, and no builtin patches rendered text.
 
 use regex::Regex;
-use scaffold_package_tests::pkg::root;
+use scaffold_package_tests::pkg::{file, root};
+use scaffold_package_tests::presence::{COMPOSITION, eval_config};
 use std::path::PathBuf;
 
 struct Asset {
@@ -43,6 +44,34 @@ fn every_toml_yaml_and_json_asset_a_builtin_ships_is_a_jinja_template() {
         .collect();
     assert_eq!(plain, Vec::<String>::new());
     assert!(!assets().is_empty(), "the builtins ship assets");
+}
+
+/// Issue #496/#499: these YAML and JSON tool configs are generated in Pkl code as `content`; none of them is a template with a context.
+#[test]
+fn the_yaml_and_json_tool_configs_are_content_with_no_template_or_context() {
+    let contract = eval_config(
+        &[],
+        "reviewBot = \"coderabbit\"; compositeAction = true",
+        COMPOSITION,
+        "",
+    )
+    .expect("the full composition renders");
+    for path in [
+        ".github/actionlint.yaml",
+        ".coderabbit.yaml",
+        ".ctxharness.yml",
+        ".plumber.yaml",
+        ".github/zizmor.yml",
+        ".claude/settings.json",
+    ] {
+        let f = file(&contract, path);
+        assert!(
+            f["content"].as_str().is_some_and(|s| !s.is_empty()),
+            "{path} has content"
+        );
+        assert!(f.get("template").is_none(), "{path} has no template");
+        assert!(f.get("context").is_none(), "{path} has no context");
+    }
 }
 
 #[test]

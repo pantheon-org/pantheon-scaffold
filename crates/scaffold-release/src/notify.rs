@@ -186,6 +186,7 @@ fn list_sessions(program: &str, root: &Path) -> Result<Vec<Session>, String> {
 fn archived_ids(program: &str, root: &Path) -> Result<HashSet<String>, String> {
     let mut ids = HashSet::new();
     let mut cursor: Option<String> = None;
+    let mut seen_cursors = HashSet::new();
     loop {
         let path = match cursor.as_deref() {
             Some(cursor) => {
@@ -210,10 +211,11 @@ fn archived_ids(program: &str, root: &Path) -> Result<HashSet<String>, String> {
         }
         let (page, next) = parse_archived(&String::from_utf8_lossy(&output.stdout))?;
         ids.extend(page);
-        match next {
-            Some(next) => cursor = Some(next),
-            None => break,
+        let Some(next) = next else { break };
+        if !seen_cursors.insert(next.clone()) {
+            return Err("the archived session listing repeated a cursor".to_owned());
         }
+        cursor = Some(next);
     }
     Ok(ids)
 }
@@ -472,6 +474,41 @@ mod tests {
                 .unwrap_err()
                 .contains("id")
         );
+    }
+
+    #[test]
+    fn archived_ids_follows_the_cursor_across_pages() {
+        let dir = tempfile::tempdir().unwrap();
+        let program = dir.path().join("opencode");
+        std::fs::write(
+            &program,
+            r#"#!/bin/sh
+case "$3" in
+  *cursor=second*) printf '%s' '{"data":[{"id":"ses_b"}],"cursor":{}}' ;;
+  *) printf '%s' '{"data":[{"id":"ses_a"}],"cursor":{"next":"second"}}' ;;
+esac
+"#,
+        )
+        .unwrap();
+        crate::testutil::settle(&program);
+        let ids = archived_ids(&program.display().to_string(), dir.path()).unwrap();
+        assert_eq!(ids, HashSet::from(["ses_a".to_owned(), "ses_b".to_owned()]));
+    }
+
+    #[test]
+    fn archived_ids_refuses_a_repeated_cursor() {
+        let dir = tempfile::tempdir().unwrap();
+        let program = dir.path().join("opencode");
+        std::fs::write(
+            &program,
+            r#"#!/bin/sh
+printf '%s' '{"data":[],"cursor":{"next":"same"}}'
+"#,
+        )
+        .unwrap();
+        crate::testutil::settle(&program);
+        let error = archived_ids(&program.display().to_string(), dir.path()).unwrap_err();
+        assert!(error.contains("repeated a cursor"), "{error}");
     }
 
     #[test]

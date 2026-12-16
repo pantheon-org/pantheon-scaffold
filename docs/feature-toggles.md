@@ -201,5 +201,6 @@ the toolchain or the runner.
 - A seeded `hk.pkl` is never re-rendered, so a step that goes can break an `hk.pkl` of yours that calls it by name. `mise.lock` is not touched: run `mise lock`
   after changing `options.without`. A `.mise.toml` edited by hand is refused on the next render.
 - `Presets.amendContext` refuses the keys `present` and `tools`: the package sets them from `options.without`, so `.mise.toml` cannot disagree with the files
-  that are rendered. Change `options.without` instead.
+  that are rendered. Change `options.without` instead. Files generated as `content` in Pkl (`hk.shared.pkl`, `hk.pkl`, `.github/ISSUE_TEMPLATE/*.yml`)
+  have no context; change them with `Presets.amendFile`.
 - `crates/scaffold-release/baseline` freezes six configurations with builtins left out (`w-*`), so a later change to these files shows as a difference.

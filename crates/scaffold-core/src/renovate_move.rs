@@ -552,7 +552,7 @@ fn preset_text(
         "import \"{genfile_import}\"\nimport \"{presets_import}\"\n\n"
     ));
     out.push_str(
-        "local function edit(text: String, pattern: Regex, with: String, last: Boolean): String =\n  if (!text.contains(pattern))\n    throw(\"preset: the rendered .github/renovate.json5 has nothing that matches \\(pattern.pattern), so the Builtin changed shape and this Preset has to be revisited\")\n  else if (last) text.replaceLastMapped(pattern, (_) -> with)\n  else text.replaceFirstMapped(pattern, (_) -> with)\n\n",
+        "// Cut and join at the match: replaceFirstMapped and replaceLastMapped double the backslashes of what the mapper returns.\nlocal function edit(text: String, pattern: Regex, with: String, last: Boolean): String =\n  let (found = pattern.findMatchesIn(text))\n    if (found.isEmpty)\n      throw(\"preset: the rendered .github/renovate.json5 has nothing that matches \\(pattern.pattern), so the Builtin changed shape and this Preset has to be revisited\")\n    else\n      let (m = if (last) found.last else found.first)\n        text.substring(0, m.start) + with + text.substring(m.end, text.length)\n\n",
     );
     out.push_str(&format!(
         "function apply(files: Mapping<String, GenFiles.GenFile>): Mapping<String, GenFiles.GenFile> =\n  Presets.amendFile(files, \"{RENDERED}\", (f) -> (f) {{\n    content =\n"

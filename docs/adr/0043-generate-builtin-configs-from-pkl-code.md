@@ -1,8 +1,8 @@
 # ADR-0043: Generate Builtin config files from Pkl code
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-16
-- **Provenance:** Recommended in the change that adds this file, from issues [#496](https://github.com/pantheon-org/pantheon-scaffold/issues/496) and [#497](https://github.com/pantheon-org/pantheon-scaffold/issues/497). The owner has not yet confirmed the decision.
+- **Provenance:** Recommended in the change that adds this file, from issues [#496](https://github.com/pantheon-org/pantheon-scaffold/issues/496) and [#497](https://github.com/pantheon-org/pantheon-scaffold/issues/497). Accepted by the owner on 2026-12-16.
 
 ## Context
 

@@ -1,5 +1,7 @@
 # clap as the argument parser for the runner and the release tools
 
+> Superseded: the parser choice recorded here was replaced by [ADR-0040](adr/0040-define-the-clis-with-usage-rs-and-export-a-usage-spec.md), which records why usage-rs is adopted instead of clap. The measurements and prototype evidence below remain the #463 record.
+
 Issue [#463](https://github.com/pantheon-org/pantheon-scaffold/issues/463). Investigation only: nothing in the
 repository changed, and no dependency was added. Checked on 16-12-2026 against clap 4.6.7 (the version already in
 `Cargo.lock` through cucumber) and `clap_complete` 4.6.9, with a throwaway crate outside the repository on the pinned

@@ -1,6 +1,6 @@
 # ADR-0039: Replace the hand-written CLI parsers with clap
 
-- **Status:** Proposed
+- **Status:** Superseded by [ADR-0040](0040-define-the-clis-with-usage-rs-and-export-a-usage-spec.md)
 - **Date:** 2026-12-16
 - **Provenance:** Proposed in the change that adds this file from the prototype for [issue #463](https://github.com/pantheon-org/pantheon-scaffold/issues/463). The owner has not accepted it yet.
 

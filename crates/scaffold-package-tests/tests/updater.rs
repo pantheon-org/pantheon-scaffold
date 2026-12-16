@@ -156,11 +156,12 @@ fn renovate_is_off_for_test_fixtures_and_archived_files() {
 }
 
 #[test]
-fn this_repository_turns_renovate_off_for_its_own_fixtures() {
+fn this_repository_turns_renovate_off_for_its_own_test_crates_and_fixtures() {
     let c = eval(&root().join("scaffold.pkl")).unwrap_or_else(|e| panic!("{e}"));
     let files = disabled_files(&c);
     for path in [
-        "crates/scaffold-package-tests/upstream/**",
+        "crates/scaffold-features/**",
+        "crates/scaffold-package-tests/**",
         "features/projects/**",
     ] {
         assert!(
@@ -168,6 +169,29 @@ fn this_repository_turns_renovate_off_for_its_own_fixtures() {
             "{path} is not turned off: {files:?}"
         );
     }
+}
+
+#[test]
+fn this_repository_turns_renovate_off_for_cargo_dev_dependencies() {
+    let c = eval(&root().join("scaffold.pkl")).unwrap_or_else(|e| panic!("{e}"));
+    assert!(
+        disabled(&c).iter().any(|rule| {
+            rule["matchManagers"] == serde_json::json!(["cargo"])
+                && rule["matchDepTypes"] == serde_json::json!(["dev-dependencies"])
+        }),
+        "{:?}",
+        disabled(&c)
+    );
+}
+
+#[test]
+fn the_dev_dependencies_exclusion_is_this_repository_only() {
+    let c = render(&[], "updater = \"renovate\"");
+    assert!(
+        !disabled(&c)
+            .iter()
+            .any(|rule| rule.get("matchDepTypes").is_some())
+    );
 }
 
 #[test]

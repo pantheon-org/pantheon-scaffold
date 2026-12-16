@@ -61,4 +61,4 @@ Where the other kinds of record live:
 | [0040](0040-ship-the-migrate-skill-inside-the-runner.md) | Ship the migrate skill inside the runner | Proposed | 2026-12-16 |
 | [0041](0041-define-the-clis-with-usage-rs-and-export-a-usage-spec.md) | Define the CLIs with usage-rs and export a usage spec | Proposed | 2026-12-16 |
 | [0042](0042-colocate-each-builtins-tests-with-the-builtin.md) | Colocate each Builtin's tests with the Builtin | Proposed | 2026-12-16 |
-| [0043](0043-generate-builtin-configs-from-pkl-code.md) | Generate Builtin config files from Pkl code | Proposed | 2026-12-16 |
+| [0043](0043-generate-builtin-configs-from-pkl-code.md) | Generate Builtin config files from Pkl code | Accepted | 2026-12-16 |

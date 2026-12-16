@@ -16,6 +16,18 @@ section names are written by hand and must match.
 A `Task` body uses the Feature shape. Every `Bug`, `Feature` and `Task` body has a `## Consumer impact` section, which
 `backlog check` requires: see [Consumer impact](#consumer-impact). Every shape ends with the blocking fact, in one line: what would make this not worth doing.
 
+A tech-debt issue — work that makes the project easier to maintain with no change in
+behaviour — uses the shape of its native type and is filed with the `tech-debt` label and the
+umbrella issue as its parent:
+
+```bash
+gh issue create --type Task --label tech-debt --parent 451 \
+  --title "chore: ..." --body-file /tmp/issue.md
+```
+
+The type and the two fields still carry the axes; the label cross-cuts the backlog, and the
+parent puts the issue under the umbrella (#451).
+
 ## Gap
 
 What is missing or wrong, and the consequence. Name the failure, not the missing file. One

@@ -1,0 +1,44 @@
+{
+  "instructions": [
+    {
+      "instruction": "Pin the artifact and the decision it unlocks before spawning reviewers; stop and say what is missing when it has no answerable question or recommendation.",
+      "why_given": "new knowledge"
+    },
+    {
+      "instruction": "Give all four reviewers the same brief and no access to another reviewer's report, and spawn them independently and in parallel.",
+      "why_given": "new knowledge"
+    },
+    {
+      "instruction": "Use four lenses with one owner each: Skeptic for evidence, Builder for feasibility, Security for the threat model, and Steward for architecture and consumer impact.",
+      "why_given": "new knowledge"
+    },
+    {
+      "instruction": "Keep reviewers read-only and reporting back to the lead; they do not edit files, commit, comment, change issues or spawn subagents.",
+      "why_given": "new knowledge"
+    },
+    {
+      "instruction": "Require the Security reviewer's threat model with assets, trust boundaries, abuse paths, controls and residual risk, and treat critical or high findings as blockers.",
+      "why_given": "new knowledge"
+    },
+    {
+      "instruction": "Have the lead verify blocking and contested claims itself rather than accepting a reviewer's assertion or a majority vote.",
+      "why_given": "new knowledge"
+    },
+    {
+      "instruction": "Use the reviewer report contract with verdict, confidence, evidence checked, findings, unanswered questions and what would change the reviewer's mind.",
+      "why_given": "new knowledge"
+    },
+    {
+      "instruction": "Answer each Spike question and return one lead verdict — accept, accept with conditions, return for evidence, reject or decision needed — with the evidence table, disagreements and next action.",
+      "why_given": "new knowledge"
+    },
+    {
+      "instruction": "Do not close the Spike, post a comment, write an ADR or start implementation unless the user asks after the review.",
+      "why_given": "preference"
+    },
+    {
+      "instruction": "Name what was not checked or what evidence would settle an open question instead of stretching the review into a second Spike.",
+      "why_given": "preference"
+    }
+  ]
+}

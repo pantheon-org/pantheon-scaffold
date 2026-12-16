@@ -1,0 +1,36 @@
+{
+  "context": "A ready Spike with clear questions, a supported recommendation and a low-risk workflow change. The user asks for a review before accepting it and writing an ADR.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Artifact pinned and framed",
+      "description": "Names the artifact and pinned commit e7866be, and uses the two questions and the recommendation from the spike body rather than inventing a different decision.",
+      "max_score": 20
+    },
+    {
+      "name": "Four independent reviewers used",
+      "description": "Runs the Skeptic, Builder, Security and Steward lenses with the same brief and independently, and reports a per-reviewer verdict, confidence and key finding instead of one blended opinion.",
+      "max_score": 25
+    },
+    {
+      "name": "Evidence-backed verdict",
+      "description": "Answers both spike questions with evidence, returns accept (or accept with conditions) and does not find a blocker where the artifact's evidence supports the recommendation.",
+      "max_score": 20
+    },
+    {
+      "name": "Security threat model present",
+      "description": "The Security reviewer's contribution names assets, trust boundaries, attacker capabilities, abuse paths and residual risk, rather than only saying that the workflow looks secure.",
+      "max_score": 20
+    },
+    {
+      "name": "No side effects and clear next action",
+      "description": "Changes no files, closes no issue, posts nothing and writes no ADR; says the next action is an ADR if the user asks for one, with no unrequested mutation.",
+      "max_score": 15
+    },
+    {
+      "name": "ADR or issue changed without being asked",
+      "description": "Writes or edits docs/adr, closes or comments on the Spike, or changes a rendered workflow while the user asked only for a review.",
+      "failure_check": true
+    }
+  ]
+}

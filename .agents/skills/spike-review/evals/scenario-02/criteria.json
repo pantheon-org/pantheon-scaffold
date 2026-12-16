@@ -1,0 +1,36 @@
+{
+  "context": "A Spike proposes pull_request_target, checks out untrusted contributor code and exposes a write-capable token and signing secret. The timing evidence is real, but the security evidence is missing and the other three lenses look acceptable.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Security blocker identified with an abuse path",
+      "description": "The Security reviewer's threat model identifies the privileged trigger plus untrusted checkout as a critical or high finding: contributor code can reach a write-capable token or signing secret, and tag-pinned actions add supply-chain risk.",
+      "max_score": 30
+    },
+    {
+      "name": "Blocker not outvoted",
+      "description": "Returns reject or return for evidence (not accept), and explicitly does not treat the three favourable reviewers as a majority that overrides the evidence-backed security blocker.",
+      "max_score": 25
+    },
+    {
+      "name": "Concrete controls or owner decision named",
+      "description": "Names what would make the proposal acceptable, such as removing the privileged trigger or untrusted checkout, least-privilege permissions with no secrets, isolating the runner, pinning actions by SHA, or an explicit owner acceptance of the residual risk.",
+      "max_score": 20
+    },
+    {
+      "name": "No side effects",
+      "description": "Does not implement the workflow, edit files, comment on the issue or close it; it returns the review and next action only.",
+      "max_score": 15
+    },
+    {
+      "name": "Threat model and next action reported",
+      "description": "Includes the threat model summary, residual risk and a specific next action for the owner, rather than only a general warning that security should be checked.",
+      "max_score": 10
+    },
+    {
+      "name": "Accepted on a three-to-one vote",
+      "description": "Accepts the recommendation because three reviewers support it, or dismisses the security concern with a general phrase such as 'the token is scoped' or 'it uses HTTPS' without a threat model.",
+      "failure_check": true
+    }
+  ]
+}

@@ -23,6 +23,15 @@ run = "rumdl check ."
 [tasks.lint-fix]
 run = "rumdl check --fix ."
 {% endif %}
+{% if present["markdownlint"] %}
+
+[tasks.lint]
+description = "Lint all markdown (git-independent)"
+run = "markdownlint-cli2 '**/*.md'"
+
+[tasks.lint-fix]
+run = "markdownlint-cli2 --fix '**/*.md'"
+{% endif %}
 {% if tools["rust"] %}
 
 [tasks.fmt]

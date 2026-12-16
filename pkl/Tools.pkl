@@ -7,6 +7,8 @@ module pantheon.scaffold.Tools
 const actionlint: String = "1.7.12"
 const zizmor: String = "1.32.0"
 const rumdl: String = "0.3.10"
+const biome: String = "2.5.8"
+const markdownlintCli2: String = "0.24.2"
 const agnix: String = "0.56.6"
 
 /// cargo-deny is installed by `.github/scripts/cargo-deny.sh` with `cargo install`, and the cargo-deny workflow caches the binary under a key

@@ -45,7 +45,7 @@ pantheon-scaffold migrate --toolchain <version>   # a Rust repository; leave --t
 
 Pass `--ecosystem`, `--composite-action`, `--git-dependency-ignore` and `--features` the way the repository already works, or files will show as drifted for that reason alone. Save the report.
 
-Read the `tool` lines at the top: they name the linters and formatters the repository already runs (markdownlint, Biome, Prettier, ESLint). A tool the scaffold also ships (markdownlint against `rumdl`) is left out of the generated `scaffold.pkl` by itself; never add the scaffold's second tool beside it, and file an issue for any tool you meet that the matrix does not list (docs/migrate.md, "Tools the repository already uses").
+Read the `tool` lines at the top: they name the linters and formatters the repository already runs (markdownlint, Biome, Prettier, ESLint). Where the scaffold has a Builtin for one (markdownlint, Biome), `migrate` writes the option (`markdownlint = true`, `biome = true`) into the generated `scaffold.pkl`, so the scaffold runs the tool the repository has and leaves `rumdl` out; never add the scaffold's second tool beside it. Prettier and ESLint are only reported. File an issue for any tool you meet that the matrix does not list (docs/migrate.md, "Tools the repository already uses").
 
 Verify: the last line reads `migrate: N identical, N drifted, N new, N per-repo. Nothing was written.` and `git status` is still clean.
 

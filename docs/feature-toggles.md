@@ -154,6 +154,8 @@ script names a tool outside its comments whose builtin is not an owner.
 | `actionlint` | `actionlint` | the `actionlint` hook step |
 | `zizmor` | `zizmor` | the local `zizmor` command in the workflow header |
 | `rumdl` | `rumdl` | the `rumdl` hook step and the `lint` tasks |
+| `markdownlint` | `markdownlint` | the `markdownlint` hook step and the `lint` tasks, instead of rumdl's (`options.markdownlint`) |
+| `biome` | `biome` | the `biome` hook step (`options.biome`) |
 | `agnix` | `agnix` | the local run of the agnix scripts |
 | `hk` | `hk` | the hooks and the `setup` and `check` tasks |
 | `yq` | `hk`, `inline-scripts` | the `yamllint` hook step, and `check-inline-scripts.sh` |

@@ -23,6 +23,20 @@ function preCommit(): Mapping<String, hk.Step> = new Mapping<String, hk.Step> {
         fix = "rumdl check --fix --config .rumdl.toml {% raw %}{{files}}{% endraw %}"
     }
 {% endif %}
+{% if present["markdownlint"] %}
+    ["markdownlint"] {
+        glob = List("*.md")
+        check = "markdownlint-cli2 {% raw %}{{files}}{% endraw %}"
+        fix = "markdownlint-cli2 --fix {% raw %}{{files}}{% endraw %}"
+    }
+{% endif %}
+{% if present["biome"] %}
+    ["biome"] {
+        glob = List("*.js", "*.jsx", "*.ts", "*.tsx", "*.mjs", "*.cjs", "*.json", "*.jsonc")
+        check = "biome check {% raw %}{{files}}{% endraw %}"
+        fix = "biome check --write {% raw %}{{files}}{% endraw %}"
+    }
+{% endif %}
     ["yamllint"] {
         glob = List("*.yml", "*.yaml")
         shell = "sh -c"

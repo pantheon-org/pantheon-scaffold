@@ -10,11 +10,14 @@ cargo test --workspace --exclude scaffold-features --locked
 cargo build -p scaffold-cli && SCAFFOLD_BIN="$PWD/target/debug/pantheon-scaffold" cargo test -p scaffold-features
 bash .github/scripts/check-toolchain-version.sh
 bash .github/scripts/check-not-doing.sh
+bash .github/scripts/check-cli-reference.sh
 mise run test:shell
 mise run test:handover
 rumdl check .
 bash .github/scripts/check-links.sh
 ```
+
+`check-cli-reference.sh` lints the runner's and release tool's exported `__usage_spec__` specs with the pinned `usage` CLI, generates `docs/cli-reference.md` and `docs/release-reference.md`, formats them with the pinned `rumdl` and `.rumdl.toml`, and compares them with the committed pages. It needs both binaries built (`cargo build --locked -p scaffold-cli -p scaffold-release`) and `usage` and `rumdl` from `mise install --locked`; after a deliberate CLI change, regenerate the pages with `bash .github/scripts/check-cli-reference.sh --write`.
 
 `SCAFFOLD_BIN` must be an absolute path: cargo runs the feature harness from `crates/scaffold-features/`, so `target/debug/pantheon-scaffold` would not be found and every scenario would fail at its first step. CI sets it to `${{ github.workspace }}/target/debug/pantheon-scaffold`.
 

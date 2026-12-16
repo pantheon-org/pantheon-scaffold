@@ -65,7 +65,7 @@ fn no_command_exits_2_and_prints_the_usage_on_stderr() {
     let (code, out, err) = run(root.path(), &[]);
     assert_eq!((code, out.as_str()), (Some(2), ""));
     assert!(
-        err.starts_with("usage: scaffold-release release-assets"),
+        err.contains("Usage: scaffold-release") && err.contains("release-assets"),
         "{err}"
     );
 }
@@ -121,10 +121,7 @@ fn promote_with_no_tag_exits_2_and_prints_its_usage() {
     let root = project("0.2.0");
     let (code, out, err) = run_promote(root.path(), "refs/heads/main", &["check"]);
     assert_eq!((code, out.as_str()), (Some(2), ""));
-    assert_eq!(
-        err,
-        "usage: scaffold-release promote check <tag> | promote <tag>\n"
-    );
+    assert!(err.contains("scaffold-release promote"), "{err}");
 }
 
 fn run_update_pins(root: &Path, args: &[&str], api: &str) -> (Option<i32>, String, String) {
@@ -149,10 +146,8 @@ fn update_pins_with_an_unknown_option_exits_2_and_prints_its_usage() {
     let root = project("0.2.0");
     let (code, out, err) = run_update_pins(root.path(), &["--nope"], "http://127.0.0.1:1");
     assert_eq!((code, out.as_str()), (Some(2), ""));
-    assert!(
-        err.starts_with("unknown option --nope\nusage: scaffold-release update-pins"),
-        "{err}"
-    );
+    assert!(err.contains("unexpected argument '--nope' found"), "{err}");
+    assert!(err.contains("Usage: scaffold-release update-pins"), "{err}");
 }
 
 #[test]

@@ -15,10 +15,8 @@ use std::process::Command;
 use scaffold_core::semver::parse_semver;
 use serde_json::{Map, Value, json};
 
-use crate::json::{quote, resolve, stringify_indent_1};
+use crate::json::{quote, stringify_indent_1};
 use crate::{TARGETS, binary_name};
-
-pub const USAGE: &str = "usage: scaffold-release build-rust --target <linux-x64|linux-arm64|darwin-arm64> [--version <x.y.z>] [--out <dir>] [--print-plan]";
 
 /// The Rust target triple of each release target, in the order of `TARGETS`.
 pub const TRIPLES: [(&str, &str); 3] = [
@@ -171,30 +169,6 @@ pub struct Args {
     pub print_plan: bool,
 }
 
-/// The arguments, or the message for an error. `--target` is required, `--version` is `0.0.0` and `--out` is `dist` by default.
-///
-/// # Errors
-///
-/// Returns a message when `--target` is missing, or when a flag that takes a value (`--target`, `--version` or `--out`) has
-/// none.
-pub fn parse_args(args: &[&str], cwd: &Path) -> Result<Args, String> {
-    let get = |flag: &str, fallback: Option<&str>| -> Result<String, String> {
-        let value = match args.iter().position(|a| *a == flag) {
-            None => fallback,
-            Some(i) => args.get(i + 1).copied(),
-        };
-        value
-            .map(str::to_owned)
-            .ok_or_else(|| format!("{flag} needs a value"))
-    };
-    Ok(Args {
-        target: get("--target", None)?,
-        version: get("--version", Some("0.0.0"))?,
-        out: resolve(&get("--out", Some("dist"))?, cwd),
-        print_plan: args.contains(&"--print-plan"),
-    })
-}
-
 /// Runs a program with its output going where ours goes, and fails on any exit other than 0.
 fn run(program: &str, args: &[String], env: &[(String, String)]) -> Result<(), String> {
     let shown = || format!("{program} {}", args.join(" "));
@@ -287,8 +261,8 @@ fn build(plan: &Plan, version: &str, out: &Path) -> Result<String, String> {
 
 /// `build-rust --target <t> [--version <v>] [--out <dir>] [--print-plan]`, run from the root of the checkout. With `--print-plan` it
 /// prints what it would run and exits, which is what the differential script compares with the TypeScript plan.
-pub fn command(args: &[&str], root: &Path, out: &mut dyn Write, err: &mut dyn Write) -> i32 {
-    let result = parse_args(args, root).and_then(|a| {
+pub(crate) fn command(a: Args, root: &Path, out: &mut dyn Write, err: &mut dyn Write) -> i32 {
+    let result = (|| -> Result<String, String> {
         let p = plan(&a.target, &a.version, &a.out, root)?;
         if a.print_plan {
             return Ok(stringify_indent_1(&p.to_json()));
@@ -307,7 +281,7 @@ pub fn command(args: &[&str], root: &Path, out: &mut dyn Write, err: &mut dyn Wr
             p.asset.display(),
             p.triple
         ))
-    });
+    })();
     match result {
         Ok(line) => {
             let _ = writeln!(out, "{line}");

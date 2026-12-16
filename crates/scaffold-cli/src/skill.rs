@@ -11,16 +11,41 @@ use pahdk_install::{
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
+use usage_rs::Args;
 
 include!(concat!(env!("OUT_DIR"), "/embedded_skill.rs"));
 
-const USAGE: &str = "usage: pantheon-scaffold skill [--list | --file <path> | --write <dir> | --install [--agent <slug>]... [--global] [--dry-run]]
-  (no option)     print SKILL.md
-  --list          list the skill's files, one per line
-  --file <path>   print one file of the skill, such as references/classify-drift.md
-  --write <dir>   write the skill to <dir>/migrate-repository/, replacing files of the same name and deleting none
-  --install       copy the skill into the skills folder of each agent found on this machine (--agent names one instead, and
-                  repeats), in this project, or in your home folder with --global; --dry-run lists the folders and writes nothing";
+/// The arguments of `pantheon-scaffold skill`.
+#[derive(Debug, Default, Args)]
+pub struct SkillArgs {
+    /// List the skill's files, one per line
+    #[usage(long)]
+    pub list: bool,
+
+    /// Print one file of the skill, such as references/classify-drift.md
+    #[usage(long, value_name = "PATH")]
+    pub file: Option<String>,
+
+    /// Write the skill to DIR/migrate-repository/
+    #[usage(long, value_name = "DIR")]
+    pub write: Option<String>,
+
+    /// Copy the skill into each detected agent's skills folder
+    #[usage(long)]
+    pub install: bool,
+
+    /// Agent slug to install for (with --install; repeats)
+    #[usage(long, value_name = "SLUG")]
+    pub agent: Vec<String>,
+
+    /// Install in the home folder instead of the project (with --install)
+    #[usage(long)]
+    pub global: bool,
+
+    /// List what --install would do, writing nothing (with --install)
+    #[usage(long)]
+    pub dry_run: bool,
+}
 
 /// The embedded file at `path`, if the skill has one.
 fn file(path: &str) -> Option<&'static [u8]> {
@@ -30,25 +55,42 @@ fn file(path: &str) -> Option<&'static [u8]> {
         .map(|(_, bytes)| *bytes)
 }
 
-/// Runs `skill` with the words after it. Exit 0 on success, 2 for a usage error, 1 when a file cannot be written.
-pub fn command(args: &[String], cwd: &Path, out: &mut dyn Write, err: &mut dyn Write) -> i32 {
-    let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    match args.as_slice() {
-        [] => print(out, err, "SKILL.md"),
-        ["--list"] => {
-            for (name, _) in EMBEDDED_SKILL_FILES {
-                let _ = writeln!(out, "{name}");
-            }
-            0
-        }
-        ["--file", path] => print(out, err, path),
-        ["--write", dir] => write_tree(&cwd.join(dir), out, err),
-        ["--install", rest @ ..] => install(rest, cwd, out, err),
-        _ => {
-            let _ = writeln!(err, "{USAGE}");
-            2
-        }
+/// Runs the parsed `skill` command. Exit 0 on success, 2 for a usage error, 1 when a file cannot be written.
+pub fn command(args: SkillArgs, cwd: &Path, out: &mut dyn Write, err: &mut dyn Write) -> i32 {
+    let modes = usize::from(args.list)
+        + usize::from(args.file.is_some())
+        + usize::from(args.write.is_some())
+        + usize::from(args.install);
+    if modes > 1 {
+        let _ = writeln!(
+            err,
+            "skill: choose one of --list, --file, --write or --install"
+        );
+        return 2;
     }
+    if !args.install && (!args.agent.is_empty() || args.global || args.dry_run) {
+        let _ = writeln!(
+            err,
+            "skill: --agent, --global and --dry-run belong to --install"
+        );
+        return 2;
+    }
+    if args.install {
+        return install(&args, cwd, out, err);
+    }
+    if args.list {
+        for (name, _) in EMBEDDED_SKILL_FILES {
+            let _ = writeln!(out, "{name}");
+        }
+        return 0;
+    }
+    if let Some(path) = &args.file {
+        return print(out, err, path);
+    }
+    if let Some(dir) = &args.write {
+        return write_tree(&cwd.join(dir), out, err);
+    }
+    print(out, err, "SKILL.md")
 }
 
 fn print(out: &mut dyn Write, err: &mut dyn Write, path: &str) -> i32 {
@@ -90,21 +132,6 @@ struct Install<'a> {
     dry_run: bool,
 }
 
-/// Reads the words after `--install`; `None` when one is not an option of it.
-fn install_options<'a>(words: &[&'a str]) -> Option<Install<'a>> {
-    let mut options = Install::default();
-    let mut words = words.iter();
-    while let Some(word) = words.next() {
-        match *word {
-            "--agent" => options.agents.push(words.next()?),
-            "--global" => options.global = true,
-            "--dry-run" => options.dry_run = true,
-            _ => return None,
-        }
-    }
-    Some(options)
-}
-
 /// The agents to install into: the named ones, or every agent found on this machine. Duplicate folders keep the first agent.
 fn pick_agents(
     names: &[&str],
@@ -140,12 +167,20 @@ fn pick_agents(
 }
 
 /// `--install`: copies the skill into each chosen agent's skills folder, through the dev-kit's installer.
-fn install(words: &[&str], cwd: &Path, out: &mut dyn Write, err: &mut dyn Write) -> i32 {
-    let (Some(options), Ok(mut env)) = (install_options(words), Environment::from_env()) else {
-        let _ = writeln!(err, "{USAGE}");
-        return 2;
+fn install(args: &SkillArgs, cwd: &Path, out: &mut dyn Write, err: &mut dyn Write) -> i32 {
+    let mut env = match Environment::from_env() {
+        Ok(env) => env,
+        Err(error) => {
+            let _ = writeln!(err, "skill: {error}");
+            return 2;
+        }
     };
     env.cwd = cwd.to_path_buf();
+    let options = Install {
+        agents: args.agent.iter().map(String::as_str).collect(),
+        global: args.global,
+        dry_run: args.dry_run,
+    };
     install_into(&options, &env, &|path| path.exists(), out, err)
 }
 
@@ -211,14 +246,21 @@ mod tests {
     use super::*;
 
     fn run(args: &[&str], cwd: &Path) -> (i32, String, String) {
-        let args: Vec<String> = args.iter().map(ToString::to_string).collect();
+        let mut full = vec!["skill"];
+        full.extend_from_slice(args);
         let (mut out, mut err) = (Vec::new(), Vec::new());
-        let code = command(&args, cwd, &mut out, &mut err);
-        (
-            code,
-            String::from_utf8(out).unwrap(),
-            String::from_utf8(err).unwrap(),
-        )
+        match crate::cli::parse_for_test(&full, cwd) {
+            Ok(crate::cli::Invocation::Skill(parsed)) => {
+                let code = command(parsed, cwd, &mut out, &mut err);
+                (
+                    code,
+                    String::from_utf8(out).unwrap(),
+                    String::from_utf8(err).unwrap(),
+                )
+            }
+            Ok(other) => panic!("expected skill, got {other:?}"),
+            Err(message) => (2, String::new(), message),
+        }
     }
 
     #[test]
@@ -260,10 +302,7 @@ mod tests {
         for args in [&["--nope"][..], &["--file"], &["--write"], &["--list", "x"]] {
             let (code, out, err) = run(args, Path::new("."));
             assert_eq!((code, out.as_str()), (2, ""), "{args:?}");
-            assert!(
-                err.starts_with("usage: pantheon-scaffold skill"),
-                "{args:?}"
-            );
+            assert!(err.starts_with("error:"), "{args:?}: {err}");
         }
     }
 
@@ -311,25 +350,45 @@ mod tests {
         assert!(err.starts_with("skill: writing "), "{err}");
     }
 
-    fn words(text: &str) -> Vec<&str> {
-        text.split_whitespace().collect()
-    }
-
     #[test]
     fn install_options_read_agents_global_and_dry_run() {
-        let options = install_options(&words(
-            "--agent claude-code --global --agent codex --dry-run",
-        ))
+        let parsed = crate::cli::parse_for_test(
+            &[
+                "skill",
+                "--install",
+                "--agent",
+                "claude-code",
+                "--global",
+                "--agent",
+                "codex",
+                "--dry-run",
+            ],
+            Path::new("."),
+        )
         .unwrap();
-        assert_eq!(options.agents, ["claude-code", "codex"]);
-        assert!(options.global && options.dry_run);
-        assert_eq!(install_options(&[]).unwrap(), Install::default());
+        let crate::cli::Invocation::Skill(args) = parsed else {
+            panic!("expected skill")
+        };
+        assert_eq!(args.agent, ["claude-code", "codex"]);
+        assert!(args.install && args.global && args.dry_run);
+        let crate::cli::Invocation::Skill(empty) =
+            crate::cli::parse_for_test(&["skill"], Path::new(".")).unwrap()
+        else {
+            panic!("expected skill")
+        };
+        assert_eq!(empty.agent, Vec::<String>::new());
+        assert!(!(empty.install || empty.global || empty.dry_run));
     }
 
     #[test]
     fn install_options_refuse_an_unknown_word_and_a_missing_slug() {
-        assert!(install_options(&words("--nope")).is_none());
-        assert!(install_options(&words("--agent")).is_none());
+        for args in [
+            &["skill", "--install", "--nope"][..],
+            &["skill", "--install", "--agent"],
+        ] {
+            let error = crate::cli::parse_for_test(args, Path::new(".")).unwrap_err();
+            assert!(error.starts_with("error:"), "{args:?}: {error}");
+        }
     }
 
     fn sandbox() -> (tempfile::TempDir, Environment) {
@@ -457,7 +516,7 @@ mod tests {
     fn install_through_the_command_rejects_a_bad_option() {
         let (code, out, err) = run(&["--install", "--nope"], Path::new("."));
         assert_eq!((code, out.as_str()), (2, ""));
-        assert!(err.starts_with("usage: pantheon-scaffold skill"));
+        assert!(err.contains("pantheon-scaffold skill"), "{err}");
     }
 
     #[test]

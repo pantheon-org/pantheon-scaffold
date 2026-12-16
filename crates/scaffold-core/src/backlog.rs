@@ -668,58 +668,44 @@ pub fn publish(
     Ok(outcome)
 }
 
-/// `backlog <render | publish> [--issues <file>] [--dry-run]`, as the runner's command line takes it. `render` prints the
-/// page; `publish` writes it to the page issue, or with `--dry-run` prints it and says what it would do. Returns the exit
-/// code: 0 done, 1 an error, 2 usage.
+/// What the runner's `backlog` command asks for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Action {
+    /// Print the backlog page.
+    Render,
+    /// Write the backlog page to its issue.
+    Publish,
+}
+
+/// Runs the parsed `backlog` command: `Render` prints the page; `Publish` writes it to the page issue, or with
+/// `dry_run` prints it and says what it would do. Returns the exit code: 0 done, 1 an error, 2 usage.
 ///
 /// # Panics
+///
 /// Panics if the repository owner and name were not read when publishing, an internal invariant: publishing always reads the repository.
 pub fn command(
-    args: &[String],
+    action: Action,
+    source: Option<&str>,
+    dry_run: bool,
     root: &Path,
     program: &str,
     out: &mut dyn Write,
     err: &mut dyn Write,
 ) -> i32 {
-    const USAGE: &str =
-        "usage: pantheon-scaffold backlog <render | publish> [--issues <file>] [--dry-run]";
-    let mut args = args.iter().map(String::as_str);
-    let Some(action @ ("render" | "publish")) = args.next() else {
-        let _ = writeln!(err, "{USAGE}");
-        return 2;
-    };
-    let mut source = None;
-    let mut dry_run = false;
-    while let Some(argument) = args.next() {
-        match argument {
-            "--issues" => match args.next() {
-                Some(file) => source = Some(file.to_owned()),
-                None => {
-                    let _ = writeln!(err, "--issues needs a file\n{USAGE}");
-                    return 2;
-                }
-            },
-            "--dry-run" if action == "publish" => dry_run = true,
-            other => {
-                let _ = writeln!(err, "unknown argument {other:?}\n{USAGE}");
-                return 2;
-            }
-        }
-    }
     let result = (|| -> Result<Option<Outcome>, String> {
-        let writes = action == "publish" && !dry_run;
+        let writes = action == Action::Publish && !dry_run;
         let repo = if source.is_none() || writes {
             Some(repository(root, program)?)
         } else {
             None
         };
-        let issues = match (&source, &repo) {
+        let issues = match (source, &repo) {
             (Some(file), _) => load(root, file)?,
             (None, Some((owner, name))) => from_gh(root, program, owner, name)?,
             (None, None) => unreachable!("a repository is read when there is no saved payload"),
         };
         let page = render_page(&issues)?;
-        if action == "render" || dry_run {
+        if action == Action::Render || dry_run {
             let _ = write!(out, "{page}");
             if dry_run {
                 let target = match page_issue(&issues) {

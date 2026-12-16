@@ -208,5 +208,5 @@ fn an_unknown_flag_is_usage() {
     let (dir, program) = project(&[]);
     let (code, out, err) = run(dir.path(), &program, &["--nope"]);
     assert_eq!((code, out.as_str()), (Some(2), ""));
-    assert!(err.contains("usage: scaffold-release notify"), "{err}");
+    assert!(err.contains("unexpected argument '--nope' found"), "{err}");
 }

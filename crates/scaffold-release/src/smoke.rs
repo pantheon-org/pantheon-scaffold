@@ -9,40 +9,13 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use crate::json::{octal_mode, resolve};
-
-pub const USAGE: &str =
-    "usage: scaffold-release smoke <binary> [--version <x.y.z>] [--repo <checkout>]";
+use crate::json::octal_mode;
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct Args {
     pub binary: PathBuf,
     pub version: String,
     pub repo: PathBuf,
-}
-
-/// The arguments, or the message for a usage error. `repo` is the checkout to read the fixtures from, the current directory by default.
-///
-/// # Errors
-///
-/// Returns the usage line when no binary is given, or when `--version` or `--repo` is given without a value.
-pub fn parse_args(args: &[&str], cwd: &Path) -> Result<Args, String> {
-    let flag = |name: &str, fallback: Option<&str>| -> Result<String, String> {
-        let value = match args.iter().position(|a| *a == name) {
-            None => fallback,
-            Some(i) => args.get(i + 1).copied(),
-        };
-        value.map(str::to_owned).ok_or_else(|| USAGE.to_owned())
-    };
-    let binary = match args.first() {
-        Some(first) => (*first).to_owned(),
-        None => flag("--binary", None)?,
-    };
-    Ok(Args {
-        binary: resolve(&binary, cwd),
-        version: flag("--version", Some("0.0.0"))?,
-        repo: resolve(&flag("--repo", Some("."))?, cwd),
-    })
 }
 
 struct Res {
@@ -319,7 +292,7 @@ fn basics(s: &mut Smoke, expected_version: &str) -> Result<(), String> {
     let u = s.run(&["nope"])?;
     s.ok(
         "an unknown command is a usage error (exit 2)",
-        u.code == 2 && u.err.contains("usage"),
+        u.code == 2 && u.err.to_lowercase().contains("usage"),
         &show(&u),
     );
     let (minimal, package) = (s.fixture("minimal"), s.package());
@@ -463,48 +436,13 @@ fn orphan_dirty(s: &mut Smoke) -> Result<(), String> {
 }
 
 /// `smoke <binary> [--version <x.y.z>] [--repo <checkout>]`. Exit 2 for a usage error.
-pub fn command(args: &[&str], cwd: &Path, out: &mut dyn Write, err: &mut dyn Write) -> i32 {
-    match parse_args(args, cwd) {
-        Ok(parsed) => smoke(&parsed, out, err),
-        Err(message) => {
-            let _ = writeln!(err, "{message}");
-            2
-        }
-    }
+pub(crate) fn command(args: &Args, out: &mut dyn Write, err: &mut dyn Write) -> i32 {
+    smoke(args, out, err)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn the_arguments_are_the_binary_a_version_and_a_checkout() {
-        let cwd = Path::new("/work");
-        assert_eq!(
-            parse_args(&["dist/bin"], cwd).unwrap(),
-            Args {
-                binary: PathBuf::from("/work/dist/bin"),
-                version: "0.0.0".to_owned(),
-                repo: PathBuf::from("/work")
-            }
-        );
-        assert_eq!(
-            parse_args(&["/b", "--version", "1.2.3", "--repo", "../r"], cwd).unwrap(),
-            Args {
-                binary: PathBuf::from("/b"),
-                version: "1.2.3".to_owned(),
-                repo: PathBuf::from("/r")
-            }
-        );
-    }
-
-    #[test]
-    fn no_binary_and_a_flag_with_no_value_are_usage_errors() {
-        let cwd = Path::new("/work");
-        assert_eq!(parse_args(&[], cwd).unwrap_err(), USAGE);
-        assert_eq!(parse_args(&["/b", "--version"], cwd).unwrap_err(), USAGE);
-        assert_eq!(parse_args(&["/b", "--repo"], cwd).unwrap_err(), USAGE);
-    }
 
     #[test]
     fn the_platform_is_named_the_way_bun_names_it() {

@@ -181,7 +181,7 @@ fn no_action_is_a_usage_error() {
     let dir = project(&source(&entry("a-decision", "2026-12-04", "2099-01-01")));
     let (code, _, err) = run(dir.path(), &["not-doing"]);
     assert_eq!(code, 2);
-    assert!(err.contains("usage: scaffold-release not-doing"), "{err}");
+    assert!(err.contains("Usage: scaffold-release not-doing"), "{err}");
 }
 
 /// The gate: the page committed here is what its source renders. A change to the YAML without a render fails this test

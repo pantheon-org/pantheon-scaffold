@@ -7,6 +7,7 @@
 pub mod backlog;
 pub mod baseline;
 pub mod build_rust;
+pub(crate) mod cli;
 pub mod json;
 pub mod not_doing;
 pub mod notify;
@@ -14,6 +15,7 @@ pub mod promote;
 pub mod smoke;
 pub mod update_pins;
 
+use std::ffi::OsStr;
 use std::io::Write;
 use std::path::Path;
 
@@ -189,61 +191,54 @@ pub fn assemble_checksums(dir: &Path, version: &str) -> Result<String, String> {
     format_checksums(&entries)
 }
 
-const USAGE: &str =
-    "usage: scaffold-release release-assets check-tag <tag> | version | checksums <dir> <version>";
-
 fn project_text(root: &Path) -> Result<String, String> {
     let path = root.join("pkl/PklProject");
     std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))
 }
 
-fn release_assets(args: &[&str], root: &Path, out: &mut dyn Write) -> Result<(), String> {
-    let line = |out: &mut dyn Write, text: &str| writeln!(out, "{text}").map_err(|e| e.to_string());
-    match args {
-        ["version"] => line(out, &pkl_project_version(&project_text(root)?)?),
-        ["check-tag", tag] => line(out, &check_tag(tag, &project_text(root)?)?),
-        ["checksums", dir, version] => {
-            let text = assemble_checksums(Path::new(dir), version)?;
-            let file = Path::new(dir).join("checksums.txt");
-            std::fs::write(&file, &text).map_err(|e| format!("{}: {e}", file.display()))?;
-            line(out, text.trim_end())
-        }
-        _ => Err(String::new()),
-    }
-}
-
-/// Both commands, for a command line that names neither.
-const ALL_USAGE: &str = "usage: scaffold-release release-assets check-tag <tag> | version | checksums <dir> <version>\n       scaffold-release promote check <tag> | promote <tag>\n       scaffold-release update-pins [--pins <file>] [--no-write] [--freshness-out <file>] [--summary <file>]\n       scaffold-release smoke <binary> [--version <x.y.z>] [--repo <checkout>]\n       scaffold-release baseline snapshot | compare | freeze | packaged | check\n       scaffold-release build-rust --target <linux-x64|linux-arm64|darwin-arm64> [--version <x.y.z>] [--out <dir>]\n       scaffold-release not-doing <render | check | due>\n       scaffold-release backlog <render | check> [--issues <file>]\n       scaffold-release notify --message-file <file> [--since <hours>] [--dry-run]";
-
 /// Runs the command. Exit 0 on success, 1 for a refusal (its message on `err`), 2 for a usage error.
-pub fn run(args: &[String], root: &Path, out: &mut dyn Write, err: &mut dyn Write) -> i32 {
-    let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    let rest = match args.split_first() {
-        Some((&"release-assets", rest)) => rest,
-        Some((&"promote", rest)) => return promote::command(rest, root, out, err),
-        Some((&"update-pins", rest)) => return update_pins::command(rest, root, out, err),
-        Some((&"smoke", rest)) => return smoke::command(rest, root, out, err),
-        Some((&"baseline", rest)) => return baseline::command(rest, root, out, err),
-        Some((&"build-rust", rest)) => return build_rust::command(rest, root, out, err),
-        Some((&"not-doing", rest)) => return not_doing::command(rest, root, out, err),
-        Some((&"backlog", rest)) => return backlog::command(rest, root, out, err),
-        Some((&"notify", rest)) => return notify::command(rest, root, out, err),
-        _ => {
-            let _ = writeln!(err, "{ALL_USAGE}");
+pub fn run<S: AsRef<OsStr>>(
+    args: &[S],
+    root: &Path,
+    out: &mut dyn Write,
+    err: &mut dyn Write,
+) -> i32 {
+    let words: Vec<&OsStr> = args.iter().map(AsRef::as_ref).collect();
+    if let Some(spec) = cli::ReleaseCli::spec_request(&words) {
+        let _ = write!(out, "{spec}");
+        return 0;
+    }
+    let parsed = match cli::ReleaseCli::parse_from(&words) {
+        Ok(parsed) => parsed,
+        Err(usage_rs::Error::Help { cmd, long }) => {
+            if let Some(page) =
+                cli::ReleaseCli::render_help_styled(cmd, long, usage_rs::help::Style::PLAIN)
+            {
+                let _ = write!(out, "{page}");
+            }
+            return 0;
+        }
+        Err(usage_rs::Error::HelpAll { cmd }) => {
+            if let Some(page) = usage_rs::help::render_all(cli::ReleaseCli::spec(), cmd) {
+                let _ = write!(out, "{page}");
+            }
+            return 0;
+        }
+        Err(usage_rs::Error::MissingArgsHelp { cmd }) => {
+            if let Some(page) =
+                cli::ReleaseCli::render_help_styled(cmd, false, usage_rs::help::Style::PLAIN)
+            {
+                let _ = write!(err, "{page}");
+            }
+            return 2;
+        }
+        Err(error) => {
+            let message = usage_rs::render_failure_plain(cli::ReleaseCli::spec(), &words, &error);
+            let _ = write!(err, "{message}");
             return 2;
         }
     };
-    match release_assets(rest, root, out) {
-        Ok(()) => 0,
-        Err(message) if message.is_empty() => {
-            let _ = writeln!(err, "{USAGE}");
-            2
-        }
-        Err(message) => {
-            let _ = writeln!(err, "{message}");
-            1
-        }
-    }
+    cli::dispatch(parsed, root, out, err)
 }
 
 /// Helpers for the tests that write a script and run it.
@@ -643,7 +638,7 @@ mod tests {
             let (code, out, err) = run_in(root.path(), args);
             assert_eq!(code, 2, "{args:?}");
             assert_eq!(out, "", "{args:?}");
-            assert_eq!(err, format!("{USAGE}\n"), "{args:?}");
+            assert!(!err.is_empty(), "{args:?}");
         }
     }
 
@@ -651,10 +646,8 @@ mod tests {
     fn the_build_rust_command_is_reached_through_run_and_is_listed_in_the_usage() {
         let root = project("0.2.0");
         let (code, out, err) = run_in(root.path(), &["build-rust"]);
-        assert_eq!(
-            (code, out.as_str(), err.as_str()),
-            (1, "", "--target needs a value\n")
-        );
+        assert_eq!((code, out.as_str()), (2, ""));
+        assert!(err.contains("--target"), "{err}");
         let (code, out, _) = run_in(
             root.path(),
             &["build-rust", "--target", "darwin-arm64", "--print-plan"],
@@ -664,7 +657,29 @@ mod tests {
             out.contains("\"triple\": \"aarch64-apple-darwin\""),
             "{out}"
         );
-        assert!(ALL_USAGE.contains("scaffold-release build-rust --target"));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_non_utf8_argument_is_a_usage_error_not_a_panic() {
+        use std::ffi::OsString;
+        use std::os::unix::ffi::OsStringExt;
+        let (mut out, mut err) = (Vec::new(), Vec::new());
+        let argv = [
+            OsString::from("baseline"),
+            OsString::from("snapshot"),
+            OsString::from("tree"),
+            OsString::from("binary"),
+            OsString::from_vec(vec![0xff]),
+        ];
+        let code = run(&argv, Path::new("/"), &mut out, &mut err);
+        assert_eq!(code, 2);
+        assert_eq!(String::from_utf8_lossy(&out), "");
+        assert!(
+            String::from_utf8_lossy(&err).contains("invalid utf-8 sequence"),
+            "{}",
+            String::from_utf8_lossy(&err)
+        );
     }
 
     #[test]
@@ -672,29 +687,41 @@ mod tests {
         let root = project("0.2.0");
         let (code, out, err) = run_in(root.path(), &["baseline"]);
         assert_eq!((code, out.as_str()), (2, ""));
-        assert!(
-            err.starts_with("usage: scaffold-release baseline snapshot"),
-            "{err}"
-        );
+        assert!(err.contains("scaffold-release baseline"), "{err}");
         let (code, out, err) = run_in(root.path(), &["smoke"]);
         assert_eq!((code, out.as_str()), (2, ""));
-        assert_eq!(err, format!("{}\n", smoke::USAGE));
+        assert!(err.contains("BINARY"), "{err}");
         let (code, _, err) = run_in(root.path(), &["baseline", "compare", "one"]);
         assert_eq!(code, 2);
         assert!(
-            err.starts_with("usage: scaffold-release baseline compare"),
+            err.contains("CANDIDATE") || err.contains("required"),
             "{err}"
         );
     }
 
     #[test]
-    fn a_command_line_that_names_no_command_prints_both_usages() {
+    fn the_spec_endpoint_prints_the_usage_spec() {
+        let (code, out, err) = run_in(Path::new("/"), &["__usage_spec__"]);
+        assert_eq!((code, err.as_str()), (0, ""));
+        assert!(out.starts_with("name scaffold-release\n"), "{out}");
+        assert!(out.contains("cmd backlog"), "{out}");
+    }
+
+    #[test]
+    fn help_is_generated_per_command() {
+        let (code, out, err) = run_in(Path::new("/"), &["--help"]);
+        assert_eq!((code, err.as_str()), (0, ""));
+        assert!(out.contains("Usage: scaffold-release"), "{out}");
+        assert!(out.contains("release-assets"), "{out}");
+    }
+
+    #[test]
+    fn a_command_line_that_names_no_command_is_a_usage_error() {
         let root = project("0.2.0");
         for args in [&[][..], &["something-else", "version"][..]] {
             let (code, out, err) = run_in(root.path(), args);
             assert_eq!((code, out.as_str()), (2, ""), "{args:?}");
-            assert_eq!(err, format!("{ALL_USAGE}\n"), "{args:?}");
-            assert!(err.contains("release-assets") && err.contains("promote"));
+            assert!(err.contains("scaffold-release"), "{args:?}: {err}");
         }
     }
 
@@ -709,7 +736,7 @@ mod tests {
         ] {
             let (code, out, err) = run_in(root.path(), args);
             assert_eq!((code, out.as_str()), (2, ""), "{args:?}");
-            assert_eq!(err, format!("{}\n", promote::USAGE), "{args:?}");
+            assert!(!err.is_empty(), "{args:?}");
         }
     }
 }

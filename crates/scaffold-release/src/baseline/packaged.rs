@@ -14,23 +14,7 @@ use std::process::Command;
 
 use serde_json::Value;
 
-use crate::json::{resolve, sort_like_javascript};
-
-pub const USAGE: &str = "usage: scaffold-release baseline packaged <tree root> <binary> <work dir>";
-
-/// The tree, binary and work directory paths, resolved against `cwd`.
-///
-/// # Errors
-///
-/// Returns the usage line when fewer than three arguments are given.
-pub fn parse_args(args: &[&str], cwd: &Path) -> Result<(PathBuf, PathBuf, PathBuf), String> {
-    match args {
-        [tree, binary, work, ..] => {
-            Ok((resolve(tree, cwd), resolve(binary, cwd), resolve(work, cwd)))
-        }
-        _ => Err(USAGE.to_owned()),
-    }
-}
+use crate::json::sort_like_javascript;
 
 /// The files under a folder, relative to `base`.
 fn walk(base: &Path, dir: &Path) -> Vec<String> {

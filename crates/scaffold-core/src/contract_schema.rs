@@ -14,6 +14,10 @@ const PRESET_PATTERN: &str =
     r"^presets/([A-Za-z0-9_-][A-Za-z0-9_.-]*/)*[A-Za-z0-9_-][A-Za-z0-9_.-]*\.pkl$";
 
 /// The schema as the Rust types describe it, with the constraints a `serde` derive cannot express.
+///
+/// # Panics
+///
+/// Panics if the generated schema cannot be serialised to JSON, which cannot happen for these types.
 pub fn render() -> Value {
     let settings = schemars::generate::SchemaSettings::draft2020_12().with(|settings| {
         // The in-house validator in `schema.rs` has no `$ref`/`$defs`: every nested object is inline.
@@ -30,6 +34,10 @@ pub fn render() -> Value {
 }
 
 /// `render`, formatted the way `contract.schema.json` is committed.
+///
+/// # Panics
+///
+/// Panics if the generated schema cannot be serialised to JSON, which cannot happen for these types.
 pub fn render_pretty() -> String {
     let mut text = serde_json::to_string_pretty(&render()).expect("a generated schema is JSON");
     text.push('\n');

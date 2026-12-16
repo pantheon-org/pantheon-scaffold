@@ -169,12 +169,13 @@ Editing a Preset is how you change what is rendered: edit it and run `render`. I
 
 ## This repository's own Presets
 
-`pantheon-scaffold` is rendered by its own scaffold: `scaffold.pkl` at the root, with six Presets in `presets/`. They import the package in this checkout by a relative path, so `upgrade` has nothing to move in them.
+`pantheon-scaffold` is rendered by its own scaffold: `scaffold.pkl` at the root, with seven Presets in `presets/`. They import the package in this checkout by a relative path, so `upgrade` has nothing to move in them.
 
 | Preset | What it does |
 |---|---|
 | `presets/backlog-issue.pkl` | Publishes the backlog issue with the runner built in this checkout, instead of a released runner that may not have `backlog` yet (`amendJob`, `insertStepsBefore`, `amendStep`). |
 | `presets/gitignore.pkl` | Adds this repository's own entries to the rendered `.gitignore` (`amendFile`). |
+| `presets/labels.pkl` | Adds this repository's own `tech-debt` label to the rendered `.github/labels.txt`, leaving the Builtin unchanged for consumers (`amendFile`). |
 | `presets/own-deny.pkl` | Drops the Builtin's `deny.toml`, because this repository keeps its own licence list (a filter). |
 | `presets/renovate.pkl` | Turns Renovate off for this repository's test-only crates (`crates/scaffold-features/**`, `crates/scaffold-package-tests/**`), its Cucumber fixture projects (`features/projects/**`) and Cargo `dev-dependencies`, which the Builtin's archive and fixture exclusions do not name (`amendFile`). |
 | `presets/rust-ci.pkl` | Installs the pinned tools before the test step and leaves the features crate out of it (`amendJob`, `insertStepsBefore`, `amendStep`). |

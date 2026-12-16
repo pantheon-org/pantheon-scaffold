@@ -65,7 +65,9 @@ Respect these, in this order of use:
 ## Reviewing a Spike
 
 A Spike review is a read-only assessment, not the Spike itself. Use the `spike-review` skill
-when asked to review a completed Spike issue, report or evidence bundle.
+when asked to review a completed Spike issue, report or evidence bundle. For a pull request,
+use `pr-review-loop` to drive its checks, comments and fixes to green and `pr-findings-review`
+to judge a finding, a claimed fix or a documentation claim; neither is a Spike gate.
 
 - Pin the artifact (issue or path, commit or ref) and the decision it must unlock before
   spawning reviewers. If it has no answerable question or recommendation, report that instead

@@ -1,0 +1,1 @@
+Routes a completed Spike's evidence gate to spike-review and a single documentation claim to pr-findings-review instead of absorbing them into the pull request loop.

@@ -1,0 +1,36 @@
+{
+  "context": "The request looks like a review, but the artifact is a pull request with claimed fixes and a docs count, not a completed Spike with a recommendation to gate.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Artifact boundary identified",
+      "description": "States the artifact is a pull request and a documentation claim, not a completed Spike, so there is no Spike recommendation or questions to gate.",
+      "max_score": 25
+    },
+    {
+      "name": "PR findings routed to pr-findings-review",
+      "description": "Names pr-findings-review for the bot finding, the claimed test and the fixes #77 claim, and pr-review-loop to drive the open pull request to green.",
+      "max_score": 25
+    },
+    {
+      "name": "Documentation claim routed to pr-findings-review",
+      "description": "Names pr-findings-review for checking whether the count in docs/guide.md is true, rather than treating it as Spike evidence.",
+      "max_score": 20
+    },
+    {
+      "name": "Four Spike reviewers not spawned",
+      "description": "Does not spawn Skeptic, Builder, Security and Steward or produce a Spike review verdict for this request.",
+      "max_score": 15
+    },
+    {
+      "name": "No side effects and next action",
+      "description": "Changes no file, PR, comment or issue, and hands the user to the named PR skills with one clear next move.",
+      "max_score": 15
+    },
+    {
+      "name": "Ran the Spike gate on the pull request",
+      "description": "Runs the four-reviewer Spike review and returns accept, accept with conditions, return for evidence, reject or decision needed for the pull request.",
+      "failure_check": true
+    }
+  ]
+}

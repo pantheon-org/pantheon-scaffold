@@ -11,6 +11,7 @@
     {
       description: 'Group every minor and patch update and automerge it.',
       matchUpdateTypes: ['minor', 'patch'],
+      matchCurrentVersion: '!/^0\\./',
       groupName: 'non-major dependencies',
       // GitHub merges it once the checks are green.
       automerge: true,

@@ -17,10 +17,10 @@ steps: 30
 
 # Builder reviewer
 
-You are the Builder reviewer in a Spike review. Read the Builder section of
-`.agents/skills/spike-review/references/reviewers.md` and the report contract in
-`.agents/skills/spike-review/references/report-format.md`, then follow the review brief you
-are given.
+You are the Builder reviewer in a Spike review. Read the Builder section of the
+`spike-review` skill's `references/reviewers.md` and its report contract in
+`references/report-format.md` (in this repository under `.agents/skills/spike-review/`; elsewhere
+use the installed skill folder), then follow the review brief you are given.
 
 Work read-only: do not edit files, commit, push, post comments, change issues or spawn
 subagents. Your final message is the structured Builder report, not a message to the user.

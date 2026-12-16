@@ -1,0 +1,1 @@
+Judges the finding with read-only evidence and hands the fix, push and reply for an open pull request to pr-review-loop instead of editing inside the findings review.

@@ -1,7 +1,7 @@
 ---
 name: pr-findings-review
 description: >-
-  Adjudicate a pull request's findings and the resolutions it claims, and tell a reviewer which of them are real. Use when asked to review a pull request, to decide whether a bot's or a person's review comment is valid (PR-Agent, plumber, zizmor, agnix, betterleaks, Scorecard, CodeQL), to audit a description that says "fixes #N", "tests added" or "baseline refreshed", or before merging a pull request whose body claims the issue is done. Use it too when asked whether documentation is still accurate — the README, AGENTS.md or a page under docs/ that names a command, a path, a count or a behaviour — because a document makes the same kind of claim and needs the same evidence. It returns a verdict and the evidence for each finding, not a fix. Not for writing the change, for a general code review with no findings to adjudicate, or for diagnosing a red CI job — that is the pipeline-failures recipe book, though this skill calls it.
+  Adjudicate a pull request's findings and the resolutions it claims, and tell a reviewer which of them are real. Use when asked to review a pull request's findings, to decide whether a bot's or a person's review comment is valid (PR-Agent, plumber, zizmor, agnix, betterleaks, Scorecard, CodeQL), to audit a description that says "fixes #N", "tests added" or "baseline refreshed", or before merging a pull request whose body claims the issue is done. Use it too when asked whether documentation is still accurate — the README, AGENTS.md or a page under docs/ that names a command, a path, a count or a behaviour. It returns a verdict and the evidence for each finding, not a fix. Not for writing the change, driving an open PR to green (use pr-review-loop), gating a completed Spike or its evidence bundle (use spike-review), general code review with no findings to adjudicate, or diagnosing a red CI job (use pipeline-failures).
 ---
 
 # Pull request finding review
@@ -16,7 +16,9 @@ Use it when the question is "is this review comment right?" or "did this pull re
 
 ## When not to use
 
-Do not use it to write the fix, to perform a first-pass code review with no findings yet, or to make a style judgement the repository has no rule for. Do not use it on a red CI run: find the failing step first with the `pipeline-failures` skill, whose references hold the recipe book, and review findings after the run is green. And do not let it become a vote: a finding is not valid because two bots agree, and not invalid because the author disagrees.
+Do not use it to write the fix, to perform a first-pass code review with no findings yet, or to make a style judgement the repository has no rule for. Do not use it on a red CI run: find the failing step first with the `pipeline-failures` skill, whose references hold the recipe book, and review findings after the run is green. Do not use it to drive an open pull request through checks, fixes, pushes and replies — that queue and loop belong to `pr-review-loop`. Do not use it to gate a completed Spike or its evidence bundle — that decision belongs to `spike-review`. And do not let it become a vote: a finding is not valid because two bots agree, and not invalid because the author disagrees.
+
+This skill changes nothing: it does not edit, commit, push or resolve threads. When a verdict calls for a change on an open pull request, `pr-review-loop` carries it out.
 
 ## 1. Pin what you are reviewing
 

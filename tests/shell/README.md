@@ -1,8 +1,7 @@
 # Shell script tests
 
 [bats-core](https://github.com/bats-core/bats-core) tests for the Shell scripts under `.github/scripts/`: one `<script>.bats` file per
-script, a shared `test_helper.bash`, and `assets.bats`, which checks that the scripts shipped as Builtin assets are the repository's own.
-[ADR-0023](../../docs/adr/0023-test-the-ci-shell-scripts-with-bats.md) says why.
+script, plus a shared `test_helper.bash`. [ADR-0023](../../docs/adr/0023-test-the-ci-shell-scripts-with-bats.md) says why.
 
 ## Run them
 
@@ -90,4 +89,6 @@ A script that cannot be tested without changing it (a hard-coded path, a command
 refactor that makes it testable, such as reading a path from an environment variable with the current value as the default. Say so in the
 pull request. A change to what a script does is a separate pull request.
 
-A script that is also a Builtin asset must stay byte-identical to the asset, so change both or neither: `assets.bats` fails otherwise.
+A script that is also a Builtin asset is rendered into `.github/scripts/` by this repository's own `scaffold.pkl`. Change its asset under
+`pkl/Builtins/<name>/assets/`, then render it with `cargo run -p scaffold-cli -- render scaffold.pkl --allow-local-package pkl`; `check`
+fails when the rendered copy drifts from the asset. Templated scripts are tested through their rendered copy under `.github/scripts/`.

@@ -120,6 +120,11 @@ fn whole_number(text: Option<&String>) -> Option<u64> {
 }
 
 /// Reads the options that follow the command. An error is the message to print before the usage text.
+///
+/// # Errors
+///
+/// Returns a message when an option is unknown, a flag has no value, `--max-age-days` or `--attempts` is not a whole
+/// number of at least 1, or `--ecosystem` or `--features` has an unknown value.
 pub fn parse_flags(args: &[String], cwd: &Path) -> Result<Flags, String> {
     let mut f = Flags {
         include_prereleases: false,
@@ -277,6 +282,11 @@ pub fn run(argv: &[String], cwd: &Path, out: &mut dyn Write, err: &mut dyn Write
 }
 
 /// Like `run`, with the environment given instead of read.
+///
+/// # Panics
+///
+/// If a command that needs a config reaches its branch without one, or `rest` is empty when it is sliced. The usage checks
+/// above reject both cases with a usage error before they are reached.
 pub fn run_with_env(
     argv: &[String],
     cwd: &Path,

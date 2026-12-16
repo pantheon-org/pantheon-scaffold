@@ -44,14 +44,48 @@ pub struct ReleaseRun {
 
 /// Everything the promotion reaches outside itself for. Each can be replaced, which is how the tests run without a release.
 pub trait PromoteDeps {
+    /// The release named `tag`, as `gh release view` reports it.
+    ///
+    /// # Errors
+    ///
+    /// Returns a message when the release cannot be fetched or its data is missing an expected field.
     fn view_release(&self, tag: &str) -> Result<ReleaseInfo, String>;
+
+    /// The bytes of one release asset.
+    ///
+    /// # Errors
+    ///
+    /// Returns a message when the asset cannot be downloaded or read.
     fn download_asset(&self, tag: &str, name: &str) -> Result<Vec<u8>, String>;
+
     /// Fails unless the bytes have a valid build provenance attestation from the repository.
+    ///
+    /// # Errors
+    ///
+    /// Returns a message when the attestation is missing or invalid, or the check cannot be run.
     fn verify_attestation(&self, name: &str, bytes: &[u8]) -> Result<(), String>;
+
+    /// The known-bad list from `known-bad.json`.
+    ///
+    /// # Errors
+    ///
+    /// Returns a message when the file cannot be read or is not a valid known-bad list.
     fn known_bad(&self) -> Result<KnownBad, String>;
+
     /// The release workflow run for the tag push. `None` when no finished run is found.
+    ///
+    /// # Errors
+    ///
+    /// Returns a message when the workflow runs cannot be listed or inspected.
     fn release_run(&self, tag: &str) -> Result<Option<ReleaseRun>, String>;
+
     fn latest_tag(&self) -> Option<String>;
+
+    /// Makes the release stable with the given title and notes.
+    ///
+    /// # Errors
+    ///
+    /// Returns a message when `gh release edit` fails.
     fn edit(&self, tag: &str, title: &str, notes: &str) -> Result<(), String>;
 }
 
@@ -170,6 +204,11 @@ impl Guards<'_> {
 }
 
 /// Promotion of a pre-release. `git_ref` is the ref the workflow ran on, and a promotion runs only from `refs/heads/main`.
+///
+/// # Errors
+///
+/// Returns `Failure::Refused` with the report when a guard refuses the promotion, or `Failure::Other` when a `gh` call or
+/// another dependency fails.
 pub fn promote(
     tag: &str,
     git_ref: &str,
@@ -318,6 +357,12 @@ pub struct Gh {
 }
 
 impl Gh {
+    /// The dependencies backed by the `gh` command, with a temporary working directory that is removed when this value is
+    /// dropped.
+    ///
+    /// # Errors
+    ///
+    /// Returns a message when the working directory under the system temporary directory cannot be created.
     pub fn new(program: impl Into<PathBuf>, repo: &str, root: &Path) -> Result<Gh, String> {
         let stamp = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)

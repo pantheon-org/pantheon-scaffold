@@ -38,13 +38,26 @@ impl std::error::Error for UpgradeError {}
 /// The four things upgrade reaches outside the repository for. Each can be replaced, which is how the tests run without a
 /// release.
 pub trait Deps {
+    /// Fetches `url` and returns its body as text.
+    ///
+    /// # Errors
+    /// Returns the message to show when the request fails or the response is not a successful status.
     fn fetch_text(&self, url: &str) -> Result<String, String>;
     /// Fails unless the file has a valid build provenance attestation from the repository.
+    ///
+    /// # Errors
+    /// Returns the verifier's error message when the file fails verification or the verifier cannot be run.
     fn verify_attestation(&self, file: &Path, repo: &str) -> Result<(), String>;
     /// Runs a program and returns its exit code. The error is a program that could not be started.
+    ///
+    /// # Errors
+    /// Returns an error when `cmd` is empty or the program cannot be started.
     fn exec(&self, cmd: &[&str], cwd: &Path) -> Result<i32, String>;
     /// Evaluates a config with pkl and says what went wrong when it cannot be evaluated. The result is not looked at: only whether
     /// the config, with its imports and Presets, evaluates against its package.
+    ///
+    /// # Errors
+    /// Returns the pkl error message when the config cannot be evaluated.
     fn evaluate(&self, config: &Path) -> Result<(), String>;
 }
 
@@ -274,6 +287,9 @@ fn record_seal(root: &Path, seal: Seal) -> Result<(), UpgradeError> {
 }
 
 /// Downloads the release's checksums file and returns the package checksum, after the attestation says the file is genuine.
+///
+/// # Errors
+/// Returns an error when the checksums file cannot be fetched, a temporary folder or file cannot be made, the attestation check fails, or the checksums text has no unique checksum for the package.
 pub fn verified_checksum(
     version: &str,
     base: &str,
@@ -298,6 +314,10 @@ pub fn verified_checksum(
     find_checksum(&text, &format!("pantheon-scaffold@{version}")).map_err(UpgradeError)
 }
 
+/// Upgrades the repository to `requested`: verifies the release checksum, moves the pins and the Presets that import the package, refreshes mise, and renders with the new runner unless `opts.no_render`.
+///
+/// # Errors
+/// Returns an error when the requested version is not a version, is already pinned or is older without `--force`, the config, pins or Presets cannot be read or written, the release checksum cannot be verified, the lock cannot be taken, evaluating the config fails, mise or the lock check fails (the touched files are restored), or the render cannot be started.
 pub fn upgrade(
     root: &Path,
     requested: &str,

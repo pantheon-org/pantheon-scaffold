@@ -22,6 +22,10 @@ pub struct Args {
 }
 
 /// The arguments, or the message for a usage error. `repo` is the checkout to read the fixtures from, the current directory by default.
+///
+/// # Errors
+///
+/// Returns the usage line when no binary is given, or when `--version` or `--repo` is given without a value.
 pub fn parse_args(args: &[&str], cwd: &Path) -> Result<Args, String> {
     let flag = |name: &str, fallback: Option<&str>| -> Result<String, String> {
         let value = match args.iter().position(|a| *a == name) {

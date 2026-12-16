@@ -145,6 +145,11 @@ impl Artifact {
         }
     }
 
+    /// Replaces the content of the member named `name`.
+    ///
+    /// # Panics
+    ///
+    /// Panics when the artifact has no member named `name`.
     pub fn replace(mut self, name: &str, content: &str) -> Self {
         let slot = self
             .members
@@ -155,6 +160,11 @@ impl Artifact {
         self
     }
 
+    /// Removes the member named `name`.
+    ///
+    /// # Panics
+    ///
+    /// Panics when the artifact has no member named `name`.
     pub fn remove(mut self, name: &str) -> Self {
         let before = self.members.len();
         self.members.retain(|m| m.name != name);
@@ -183,6 +193,10 @@ pub struct Run {
 }
 
 /// Runs `apply-pin-update.sh` of this repository in `repo` on these tar bytes. The digest is the right one unless the test gives another.
+///
+/// # Panics
+///
+/// Panics when the temporary directory cannot be created, the tar cannot be written, or `bash` cannot be run.
 pub fn apply(repo: &Path, tar: &[u8], digest: Option<&str>, check_only: bool) -> Run {
     let keep = temp_dir();
     let tar_path = keep.path().join("pin-update.tar");
@@ -209,6 +223,10 @@ pub fn apply(repo: &Path, tar: &[u8], digest: Option<&str>, check_only: bool) ->
 }
 
 /// Asserts that the script refused with a message that has `needle`, wrote nothing in the checkout and did not make the output folder.
+///
+/// # Panics
+///
+/// Panics when the run did not exit with code 1 or its stderr lacks the refusal, when the checkout differs from `before`, or when the output folder exists.
 pub fn assert_refused(repo: &Path, before: &BTreeMap<String, Vec<u8>>, run: &Run, needle: &str) {
     assert_eq!(
         run.code, 1,

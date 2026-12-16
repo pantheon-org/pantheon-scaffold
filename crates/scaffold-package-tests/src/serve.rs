@@ -11,6 +11,11 @@ pub struct Server {
     pub port: u16,
 }
 
+/// A server that answers every request with the file of that name in `folder`, or a 404.
+///
+/// # Panics
+///
+/// Panics when the server cannot bind a loopback port or read its address.
 pub fn serve_folder(folder: &Path) -> Server {
     let listener = TcpListener::bind("127.0.0.1:0").expect("a free port");
     let port = listener.local_addr().expect("an address").port();
@@ -75,6 +80,10 @@ fn answer(mut stream: TcpStream, folder: &Path) {
 
 /// A server that answers a request for a path with the status and body listed for it, and a 500 for any other path. It stands in for the GitHub API
 /// for the tests of the pin update. It runs for as long as the process does.
+///
+/// # Panics
+///
+/// Panics when the server cannot bind a loopback port or read its address.
 pub fn serve_routes(routes: std::collections::BTreeMap<String, (u16, String)>) -> Server {
     let listener = TcpListener::bind("127.0.0.1:0").expect("a free port");
     let port = listener.local_addr().expect("an address").port();

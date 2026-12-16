@@ -37,6 +37,9 @@ impl std::fmt::Display for CheckError {
 impl std::error::Error for CheckError {}
 
 /// Seed and external files are skipped: only owned files can drift.
+///
+/// # Errors
+/// Returns an error when a contract path escapes the repository, a file's content cannot be rendered, or an owned file or its metadata cannot be read.
 pub fn check(contract: &Contract, root: &Path) -> Result<Checked, CheckError> {
     use std::os::unix::fs::PermissionsExt;
     let mut drift = Vec::new();

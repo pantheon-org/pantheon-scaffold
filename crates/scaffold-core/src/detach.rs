@@ -48,6 +48,10 @@ pub struct DetachOptions {
     pub lock: LockOptions,
 }
 
+/// Detaches the repository: deletes owned files marked `removeOnDetach` unless edited and not forced, removes the manifest, and leaves other files alone.
+///
+/// # Errors
+/// Returns an error when the manifest is missing or invalid, the lock cannot be acquired, a path escapes the repository, or a file cannot be read or removed.
 pub fn detach(root: &Path, opts: &DetachOptions) -> Result<DetachReport, ApplyError> {
     if !root.join(MANIFEST_PATH).exists() {
         return Err(ManifestError(format!(

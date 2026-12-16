@@ -43,6 +43,10 @@ pub struct PinProblem {
 
 /// Every `Name: Pin = new { action = "..."; sha = "..."; version = "..." }` line of `Pins.pkl`. A line that looks like a pin and
 /// cannot be read is an error, never skipped.
+///
+/// # Errors
+///
+/// Returns a message naming the line when a line that looks like a pin cannot be read.
 pub fn parse_pins(text: &str) -> Result<Vec<PinLine>, String> {
     static LINE: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
         regex::Regex::new(
@@ -76,12 +80,28 @@ pub fn repo_of(action: &str) -> String {
 /// The four answers the update needs from GitHub. The error is the message to show.
 pub trait PinApi {
     /// The tag of the latest published release (not a draft or a pre-release), or `None` when the repository has none.
+    ///
+    /// # Errors
+    ///
+    /// Returns a message when the request fails or the answer has no `tag_name`.
     fn latest_release(&self, repo: &str) -> Result<Option<String>, String>;
     /// The commit a tag points to, with an annotated tag followed to its commit.
+    ///
+    /// # Errors
+    ///
+    /// Returns a message when the request fails or the tag does not point to a commit.
     fn tag_commit(&self, repo: &str, tag: &str) -> Result<String, String>;
     /// Whether the tag has a published release.
+    ///
+    /// # Errors
+    ///
+    /// Returns a message when the request fails.
     fn is_release(&self, repo: &str, tag: &str) -> Result<bool, String>;
     /// Whether the commit exists in the repository.
+    ///
+    /// # Errors
+    ///
+    /// Returns a message when the request fails.
     fn commit_exists(&self, repo: &str, sha: &str) -> Result<bool, String>;
 }
 
@@ -170,6 +190,10 @@ fn check_pin(pin: &PinLine, api: &dyn PinApi) -> Result<Option<PinChange>, Strin
 
 /// Rewrites the sha and version of the named pin lines. Everything else in the file is left as it is, and applying a change twice
 /// is harmless.
+///
+/// # Errors
+///
+/// Returns a message when `text` has no pin line named after one of the changes.
 pub fn apply_changes(text: &str, changes: &[PinChange]) -> Result<String, String> {
     static VALUES: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
         regex::Regex::new(r#"sha = "[0-9a-f]{40}"; version = "[^"]+""#).expect("valid")
@@ -364,6 +388,11 @@ pub struct Options {
 }
 
 /// The options, or the message for a usage error (an empty message means print the usage line).
+///
+/// # Errors
+///
+/// Returns a message when an option is unknown or a flag that takes a value (`--pins`, `--freshness-out` or `--summary`)
+/// has none.
 pub fn parse_options(args: &[&str], root: &Path) -> Result<Options, String> {
     let mut options = Options {
         pins: root.join("pkl/Pins.pkl"),

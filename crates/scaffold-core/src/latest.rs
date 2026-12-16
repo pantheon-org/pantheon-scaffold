@@ -82,6 +82,12 @@ impl std::fmt::Debug for FetchOptions<'_> {
 }
 
 /// The first 100 releases of the package repository. A fetch that fails is retried and then fails closed.
+///
+/// # Errors
+/// Returns an error when every fetch attempt fails, the response is not JSON or not an array of releases, or a release has no string `tag_name`.
+///
+/// # Panics
+/// Panics if the fetch loop ends without either returning an error or recording the text, an internal invariant.
 pub fn fetch_releases(opts: &FetchOptions) -> Result<Vec<Release>, LatestError> {
     let mut headers = vec![("Accept", "application/vnd.github+json")];
     let bearer = opts

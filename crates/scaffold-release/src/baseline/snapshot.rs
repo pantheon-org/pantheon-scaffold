@@ -39,6 +39,11 @@ pub struct Args {
 }
 
 /// The arguments, or the message for a usage error.
+///
+/// # Errors
+///
+/// Returns a message when `--api` is not followed by `old` or `new`, or the usage line when fewer than three positional
+/// arguments are given.
 pub fn parse_args(args: &[&str], cwd: &Path) -> Result<Args, String> {
     let api = match args.iter().position(|a| *a == "--api") {
         None => Api::New,

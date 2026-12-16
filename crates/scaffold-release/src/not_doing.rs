@@ -199,6 +199,11 @@ fn load(root: &Path) -> Result<Vec<Value>, String> {
 /// The ids of the entries, for a caller that binds the record to the issues it refused. The source is validated first, so an
 /// id this returns is one `not-doing check` would also accept, and a record that is wrong fails here rather than passing a
 /// bad id through.
+///
+/// # Errors
+///
+/// Returns a message when `docs/not-doing.yaml` or its schema cannot be read or parsed, or when the record fails
+/// validation.
 pub fn ids(root: &Path) -> Result<BTreeSet<String>, String> {
     Ok(load(root)?.iter().map(|entry| text(entry, "id")).collect())
 }

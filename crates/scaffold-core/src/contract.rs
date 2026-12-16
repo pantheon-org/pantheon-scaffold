@@ -112,6 +112,12 @@ impl std::error::Error for ContractError {}
 
 /// Checks the schema version first, so an unknown version gets a clear message, then the structure and the rules the
 /// schema cannot say.
+///
+/// # Errors
+/// Returns an error when the schema version is missing, unsupported or newer than this runner, the value does not match the schema, a file breaks a rule (an external file with content, a file without content, both content and a template, a context without a template, `removeOnDetach` on a non-owned file), a template fails to render, or a file path or preset is listed twice.
+///
+/// # Panics
+/// Panics if the embedded `contract.schema.json` is not valid JSON, an internal invariant.
 pub fn parse_contract(json: &serde_json::Value) -> Result<Contract, ContractError> {
     let version = json.get("schemaVersion");
     let supported = f64::from(SUPPORTED_SCHEMA_VERSION);

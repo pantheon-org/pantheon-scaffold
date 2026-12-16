@@ -101,6 +101,9 @@ fn is_older_than(
 
 /// Takes the write lock. Locally a lock is stale when its process is gone or it is older than `stale_after`. On CI only
 /// the age counts. `check` never takes the lock, so checks run concurrently.
+///
+/// # Errors
+/// Returns an error when `.pkl-gen` or the lock file cannot be created or written, another run still holds a fresh lock, or another run wins the race to take it.
 pub fn acquire_lock(root: &Path, opts: &LockOptions) -> Result<Lock, LockError> {
     use std::io::Write;
     let path = root.join(LOCK_PATH);

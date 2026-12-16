@@ -104,6 +104,9 @@ pub fn scan(text: &str) -> Vec<Line> {
 
 /// The text with a version comment on every pinned `uses:` line. An existing matching comment is kept, a different one
 /// is an error, and so is a pin with no known version. The error message starts with the line number.
+///
+/// # Errors
+/// Returns an error when a pinned `uses:` line names an action and commit with no known version in `pins`, or carries a version comment that differs from the pin's version.
 pub fn append_versions(text: &str, pins: &[Pin]) -> Result<String, String> {
     let mut result = Vec::new();
     for line in scan(text) {

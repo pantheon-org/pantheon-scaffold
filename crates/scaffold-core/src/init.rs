@@ -105,11 +105,17 @@ fn check_name(flag: &str, name: &str) -> Result<(), InitError> {
 }
 
 /// The problems with what was asked for, as the message to show.
+///
+/// # Errors
+/// Returns an error when the options are invalid; see [`validate_for`].
 pub fn validate(opts: &InitOptions) -> Result<(), InitError> {
     validate_for("init", opts)
 }
 
 /// `validate`, with the name of the command that was run in the message: `migrate` takes the same options as `init`.
+///
+/// # Errors
+/// Returns an error when the toolchain is missing or not a version for Rust, given for another ecosystem, `--binary` is combined wrongly with `--ecosystem`, `--crate-name`, or `--skill-name` or used without its pair, a name holds characters other than letters, digits, dots, dashes and underscores, or a git dependency is listed twice.
 pub fn validate_for(command: &str, opts: &InitOptions) -> Result<(), InitError> {
     match opts.ecosystem {
         Ecosystem::Rust => {
@@ -205,17 +211,26 @@ fn locate(package: &Package) -> Result<(String, Option<&String>), InitError> {
 }
 
 /// The address of a module of the package, for an `import` line.
+///
+/// # Errors
+/// Returns an error when the package is invalid: the release version or its checksum is not valid, or the local package folder is empty or holds a line break, or its runner version is not a version.
 pub fn module_address(package: &Package, module: &str) -> Result<String, InitError> {
     let (base, _) = locate(package)?;
     Ok(format!("{base}/{module}"))
 }
 
 /// The text of `scaffold.pkl`.
+///
+/// # Errors
+/// Returns an error when [`validate`] rejects the options or the package is invalid.
 pub fn config_text(opts: &InitOptions, package: &Package) -> Result<String, InitError> {
     config_text_with(opts, package, &[])
 }
 
 /// The text of `scaffold.pkl` with the Presets at these paths (under `presets/`) applied to the files, in order.
+///
+/// # Errors
+/// Returns an error when [`validate`] rejects the options or the package is invalid.
 pub fn config_text_with(
     opts: &InitOptions,
     package: &Package,

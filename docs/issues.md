@@ -156,13 +156,20 @@ gh api graphql -f query='
 A form no longer applies a label. The labels the package manages are the ones an app applies:
 `dependencies`, `github-actions` and `rust` from Dependabot, and they are declared in
 `.github/labels.txt`, which the `Sync Labels` workflow creates and updates. `governance-drift`
-belongs to the rulesets check.
+belongs to the rulesets check, and `needs-human` is added by `options.backlogIssue`.
 
 `.github/labels.retired.txt` lists the ten labels the type and the fields replaced — `bug`,
 `enhancement`, `documentation`, `question`, `priority: now|next|later` and
 `effort: small|half-day|days`. `Sync Labels` deletes each one it finds, so a repository stops
 offering a second place to record the same fact. Create a label only for something the type
-and the fields cannot say, and add it to `.github/labels.txt` so every consumer gets it.
+and the fields cannot say. A label every consumer should get belongs in the `sync-labels`
+Builtin's asset, `pkl/Builtins/sync-labels/assets/labels.txt` (or `labels.non-rust.txt`), which
+renders `.github/labels.txt` for every repository; editing only the rendered file would fail
+`check` on the next render. This repository's own `tech-debt` label — work that makes the
+project easier to maintain with no change in behaviour — is added by `presets/labels.pkl` to
+this repository's rendered `.github/labels.txt`, so `Sync Labels` creates it here and no
+consumer gets it. A tech-debt issue carries that label and is filed as a sub-issue of the
+umbrella issue (#451) ([issue skill](../.agents/skills/issue/SKILL.md)).
 
 After changing `labels.txt`, push to `main` (the workflow runs on a change to that file) or
 run it by hand from **Actions**, **Sync Labels**, **Run workflow**.
@@ -218,7 +225,8 @@ it; `type` is the issue type the new issue starts with; `body` is the list of fi
 - Choosing a form shows every field, and **Submit new issue** stays disabled until the
   required ones are filled.
 - The created issue carries the form's type, and its body has one heading per field.
-- The issue has no label; a label on it means something added one by hand.
+- The issue has no label applied by the form; a label on it means something added one by hand,
+  such as the `tech-debt` label.
 
 ## When it does not work
 

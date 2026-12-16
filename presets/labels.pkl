@@ -1,0 +1,12 @@
+// This repository's own `tech-debt` label (#452): work that makes the project easier to maintain with no change in
+// behaviour. It is appended here, not added to the sync-labels Builtin, so consumers do not receive this repository's
+// triage label. The line format is labels.txt's name|color|description.
+import "../pkl/GenFiles.pkl"
+import "../pkl/Presets.pkl"
+
+local techDebt = "tech-debt|5319e7|Work that makes the project easier to maintain, with no change in behaviour\n"
+
+function apply(files: Mapping<String, GenFiles.GenFile>): Mapping<String, GenFiles.GenFile> =
+  Presets.amendFile(files, ".github/labels.txt", (f) -> (f) {
+    content = f.content + techDebt
+  })

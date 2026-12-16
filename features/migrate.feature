@@ -442,3 +442,31 @@ Feature: migrate
     Then the exit code is 1
     And the error contains "renovate.json5: not valid JSON5 at line"
     And the file "scaffold.pkl" does not exist
+
+  Scenario: a repository that already lints Markdown with markdownlint keeps it and gets no second linter
+    Given the project "migrate-own-tools"
+    When I run "migrate --root <repo> --allow-local-package <package> --toolchain 1.96.1"
+    Then the exit code is 0
+    And the output contains "tool       markdown lint: markdownlint (.markdownlint.yaml): the scaffold's rumdl is left out (options.without)"
+    And the output contains "tool       typescript lint and format: Biome (biome.json): kept as it is, the scaffold ships none for this"
+    And the output does not contain "new        .rumdl.toml"
+
+  Scenario: --write records the left-out Builtin in scaffold.pkl and check passes without it
+    Given the project "migrate-own-tools"
+    When I run "migrate --root <repo> --allow-local-package <package> --toolchain 1.96.1 --write"
+    Then the exit code is 0
+    And the file "scaffold.pkl" contains 'without { "rumdl" }'
+    And the file ".rumdl.toml" does not exist
+    And the file ".markdownlint.yaml" contains "MD013: false"
+    When I run "check <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    Then the exit code is 0
+
+  Scenario: a repository adopted with both Markdown linters is warned, and the warning gives the way out
+    Given a new empty repository
+    When I run "init --root <repo> --allow-local-package <package> --toolchain 1.96.1 --write"
+    Then the exit code is 0
+    When I write 'default: true\n' to the file ".markdownlint.yaml"
+    And I run "check <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    Then the exit code is 0
+    And the error contains "warning: markdownlint (.markdownlint.yaml) and the scaffold's rumdl both do markdown lint"
+    And the error contains 'add `without { "rumdl" }` to options in scaffold.pkl'

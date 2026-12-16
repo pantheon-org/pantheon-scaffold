@@ -3,7 +3,7 @@
 [bats-core](https://github.com/bats-core/bats-core) tests for the Shell scripts under `.github/scripts/`: one `<script>.bats` file per
 script. A script that is a Builtin asset has its test beside the Builtin, in `pkl/Builtins/<name>/tests/`; a script that belongs to no
 Builtin keeps its test in `tests/shell/`. `tests/shell/test_helper.bash` is shared by both trees.
-[ADR-0023](../../docs/adr/0023-test-the-ci-shell-scripts-with-bats.md) says why.
+[ADR-0042](../../docs/adr/0042-colocate-each-builtins-tests-with-the-builtin.md) says why the tests live beside the Builtin, and [ADR-0023](../../docs/adr/0023-test-the-ci-shell-scripts-with-bats.md) why they run with bats.
 
 ## Run them
 

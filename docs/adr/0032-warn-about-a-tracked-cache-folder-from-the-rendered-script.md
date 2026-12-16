@@ -25,5 +25,5 @@ The warning, the `hk` step and the CI job read one list, and a Preset that chang
 ## Evidence
 
 - [workflow-layer.md, the no-cache-files Builtin](../workflow-layer.md#the-no-cache-files-builtin), [doctor.md](../doctor.md#what-it-reports), [adopting.md, Upgrading](../adopting.md#upgrading)
-- `crates/scaffold-core/src/cache_folders.rs`, `pkl/Builtins/no-cache-files/`, `features/no-cache-files.feature`
+- `crates/scaffold-core/src/cache_folders.rs`, `pkl/Builtins/no-cache-files/`, `pkl/Builtins/no-cache-files/tests/no-cache-files.feature`
 - Issues #209 and #394

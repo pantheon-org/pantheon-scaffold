@@ -72,6 +72,21 @@ pantheon-scaffold skill --write <dir>          # write it to <dir>/migrate-repos
 
 It works before the repository has any scaffold file, which is why the runner holds it. `--install` and `--write` replace files of the same name and delete none. The agent folders come from the [agentic harness dev kit](https://github.com/pantheon-org/pantheon-agentic-harness-dev-kit), the same list pantheon-journal and pantheon-adr install into. The flags are listed by `pantheon-scaffold skill --help` and in the [CLI reference](cli-reference.md#pantheon-scaffold-skill). The decision is [ADR-0040](adr/0040-ship-the-migrate-skill-inside-the-runner.md).
 
+## Tools the repository already uses
+
+The scaffold ships one tool of each kind, and a repository that already runs another one keeps it. `init` and `migrate` look at the root for the configuration files below. A tool that has a Builtin doing the same job leaves that Builtin out: the generated `scaffold.pkl` gets `without { "rumdl" }`, so no second Markdown linter is added beside the first. A tool the scaffold has no Builtin for is only reported and left alone.
+
+| Kind | Tool | Found by | Builtin left out |
+|---|---|---|---|
+| markdown lint | markdownlint | `.markdownlint.json`, `.jsonc`, `.yaml` or `.yml`; `.markdownlint-cli2.jsonc`, `.yaml` or `.cjs`; `.markdownlintrc` | `rumdl` |
+| typescript lint and format | Biome | `biome.json`, `biome.jsonc` | none |
+| typescript format | Prettier | `.prettierrc` and its variants, `prettier.config.*` | none |
+| typescript lint | ESLint | `.eslintrc*`, `eslint.config.*` | none |
+
+The report says what it found, one line each: `tool       markdown lint: markdownlint (.markdownlint.yaml): the scaffold's rumdl is left out (options.without)`. The matrix is `TOOLS` in `crates/scaffold-core/src/tools.rs`; a new row there is one more recognised tool.
+
+`check` and `render` warn about a repository that still renders a Builtin for a tool it also uses, and give the fix, which is to add the Builtin to `options.without` and render. The warning never changes the verdict. A repository adopted before this was written carries both tools until it does that.
+
 ## Keeping drifted files: `--as-presets`
 
 ```sh

@@ -42,5 +42,6 @@ pub mod semver;
 pub mod template;
 #[cfg(test)]
 mod testutil;
+pub mod tools;
 pub mod upgrade;
 pub mod versions;

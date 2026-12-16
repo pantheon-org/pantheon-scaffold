@@ -4,7 +4,7 @@
 # `Docs-Not-Needed: <reason>` line or the pull request has the `docs-not-needed` label. Dated design pages and archive/ are not mapped:
 # they keep their wording. See docs/docs-drift.md.
 docs/presets.md crates/scaffold-core/src/presets.rs presets/*.pkl pkl/Presets.pkl features/presets.feature
-docs/migrate.md crates/scaffold-core/src/migrate.rs crates/scaffold-core/src/renovate_move.rs features/migrate.feature crates/scaffold-cli/src/skill.rs crates/scaffold-cli/build.rs .agents/skills/migrate-repository/** features/skill.feature
+docs/migrate.md crates/scaffold-core/src/tools.rs crates/scaffold-core/src/migrate.rs crates/scaffold-core/src/renovate_move.rs features/migrate.feature crates/scaffold-cli/src/skill.rs crates/scaffold-cli/build.rs .agents/skills/migrate-repository/** features/skill.feature
 docs/runner-upgrade.md crates/scaffold-core/src/upgrade.rs
 docs/contract-drift.md crates/scaffold-core/src/contract*.rs contract.schema.json
 docs/release-process.md .github/workflows/release*.yml release-please-config.json
@@ -19,3 +19,5 @@ docs/session-notices.md crates/scaffold-release/src/notify.rs
 docs/workflow-layer.md crates/scaffold-core/src/backlog.rs crates/scaffold-core/assets/backlog.md.j2 pkl/Builtins/backlog-issue/** pkl/Builtins/rust-idioms/**
 docs/cli-reference.md crates/scaffold-cli/src/cli.rs crates/scaffold-cli/src/skill.rs
 docs/release-reference.md crates/scaffold-release/src/cli.rs
+tests/shell/README.md mise.toml .github/workflows/shell-tests.yml tests/shell/*.bats pkl/Builtins/*/tests/*.bats
+features/README.md crates/scaffold-features/tests/features.rs features/*.feature pkl/Builtins/*/tests/*.feature

@@ -14,12 +14,11 @@ ok, 1 error, 2 usage, 3 refused, 4 drift; all existing commands and documented f
 bare version. Accept clap's usage-error wording and per-command help, and update the tests, feature scenarios and docs
 that assert the old wording. Do not add `clap_complete` or `clap_mangen` now.
 
-An earlier revision of this evaluation recommended keeping the hand-written parsers because they reproduce the exact
-error text and aggregated usage with a smaller diff. The owner rejected that recommendation: a mature parser is less
-likely to accept a malformed invocation and do the wrong thing, and the hand-written code has concrete failures of
-that kind (see below). The cost of adoption is measured in the last section, and the implementation is tracked in
-[issue #469](https://github.com/pantheon-org/pantheon-scaffold/issues/469); the decision is
-[ADR-0039](adr/0039-replace-the-hand-written-cli-parsers-with-clap.md).
+Keeping the hand-written parsers would reproduce the exact error text and aggregated usage with a smaller diff.
+They also accept malformed invocations and can do the wrong thing, as the cases below show; a mature parser refuses
+them instead, and that safety gain outweighs the cost. The cost of adoption is measured in the last section, and the
+implementation is tracked in [issue #469](https://github.com/pantheon-org/pantheon-scaffold/issues/469); the decision
+is [ADR-0039](adr/0039-replace-the-hand-written-cli-parsers-with-clap.md).
 
 ## The hand-written parsers' safety gaps
 
@@ -39,9 +38,8 @@ These are cases where the current parser accepts input instead of refusing it; t
 - `crates/scaffold-cli/src/main.rs:2` and `crates/scaffold-release/src/main.rs:2` call `std::env::args()`, which
   panics on a non-UTF-8 argument instead of reporting a usage error; clap parses OS arguments and reports the error.
 
-Correcting these is the main gain of the switch. The exact-wording compatibility the first recommendation protected
-is asserted by our own tests (and one consumer workflow for `--version`), not by anything else in the consumer
-contract; the `--version` line is kept explicitly.
+Correcting these is the main gain of the switch. Exact-wording compatibility is asserted by our own tests, not by the
+consumer contract beyond the `--version` line, which is kept explicitly.
 
 ## What the prototype covered
 
@@ -81,7 +79,8 @@ The wording and shape of a usage error do not survive without translation:
 The clap errors keep the old sentence only as a suffix, and the aggregated usage text is replaced by one per-command
 layout. Preserving the old output would require discarding clap's rendering and rebuilding the message from
 `ErrorKind` and `ContextKind`, a translation coupled to clap's error internals; the recommendation instead accepts
-clap's wording and moves the assertions with it. The alternative is rejected as the smaller-safety-gain path.
+clap's wording and moves the assertions with it. The alternative is not chosen: it buys exact wording at the cost of
+more wrapper code and less safety gain.
 
 Other accepted forms differ in both directions:
 

@@ -2,7 +2,7 @@
 
 - **Status:** Proposed
 - **Date:** 2026-12-16
-- **Provenance:** Proposed in the change that adds this file after the prototype for [issue #463](https://github.com/pantheon-org/pantheon-scaffold/issues/463). An earlier revision of this record recommended keeping the hand-written parsers; the owner disagreed on the grounds that a mature crate is less likely to mis-parse an argument, so this revision recommends adoption. The owner has not accepted it yet.
+- **Provenance:** Proposed in the change that adds this file from the prototype for [issue #463](https://github.com/pantheon-org/pantheon-scaffold/issues/463). The owner has not accepted it yet.
 
 ## Context
 
@@ -33,7 +33,7 @@ aggregated `USAGE` text, and the tests and feature scenarios that assert the old
   release parsers silently ignore unknown flags and extra arguments. The three copies also drift, and the tests
   currently pin some of the permissive behaviour rather than catching it.
 - **clap builder instead of derive.** Same parser, safety and help behaviour; it avoids the proc macro and measured
-  about 29 KB smaller and 10 s faster in a clean release build. Rejected as the first choice because derive gives
+  about 29 KB smaller and 10 s faster in a clean release build. Not chosen as the first form because derive gives
   typed subcommand structs for the 11 runner and 9 release command groups and removes hand-written flag-name lookup
   across them; builder remains the fallback if the proc-macro build cost becomes a problem.
 - **Keep the exact error wording with a translation wrapper.** Rejected: mapping clap's error kinds back to the old

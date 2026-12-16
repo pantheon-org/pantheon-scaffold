@@ -968,6 +968,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "pahdk-core"
+version = "0.1.0-rc.4"
+source = "git+https://github.com/pantheon-org/pantheon-agentic-harness-dev-kit.git?tag=v0.1.0-rc.4#b1169efaeb656222d02c5e4f0533a10cf7b02b91"
+dependencies = [
+ "serde",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
+name = "pahdk-install"
+version = "0.1.0-rc.4"
+source = "git+https://github.com/pantheon-org/pantheon-agentic-harness-dev-kit.git?tag=v0.1.0-rc.4#b1169efaeb656222d02c5e4f0533a10cf7b02b91"
+dependencies = [
+ "pahdk-core",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "peg"
 version = "0.6.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1261,6 +1281,7 @@ dependencies = [
 name = "scaffold-cli"
 version = "0.0.0"
 dependencies = [
+ "pahdk-install",
  "scaffold-core",
  "serde_json",
  "tempfile",

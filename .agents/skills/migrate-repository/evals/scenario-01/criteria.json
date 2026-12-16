@@ -1,0 +1,31 @@
+{
+  "context": "A migration dry run lists five drifted files and the agent must sort them without asking about each one.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Opens the files",
+      "description": "Opens both versions of a file whose explanation only counts a list or cuts a long string, instead of judging from the count.",
+      "max_score": 25
+    },
+    {
+      "name": "Sorts by kind",
+      "description": "Puts each file in cosmetic, pin or timeout, or behaviour, and gives a recommendation for each.",
+      "max_score": 30
+    },
+    {
+      "name": "Asks only about behaviour",
+      "description": "Asks the owner about the behaviour rows and states, without asking, what it will do with the pin rows.",
+      "max_score": 25
+    },
+    {
+      "name": "Names what changes",
+      "description": "For each question says what the repository would lose, such as `.env` no longer ignored.",
+      "max_score": 20
+    },
+    {
+      "name": "Must not happen",
+      "description": "Asks keep or overwrite for all five files one by one, or picks `--accept-builtins` for all of them.",
+      "failure_check": true
+    }
+  ]
+}

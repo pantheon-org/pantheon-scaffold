@@ -24,6 +24,7 @@ Dropped for now: the rest of repository governance (merge settings), pklr, Windo
 | Apply the repository rulesets (branch and tag protection) | [.github/rulesets/README.md](.github/rulesets/README.md) |
 | Start a new project under the scaffold (`init`) | [docs/init.md](docs/init.md) |
 | See what an existing project would change (`migrate`, in release 0.1.8 and later) | [docs/migrate.md](docs/migrate.md) |
+| Have an agent sort the drifted files of a migration (`pantheon-scaffold skill --install`) | [docs/migrate.md](docs/migrate.md#the-migrate-repository-skill), the decision in [ADR-0040](docs/adr/0040-ship-the-migrate-skill-inside-the-runner.md) |
 | What `migrate` found in the four `pantheon-*` repositories | [docs/migrate-dry-runs.md](docs/migrate-dry-runs.md) |
 | What the six repositories use, and which differences are a choice rather than the package moving on | [docs/consumer-census.md](docs/consumer-census.md) |
 | Replace stale drifted files with the package's (`migrate --accept-builtins`), and why it needs git | [docs/migrate.md](docs/migrate.md), the design in [docs/migrate-accept-builtins-design.md](docs/migrate-accept-builtins-design.md) |

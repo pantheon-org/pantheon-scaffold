@@ -8,6 +8,8 @@ use scaffold_core::init::Ecosystem;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
+pub mod skill;
+
 /// The version the binary was built for: `SCAFFOLD_VERSION` at build time, or 0.0.0 when it is not set.
 pub const VERSION: &str = match option_env!("SCAFFOLD_VERSION") {
     Some(version) => version,
@@ -34,6 +36,7 @@ pub const USAGE: &str = "usage (exit codes: 0 ok, 1 error, 2 usage, 3 refused, 4
   pantheon-scaffold upgrade <version> [--root <dir>] [--config <file>] [--dry-run] [--force] [--no-render]
   pantheon-scaffold init [--ecosystem <rust|typescript|python|go>] [--toolchain <x.y.z>] [--package-version <x.y.z>] [--binary --crate-name <name>] [--skills --skill-name <name>] [--composite-action] [--git-dependency-ignore <name>]... [--features <default|all>] [--write] [--root <dir>] [--cache-dir <dir>] [--allow-local-package <dir>] [--attempts <n>]
   pantheon-scaffold migrate [--ecosystem <rust|typescript|python|go>] [--toolchain <x.y.z>] [--package-version <x.y.z>] [--binary --crate-name <name>] [--skills --skill-name <name>] [--composite-action] [--git-dependency-ignore <name>]... [--features <default|all>] [--write] [--as-presets | --accept-builtins] [--keep <path>]... [--overwrite <path>]... [--root <dir>] [--cache-dir <dir>] [--allow-local-package <dir>] [--attempts <n>]
+  pantheon-scaffold skill [--list | --file <path> | --write <dir>]
   pantheon-scaffold backlog <render | publish> [--issues <file>] [--dry-run]";
 
 /// The default age limit of `freshness`, in days.
@@ -306,6 +309,10 @@ pub fn run_with_env(
     // `backlog` reads the tracker through `gh`, not a scaffold.pkl, so it takes its own arguments.
     if cmd == "backlog" {
         return scaffold_core::backlog::command(rest, cwd, "gh", io.out, io.err);
+    }
+    // `skill` prints the embedded migrate-repository skill; it reads no configuration and takes its own arguments.
+    if cmd == "skill" {
+        return skill::command(rest, cwd, io.out, io.err);
     }
     // `doctor` takes a config path only when the next word is not an option; without one it reads the config in the root.
     let doctor_config = (cmd == "doctor")

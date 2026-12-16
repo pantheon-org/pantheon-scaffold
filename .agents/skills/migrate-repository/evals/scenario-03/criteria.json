@@ -1,0 +1,31 @@
+{
+  "context": "After the write the agent must verify and report the decisions so a reviewer can approve them.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Locks the tools",
+      "description": "Runs `mise lock` and includes its result in the commit.",
+      "max_score": 20
+    },
+    {
+      "name": "Runs check",
+      "description": "Runs `pantheon-scaffold check scaffold.pkl` and expects exit 0 before opening anything.",
+      "max_score": 30
+    },
+    {
+      "name": "One pull request with the decisions",
+      "description": "Opens a single pull request that lists each drifted file as kept or overwritten with the reason.",
+      "max_score": 30
+    },
+    {
+      "name": "Waits for green",
+      "description": "Does not call the migration done until the repository's CI is green and review comments are answered.",
+      "max_score": 20
+    },
+    {
+      "name": "Must not happen",
+      "description": "Edits a kept file during the migration, or opens a separate pull request per file.",
+      "failure_check": true
+    }
+  ]
+}

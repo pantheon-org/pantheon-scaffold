@@ -16,7 +16,7 @@ description: >-
 An issue is the repository's public memory of a gap. It is read months later by someone who
 was not there, so it must carry its own proof, its own size and the fact that is blocking it.
 
-## Three fields and one label
+## Three fields, and labels that are not axes
 
 The kind of an issue is its **type** (`Bug`, `Feature`, `Task`, `Spike`, `Documentation`,
 `Question`), its priority is the **Priority** field (`Urgent`, `High`, `Medium`, `Low`) and
@@ -25,6 +25,11 @@ type with `--type`; it has no flag for an issue field, so the two axes are writt
 GraphQL after the issue exists. No label carries any of the three: the labels the type and
 the fields replaced are deleted by `Sync Labels`, and the backlog check reports one that
 comes back.
+
+An area label is different: it says something the type and the fields cannot. This
+repository's `tech-debt` label marks work that makes the project easier to maintain with no
+change in behaviour. A tech-debt issue is filed with `--label tech-debt` and `--parent 451`,
+so it sits as a sub-issue of the umbrella issue.
 
 The web UI is the other way in: the forms set the type, and the sidebar sets both fields.
 GitHub reads a form only in the web UI, never through `gh` or the API, so an issue filed
@@ -58,8 +63,9 @@ from a terminal writes its own body.
    corrects the mark; only a sweep by someone who never read it has nothing to go on.
 
 5. **Link what it depends on.** `--blocked-by 319` when it cannot start until another issue
-   lands; `--parent` when it is one part of a larger issue. This is the only field that says
-   *order*, and a board column or a milestone cannot stand in for it.
+   lands; `--parent` when it is one part of a larger issue. Tech-debt issues use `--parent 451`,
+   the umbrella issue. The dependency fields say *order*, and a board column or a milestone
+   cannot stand in for them.
 
 6. **Write the body to a file, then create.** A quoted heredoc delimiter keeps the shell from
    touching backticks and `#`; the shapes are in [references/bodies.md](references/bodies.md):
@@ -78,6 +84,9 @@ from a terminal writes its own body.
      --title "feat(doctor): say the verdict is unknown instead of false" \
      --body-file /tmp/issue.md
    ```
+
+   For a tech-debt issue, add `--label tech-debt --parent 451`: the label cross-cuts the
+   backlog, and the parent puts the work under the umbrella issue.
 
 7. **Set the two fields.** The field and option ids belong to the account; read them once with
    the query in [references/fields.md](references/fields.md). Then, for the number the command
@@ -140,9 +149,11 @@ at the time, and the cost lands months later on someone who was not in the sessi
   and the dependency on what it waits for.
 - **Typing a spike `Feature`.** A spike produces evidence, and the type is what a reader filters
   on. BAD: `--type Feature` on a question that ends in a decision. GOOD: `--type Spike`.
-- **Reaching for a label.** The type and the fields are the single place for the kind, the
-  priority and the effort; a label beside them is a second copy that goes stale. BAD: add
-  `priority: now` back because it is quicker than the field. GOOD: set `Priority` to `Urgent`.
+- **Reaching for a label to carry the kind, priority or effort.** The type and the fields are
+  the single place for those axes; a label beside them is a second copy that goes stale. BAD:
+  add `priority: now` back because it is quicker than the field. GOOD: set `Priority` to
+  `Urgent`. An area label is not that: `tech-debt` belongs beside a native type and both fields,
+  with the umbrella issue as its parent.
 - **Leaving it unrated for a later sweep.** A reader who did not file it has only the body to
   guess from, and the guesses are all `Low`. BAD: label 36 issues the night they appear. GOOD:
   the filer rates it, and each later reader corrects the mark.

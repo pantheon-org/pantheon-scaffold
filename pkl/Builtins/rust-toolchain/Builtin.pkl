@@ -8,7 +8,14 @@ import "../../GenFiles.pkl"
 /// The files of this builtin that `baseFiles()` renders.
 function baseFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> = new {
   ["rust-toolchain.toml"] = new GenFiles.GenFile {
-    template = read("assets/rust-toolchain.toml.j2").text
-    context = new Mapping { ["toolchain"] = opts.requireToolchain() }
+    content = """
+      # The toolchain of this repository, for the shells and tools that go through rustup rather than mise;
+      # .mise.toml pins the same version for mise. Without this file, cargo resolves whatever rustup `stable`
+      # happens to be installed, which can be older than the lockfile needs.
+      [toolchain]
+      channel = "\(opts.requireToolchain())"
+      components = ["rustfmt", "clippy"]
+
+      """
   }
 }

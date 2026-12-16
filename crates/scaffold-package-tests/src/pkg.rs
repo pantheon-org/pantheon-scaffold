@@ -38,22 +38,6 @@ pub fn fixture(name: &str) -> PathBuf {
         .join("scaffold.pkl")
 }
 
-/// The contract of a config as plain pkl prints it, before `parse_contract` renders templates and drops `template` and `context`. A test uses
-/// it to assert that a builtin generates `content` rather than shipping a template.
-///
-/// # Errors
-///
-/// Returns the runner's error when the config cannot be evaluated.
-pub fn raw_contract(config: &Path) -> Result<Value, String> {
-    let opts = EvalOptions {
-        allow_files_under: vec![root().join("pkl")],
-        coderabbit_yaml: Some(false),
-        renovate_config: Some(String::new()),
-        ..EvalOptions::default()
-    };
-    eval_contract_json(config, &root(), &opts).map_err(|e| e.to_string())
-}
-
 /// The contract of a config, as `pantheon-scaffold contract --json` prints it: evaluated with the core library, with the package in
 /// `pkl/` allowed as a local package, then parsed, which renders the files that are templates, and serialized again. The error is the
 /// message of the runner.
@@ -95,6 +79,21 @@ pub fn eval_with(
     let json = eval_contract_json(config, &root(), &opts).map_err(|e| e.to_string())?;
     let contract = parse_contract(&json).map_err(|e| e.to_string())?;
     serde_json::to_value(&contract).map_err(|e| e.to_string())
+}
+
+/// The contract of a config before `parse_contract` renders the templates, as pkl prints it. A template file carries
+/// `template` and `context` and no `content`; a content file carries `content` and neither.
+///
+/// # Errors
+/// Returns the runner's error when the config cannot be evaluated or pkl does not print JSON.
+pub fn raw_eval(config: &Path) -> Result<Value, String> {
+    let opts = EvalOptions {
+        allow_files_under: vec![root().join("pkl")],
+        coderabbit_yaml: Some(false),
+        renovate_config: Some(String::new()),
+        ..EvalOptions::default()
+    };
+    eval_contract_json(config, &root(), &opts).map_err(|e| e.to_string())
 }
 
 /// The files of a contract, by path, in the order the contract has them.

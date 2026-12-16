@@ -1,5 +1,6 @@
-/// Values the builtin templates read that are not tool versions (those are in Tools.pkl). Each is defined once, here, and reaches a template
-/// through the `context` of its file. A value that can change per repository or over time is here, and a fixed policy stays in the template.
+/// Values the builtins read that are not tool versions (those are in Tools.pkl). Each is defined once, here, and reaches a template
+/// through the `context` of its file or is named directly by content generated in Pkl. A value that can change per repository or over time is here,
+/// and a fixed policy stays in the template or generated file.
 @ModuleInfo { minPklVersion = "0.32.0" }
 module pantheon.scaffold.Values
 

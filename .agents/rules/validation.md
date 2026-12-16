@@ -31,6 +31,16 @@ When a change touches a skill under `.agents/skills/`, the `Audit skills` job va
 
 These commands are the minimum, not the whole of CI. When a change can alter what a repository renders (anything under `pkl/`, the fixtures or the option matrix), also run the frozen-baseline snapshot and compare, as [rendered-files.md](rendered-files.md#the-frozen-baseline) says. A CI failure that none of these commands reproduces is written down in [failures.md](failures.md).
 
+When a change touches Rust source under `crates/scaffold-core/src`, `crates/scaffold-cli/src` or `crates/scaffold-release/src`, or `.cargo/mutants.toml`, run mutation testing on the branch diff before pushing, as the `Mutation tests` job does (`cargo-mutants` 27.1.0, not pinned in `mise.toml`):
+
+```bash
+git diff origin/main...HEAD > /tmp/pr.diff
+cargo mutants --package scaffold-core --features schema --jobs 2 --in-diff /tmp/pr.diff
+cargo mutants --package scaffold-cli --package scaffold-release --jobs 2 --in-diff /tmp/pr.diff
+```
+
+A survivor is a missing test: add one that kills it, or exclude it by name in `.cargo/mutants.toml` with the reason beside it as [failures.md](failures.md) says.
+
 The contract guard runs inside the workspace tests. `contract.schema.json` is generated from the types in `crates/scaffold-core/src/contract.rs`: change a type, run the generator, and commit what it writes. When the change touches the contract, run the guard alone for a fast loop:
 
 ```bash

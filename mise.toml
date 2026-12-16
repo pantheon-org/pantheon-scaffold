@@ -33,6 +33,9 @@ shellcheck = "0.11.0"
 # Shell formatter: the hk pre-commit hook checks and fixes `.github/scripts/*.sh`. Pinned exactly so the formatting a
 # commit produces does not change with a new release.
 shfmt = "3.14.1"
+# CLI specification tool: .github/scripts/check-cli-reference.sh runs it to lint the exported specs and regenerate the
+# committed CLI reference pages. Pinned exactly, like rumdl, so a new release cannot change the generated Markdown.
+usage = "7.6.0"
 
 [tasks."test:shell"]
 description = "Run the bats tests of .github/scripts/ (tests/shell/ and pkl/Builtins/*/tests/, docs: tests/shell/README.md)"

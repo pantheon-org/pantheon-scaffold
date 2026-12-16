@@ -1,6 +1,6 @@
-// Names a context key rust-toolchain.toml does not have.
+// Names a context key .claude/settings.json does not have.
 import "@PACKAGE@/GenFiles.pkl"
 import "@PACKAGE@/Presets.pkl"
 
 function apply(files: Mapping<String, GenFiles.GenFile>): Mapping<String, GenFiles.GenFile> =
-  Presets.amendContext(files, "rust-toolchain.toml", new Mapping { ["toolchains"] = "1.90.0" })
+  Presets.amendContext(files, ".claude/settings.json", new Mapping { ["schemaUrls"] = "https://example.com/settings.json" })

@@ -1,6 +1,6 @@
-// Changes the toolchain variable of rust-toolchain.toml.
+// Changes a template variable of .claude/settings.json.
 import "@PACKAGE@/GenFiles.pkl"
 import "@PACKAGE@/Presets.pkl"
 
 function apply(files: Mapping<String, GenFiles.GenFile>): Mapping<String, GenFiles.GenFile> =
-  Presets.amendContext(files, "rust-toolchain.toml", new Mapping { ["toolchain"] = "1.90.0" })
+  Presets.amendContext(files, ".claude/settings.json", new Mapping { ["schemaUrl"] = "https://example.com/settings.json" })

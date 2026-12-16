@@ -62,9 +62,9 @@ Paths in `presets { }` are relative to the directory of `scaffold.pkl`, and must
 | `job.amendStep(name, change)` (`Jobs.pkl`) | the step with that `name` | no step has that name. The message lists the names. |
 | `job.insertStepsBefore(name, steps)` (`Jobs.pkl`) | adds steps before the step with that `name` | no step has that name |
 | `amendFile(files, path, change)` | one file of a mapping | there is no such file. The message lists the files. |
-| `amendContext(files, path, overrides)` | the variables of a template file, each replaced whole | the file is not a template, or the context has no such key. The message lists the keys. |
+| `amendContext(files, path, overrides)` | the variables of a template file, each replaced whole. A file generated as `content` has no context and uses `amendFile` | the file is not a template, or the context has no such key. The message lists the keys. |
 
-A **template** is a file the Builtin ships as a Jinja asset (`*.j2`) with a `context`; `amendContext` changes one of its variables. A config generated from Pkl code (`content`, including `mise.toml`, `.mise.toml`, `.agnix.toml` and `deny.toml`) has no context: a Preset that calls `amendContext` on one fails with `preset: file "<path>" is not a template, so it has no context. Change its content with amendFile, or replace the file.` Use `Presets.amendFile` on its `content`, or filter the file out of the mapping and replace it.
+A **template** is a file the Builtin ships as a Jinja asset (`*.j2`) with a `context`; `amendContext` changes one of its variables. A config the Builtin generates as `content` in Pkl (for example `mise.toml`, `.mise.toml`, `.agnix.toml`, `deny.toml`, `rust-toolchain.toml`, `.rumdl.toml`, `dist-workspace.toml` or `.betterleaks.toml`) has no context: a Preset that calls `amendContext` on one fails with `preset: file "<path>" is not a template, so it has no context. Change its content with amendFile, or replace the file.` Change it with `Presets.amendFile` on its `content`, or filter the file out of the mapping and replace it.
 
 A step is found by its `name`. A step without one cannot be targeted.
 
@@ -155,8 +155,8 @@ Editing a Preset is how you change what is rendered: edit it and run `render`. I
 |---|---|
 | `preset: workflow "rust-cii" is not a builtin of this package version. Builtins: ...` | A typo, a package that no longer has that workflow, or a builtin that `options.without` leaves out (the message ends by saying so). |
 | `preset: job "build" does not exist in workflow "Rust CI". Jobs: build-test` | The same, for a job. |
-| `preset: context key "toolchains" does not exist in the template "rust-toolchain.toml". Keys: toolchain` | A misspelt variable, or a package version that renamed it. The message lists the keys. |
-| `preset: file "deny.toml" is not a template, so it has no context. Change its content with amendFile, or replace the file.` | A Preset called `amendContext` on a config generated from Pkl code (`mise.toml`, `.mise.toml`, `.agnix.toml` or `deny.toml`). Change its `content` with `Presets.amendFile`, or replace the file. |
+| `preset: context key "schemaUrls" does not exist in the template ".claude/settings.json". Keys: schemaUrl, sessionUrl` | A misspelt variable, or a package version that renamed it. The message lists the keys. |
+| `preset: file "deny.toml" is not a template, so it has no context. Change its content with amendFile, or replace the file.` | The file is generated as `content` in Pkl, so it has no context. Use `Presets.amendFile` on it, or replace the file. |
 | `preset presets/x.pkl is listed by scaffold.pkl but the file does not exist` | `presets { }` lists a file that is not there. |
 | `scaffold.pkl does not evaluate with 0.1.8, so nothing was changed:` followed by pkl's message | `upgrade` found that the new package breaks the config or a Preset. |
 | `#/presets/0: does not match ...` | A path in `presets { }` is not a `.pkl` file under `presets/`. |

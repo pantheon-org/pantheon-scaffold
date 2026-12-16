@@ -185,8 +185,18 @@ cargo clippy --workspace --all-targets --locked -- \
   -W clippy::wildcard_imports -W missing_debug_implementations -D warnings
 ```
 
+The two documentation lints of Rule 2 are not in the Builtin's Clippy step yet: an opted-in repository would
+fail until every public function documents its errors and panics, so adding them to the Builtin waits on a
+runner warning and migration path for existing repositories. `pantheon-scaffold` turns them on in its own
+`Cargo.toml`, and a repository whose code documents these public functions can turn them on the same way:
+
+```toml
+missing_errors_doc = "warn"
+missing_panics_doc = "warn"
+```
+
 Turn the same lints on in the workspace `Cargo.toml`, so a local `cargo clippy`, an editor and a pre-push hook
-give the answer CI gives:
+give the answer CI gives (add the two documentation lints too once your code meets them):
 
 ```toml
 [workspace.lints.rust]
@@ -200,6 +210,8 @@ cast_possible_truncation = "warn"
 cast_possible_wrap = "warn"
 cast_sign_loss = "warn"
 manual_let_else = "warn"
+missing_errors_doc = "warn"
+missing_panics_doc = "warn"
 undocumented_unsafe_blocks = "warn"
 wildcard_imports = "warn"
 ```
@@ -208,8 +220,7 @@ A cast that a range check makes safe keeps its `as` under `#[expect(clippy::cast
 check named in the reason. A type that holds a closure or a secret implements `Debug` by hand and leaves that
 field out.
 
-Some lints the rules name are not enforced, so they are checked in review: `missing_errors_doc` and
-`missing_panics_doc` (Rule 2), which most existing code does not meet yet; `redundant_clone`, which is still in
+Some lints the rules name are not enforced, so they are checked in review: `redundant_clone`, which is still in
 clippy's nursery; and `indexing_slicing`, `wildcard_enum_match_arm` and `module_name_repetitions`, which are too
 noisy for a whole workspace. Turn one on for the module where its rule matters (input parsing, an enum that
 grows).

@@ -11,7 +11,7 @@ one: what goes wrong when it is left empty.
 | Priority | the `Priority` field, over GraphQL | always | Without it the issue cannot be ordered, and a later sweep guesses `Low`. |
 | Effort | the `Effort` field, over GraphQL | always | Without it a one-hour job and a session look identical in the list. |
 | Dependency | `--blocked-by` | when another issue must land first | Without it a blocked issue looks available, and the order is kept in someone's head. |
-| Parent | `--parent` | when this is one part of a larger issue | Parts scatter, and the whole loses its checklist. |
+| Parent | `--parent` | when this is one part of a larger issue (every tech-debt issue belongs under the umbrella #451) | Parts scatter, and the whole loses its checklist. |
 | Milestone | `--milestone` | when a release or a date actually commits it | An empty milestone on every issue says nothing; on a few it means "due". |
 | Assignee | `--assignee` | when one person owns it now | An issue assigned to nobody is not nobody's: it needs the owner to be honest about it. |
 | Project | `--project` | when the board is the estate's, not this repository's | Needs the `project` scope; a second ranking here disagrees with the fields. |
@@ -74,8 +74,10 @@ organised.
 `bug`, `enhancement`, `documentation`, `question`, `priority: …` and `effort: …` are retired.
 The type and the two fields carry everything they said, `Sync Labels` deletes them from the
 repository, and `backlog check` reports one that comes back. A label is for the area or the app
-that applied it — `dependencies`, `github-actions`, `rust`, `governance-drift` — never for the
-kind, the priority or the effort.
+that applied it — `dependencies`, `github-actions`, `rust`, `governance-drift`, `needs-human`
+and this repository's own `tech-debt` — never for the kind, the priority or the effort.
+`tech-debt` marks work that makes the project easier to maintain with no change in behaviour;
+pair it with `--parent 451` so the umbrella issue tracks the whole.
 
 ## The dependency field is the one that replaces prose
 

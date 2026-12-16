@@ -1,6 +1,6 @@
 # ADR-0007: Render Builtin templates with minijinja in the runner
 
-- **Status:** Accepted
+- **Status:** Superseded by [ADR-0043](0043-generate-builtin-configs-from-pkl-code.md) (the structured-config part; script and Markdown templates stand)
 - **Date:** 2026-11-14
 - **Provenance:** Inferred on 2026-12-06 from [templates-design.md](../templates-design.md) (ten numbered decisions) and #119.
 

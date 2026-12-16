@@ -89,10 +89,16 @@ fn deny_toml_renders_as_valid_toml_with_the_shared_licence_list_and_is_not_execu
 
 #[test]
 fn rust_toolchain_toml_carries_the_one_toolchain_option() {
-    let asset = read(&asset_path("rust-toolchain.toml.j2"));
     assert_eq!(
         content(&SLICE, "rust-toolchain.toml"),
-        asset.replacen("{{ toolchain }}", "1.96.1", 1)
+        concat!(
+            "# The toolchain of this repository, for the shells and tools that go through rustup rather than mise;\n",
+            "# .mise.toml pins the same version for mise. Without this file, cargo resolves whatever rustup `stable`\n",
+            "# happens to be installed, which can be older than the lockfile needs.\n",
+            "[toolchain]\n",
+            "channel = \"1.96.1\"\n",
+            "components = [\"rustfmt\", \"clippy\"]\n"
+        )
     );
 }
 

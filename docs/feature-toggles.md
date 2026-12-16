@@ -135,11 +135,11 @@ Known limit, not verified: whether a Dependabot `ignore` entry also stops Depend
 
 Checks: `crates/scaffold-package-tests/tests/phase5_dependabot.rs`, the adjusted equality test in `crates/scaffold-package-tests/tests/workflows_b.rs`, the mutation check in `archive/spikes/phase-5-dependabot` (5 of 5 caught) and the real-repository render.
 
-## Presence inside templates: what a left-out builtin changes in the files that stay
+## What a left-out builtin changes in the files that stay
 
 `options.without` leaves whole builtins out ([adopting.md](adopting.md#leaving-builtins-out-optionswithout)). A few files that stay mention or pin what another builtin
-provides, so they change too. A template reads two mappings that `Presence.pkl` builds from the same `Present` value: `present["rumdl"]` (every builtin) and
-`tools["jq"]` (every tool `.mise.toml` pins). The subscript form is the only one that works, because builtin names have hyphens, and a name that does not
+provides, so they change too. A file that varies with presence reads two mappings that `Presence.pkl` builds from the same `Present` value: `present["rumdl"]` (every builtin) and
+`tools["jq"]` (every tool `.mise.toml` pins), either from its template context or from the Builtin's Pkl code directly (`.rumdl.toml` reads `p.presentFlags["mise"]`). The subscript form is the only one that works, because builtin names have hyphens, and a name that does not
 exist is an error, not a false.
 
 ### Which builtins own which tool

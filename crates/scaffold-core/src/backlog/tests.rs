@@ -117,6 +117,37 @@ fn each_open_issue_sits_in_the_first_section_that_applies() {
     assert_eq!(rows(&page).len(), 4);
 }
 
+const DASHBOARD_BODY: &str = "This issue lists Renovate updates and detected dependencies. Read the [Dependency Dashboard](https://docs.renovatebot.com/key-concepts/dashboard/) docs to learn more.";
+
+#[test]
+fn renovates_dependency_dashboard_is_non_work_but_a_lookalike_is_work() {
+    let payload = json!([
+        {"number": 436, "title": "Dependency Dashboard", "body": DASHBOARD_BODY, "state": "OPEN"},
+        {"number": 437, "title": "Dependency Dashboard", "body": "An ordinary work issue.", "state": "OPEN"},
+        {"number": 438, "title": "Not the dashboard", "body": DASHBOARD_BODY, "state": "OPEN"}
+    ])
+    .to_string();
+    let issues = parse_issues(&payload).unwrap();
+    assert!(issues[0].dashboard);
+    assert!(issues[0].is_non_work());
+    assert!(!issues[1].dashboard);
+    assert!(!issues[2].dashboard);
+}
+
+#[test]
+fn the_dependency_dashboard_is_left_off_the_page_but_a_pinned_work_issue_is_not() {
+    let mut dashboard = issue(436, None, None, "2026-12-15");
+    dashboard.title = "Dependency Dashboard".to_owned();
+    dashboard.dashboard = true;
+    let mut pinned_unrated = issue(437, None, Some("Low"), "2026-12-15");
+    pinned_unrated.pinned = true;
+    let page = render_page(&[rated(1), dashboard, pinned_unrated]).unwrap();
+    assert!(!page.contains("issues/436"), "{page}");
+    assert!(page.contains("## Missing a field (1)"), "{page}");
+    assert!(page.contains("[#437](https://example.com/437)"), "{page}");
+    assert!(page.contains("2 open: 1 missing a field"), "{page}");
+}
+
 #[test]
 fn closed_issues_and_the_page_issue_are_left_off_the_page() {
     let mut closed = rated(2);
@@ -395,6 +426,25 @@ fn publish_creates_and_pins_the_page_issue_when_there_is_none() {
         "{}",
         gh.body()
     );
+}
+
+#[test]
+fn publish_leaves_the_dependency_dashboard_off_the_page() {
+    let dashboard = json!({
+        "id": "I_436", "number": 436, "title": "Dependency Dashboard",
+        "url": "https://example.com/436", "createdAt": "2026-12-15T01:00:00Z", "state": "OPEN",
+        "isPinned": true, "body": DASHBOARD_BODY
+    });
+    let gh = FakeGh::new(&payload(&[node(1, "work", false), dashboard]));
+    let (code, out, err) = gh.run(&["publish"]);
+    assert_eq!((code, err.as_str()), (0, ""));
+    assert!(out.starts_with("created the backlog issue #42"), "{out}");
+    assert!(
+        gh.body().contains("[#1](https://example.com/1)"),
+        "{}",
+        gh.body()
+    );
+    assert!(!gh.body().contains("issues/436"), "{}", gh.body());
 }
 
 #[test]

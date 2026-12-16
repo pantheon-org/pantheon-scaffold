@@ -215,10 +215,12 @@ and otherwise a table under its priority. Within a section the order is priority
 clock, so the same tracker renders the same page, and the issue changes only when the order does.
 
 A pull request opening or merging, and a field edited on its own, send no `issues` event, so those reach the page at the nightly run.
-A repository without the `Priority` and `Effort` fields gets every issue under "Missing a field". An issue body holds at most 65,536
+Two non-work issues are left out of the page and the check: the published Backlog issue (found by its body marker) and Renovate's
+pinned Dependency Dashboard (found by its fixed title together with Renovate's dashboard body signature). A repository without the
+`Priority` and `Effort` fields gets every work issue under "Missing a field". An issue body holds at most 65,536
 characters, and `publish` fails rather than cut the page. The runner that runs the job is the one the repository's mise pins, which
 `upgrade` moves with the package. This repository turns the option on and builds the runner from its own checkout
-(`presets/backlog-issue.pkl`); its own `scaffold-release backlog check` leaves the backlog issue out.
+(`presets/backlog-issue.pkl`); its own `scaffold-release backlog check` leaves both non-work issues out.
 
 Checked by `crates/scaffold-core/src/backlog/tests.rs` (the sections, the order, the payload, and `publish` against a stand-in `gh`:
 create and pin, edit, nothing to write, a refused pin, the oldest page issue, `--dry-run`, a page too long),

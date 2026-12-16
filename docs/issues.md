@@ -187,7 +187,8 @@ open issues in that order from the tracker, and `backlog check` fails while an o
 or is missing either field, or still carries a retired label. Both read the tracker over GraphQL by
 default, or a saved payload with `--issues <file>`. The pinned Backlog issue carries the same page,
 rewritten by the `backlog-issue` workflow when an issue changes and nightly
-([workflow-layer.md](workflow-layer.md#the-backlog-issue-builtin)); `backlog check` leaves that issue out.
+([workflow-layer.md](workflow-layer.md#the-backlog-issue-builtin)). Neither that issue nor Renovate's pinned Dependency
+Dashboard is work, so the page and `backlog check` leave both out.
 
 ## Changing a form
 

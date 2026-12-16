@@ -1,6 +1,6 @@
-//! This repository's own `hk.pkl` (hand-written, not rendered) runs the Rust checks the hk Builtin gives a consumer, so a formatting or
-//! lint error is found before the push and not by CI. It mirrors the Builtin's `rustfmt` and `clippy` steps; it leaves the tests to CI,
-//! because the Builtin's `test` step runs the whole workspace and this repository excludes `scaffold-features` (`.agents/rules/validation.md`).
+//! This repository's own `hk.pkl` (hand-written, not rendered) runs the Rust checks the hk Builtin gives a consumer, so a formatting, lint,
+//! test or mutation failure is found before the push and not by CI. It mirrors the Builtin's `rustfmt` and `clippy` steps, runs the
+//! workspace tests without `scaffold-features`, and runs the mutation job's commands on the branch diff (`.agents/rules/validation.md`).
 
 use scaffold_package_tests::pkg::{content, read, render};
 use scaffold_package_tests::presence::render as render_composition;
@@ -83,10 +83,70 @@ fn a_pre_push_hook_runs_clippy_as_the_builtin_does_without_all_features() {
 }
 
 #[test]
-fn the_tests_are_left_to_ci() {
+fn the_pre_push_hook_runs_the_workspace_tests_without_scaffold_features() {
     let push = mapping(&own(), "prePush");
-    assert!(!push.contains(r#"["test"]"#), "{push}");
-    assert!(!push.contains("cargo test"), "{push}");
+    assert!(push.contains(r#"["test"]"#), "{push}");
+    assert!(
+        push.contains(
+            "env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE -u GIT_COMMON_DIR -u GIT_OBJECT_DIRECTORY -u GIT_ALTERNATE_OBJECT_DIRECTORIES -u GIT_QUARANTINE_PATH -u GIT_PREFIX -u GIT_CONFIG_PARAMETERS cargo test --workspace --exclude scaffold-features --locked"
+        ),
+        "the hook must clear the hook's GIT_* variables before running the tests: {push}"
+    );
+    assert!(
+        read(".agents/rules/validation.md")
+            .contains("cargo test --workspace --exclude scaffold-features --locked"),
+        "validation.md changed the test command: update hk.pkl to match"
+    );
+}
+
+#[test]
+fn the_pre_push_hook_serialises_the_cargo_stages() {
+    assert!(
+        own().contains("\njobs = 1\n"),
+        "hk.pkl must run clippy, tests and mutation one at a time"
+    );
+}
+
+#[test]
+fn the_pre_push_hook_runs_mutation_testing_on_the_branch_diff() {
+    let push = mapping(&own(), "prePush");
+    assert!(push.contains(r#"["mutation"]"#), "{push}");
+    assert!(push.contains(".cargo/mutants.toml"), "{push}");
+    assert!(
+        push.contains("crates/scaffold-core/src crates/scaffold-cli/src crates/scaffold-release/src .cargo/mutants.toml"),
+        "{push}"
+    );
+    assert!(
+        push.contains("git diff origin/main...HEAD > $tmp"),
+        "{push}"
+    );
+    assert!(
+        push.contains(
+            "env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE -u GIT_COMMON_DIR -u GIT_OBJECT_DIRECTORY -u GIT_ALTERNATE_OBJECT_DIRECTORIES -u GIT_QUARANTINE_PATH -u GIT_PREFIX -u GIT_CONFIG_PARAMETERS cargo mutants --package scaffold-core --features schema --jobs 2 --in-diff $tmp"
+        ),
+        "{push}"
+    );
+    assert!(
+        push.contains(
+            "env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE -u GIT_COMMON_DIR -u GIT_OBJECT_DIRECTORY -u GIT_ALTERNATE_OBJECT_DIRECTORIES -u GIT_QUARANTINE_PATH -u GIT_PREFIX -u GIT_CONFIG_PARAMETERS cargo mutants --package scaffold-cli --package scaffold-release --jobs 2 --in-diff $tmp"
+        ),
+        "{push}"
+    );
+    let ci = read(".github/workflows/ci.yml");
+    assert!(
+        ci.contains("cargo mutants --package scaffold-core --features schema --jobs 2 --in-diff"),
+        "the Mutation tests job changed: update hk.pkl to match"
+    );
+    assert!(
+        ci.contains(
+            "cargo mutants --package scaffold-cli --package scaffold-release --jobs 2 --in-diff"
+        ),
+        "the Mutation tests job changed: update hk.pkl to match"
+    );
+    assert!(
+        push.contains("cargo-mutants 27.1.0"),
+        "the hook must name the version CI pins: {push}"
+    );
 }
 
 #[test]

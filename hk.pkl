@@ -1,6 +1,10 @@
 amends "package://github.com/jdx/hk/releases/download/v1.49.0/hk@1.49.0#/Config.pkl"
 import "package://github.com/jdx/hk/releases/download/v1.49.0/hk@1.49.0#/Builtins.pkl"
 
+// The pre-push stages run cargo builds (clippy, tests, mutation); run one step at a time so they do not compete for the machine or its
+// process table.
+jobs = 1
+
 // Tools are pinned in mise.toml. `check` is the non-mutating verification (used by `hk check`);
 // `fix` is the mutating variant (used by the pre-commit hook, which stages results).
 
@@ -57,8 +61,9 @@ local preCommit = new Mapping<String, Step> {
     }
 }
 
-// Lint before the push, as the hk builtin's clippy step does. Tests stay with CI: the builtin's `test` step runs the whole workspace, and
-// this repository excludes scaffold-features and needs a built CLI for it (.agents/rules/validation.md).
+// Lint and test before the push, as the hk builtin's clippy and test steps do. The test step excludes scaffold-features, which needs a built
+// CLI; the mutation step runs the Mutation tests job's commands on the branch diff when mutated Rust source or .cargo/mutants.toml changed
+// (.agents/rules/validation.md).
 local prePush = new Mapping<String, Step> {
     // The branch names the issue the pull request will serve (<type>/<issue>-<slug>), so the issue exists before the code is pushed.
     // `options.prIssue` turns it on; the script is rendered by the pr-issue builtin.
@@ -74,6 +79,19 @@ local prePush = new Mapping<String, Step> {
     ["clippy"] {
         glob = List("*.rs", "Cargo.toml", "Cargo.lock")
         check = "cargo clippy --workspace --all-targets --locked -- -D warnings"
+    }
+    ["test"] {
+        glob = List("*.rs", "Cargo.toml", "Cargo.lock")
+        // A git hook exports GIT_DIR; clear it so tests that create their own repositories do not touch this one.
+        check = "env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE -u GIT_COMMON_DIR -u GIT_OBJECT_DIRECTORY -u GIT_ALTERNATE_OBJECT_DIRECTORIES -u GIT_QUARANTINE_PATH -u GIT_PREFIX -u GIT_CONFIG_PARAMETERS cargo test --workspace --exclude scaffold-features --locked"
+    }
+    // CI's Mutation tests job runs cargo-mutants on the pull request diff. Do the same before the push when the branch changes mutated Rust
+    // source or .cargo/mutants.toml, so a survivor is caught locally. cargo-mutants is not pinned in mise.toml (no macOS arm64 build); a
+    // missing binary fails with the install command rather than skipping the check.
+    ["mutation"] {
+        glob = List("*.rs", "Cargo.toml", "Cargo.lock", ".cargo/mutants.toml")
+        shell = "sh -c"
+        check = "if ! git diff --name-only origin/main...HEAD -- crates/scaffold-core/src crates/scaffold-cli/src crates/scaffold-release/src .cargo/mutants.toml | grep -q .; then echo 'mutation: no mutated Rust source changed, skipping'; exit 0; fi; if ! command -v cargo-mutants >/dev/null 2>&1; then echo 'mutation: cargo-mutants 27.1.0 is not on the PATH; install it with cargo install cargo-mutants --version 27.1.0 --locked (the Mutation tests job of ci.yml runs it)' >&2; exit 1; fi; tmp=$(mktemp); trap 'rm -f $tmp' 0; git diff origin/main...HEAD > $tmp; env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE -u GIT_COMMON_DIR -u GIT_OBJECT_DIRECTORY -u GIT_ALTERNATE_OBJECT_DIRECTORIES -u GIT_QUARANTINE_PATH -u GIT_PREFIX -u GIT_CONFIG_PARAMETERS cargo mutants --package scaffold-core --features schema --jobs 2 --in-diff $tmp && env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE -u GIT_COMMON_DIR -u GIT_OBJECT_DIRECTORY -u GIT_ALTERNATE_OBJECT_DIRECTORIES -u GIT_QUARANTINE_PATH -u GIT_PREFIX -u GIT_CONFIG_PARAMETERS cargo mutants --package scaffold-cli --package scaffold-release --jobs 2 --in-diff $tmp"
     }
     // Grade the shared skills with the script the `Audit skills` job of ci.yml runs: a structure error or a grade below B fails the push
     // (docs/agent-skills.md). The auditor is not pinned in mise.toml, so without it (or jq) the step says so and passes: CI is the gate.

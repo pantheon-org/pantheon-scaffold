@@ -135,6 +135,23 @@ fn this_repository_turns_on_the_lints_it_ships() {
 }
 
 #[test]
+fn this_repository_turns_on_the_documentation_lints_and_the_rule_says_so() {
+    let cargo = read("Cargo.toml");
+    let rule = read("pkl/Builtins/rust-idioms/assets/rust.md");
+    let enforcement = &rule[rule.find("## Enforcement").unwrap()..];
+    for lint in ["missing_errors_doc", "missing_panics_doc"] {
+        assert!(
+            cargo.contains(&format!("\n{lint} = \"warn\"")),
+            "Cargo.toml does not turn on clippy::{lint}"
+        );
+        assert!(
+            enforcement.contains(lint),
+            "the rule's Enforcement section does not name clippy::{lint}"
+        );
+    }
+}
+
+#[test]
 fn a_repository_that_is_not_rust_cannot_opt_in() {
     let err = try_render("ecosystem = \"typescript\"; rustIdioms = true").unwrap_err();
     assert!(

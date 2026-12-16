@@ -23,6 +23,9 @@ fn environment() -> Result<Environment<'static>, minijinja::Error> {
 }
 
 /// Renders `source` for the file at `path`. An error names the file and the template line, and nothing is partly rendered.
+///
+/// # Errors
+/// Returns an error when the template environment cannot be built, the template has a syntax error, or rendering fails (for example, an undefined variable), with the file name and template line in the message.
 pub fn render(
     path: &str,
     source: &str,

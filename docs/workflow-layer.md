@@ -238,10 +238,14 @@ Canonical's Rust Best Practices ([ADR-0038](adr/0038-ship-an-idiomatic-rust-rule
 | The `rust-ci` Clippy step | gains `-W` for each lint the rule names beyond `clippy::all` (`RustIdioms.lints`: the four numeric `cast_*` lints, `manual_let_else`, `undocumented_unsafe_blocks`, `wildcard_imports` and `missing_debug_implementations`), before `-D warnings`, so CI fails on them. With `options.without { "rust-ci" }` the rule is still written and the lints are the repository's to run |
 
 The rule's Enforcement section shows the same lints as a `[workspace.lints]` block for `Cargo.toml`, which the package does not own: copy
-it, so a local `cargo clippy` gives the answer CI gives. This repository turns the option on and the lints on in its own `Cargo.toml`.
+it, so a local `cargo clippy` gives the answer CI gives. It also names the two documentation lints of Rule 2 (`missing_errors_doc` and
+`missing_panics_doc`). This repository turns the option on and all ten lints on in its own `Cargo.toml`; the Builtin does not add the
+two documentation lints to the Clippy step yet, because an opted-in repository would fail until every public function documents its errors
+and panics, which needs a consumer warning and migration path.
 
 Checked by `crates/scaffold-package-tests/tests/rust_idioms.rs` (the default renders nothing, the owned rule, the lints on the Clippy step
-with and without `--all-features`, the rule naming every lint, this repository's `Cargo.toml`, and both option errors).
+with and without `--all-features`, the rule naming every lint, this repository's `Cargo.toml` including the two documentation lints, and
+both option errors).
 
 ## The scorecard Builtin
 

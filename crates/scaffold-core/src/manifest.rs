@@ -102,6 +102,9 @@ struct Document<'a> {
 }
 
 /// Deterministic text: sorted keys, two-space indent, one trailing newline, so a merge conflict stays small.
+///
+/// # Panics
+/// Panics if the manifest cannot be serialised to JSON, which cannot happen because its fields are plain data.
 pub fn serialise_manifest(m: &Manifest) -> String {
     let document = Document {
         manifest_version: MANIFEST_VERSION,
@@ -124,6 +127,9 @@ fn fail<T>(message: impl AsRef<str>) -> Result<T, ManifestError> {
 /// Reads the text of a manifest. The checks run in the TypeScript runner's order, so the first problem reported is the
 /// same one. An entry that is not a `{class, hash?, removeOnDetach?}` object is also refused, which the TypeScript
 /// runner does not check.
+///
+/// # Errors
+/// Returns an error when the text is not valid JSON, has an unsupported `manifestVersion`, has no files map, has a `packageVersion` or presets map of the wrong shape, or has an invalid entry for a file.
 pub fn parse_manifest(text: &str) -> Result<Manifest, ManifestError> {
     use serde_json::Value;
     let Ok(parsed) = serde_json::from_str::<Value>(text) else {
@@ -173,6 +179,9 @@ pub fn parse_manifest(text: &str) -> Result<Manifest, ManifestError> {
 }
 
 /// A missing manifest reads as empty.
+///
+/// # Errors
+/// Returns an error when the manifest file cannot be read or its text is not a valid manifest.
 pub fn read_manifest(root: &Path) -> Result<Manifest, ManifestError> {
     let path = root.join(MANIFEST_PATH);
     if !path.exists() {

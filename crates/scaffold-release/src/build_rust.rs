@@ -66,6 +66,12 @@ fn wrapper_script(zig_target: &str) -> String {
     )
 }
 
+/// The build plan for one release target: what to run, where the binary is built and where the release expects it.
+///
+/// # Errors
+///
+/// Returns a message when `target` is not one of `TARGETS` or `version` is not a semantic version, with a leading `v`
+/// allowed.
 pub fn plan(target: &str, version: &str, out: &Path, root: &Path) -> Result<Plan, String> {
     let Some((_, triple)) = TRIPLES.iter().find(|(t, _)| *t == target) else {
         return Err(format!(
@@ -166,6 +172,11 @@ pub struct Args {
 }
 
 /// The arguments, or the message for an error. `--target` is required, `--version` is `0.0.0` and `--out` is `dist` by default.
+///
+/// # Errors
+///
+/// Returns a message when `--target` is missing, or when a flag that takes a value (`--target`, `--version` or `--out`) has
+/// none.
 pub fn parse_args(args: &[&str], cwd: &Path) -> Result<Args, String> {
     let get = |flag: &str, fallback: Option<&str>| -> Result<String, String> {
         let value = match args.iter().position(|a| *a == flag) {

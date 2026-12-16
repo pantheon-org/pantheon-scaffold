@@ -42,6 +42,9 @@ pub fn parse_known_bad(text: &str) -> Option<KnownBad> {
 }
 
 /// The `known-bad.json` of this repository as it was when the runner was built.
+///
+/// # Panics
+/// Panics if the bundled `known-bad.json` is not a valid known-bad list, an internal invariant.
 pub fn bundled_snapshot() -> KnownBad {
     parse_known_bad(include_str!("../../../known-bad.json"))
         .expect("known-bad.json in this repository is a valid list")

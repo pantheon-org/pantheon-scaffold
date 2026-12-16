@@ -7,6 +7,10 @@ use std::path::{Component, Path, PathBuf};
 
 /// `JSON.stringify(value, null, 1)`: one space for each level, a space after each colon, nothing after the last line. Object keys keep the
 /// order they were built in (the `preserve_order` feature of `serde_json`).
+///
+/// # Panics
+///
+/// If `value` fails to serialise or the serializer emits bytes that are not UTF-8.
 pub fn stringify_indent_1(value: &Value) -> String {
     let mut bytes = Vec::new();
     let formatter = serde_json::ser::PrettyFormatter::with_indent(b" ");
@@ -18,6 +22,10 @@ pub fn stringify_indent_1(value: &Value) -> String {
 }
 
 /// `JSON.stringify(text)`: the text in quotes, with its escapes.
+///
+/// # Panics
+///
+/// If `text` fails to serialise as a JSON string.
 pub fn quote(text: &str) -> String {
     serde_json::to_string(text).expect("a string serialises")
 }

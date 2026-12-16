@@ -9,6 +9,9 @@ pub const SUPPORTED_PLATFORMS: [(&str, &str); 3] = [
 /// With no platform list mise locks every platform it knows, and for one the release has no binary for it picks whatever
 /// asset it can, which for this release is the package zip. A lock that names a platform we do not build for, or the wrong
 /// asset for one we do, is a problem. Returns the problems, empty when the lock is right or has no entry for the runner.
+///
+/// # Panics
+/// Panics if a fixed regular expression fails to compile or a decoded percent escape does not fit in a byte, neither of which can happen for these patterns and two hex digits.
 pub fn check_runner_lock(lock_text: &str) -> Vec<String> {
     use crate::pins::RUNNER_TOOL;
     // The entry is a header line and the lines under it up to the next line that starts a section. The TypeScript finds it

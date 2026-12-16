@@ -12,6 +12,10 @@ pub const COMPOSITION: &str = "workflows { ...Builtins.standardWorkflows(options
 
 /// Writes a scaffold.pkl with the given composition, the options (skills and binary on unless set) and the builtins left out, and returns its
 /// path with the folder that keeps it.
+///
+/// # Panics
+///
+/// Panics when the temporary directory or file cannot be created.
 pub fn config(
     without: &[&str],
     extra: &str,
@@ -36,6 +40,15 @@ pub fn config(
     (dir, path)
 }
 
+/// Writes a config with the given composition and builtins left out, and evaluates it.
+///
+/// # Errors
+///
+/// Returns the runner's error when the configuration cannot be evaluated or its contract cannot be parsed.
+///
+/// # Panics
+///
+/// Panics when the temporary directory or config file cannot be created.
 pub fn eval_config(
     without: &[&str],
     extra: &str,
@@ -47,6 +60,10 @@ pub fn eval_config(
 }
 
 /// The full composition rendered with these builtins left out: path to content (empty for an external file).
+///
+/// # Panics
+///
+/// Panics when the configuration fails to render, or when the contract has no `files` list or a file lacks a path.
 pub fn render(without: &[&str], extra: &str) -> BTreeMap<String, String> {
     let contract = eval_config(without, extra, COMPOSITION, "").expect("the configuration renders");
     contract["files"]
@@ -63,6 +80,10 @@ pub fn render(without: &[&str], extra: &str) -> BTreeMap<String, String> {
 }
 
 /// The names of the folders under `pkl/Builtins`, sorted.
+///
+/// # Panics
+///
+/// Panics when the `pkl/Builtins` folder cannot be read.
 pub fn folders() -> Vec<String> {
     let mut names: Vec<String> = std::fs::read_dir(root().join("pkl/Builtins"))
         .unwrap()
@@ -75,12 +96,28 @@ pub fn folders() -> Vec<String> {
 }
 
 /// Like `eval_config`, but the runner reports that the repository has (or has no) `.coderabbit.yaml`, which `reviewBot = "auto"` reads.
+///
+/// # Errors
+///
+/// Returns the runner's error when the configuration cannot be evaluated or its contract cannot be parsed.
+///
+/// # Panics
+///
+/// Panics when the temporary directory or config file cannot be created.
 pub fn eval_config_detecting(coderabbit_yaml: bool, extra: &str) -> Result<Value, String> {
     let (_keep, path) = config(&[], extra, COMPOSITION, "");
     crate::pkg::eval_detecting(&path, coderabbit_yaml)
 }
 
 /// Like `eval_config`, but the runner reports the Renovate configuration file the repository has (`""` for none), which `updater = "auto"` reads.
+///
+/// # Errors
+///
+/// Returns the runner's error when the configuration cannot be evaluated or its contract cannot be parsed.
+///
+/// # Panics
+///
+/// Panics when the temporary directory or config file cannot be created.
 pub fn eval_config_with_renovate(renovate_config: &str, extra: &str) -> Result<Value, String> {
     let (_keep, path) = config(&[], extra, COMPOSITION, "");
     crate::pkg::eval_with(&path, false, renovate_config)

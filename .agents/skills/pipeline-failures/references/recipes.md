@@ -11,6 +11,7 @@ One entry per cause, ordered by the first time this repository met it. Search by
 - [`.gitignore: was edited by hand since the last render`](#gitignore-was-edited-by-hand-since-the-last-render)
 - [`MISSED` in Mutation tests: a mutant that no test kills](#missed-in-mutation-tests-a-mutant-that-no-test-kills)
 - [`.mise.toml not found` in verify-release](#misetoml-not-found-in-verify-release)
+- [Contract schema drift: docs for function which may panic missing Panics section](#contract-schema-drift-docs-for-function-which-may-panic-missing-panics-section)
 
 ## `.rumdl.toml was edited by hand since the last render`
 
@@ -74,3 +75,12 @@ One entry per cause, ordered by the first time this repository met it. Search by
 - **Fix:** write the pin to `.mise.toml` in `release.yml`. A rerun of verify uses the tag's `release.yml` and fails again, so the published version cannot be promoted: release the next patch.
 - **Verify:** `cargo test -p scaffold-package-tests --test release_workflow --locked the_old_consumer` runs the step's setup lines and reads the pins with `scaffold_core::pins::read_pins`.
 - **Seen:** 14-12-2026, v0.5.1, #363.
+
+## Contract schema drift: docs for function which may panic missing Panics section
+
+- **Where:** `Contract schema drift`, step "Lint the generator", which runs Clippy with `--features schema`.
+- **Error:** `error: docs for function which may panic missing \`# Panics\` section` at `crates/scaffold-core/src/contract_schema.rs:17` and `:33`, with `-D clippy::missing-panics-doc` implied by `-D warnings`.
+- **Cause:** `contract_schema.rs` is compiled only under the `schema` feature. The workspace Clippy command without `--all-features` does not enable it, so a new workspace lint reaches the generator only in the contract-schema job.
+- **Fix:** document the generator's `expect` invariants with `# Panics` in `contract_schema.rs`. Run the workspace Clippy check with `--all-features` so feature-gated code is covered too.
+- **Verify:** `cargo clippy --workspace --all-targets --all-features --locked -- -D warnings` and `cargo clippy -p scaffold-core --all-targets --features schema --locked -- -D warnings` pass.
+- **Seen:** 16-12-2026, #470.

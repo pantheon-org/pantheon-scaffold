@@ -6,11 +6,17 @@ use std::time::Duration;
 /// Fetches `url` and returns the body. Redirects are followed. A status outside 200 to 299 is the error `HTTP <status>`;
 /// anything else that goes wrong is the error text of the connection. The whole request, body included, is stopped
 /// after `timeout`.
+///
+/// # Errors
+/// Returns an error when the request fails (invalid URL, connection error, timeout or redirect problem), or the status is outside 200 to 299 as `HTTP <status>`.
 pub fn get_text(url: &str, timeout: Duration) -> Result<String, String> {
     get_text_with(url, timeout, &[])
 }
 
 /// Like `get_text`, with request headers.
+///
+/// # Errors
+/// Returns an error for the same reasons as [`get_text`].
 pub fn get_text_with(
     url: &str,
     timeout: Duration,
@@ -34,6 +40,9 @@ pub struct Response {
 /// Like `get_text_with`, but a status outside 200 to 299 is an answer and not an error, so a caller can tell a 404 from a 503.
 /// Anything that goes wrong before there is an answer (no connection, a timeout, a body that cannot be read after a success) is
 /// the error text of the connection.
+///
+/// # Errors
+/// Returns an error when the request cannot be sent (invalid URL, connection error or timeout), or the body of a 2xx response cannot be read.
 pub fn get_with_status(
     url: &str,
     timeout: Duration,

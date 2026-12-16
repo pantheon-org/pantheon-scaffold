@@ -56,6 +56,12 @@ fn real_target(path: &Path) -> PathBuf {
 }
 
 /// Resolves a contract path to an absolute path inside `root`, or fails. The root must exist.
+///
+/// # Errors
+/// Returns an error when the path is empty, contains a null byte or a backslash, is absolute or starts with `~`, escapes the repository, the root cannot be canonicalised, or the path resolves outside the root through a symlink.
+///
+/// # Panics
+/// Panics if the path cannot be serialised for the error message, which cannot happen for a string.
 pub fn resolve_inside(root: &Path, rel: &str) -> Result<PathBuf, PathError> {
     let fail = |message: String| Err(PathError(message));
     if rel.is_empty() || rel.contains('\0') {

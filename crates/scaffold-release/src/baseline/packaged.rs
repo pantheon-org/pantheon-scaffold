@@ -17,6 +17,11 @@ use crate::json::{resolve, sort_like_javascript};
 
 pub const USAGE: &str = "usage: scaffold-release baseline packaged <tree root> <binary> <work dir>";
 
+/// The tree, binary and work directory paths, resolved against `cwd`.
+///
+/// # Errors
+///
+/// Returns the usage line when fewer than three arguments are given.
 pub fn parse_args(args: &[&str], cwd: &Path) -> Result<(PathBuf, PathBuf, PathBuf), String> {
     match args {
         [tree, binary, work, ..] => {

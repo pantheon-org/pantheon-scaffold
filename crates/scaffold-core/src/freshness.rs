@@ -34,6 +34,9 @@ pub struct Freshness {
 }
 
 /// The time in a record, or an error. Only a UTC time that ends in `Z` is accepted, so the record never depends on a time zone.
+///
+/// # Errors
+/// Returns an error when the text is not valid JSON, has a `schemaVersion` other than 1, `lastSuccessfulPinCheck` is missing or not a UTC time in `YYYY-MM-DDTHH:MM:SSZ` form, or names a time that does not exist.
 pub fn parse_freshness(text: &str) -> Result<OffsetDateTime, FreshnessError> {
     use time::format_description::well_known::Rfc3339;
     static SHAPE: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
@@ -67,6 +70,9 @@ pub fn parse_freshness(text: &str) -> Result<OffsetDateTime, FreshnessError> {
 
 /// The text of `freshness.json` for a pin check that succeeded at `now`: the time in UTC to the second, in the shape `parse_freshness`
 /// reads. The pin update writes it, and a failed check writes nothing, so a failing check never reads as fresh.
+///
+/// # Panics
+/// Panics if the time cannot be formatted, which cannot happen for a valid UTC time.
 pub fn render_freshness(now: OffsetDateTime) -> String {
     let when = now
         .to_offset(time::UtcOffset::UTC)
@@ -102,6 +108,12 @@ impl std::fmt::Debug for CheckOptions<'_> {
 
 /// Fetches the record and says whether it is fresh. A fetch that fails is retried and then fails closed: an unreadable
 /// record is never fresh.
+///
+/// # Errors
+/// Returns an error when every fetch attempt fails, the fetched record is not a valid freshness record, or the record is dated more than a day in the future.
+///
+/// # Panics
+/// Panics if an internal invariant is broken: the fetch loop ends with no fetched text, or a valid time cannot be formatted.
 pub fn check_freshness(opts: &CheckOptions) -> Result<Freshness, FreshnessError> {
     const DAY_MS: i128 = 86_400_000;
     let attempts = opts.attempts.max(1);

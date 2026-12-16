@@ -6,26 +6,12 @@
 //! after the line numbers and source snippets of pkl error messages are removed (allowed to differ).
 
 use std::io::Write;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 
-use crate::json::{quote, resolve, slice_utf16, sort_like_javascript};
-
-pub const USAGE: &str = "usage: scaffold-release baseline compare <baseline dir or frozen baseline.json> <candidate dir>";
-
-/// The baseline and candidate paths, resolved against `cwd`.
-///
-/// # Errors
-///
-/// Returns the usage line when fewer than two arguments are given.
-pub fn parse_args(args: &[&str], cwd: &Path) -> Result<(PathBuf, PathBuf), String> {
-    match args {
-        [a, b, ..] => Ok((resolve(a, cwd), resolve(b, cwd))),
-        _ => Err(USAGE.to_owned()),
-    }
-}
+use crate::json::{quote, slice_utf16, sort_like_javascript};
 
 #[cfg(test)]
 pub(super) fn names_for_test(dir: &Path) -> Vec<String> {

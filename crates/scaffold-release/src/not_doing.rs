@@ -22,12 +22,23 @@ pub const PAGE: &str = "docs/not-doing.md";
 pub const SCHEMA: &str = "docs/not-doing.schema.json";
 
 const TEMPLATE: &str = include_str!("../assets/not-doing.md.j2");
-const USAGE: &str = "usage: scaffold-release not-doing <render | check | due>";
+/// What the not-doing command asks for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Action {
+    Render,
+    Check,
+    Due,
+}
 
 /// `render` writes [`PAGE`], `check` reports drift or invalid data, `due` lists the entries past their review date.
-pub fn command(args: &[&str], root: &Path, out: &mut dyn Write, err: &mut dyn Write) -> i32 {
-    match args {
-        ["render"] => match render_file(root) {
+pub(crate) fn command(
+    action: Action,
+    root: &Path,
+    out: &mut dyn Write,
+    err: &mut dyn Write,
+) -> i32 {
+    match action {
+        Action::Render => match render_file(root) {
             Ok(count) => {
                 let _ = writeln!(out, "wrote {PAGE} ({count} {})", entries(count));
                 0
@@ -37,7 +48,7 @@ pub fn command(args: &[&str], root: &Path, out: &mut dyn Write, err: &mut dyn Wr
                 1
             }
         },
-        ["check"] => match check(root) {
+        Action::Check => match check(root) {
             Ok((drift, count, overdue)) => {
                 if drift {
                     let _ = writeln!(
@@ -55,7 +66,7 @@ pub fn command(args: &[&str], root: &Path, out: &mut dyn Write, err: &mut dyn Wr
                 1
             }
         },
-        ["due"] => match load(root) {
+        Action::Due => match load(root) {
             Ok(entries) => {
                 let overdue = due(&entries);
                 if overdue.is_empty() {
@@ -88,10 +99,6 @@ pub fn command(args: &[&str], root: &Path, out: &mut dyn Write, err: &mut dyn Wr
                 1
             }
         },
-        _ => {
-            let _ = writeln!(err, "{USAGE}");
-            2
-        }
     }
 }
 

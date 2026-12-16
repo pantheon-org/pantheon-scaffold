@@ -79,7 +79,7 @@ That is the whole standard set. From here on only `upgrade` edits the amends lin
 | `refused N file(s), nothing was written:` followed by the files | The render would overwrite a file that is there and differs, such as a `.gitignore` or `deny.toml` you wrote. Nothing is written, not even `scaffold.pkl`. These are the files `migrate` is for. |
 | the known-bad message of `render` | The release you named is on the known-bad list. |
 
-A usage mistake (`--ecosystem rust` without `--toolchain`, `--toolchain` with a repository that is not Rust, `--binary` without `--crate-name`, and so on) exits 2 with the usage text.
+A usage mistake (`--ecosystem rust` without `--toolchain`, `--toolchain` with a repository that is not Rust, `--binary` without `--crate-name`, and so on) exits 2 with a usage error; run `pantheon-scaffold init --help` for the options.
 
 ## For working on the package itself
 

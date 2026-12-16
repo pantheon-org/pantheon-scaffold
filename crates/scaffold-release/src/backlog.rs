@@ -21,8 +21,6 @@ use scaffold_core::backlog::{
 
 use crate::not_doing;
 
-const USAGE: &str = "usage: scaffold-release backlog <render | check> [--issues <file>]";
-
 /// The issue types the forms set. The first three exist in every account, the last three are this account's.
 pub const TYPES: [&str; 6] = [
     "Bug",
@@ -52,16 +50,22 @@ fn read(root: &Path, source: Option<&str>) -> Result<Vec<Issue>, String> {
     }
 }
 
+/// What the release backlog command asks for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Action {
+    Render,
+    Check,
+}
+
 /// `render` prints the order, `check` reports what is unrated.
-pub fn command(args: &[&str], root: &Path, out: &mut dyn Write, err: &mut dyn Write) -> i32 {
-    let (action, options) = match parse_args(args) {
-        Ok(parsed) => parsed,
-        Err(message) => {
-            let _ = writeln!(err, "{message}");
-            return 2;
-        }
-    };
-    let issues = match read(root, options.issues.as_deref()) {
+pub(crate) fn command(
+    action: Action,
+    source: Option<&str>,
+    root: &Path,
+    out: &mut dyn Write,
+    err: &mut dyn Write,
+) -> i32 {
+    let issues = match read(root, source) {
         Ok(issues) => issues,
         Err(message) => {
             let _ = writeln!(err, "{message}");
@@ -69,7 +73,7 @@ pub fn command(args: &[&str], root: &Path, out: &mut dyn Write, err: &mut dyn Wr
         }
     };
     match action {
-        "render" => match render_page(&issues) {
+        Action::Render => match render_page(&issues) {
             Ok(page) => {
                 let _ = write!(out, "{page}");
                 0
@@ -115,32 +119,6 @@ pub fn command(args: &[&str], root: &Path, out: &mut dyn Write, err: &mut dyn Wr
             1
         }
     }
-}
-
-#[derive(Debug)]
-struct Options {
-    issues: Option<String>,
-}
-
-/// Splits `<render | check>` from its flags. The first argument is the action, so a missing one is usage.
-fn parse_args(args: &[&str]) -> Result<(&'static str, Options), String> {
-    let (action, rest) = match args.split_first() {
-        Some((&"render", rest)) => ("render", rest),
-        Some((&"check", rest)) => ("check", rest),
-        _ => return Err(USAGE.to_owned()),
-    };
-    let mut options = Options { issues: None };
-    let mut rest = rest.iter();
-    while let Some(argument) = rest.next() {
-        match *argument {
-            "--issues" => match rest.next() {
-                Some(file) => options.issues = Some((*file).to_owned()),
-                None => return Err(format!("--issues needs a file\n{USAGE}")),
-            },
-            other => return Err(format!("unknown argument {other:?}\n{USAGE}")),
-        }
-    }
-    Ok((action, options))
 }
 
 /// One message per issue that cannot be accounted for, naming the type, the field, the entry or the successor it is missing.
@@ -313,28 +291,6 @@ mod tests {
         assert_eq!(plural(0), "issues");
         assert_eq!(plural(1), "issue");
         assert_eq!(plural(2), "issues");
-    }
-
-    #[test]
-    fn usage_names_the_actions() {
-        assert_eq!(parse_args(&[]).unwrap_err(), USAGE);
-        assert!(
-            parse_args(&["render", "--issues"])
-                .unwrap_err()
-                .contains("--issues needs a file")
-        );
-        assert!(
-            parse_args(&["render", "--nope"])
-                .unwrap_err()
-                .contains("unknown argument")
-        );
-        let (action, options) = parse_args(&["check", "--issues", "x.json"]).unwrap();
-        assert_eq!(action, "check");
-        assert_eq!(options.issues.as_deref(), Some("x.json"));
-        assert!(
-            parse_args(&["render", "--write"]).is_err(),
-            "the flag that stored the page is gone, so it is usage"
-        );
     }
 
     #[test]

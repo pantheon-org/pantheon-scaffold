@@ -9,9 +9,7 @@ use std::path::Path;
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 
-use crate::json::{resolve, sort_like_javascript, stringify_indent_1};
-
-pub const USAGE: &str = "usage: scaffold-release baseline freeze <snapshot dir> > baseline.json";
+use crate::json::{sort_like_javascript, stringify_indent_1};
 
 /// The frozen text of a snapshot folder, with a line break at the end.
 ///
@@ -49,13 +47,9 @@ pub fn freeze_text(dir: &Path) -> Result<String, String> {
     Ok(stringify_indent_1(&Value::Object(frozen)) + "\n")
 }
 
-/// Prints the frozen text. Exit 2 for a usage error, 1 when a file cannot be read.
-pub fn freeze(args: &[&str], cwd: &Path, out: &mut dyn Write, err: &mut dyn Write) -> i32 {
-    let Some(dir) = args.first() else {
-        let _ = writeln!(err, "{USAGE}");
-        return 2;
-    };
-    match freeze_text(&resolve(dir, cwd)) {
+/// Prints the frozen text. Exit 1 when a file cannot be read.
+pub fn freeze(dir: &Path, out: &mut dyn Write, err: &mut dyn Write) -> i32 {
+    match freeze_text(dir) {
         Ok(text) => {
             let _ = write!(out, "{text}");
             0

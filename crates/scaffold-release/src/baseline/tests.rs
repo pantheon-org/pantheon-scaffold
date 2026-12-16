@@ -2,7 +2,7 @@ use super::*;
 use crate::json::stringify_indent_1;
 use serde_json::{Value, json};
 use sha2::Digest;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 // helpers
 
@@ -52,6 +52,18 @@ fn run(f: impl FnOnce(&mut Vec<u8>, &mut Vec<u8>) -> i32) -> (i32, String, Strin
 
 fn compare_dirs(a: &Path, b: &Path) -> (i32, String, String) {
     run(|out, err| compare::compare(a, b, out, err))
+}
+
+/// Runs `scaffold-release baseline <args>` through the real CLI parser.
+fn command(
+    args: &[&str],
+    cwd: &Path,
+    out: &mut dyn std::io::Write,
+    err: &mut dyn std::io::Write,
+) -> i32 {
+    let mut full = vec!["baseline".to_owned()];
+    full.extend(args.iter().map(|a| (*a).to_owned()));
+    crate::run(&full, cwd, out, err)
 }
 
 fn change(dir: &Path, name: &str, edit: impl FnOnce(&mut Value)) {
@@ -372,15 +384,16 @@ fn the_frozen_text_has_one_entry_for_each_configuration_with_codes_files_and_a_m
 fn freeze_prints_the_text_and_a_missing_argument_or_folder_is_an_error() {
     let dir = folder(&["one"]);
     let arg = dir.path().to_string_lossy().into_owned();
-    let (code, out, err) = run(|o, e| freeze::freeze(&[&arg], Path::new("/"), o, e));
+    let (code, out, err) = run(|o, e| command(&["freeze", &arg], Path::new("/"), o, e));
     assert_eq!((code, err.as_str()), (0, ""));
     assert_eq!(out, freeze::freeze_text(dir.path()).unwrap());
-    let (code, out, err) = run(|o, e| freeze::freeze(&[], Path::new("/"), o, e));
-    assert_eq!(
-        (code, out.as_str(), err.as_str()),
-        (2, "", format!("{}\n", freeze::USAGE).as_str())
+    let (code, out, err) = run(|o, e| command(&["freeze"], Path::new("/"), o, e));
+    assert_eq!((code, out.as_str()), (2, ""));
+    assert!(
+        err.contains("SNAPSHOT_DIR") || err.contains("required arguments"),
+        "{err}"
     );
-    let (code, _, err) = run(|o, e| freeze::freeze(&["/no/such/folder"], Path::new("/"), o, e));
+    let (code, _, err) = run(|o, e| command(&["freeze", "/no/such/folder"], Path::new("/"), o, e));
     assert_eq!(code, 1);
     assert!(err.contains("/no/such/folder"), "{err}");
 }
@@ -401,7 +414,7 @@ fn a_missing_or_unknown_command_or_its_arguments_are_a_usage_error() {
         let (code, out, err) = run(|o, e| command(&args, Path::new("/"), o, e));
         assert_eq!((code, out.as_str()), (2, ""), "{args:?}");
         assert!(
-            err.starts_with("usage: scaffold-release baseline"),
+            err.to_lowercase().contains("usage") && err.contains("scaffold-release baseline"),
             "{args:?}: {err}"
         );
     }
@@ -424,50 +437,63 @@ fn compare_and_freeze_are_reached_through_the_command() {
 
 // snapshot
 
+fn snapshot_options(args: &[&str]) -> Result<crate::cli::SnapshotArgs, String> {
+    let mut full = vec!["baseline", "snapshot"];
+    full.extend_from_slice(args);
+    let parsed = crate::cli::parse_for_test(&full)?;
+    let crate::cli::ReleaseCommand::Baseline(b) = parsed.command else {
+        panic!("expected baseline")
+    };
+    let crate::cli::BaselineAction::Snapshot(s) = b.action else {
+        panic!("expected snapshot")
+    };
+    Ok(s)
+}
+
 #[test]
 fn the_snapshot_arguments_are_a_tree_a_binary_and_a_folder_and_the_api_may_come_anywhere() {
-    let cwd = Path::new("/work");
-    let expected = |api| snapshot::Args {
-        tree: PathBuf::from("/work/tree"),
-        binary: PathBuf::from("/bin/runner"),
-        out: PathBuf::from("/work/out"),
-        api,
-    };
+    let default = snapshot_options(&["tree", "/bin/runner", "out"]).unwrap();
     assert_eq!(
-        snapshot::parse_args(&["tree", "/bin/runner", "out"], cwd).unwrap(),
-        expected(snapshot::Api::New)
+        (
+            default.tree.as_str(),
+            default.binary.as_str(),
+            default.out.as_str(),
+            default.api.as_str()
+        ),
+        ("tree", "/bin/runner", "out", "new")
     );
     assert_eq!(
-        snapshot::parse_args(&["--api", "old", "tree", "/bin/runner", "out"], cwd).unwrap(),
-        expected(snapshot::Api::Old)
+        snapshot_options(&["--api", "old", "tree", "/bin/runner", "out"])
+            .unwrap()
+            .api,
+        "old"
     );
     assert_eq!(
-        snapshot::parse_args(&["tree", "--api", "old", "/bin/runner", "out"], cwd).unwrap(),
-        expected(snapshot::Api::Old)
+        snapshot_options(&["tree", "--api", "old", "/bin/runner", "out"])
+            .unwrap()
+            .api,
+        "old"
     );
     assert_eq!(
-        snapshot::parse_args(&["tree", "/bin/runner", "out", "--api", "new"], cwd).unwrap(),
-        expected(snapshot::Api::New)
+        snapshot_options(&["tree", "/bin/runner", "out", "--api", "new"])
+            .unwrap()
+            .api,
+        "new"
     );
-    assert_eq!(
-        snapshot::parse_args(&["tree", "/bin/runner", "out", "extra"], cwd).unwrap(),
-        expected(snapshot::Api::New)
-    );
+    assert!(snapshot_options(&["tree", "/bin/runner", "out", "extra"]).is_err());
 }
 
 #[test]
 fn a_bad_api_or_too_few_arguments_are_a_usage_error() {
-    let cwd = Path::new("/work");
-    for args in [
-        vec!["--api", "x", "a", "b", "c"],
-        vec!["a", "b", "c", "--api"],
-        vec!["--api"],
-    ] {
-        assert_eq!(
-            snapshot::parse_args(&args, cwd).unwrap_err(),
-            "--api must be old or new",
-            "{args:?}"
-        );
+    let args = vec!["--api", "x", "a", "b", "c"];
+    let error = snapshot_options(&args).unwrap_err();
+    assert!(
+        error.contains("old") && error.contains("new"),
+        "{args:?}: {error}"
+    );
+    for args in [vec!["a", "b", "c", "--api"], vec!["--api"]] {
+        let error = snapshot_options(&args).unwrap_err();
+        assert!(error.contains("a value is required"), "{args:?}: {error}");
     }
     for args in [
         vec![],
@@ -475,11 +501,7 @@ fn a_bad_api_or_too_few_arguments_are_a_usage_error() {
         vec!["a", "b"],
         vec!["--api", "old", "a", "b"],
     ] {
-        assert_eq!(
-            snapshot::parse_args(&args, cwd).unwrap_err(),
-            snapshot::USAGE,
-            "{args:?}"
-        );
+        assert!(snapshot_options(&args).is_err(), "{args:?}");
     }
 }
 
@@ -990,7 +1012,10 @@ fn check_with_a_bad_api_is_a_usage_error() {
         )
     });
     assert_eq!(code, 2);
-    assert_eq!(err, "--api must be old or new\n");
+    assert!(
+        err.contains("invalid value 'x'") && err.contains("old") && err.contains("new"),
+        "{err}"
+    );
 }
 
 #[test]

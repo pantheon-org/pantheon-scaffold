@@ -218,52 +218,57 @@ fn the_host_decides_which_target_can_be_built_here() {
     assert_eq!(host_target("linux", "riscv64"), None);
 }
 
+fn parse_build(args: &[&str]) -> Result<crate::cli::BuildRustArgs, String> {
+    let mut full = vec!["build-rust"];
+    full.extend_from_slice(args);
+    let parsed = crate::cli::parse_for_test(&full)?;
+    let crate::cli::ReleaseCommand::BuildRust(a) = parsed.command else {
+        panic!("expected build-rust")
+    };
+    Ok(a)
+}
+
 #[test]
 fn the_arguments_are_target_version_and_out_and_the_target_is_required() {
-    let cwd = Path::new("/work");
-    let a = parse_args(
-        &[
-            "--target",
-            "linux-x64",
-            "--version",
-            "1.2.3",
-            "--out",
-            "out",
-        ],
-        cwd,
-    )
+    let a = parse_build(&[
+        "--target",
+        "linux-x64",
+        "--version",
+        "1.2.3",
+        "--out",
+        "out",
+    ])
     .unwrap();
-    assert_eq!(
-        a,
-        Args {
-            target: "linux-x64".to_owned(),
-            version: "1.2.3".to_owned(),
-            out: PathBuf::from("/work/out"),
-            print_plan: false,
-        }
-    );
-    let defaults = parse_args(&["--target", "linux-x64"], cwd).unwrap();
-    assert_eq!(
-        (defaults.version.as_str(), defaults.out),
-        ("0.0.0", PathBuf::from("/work/dist"))
-    );
+    assert_eq!(a.target, "linux-x64");
+    assert_eq!(a.version.as_deref(), Some("1.2.3"));
+    assert_eq!(a.out, Some(PathBuf::from("out")));
+    assert!(!a.print_plan);
+    let defaults = parse_build(&["--target", "linux-x64"]).unwrap();
+    assert_eq!((defaults.version, defaults.out), (None, None));
     assert!(
-        parse_args(&["--target", "x", "--print-plan"], cwd)
+        parse_build(&["--target", "x", "--print-plan"])
             .unwrap()
             .print_plan
     );
-    assert_eq!(parse_args(&[], cwd).unwrap_err(), "--target needs a value");
-    assert_eq!(
-        parse_args(&["--target"], cwd).unwrap_err(),
-        "--target needs a value"
+    assert!(
+        parse_build(&["--target"])
+            .unwrap_err()
+            .contains("a value is required")
     );
-    assert_eq!(
-        parse_args(&["--target", "linux-x64", "--version"], cwd).unwrap_err(),
-        "--version needs a value"
+    assert!(
+        parse_build(&[])
+            .unwrap_err()
+            .contains("the following required arguments were not provided")
     );
-    assert_eq!(
-        parse_args(&["--target", "linux-x64", "--out"], cwd).unwrap_err(),
-        "--out needs a value"
+    assert!(
+        parse_build(&["--target", "linux-x64", "--version"])
+            .unwrap_err()
+            .contains("a value is required")
+    );
+    assert!(
+        parse_build(&["--target", "linux-x64", "--out"])
+            .unwrap_err()
+            .contains("a value is required")
     );
 }
 
@@ -290,7 +295,10 @@ fn the_plan_is_printed_as_json_in_the_shape_javascript_gives_it() {
 fn run_command(args: &[&str]) -> (i32, String, String) {
     let root = tempfile::tempdir().unwrap();
     let (mut out, mut err) = (Vec::new(), Vec::new());
-    let code = command(args, root.path(), &mut out, &mut err);
+    let full: Vec<String> = std::iter::once("build-rust".to_owned())
+        .chain(args.iter().map(|a| (*a).to_owned()))
+        .collect();
+    let code = crate::run(&full, root.path(), &mut out, &mut err);
     (
         code,
         String::from_utf8(out).unwrap(),
@@ -326,7 +334,9 @@ fn a_target_this_machine_cannot_build_is_refused_and_so_are_bad_arguments() {
             .as_str()
         )
     );
-    assert_eq!(run_command(&[]).2, "--target needs a value\n");
+    let (code, out, err) = run_command(&[]);
+    assert_eq!((code, out.as_str()), (2, ""));
+    assert!(err.contains("--target"), "{err}");
     assert_eq!(
         run_command(&["--target", "nope"]).2,
         "unknown target nope, expected one of linux-x64, linux-arm64, darwin-arm64\n"

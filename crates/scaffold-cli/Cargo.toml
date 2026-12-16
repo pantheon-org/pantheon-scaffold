@@ -16,6 +16,7 @@ name = "pantheon-scaffold"
 path = "src/main.rs"
 
 [dependencies]
+usage-rs.workspace = true
 scaffold-core = { path = "../scaffold-core" }
 # The shared agent-harness crates: agent detection and skill installation, as pantheon-journal and pantheon-adr use them.
 # A git tag until they are published to crates.io; the tag is immutable, so bump it deliberately.

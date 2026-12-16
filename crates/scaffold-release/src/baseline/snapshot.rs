@@ -17,10 +17,7 @@ use scaffold_core::pinmask::mask_pinned_uses;
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 
-use crate::json::{octal_mode, resolve, sort_like_javascript, stringify_indent_1};
-
-pub const USAGE: &str =
-    "usage: scaffold-release baseline snapshot <tree root> <binary> <out dir> [--api old|new]";
+use crate::json::{octal_mode, sort_like_javascript, stringify_indent_1};
 
 /// How the matrix configurations call the aggregators that gained a parameter: `new` is `toolingFiles(options)` and `old` is
 /// `toolingFiles()`, for a tree from before the presence work.
@@ -36,38 +33,6 @@ pub struct Args {
     pub binary: PathBuf,
     pub out: PathBuf,
     pub api: Api,
-}
-
-/// The arguments, or the message for a usage error.
-///
-/// # Errors
-///
-/// Returns a message when `--api` is not followed by `old` or `new`, or the usage line when fewer than three positional
-/// arguments are given.
-pub fn parse_args(args: &[&str], cwd: &Path) -> Result<Args, String> {
-    let api = match args.iter().position(|a| *a == "--api") {
-        None => Api::New,
-        Some(i) => match args.get(i + 1) {
-            Some(&"old") => Api::Old,
-            Some(&"new") => Api::New,
-            _ => return Err("--api must be old or new".to_owned()),
-        },
-    };
-    let positional: Vec<&str> = args
-        .iter()
-        .enumerate()
-        .filter(|(i, a)| **a != "--api" && (*i == 0 || args[*i - 1] != "--api"))
-        .map(|(_, a)| *a)
-        .collect();
-    let [tree, binary, out, ..] = positional[..] else {
-        return Err(USAGE.to_owned());
-    };
-    Ok(Args {
-        tree: resolve(tree, cwd),
-        binary: resolve(binary, cwd),
-        out: resolve(out, cwd),
-        api,
-    })
 }
 
 struct Run {

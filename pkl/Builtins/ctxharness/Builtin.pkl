@@ -99,6 +99,37 @@ function toolingFiles(): Mapping<String, GenFiles.GenFile> = new {
   [".github/scripts/ctxharness-report.sh"] = new GenFiles.GenFile { content = read("assets/ctxharness-report.sh").text; executable = true }
 }
 
+/// The ctxharness configuration, generated in Pkl (issue #496). The comments and the static assertions are emitted as text so the
+/// seeded file keeps its comments and ordering; the pinned version in the header is the only value. Seeded once: it belongs to the
+/// repository.
+local function ctxharnessConfig(): String = """
+  # ctxharness configuration, read by the agent-docs workflow (.github/scripts/ctxharness-report.sh) with `ctxharness run`.
+  # Seeded once by pantheon-scaffold: the assertions belong to the repository, and the scaffold never overwrites this file.
+  # Syntax: https://ctxharness.bruniaux.com (ctxharness \(Tools.ctxharness))
+  #
+  # The workflow already checks every path the agent docs name, with `ctxharness scan`; list a name that is not a path in .ctxharness-ignore.
+  # Add an assertion here for a claim scan cannot check, such as a version or a command. A file under include that does not exist is skipped.
+  version: 1
+
+  files:
+    include:
+      - "AGENTS.md"
+      - "CLAUDE.md"
+    exclude:
+      - "node_modules/**"
+
+  assertions:
+    - id: agent-docs-context-budget
+      label: Each agent doc, with its imports, fits in 8000 tokens
+      extractor: constant
+      extractorArgs:
+        value: "8000 tokens"
+      scanner: contextBudget
+      scannerArgs:
+        maxTokens: 8000
+        followImports: true
+  """ + "\n"
+
 /// The ctxharness configuration and the names scan skips, seeded once: both belong to the repository.
 function seedFiles(): Mapping<String, GenFiles.GenFile> = new {
   [".ctxharness-ignore"] = new GenFiles.GenFile {
@@ -107,7 +138,6 @@ function seedFiles(): Mapping<String, GenFiles.GenFile> = new {
   }
   [".ctxharness.yml"] = new GenFiles.GenFile {
     `class` = "seed"
-    template = read("assets/ctxharness.yml.j2").text
-    context = new Mapping { ["version"] = Tools.ctxharness }
+    content = ctxharnessConfig()
   }
 }

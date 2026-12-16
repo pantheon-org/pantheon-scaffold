@@ -1,6 +1,6 @@
-// Names a context key .claude/settings.json does not have.
+// Names a context key the no-cache-files script does not have.
 import "@PACKAGE@/GenFiles.pkl"
 import "@PACKAGE@/Presets.pkl"
 
 function apply(files: Mapping<String, GenFiles.GenFile>): Mapping<String, GenFiles.GenFile> =
-  Presets.amendContext(files, ".claude/settings.json", new Mapping { ["schemaUrls"] = "https://example.com/settings.json" })
+  Presets.amendContext(files, ".github/scripts/check-no-cache-files.sh", new Mapping { ["cacheDirsX"] = "node_modules .cache" })

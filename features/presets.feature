@@ -161,17 +161,17 @@ Feature: Presets
     And the project "preset-context"
     When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
-    And the file ".claude/settings.json" contains '"$schema": "https://example.com/settings.json"'
-    And the file ".claude/settings.json" does not contain "json.schemastore.org"
+    And the file ".github/scripts/check-no-cache-files.sh" contains 'cache_dirs="node_modules .cache"'
+    And the file ".github/scripts/check-no-cache-files.sh" does not contain "mutants.out"
 
   Scenario: a Preset that names a context key the template does not have fails and says which keys exist
     Given a new empty repository
     And the project "preset-context-bad-key"
     When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 1
-    And the error contains 'preset: context key "schemaUrls" does not exist in the template ".claude/settings.json". Keys: '
-    And the error contains "schemaUrl"
-    And the file ".claude/settings.json" does not exist
+    And the error contains 'preset: context key "cacheDirsX" does not exist in the template ".github/scripts/check-no-cache-files.sh". Keys: '
+    And the error contains "cacheDirs"
+    And the file ".github/scripts/check-no-cache-files.sh" does not exist
 
   Scenario: a Preset cannot replace the flags that say which builtins are present
     Given a new empty repository
@@ -180,7 +180,7 @@ Feature: Presets
     Then the exit code is 1
     And the error contains 'preset: context key "present" says which builtins and tools are present'
     And the error contains "change options.without instead"
-    And the file ".claude/settings.json" does not exist
+    And the file ".github/scripts/check-no-cache-files.sh" does not exist
 
   Scenario: a Preset that calls the context helper on a generated config fails and points to the file helper
     Given a new empty repository

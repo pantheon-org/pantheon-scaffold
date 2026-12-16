@@ -5,13 +5,15 @@ module pantheon.scaffold.builtins.ClaudeSettings
 import "../../GenFiles.pkl"
 import "../../Values.pkl"
 
+/// `JsonRenderer` with two-space indentation writes the same bytes as the template it replaces.
+local json: JsonRenderer = new JsonRenderer { indent = "  " }
+
 /// The file of this builtin that `toolingFiles()` renders.
 function toolingFiles(): Mapping<String, GenFiles.GenFile> = new {
   [".claude/settings.json"] = new GenFiles.GenFile {
-    template = read("assets/claude-settings.json.j2").text
-    context = new Mapping {
-      ["schemaUrl"] = Values.claudeSettingsSchemaUrl
-      ["sessionUrl"] = Values.claudeSessionUrl
-    }
+    content = json.renderValue(new Dynamic {
+      `$schema` = Values.claudeSettingsSchemaUrl
+      attribution = new Dynamic { sessionUrl = Values.claudeSessionUrl }
+    }) + "\n"
   }
 }

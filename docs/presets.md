@@ -68,10 +68,12 @@ A step is found by its `name`. A step without one cannot be targeted.
 
 Only a template file has a context. A config the Builtin generates as `content` in Pkl
 (for example `rust-toolchain.toml`, `.rumdl.toml`, `dist-workspace.toml`, `.betterleaks.toml`,
-the issue forms under `.github/ISSUE_TEMPLATE/`, `hk.shared.pkl`, `hk.pkl`, `mise.toml`, `.mise.toml`,
-`.agnix.toml` or `deny.toml`) rejects `Presets.amendContext` with `preset: file "..." is not a template,
-so it has no context. Change its content with amendFile, or replace the file.` Change it with
-`Presets.amendFile`, for example:
+`.github/actionlint.yaml`, `.coderabbit.yaml`, `.ctxharness.yml`, `.plumber.yaml`,
+`.github/zizmor.yml`, `.claude/settings.json`, the issue forms under `.github/ISSUE_TEMPLATE/`,
+`hk.shared.pkl`, `hk.pkl`, `mise.toml`, `.mise.toml`, `.agnix.toml` or `deny.toml`) rejects
+`Presets.amendContext` with `preset: file "..." is not a template, so it has no context.
+Change its content with amendFile, or replace the file.` Change it with `Presets.amendFile`,
+for example:
 
 ```pkl
 Presets.amendFile(files, ".github/ISSUE_TEMPLATE/config.yml", (f) -> (f) { content = f.content.replaceFirst("blank_issues_enabled: false", "blank_issues_enabled: true") })
@@ -164,8 +166,8 @@ Editing a Preset is how you change what is rendered: edit it and run `render`. I
 |---|---|
 | `preset: workflow "rust-cii" is not a builtin of this package version. Builtins: ...` | A typo, a package that no longer has that workflow, or a builtin that `options.without` leaves out (the message ends by saying so). |
 | `preset: job "build" does not exist in workflow "Rust CI". Jobs: build-test` | The same, for a job. |
-| `preset: context key "schemaUrls" does not exist in the template ".claude/settings.json". Keys: schemaUrl, sessionUrl` | A misspelt variable, or a package version that renamed it. The message lists the keys. |
-| `preset: file "deny.toml" is not a template, so it has no context. Change its content with amendFile, or replace the file.` | The file is generated as `content` in Pkl, so it has no context. Use `Presets.amendFile` on it, or replace the file. |
+| `preset: context key "cacheDirsX" does not exist in the template ".github/scripts/check-no-cache-files.sh". Keys: cacheDirs` | A misspelt variable, or a package version that renamed it. The message lists the keys. |
+| `preset: file "deny.toml" is not a template, so it has no context. Change its content with amendFile, or replace the file.` | The file is generated as `content` in Pkl (for example `deny.toml`, `.plumber.yaml` or `.rumdl.toml`), so it has no context. Use `Presets.amendFile` on it, or replace the file. |
 | `preset presets/x.pkl is listed by scaffold.pkl but the file does not exist` | `presets { }` lists a file that is not there. |
 | `scaffold.pkl does not evaluate with 0.1.8, so nothing was changed:` followed by pkl's message | `upgrade` found that the new package breaks the config or a Preset. |
 | `#/presets/0: does not match ...` | A path in `presets { }` is not a `.pkl` file under `presets/`. |

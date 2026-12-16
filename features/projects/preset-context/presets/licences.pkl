@@ -1,6 +1,6 @@
-// Changes a template variable of .claude/settings.json.
+// Changes a template variable of the no-cache-files script.
 import "@PACKAGE@/GenFiles.pkl"
 import "@PACKAGE@/Presets.pkl"
 
 function apply(files: Mapping<String, GenFiles.GenFile>): Mapping<String, GenFiles.GenFile> =
-  Presets.amendContext(files, ".claude/settings.json", new Mapping { ["schemaUrl"] = "https://example.com/settings.json" })
+  Presets.amendContext(files, ".github/scripts/check-no-cache-files.sh", new Mapping { ["cacheDirs"] = "node_modules .cache" })

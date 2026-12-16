@@ -10,6 +10,8 @@ The shared skills live under `.agents/skills/`, one folder per skill. This page 
 .agents/skills/<name>/
 ├── SKILL.md              # the procedure: when to use it, the steps, the anti-patterns
 ├── references/           # read on demand, not loaded with SKILL.md
+├── assets/               # optional: templates and schemas for structured artifacts
+├── scripts/              # optional: validation scripts for structured artifacts
 └── evals/                # the scenarios the auditor grades
     ├── instructions.json
     ├── summary.json
@@ -102,6 +104,30 @@ Each `scenario-NN/` needs all three files:
 
 Three valid scenarios is the threshold for the full D9 score. A criteria file whose scores sum to 99 or 101 is treated as invalid and only warns, so the number is worth checking by hand.
 
+## Structured artifacts
+
+When a skill creates or updates a Markdown artifact with a machine-checkable shape — YAML frontmatter fields, a table with fixed columns, any sub-structure a schema can describe — it ships three things besides the prose:
+
+1. **A YAML template** under `assets/templates/`, with example values and comments explaining each field. It is what an author copies from.
+2. **A JSON schema** under `assets/schemas/`, stating the same shape as enforceable constraints (`type`, `enum`, `pattern`, `required`, `minLength`, …). It is the source of truth the template illustrates.
+3. **A validation script** under `scripts/validate-*.sh`, checking a real artifact against the schema. It reads the constraints from the schema at runtime (with `jq`), not from a second copy in shell: constraints written in both places drift silently the first time one is edited without the other.
+
+`SKILL.md` names all three explicitly — the template and schema under **Prerequisites**, the script under **Scripts**, and the step that runs it under **Workflow**, at least before committing and ideally from a pre-commit hook.
+
+A plain-prose artifact needs none of this (its frontmatter still follows the shared convention), and a skill that only reads artifacts rather than creating or updating them does not need it at all. One template and one schema per structured shape; add a second script only when the artifact has another independent invariant to check, such as row survival as well as row well-formedness.
+
+### Anti-patterns
+
+- **Hardcoding the schema in the validation script.** `[[ "$type" =~ ^(Deferred|Shortcut)$ ]]` next to a schema that also lists `Accepted Risk` and `Open Decision` disagrees with it the moment either is edited, and nothing notices until a malformed artifact ships. Read the enum from the schema instead (`jq -r '.properties.type.enum | join("|")' "$SCHEMA"`).
+- **Shipping a template or schema that `SKILL.md` never mentions.** Nobody creating the artifact for the first time discovers the files and improvises the shape from memory.
+
+### State what enforces a rule, and how far
+
+When a skill's artifact has an immutability or append-only rule, state two things separately for each rule:
+
+- **What mechanism enforces it, and at what boundary.** A local pre-commit hook stops a normal local git workflow only; it does not stop a commit from a web UI or API, `git commit --no-verify`, or a machine without the hook. Say so rather than letting "there is a hook" imply more coverage than it has.
+- **Which parts are convention only.** A guard that checks one property (a row survived) does not mean every property the rule implies is checked (nothing else in the row changed). If a rule is deliberately unenforced past a point, say so, and say why it still matters: an honest gap is more useful than a false sense of completeness.
+
 ## One format, not two
 
 `skill-creator` writes `evals/<case>/prompt.md`, `case.yaml` and `graders/`, which is the Claude Code plugin format. The auditor does not read it: the same evals, converted to `scenario-NN/`, scored 17 of 20 on D9 where the plugin layout scored 4. Use the auditor's layout here, and do not keep both, because two descriptions of one test drift apart.
@@ -125,3 +151,4 @@ A CI failure goes in a recipe ([pipeline-failures](../.agents/skills/pipeline-fa
 - [spike-review](../.agents/skills/spike-review/SKILL.md) — a read-only four-reviewer gate that turns a completed Spike's evidence into accept, return for evidence, reject or decision needed.
 - [pipeline-failures](../.agents/skills/pipeline-failures/SKILL.md) — a skill whose references hold a growing recipe book.
 - [work-issue](../.agents/skills/work-issue/SKILL.md) — a skill that validates an issue before code and maps its status transitions onto the tracker's native signals.
+- [skill-authoring](https://github.com/pantheon-org/claude-code-personalities/blob/main/.agents/instructions/skill-authoring.md) — the source of the structured-artifact rules.

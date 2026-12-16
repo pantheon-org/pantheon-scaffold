@@ -7,7 +7,6 @@ use scaffold_core::backlog::Action;
 use usage_rs::{Args, Cli, Subcommands};
 
 use crate::Flags;
-use crate::MAX_AGE_DAYS;
 use crate::VERSION;
 use crate::skill::SkillArgs;
 
@@ -474,8 +473,6 @@ fn resolve_path(cwd: &Path, value: &Path) -> PathBuf {
 fn base_flags(cwd: &Path) -> Flags {
     Flags {
         root: cwd.to_owned(),
-        attempts: 3,
-        max_age_days: MAX_AGE_DAYS,
         ..Flags::default()
     }
 }

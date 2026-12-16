@@ -298,6 +298,50 @@ mod tests {
     }
 
     #[test]
+    fn choosing_more_than_one_mode_is_a_usage_error() {
+        for args in [
+            &["--list", "--file", "SKILL.md"][..],
+            &["--list", "--write", "out"],
+            &["--list", "--install"],
+            &["--file", "SKILL.md", "--write", "out"],
+            &["--file", "SKILL.md", "--install"],
+            &["--write", "out", "--install"],
+            &[
+                "--list",
+                "--file",
+                "SKILL.md",
+                "--write",
+                "out",
+                "--install",
+            ],
+        ] {
+            let (code, out, err) = run(args, Path::new("."));
+            assert_eq!((code, out.as_str()), (2, ""), "{args:?}");
+            assert_eq!(
+                err, "skill: choose one of --list, --file, --write or --install\n",
+                "{args:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn install_only_options_without_install_are_a_usage_error() {
+        for args in [
+            &["--agent", "claude-code"][..],
+            &["--global"],
+            &["--dry-run"],
+            &["--agent", "claude-code", "--global", "--dry-run"],
+        ] {
+            let (code, out, err) = run(args, Path::new("."));
+            assert_eq!((code, out.as_str()), (2, ""), "{args:?}");
+            assert_eq!(
+                err, "skill: --agent, --global and --dry-run belong to --install\n",
+                "{args:?}"
+            );
+        }
+    }
+
+    #[test]
     fn anything_else_prints_the_usage_and_exits_2() {
         for args in [&["--nope"][..], &["--file"], &["--write"], &["--list", "x"]] {
             let (code, out, err) = run(args, Path::new("."));

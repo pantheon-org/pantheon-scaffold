@@ -509,3 +509,21 @@ pub(crate) fn parse_for_test(args: &[&str]) -> Result<ReleaseCli, String> {
     ReleaseCli::parse_from(&refs)
         .map_err(|error| usage_rs::render_failure_plain(ReleaseCli::spec(), &refs, &error))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::Hours;
+    use std::str::FromStr;
+
+    #[test]
+    fn hours_must_be_a_positive_whole_number() {
+        assert_eq!(Hours::from_str("24").unwrap().0, 24);
+        for bad in ["0", "-1", "1.5", "many", ""] {
+            let error = Hours::from_str(bad).unwrap_err();
+            assert_eq!(
+                error,
+                format!("--since needs a positive number of hours, not {bad:?}")
+            );
+        }
+    }
+}

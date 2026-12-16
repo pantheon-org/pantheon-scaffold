@@ -4,6 +4,8 @@ The shared skills live under `.agents/skills/`, one folder per skill. This page 
 
 ## Layout
 
+`migrate-repository` is the one skill the runner embeds (`pantheon-scaffold skill`), so a change to it changes the binary ([ADR-0040](adr/0040-ship-the-migrate-skill-inside-the-runner.md)).
+
 ```text
 .agents/skills/<name>/
 ├── SKILL.md              # the procedure: when to use it, the steps, the anti-patterns

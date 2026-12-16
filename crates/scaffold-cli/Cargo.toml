@@ -17,11 +17,14 @@ path = "src/main.rs"
 
 [dependencies]
 scaffold-core = { path = "../scaffold-core" }
+# The shared agent-harness crates: agent detection and skill installation, as pantheon-journal and pantheon-adr use them.
+# A git tag until they are published to crates.io; the tag is immutable, so bump it deliberately.
+pahdk-install = { git = "https://github.com/pantheon-org/pantheon-agentic-harness-dev-kit.git", tag = "v0.1.0-rc.4" }
 serde_json = { version = "1", features = ["preserve_order"] }
+tempfile = "3"
 time = "0.3"
 
 [dev-dependencies]
-tempfile = "3"
 time = { version = "0.3", features = ["formatting", "macros"] }
 
 [lints]

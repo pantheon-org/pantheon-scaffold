@@ -5,7 +5,7 @@ options {
   ecosystem = "typescript"
   runnerVersion = "0.1.9"
   plumberMinPoints = 90
-  // The scenario looks for `continue-on-error` anywhere in the file; the comment steps carry it, so they are off here (plumber-comments.feature).
+  // The scenario looks for `continue-on-error` anywhere in the file; the comment steps carry it, so they are off here (pkl/Builtins/plumber/tests/plumber-comments.feature).
   plumberComments = false
 }
 

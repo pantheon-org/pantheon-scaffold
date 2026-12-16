@@ -31,10 +31,10 @@ Respect these, in this order of use:
 - `crates/scaffold-cli`: the runner binary. `crates/scaffold-cli/src/skill.rs` and `crates/scaffold-cli/build.rs` carry the `migrate-repository` skill from `.agents/skills/` ([ADR-0040](docs/adr/0040-ship-the-migrate-skill-inside-the-runner.md)); a change to that skill changes the binary.
 - `crates/scaffold-core`: shared library code.
 - `crates/scaffold-release`: the repository's own maintenance tooling (build, smoke, promote, pins, the not-doing page, the backlog check and the session notices). The backlog order itself is `scaffold-core`'s, so the runner's `backlog render` and `backlog publish` use it too.
-- `crates/scaffold-features`: the cucumber harness for `features/`.
+- `crates/scaffold-features`: the cucumber harness for `features/` and `pkl/Builtins/<name>/tests/`.
 - `tests/shell/`: the shared `test_helper.bash` and the bats tests of the Shell scripts in `.github/scripts/` that belong to no Builtin; a Builtin's tests live in `pkl/Builtins/<name>/tests/` (`mise run test:shell`; [how to write one](tests/shell/README.md)).
-- `features/`: black-box behaviour of the runner, written as `.feature` files.
-- `pkl/`: the package. `pkl/Builtins/<name>/` is one Builtin. `pkl/PklProject` holds the package version.
+- `features/`: black-box behaviour of the runner, written as `.feature` files shared by several Builtins or by none.
+- `pkl/`: the package. `pkl/Builtins/<name>/` is one Builtin, with its assets, its bats tests and the single-Builtin `.feature` files in `tests/`; `pkl/PklProject` holds the package version and excludes every `tests/` folder from the zip.
 - `presets/`: this repository's own Presets, applied by `scaffold.pkl`.
 - `scaffold.pkl`: this repository, rendered by its own scaffold.
 - `runner/`: only `package.json` is left (see Language Preference).

@@ -1,6 +1,6 @@
 //! `options.plumberComments`: the findings the Plumber gate does not block on are shown where a review sees them, as one rolling issue for
 //! what is on main and one comment on each pull request from the same repository. On by default; off keeps the findings in the Security tab.
-//! features/plumber-comments.feature shows it through the runner. The scripts run here against a fake `gh`.
+//! pkl/Builtins/plumber/tests/plumber-comments.feature shows it through the runner. The scripts run here against a fake `gh`.
 
 use scaffold_package_tests::parse_yaml;
 use scaffold_package_tests::pkg::{actionlint, content, eval, mode, paths, root};

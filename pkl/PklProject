@@ -11,4 +11,8 @@ package {
   license = "MIT"
   sourceCode = "https://github.com/pantheon-org/pantheon-scaffold"
   issueTracker = "https://github.com/pantheon-org/pantheon-scaffold/issues"
+  exclude {
+    "tests/**"
+    "**/tests/**"
+  }
 }

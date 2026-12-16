@@ -1,5 +1,6 @@
 //! Black-box features for the runner. The same files run against any build of the runner: the binary is named by the
-//! `SCAFFOLD_BIN` environment variable, and nothing here knows what language it was written in.
+//! `SCAFFOLD_BIN` environment variable, and nothing here knows what language it was written in. Shared features live in
+//! `features/`; a feature that covers one Builtin alone lives in that Builtin's `pkl/Builtins/<name>/tests/` folder.
 //!
 //! Needs `pkl` and `git` on the PATH, and a checkout of this repository for the pkl package and the fixtures.
 
@@ -570,6 +571,27 @@ fn skipped_tags() -> Vec<String> {
         .collect()
 }
 
+/// Every folder the feature harness reads: the shared `features/` folder, then each Builtin's `tests/` folder that holds a feature file.
+fn feature_roots(checkout: &Path) -> Vec<PathBuf> {
+    let mut roots = vec![checkout.join("features")];
+    let builtins = fs::read_dir(checkout.join("pkl/Builtins")).expect("the Builtins folder");
+    let mut tests: Vec<PathBuf> = builtins
+        .filter_map(Result::ok)
+        .map(|entry| entry.path().join("tests"))
+        .filter(|path| {
+            path.is_dir()
+                && fs::read_dir(path).is_ok_and(|entries| {
+                    entries.flatten().any(|entry| {
+                        entry.path().extension().and_then(|ext| ext.to_str()) == Some("feature")
+                    })
+                })
+        })
+        .collect();
+    tests.sort();
+    roots.extend(tests);
+    roots
+}
+
 #[tokio::main]
 async fn main() {
     let skip = skipped_tags();
@@ -579,17 +601,21 @@ async fn main() {
             skip.join(", ")
         );
     }
-    ScaffoldWorld::cucumber()
-        .fail_on_skipped()
-        .filter_run_and_exit(
-            Path::new(env!("CARGO_MANIFEST_DIR")).join("../../features"),
-            move |feature, _, scenario| {
+    let checkout = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../..")
+        .canonicalize()
+        .expect("the checkout");
+    for root in feature_roots(&checkout) {
+        let skip = skip.clone();
+        ScaffoldWorld::cucumber()
+            .fail_on_skipped()
+            .filter_run_and_exit(root, move |feature, _, scenario| {
                 !feature
                     .tags
                     .iter()
                     .chain(&scenario.tags)
                     .any(|tag| skip.contains(tag))
-            },
-        )
-        .await;
+            })
+            .await;
+    }
 }

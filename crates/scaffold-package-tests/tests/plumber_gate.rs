@@ -1,6 +1,6 @@
 //! The Plumber score gate: `options.plumberMinPoints`. Unset (the default), only a Critical finding blocks a pull request, because the Plumber
 //! action runs with `soft-fail` and `continue-on-error`. Set, the action's own score gate is switched back on, so a score under the minimum
-//! blocks too, and the Critical gate stays as the second check. features/plumber-gate.feature shows it through the runner.
+//! blocks too, and the Critical gate stays as the second check. pkl/Builtins/plumber/tests/plumber-gate.feature shows it through the runner.
 
 use scaffold_package_tests::parse_yaml;
 use scaffold_package_tests::pkg::{actionlint, content, eval, root};

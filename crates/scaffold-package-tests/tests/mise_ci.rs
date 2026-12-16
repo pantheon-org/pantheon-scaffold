@@ -1,4 +1,5 @@
-//! The mise-ci builtin: one job per mise task, named after the task, for a repository whose gates are mise tasks. features/mise-ci.feature
+//! The mise-ci builtin: one job per mise task, named after the task, for a repository whose gates are mise tasks.
+//! pkl/Builtins/mise-ci/tests/mise-ci.feature
 //! shows the behaviour through the runner. These tests fix the shape of the workflow and the option checks, so a task, token or base-ref path
 //! cannot move without a test failing.
 

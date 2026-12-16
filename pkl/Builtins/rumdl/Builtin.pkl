@@ -8,15 +8,42 @@ import "../../Presence.pkl"
 import "../../Values.pkl"
 import "../Shared.pkl"
 
+/// A list of TOML strings on one line, as `["a", "b"]`.
+local function quoted(items: List<String>): String =
+  items.map((i) -> "\"\(i)\"").join(", ")
+
+/// The `exclude` list entries, with the Rust build folder only for a Rust repository.
+local function excludeLines(opts: Config.Options): String =
+  (if (opts.ecosystem == "rust") "  # The Rust build folder is generated.\n  \"target/**\",\n" else "") +
+  "  # release-please writes the changelog, so its formatting is not the repository's to change.\n  \"CHANGELOG.md\",\n  # Retired work keeps its wording (.agents/rules/docs.md), so its findings are not fixed in place.\n  \"archive/**\","
+
 /// The file of this builtin that `toolingFiles()` renders. The hint in its first line names `mise run lint` only when the mise builtin is present.
 /// Only a Rust repository excludes its `target/` build folder.
 function toolingFiles(opts: Config.Options, p: Presence.Present): Mapping<String, GenFiles.GenFile> = new {
   [".rumdl.toml"] = new GenFiles.GenFile {
-    template = read("assets/rumdl.toml.j2").text
-    context = new Mapping {
-      ["present"] = p.presentFlags
-      ["rust"] = opts.ecosystem == "rust"
-      ["disabled"] = Values.rumdlDisabled
-    }
+    content =
+      (if (p.presentFlags["mise"])
+        "# rumdl configuration. Lint everything with: mise run lint   (or: rumdl check .)\n"
+        else "# rumdl configuration. Lint everything with: rumdl check .\n") +
+      """
+      # Same rules switched off as the tekhne configuration.
+
+      [global]
+      disable = [\(quoted(Values.rumdlDisabled))]
+      include = ["**/*.md"]
+      exclude = [
+      \(excludeLines(opts))
+      ]
+
+      [MD010]
+      code-blocks = false
+
+      # The pull request template starts with an HTML comment and a level 2 heading, so MD041 can never pass for it.
+      # The glob covers the two assets the pull-request-template builtin renders, and starts with **/ because a literal
+      # path inside a dot-directory does not match in rumdl 0.3.x. Every other file is still checked by MD041.
+      [per-file-ignores]
+      "**/pull_request_template*.md" = ["MD041"]
+
+      """
   }
 }

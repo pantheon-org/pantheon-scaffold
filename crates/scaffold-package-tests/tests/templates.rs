@@ -1,8 +1,9 @@
-//! Ported from `runner/test/templates.test.ts`: the assets the builtins ship are templates, and no builtin patches rendered text.
+//! Ported from `runner/test/templates.test.ts`: the assets the builtins ship are templates, the converted configs are
+//! generated as `content` in Pkl, and no builtin patches rendered text.
 
 use regex::Regex;
-use scaffold_package_tests::pkg::{file, root};
-use scaffold_package_tests::presence::{COMPOSITION, eval_config};
+use scaffold_package_tests::pkg::{raw_eval, root};
+use scaffold_package_tests::repo::temp_dir;
 use std::path::PathBuf;
 
 struct Asset {
@@ -46,17 +47,28 @@ fn every_toml_yaml_and_json_asset_a_builtin_ships_is_a_jinja_template() {
     assert!(!assets().is_empty(), "the builtins ship assets");
 }
 
-/// Issue #496/#499: these YAML and JSON tool configs are generated in Pkl code as `content`; none of them is a template with a context.
+/// The configs converted from Jinja templates to Pkl code carry `content` and neither `template` nor `context`, read from the raw
+/// contract before the runner renders any template.
 #[test]
-fn the_yaml_and_json_tool_configs_are_content_with_no_template_or_context() {
-    let contract = eval_config(
-        &[],
-        "reviewBot = \"coderabbit\"; compositeAction = true",
-        COMPOSITION,
-        "",
+fn the_converted_configs_are_content_with_no_template_or_context() {
+    let dir = temp_dir();
+    let config = dir.path().join("scaffold.pkl");
+    let r = root();
+    std::fs::write(
+        &config,
+        format!(
+            "amends \"file://{r}/pkl/Config.pkl\"\nimport \"file://{r}/pkl/Builtins.pkl\"\noptions {{ ecosystem = \"rust\"; toolchain = \"1.96.1\"; binary = true; skills = true; reviewBot = \"coderabbit\"; compositeAction = true; runnerVersion = \"0.1.9\"; crateName = \"demo\"; skillName = \"demo-skill\" }}\nfiles {{\n  ...Builtins.baseFiles(options)\n  ...Builtins.toolingFiles(options)\n  ...Builtins.standardFiles(options)\n}}\n",
+            r = r.display()
+        ),
     )
-    .expect("the full composition renders");
+    .unwrap();
+    let contract = raw_eval(&config).unwrap_or_else(|e| panic!("{e}"));
+    let files = contract["files"].as_array().expect("a contract has files");
     for path in [
+        "rust-toolchain.toml",
+        ".rumdl.toml",
+        "dist-workspace.toml",
+        ".betterleaks.toml",
         ".github/actionlint.yaml",
         ".coderabbit.yaml",
         ".ctxharness.yml",
@@ -64,13 +76,13 @@ fn the_yaml_and_json_tool_configs_are_content_with_no_template_or_context() {
         ".github/zizmor.yml",
         ".claude/settings.json",
     ] {
-        let f = file(&contract, path);
-        assert!(
-            f["content"].as_str().is_some_and(|s| !s.is_empty()),
-            "{path} has content"
-        );
-        assert!(f.get("template").is_none(), "{path} has no template");
-        assert!(f.get("context").is_none(), "{path} has no context");
+        let file = files
+            .iter()
+            .find(|f| f["path"] == path)
+            .unwrap_or_else(|| panic!("no file {path}"));
+        assert!(file["content"].is_string(), "{path} has content");
+        assert!(file.get("template").is_none(), "{path} has no template");
+        assert!(file.get("context").is_none(), "{path} has no context");
     }
 }
 

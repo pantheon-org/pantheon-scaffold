@@ -13,6 +13,7 @@ pub mod not_doing;
 pub mod notify;
 pub mod promote;
 pub mod smoke;
+pub(crate) mod tools;
 pub mod update_pins;
 
 use std::ffi::OsStr;

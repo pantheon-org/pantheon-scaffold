@@ -312,6 +312,47 @@ Send a session notice
 
 - **`-h --help`** — Print help
 
+## `scaffold-release worktrees`
+
+- **Usage:** `scaffold-release worktrees <SUBCOMMAND>`
+
+Inventory and prune the linked worktrees
+
+### Flags
+- **`-h --help`** — Print help
+
+## `scaffold-release worktrees list`
+
+- **Usage:** `scaffold-release worktrees list [--base <REF>]`
+
+List the linked worktrees, where their work stands and how much build output they hold
+
+### Flags
+- **`--base <REF>`** — Branch that work must be on to count as merged
+
+  **Default:** `origin/main`
+
+- **`-h --help`** — Print help
+
+## `scaffold-release worktrees prune`
+
+- **Usage:** `scaffold-release worktrees prune [FLAGS]`
+
+Remove the worktrees whose work has landed
+
+### Flags
+- **`--base <REF>`** — Branch that work must be on to count as merged
+
+  **Default:** `origin/main`
+
+- **`--apply`** — Remove the worktrees, instead of printing what would be removed
+
+- **`--force`** — Also remove worktrees with uncommitted files or work that has not landed
+
+- **`--sweep-targets`** — Also delete build output that no worktree claims
+
+- **`-h --help`** — Print help
+
 ## `scaffold-release adoption`
 
 - **Usage:** `scaffold-release adoption <--data <DIR>> <--today <DATE>> <SUBCOMMAND>`

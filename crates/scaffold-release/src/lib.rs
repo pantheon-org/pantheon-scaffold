@@ -16,6 +16,7 @@ pub mod promote;
 pub mod smoke;
 pub(crate) mod tools;
 pub mod update_pins;
+pub(crate) mod worktrees;
 
 use std::ffi::OsStr;
 use std::io::Write;

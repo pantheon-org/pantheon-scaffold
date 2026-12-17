@@ -293,6 +293,17 @@ mod tests {
     }
 
     #[test]
+    fn a_problem_names_the_line_it_is_on() {
+        let source = "module test.Tools\n\n/// A tool.\n/// verified: 2026-09-16\nconst tool: String = \"1.0.0\"\n";
+        let error = check_text(source, date(2026, 12, 16)).unwrap_err();
+        assert!(error[0].starts_with("pkl/Tools.pkl:4:"), "{error:?}");
+
+        let source = "module test.Tools\n/// A tool.\n\nconst tool: String = \"1.0.0\"\n";
+        let error = check_text(source, date(2026, 12, 16)).unwrap_err();
+        assert!(error[0].starts_with("pkl/Tools.pkl:4:"), "{error:?}");
+    }
+
+    #[test]
     fn a_constant_name_is_read_from_the_opening_line_only() {
         assert_eq!(const_name("const tool: String = \"x\""), Some("tool"));
         assert_eq!(

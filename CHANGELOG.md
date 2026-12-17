@@ -1,5 +1,59 @@
 # Changelog
 
+## [0.6.0](https://github.com/pantheon-org/pantheon-scaffold/compare/v0.5.2...v0.6.0) (2026-12-17)
+
+
+### ⚠ BREAKING CHANGES
+
+* **builtins:** generate the mise, agnix and cargo-deny configs in Pkl ([#505](https://github.com/pantheon-org/pantheon-scaffold/issues/505))
+* **builtins:** generate the YAML and JSON tool configs in Pkl ([#503](https://github.com/pantheon-org/pantheon-scaffold/issues/503))
+* **builtins:** generate the issue-forms and hk configs in Pkl ([#504](https://github.com/pantheon-org/pantheon-scaffold/issues/504))
+* **builtins:** generate the toolchain, rumdl, release and secrets configs in Pkl ([#502](https://github.com/pantheon-org/pantheon-scaffold/issues/502))
+* **pkl:** add the no-cache-files builtin ([#405](https://github.com/pantheon-org/pantheon-scaffold/issues/405))
+
+### Features
+
+* **audit-skill:** fail the skill audit only when a change makes the grade worse ([#381](https://github.com/pantheon-org/pantheon-scaffold/issues/381)) ([36c316b](https://github.com/pantheon-org/pantheon-scaffold/commit/36c316b7d13d074ab51588ce5bcc9806586cb567))
+* **builtins:** add Biome and markdownlint Builtins ([#495](https://github.com/pantheon-org/pantheon-scaffold/issues/495)) ([5c6df59](https://github.com/pantheon-org/pantheon-scaffold/commit/5c6df59e9841fc369058b67589976268d9dc92d0))
+* **cargo-deny:** cache the cargo-deny binary between runs ([#375](https://github.com/pantheon-org/pantheon-scaffold/issues/375)) ([1b3b4d4](https://github.com/pantheon-org/pantheon-scaffold/commit/1b3b4d47bc92f35977b7ea900f30c17e1cca0022))
+* **cli:** adopt usage-rs for the runner and release tools ([#501](https://github.com/pantheon-org/pantheon-scaffold/issues/501)) ([37e560c](https://github.com/pantheon-org/pantheon-scaffold/commit/37e560c8876750c862342b3540c2e47ef06da798))
+* **issue-forms:** require a consumer-impact answer on issues and pull requests ([#403](https://github.com/pantheon-org/pantheon-scaffold/issues/403)) ([50a61a1](https://github.com/pantheon-org/pantheon-scaffold/commit/50a61a1b7de8bf149a50ae341c21184226018ac5))
+* **issues:** require acceptance criteria and conditions of satisfaction ([#522](https://github.com/pantheon-org/pantheon-scaffold/issues/522)) ([b7dc677](https://github.com/pantheon-org/pantheon-scaffold/commit/b7dc6771f40d8151fb74e490d8127b40467d1af2))
+* **migrate:** choose keep or overwrite per drifted file ([#442](https://github.com/pantheon-org/pantheon-scaffold/issues/442)) ([79031c9](https://github.com/pantheon-org/pantheon-scaffold/commit/79031c9fb9520155c9880c76042fd0e71a786172))
+* **migrate:** honor the linter a repository already uses ([#489](https://github.com/pantheon-org/pantheon-scaffold/issues/489)) ([32e7a29](https://github.com/pantheon-org/pantheon-scaffold/commit/32e7a292dc3fbdd234e14392cd6c96fcf347455c))
+* **migrate:** move a root renovate.json5 into a Preset ([#440](https://github.com/pantheon-org/pantheon-scaffold/issues/440)) ([260f967](https://github.com/pantheon-org/pantheon-scaffold/commit/260f967f05d9304121afad394ede28c30d132e92))
+* **pkl:** add a scorecard builtin that runs openssf scorecard weekly ([#385](https://github.com/pantheon-org/pantheon-scaffold/issues/385)) ([7aac38f](https://github.com/pantheon-org/pantheon-scaffold/commit/7aac38f4aa24a445ca4d29bcb0cf3d8dae85c572)), refs [#229](https://github.com/pantheon-org/pantheon-scaffold/issues/229)
+* **pkl:** add an idiomatic rust rule and the opt-in rust-idioms builtin ([#433](https://github.com/pantheon-org/pantheon-scaffold/issues/433)) ([fe16736](https://github.com/pantheon-org/pantheon-scaffold/commit/fe1673658e1160d34ada48986403dbc4a032fed0))
+* **pkl:** add the no-cache-files builtin ([#405](https://github.com/pantheon-org/pantheon-scaffold/issues/405)) ([777ea1e](https://github.com/pantheon-org/pantheon-scaffold/commit/777ea1e8f737398a41d828e14703c7a7eed79d9c))
+* **pkl:** cancel the run when a job fails ([#422](https://github.com/pantheon-org/pantheon-scaffold/issues/422)) ([34d89bc](https://github.com/pantheon-org/pantheon-scaffold/commit/34d89bccce203c928457c54d4e859d3f66ff9603))
+* **pkl:** keep the backlog order in one pinned issue ([#408](https://github.com/pantheon-org/pantheon-scaffold/issues/408)) ([409ef0e](https://github.com/pantheon-org/pantheon-scaffold/commit/409ef0ec7fc962596550508779b3bababd1e80b2))
+* **pkl:** refuse a push when origin/main changed a file the branch changes ([#434](https://github.com/pantheon-org/pantheon-scaffold/issues/434)) ([7d8eff8](https://github.com/pantheon-org/pantheon-scaffold/commit/7d8eff8a01bdb6aae33edc5ae65dac58cd53ccd4)), refs [#344](https://github.com/pantheon-org/pantheon-scaffold/issues/344)
+* **pr-issue:** check the pull request template's sections, not only the issue line ([#402](https://github.com/pantheon-org/pantheon-scaffold/issues/402)) ([4218170](https://github.com/pantheon-org/pantheon-scaffold/commit/421817019a04013e51774b8de5c63451834a7747))
+* **release-automerge:** refuse a release pr that changes files release-please does not write ([#383](https://github.com/pantheon-org/pantheon-scaffold/issues/383)) ([bdadb54](https://github.com/pantheon-org/pantheon-scaffold/commit/bdadb54e66efd116ec6e37e13beb7a68a468c837)), refs [#348](https://github.com/pantheon-org/pantheon-scaffold/issues/348)
+* **release:** check the verified dates of pinned tools ([#517](https://github.com/pantheon-org/pantheon-scaffold/issues/517)) ([b1c4a1d](https://github.com/pantheon-org/pantheon-scaffold/commit/b1c4a1df0b3bd8e4be9e3734cb18380220da131f))
+* **rust:** enforce the error and panic doc lints ([#470](https://github.com/pantheon-org/pantheon-scaffold/issues/470)) ([220db9e](https://github.com/pantheon-org/pantheon-scaffold/commit/220db9eb31339f341b9f631c69d80d7015a42672))
+* **skills:** add a work-issue skill for the issue lifecycle ([#444](https://github.com/pantheon-org/pantheon-scaffold/issues/444)) ([0496e1a](https://github.com/pantheon-org/pantheon-scaffold/commit/0496e1a3e42b2d9fcfdf529ca21fff8e7369211e))
+* **skills:** add four-reviewer spike review skill ([#473](https://github.com/pantheon-org/pantheon-scaffold/issues/473)) ([dc1f7ae](https://github.com/pantheon-org/pantheon-scaffold/commit/dc1f7ae6fc79c322e25b5fe43c45977f3d352d9a))
+* **skill:** ship a skill that walks an agent through a migration ([#475](https://github.com/pantheon-org/pantheon-scaffold/issues/475)) ([35874fc](https://github.com/pantheon-org/pantheon-scaffold/commit/35874fc8e277dbab3f7110c0332b5e4ad4f02110))
+
+
+### Bug Fixes
+
+* **backlog:** ignore Renovate's Dependency Dashboard ([#516](https://github.com/pantheon-org/pantheon-scaffold/issues/516)) ([eae40a1](https://github.com/pantheon-org/pantheon-scaffold/commit/eae40a184723df0ba8aa2fe26eee976c63659e94))
+* **migrate:** keep backslashes intact when a Renovate rule moves into a Preset ([#480](https://github.com/pantheon-org/pantheon-scaffold/issues/480)) ([473ff5c](https://github.com/pantheon-org/pantheon-scaffold/commit/473ff5cb7d44aa6ee937b7b94bd1442ffc17f152)), refs [#478](https://github.com/pantheon-org/pantheon-scaffold/issues/478)
+* **notify:** exclude archived sessions from session notices ([#492](https://github.com/pantheon-org/pantheon-scaffold/issues/492)) ([5b6d377](https://github.com/pantheon-org/pantheon-scaffold/commit/5b6d3772d57bcfbff7572195fc1d33564a72fdf4))
+* **pkl:** keep renovate off test fixtures and archive ([#450](https://github.com/pantheon-org/pantheon-scaffold/issues/450)) ([7bc10b7](https://github.com/pantheon-org/pantheon-scaffold/commit/7bc10b76a9aa8edef087b86b8c2ea81bce7e5657))
+* **renovate:** keep renovate off test dependencies ([#464](https://github.com/pantheon-org/pantheon-scaffold/issues/464)) ([b053108](https://github.com/pantheon-org/pantheon-scaffold/commit/b053108fe2c4f30cebe8d18d8bec487548d73b15))
+* **skills:** disambiguate the review skills and their handoffs ([#479](https://github.com/pantheon-org/pantheon-scaffold/issues/479)) ([e8b63e1](https://github.com/pantheon-org/pantheon-scaffold/commit/e8b63e1dc340f18b28ea12d7cc11191b525e8d8a))
+
+
+### Code Refactoring
+
+* **builtins:** generate the issue-forms and hk configs in Pkl ([#504](https://github.com/pantheon-org/pantheon-scaffold/issues/504)) ([7ead664](https://github.com/pantheon-org/pantheon-scaffold/commit/7ead664cdace1c792fce5d19daf6f1e24d156ce5)), refs [#500](https://github.com/pantheon-org/pantheon-scaffold/issues/500)
+* **builtins:** generate the mise, agnix and cargo-deny configs in Pkl ([#505](https://github.com/pantheon-org/pantheon-scaffold/issues/505)) ([6d0b074](https://github.com/pantheon-org/pantheon-scaffold/commit/6d0b0749d6447b7e3096747f8eea5f1cfb42ef2a))
+* **builtins:** generate the toolchain, rumdl, release and secrets configs in Pkl ([#502](https://github.com/pantheon-org/pantheon-scaffold/issues/502)) ([53349c9](https://github.com/pantheon-org/pantheon-scaffold/commit/53349c991027b2b4762882957cce03a566dc10ca))
+* **builtins:** generate the YAML and JSON tool configs in Pkl ([#503](https://github.com/pantheon-org/pantheon-scaffold/issues/503)) ([67603ce](https://github.com/pantheon-org/pantheon-scaffold/commit/67603ce1a81f57c015721e9a0adbed02ad8e58a3))
+
 ## [0.5.2](https://github.com/pantheon-org/pantheon-scaffold/compare/v0.5.1...v0.5.2) (2026-12-14)
 
 

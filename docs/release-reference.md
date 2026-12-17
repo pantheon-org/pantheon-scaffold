@@ -248,6 +248,24 @@ List entries past review
 ### Flags
 - **`-h --help`** — Print help
 
+## `scaffold-release tools`
+
+- **Usage:** `scaffold-release tools <SUBCOMMAND>`
+
+Check the freshness of the hand-pinned tools
+
+### Flags
+- **`-h --help`** — Print help
+
+## `scaffold-release tools check`
+
+- **Usage:** `scaffold-release tools check`
+
+Check the verified dates of the pinned values
+
+### Flags
+- **`-h --help`** — Print help
+
 ## `scaffold-release backlog`
 
 - **Usage:** `scaffold-release backlog <SUBCOMMAND>`

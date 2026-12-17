@@ -7,14 +7,17 @@ section names are written by hand and must match.
 
 | Type | Sections |
 |---|---|
-| `Feature` | Gap, Evidence, Proposed change, Consumer impact |
-| `Bug` | What is broken, Steps to reproduce, Expected behaviour, Actual behaviour, Consumer impact, Version, Environment |
+| `Feature` | Gap, Evidence, Proposed change, Consumer impact, Acceptance criteria, Conditions of satisfaction |
+| `Bug` | What is broken, Steps to reproduce, Expected behaviour, Actual behaviour, Consumer impact, Acceptance criteria, Conditions of satisfaction, Version, Environment |
 | `Spike` | What, Why, Questions to answer, Scope |
 | `Documentation` | Where, What is wrong or missing |
 | `Question` | Question, Context |
 
-A `Task` body uses the Feature shape. Every `Bug`, `Feature` and `Task` body has a `## Consumer impact` section, which
-`backlog check` requires: see [Consumer impact](#consumer-impact). Every shape ends with the blocking fact, in one line: what would make this not worth doing.
+A `Task` body uses the Feature shape. Every `Bug`, `Feature` and `Task` body has a `## Consumer impact` section (see
+[Consumer impact](#consumer-impact)), a `## Acceptance criteria` checkbox list and a `## Conditions of satisfaction`
+answer, all of which `backlog check` requires: see [Acceptance criteria](#acceptance-criteria) and
+[Conditions of satisfaction](#conditions-of-satisfaction). `Spike`, `Documentation` and `Question` carry none of the
+three. Every shape ends with the blocking fact, in one line: what would make this not worth doing.
 
 A tech-debt issue — work that makes the project easier to maintain with no change in
 behaviour — uses the shape of its native type and is filed with the `tech-debt` label and the
@@ -61,6 +64,31 @@ None: this repository's own CI only; nothing under `pkl/` or the runner changes.
 
 Remember that every Builtin is on by default, so a new Builtin reaches every consumer unless it is opt-in.
 
+## Acceptance criteria
+
+A checkbox list of binary, testable criteria that decides when the issue can be closed and `Closes #N` is allowed. Each
+item is something a reviewer can mark without arguing; prose alone is not a criterion list.
+
+```markdown
+## Acceptance criteria
+
+- [ ] The check fails on the case above
+- [ ] A test covers the success path and the failure path
+```
+
+## Conditions of satisfaction
+
+One sentence naming the observable outcome, plus only the issue-specific gates beyond the repository's standing rules
+(validation commands, docs drift, frozen baseline, ADR rule, consumer impact). Never copy the standing rules into an
+issue.
+
+```markdown
+## Conditions of satisfaction
+
+The check keeps a malformed form out of the repository; the issue-specific gate is
+`cargo run -p scaffold-release -- backlog check` green against the live tracker.
+```
+
 ## Worked example
 
 ```markdown
@@ -86,6 +114,14 @@ which is a separate sweep.
 ## Consumer impact
 
 None: an agent skill of this repository; nothing it renders changes.
+
+## Acceptance criteria
+
+- [ ] The skill sets the type and both fields at filing time
+
+## Conditions of satisfaction
+
+Every issue filed by an agent carries its type, fields and blocking fact.
 
 Blocking fact: waiting on the triage rule, so there is a shape to enforce.
 ```

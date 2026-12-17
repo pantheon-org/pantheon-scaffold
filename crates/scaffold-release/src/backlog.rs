@@ -16,7 +16,8 @@ use std::io::Write;
 use std::path::Path;
 
 use scaffold_core::backlog::{
-    EFFORTS, IMPACT, Issue, NOT_DOING as MARKER, PRIORITIES, SUPERSEDED, load, render_page,
+    ACCEPTANCE, EFFORTS, IMPACT, Issue, NOT_DOING as MARKER, PRIORITIES, SATISFACTION, SUPERSEDED,
+    load, render_page,
 };
 
 use crate::not_doing;
@@ -30,8 +31,9 @@ pub const TYPES: [&str; 6] = [
     "Documentation",
     "Question",
 ];
-/// The types that describe a change, and so must say whether it reaches consumers. A spike, a question or a documentation
-/// fix produces evidence or prose, not a change to what renders.
+/// The types that describe a change, and so must say whether it reaches consumers, what its acceptance criteria are and
+/// what its conditions of satisfaction are. A spike, a question or a documentation fix produces evidence or prose, not a
+/// change to what renders; a spike's questions are its done condition.
 pub const IMPACT_TYPES: [&str; 3] = ["Bug", "Feature", "Task"];
 
 /// A refusal with nothing recorded is the state this check exists to make visible.
@@ -166,14 +168,25 @@ fn problems(issues: &[Issue], entries: &BTreeSet<String>) -> Vec<String> {
                 EFFORTS.join(", ")
             ));
         }
-        if !issue.impact
-            && issue
-                .kind
-                .as_deref()
-                .is_some_and(|kind| IMPACT_TYPES.contains(&kind))
-        {
+        let work = issue
+            .kind
+            .as_deref()
+            .is_some_and(|kind| IMPACT_TYPES.contains(&kind));
+        if work && !issue.impact {
             problems.push(format!(
                 "#{}: no `## {IMPACT}` section, so whether it reaches consumer repositories is unanswered (write `None: <reason>` when it does not; .agents/rules/consumer-impact.md)",
+                issue.number
+            ));
+        }
+        if work && !issue.acceptance {
+            problems.push(format!(
+                "#{}: no `## {ACCEPTANCE}` checkbox list, so when it can be closed is undefined (write at least one `- [ ]` item; docs/issues.md)",
+                issue.number
+            ));
+        }
+        if work && !issue.satisfaction {
+            problems.push(format!(
+                "#{}: no `## {SATISFACTION}` answer, so the observable outcome is undefined (write one sentence; docs/issues.md)",
                 issue.number
             ));
         }
@@ -210,6 +223,8 @@ mod tests {
             effort: effort.map(str::to_owned),
             state: "OPEN".to_owned(),
             impact: true,
+            acceptance: true,
+            satisfaction: true,
             ..Issue::default()
         }
     }
@@ -251,12 +266,60 @@ mod tests {
     }
 
     #[test]
+    fn an_open_work_issue_missing_a_definition_of_done_section_is_reported() {
+        let mut without_acceptance = issue(20, Some("Low"), Some("Low"), "2026-01-01");
+        without_acceptance.acceptance = false;
+        let mut without_satisfaction = issue(21, Some("Low"), Some("Low"), "2026-01-01");
+        without_satisfaction.satisfaction = false;
+        let problems = problems(
+            &[without_acceptance, without_satisfaction],
+            &BTreeSet::new(),
+        );
+        assert_eq!(problems.len(), 2, "{problems:?}");
+        assert!(
+            problems[0].starts_with("#20: no `## Acceptance criteria` checkbox list"),
+            "{problems:?}"
+        );
+        assert!(
+            problems[1].starts_with("#21: no `## Conditions of satisfaction` answer"),
+            "{problems:?}"
+        );
+    }
+
+    #[test]
+    fn a_spike_documentation_question_closed_or_page_issue_is_exempt_from_the_definition_of_done() {
+        let mut issues = Vec::new();
+        for (number, kind) in [(30, "Spike"), (31, "Documentation"), (32, "Question")] {
+            let mut exempt = issue(number, Some("Low"), Some("Low"), "2026-01-01");
+            exempt.kind = Some(kind.to_owned());
+            exempt.impact = false;
+            exempt.acceptance = false;
+            exempt.satisfaction = false;
+            issues.push(exempt);
+        }
+        let mut closed = issue(33, Some("Low"), Some("Low"), "2026-01-01");
+        closed.state = "CLOSED".to_owned();
+        closed.impact = false;
+        closed.acceptance = false;
+        closed.satisfaction = false;
+        issues.push(closed);
+        let mut page = issue(34, Some("Low"), Some("Low"), "2026-01-01");
+        page.page = Some(format!("{MARKER}\n# Backlog"));
+        page.impact = false;
+        page.acceptance = false;
+        page.satisfaction = false;
+        issues.push(page);
+        let problems = problems(&issues, &BTreeSet::new());
+        assert!(problems.is_empty(), "{problems:?}");
+    }
+
+    #[test]
     fn a_retired_label_is_reported_not_ignored() {
         let payload = r#"{"data":{"repository":{"issues":{"nodes":[{"number":6,"title":"t","url":"u","createdAt":"2026-12-14T01:00:00Z","state":"OPEN","issueType":{"name":"Feature"},"labels":{"nodes":[{"name":"enhancement"},{"name":"priority: now"}]},"issueFieldValues":{"nodes":[]}}]}}}}"#;
         let issues = parse_issues(payload).unwrap();
         assert_eq!(issues[0].retired, ["enhancement", "priority: now"]);
         assert_eq!(issues[0].priority, None);
-        assert_eq!(problems(&issues, &BTreeSet::new()).len(), 5); // no Priority, no Effort, two retired labels, no Consumer impact section
+        assert_eq!(problems(&issues, &BTreeSet::new()).len(), 7); // no Priority, no Effort, two retired labels, no Consumer impact, Acceptance criteria or Conditions of satisfaction
     }
 
     #[test]

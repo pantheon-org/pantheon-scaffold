@@ -101,6 +101,24 @@ local function bugReport(opts: Config.Options, components: List<String>): String
           None: this repository's own tests only.
       validations:
         required: true
+    - type: textarea
+      id: acceptance
+      attributes:
+        label: Acceptance criteria
+        description: A checkbox list of binary, testable criteria that decides when the issue can be closed.
+        placeholder: |
+          - [ ] The failure no longer reproduces
+          - [ ] A test covers the failure and the fix
+      validations:
+        required: true
+    - type: textarea
+      id: conditions
+      attributes:
+        label: Conditions of satisfaction
+        description: One sentence naming the observable outcome, plus only the issue-specific gates beyond the repository's standing rules.
+        placeholder: The outcome is visible end to end; the issue-specific gate is ...
+      validations:
+        required: true
     - type: input
       id: version
       attributes:
@@ -179,12 +197,20 @@ local function enhancement(components: List<String>): String =
       id: acceptance
       attributes:
         label: Acceptance criteria
-        description: A checkbox list that decides when the issue can be closed.
+        description: A checkbox list of binary, testable criteria that decides when the issue can be closed.
         placeholder: |
           - [ ] The check fails on the case above
           - [ ] A test covers the success path and the failure path
       validations:
-        required: false
+        required: true
+    - type: textarea
+      id: conditions
+      attributes:
+        label: Conditions of satisfaction
+        description: One sentence naming the observable outcome, plus only the issue-specific gates beyond the repository's standing rules.
+        placeholder: The outcome is visible end to end; the issue-specific gate is ...
+      validations:
+        required: true
 
   """ + componentDropdown(components)
 

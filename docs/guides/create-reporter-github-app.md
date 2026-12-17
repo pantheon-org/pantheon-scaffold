@@ -53,7 +53,7 @@ You need, before step 1:
 
 12. On the install screen choose **Only select repositories**, open the box and pick **`pantheon-scaffold`** only, then click **Install**. Success: the page that follows is titled with the App name and lists **Repository access** as `pantheon-scaffold`, and **Permissions** as **Read access to metadata** and **Read and write access to issues**, and nothing else. If it lists anything more, go back to step 5.
 
-13. Create the issue that receives the reports. In `pantheon-org/pantheon-scaffold`, click **Issues**, **New issue**, title it `Adoption reports`, and in the body write `Reports from consumers that opted in. Each one is a comment posted by the reporter App and deleted once it is recorded. Do not comment here.` Pick the **Task** type if the form asks, click **Submit new issue**, then on the issue click the **⋯** menu, **Pin issue**. Write the issue's number down: the receiver workflow reads it.
+13. Create the issue that receives the reports. In `pantheon-org/pantheon-scaffold`, click **Issues**, **New issue**, title it `Adoption reports`, and in the body write `Reports from consumers that opted in. Each one is a comment posted by the reporter App and deleted once it is recorded. Do not comment here.` Pick the **Task** type if the form asks, click **Submit new issue**, then on the issue click the **⋯** menu, **Pin issue**. The title must be exactly `Adoption reports`: the consumers' workflow and the receiver both find the issue by that title, so there is no number to record.
 
 14. Give the consumers the key. For each consumer repository that opts in, open it, then **Settings**, **Secrets and variables**, **Actions**, and:
     1. On the **Secrets** tab click **New repository secret**, **Name** `GH_SCAFFOLD_REPORTER_KEY`, **Secret** the whole content of the `.pem` file, including the `-----BEGIN` and `-----END` lines, then **Add secret**.
@@ -61,7 +61,7 @@ You need, before step 1:
 
     The names must match exactly, because the rendered workflow reads them. To avoid repeating this for every repository, create both once at **organisation** level instead: `https://github.com/organizations/pantheon-org/settings/secrets/actions`, **New organization secret**, with **Repository access** set to **Selected repositories** and only the opted-in repositories ticked. A repository outside `pantheon-org` needs its own copy.
 
-15. Tell the session working on [#532](https://github.com/pantheon-org/pantheon-scaffold/issues/532) the App name, the Client ID, the App ID and the number of the `Adoption reports` issue. Do not send the key.
+15. Tell the session working on [#532](https://github.com/pantheon-org/pantheon-scaffold/issues/532) that the App and the issue exist. Nothing needs the App ID or Client ID from you beyond step 14, where the Client ID becomes a variable. Do not send the key.
 
 ## Check that it worked
 

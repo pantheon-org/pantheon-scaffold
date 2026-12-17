@@ -1,0 +1,21 @@
+[package]
+name = "scaffold-reporter-verify"
+version = "0.0.0"
+description = "The checks of the adoption reporter's verifier: a GitHub Actions OIDC token, a report, and the comment that carries it. Plain Rust with no I/O, so the Worker that runs it (crates/scaffold-reporter-worker) holds only the glue."
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+rsa = { version = "0.9", features = ["sha2", "pem"] }
+sha2 = "0.10"
+base64 = "0.22"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[dev-dependencies]
+rand = "0.8"
+
+[lints]
+workspace = true

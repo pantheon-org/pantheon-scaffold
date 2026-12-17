@@ -183,7 +183,7 @@ Editing a Preset is how you change what is rendered: edit it and run `render`. I
 
 ## This repository's own Presets
 
-`pantheon-scaffold` is rendered by its own scaffold: `scaffold.pkl` at the root, with seven Presets in `presets/`. They import the package in this checkout by a relative path, so `upgrade` has nothing to move in them.
+`pantheon-scaffold` is rendered by its own scaffold: `scaffold.pkl` at the root, with eight Presets in `presets/`. They import the package in this checkout by a relative path, so `upgrade` has nothing to move in them.
 
 | Preset | What it does |
 |---|---|
@@ -191,6 +191,7 @@ Editing a Preset is how you change what is rendered: edit it and run `render`. I
 | `presets/gitignore.pkl` | Adds this repository's own entries to the rendered `.gitignore` (`amendFile`). |
 | `presets/labels.pkl` | Adds this repository's own `tech-debt` label to the rendered `.github/labels.txt`, leaving the Builtin unchanged for consumers (`amendFile`). |
 | `presets/own-deny.pkl` | Drops the Builtin's `deny.toml`, because this repository keeps its own licence list (a filter). |
+| `presets/release-automerge.pkl` | Adds a gate before the release PR merge that refuses while the latest `ci` run on `main` is not green (#523), with `actions: read` on the job for the workflow token and a step that runs `.github/scripts/check-main-ci-green.sh` (`amendJob`, `insertStepsBefore`). |
 | `presets/renovate.pkl` | Turns Renovate off for this repository's test-only crates (`crates/scaffold-features/**`, `crates/scaffold-package-tests/**`), its Cucumber fixture projects (`features/projects/**`) and Cargo `dev-dependencies`, which the Builtin's archive and fixture exclusions do not name (`amendFile`). |
 | `presets/rust-ci.pkl` | Installs the pinned tools before the test step and leaves the features crate out of it (`amendJob`, `insertStepsBefore`, `amendStep`). |
 | `presets/scaffold-check.pkl` | Builds the runner in this checkout and checks with it, instead of installing a released runner (`amendJob`, `insertStepsBefore`, `amendStep`). |

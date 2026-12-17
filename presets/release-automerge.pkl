@@ -1,0 +1,23 @@
+// A release must not be merged while the latest `ci` run on `main` is red (#523). The gate reads Actions runs with the workflow token,
+// which the job is given actions read for, and runs before release-automerge.sh; it does nothing when there is no open release PR.
+import "../pkl/Steps.pkl"
+import "../pkl/Workflows.pkl"
+import "../pkl/Presets.pkl"
+
+local gateStep = "Check that main ci is green"
+
+function apply(workflows: Mapping<String, Workflows.Workflow>): Mapping<String, Workflows.Workflow> =
+  Presets.amendWorkflow(workflows, "release-automerge", (w) -> w.amendJob("automerge", (j) ->
+    ((j) { permissions { ["actions"] = "read" } })
+      .insertStepsBefore(
+        "Merge open release-please PR",
+        List(new Steps.Step {
+          name = gateStep
+          `if` = "steps.gate.outputs.run == 'true'"
+          env = new Mapping {
+            ["GH_TOKEN"] = "${{ github.token }}"
+            ["GH_REPO"] = "${{ github.repository }}"
+          }
+          run = "bash .github/scripts/check-main-ci-green.sh"
+        })
+      )))

@@ -24,6 +24,7 @@ jobs:
       checks: read
       statuses: read
       pull-requests: read
+      actions: read
     timeout-minutes: 30
     steps:
     - name: Decide whether to run
@@ -54,6 +55,12 @@ jobs:
       with:
         persist-credentials: false
         sparse-checkout: .github/scripts
+    - name: Check that main ci is green
+      if: steps.gate.outputs.run == 'true'
+      run: bash .github/scripts/check-main-ci-green.sh
+      env:
+        GH_TOKEN: ${{ github.token }}
+        GH_REPO: ${{ github.repository }}
     - name: Merge open release-please PR
       if: steps.gate.outputs.run == 'true'
       run: bash .github/scripts/release-automerge.sh

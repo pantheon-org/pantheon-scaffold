@@ -215,7 +215,7 @@
     },
     ".github/workflows/release-automerge.yml": {
       "class": "owned",
-      "hash": "2e342055486b0d7045b6ac9b0a267a71795609afb2050139e522277f2e4d4b2e"
+      "hash": "3ddca29288bd523892fd2d8c6c8e8c72de11a40b39ffd666c692e46398bef3f9"
     },
     ".github/workflows/release-bump.yml": {
       "class": "owned",
@@ -291,6 +291,7 @@
     "presets/gitignore.pkl": "6d8ecd8292d64aca7b7123083a619f2d90e51fa4b483ea5872e6d3420030fe8a",
     "presets/labels.pkl": "308c3729d9335fadb96ddb2a10334faa3c7dbadd765589020cfa76c3108174ad",
     "presets/own-deny.pkl": "d38d4d58785dc046fb7ebb4a9eb0d8fcf9a7b7b31d584befbd893f65d8f0d2e9",
+    "presets/release-automerge.pkl": "b0ed8a17c0497d5bad2922d5f1199d3ea2d428bd586bc330d13a38317c89c163",
     "presets/renovate.pkl": "7d97754afd8a84f7fac999e638bcad6f02a74cf6c0387f3331b6497eab53e73c",
     "presets/rust-ci.pkl": "f9de25e532864ffc56cccf6ac11f65b95459ce32b0882e7aeda7b5dbd7dcc8b2",
     "presets/scaffold-check.pkl": "542c0c97a66c87113c388d47067fef6c08502a092d28ff6f86e869ffa4f81aa4"

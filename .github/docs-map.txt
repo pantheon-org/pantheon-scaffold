@@ -15,6 +15,7 @@ AGENTS.md hk.pkl mise.toml
 .agents/skills/session-handover/SKILL.md .opencode/plugins/handover/src/** .agents/skills/session-handover/references/**
 .opencode/plugins/handover/README.md .opencode/plugins/handover/src/** .opencode/plugins/handover/bunfig.toml .github/workflows/opencode-plugin.yml mise.toml
 docs/session-notices.md crates/scaffold-release/src/notify.rs
+docs/worktrees.md crates/scaffold-release/src/worktrees.rs crates/scaffold-release/src/worktrees/*.rs
 .agents/rules/validation.md .github/scripts/check-cli-reference.sh .github/scripts/check-links.sh .github/workflows/links.yml
 docs/workflow-layer.md crates/scaffold-core/src/backlog.rs crates/scaffold-core/assets/backlog.md.j2 pkl/Builtins/backlog-issue/** pkl/Builtins/rust-idioms/**
 docs/cli-reference.md crates/scaffold-cli/src/cli.rs crates/scaffold-cli/src/skill.rs

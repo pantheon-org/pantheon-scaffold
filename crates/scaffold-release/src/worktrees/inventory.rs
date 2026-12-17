@@ -448,3 +448,113 @@ fn strays(root: &Path, claimed: &[PathBuf], owner: Option<u32>) -> Vec<Stray> {
     found.sort_by(|a, b| a.path.cmp(&b.path));
     found
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_porcelain_listing_gives_the_main_checkout_first_then_each_branch_or_detached_head() {
+        let text = "worktree /repo\nHEAD aaa\nbranch refs/heads/main\n\n\
+                    worktree /repo/.opencode/worktrees/one\nHEAD bbb\nbranch refs/heads/feat/one\n\n\
+                    worktree /repo/.opencode/worktrees/two\nHEAD ccc\ndetached\nlocked reason here\n\n\
+                    worktree /repo/.opencode/worktrees/three\nHEAD ddd\nbranch refs/heads/three\nlocked\nprunable gitdir file points to non-existent location\n";
+        let entries = parse_porcelain(text);
+        assert_eq!(
+            entries,
+            vec![
+                Entry {
+                    path: PathBuf::from("/repo"),
+                    branch: Some("main".to_owned()),
+                    locked: false,
+                },
+                Entry {
+                    path: PathBuf::from("/repo/.opencode/worktrees/one"),
+                    branch: Some("feat/one".to_owned()),
+                    locked: false,
+                },
+                Entry {
+                    path: PathBuf::from("/repo/.opencode/worktrees/two"),
+                    branch: None,
+                    locked: true,
+                },
+                Entry {
+                    path: PathBuf::from("/repo/.opencode/worktrees/three"),
+                    branch: Some("three".to_owned()),
+                    locked: true,
+                },
+            ]
+        );
+    }
+
+    #[test]
+    fn an_empty_listing_has_no_entries() {
+        assert!(parse_porcelain("").is_empty());
+    }
+
+    #[test]
+    fn only_landed_work_is_finished() {
+        assert!(State::Merged.is_finished());
+        assert!(State::Applied.is_finished());
+        assert!(State::PullRequestMerged.is_finished());
+        assert!(!State::Pushed.is_finished());
+        assert!(!State::LocalOnly(1).is_finished());
+    }
+
+    #[test]
+    fn a_directory_is_classified_from_what_it_holds() {
+        let root = tempfile::tempdir().unwrap();
+        let tag = "Signature: 8a477f597d28d172789f06886806bc55\n";
+        let make = |name: &str| {
+            let dir = root.path().join(name);
+            std::fs::create_dir_all(dir.join("target")).unwrap();
+            dir
+        };
+
+        let plain = root.path().join("plain");
+        std::fs::create_dir_all(&plain).unwrap();
+        assert_eq!(classify_stray(&plain), None, "no target and no .git");
+
+        let cargo = make("cargo");
+        std::fs::write(cargo.join("target/CACHEDIR.TAG"), tag).unwrap();
+        assert_eq!(classify_stray(&cargo), Some(Unclaimed::Sweepable));
+
+        std::fs::write(cargo.join("notes.txt"), "x").unwrap();
+        assert_eq!(classify_stray(&cargo), Some(Unclaimed::HoldsOtherFiles));
+
+        assert_eq!(
+            classify_stray(&make("odd")),
+            Some(Unclaimed::NotCargoTarget)
+        );
+
+        let clone = make("clone");
+        std::fs::create_dir(clone.join(".git")).unwrap();
+        assert_eq!(classify_stray(&clone), Some(Unclaimed::IndependentClone));
+
+        let linked = make("linked");
+        std::fs::write(linked.join(".git"), "gitdir: /elsewhere\n").unwrap();
+        assert_eq!(classify_stray(&linked), Some(Unclaimed::NotRegistered));
+    }
+
+    #[test]
+    fn a_scan_counts_only_the_bytes_under_target_and_names_a_foreign_owner() {
+        let root = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(root.path().join("target/debug")).unwrap();
+        std::fs::write(root.path().join("target/debug/out"), vec![0u8; 7]).unwrap();
+        std::fs::write(root.path().join("target/top"), vec![0u8; 5]).unwrap();
+        std::fs::write(root.path().join("source.rs"), vec![0u8; 100]).unwrap();
+        let mine = owner_of(root.path());
+
+        let own = scan(root.path(), mine);
+        assert_eq!(own.target_bytes, 12);
+        assert_eq!(own.foreign, None);
+
+        if let Some(uid) = mine {
+            let other = scan(root.path(), Some(uid + 1));
+            assert!(
+                other.foreign.is_some(),
+                "a different expected owner differs"
+            );
+        }
+    }
+}

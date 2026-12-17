@@ -165,3 +165,33 @@ When this census is repeated, bring `package` and `runner` forward together. The
 - Nothing was changed in any of the six repositories.
 - None of the candidates in [Candidates the evidence supports](#candidates-the-evidence-supports) is built, and no option is added. The decision to promote one is the owner's, and a Builtin that follows needs its own ADR.
 - This page is a dated record. It is not updated when the package changes; the next census is a new section or a new page, and this one keeps its wording.
+
+## Follow-up, 17-12-2026: `claude-code-personalities`, the first Bun/TypeScript consumer
+
+The record above stays as written. This section adds one repository that was onboarded afterwards ([#337](https://github.com/pantheon-org/pantheon-scaffold/issues/337)), so it is the first time `migrate` was run to the end on a TypeScript repository and written. It was adopted on package `0.6.0` in [claude-code-personalities#48](https://github.com/pantheon-org/claude-code-personalities/pull/48).
+
+### What `migrate` found
+
+On a copy without its root `renovate.json5` (the Renovate Builtin refuses a repository that has one), the dry run reported 49 new files, 15 that stay per-repository and five drifted. The choice for each drifted file was the owner's:
+
+| File | Choice | Cause |
+|---|---|---|
+| `.github/workflows/plumber.yml` | the scaffold's | the package moved on: pins, a timeout, a longer gate script |
+| `.github/workflows/pr-agent.yml` | the scaffold's | the package moved on: a newer image digest, a stricter `if` |
+| `.github/workflows/release-please.yml` | the scaffold's | the package moved on: the release PR merge now lives in `release-automerge.yml` |
+| `.gitignore` | kept as `presets/gitignore.pkl` | divergence: the scaffold's list would stop ignoring `.env`, `.env.keys` and `bun.lock` |
+| `.plumber.yaml` | kept as `presets/plumber.pkl` | divergence: its branch-protection and container-tag policy is not in the Builtin ([#486](https://github.com/pantheon-org/pantheon-scaffold/issues/486)) |
+
+Two more Presets came from the repository's own choices: the weekly grouped Renovate automerge rule (`presets/renovate.pkl`) and a `cacheDirs` list without `dist/`, because the repository commits its plugin bundles on purpose (`presets/cache-dirs.pkl`).
+
+### What it showed that the six did not
+
+- **Linters.** The repository lints with Biome and markdownlint, and the scaffold had rendered rumdl beside them. That is demand for a choice, not a divergence: [#488](https://github.com/pantheon-org/pantheon-scaffold/issues/488) made `init` and `migrate` detect Prettier, ESLint, Biome and markdownlint and write the matching option, and [#491](https://github.com/pantheon-org/pantheon-scaffold/issues/491) added the opt-in `biome` and `markdownlint` Builtins (`0.6.0`). The repository sets both.
+- **Drift needs an explanation.** `migrate` now says what differs in each drifted file and takes `--keep` or `--overwrite` per file ([#438](https://github.com/pantheon-org/pantheon-scaffold/issues/438)), and the `migrate-repository` skill ships in the runner ([#467](https://github.com/pantheon-org/pantheon-scaffold/issues/467)).
+- **Renovate** moved from a root file into a Preset ([#437](https://github.com/pantheon-org/pantheon-scaffold/issues/437)), and a backslash in its rules was escaped wrongly ([#478](https://github.com/pantheon-org/pantheon-scaffold/issues/478)).
+- **The `Scaffold check` job leaves no PR comment** when it fails ([#481](https://github.com/pantheon-org/pantheon-scaffold/issues/481)).
+- **The package cache had been committed.** `.pkl-gen/cache/` was added by `git add -A`; the new `no-cache-files` check caught it, and the kept `.gitignore` Preset now ignores it.
+
+### Reading it
+
+Of five drifted files, three were the package moving on and two were divergence, the same split as in [What the drift is, by cause](#what-the-drift-is-by-cause). The linter finding is the new kind of evidence: a whole tool the package assumed, which only a repository that already had its own would show.

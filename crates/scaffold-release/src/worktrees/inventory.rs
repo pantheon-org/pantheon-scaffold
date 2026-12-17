@@ -557,4 +557,20 @@ mod tests {
             );
         }
     }
+
+    #[cfg(unix)]
+    #[test]
+    fn the_owner_is_the_uid_of_the_file() {
+        use std::os::unix::fs::MetadataExt;
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("f");
+        std::fs::write(&file, "x").unwrap();
+        let real = std::fs::metadata(&file).unwrap().uid();
+        assert_eq!(owner_of(&file), Some(real));
+        assert_eq!(owner_of(&dir.path().join("missing")), None);
+        // Only root may give a file away; where that works, a uid that is neither 0 nor 1 must come back as itself.
+        if std::os::unix::fs::chown(&file, Some(4242), None).is_ok() {
+            assert_eq!(owner_of(&file), Some(4242));
+        }
+    }
 }

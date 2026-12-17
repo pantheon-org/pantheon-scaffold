@@ -7,6 +7,9 @@ mod common;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+/// What cargo writes into the `CACHEDIR.TAG` of a target directory.
+const CARGO_TAG: &str = "Signature: 8a477f597d28d172789f06886806bc55\n";
+
 /// Runs git in `cwd` and returns its output, failing the test when git does.
 fn git(cwd: &Path, args: &[&str]) -> String {
     let output = Command::new("git")
@@ -162,6 +165,11 @@ fn the_list_shows_each_state_with_sizes_and_totals() {
     assert!(
         result.out.contains("4 worktrees, 1000 B of build output"),
         "{}",
+        result.out
+    );
+    assert!(
+        !result.out.contains("git worktree prune"),
+        "nothing is missing, so there is no hint: {}",
         result.out
     );
 }
@@ -374,11 +382,7 @@ fn unclaimed_build_output_is_reported_and_swept_only_when_asked() {
     let fx = Fixture::new();
     let stray = fx.worktrees().join("gone-worktree");
     std::fs::create_dir_all(stray.join("target/debug")).unwrap();
-    std::fs::write(
-        stray.join("target/CACHEDIR.TAG"),
-        "Signature: 8a477f597d28d172789f06886806bc55\n",
-    )
-    .unwrap();
+    std::fs::write(stray.join("target/CACHEDIR.TAG"), CARGO_TAG).unwrap();
     std::fs::write(stray.join("target/debug/out.bin"), vec![0u8; 300]).unwrap();
     // Not cargo output, so it is not provably a target directory.
     let odd = fx.worktrees().join("odd");
@@ -389,14 +393,25 @@ fn unclaimed_build_output_is_reported_and_swept_only_when_asked() {
     assert!(listed.out.contains("unclaimed target"), "{}", listed.out);
     assert!(listed.out.contains("gone-worktree"), "{}", listed.out);
 
+    let swept_bytes = 300 + CARGO_TAG.len();
     let dry = fx.run(&["prune", "--sweep-targets"]);
     assert!(dry.out.contains("would sweep"), "{}", dry.out);
+    assert!(
+        dry.out.contains(&format!("would free {swept_bytes} B")),
+        "{}",
+        dry.out
+    );
     assert!(stray.join("target").exists());
 
     let applied = fx.run(&["prune", "--apply", "--sweep-targets"]);
 
     assert_eq!(applied.code, Some(0), "{}", applied.err);
     assert!(applied.out.contains("swept"), "{}", applied.out);
+    assert!(
+        applied.out.contains(&format!("freed {swept_bytes} B")),
+        "{}",
+        applied.out
+    );
     assert!(
         !stray.exists(),
         "the emptied directory goes with its target"

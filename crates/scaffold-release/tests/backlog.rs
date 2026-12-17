@@ -34,6 +34,18 @@ fn issue(
     })
 }
 
+/// Renovate's pinned Dependency Dashboard, which is not work: untyped, unrated and carrying Renovate's body signature.
+fn dashboard(number: u64) -> Value {
+    let mut node = issue(number, "Task", None, None, &[]);
+    node["title"] = Value::from("Dependency Dashboard");
+    node["issueType"] = Value::Null;
+    node["isPinned"] = Value::from(true);
+    node["body"] = Value::from(
+        "This issue lists Renovate updates and detected dependencies. Read the [Dependency Dashboard](https://docs.renovatebot.com/key-concepts/dashboard/) docs to learn more.",
+    );
+    node
+}
+
 /// An issue closed with a reason. The body is embedded as JSON, so a line break in it is written `\\n` here, the way the
 /// payload carries it.
 fn closed(number: u64, reason: &str, body: &str) -> Value {
@@ -353,6 +365,48 @@ fn render_leaves_a_closed_issue_off_the_page() {
     assert_eq!((code, err.as_str()), (0, ""));
     assert!(out.contains("1 open"), "{out}");
     assert!(!out.contains("issues/9"), "{out}");
+}
+
+#[test]
+fn check_leaves_the_dependency_dashboard_out_and_still_reports_a_pinned_work_issue() {
+    let mut pinned = issue(4, "Task", None, None, &[]);
+    pinned["isPinned"] = Value::from(true);
+    let (dir, payload) = project(&[dashboard(3), pinned]);
+    let (code, out, err) = check(dir.path(), &payload);
+    assert_eq!(code, 1, "{out}");
+    assert!(!err.contains("#3:"), "{err}");
+    assert!(err.contains("#4: no Priority field"), "{err}");
+}
+
+#[test]
+fn check_passes_with_the_dependency_dashboard_left_out_of_its_count() {
+    let (dir, payload) = project(&[
+        dashboard(3),
+        issue(1, "Task", Some("Urgent"), Some("Low"), &[]),
+    ]);
+    let (code, out, err) = check(dir.path(), &payload);
+    assert_eq!((code, err.as_str()), (0, ""), "{out}");
+    assert!(out.contains("(1 issue)"), "{out}");
+}
+
+#[test]
+fn render_leaves_the_dependency_dashboard_off_the_page() {
+    let (dir, payload) = project(&[
+        dashboard(3),
+        issue(1, "Task", Some("Urgent"), Some("Low"), &[]),
+    ]);
+    let (code, out, err) = run(
+        dir.path(),
+        &[
+            "backlog",
+            "render",
+            "--issues",
+            &payload.display().to_string(),
+        ],
+    );
+    assert_eq!((code, err.as_str()), (0, ""));
+    assert!(out.contains("1 open"), "{out}");
+    assert!(!out.contains("issues/3"), "{out}");
 }
 
 #[test]

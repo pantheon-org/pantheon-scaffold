@@ -8,8 +8,8 @@
 //! that supersedes it, because an outcome recorded nowhere is indistinguishable from work that was done. And it fails when
 //! an open `Bug`, `Feature` or `Task` has no `## Consumer impact` section, because a change that reaches consumer
 //! repositories must say how it is enforced, warned about and migrated (`.agents/rules/consumer-impact.md`).
-//! The issue that holds the published page (its body starts with `scaffold_core::backlog::MARKER`) is not work, so it is
-//! not checked.
+//! The issue that holds the published page (its body starts with `scaffold_core::backlog::MARKER`) and Renovate's pinned
+//! Dependency Dashboard are not work, so they are not checked.
 
 use std::collections::BTreeSet;
 use std::io::Write;
@@ -99,7 +99,7 @@ pub(crate) fn command(
             if problems.is_empty() {
                 let open = issues
                     .iter()
-                    .filter(|issue| issue.is_open() && issue.page.is_none())
+                    .filter(|issue| issue.is_open() && !issue.is_non_work())
                     .count();
                 let _ = writeln!(
                     out,
@@ -142,7 +142,7 @@ fn problems(issues: &[Issue], entries: &BTreeSet<String>) -> Vec<String> {
             }
             continue;
         }
-        if !issue.is_open() || issue.page.is_some() {
+        if !issue.is_open() || issue.is_non_work() {
             continue;
         }
         if issue.kind.is_none() {
@@ -299,5 +299,23 @@ mod tests {
         page.kind = None;
         page.page = Some("<!-- pantheon-scaffold:backlog -->".to_owned());
         assert!(problems(&[page], &BTreeSet::new()).is_empty());
+    }
+
+    #[test]
+    fn the_dependency_dashboard_is_not_work_but_a_pinned_issue_is() {
+        let mut dashboard = issue(436, None, None, "2026-12-15");
+        dashboard.title = "Dependency Dashboard".to_owned();
+        dashboard.dashboard = true;
+        let mut pinned = issue(437, None, None, "2026-12-15");
+        pinned.pinned = true;
+        let problems = problems(&[dashboard, pinned], &BTreeSet::new());
+        assert!(
+            problems.iter().all(|problem| !problem.starts_with("#436:")),
+            "{problems:?}"
+        );
+        assert!(
+            problems.iter().any(|problem| problem.starts_with("#437:")),
+            "{problems:?}"
+        );
     }
 }

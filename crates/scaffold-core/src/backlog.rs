@@ -7,10 +7,11 @@
 //! repository that opts in (`options.backlogIssue`) can read its order on GitHub without running a command
 //! (ADR-0035). This repository's own `scaffold-release backlog` uses the same reading and rendering, and adds the checks.
 //!
-//! Each open issue sits in exactly one section of the page: missing a field, then needs a person (the [`HUMAN_LABEL`]
+//! Each open work issue sits in exactly one section of the page: missing a field, then needs a person (the [`HUMAN_LABEL`]
 //! label), then blocked (an open issue in its `blockedBy`), then in progress (an open pull request that closes it), and
-//! otherwise under its priority. Within a section the order is priority, then effort, then the oldest first. Nothing here
-//! reads the clock, so the same tracker renders the same page.
+//! otherwise under its priority. The published page and Renovate's Dependency Dashboard are not work and are left out.
+//! Within a section the order is priority, then effort, then the oldest first. Nothing here reads the clock, so the same
+//! tracker renders the same page.
 //!
 //! `gh issue list` cannot read an issue field, so the tracker is read with `gh api graphql`: one query per page of issues,
 //! following `pageInfo.endCursor` until it runs out. The program is a parameter so a test can stand a script in for `gh`.
@@ -30,6 +31,12 @@ const NAME: &str = "backlog";
 pub const MARKER: &str = "<!-- pantheon-scaffold:backlog -->";
 /// The title `publish` gives the issue it creates. A person may rename it: the marker, not the title, finds it.
 pub const TITLE: &str = "Backlog";
+/// The fixed title Renovate gives its pinned Dependency Dashboard issue.
+const DASHBOARD_TITLE: &str = "Dependency Dashboard";
+/// The opening line of Renovate's Dependency Dashboard body, which with the title identifies it as non-work.
+const DASHBOARD_SIGNATURE: &str = "This issue lists Renovate updates and detected dependencies.";
+/// The link Renovate's Dependency Dashboard body carries to its documentation.
+const DASHBOARD_DOCS: &str = "https://docs.renovatebot.com/key-concepts/dashboard/";
 /// The label that moves an issue to "Needs a person": its next step is a decision or an action only a person can take.
 pub const HUMAN_LABEL: &str = "needs-human";
 /// The most pages of 100 issues one read follows, so a reply whose cursor never runs out cannot keep the read going for ever.
@@ -129,6 +136,8 @@ pub struct Issue {
     /// The body, when it starts with [`MARKER`]: this issue is the published page, not work, so the order and the checks
     /// leave it out.
     pub page: Option<String>,
+    /// Whether it is Renovate's Dependency Dashboard: a non-work issue, so the order and the checks leave it out.
+    pub dashboard: bool,
 }
 
 impl Issue {
@@ -139,6 +148,11 @@ impl Issue {
     /// Whether it lacks the type or either field, so it cannot be ranked.
     pub fn is_missing_a_field(&self) -> bool {
         self.kind.is_none() || self.priority.is_none() || self.effort.is_none()
+    }
+
+    /// Whether it is not work: the published page or Renovate's Dependency Dashboard.
+    pub fn is_non_work(&self) -> bool {
+        self.page.is_some() || self.dashboard
     }
 }
 
@@ -305,10 +319,12 @@ fn parse_nodes(nodes: &Value) -> Result<Vec<Issue>, String> {
             .and_then(Value::as_u64)
             .ok_or("an entry has no integer `number`")?;
         let body = entry.get("body").and_then(Value::as_str);
+        let title = text(entry, "title");
         let mut issue = Issue {
             id: text(entry, "id"),
             number,
-            title: text(entry, "title"),
+            dashboard: is_dashboard(&title, body),
+            title,
             url: text(entry, "url"),
             opened: entry
                 .get("createdAt")
@@ -389,6 +405,14 @@ fn parse_nodes(nodes: &Value) -> Result<Vec<Issue>, String> {
     Ok(issues)
 }
 
+/// Whether `title` and `body` identify Renovate's pinned Dependency Dashboard: the fixed title together with Renovate's
+/// dashboard sentence or its docs link. A title alone is not enough, so an ordinary issue cannot borrow the exemption.
+fn is_dashboard(title: &str, body: Option<&str>) -> bool {
+    title.trim() == DASHBOARD_TITLE
+        && body
+            .is_some_and(|body| body.contains(DASHBOARD_SIGNATURE) || body.contains(DASHBOARD_DOCS))
+}
+
 /// The value a line beginning with `marker` gives, with backticks and surrounding whitespace stripped, so the marker may be
 /// written as prose or as code.
 pub fn marker(body: &str, marker: &str) -> Option<String> {
@@ -463,14 +487,15 @@ pub fn section(issue: &Issue) -> Section {
     }
 }
 
-/// The page for the open issues in `issues`: closed issues and the page's own issue are left out.
+/// The page for the open issues in `issues`: closed issues, the page's own issue and Renovate's Dependency Dashboard are
+/// left out.
 ///
 /// # Errors
 /// Returns an error when the backlog template fails to render.
 pub fn render_page(issues: &[Issue]) -> Result<String, String> {
     let open: Vec<Issue> = issues
         .iter()
-        .filter(|issue| issue.is_open() && issue.page.is_none())
+        .filter(|issue| issue.is_open() && !issue.is_non_work())
         .cloned()
         .collect();
     let sorted = sorted(open);

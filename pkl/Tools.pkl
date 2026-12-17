@@ -1,67 +1,103 @@
 /// Versions of the tools the shared .mise.toml pins, in one place so that anything else that names the same tool (a workflow, in phase 4)
 /// reads the same value. Tools the four repositories keep at `latest` are not listed: they stay `latest` and mise.lock pins them
 /// (decision q14 of phase 3).
+///
+/// Every pinned value carries a `verified: YYYY-MM-DD` line in its doc comment, the day it was last checked against upstream; a
+/// configuration constant that is not a tool pin carries `unpinned: <reason>`. `scaffold-release tools check` fails when a verified date is
+/// missing, not a real date, in the future, or older than 90 days (issue #358).
 @ModuleInfo { minPklVersion = "0.32.0" }
 module pantheon.scaffold.Tools
 
+/// verified: 2026-12-16
 const actionlint: String = "1.7.12"
+/// verified: 2026-12-16
 const zizmor: String = "1.32.0"
+/// verified: 2026-12-16
 const rumdl: String = "0.3.10"
+/// verified: 2026-12-16
 const biome: String = "2.5.8"
+/// verified: 2026-12-16
 const markdownlintCli2: String = "0.24.2"
+/// verified: 2026-12-16
 const agnix: String = "0.56.6"
 
 /// cargo-deny is installed by `.github/scripts/cargo-deny.sh` with `cargo install`, and the cargo-deny workflow caches the binary under a key
 /// that names this version. The script's own default must be the same version (a package test checks it), so a bump changes both.
+/// verified: 2026-12-16
 const cargoDeny: String = "0.20.2"
 
 /// agnix is downloaded by the agnix workflow from its release URL and checked against this SHA-256, so the digest belongs to the version.
 /// The digest was taken from a tarball whose build attestation verified against agnix's release workflow.
+/// verified: 2026-12-16
 const agnixSha256: String = "3228e88286c44da93bd591cc6358549c4a3d685b44c9d64625955d668528a155"
 
 /// betterleaks and kingfisher are downloaded by the secret-scan workflow from their release URLs and checked against these SHA-256 digests (of
 /// the linux x64 archives), so each digest belongs to its version. The digests are the ones GitHub shows on each release's assets.
+/// verified: 2026-12-16
 const betterleaks: String = "1.10.1"
+/// The SHA-256 digest of betterleaks's linux x64 archive, tied to its version.
+/// verified: 2026-12-16
 const betterleaksSha256: String = "c174b42d7aa60caf58c0c3e555c0e4bed01fe6b0d99a412bce777b5af4ce913e"
+/// kingfisher is downloaded by the secret-scan workflow from its release URL; the version and its digest belong together.
+/// verified: 2026-12-16
 const kingfisher: String = "2.20.0"
+/// The SHA-256 digest of kingfisher's linux x64 archive, tied to its version.
+/// verified: 2026-12-16
 const kingfisherSha256: String = "825a5e89cdf6c0d52e85bf029061f76ad6ba7cc6e55406c6eb9f68572ee6b774"
 
 /// aislop is run by the aislop workflow as an inline npx version, which Dependabot does not read, so it is bumped here, by hand.
+/// verified: 2026-12-16
 const aislop: String = "0.17.0"
 
 /// ctxharness is run by the agent-docs workflow as an inline npx version, which Dependabot does not read, so it is bumped here, by hand.
+/// verified: 2026-12-16
 const ctxharness: String = "0.6.0"
 
 /// The version of hk's own pkl config package, which hk.pkl amends and the shared steps module imports for its types.
+/// verified: 2026-12-16
 const hkConfigVersion: String = "1.49.0"
 
 /// mise refuses tool releases younger than this when it resolves a version.
+/// unpinned: configuration constant, not a tool pin
 const minimumReleaseAge: String = "7d"
 
 /// The platforms the runner is built for. mise locks only these: for any other platform it picks whatever release asset it can, and for
 /// this package that is the package zip (found on the published v0.1.1).
+/// unpinned: configuration constant, not a tool pin
 const lockfilePlatforms: List<String> = List("linux-x64", "linux-arm64", "macos-arm64")
 
-/// The skill auditor the audit-skill workflow installs through that repository's own action, pinned by the commit that is its v0.3.1 tag
-/// (decision 71). The version and the SHA-256 of its binary belong to that commit, so they change together, and the commit is kept here
-/// and not in Pins.pkl so that the pin update workflow cannot move the action without moving its binary.
+/// The skill auditor action commit, pinned by the commit that is its v0.3.1 tag (decision 71). It is kept here and not in Pins.pkl so
+/// that the pin update workflow cannot move the action without moving its binary.
+/// verified: 2026-12-16
 const skillAuditorAction: String = "a71472ec078f54ff13b5b74b7e3786779ef28df9"
+/// The skill auditor version the action commit tags; the version and its binary digest belong to that commit.
+/// verified: 2026-12-16
 const skillAuditorVersion: String = "0.3.1"
+/// The SHA-256 of the skill auditor binary built from that commit.
+/// verified: 2026-12-16
 const skillAuditorSha256: String = "538863c9929331cd3ff0af6a0f8780fb409592d55757335d91e4627808656799"
 
 /// The repository that is the skill auditor runs its own action, which needs a binary from before its first release: the tekhne v0.3.0 one.
+/// verified: 2026-12-16
 const skillAuditorBootstrapVersion: String = "0.3.0"
+/// The SHA-256 of the tekhne v0.3.0 bootstrap binary, tied to its version.
+/// verified: 2026-12-16
 const skillAuditorBootstrapSha256: String = "092abe13e3ab7456a95bcd145e8c3074181d5f2c0e9eb6a9de54eb86ed6486d7"
+/// The download URL of the tekhne v0.3.0 bootstrap binary; the version and its digest belong to it.
+/// verified: 2026-12-16
 const skillAuditorBootstrapUrl: String = "https://github.com/pantheon-org/tekhne/releases/download/tool/pantheon-skill-auditor-v0.3.0/pantheon-skill-auditor-x86_64-unknown-linux-gnu.tar.xz"
 
 /// cargo-dist, which the dist-check workflow installs to compare the generated release.yml with dist-workspace.toml. It must equal the
 /// `cargo-dist-version` in dist-workspace.toml, and a test says so.
+/// verified: 2026-12-16
 const dist: String = "0.32.0"
 
 /// The mise version the workflows that install tools with mise-action ask for, as release.yml and the consumer check sample do.
+/// verified: 2026-12-16
 const mise: String = "2026.10.25"
 
 /// The pr-agent image the pr-agent workflow runs as a docker step, pinned by the digest of its `0.51.0-github_action` tag (a multi-arch image). A docker
 /// reference has no 40-character commit, so it cannot be a `Pins.pkl` pin and the pin update workflow does not move it: bump it by hand, when the upstream
 /// tag moves or a model in the default providers is retired (docs/release-process.md).
+/// verified: 2026-12-16
 const prAgentImage: String = "docker://pragent/pr-agent@sha256:94c7134dc1d6addde4e3d62738d6076996e3cf0ef561fc5e15eb72d46667e2dd"

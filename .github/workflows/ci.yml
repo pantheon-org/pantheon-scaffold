@@ -136,6 +136,29 @@ jobs:
       - name: Check the record and report what is past review
         run: bash .github/scripts/check-not-doing.sh
 
+  # The verified dates of the hand-pinned tool values in pkl/Tools.pkl, on every pull request and every push to main. `tools check`
+  # fails when a verified date is missing, malformed, in the future or older than 90 days, so a stale pin cannot keep rendering
+  # silently (issue #358). Like the not-doing job, this one builds scaffold-release and nothing else.
+  tools-freshness:
+    name: Tools freshness
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # rustup is preinstalled on GitHub-hosted runners. The version must match rust-toolchain.toml.
+      - name: Install the Rust toolchain
+        run: |
+          rustup toolchain install 1.96.1 --profile minimal
+          rustup default 1.96.1
+      - name: Build the release tool
+        run: cargo build -p scaffold-release --locked
+      - name: Check the verified dates
+        run: bash .github/scripts/check-tools-freshness.sh
+
   # The CLI reference pages and the exported usage specs, on every pull request and push to main. The runner and release tool
   # build their specs from the same declarations that parse argv; `usage lint` checks both specs, and the reference pages are
   # generated from them with the usage CLI pinned in mise.toml, then formatted with the pinned rumdl and .rumdl.toml.
@@ -502,6 +525,22 @@ jobs:
     name: Cancel the run (not-doing failed)
     runs-on: ubuntu-latest
     needs: [not-doing]
+    if: failure()
+    permissions:
+      actions: write
+    timeout-minutes: 5
+    steps:
+      - name: Cancel the other jobs of this run
+        run: |
+          gh run cancel "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" \
+            || echo "::warning title=Run not cancelled::the token cannot cancel this run (a fork's pull request has a read-only token), so the other jobs run to the end"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  tools-freshness-cancel-run:
+    name: Cancel the run (tools-freshness failed)
+    runs-on: ubuntu-latest
+    needs: [tools-freshness]
     if: failure()
     permissions:
       actions: write

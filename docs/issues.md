@@ -16,8 +16,8 @@ can set a field: the sidebar, the API or the command under
 
 | Form | File | For | Type | Required fields |
 |---|---|---|---|---|
-| Bug report | `bug_report.yml` | Something that should work does not | `Bug` | What is broken, steps to reproduce, expected behaviour, actual behaviour, consumer impact, version, environment |
-| Enhancement or gap | `enhancement.yml` | A missing capability, or a gap in what the package or the runner does | `Feature` | Gap, evidence, proposed change, consumer impact |
+| Bug report | `bug_report.yml` | Something that should work does not | `Bug` | What is broken, steps to reproduce, expected behaviour, actual behaviour, consumer impact, acceptance criteria, conditions of satisfaction, version, environment |
+| Enhancement or gap | `enhancement.yml` | A missing capability, or a gap in what the package or the runner does | `Feature` | Gap, evidence, proposed change, consumer impact, acceptance criteria, conditions of satisfaction |
 | Spike or investigation | `spike.yml` | A question that needs evidence before a decision | `Spike` | What, why, questions to answer, scope |
 | Documentation | `documentation.yml` | A page that is wrong, stale or missing | `Documentation` | Where, what is wrong or missing |
 | Question | `question.yml` | How something works, when it is not a bug or a change | `Question` | Question, context |
@@ -57,6 +57,19 @@ The enhancement form is the house shape, and the other forms keep its discipline
   does, how it is enforced, how someone on the old behaviour is warned, and how they migrate.
   `None` and the reason is an answer. In this repository `backlog check` fails an open `Bug`,
   `Feature` or `Task` without the section ([consumer-impact.md](../.agents/rules/consumer-impact.md)).
+- **Acceptance criteria**: a checkbox list of binary, testable criteria that decides when the
+  issue can be closed. It is the definition of "fixed" a pull request is checked against; at
+  least one `- [ ]` or `- [x]` item is required.
+- **Conditions of satisfaction**: one sentence naming the observable outcome, plus only the
+  issue-specific gates beyond the repository's standing rules (validation commands, docs
+  drift, frozen baseline, ADR rule, consumer impact). Never copy the standing rules into an
+  issue.
+
+`Acceptance criteria` and `Conditions of satisfaction` are required on `Bug`, `Feature` and
+`Task` issues, both in the forms and in `gh`-filed bodies. `Spike`, `Documentation` and
+`Question` do not carry them: a spike's questions are its done condition, and the other two
+are prose. In this repository `backlog check` fails an open `Bug`, `Feature` or `Task` without
+an acceptance checkbox list or a conditions-of-satisfaction answer.
 
 A bug report adds the steps that reproduce it and the expected and actual behaviour. A
 spike adds the questions to answer and its scope. A documentation issue names the page and
@@ -84,6 +97,20 @@ the check can stay pending.
 
 Warn from the rulesets check, and add a shell test for the warning. Cost: one check branch
 and one bats file; no rendered file changes.
+
+## Consumer impact
+
+None: a check in this repository's own tooling; nothing under `pkl/` or the runner changes.
+
+## Acceptance criteria
+
+- [ ] The rulesets check warns when a required check comes from a filtered workflow
+- [ ] A shell test covers the warning and the clean case
+
+## Conditions of satisfaction
+
+The filtered workflow is named in the check output and a repository author can see why it
+can stay pending.
 EOF
 
 gh issue create --type Feature --title "Warn when a required check comes from a filtered workflow" \
@@ -184,8 +211,11 @@ type and the fields carry the verdict.
 
 `cargo run -p scaffold-release -- backlog render` (or `pantheon-scaffold backlog render`) prints the
 open issues in that order from the tracker, and `backlog check` fails while an open issue has no type
-or is missing either field, or still carries a retired label. Both read the tracker over GraphQL by
-default, or a saved payload with `--issues <file>`. The pinned Backlog issue carries the same page,
+or is missing either field, still carries a retired label, or — for `Bug`, `Feature` and `Task` —
+lacks a `## Consumer impact` section, an `## Acceptance criteria` checkbox list or a
+`## Conditions of satisfaction` answer. `Spike`, `Documentation` and `Question` are exempt from
+those three body sections. Both commands read the tracker over GraphQL by default, or a saved
+payload with `--issues <file>`. The pinned Backlog issue carries the same page,
 rewritten by the `backlog-issue` workflow when an issue changes and nightly
 ([workflow-layer.md](workflow-layer.md#the-backlog-issue-builtin)). Neither that issue nor Renovate's pinned Dependency
 Dashboard is work, so the page and `backlog check` leave both out.

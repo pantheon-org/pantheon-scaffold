@@ -94,6 +94,42 @@ fn the_enhancement_form_is_the_house_shape_with_the_three_sections_required_and_
 }
 
 #[test]
+fn the_bug_and_enhancement_forms_require_acceptance_criteria_and_conditions_of_satisfaction() {
+    for file in ["bug_report.yml", "enhancement.yml"] {
+        let text = form(file);
+        for (id, label) in [
+            ("acceptance", "Acceptance criteria"),
+            ("conditions", "Conditions of satisfaction"),
+        ] {
+            let field = text
+                .split(&format!("id: {id}"))
+                .nth(1)
+                .unwrap_or_else(|| panic!("{file} has a {id} field"));
+            let block = field
+                .split("- type:")
+                .next()
+                .unwrap()
+                .split_whitespace()
+                .collect::<Vec<_>>()
+                .join(" ");
+            assert!(
+                block.contains(&format!("label: {label}")),
+                "{file} {id} has the label {label}"
+            );
+            assert!(
+                block.contains("validations: required: true"),
+                "{file} {id} is required"
+            );
+        }
+    }
+    for file in ["spike.yml", "documentation.yml", "question.yml"] {
+        let text = form(file);
+        assert!(!text.contains("id: acceptance"), "{file}");
+        assert!(!text.contains("id: conditions"), "{file}");
+    }
+}
+
+#[test]
 fn every_form_sets_its_native_type_and_no_label() {
     for (file, _, kind) in FORMS {
         assert!(

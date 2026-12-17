@@ -51,6 +51,10 @@ from a terminal writes its own body.
    `Spike`, `Documentation`, `Question`. The body sections are in
    [references/bodies.md](references/bodies.md); an issue filed with `gh` does not get them
    from the form. A `Spike` produces evidence rather than a change, so do not type it `Feature`.
+   Every `Bug`, `Feature` and `Task` body carries `## Acceptance criteria` (a checkbox list of
+   binary, testable criteria that decide when it can be closed) and `## Conditions of
+   satisfaction` (one sentence naming the observable outcome, plus only the issue-specific
+   gates beyond the standing rules). `Spike`, `Documentation` and `Question` do not carry them.
 
 3. **Name the blocking fact.** Every issue states, in one line, what would make it not worth
    doing: a decision, a release, a consumer, or "nothing, it is only waiting on capacity".
@@ -78,6 +82,12 @@ from a terminal writes its own body.
    - `path/file.rs:42`, which does X.
    ## Proposed change
    ...
+   ## Consumer impact
+   None: this repository's own tests only.
+   ## Acceptance criteria
+   - [ ] The check fails on the case above
+   ## Conditions of satisfaction
+   The outcome is visible end to end.
    EOF
 
    gh issue create --type Feature --blocked-by 319 \
@@ -166,6 +176,10 @@ at the time, and the cost lands months later on someone who was not in the sessi
 - **Filing a vacuous gate.** An issue asking for a check that cannot fail reads as coverage and
   teaches readers to ignore green ticks. BAD: "add a check that the file exists." GOOD: "fail when
   the rendered workflow references a secret the repository does not define."
+- **Filing with no definition of done.** An issue with no acceptance criteria and no conditions
+  of satisfaction cannot be judged finished, and `backlog check` fails it. BAD: a proposed change
+  with no checklist. GOOD: a checkbox list of binary criteria and one sentence naming the
+  observable outcome.
 - **Filing an issue for work already in a branch.** The issue duplicates what the pull request
   says, and the two disagree within a week. BAD: open an issue for a change you are mid-way
   through. GOOD: let the pull request name its issue and keep the branch as the record.

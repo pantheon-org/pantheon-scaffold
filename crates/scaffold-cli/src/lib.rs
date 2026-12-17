@@ -917,6 +917,7 @@ fn run_upgrade(version: &str, flags: &Flags, env: &Env, io: &mut Io) -> Result<i
         dry_run: flags.dry_run,
         force: flags.force,
         no_render: flags.no_render,
+        strict: flags.strict,
         base_url: env.release_base.clone(),
         ..UpgradeOptions::default()
     };
@@ -925,6 +926,15 @@ fn run_upgrade(version: &str, flags: &Flags, env: &Env, io: &mut Io) -> Result<i
         ..SystemDeps::default()
     };
     let report = upgrade(&flags.root, version, &options, &deps).map_err(|e| e.to_string())?;
+    if let Some(refusal) = &report.refusal {
+        io.complain(&format!(
+            "refused, nothing was changed:\n  {refusal} (--strict)"
+        ));
+        return Ok(EXIT_REFUSED);
+    }
+    for warning in &report.warnings {
+        io.complain(&format!("warning: {warning}"));
+    }
     let verb = if report.dry_run {
         "would change"
     } else {
@@ -1131,6 +1141,18 @@ fn command_inner(
         Gate::Stop(code) => return Ok(code),
         Gate::Go(version) => version,
     };
+    if cmd == "render"
+        && let Some(notice) =
+            scaffold_core::release_automerge::notice_for_file(&resolve(cwd, config))?
+    {
+        if flags.strict {
+            io.complain(&format!(
+                "refused, nothing was written:\n  {notice} (--strict)"
+            ));
+            return Ok(EXIT_REFUSED);
+        }
+        io.complain(&format!("warning: {notice}"));
+    }
     for warning in scaffold_core::tools::warnings(&contract, &flags.root) {
         io.complain(&format!("warning: {warning}"));
     }
@@ -1912,7 +1934,7 @@ mod tests {
         std::fs::write(
             dir.path().join("scaffold.pkl"),
             format!(
-                "amends \"{package}/Config.pkl\"\noptions {{ ecosystem = \"rust\"; toolchain = \"1.96.1\" }}\npresets {{ \"presets/ci.pkl\" }}\nfiles {{ [\"a.txt\"] = new {{ content = \"one\\n\" }} }}\n"
+                "amends \"{package}/Config.pkl\"\noptions {{ ecosystem = \"rust\"; toolchain = \"1.96.1\"; releaseAutomerge = \"always\" }}\npresets {{ \"presets/ci.pkl\" }}\nfiles {{ [\"a.txt\"] = new {{ content = \"one\\n\" }} }}\n"
             ),
         )
         .expect("the test setup works");
@@ -2400,6 +2422,65 @@ mod tests {
                 String::new()
             )
         );
+    }
+
+    #[test]
+    fn render_warns_when_release_automerge_is_unset_and_strict_refuses_before_writing() {
+        let package = package();
+        let make = |dir: &Path| {
+            let config = dir.join("scaffold.pkl");
+            std::fs::write(
+                &config,
+                format!(
+                    "amends \"{package}/Config.pkl\"\n\noptions {{ ecosystem = \"rust\"; toolchain = \"1.96.1\" }}\n\nfiles {{ [\"a.txt\"] = new {{ content = \"one\\n\" }} }}\n"
+                ),
+            )
+            .unwrap();
+            config.display().to_string()
+        };
+        let repo = tempfile::tempdir().unwrap();
+        let config = make(repo.path());
+        let root = repo.path().display().to_string();
+        let args = [
+            "render",
+            config.as_str(),
+            "--root",
+            root.as_str(),
+            "--allow-local-package",
+            package.as_str(),
+        ];
+        let (code, out, err) = go(&args, &here());
+        assert_eq!(code, EXIT_OK, "{err}");
+        assert!(out.contains("written 1 file(s)"), "{out}");
+        assert_eq!(
+            err,
+            format!("warning: {}\n", scaffold_core::release_automerge::NOTICE)
+        );
+        assert!(repo.path().join("a.txt").exists());
+
+        let strict_repo = tempfile::tempdir().unwrap();
+        let strict_config = make(strict_repo.path());
+        let strict_root = strict_repo.path().display().to_string();
+        let strict_args = [
+            "render",
+            strict_config.as_str(),
+            "--root",
+            strict_root.as_str(),
+            "--allow-local-package",
+            package.as_str(),
+            "--strict",
+        ];
+        let (code, out, err) = go(&strict_args, &here());
+        assert_eq!((code, out.as_str()), (EXIT_REFUSED, ""));
+        assert_eq!(
+            err,
+            format!(
+                "refused, nothing was written:\n  {} (--strict)\n",
+                scaffold_core::release_automerge::NOTICE
+            )
+        );
+        assert!(!strict_repo.path().join("a.txt").exists());
+        assert!(!strict_repo.path().join(".pkl-gen").exists());
     }
 
     #[test]

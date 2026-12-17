@@ -15,6 +15,7 @@ A package URI with no readable version is an error, never ignored. After every r
 | The package requires a newer runner than this one (`requires.runner`, raised by hand in the release that needs it) | Exit 1, "upgrade the runner". |
 | The package is older than the version that last rendered this repository | `render` refuses with exit 3 unless `--force`. `check` only warns, because it writes nothing. A pre-release of the recorded version counts as older. |
 | The package version is on the known-bad list | Warning with the reason. With `--strict`, exit 3 before anything is written. |
+| `scaffold.pkl` leaves `options.releaseAutomerge` unset | `render` and `upgrade` warn that the default changed to `"always"` and name `releaseAutomerge = "variable"` to keep the old behaviour. With `--strict`, exit 3 before anything is written (`render`) or changed (`upgrade`). `upgrade` otherwise adds `releaseAutomerge = "variable"` to the config. |
 | A required Security builtin is disabled (`securityBuiltins` in the contract) | Warning for each one. `--strict` does not change it. |
 
 Versions are compared as semantic versions, not as text. A pre-release ranks below its release, so a runner `0.1.0-rc.1` is older than a requirement of `0.1.0`. Keep `requires.runner` at a version that pre-releases of the next release can meet: CI builds `0.0.1-ci.N` against the current requirement of `0.0.0`, and the smoke suite fails if it does not. `--repair` skips reading the manifest first, because it exists to fix one that cannot be read.

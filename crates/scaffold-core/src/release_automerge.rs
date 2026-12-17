@@ -1,0 +1,388 @@
+//! The `options.releaseAutomerge` default change ([ADR-0034](../../../docs/adr/0034-default-release-automerge-to-always.md)):
+//! the default is now `always`, an unset option warns in `render` and `upgrade`, and `upgrade` pins an existing config to
+//! `variable` so an upgrade never starts merging releases on its own.
+//!
+//! Options live in `scaffold.pkl`, not in the contract, so the runner reads the config text. Comments and string literals
+//! are masked before the text is searched, so a comment or a message that names the option does not count as setting it.
+
+use std::sync::LazyLock;
+
+/// The option, as written in `scaffold.pkl`.
+pub const OPTION: &str = "releaseAutomerge";
+
+/// The value that keeps the pre-change behaviour: the Monday schedule only runs when the repository variable is true.
+pub const OLD: &str = "variable";
+
+/// The line that keeps the old behaviour, written into a config that leaves the option unset.
+pub const OLD_LINE: &str = "releaseAutomerge = \"variable\"";
+
+/// The notice shown by `render` and `upgrade` while a config leaves the option unset.
+pub const NOTICE: &str = "releaseAutomerge is not set in scaffold.pkl: its default changed from \"variable\" to \"always\", so the Monday schedule of release-automerge.yml will now merge the release pull request and publish a release without a human. Set `releaseAutomerge = \"variable\"` in options to keep the old behaviour.";
+
+/// The option declaration at the start of a line, with its value object's opening brace found separately.
+fn options_decl() -> &'static regex::Regex {
+    static RE: LazyLock<regex::Regex> =
+        LazyLock::new(|| regex::Regex::new(r"(?m)^[ \t]*options\b").expect("valid"));
+    &RE
+}
+
+/// Replaces the bytes of comments and string literals with spaces, keeping newlines and byte offsets. The result is valid
+/// UTF-8 and has the same length as `text`.
+fn masked(text: &str) -> String {
+    let bytes = text.as_bytes();
+    let mut out = bytes.to_vec();
+    let blank = |out: &mut [u8], index: usize| {
+        if index < out.len() && !matches!(out[index], b'\n' | b'\r') {
+            out[index] = b' ';
+        }
+    };
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'/' && i + 1 < bytes.len() && bytes[i + 1] == b'/' {
+            while i < bytes.len() && bytes[i] != b'\n' {
+                blank(&mut out, i);
+                i += 1;
+            }
+        } else if bytes[i] == b'/' && i + 1 < bytes.len() && bytes[i + 1] == b'*' {
+            blank(&mut out, i);
+            blank(&mut out, i + 1);
+            i += 2;
+            let mut depth = 1usize;
+            while i < bytes.len() && depth > 0 {
+                if bytes[i] == b'/' && i + 1 < bytes.len() && bytes[i + 1] == b'*' {
+                    depth += 1;
+                    blank(&mut out, i);
+                    blank(&mut out, i + 1);
+                    i += 2;
+                } else if bytes[i] == b'*' && i + 1 < bytes.len() && bytes[i + 1] == b'/' {
+                    depth -= 1;
+                    blank(&mut out, i);
+                    blank(&mut out, i + 1);
+                    i += 2;
+                } else {
+                    blank(&mut out, i);
+                    i += 1;
+                }
+            }
+        } else if bytes[i] == b'"' {
+            blank(&mut out, i);
+            i += 1;
+            while i < bytes.len() {
+                if bytes[i] == b'\\' {
+                    blank(&mut out, i);
+                    if i + 1 < bytes.len() {
+                        blank(&mut out, i + 1);
+                    }
+                    i += 2;
+                } else if bytes[i] == b'"' {
+                    blank(&mut out, i);
+                    i += 1;
+                    break;
+                } else {
+                    blank(&mut out, i);
+                    i += 1;
+                }
+            }
+        } else if bytes[i] == b'#' {
+            let mut hashes = 0usize;
+            while i + hashes < bytes.len() && bytes[i + hashes] == b'#' {
+                hashes += 1;
+            }
+            if hashes > 0 && i + hashes < bytes.len() && bytes[i + hashes] == b'"' {
+                for k in i..=i + hashes {
+                    blank(&mut out, k);
+                }
+                i += hashes + 1;
+                while i < bytes.len() {
+                    if bytes[i] == b'"' {
+                        let mut closing = 0usize;
+                        while closing < hashes
+                            && i + 1 + closing < bytes.len()
+                            && bytes[i + 1 + closing] == b'#'
+                        {
+                            closing += 1;
+                        }
+                        if closing == hashes {
+                            for k in i..i + 1 + hashes {
+                                blank(&mut out, k);
+                            }
+                            i += 1 + hashes;
+                            break;
+                        }
+                    }
+                    blank(&mut out, i);
+                    i += 1;
+                }
+            } else {
+                i += 1;
+            }
+        } else {
+            i += 1;
+        }
+    }
+    String::from_utf8(out).expect("masking keeps valid UTF-8")
+}
+
+fn is_ident_byte(byte: u8) -> bool {
+    byte.is_ascii_alphanumeric() || byte == b'_'
+}
+
+/// Whether `scaffold.pkl`'s text sets `releaseAutomerge` (in `options` or otherwise), ignoring comments and strings.
+pub fn sets_release_automerge(text: &str) -> bool {
+    let masked = masked(text);
+    let bytes = masked.as_bytes();
+    let mut from = 0;
+    while let Some(offset) = masked[from..].find(OPTION) {
+        let start = from + offset;
+        let end = start + OPTION.len();
+        let before_ok = start == 0 || !is_ident_byte(bytes[start - 1]);
+        if before_ok {
+            let rest = masked[end..].trim_start_matches(char::is_whitespace);
+            if let Some(after_eq) = rest.strip_prefix('=')
+                && !after_eq.starts_with('=')
+            {
+                return true;
+            }
+        }
+        from = end;
+    }
+    false
+}
+
+/// Finds the `{ ... }` of the config's `options` block in the masked text: its opening and closing brace offsets.
+fn options_braces(masked: &str) -> Option<(usize, usize)> {
+    let bytes = masked.as_bytes();
+    let declaration = options_decl().find(masked)?;
+    let mut p = declaration.end();
+    while p < bytes.len() {
+        match bytes[p] {
+            b'{' => {
+                let open = p;
+                let mut depth = 0usize;
+                for (offset, byte) in bytes[open..].iter().enumerate() {
+                    match byte {
+                        b'{' => depth += 1,
+                        b'}' => {
+                            depth -= 1;
+                            if depth == 0 {
+                                return Some((open, open + offset));
+                            }
+                        }
+                        _ => {}
+                    }
+                }
+                return None;
+            }
+            b'\n' => {
+                // A brace on the following line is allowed; anything else means the declaration has no block here.
+                let mut q = p;
+                while q < bytes.len() && matches!(bytes[q], b' ' | b'\t' | b'\r' | b'\n') {
+                    q += 1;
+                }
+                if q < bytes.len() && bytes[q] == b'{' {
+                    p = q;
+                    continue;
+                }
+                return None;
+            }
+            b';' | b'}' => return None,
+            _ => p += 1,
+        }
+    }
+    None
+}
+
+/// The config text with `releaseAutomerge = "variable"` added to its `options` block, or `None` when the config already sets
+/// the option. A config with no `options` block gains one at the end; an existing block keeps its layout.
+pub fn pinned(text: &str) -> Option<String> {
+    if sets_release_automerge(text) {
+        return None;
+    }
+    let masked = masked(text);
+    let Some((open, close)) = options_braces(&masked) else {
+        let mut out = text.to_owned();
+        if !out.ends_with('\n') {
+            out.push('\n');
+        }
+        out.push_str(&format!("\noptions {{\n  {OLD_LINE}\n}}\n"));
+        return Some(out);
+    };
+    let inner = &text[open + 1..close];
+    let before_close = &text[open + 1..close];
+    let line_start = text[..close].rfind('\n').map_or(0, |i| i + 1);
+    let closing_prefix = &text[line_start..close];
+    if closing_prefix.chars().all(|c| c == ' ' || c == '\t') {
+        // The closing brace starts its line: add a line above it at the block's inner indent.
+        let indent = format!("{closing_prefix}  ");
+        let insert_at = if line_start > open { line_start } else { close };
+        let mut out = String::with_capacity(text.len() + indent.len() + OLD_LINE.len() + 2);
+        out.push_str(&text[..insert_at]);
+        out.push_str(&indent);
+        out.push_str(OLD_LINE);
+        out.push('\n');
+        out.push_str(&text[insert_at..]);
+        return Some(out);
+    }
+    if inner.trim().is_empty() {
+        let mut out = String::with_capacity(text.len() + OLD_LINE.len() + 2);
+        out.push_str(&text[..open + 1]);
+        out.push(' ');
+        out.push_str(OLD_LINE);
+        out.push(' ');
+        out.push_str(&text[close..]);
+        return Some(out);
+    }
+    // Content and the closing brace share a line: add the property before the brace with the separator the line needs.
+    let trimmed = before_close.trim_end_matches([' ', '\t']);
+    let insert_at = open + 1 + trimmed.len();
+    let separator = if trimmed.ends_with(';') || trimmed.ends_with('{') {
+        " "
+    } else {
+        "; "
+    };
+    let mut out = String::with_capacity(text.len() + separator.len() + OLD_LINE.len());
+    out.push_str(&text[..insert_at]);
+    out.push_str(separator);
+    out.push_str(OLD_LINE);
+    out.push_str(&text[insert_at..]);
+    Some(out)
+}
+
+/// The notice when `scaffold.pkl`'s text leaves `releaseAutomerge` unset, or `None` when it sets the option.
+pub fn notice_if_unset(text: &str) -> Option<&'static str> {
+    (!sets_release_automerge(text)).then_some(NOTICE)
+}
+
+/// Reads the config at `path` and returns the notice when it leaves `releaseAutomerge` unset.
+///
+/// # Errors
+/// Returns an error when the config cannot be read.
+pub fn notice_for_file(path: &std::path::Path) -> Result<Option<&'static str>, String> {
+    let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    Ok(notice_if_unset(&text))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const HEAD: &str = "amends \"pkl/Config.pkl\"\n\noptions {\n  ecosystem = \"rust\"\n  toolchain = \"1.96.1\"\n}\n";
+
+    #[test]
+    fn an_options_block_without_the_option_is_unset_and_gains_the_line_at_its_indent() {
+        assert!(!sets_release_automerge(HEAD));
+        assert_eq!(notice_if_unset(HEAD), Some(NOTICE));
+        let added = pinned(HEAD).expect("the line is added");
+        assert_eq!(
+            added,
+            "amends \"pkl/Config.pkl\"\n\noptions {\n  ecosystem = \"rust\"\n  toolchain = \"1.96.1\"\n  releaseAutomerge = \"variable\"\n}\n"
+        );
+        assert!(sets_release_automerge(&added));
+        assert_eq!(pinned(&added), None);
+    }
+
+    #[test]
+    fn a_comment_or_string_that_names_the_option_does_not_count_as_setting_it() {
+        let text = format!(
+            "{HEAD}// releaseAutomerge = \"always\"\nfiles {{ [\"a.txt\"] = new {{ content = \"releaseAutomerge = \\\"always\\\"\" }} }}\n/* releaseAutomerge = \"always\" */\n"
+        );
+        assert!(!sets_release_automerge(&text));
+        assert!(pinned(&text).is_some());
+    }
+
+    #[test]
+    fn the_option_is_found_inside_a_multiline_string_or_raw_string_only_when_it_is_code() {
+        let raw = format!("{HEAD}notes = #\"releaseAutomerge = \\\"always\\\"\"#\n");
+        assert!(!sets_release_automerge(&raw));
+        let code = format!("{HEAD}  releaseAutomerge = \"always\"\n");
+        assert!(sets_release_automerge(&code));
+    }
+
+    #[test]
+    fn an_explicit_value_is_left_alone() {
+        for value in [OLD, "always"] {
+            let text = format!("{HEAD}  releaseAutomerge = \"{value}\"\n");
+            assert!(sets_release_automerge(&text), "{value}");
+            assert_eq!(pinned(&text), None, "{value}");
+            assert_eq!(notice_if_unset(&text), None, "{value}");
+        }
+    }
+
+    #[test]
+    fn only_an_assignment_named_exactly_release_automerge_counts() {
+        assert!(sets_release_automerge("releaseAutomerge = \"always\""));
+        assert!(!sets_release_automerge("releaseAutomerge == \"always\""));
+        assert!(!sets_release_automerge("my_releaseAutomerge = \"always\""));
+        assert!(!sets_release_automerge(
+            "releaseAutomergeCron = \"17 2 * * 1\""
+        ));
+    }
+
+    #[test]
+    fn notice_for_file_reports_an_unreadable_config_with_its_path() {
+        let dir = tempfile::tempdir().unwrap();
+        let missing = dir.path().join("scaffold.pkl");
+        let error = notice_for_file(&missing).unwrap_err();
+        assert!(error.contains("scaffold.pkl"), "{error}");
+    }
+
+    #[test]
+    fn a_single_line_options_block_gains_the_property_before_the_closing_brace() {
+        let text = "amends \"x\"\noptions { ecosystem = \"rust\"; toolchain = \"1.96.1\" }\n";
+        let out = pinned(text).expect("added");
+        assert_eq!(
+            out,
+            "amends \"x\"\noptions { ecosystem = \"rust\"; toolchain = \"1.96.1\"; releaseAutomerge = \"variable\" }\n"
+        );
+        assert!(sets_release_automerge(&out));
+    }
+
+    #[test]
+    fn an_empty_options_block_gains_the_property() {
+        let out = pinned("amends \"x\"\noptions {}\n").expect("added");
+        assert_eq!(
+            out,
+            "amends \"x\"\noptions { releaseAutomerge = \"variable\" }\n"
+        );
+    }
+
+    #[test]
+    fn a_config_with_no_options_block_gains_one_at_the_end() {
+        let text = "amends \"x\"\nfiles { [\"a.txt\"] = new { content = \"x\\n\" } }\n";
+        let out = pinned(text).expect("added");
+        assert_eq!(
+            out,
+            "amends \"x\"\nfiles { [\"a.txt\"] = new { content = \"x\\n\" } }\n\noptions {\n  releaseAutomerge = \"variable\"\n}\n"
+        );
+        assert!(sets_release_automerge(&out));
+    }
+
+    #[test]
+    fn a_config_without_a_final_newline_still_gets_one_before_the_options_block() {
+        let out = pinned("amends \"x\"").expect("added");
+        assert_eq!(
+            out,
+            "amends \"x\"\n\noptions {\n  releaseAutomerge = \"variable\"\n}\n"
+        );
+    }
+
+    #[test]
+    fn a_nested_brace_inside_options_does_not_end_the_block() {
+        let text = "amends \"x\"\noptions {\n  ecosystem = \"rust\"\n  without {\n    \"plumber\"\n  }\n  issueComponents {\n    \"ci\"\n  }\n}\n";
+        let out = pinned(text).expect("added");
+        assert_eq!(
+            out,
+            "amends \"x\"\noptions {\n  ecosystem = \"rust\"\n  without {\n    \"plumber\"\n  }\n  issueComponents {\n    \"ci\"\n  }\n  releaseAutomerge = \"variable\"\n}\n"
+        );
+    }
+
+    #[test]
+    fn a_block_whose_close_shares_a_line_with_a_property_gains_a_semicolon_separated_property() {
+        let out = pinned("amends \"x\"\noptions {\n  ecosystem = \"rust\" }\n").expect("added");
+        assert_eq!(
+            out,
+            "amends \"x\"\noptions {\n  ecosystem = \"rust\"; releaseAutomerge = \"variable\" }\n"
+        );
+        assert!(sets_release_automerge(&out));
+    }
+}

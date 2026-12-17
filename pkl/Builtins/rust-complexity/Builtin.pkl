@@ -1,0 +1,45 @@
+/// The rust-complexity builtin. `Builtins.pkl` re-exports it; import `Builtins.pkl`, not this file.
+///
+/// Clippy's own complexity lints, with thresholds in `clippy.toml`, bound the size, nesting, arguments and type
+/// complexity of a Rust function. Off by default: `options.rustComplexity = true` renders `clippy.toml` and adds the
+/// four lints to the `rust-ci` Clippy step and the `hk` pre-push clippy step.
+@ModuleInfo { minPklVersion = "0.32.0" }
+module pantheon.scaffold.builtins.RustComplexity
+
+import "../../GenFiles.pkl"
+
+/// The lints that bound function size and nesting, in the order the Builtin adds them. A test compares this list with
+/// the lints this repository turns on in Cargo.toml, so the two cannot drift.
+const lints: List<String> = List(
+  "clippy::cognitive_complexity",
+  "clippy::too_many_lines",
+  "clippy::too_many_arguments",
+  "clippy::type_complexity"
+)
+
+/// The lints as clippy arguments, to go before `-D warnings`, which turns them into errors.
+const clippyFlags: String = lints.map((l) -> "-W \(l)").join(" ")
+
+/// The thresholds written to `clippy.toml`: cognitive complexity 15, function length 100 lines, at most 7 arguments
+/// and a type complexity of 250.
+const cognitiveComplexity: Int = 15
+const tooManyLines: Int = 100
+const tooManyArguments: Int = 7
+const typeComplexity: Int = 250
+
+/// The `clippy.toml` configuration file, owned by the runner: `check` fails when a repository edits it by hand.
+function toolingFiles(): Mapping<String, GenFiles.GenFile> = new {
+  ["clippy.toml"] = new GenFiles.GenFile {
+    content =
+      """
+      # Clippy limits on function size, nesting, arguments and type complexity.
+      # Rendered by the rust-complexity builtin of pantheon-scaffold (options.rustComplexity = true).
+
+      cognitive-complexity-threshold = \(cognitiveComplexity)
+      too-many-lines-threshold = \(tooManyLines)
+      too-many-arguments-threshold = \(tooManyArguments)
+      type-complexity-threshold = \(typeComplexity)
+
+      """
+  }
+}

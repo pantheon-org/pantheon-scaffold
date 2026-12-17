@@ -36,7 +36,7 @@ fn the_registry_of_builtin_names_in_shared_pkl_is_the_list_of_folders_under_pkl_
         .collect();
     names.sort();
     assert_eq!(names, folders());
-    assert_eq!(folders().len(), 46);
+    assert_eq!(folders().len(), 47);
 }
 
 // What leaving each builtin out removes from the full render (skills and binary on), read from the render and checked against what the builtin
@@ -292,6 +292,9 @@ fn expected_d() -> Vec<Expected> {
             vec![sc("check-toolchain-version.sh"), wf("rust-ci.yml")],
             true,
         ),
+        // Rendered only when `options.rustComplexity` is on, like `rust-idioms`: the full render here leaves the option off, so leaving
+        // the builtin out removes nothing. `rust_complexity.rs` covers the option on and its errors.
+        e("rust-complexity", &[], vec![], false),
         // Rendered only when `options.rustIdioms` is on, like `backlog-issue`: the full render here leaves the option off, so leaving the
         // builtin out removes nothing. `rust_idioms.rs` covers the option on and its errors.
         e("rust-idioms", &[], vec![], false),

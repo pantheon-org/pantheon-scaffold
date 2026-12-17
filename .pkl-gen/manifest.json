@@ -231,7 +231,7 @@
     },
     ".github/workflows/rust-ci.yml": {
       "class": "owned",
-      "hash": "c58eb8a5e5ee9813dcd920fcadf82cd188aabce73070b44f8fd2fe2d0005f794"
+      "hash": "dd6af05f9e2d3daa1ddda79e84c5f112b762d4c2e1bf7c2fb1d7c81eb7503090"
     },
     ".github/workflows/scaffold-check.yml": {
       "class": "owned",
@@ -276,6 +276,10 @@
     "SECURITY.md": {
       "class": "seed",
       "hash": "3cb548c5f656fd6024014b61efab8d18b5cc9265d2d4d01cadf1ccb9fa710352"
+    },
+    "clippy.toml": {
+      "class": "owned",
+      "hash": "1fe43a096bf1b011f0877c48f03b640ee4da76f988d2bf93bae5a259dedbbaab"
     },
     "release-please-config.json": {
       "class": "seed",

@@ -289,6 +289,46 @@ pub(crate) struct NotifyArgs {
     pub(crate) dry_run: bool,
 }
 
+#[derive(Debug, Args)]
+pub(crate) struct WorktreesListArgs {
+    /// Branch that work must be on to count as merged
+    #[usage(long, value_name = "REF", default = "origin/main")]
+    pub(crate) base: String,
+}
+
+#[derive(Debug, Args)]
+pub(crate) struct WorktreesPruneArgs {
+    /// Branch that work must be on to count as merged
+    #[usage(long, value_name = "REF", default = "origin/main")]
+    pub(crate) base: String,
+
+    /// Remove the worktrees, instead of printing what would be removed
+    #[usage(long)]
+    pub(crate) apply: bool,
+
+    /// Also remove worktrees with uncommitted files or work that has not landed
+    #[usage(long)]
+    pub(crate) force: bool,
+
+    /// Also delete build output that no worktree claims
+    #[usage(long)]
+    pub(crate) sweep_targets: bool,
+}
+
+#[derive(Debug, Subcommands)]
+pub(crate) enum WorktreesAction {
+    /// List the linked worktrees, where their work stands and how much build output they hold
+    List(WorktreesListArgs),
+    /// Remove the worktrees whose work has landed
+    Prune(WorktreesPruneArgs),
+}
+
+#[derive(Debug, Args)]
+pub(crate) struct WorktreesArgs {
+    #[usage(subcommand)]
+    pub(crate) action: WorktreesAction,
+}
+
 /// The release tool: maintenance commands for this repository.
 #[derive(Debug, Cli)]
 #[usage(
@@ -325,6 +365,8 @@ pub(crate) enum ReleaseCommand {
     Backlog(ReleaseBacklogArgs),
     /// Send a session notice
     Notify(NotifyArgs),
+    /// Inventory and prune the linked worktrees
+    Worktrees(WorktreesArgs),
 }
 
 fn api(value: &str) -> baseline::snapshot::Api {
@@ -437,6 +479,23 @@ pub(crate) fn dispatch(
                 dry_run: a.dry_run,
             };
             crate::notify::command(options, root, out, err)
+        }
+        ReleaseCommand::Worktrees(a) => {
+            let options = match a.action {
+                WorktreesAction::List(l) => crate::worktrees::Options {
+                    base: l.base,
+                    mode: crate::worktrees::Mode::List,
+                },
+                WorktreesAction::Prune(p) => crate::worktrees::Options {
+                    base: p.base,
+                    mode: crate::worktrees::Mode::Prune(crate::worktrees::PruneOptions {
+                        apply: p.apply,
+                        force: p.force,
+                        sweep_targets: p.sweep_targets,
+                    }),
+                },
+            };
+            crate::worktrees::command(&options, root, out, err)
         }
     }
 }

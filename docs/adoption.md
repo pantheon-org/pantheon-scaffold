@@ -10,6 +10,8 @@ How the scaffold learns which repositories use it, and over time. It replaces th
 2. A receiver workflow here hands the comment body to `scaffold-release adoption receive`, which validates it as data and keeps it as `<data>/<owner>__<name>/<date>.json` on a data branch. The comment is then deleted.
 3. `scaffold-release adoption render` prints the page from the kept files, and `scaffold-release adoption stale` names a consumer that reported and then went silent.
 
+The App that carries the reports is set up by [the reporter App guide](guides/create-reporter-github-app.md).
+
 This page and the commands are the part after receipt (#531). The Builtin and the receiver workflow are #532.
 
 ```bash

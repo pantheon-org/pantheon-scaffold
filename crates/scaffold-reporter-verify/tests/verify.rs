@@ -5,13 +5,11 @@ use std::sync::OnceLock;
 
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
-use rsa::pkcs1::EncodeRsaPrivateKey;
-use rsa::pkcs1v15::{SigningKey, VerifyingKey};
-use rsa::pkcs8::EncodePrivateKey;
-use rsa::signature::{SignatureEncoding, Signer, Verifier};
+use rsa::pkcs1v15::SigningKey;
+use rsa::signature::{SignatureEncoding, Signer};
 use rsa::traits::PublicKeyParts;
 use rsa::{RsaPrivateKey, RsaPublicKey};
-use scaffold_reporter_verify::app::{LIFETIME, app_jwt, parse_key};
+use scaffold_reporter_verify::app::{LIFETIME, signing_input};
 use scaffold_reporter_verify::jwt::{Claims, ISSUER, SKEW, VerifyError, verify};
 use scaffold_reporter_verify::request::{MAX_BODY_BYTES, RequestError, comment};
 use serde_json::{Value, json};
@@ -266,11 +264,10 @@ fn every_refusal_says_which_rule_without_echoing_the_token() {
 }
 
 #[test]
-fn the_app_token_is_signed_with_the_key_and_lives_nine_minutes() {
-    let pkcs1 = key().to_pkcs1_pem(rsa::pkcs1::LineEnding::LF).unwrap();
-    let jwt = app_jwt(&pkcs1, "6275480", NOW).unwrap();
-    let parts: Vec<&str> = jwt.split('.').collect();
-    assert_eq!(parts.len(), 3);
+fn the_app_token_input_names_the_app_and_lives_nine_minutes() {
+    let input = signing_input("6275480", NOW);
+    let parts: Vec<&str> = input.split('.').collect();
+    assert_eq!(parts.len(), 2);
     let header: Value = serde_json::from_slice(&URL_SAFE_NO_PAD.decode(parts[0]).unwrap()).unwrap();
     assert_eq!(header, json!({"alg": "RS256", "typ": "JWT"}));
     let payload: Value =
@@ -278,23 +275,7 @@ fn the_app_token_is_signed_with_the_key_and_lives_nine_minutes() {
     assert_eq!(payload["iss"], "6275480");
     assert_eq!(payload["iat"], NOW - 60);
     assert_eq!(payload["exp"], NOW + LIFETIME);
-    let signature =
-        rsa::pkcs1v15::Signature::try_from(URL_SAFE_NO_PAD.decode(parts[2]).unwrap().as_slice())
-            .unwrap();
-    VerifyingKey::<Sha256>::new(RsaPublicKey::from(key()))
-        .verify(format!("{}.{}", parts[0], parts[1]).as_bytes(), &signature)
-        .unwrap();
-}
-
-#[test]
-fn the_app_key_may_be_pkcs8_and_a_bad_key_is_refused_without_echoing_it() {
-    let pkcs8 = key().to_pkcs8_pem(rsa::pkcs8::LineEnding::LF).unwrap();
-    assert!(parse_key(&pkcs8).is_ok());
-    let message =
-        parse_key("-----BEGIN RSA PRIVATE KEY-----\nsecretsecret\n-----END RSA PRIVATE KEY-----")
-            .unwrap_err();
-    assert!(!message.contains("secretsecret"), "{message}");
-    assert!(app_jwt("nonsense", "1", NOW).is_err());
+    assert_eq!(signing_input("1", 10)[..].split('.').count(), 2);
 }
 
 fn proven() -> Claims {

@@ -29,11 +29,12 @@ the web UI forms set the same value. One value per issue, from the account's lis
 | `Spike` | Spike or investigation | A question that needs evidence before a decision |
 | `Documentation` | Documentation | A page that is wrong, stale or missing |
 | `Question` | Question | How something works, when it is not a bug or a change |
+| `Dashboard` | — | A generated dashboard or tracking page, not work |
 
-`Bug`, `Feature` and `Task` exist in every account. The other three are this account's own,
+`Bug`, `Feature` and `Task` exist in every account. The other four are this account's own,
 declared in [`.github/issue-types/types.json`](../../../../.github/issue-types/types.json); a
 repository in another account uses `Task` instead of `Spike`, `Documentation` and `Question`
-unless it creates them.
+unless it creates them. `Dashboard` has no form and marks generated pages that the backlog leaves out.
 
 An issue with neither the `Priority` nor the `Effort` field has not been read yet, and
 `cargo run -p scaffold-release -- backlog check` fails on it.

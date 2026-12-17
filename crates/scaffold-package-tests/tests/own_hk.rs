@@ -1,6 +1,7 @@
 //! This repository's own `hk.pkl` (hand-written, not rendered) runs the Rust checks the hk Builtin gives a consumer, so a formatting, lint,
 //! test or mutation failure is found before the push and not by CI. It mirrors the Builtin's `rustfmt` and `clippy` steps, runs the
-//! workspace tests without `scaffold-features`, and runs the mutation job's commands on the branch diff (`.agents/rules/validation.md`).
+//! workspace tests without `scaffold-features`, and runs the mutation job's commands through `.github/scripts/run-mutation-tests.sh` on
+//! the branch diff (`.agents/rules/validation.md`).
 
 use scaffold_package_tests::pkg::{content, read, render};
 use scaffold_package_tests::presence::render as render_composition;
@@ -108,44 +109,55 @@ fn the_pre_push_hook_serialises_the_cargo_stages() {
 }
 
 #[test]
-fn the_pre_push_hook_runs_mutation_testing_on_the_branch_diff() {
+fn the_pre_push_hook_runs_mutation_testing_through_the_bounded_script() {
     let push = mapping(&own(), "prePush");
+    let script = read(".github/scripts/run-mutation-tests.sh");
     assert!(push.contains(r#"["mutation"]"#), "{push}");
-    assert!(push.contains(".cargo/mutants.toml"), "{push}");
     assert!(
-        push.contains("crates/scaffold-core/src crates/scaffold-cli/src crates/scaffold-release/src .cargo/mutants.toml"),
+        push.contains(r#"glob = List("*.rs", "Cargo.toml", "Cargo.lock", ".cargo/mutants.toml")"#),
         "{push}"
     );
     assert!(
-        push.contains("git diff origin/main...HEAD > $tmp"),
+        push.contains(r#"check = "bash .github/scripts/run-mutation-tests.sh""#),
         "{push}"
     );
-    assert!(
-        push.contains(
-            "env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE -u GIT_COMMON_DIR -u GIT_OBJECT_DIRECTORY -u GIT_ALTERNATE_OBJECT_DIRECTORIES -u GIT_QUARANTINE_PATH -u GIT_PREFIX -u GIT_CONFIG_PARAMETERS cargo mutants --package scaffold-core --features schema --jobs 2 --in-diff $tmp"
-        ),
-        "{push}"
-    );
-    assert!(
-        push.contains(
-            "env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE -u GIT_COMMON_DIR -u GIT_OBJECT_DIRECTORY -u GIT_ALTERNATE_OBJECT_DIRECTORIES -u GIT_QUARANTINE_PATH -u GIT_PREFIX -u GIT_CONFIG_PARAMETERS cargo mutants --package scaffold-cli --package scaffold-release --jobs 2 --in-diff $tmp"
-        ),
-        "{push}"
-    );
+    for expected in [
+        "crates/scaffold-core/src crates/scaffold-cli/src crates/scaffold-release/src .cargo/mutants.toml",
+        "nice -n 19",
+        "taskpolicy -b",
+        "--jobs 1",
+        "--jobserver-tasks",
+        "pantheon-scaffold-mutation.lock",
+        "another mutation run is active",
+        "cargo-mutants 27.1.0 is not on the PATH",
+        "cargo install cargo-mutants --version 27.1.0 --locked",
+        "--package scaffold-core --features schema",
+        "--package scaffold-cli --package scaffold-release",
+        "--in-diff \"$tmp\"",
+        "crates/scaffold-core/src/",
+        "crates/scaffold-cli/src/",
+        "crates/scaffold-release/src/",
+        "git diff origin/main...HEAD > \"$tmp\"",
+    ] {
+        assert!(
+            script.contains(expected),
+            "run-mutation-tests.sh must contain {expected:?}: {script}"
+        );
+    }
     let ci = read(".github/workflows/ci.yml");
     assert!(
         ci.contains("cargo mutants --package scaffold-core --features schema --jobs 2 --in-diff"),
-        "the Mutation tests job changed: update hk.pkl to match"
+        "the Mutation tests job changed: update run-mutation-tests.sh to match"
     );
     assert!(
         ci.contains(
             "cargo mutants --package scaffold-cli --package scaffold-release --jobs 2 --in-diff"
         ),
-        "the Mutation tests job changed: update hk.pkl to match"
+        "the Mutation tests job changed: update run-mutation-tests.sh to match"
     );
     assert!(
-        push.contains("cargo-mutants 27.1.0"),
-        "the hook must name the version CI pins: {push}"
+        script.contains("cargo-mutants 27.1.0"),
+        "the hook must name the version CI pins: {script}"
     );
 }
 

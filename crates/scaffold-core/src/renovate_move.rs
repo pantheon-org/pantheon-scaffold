@@ -393,6 +393,113 @@ fn pkl_comment(lines: impl IntoIterator<Item = String>) -> String {
         .collect()
 }
 
+#[derive(Default)]
+struct Collected {
+    carried: Vec<String>,
+    left_out: Vec<String>,
+    snippets: Vec<String>,
+    steps: Vec<Step>,
+    rules: Vec<String>,
+    extends: Vec<String>,
+}
+
+impl Collected {
+    fn member(&mut self, source: &str, member: &Member) -> Result<(), MigrateError> {
+        match member.key.as_str() {
+            "$schema" => {
+                if unquoted(&member.value.text) != SCHEMA {
+                    self.left_out.push(format!(
+                        "$schema {}: the rendered file names {SCHEMA}",
+                        member.value.text
+                    ));
+                }
+            }
+            "extends" => match items(&member.value)
+                .map_err(|e| MigrateError(format!("{source}: {e}")))?
+            {
+                None => self.left_out.push(format!(
+                    "extends {}: it is not a list, so it could not be added to the rendered one",
+                    member.value.text
+                )),
+                Some(list) => {
+                    for item in list
+                        .iter()
+                        .filter(|i| unquoted(&i.value.text) != "config:recommended")
+                    {
+                        self.extends.push(member_text(item, 4));
+                        self.snippets.push(member_text(item, 4));
+                        self.carried.push(format!("extends {}", item.value.text));
+                    }
+                }
+            },
+            "packageRules" => match items(&member.value)
+                .map_err(|e| MigrateError(format!("{source}: {e}")))?
+            {
+                None => self.left_out.push(
+                    "packageRules: it is not a list, so its rules could not be added".to_owned(),
+                ),
+                Some(list) => {
+                    for rule in &list {
+                        self.rules.push(member_text(rule, 4));
+                        self.snippets.push(member_text(rule, 4));
+                    }
+                    self.carried.push(format!("{} package rule(s)", list.len()));
+                }
+            },
+            key if REPLACED.contains(&key) => {
+                let at = member_text(member, 2);
+                self.steps.push(Step {
+                    pattern: format!("(?s)\\n  \"{key}\": .*?,\\n(?=  \")"),
+                    text: format!("\n{at},\n"),
+                    last: false,
+                });
+                self.snippets.push(at);
+                self.carried
+                    .push(format!("{key}, replacing the one the Builtin renders"));
+            }
+            key => {
+                let at = member_text(member, 2);
+                self.steps.push(Step {
+                    pattern: "\\n  \"packageRules\": \\[".to_owned(),
+                    text: format!("\n{at},\n  \"packageRules\": ["),
+                    last: false,
+                });
+                self.snippets.push(at);
+                self.carried.push(key.to_owned());
+            }
+        }
+        Ok(())
+    }
+
+    fn finish(&mut self, parsed: &Parsed) {
+        if !self.extends.is_empty() {
+            self.steps.push(Step {
+                pattern: "\"config:recommended\"".to_owned(),
+                text: format!("\"config:recommended\",\n{}", self.extends.join(",\n")),
+                last: false,
+            });
+        }
+        if !self.rules.is_empty() {
+            self.steps.push(Step {
+                pattern: "\\n    \\}\\n  \\]\\n\\}\\n$".to_owned(),
+                text: format!("\n    }},\n{}\n  ]\n}}\n", self.rules.join(",\n")),
+                last: true,
+            });
+        }
+        if !parsed.tail.is_empty() {
+            self.left_out.push(format!(
+                "comments after the last setting: {}",
+                parsed
+                    .tail
+                    .iter()
+                    .map(|c| c.text.as_str())
+                    .collect::<Vec<_>>()
+                    .join(" ")
+            ));
+        }
+    }
+}
+
 /// Writes the Preset that moves `source`, an old Renovate configuration under `root`, into the rendered file. `path` is where the
 /// Preset goes (under `presets/`); the two imports are the addresses of the package's `GenFiles.pkl` and `Presets.pkl`.
 ///
@@ -410,107 +517,20 @@ pub fn plan(
     let text = String::from_utf8(bytes)
         .map_err(|_| MigrateError(format!("{source} is not UTF-8 text")))?;
     let parsed = parse(&text).map_err(|e| MigrateError(format!("{source}: {e}")))?;
-    let (mut carried, mut left_out, mut snippets) = (Vec::new(), Vec::new(), Vec::new());
-    let (mut steps, mut rules): (Vec<Step>, Vec<String>) = (Vec::new(), Vec::new());
-    let mut extends: Vec<String> = Vec::new();
+    let mut collected = Collected::default();
     for member in &parsed.members {
-        match member.key.as_str() {
-            "$schema" => {
-                if unquoted(&member.value.text) != SCHEMA {
-                    left_out.push(format!(
-                        "$schema {}: the rendered file names {SCHEMA}",
-                        member.value.text
-                    ));
-                }
-            }
-            "extends" => match items(&member.value)
-                .map_err(|e| MigrateError(format!("{source}: {e}")))?
-            {
-                None => left_out.push(format!(
-                    "extends {}: it is not a list, so it could not be added to the rendered one",
-                    member.value.text
-                )),
-                Some(list) => {
-                    for item in list
-                        .iter()
-                        .filter(|i| unquoted(&i.value.text) != "config:recommended")
-                    {
-                        extends.push(member_text(item, 4));
-                        snippets.push(member_text(item, 4));
-                        carried.push(format!("extends {}", item.value.text));
-                    }
-                }
-            },
-            "packageRules" => match items(&member.value)
-                .map_err(|e| MigrateError(format!("{source}: {e}")))?
-            {
-                None => left_out.push(
-                    "packageRules: it is not a list, so its rules could not be added".to_owned(),
-                ),
-                Some(list) => {
-                    for rule in &list {
-                        rules.push(member_text(rule, 4));
-                        snippets.push(member_text(rule, 4));
-                    }
-                    carried.push(format!("{} package rule(s)", list.len()));
-                }
-            },
-            key if REPLACED.contains(&key) => {
-                let at = member_text(member, 2);
-                steps.push(Step {
-                    pattern: format!("(?s)\\n  \"{key}\": .*?,\\n(?=  \")"),
-                    text: format!("\n{at},\n"),
-                    last: false,
-                });
-                snippets.push(at);
-                carried.push(format!("{key}, replacing the one the Builtin renders"));
-            }
-            key => {
-                let at = member_text(member, 2);
-                steps.push(Step {
-                    pattern: "\\n  \"packageRules\": \\[".to_owned(),
-                    text: format!("\n{at},\n  \"packageRules\": ["),
-                    last: false,
-                });
-                snippets.push(at);
-                carried.push(key.to_owned());
-            }
-        }
+        collected.member(source, member)?;
     }
-    if !extends.is_empty() {
-        steps.push(Step {
-            pattern: "\"config:recommended\"".to_owned(),
-            text: format!("\"config:recommended\",\n{}", extends.join(",\n")),
-            last: false,
-        });
-    }
-    if !rules.is_empty() {
-        steps.push(Step {
-            pattern: "\\n    \\}\\n  \\]\\n\\}\\n$".to_owned(),
-            text: format!("\n    }},\n{}\n  ]\n}}\n", rules.join(",\n")),
-            last: true,
-        });
-    }
-    if !parsed.tail.is_empty() {
-        left_out.push(format!(
-            "comments after the last setting: {}",
-            parsed
-                .tail
-                .iter()
-                .map(|c| c.text.as_str())
-                .collect::<Vec<_>>()
-                .join(" ")
-        ));
-    }
+    collected.finish(&parsed);
     let preset = PresetFile {
         text: preset_text(
             source,
             genfile_import,
             presets_import,
             &parsed,
-            &carried,
-            &left_out,
-            &steps,
+            &collected.carried,
+            &collected.left_out,
+            &collected.steps,
         ),
         path: path.to_owned(),
         target: RENDERED.to_owned(),
@@ -518,9 +538,9 @@ pub fn plan(
     Ok(Move {
         source: source.to_owned(),
         preset,
-        carried,
-        left_out,
-        snippets,
+        carried: collected.carried,
+        left_out: collected.left_out,
+        snippets: collected.snippets,
     })
 }
 

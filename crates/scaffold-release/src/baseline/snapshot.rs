@@ -350,23 +350,15 @@ pub fn snapshot(args: &Args, out: &mut dyn Write, err: &mut dyn Write) -> i32 {
     }
 }
 
-fn snapshot_inner(args: &Args, out: &mut dyn Write) -> Result<(), String> {
-    let Args {
-        tree,
-        binary,
-        out: out_dir,
-        api,
-    } = args;
+fn collect_configs(
+    tree: &Path,
+    out_dir: &Path,
+    api: Api,
+) -> Result<Vec<(String, PathBuf)>, String> {
     let io = |path: &Path| {
         let path = path.to_owned();
         move |e: std::io::Error| format!("{}: {e}", path.display())
     };
-    std::fs::create_dir_all(out_dir).map_err(io(out_dir))?;
-    let allow = [
-        "--allow-local-package".to_owned(),
-        tree.join("pkl").to_string_lossy().into_owned(),
-    ];
-
     let mut configs: Vec<(String, PathBuf)> = Vec::new();
     if tree.join("scaffold.pkl").exists() {
         configs.push(("root".to_owned(), tree.join("scaffold.pkl")));
@@ -387,72 +379,107 @@ fn snapshot_inner(args: &Args, out: &mut dyn Write) -> Result<(), String> {
         let dir = out_dir.join("_matrix").join(&name);
         std::fs::create_dir_all(&dir).map_err(io(&dir))?;
         let config = dir.join("scaffold.pkl");
-        std::fs::write(&config, matrix_config(&opts, tree, *api)).map_err(io(&config))?;
+        std::fs::write(&config, matrix_config(&opts, tree, api)).map_err(io(&config))?;
         configs.push((name, config));
     }
+    Ok(configs)
+}
 
-    for (name, config) in &configs {
-        let scratch = tempfile::Builder::new()
-            .prefix("builtins-snap-")
-            .tempdir()
-            .map_err(|e| e.to_string())?;
-        let placeholders = Placeholders::new(scratch.path(), out_dir, tree);
-        // The runner runs here and is given this as `--root`, so it is the resolved path everywhere: the placeholders
-        // cannot match the `$PWD` a shell prints otherwise.
-        let dir = &placeholders.dir;
-        let config_text = config.to_string_lossy().into_owned();
-        let dir_text = dir.to_string_lossy().into_owned();
-        let contract = run(
-            binary,
-            &[
-                vec!["contract".to_owned(), config_text.clone()],
-                allow.to_vec(),
-            ]
-            .concat(),
-            dir,
-            &placeholders,
-        )?;
-        let root_args = |command: &str| {
-            [
-                vec![
-                    command.to_owned(),
-                    config_text.clone(),
-                    "--root".to_owned(),
-                    dir_text.clone(),
-                ],
-                allow.to_vec(),
-            ]
-            .concat()
-        };
-        let render = run(binary, &root_args("render"), dir, &placeholders)?;
-        let check = run(binary, &root_args("check"), dir, &placeholders)?;
-        let manifest_path = dir.join(".pkl-gen/manifest.json");
-        let manifest = if manifest_path.exists() {
-            placeholders.apply(&mask_manifest(
-                dir,
-                &std::fs::read_to_string(&manifest_path).map_err(io(&manifest_path))?,
-            ))
-        } else {
-            "(none)".to_owned()
-        };
-        let listed = files(dir)?;
-        let mut result = Map::new();
-        result.insert("contract".to_owned(), contract.to_json());
-        result.insert("render".to_owned(), render.to_json());
-        result.insert("check".to_owned(), check.to_json());
-        result.insert("files".to_owned(), json!(listed));
-        result.insert("manifest".to_owned(), json!(manifest));
-        let file = out_dir.join(format!("{name}.json"));
-        std::fs::write(&file, stringify_indent_1(&Value::Object(result))).map_err(io(&file))?;
-        writeln!(
-            out,
-            "{name}: contract {}, render {}, check {}, {} files",
-            contract.code,
-            render.code,
-            check.code,
-            listed.len()
-        )
+fn snapshot_one(
+    name: &str,
+    config: &Path,
+    binary: &Path,
+    out_dir: &Path,
+    tree: &Path,
+    allow: &[String],
+    out: &mut dyn Write,
+) -> Result<(), String> {
+    let io = |path: &Path| {
+        let path = path.to_owned();
+        move |e: std::io::Error| format!("{}: {e}", path.display())
+    };
+    let scratch = tempfile::Builder::new()
+        .prefix("builtins-snap-")
+        .tempdir()
         .map_err(|e| e.to_string())?;
+    let placeholders = Placeholders::new(scratch.path(), out_dir, tree);
+    // The runner runs here and is given this as `--root`, so it is the resolved path everywhere: the placeholders
+    // cannot match the `$PWD` a shell prints otherwise.
+    let dir = &placeholders.dir;
+    let config_text = config.to_string_lossy().into_owned();
+    let dir_text = dir.to_string_lossy().into_owned();
+    let contract = run(
+        binary,
+        &[
+            vec!["contract".to_owned(), config_text.clone()],
+            allow.to_vec(),
+        ]
+        .concat(),
+        dir,
+        &placeholders,
+    )?;
+    let root_args = |command: &str| {
+        [
+            vec![
+                command.to_owned(),
+                config_text.clone(),
+                "--root".to_owned(),
+                dir_text.clone(),
+            ],
+            allow.to_vec(),
+        ]
+        .concat()
+    };
+    let render = run(binary, &root_args("render"), dir, &placeholders)?;
+    let check = run(binary, &root_args("check"), dir, &placeholders)?;
+    let manifest_path = dir.join(".pkl-gen/manifest.json");
+    let manifest = if manifest_path.exists() {
+        placeholders.apply(&mask_manifest(
+            dir,
+            &std::fs::read_to_string(&manifest_path).map_err(io(&manifest_path))?,
+        ))
+    } else {
+        "(none)".to_owned()
+    };
+    let listed = files(dir)?;
+    let mut result = Map::new();
+    result.insert("contract".to_owned(), contract.to_json());
+    result.insert("render".to_owned(), render.to_json());
+    result.insert("check".to_owned(), check.to_json());
+    result.insert("files".to_owned(), json!(listed));
+    result.insert("manifest".to_owned(), json!(manifest));
+    let file = out_dir.join(format!("{name}.json"));
+    std::fs::write(&file, stringify_indent_1(&Value::Object(result))).map_err(io(&file))?;
+    writeln!(
+        out,
+        "{name}: contract {}, render {}, check {}, {} files",
+        contract.code,
+        render.code,
+        check.code,
+        listed.len()
+    )
+    .map_err(|e| e.to_string())
+}
+
+fn snapshot_inner(args: &Args, out: &mut dyn Write) -> Result<(), String> {
+    let Args {
+        tree,
+        binary,
+        out: out_dir,
+        api,
+    } = args;
+    let io = |path: &Path| {
+        let path = path.to_owned();
+        move |e: std::io::Error| format!("{}: {e}", path.display())
+    };
+    std::fs::create_dir_all(out_dir).map_err(io(out_dir))?;
+    let allow = [
+        "--allow-local-package".to_owned(),
+        tree.join("pkl").to_string_lossy().into_owned(),
+    ];
+    let configs = collect_configs(tree, out_dir, *api)?;
+    for (name, config) in &configs {
+        snapshot_one(name, config, binary, out_dir, tree, &allow, out)?;
     }
     writeln!(
         out,

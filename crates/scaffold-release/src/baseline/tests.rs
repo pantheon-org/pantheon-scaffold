@@ -733,13 +733,11 @@ fn snapshot_of(tree: &Path, runner: &Path, out: &Path, extra: &[&str]) -> (i32, 
     run(|o, e| command(&args, Path::new("/"), o, e))
 }
 
-#[test]
-fn a_snapshot_writes_one_file_for_each_configuration_with_what_the_runner_did() {
-    let (tree, work) = (mini_tree(), tempfile::tempdir().unwrap());
-    let runner = fake_runner(work.path(), false);
-    let out = work.path().join("out");
-    let (code, log, err) = snapshot_of(tree.path(), &runner, &out, &[]);
-    assert_eq!((code, err.as_str()), (0, ""));
+fn snapshot_json(out: &Path, name: &str) -> Value {
+    serde_json::from_str(&std::fs::read_to_string(out.join(name)).unwrap()).unwrap()
+}
+
+fn assert_snapshot_log(log: &str, out: &Path) {
     let lines: Vec<&str> = log.lines().collect();
     assert_eq!(lines[0], "root: contract 0, render 0, check 0, 2 files");
     assert_eq!(
@@ -759,23 +757,24 @@ fn a_snapshot_writes_one_file_for_each_configuration_with_what_the_runner_did() 
         format!("28 configurations written to {}", out.display())
     );
     assert_eq!(lines[lines.len() - 2], "");
-    assert_eq!(
-        std::fs::read_dir(&out)
-            .unwrap()
-            .filter(|e| e
-                .as_ref()
+    let json_files = std::fs::read_dir(out)
+        .unwrap()
+        .filter(|e| {
+            e.as_ref()
                 .unwrap()
                 .path()
                 .extension()
-                .is_some_and(|x| x == "json"))
-            .count(),
-        28
-    );
-    let root: Value =
-        serde_json::from_str(&std::fs::read_to_string(out.join("root.json")).unwrap()).unwrap();
+                .is_some_and(|x| x == "json")
+        })
+        .count();
+    assert_eq!(json_files, 28);
+}
+
+fn assert_snapshot_files(out: &Path, tree: &Path) {
+    let root = snapshot_json(out, "root.json");
     assert_eq!(
         root["contract"]["out"].as_str().unwrap().replace('\n', ""),
-        format!("contract ok CI=[] cwd=<dir> config=<tree>/scaffold.pkl")
+        "contract ok CI=[] cwd=<dir> config=<tree>/scaffold.pkl"
     );
     assert_eq!(
         root["render"]["out"].as_str().unwrap().trim_end(),
@@ -790,9 +789,7 @@ fn a_snapshot_writes_one_file_for_each_configuration_with_what_the_runner_did() 
             .starts_with(".pkl-gen/manifest.json 644 ")
     );
     assert!(root["files"][1].as_str().unwrap().starts_with("a.txt 755 "));
-    let failing: Value =
-        serde_json::from_str(&std::fs::read_to_string(out.join("e-no-crate-name.json")).unwrap())
-            .unwrap();
+    let failing = snapshot_json(out, "e-no-crate-name.json");
     assert_eq!(failing["contract"]["code"], 1);
     assert!(
         failing["contract"]["err"]
@@ -805,9 +802,20 @@ fn a_snapshot_writes_one_file_for_each_configuration_with_what_the_runner_did() 
     assert_eq!(failing["files"], json!([]));
     let config = std::fs::read_to_string(out.join("_matrix/m-ignore/scaffold.pkl")).unwrap();
     assert!(
-        config.contains(&format!("file://{}/pkl/Config.pkl", tree.path().display())),
+        config.contains(&format!("file://{}/pkl/Config.pkl", tree.display())),
         "{config}"
     );
+}
+
+#[test]
+fn a_snapshot_writes_one_file_for_each_configuration_with_what_the_runner_did() {
+    let (tree, work) = (mini_tree(), tempfile::tempdir().unwrap());
+    let runner = fake_runner(work.path(), false);
+    let out = work.path().join("out");
+    let (code, log, err) = snapshot_of(tree.path(), &runner, &out, &[]);
+    assert_eq!((code, err.as_str()), (0, ""));
+    assert_snapshot_log(&log, &out);
+    assert_snapshot_files(&out, tree.path());
 }
 
 #[test]

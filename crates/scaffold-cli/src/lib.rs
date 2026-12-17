@@ -564,37 +564,24 @@ fn run_init(flags: &Flags, env: &Env, io: &mut Io) -> Result<i32, String> {
     Ok(EXIT_OK)
 }
 
-/// `migrate`: brings an existing repository under the scaffold. It renders the Builtins for the options in memory and lists, for
-/// each file, whether it is identical to the Builtin, drifted from it, or new, and which files are the repository's own. Nothing is
-/// written without `--write`. `--write` is refused while any file has drifted, unless `--as-presets` keeps each drifted file as a
-/// Preset: then the config with the Presets is evaluated first, and every file must come out identical or nothing is written.
-/// Otherwise it writes `scaffold.pkl` and the new files, and overwrites only the YAML files that are equal to the render and
-/// differ in their text.
-fn run_migrate(flags: &Flags, env: &Env, io: &mut Io) -> Result<i32, String> {
-    use scaffold_core::apply::{Options, apply};
-    use scaffold_core::init::{config_text_with, module_address};
-    use scaffold_core::migrate::{Bulk, Choices, Class, classify, verbatim_presets_of};
-    use scaffold_core::renovate_move;
-    let shadowing = renovate_move::shadowing(&flags.root);
-    let flags = &Flags {
-        renovate_as_rendered: shadowing.is_some(),
-        ..flags.clone()
-    };
-    let Prepared {
-        text,
-        contract,
-        package_version,
-        request,
-        package,
-    } = match prepare("migrate", flags, env, io)? {
-        Ok(prepared) => prepared,
-        Err(code) => return Ok(code),
-    };
-    let mut report = classify(&contract, &flags.root).map_err(|e| e.to_string())?;
-    // The old Renovate file is reported as a move below, not as a file of the repository's own.
-    report
-        .entries
-        .retain(|e| Some(&e.path) != shadowing.as_ref());
+struct Migration {
+    flags: Flags,
+    shadowing: Option<String>,
+    text: String,
+    contract: scaffold_core::contract::Contract,
+    package_version: Option<String>,
+    request: scaffold_core::init::InitOptions,
+    package: scaffold_core::init::Package,
+    report: scaffold_core::migrate::Report,
+    resolved: scaffold_core::migrate::Resolved,
+    accepted: Vec<String>,
+    presets: Vec<scaffold_core::migrate::PresetFile>,
+    moved: Option<scaffold_core::renovate_move::Move>,
+    counts: String,
+}
+
+fn print_migration_report(report: &scaffold_core::migrate::Report, io: &mut Io) -> String {
+    use scaffold_core::migrate::Class;
     for entry in &report.entries {
         io.say(&format!("{:<10} {}", entry.class.label(), entry.path));
         if entry.class == Class::Drifted {
@@ -615,102 +602,173 @@ fn run_migrate(flags: &Flags, env: &Env, io: &mut Io) -> Result<i32, String> {
             io.say("           equal as YAML, different text: --write replaces it with the render's text");
         }
     }
-    let counts = format!(
+    format!(
         "{} identical, {} drifted, {} new, {} per-repo",
         report.count(Class::Identical),
         report.count(Class::Drifted),
         report.count(Class::New),
         report.count(Class::PerRepo)
-    );
-    let (mut text, mut contract) = (text, contract);
-    let mut presets = Vec::new();
-    let choices = Choices {
-        keep: flags.keep.clone(),
-        overwrite: flags.overwrite.clone(),
-        bulk: if flags.as_presets {
-            Some(Bulk::Keep)
-        } else if flags.accept_builtins {
-            Some(Bulk::Overwrite)
-        } else {
-            None
-        },
-    };
-    let resolved = match report.resolve(&choices) {
-        Ok(resolved) => resolved,
-        Err(message) => {
-            io.complain(&message);
-            return Ok(EXIT_USAGE);
-        }
-    };
-    let accepted = if !resolved.overwrite.is_empty() || flags.accept_builtins {
-        let paths: Vec<&str> = resolved.overwrite.iter().map(String::as_str).collect();
-        match accept_drifted(flags, &paths, io) {
-            Ok(paths) => paths,
-            Err(code) => return Ok(code),
-        }
-    } else {
-        Vec::new()
-    };
-    if !resolved.keep.is_empty() || !resolved.undecided.is_empty() {
-        if !resolved.undecided.is_empty() {
-            if flags.write {
-                let lines: Vec<String> = resolved
-                    .undecided
-                    .iter()
-                    .map(|path| format!("  {path}"))
-                    .collect();
-                io.complain(&format!(
-                    "refused: {} drifted file(s) have no choice and would be lost, nothing was written:\n{}\nChoose for each one: --keep <path> keeps it as a Preset, --overwrite <path> replaces it with the Builtins' file (git must hold the old one).\nOr choose for all of them: --as-presets keeps each one, --accept-builtins replaces each.",
-                    resolved.undecided.len(),
-                    lines.join("\n")
-                ));
-                return Ok(EXIT_REFUSED);
+    )
+}
+
+fn renovate_preset_path(
+    root: &Path,
+    presets: &[scaffold_core::migrate::PresetFile],
+) -> Result<String, String> {
+    (1..100)
+        .map(|n| match n {
+            1 => "presets/renovate.pkl".to_owned(),
+            n => format!("presets/renovate-{n}.pkl"),
+        })
+        .find(|path| !presets.iter().any(|p| &p.path == path) && !root.join(path).exists())
+        .ok_or_else(|| "there are too many Presets named renovate".to_owned())
+}
+
+fn verify_renovate_move(
+    contract: &scaffold_core::contract::Contract,
+    plan: &scaffold_core::renovate_move::Move,
+) -> Result<(), String> {
+    use scaffold_core::renovate_move::RENDERED;
+    // The same proof for the Renovate move: every rule and setting of the old file must be in the rendered one.
+    let file = contract
+        .files
+        .iter()
+        .find(|f| f.path == RENDERED)
+        .ok_or_else(|| {
+            format!(
+                "{RENDERED} is not rendered, so the rules of {} have nowhere to go; nothing was written",
+                plan.source
+            )
+        })?;
+    let rendered =
+        scaffold_core::render::final_content(file, &contract.pins).map_err(|e| e.to_string())?;
+    plan.verify(&rendered).map_err(|e| e.to_string())
+}
+
+impl Migration {
+    fn resolve(&mut self, io: &mut Io) -> Result<Option<i32>, String> {
+        use scaffold_core::init::module_address;
+        use scaffold_core::migrate::{Bulk, Choices, verbatim_presets_of};
+        let choices = Choices {
+            keep: self.flags.keep.clone(),
+            overwrite: self.flags.overwrite.clone(),
+            bulk: if self.flags.as_presets {
+                Some(Bulk::Keep)
+            } else if self.flags.accept_builtins {
+                Some(Bulk::Overwrite)
+            } else {
+                None
+            },
+        };
+        let resolved = match self.report.resolve(&choices) {
+            Ok(resolved) => resolved,
+            Err(message) => {
+                io.complain(&message);
+                return Ok(Some(EXIT_USAGE));
             }
-            io.say(&format!(
-                "migrate: {counts}. Nothing was written. --write is refused while a drifted file has no choice; --keep <path> or --overwrite <path> chooses for one file, --as-presets keeps every unchosen one as a Preset and --accept-builtins replaces every unchosen one with the Builtins' file."
-            ));
-            return Ok(EXIT_OK);
-        }
-        let genfile_import = module_address(&package, "GenFiles.pkl").map_err(|e| e.to_string())?;
-        presets = verbatim_presets_of(&report, &flags.root, &genfile_import, &resolved.keep)
+        };
+        self.accepted = if !resolved.overwrite.is_empty() || self.flags.accept_builtins {
+            let paths: Vec<&str> = resolved.overwrite.iter().map(String::as_str).collect();
+            match accept_drifted(&self.flags, &paths, io) {
+                Ok(paths) => paths,
+                Err(code) => return Ok(Some(code)),
+            }
+        } else {
+            Vec::new()
+        };
+        if !resolved.keep.is_empty() || !resolved.undecided.is_empty() {
+            if !resolved.undecided.is_empty() {
+                return self.undecided(&resolved, io);
+            }
+            let genfile_import =
+                module_address(&self.package, "GenFiles.pkl").map_err(|e| e.to_string())?;
+            self.presets = verbatim_presets_of(
+                &self.report,
+                &self.flags.root,
+                &genfile_import,
+                &resolved.keep,
+            )
             .map_err(|e| e.to_string())?;
+        }
+        self.resolved = resolved;
+        Ok(None)
     }
-    let mut moved = None;
-    if let Some(source) = &shadowing {
-        let genfile_import = module_address(&package, "GenFiles.pkl").map_err(|e| e.to_string())?;
-        let presets_import = module_address(&package, "Presets.pkl").map_err(|e| e.to_string())?;
-        let path = (1..100)
-            .map(|n| match n {
-                1 => "presets/renovate.pkl".to_owned(),
-                n => format!("presets/renovate-{n}.pkl"),
-            })
-            .find(|path| {
-                !presets.iter().any(|p| &p.path == path) && !flags.root.join(path).exists()
-            })
-            .ok_or("there are too many Presets named renovate")?;
-        let plan =
-            renovate_move::plan(&flags.root, source, &path, &genfile_import, &presets_import)
-                .map_err(|e| e.to_string())?;
-        presets.push(plan.preset.clone());
-        moved = Some(plan);
+
+    fn undecided(
+        &self,
+        resolved: &scaffold_core::migrate::Resolved,
+        io: &mut Io,
+    ) -> Result<Option<i32>, String> {
+        if self.flags.write {
+            let lines: Vec<String> = resolved
+                .undecided
+                .iter()
+                .map(|path| format!("  {path}"))
+                .collect();
+            io.complain(&format!(
+                "refused: {} drifted file(s) have no choice and would be lost, nothing was written:\n{}\nChoose for each one: --keep <path> keeps it as a Preset, --overwrite <path> replaces it with the Builtins' file (git must hold the old one).\nOr choose for all of them: --as-presets keeps each one, --accept-builtins replaces each.",
+                resolved.undecided.len(),
+                lines.join("\n")
+            ));
+            return Ok(Some(EXIT_REFUSED));
+        }
+        io.say(&format!(
+            "migrate: {}. Nothing was written. --write is refused while a drifted file has no choice; --keep <path> or --overwrite <path> chooses for one file, --as-presets keeps every unchosen one as a Preset and --accept-builtins replaces every unchosen one with the Builtins' file.",
+            self.counts
+        ));
+        Ok(Some(EXIT_OK))
     }
-    if !presets.is_empty() {
-        let paths: Vec<String> = presets.iter().map(|p| p.path.clone()).collect();
-        text = config_text_with(&request, &package, &paths).map_err(|e| e.to_string())?;
-        let beside: Vec<(String, String)> = presets
+
+    fn move_renovate(&mut self) -> Result<(), String> {
+        use scaffold_core::init::module_address;
+        use scaffold_core::renovate_move;
+        let Some(source) = &self.shadowing else {
+            return Ok(());
+        };
+        let genfile_import =
+            module_address(&self.package, "GenFiles.pkl").map_err(|e| e.to_string())?;
+        let presets_import =
+            module_address(&self.package, "Presets.pkl").map_err(|e| e.to_string())?;
+        let path = renovate_preset_path(&self.flags.root, &self.presets)?;
+        let plan = renovate_move::plan(
+            &self.flags.root,
+            source,
+            &path,
+            &genfile_import,
+            &presets_import,
+        )
+        .map_err(|e| e.to_string())?;
+        self.presets.push(plan.preset.clone());
+        self.moved = Some(plan);
+        Ok(())
+    }
+
+    fn apply_presets(&mut self, io: &mut Io) -> Result<(), String> {
+        use scaffold_core::init::config_text_with;
+        use scaffold_core::migrate::classify;
+        use scaffold_core::renovate_move;
+        if self.presets.is_empty() {
+            return Ok(());
+        }
+        let paths: Vec<String> = self.presets.iter().map(|p| p.path.clone()).collect();
+        self.text =
+            config_text_with(&self.request, &self.package, &paths).map_err(|e| e.to_string())?;
+        let beside: Vec<(String, String)> = self
+            .presets
             .iter()
             .map(|p| (p.path.clone(), p.text.clone()))
             .collect();
-        contract = evaluate_text(&text, &beside, flags)?;
+        self.contract = evaluate_text(&self.text, &beside, &self.flags)?;
         // The proof that a Preset keeps its file: with the Presets applied, nothing may be left that differs.
-        report = classify(&contract, &flags.root).map_err(|e| e.to_string())?;
-        report
+        self.report = classify(&self.contract, &self.flags.root).map_err(|e| e.to_string())?;
+        self.report
             .entries
-            .retain(|e| Some(&e.path) != shadowing.as_ref());
-        let not_kept: Vec<_> = report
+            .retain(|e| Some(&e.path) != self.shadowing.as_ref());
+        let not_kept: Vec<_> = self
+            .report
             .drifted()
             .into_iter()
-            .filter(|e| resolved.keep.contains(&e.path))
+            .filter(|e| self.resolved.keep.contains(&e.path))
             .collect();
         if !not_kept.is_empty() {
             let lines: Vec<String> = not_kept.iter().map(|e| format!("  {}", e.path)).collect();
@@ -720,33 +778,20 @@ fn run_migrate(flags: &Flags, env: &Env, io: &mut Io) -> Result<i32, String> {
                 lines.join("\n")
             ));
         }
-        if let Some(plan) = &moved {
-            // The same proof for the Renovate move: every rule and setting of the old file must be in the rendered one.
-            let file = contract
-                .files
-                .iter()
-                .find(|f| f.path == renovate_move::RENDERED)
-                .ok_or_else(|| {
-                    format!(
-                        "{} is not rendered, so the rules of {} have nowhere to go; nothing was written",
-                        renovate_move::RENDERED,
-                        plan.source
-                    )
-                })?;
-            let rendered = scaffold_core::render::final_content(file, &contract.pins)
-                .map_err(|e| e.to_string())?;
-            plan.verify(&rendered).map_err(|e| e.to_string())?;
+        if let Some(plan) = &self.moved {
+            verify_renovate_move(&self.contract, plan)?;
         }
-        for preset in presets
+        for preset in self
+            .presets
             .iter()
-            .filter(|p| moved.as_ref().is_none_or(|m| m.preset.path != p.path))
+            .filter(|p| self.moved.as_ref().is_none_or(|m| m.preset.path != p.path))
         {
             io.say(&format!(
                 "preset     {}  keeps {}",
                 preset.path, preset.target
             ));
         }
-        if let Some(plan) = &moved {
+        if let Some(plan) = &self.moved {
             io.say(&format!(
                 "move       {}  Renovate reads it before {}, so the scaffold's rules would never apply; {} adds its rules to {} and --write deletes it",
                 plan.source,
@@ -761,104 +806,186 @@ fn run_migrate(flags: &Flags, env: &Env, io: &mut Io) -> Result<i32, String> {
                 io.say(&format!("           left out: {line}"));
             }
         }
+        Ok(())
     }
-    let render = |dry_run, presets: std::collections::BTreeMap<String, String>| Options {
-        dry_run,
-        package_version: package_version.clone(),
-        adopt: report.adopt_overwriting(&resolved.overwrite),
-        presets,
-        ..Options::default()
-    };
-    let hashes = presets
-        .iter()
-        .map(|p| (p.path.clone(), scaffold_core::manifest::sha256(&p.text)))
-        .collect::<std::collections::BTreeMap<_, _>>();
-    let plan =
-        apply(&contract, &flags.root, &render(true, hashes.clone())).map_err(|e| e.to_string())?;
-    if !plan.refusals.is_empty() {
-        io.complain(&format!(
-            "refused {} file(s), nothing was written:\n  {}",
-            plan.refusals.len(),
-            plan.refusals.join("\n  ")
-        ));
-        return Ok(EXIT_REFUSED);
+
+    fn apply_options(
+        &self,
+        dry_run: bool,
+        presets: std::collections::BTreeMap<String, String>,
+    ) -> scaffold_core::apply::Options {
+        scaffold_core::apply::Options {
+            dry_run,
+            package_version: self.package_version.clone(),
+            adopt: self.report.adopt_overwriting(&self.resolved.overwrite),
+            presets,
+            ..scaffold_core::apply::Options::default()
+        }
     }
-    if !flags.write {
-        let kept = if presets.is_empty() {
+
+    fn kept_suffix(&self) -> String {
+        if self.presets.is_empty() {
             String::new()
         } else {
-            format!(", {} Preset(s)", presets.len())
+            format!(", {} Preset(s)", self.presets.len())
+        }
+    }
+
+    fn delete_moved(&self, io: &mut Io) -> Result<(), String> {
+        use scaffold_core::renovate_move::RENDERED;
+        let Some(plan) = &self.moved else {
+            return Ok(());
         };
-        io.say(&format!(
-            "migrate: {counts}. Nothing was written. Run again with --write to write scaffold.pkl{kept} and the new files."
-        ));
-        return Ok(EXIT_OK);
-    }
-    let mut written_files: Vec<PathBuf> = Vec::new();
-    let undo = |files: &[PathBuf]| files.iter().for_each(|f| drop(std::fs::remove_file(f)));
-    for preset in &presets {
-        let path = flags.root.join(&preset.path);
-        if let Some(parent) = path.parent() {
-            std::fs::create_dir_all(parent)
-                .map_err(|e| format!("could not make {}: {e}", parent.display()))?;
-        }
-        if let Err(e) = write_new(&path, &preset.text) {
-            undo(&written_files);
-            return Err(e);
-        }
-        written_files.push(path);
-    }
-    let config_path = flags.root.join(CONFIG_NAME);
-    if let Err(e) = write_new(&config_path, &text) {
-        undo(&written_files);
-        return Err(e);
-    }
-    written_files.push(config_path);
-    let written = match apply(&contract, &flags.root, &render(false, hashes)) {
-        Ok(done) if done.refusals.is_empty() => done.written,
-        Ok(done) => {
-            undo(&written_files);
-            io.complain(&format!(
-                "refused {} file(s):\n  {}",
-                done.refusals.len(),
-                done.refusals.join("\n  ")
-            ));
-            return Ok(EXIT_REFUSED);
-        }
-        Err(e) => {
-            undo(&written_files);
-            return Err(e.to_string());
-        }
-    };
-    if let Some(plan) = &moved {
         // Last, so a refused or failed write leaves the old file where it was. It is in git, which is the way back.
-        std::fs::remove_file(flags.root.join(&plan.source)).map_err(|e| {
+        std::fs::remove_file(self.flags.root.join(&plan.source)).map_err(|e| {
             format!(
-                "{} could not be deleted (delete it by hand: Renovate would read it instead of {}): {e}",
-                plan.source,
-                scaffold_core::renovate_move::RENDERED
+                "{} could not be deleted (delete it by hand: Renovate would read it instead of {RENDERED}): {e}",
+                plan.source
             )
         })?;
         io.say(&format!(
             "deleted {}: its rules are in {}",
             plan.source, plan.preset.path
         ));
+        Ok(())
     }
-    let kept = if presets.is_empty() {
-        String::new()
-    } else {
-        format!(", {} Preset(s)", presets.len())
-    };
-    io.say(&format!(
-        "migrate: {counts}. Wrote scaffold.pkl{kept} and {written} file(s). Next: run mise lock, then commit."
-    ));
-    if !accepted.is_empty() {
-        io.say("replaced by --accept-builtins (the git diff of the adoption commit is the full record):");
-        for path in &accepted {
-            io.say(&format!("  {path}"));
+
+    fn run_apply(&mut self, io: &mut Io) -> Result<i32, String> {
+        use scaffold_core::apply::apply;
+        let hashes = self
+            .presets
+            .iter()
+            .map(|p| (p.path.clone(), scaffold_core::manifest::sha256(&p.text)))
+            .collect::<std::collections::BTreeMap<_, _>>();
+        let plan = apply(
+            &self.contract,
+            &self.flags.root,
+            &self.apply_options(true, hashes.clone()),
+        )
+        .map_err(|e| e.to_string())?;
+        if !plan.refusals.is_empty() {
+            io.complain(&format!(
+                "refused {} file(s), nothing was written:\n  {}",
+                plan.refusals.len(),
+                plan.refusals.join("\n  ")
+            ));
+            return Ok(EXIT_REFUSED);
         }
+        if !self.flags.write {
+            io.say(&format!(
+                "migrate: {}. Nothing was written. Run again with --write to write scaffold.pkl{} and the new files.",
+                self.counts,
+                self.kept_suffix()
+            ));
+            return Ok(EXIT_OK);
+        }
+        let mut written_files: Vec<PathBuf> = Vec::new();
+        let undo = |files: &[PathBuf]| files.iter().for_each(|f| drop(std::fs::remove_file(f)));
+        for preset in &self.presets {
+            let path = self.flags.root.join(&preset.path);
+            if let Some(parent) = path.parent() {
+                std::fs::create_dir_all(parent)
+                    .map_err(|e| format!("could not make {}: {e}", parent.display()))?;
+            }
+            if let Err(e) = write_new(&path, &preset.text) {
+                undo(&written_files);
+                return Err(e);
+            }
+            written_files.push(path);
+        }
+        let config_path = self.flags.root.join(CONFIG_NAME);
+        if let Err(e) = write_new(&config_path, &self.text) {
+            undo(&written_files);
+            return Err(e);
+        }
+        written_files.push(config_path);
+        let written = match apply(
+            &self.contract,
+            &self.flags.root,
+            &self.apply_options(false, hashes),
+        ) {
+            Ok(done) if done.refusals.is_empty() => done.written,
+            Ok(done) => {
+                undo(&written_files);
+                io.complain(&format!(
+                    "refused {} file(s):\n  {}",
+                    done.refusals.len(),
+                    done.refusals.join("\n  ")
+                ));
+                return Ok(EXIT_REFUSED);
+            }
+            Err(e) => {
+                undo(&written_files);
+                return Err(e.to_string());
+            }
+        };
+        self.delete_moved(io)?;
+        let kept = self.kept_suffix();
+        io.say(&format!(
+            "migrate: {}. Wrote scaffold.pkl{kept} and {written} file(s). Next: run mise lock, then commit.",
+            self.counts
+        ));
+        if !self.accepted.is_empty() {
+            io.say("replaced by --accept-builtins (the git diff of the adoption commit is the full record):");
+            for path in &self.accepted {
+                io.say(&format!("  {path}"));
+            }
+        }
+        Ok(EXIT_OK)
     }
-    Ok(EXIT_OK)
+}
+
+/// `migrate`: brings an existing repository under the scaffold. It renders the Builtins for the options in memory and lists, for
+/// each file, whether it is identical to the Builtin, drifted from it, or new, and which files are the repository's own. Nothing is
+/// written without `--write`. `--write` is refused while any file has drifted, unless `--as-presets` keeps each drifted file as a
+/// Preset: then the config with the Presets is evaluated first, and every file must come out identical or nothing is written.
+/// Otherwise it writes `scaffold.pkl` and the new files, and overwrites only the YAML files that are equal to the render and
+/// differ in their text.
+fn run_migrate(flags: &Flags, env: &Env, io: &mut Io) -> Result<i32, String> {
+    use scaffold_core::migrate::classify;
+    use scaffold_core::renovate_move;
+    let shadowing = renovate_move::shadowing(&flags.root);
+    let flags = Flags {
+        renovate_as_rendered: shadowing.is_some(),
+        ..flags.clone()
+    };
+    let Prepared {
+        text,
+        contract,
+        package_version,
+        request,
+        package,
+    } = match prepare("migrate", &flags, env, io)? {
+        Ok(prepared) => prepared,
+        Err(code) => return Ok(code),
+    };
+    let mut report = classify(&contract, &flags.root).map_err(|e| e.to_string())?;
+    // The old Renovate file is reported as a move below, not as a file of the repository's own.
+    report
+        .entries
+        .retain(|e| Some(&e.path) != shadowing.as_ref());
+    let counts = print_migration_report(&report, io);
+    let mut migration = Migration {
+        flags,
+        shadowing,
+        text,
+        contract,
+        package_version,
+        request,
+        package,
+        report,
+        resolved: scaffold_core::migrate::Resolved::default(),
+        accepted: Vec::new(),
+        presets: Vec::new(),
+        moved: None,
+        counts,
+    };
+    if let Some(code) = migration.resolve(io)? {
+        return Ok(code);
+    }
+    migration.move_renovate()?;
+    migration.apply_presets(io)?;
+    migration.run_apply(io)
 }
 
 /// `--accept-builtins`: the drifted files are replaced by the render, so git must hold what they held, because a write that fails

@@ -1,5 +1,7 @@
 # Consumer census: what the six repositories use, and what they choose
 
+> **Superseded.** The adoption history built from the reports consumers push replaces this page ([adoption.md](adoption.md)). This page keeps its 14-12-2026 wording as the baseline of that day and is not extended by hand.
+
 Written for the owner, to decide which option or Builtin to build next, and to serve as the baseline the next census is compared against. It records what the runner says about the six repositories on 14-12-2026. Nothing was written to any of them: every run read the checkout, and `migrate` was left without `--write`.
 
 The question it answers is narrower than "usage": **which differences from the package are a choice, and which are the package having moved on.** Only the first is demand.

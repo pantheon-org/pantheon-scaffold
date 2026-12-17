@@ -75,6 +75,20 @@ setup() {
   [ -f .git/pantheon-scaffold-mutation.lock ]
 }
 
+@test "run-mutation-tests: shares the lock across linked worktrees" {
+  repo="$PWD"
+  git worktree add -q "$WORK/wt" -b other
+  cd "$WORK/wt" || return 1
+  write_file crates/scaffold-core/src/lib.rs 'pub fn x() {}'
+  commit_all "core"
+  echo "$$" > "$repo/.git/pantheon-scaffold-mutation.lock"
+  run bash "$SCRIPTS/run-mutation-tests.sh"
+  [ "$status" -eq 0 ]
+  assert_output_has "mutation: another mutation run is active"
+  refute_called "cargo mutants"
+  [ -f "$repo/.git/pantheon-scaffold-mutation.lock" ]
+}
+
 @test "run-mutation-tests: clears a stale lock left by a dead hook" {
   write_file crates/scaffold-core/src/lib.rs 'pub fn x() {}'
   commit_all "core"

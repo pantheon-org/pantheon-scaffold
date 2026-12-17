@@ -6,7 +6,8 @@ use std::path::{Path, PathBuf};
 use serde_json::{Value, json};
 
 /// One `repository.issues.nodes` entry: a type, the two fields when they are set, any labels, and a body that answers the
-/// consumer-impact question, so only the tests about that section see an issue without one.
+/// consumer-impact question and carries a definition of done, so only the tests about those sections see an issue without
+/// one.
 fn issue(
     number: u64,
     kind: &str,
@@ -28,7 +29,7 @@ fn issue(
         "createdAt": "2026-12-14T01:00:00Z",
         "state": "OPEN",
         "issueType": {"name": kind},
-        "body": "## Consumer impact\n\nNone: a test issue.",
+        "body": "## Consumer impact\n\nNone: a test issue.\n\n## Acceptance criteria\n\n- [ ] It works.\n\n## Conditions of satisfaction\n\nThe outcome is visible.",
         "labels": {"nodes": labels.iter().map(|name| json!({"name": name})).collect::<Vec<_>>()},
         "issueFieldValues": {"nodes": fields},
     })
@@ -225,6 +226,25 @@ fn check_names_a_change_with_no_consumer_impact_section_and_spares_a_spike() {
     assert_eq!(code, 1, "{out}");
     assert!(err.contains("#7: no `## Consumer impact` section"), "{err}");
     assert!(!err.contains("#8:"), "{err}");
+}
+
+#[test]
+fn check_names_a_work_issue_with_no_acceptance_criteria_or_conditions() {
+    let mut prose = issue(7, "Task", Some("Low"), Some("Low"), &[]);
+    prose["body"] = Value::from(
+        "## Consumer impact\n\nNone.\n\n## Acceptance criteria\n\nprose only.\n\n## Conditions of satisfaction\n\n---",
+    );
+    let (dir, payload) = project(&[prose]);
+    let (code, out, err) = check(dir.path(), &payload);
+    assert_eq!(code, 1, "{out}");
+    assert!(
+        err.contains("#7: no `## Acceptance criteria` checkbox list"),
+        "{err}"
+    );
+    assert!(
+        err.contains("#7: no `## Conditions of satisfaction` answer"),
+        "{err}"
+    );
 }
 
 #[test]

@@ -49,6 +49,10 @@ The specifiers are the ones the four repositories use today. `actionlint`, `zizm
 
 The runner is pinned at the version of the package that rendered the file, because the two are released together. The version is read from the package URI (with or without the pinned `::sha256:` part). A package loaded from a folder has no version, so set `options.runnerVersion` there, otherwise rendering fails with a message that says so.
 
+### Verified dates for the pins
+
+`pkl/Tools.pkl` also holds the hand-pinned versions, commits, digests and URLs that no updater moves. Every pinned `const` carries a `verified: YYYY-MM-DD` line in its doc comment, the day it was last checked against upstream; the configuration constants (`minimumReleaseAge`, `lockfilePlatforms`) carry `unpinned: <reason>` instead of a date. `scaffold-release tools check` (run by `.github/scripts/check-tools-freshness.sh` and the `Tools freshness` CI job on every pull request and push to `main`) fails when a date is missing, not a real date, in the future or older than 90 days, naming each constant and its date, so a stale pin cannot keep rendering silently. The initial dates were set to 16-12-2026 when the check landed; when a value is bumped or re-checked, set its date to the day it was checked. The check does not move the value: automating the bump is separate work ([#367](https://github.com/pantheon-org/pantheon-scaffold/issues/367), [#187](https://github.com/pantheon-org/pantheon-scaffold/issues/187)).
+
 ### The lockfile settings
 
 `.mise.toml` holds `minimum_release_age = "7d"`, `lockfile = true`, `locked_verify_provenance = true` and `lockfile_platforms = ["linux-x64", "linux-arm64", "macos-arm64"]` (see [runner-install.md](runner-install.md) for why the platform list is required). They are scaffold policy, so a repository's `mise.toml` cannot turn them off.

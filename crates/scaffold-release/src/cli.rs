@@ -241,6 +241,18 @@ pub(crate) struct NotDoingArgs {
     pub(crate) action: NotDoingAction,
 }
 
+#[derive(Debug, Subcommands)]
+pub(crate) enum ToolsAction {
+    /// Check the verified dates of the pinned values
+    Check,
+}
+
+#[derive(Debug, Args)]
+pub(crate) struct ToolsArgs {
+    #[usage(subcommand)]
+    pub(crate) action: ToolsAction,
+}
+
 #[derive(Debug, Args)]
 pub(crate) struct IssuesArgs {
     /// Saved issues payload
@@ -307,6 +319,8 @@ pub(crate) enum ReleaseCommand {
     BuildRust(BuildRustArgs),
     /// Render, check and list the not-doing record
     NotDoing(NotDoingArgs),
+    /// Check the freshness of the hand-pinned tools
+    Tools(ToolsArgs),
     /// Render or check the backlog order
     Backlog(ReleaseBacklogArgs),
     /// Send a session notice
@@ -406,6 +420,9 @@ pub(crate) fn dispatch(
             };
             crate::not_doing::command(action, root, out, err)
         }
+        ReleaseCommand::Tools(a) => match a.action {
+            ToolsAction::Check => crate::tools::command(root, out, err),
+        },
         ReleaseCommand::Backlog(a) => {
             let (action, issues) = match a.action {
                 ReleaseBacklogAction::Render(i) => (crate::backlog::Action::Render, i.issues),

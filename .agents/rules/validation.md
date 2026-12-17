@@ -10,6 +10,7 @@ cargo test --workspace --exclude scaffold-features --locked
 cargo build -p scaffold-cli && SCAFFOLD_BIN="$PWD/target/debug/pantheon-scaffold" cargo test -p scaffold-features
 bash .github/scripts/check-toolchain-version.sh
 bash .github/scripts/check-not-doing.sh
+bash .github/scripts/check-tools-freshness.sh
 bash .github/scripts/check-cli-reference.sh
 mise run test:shell
 mise run test:handover
@@ -20,6 +21,8 @@ bash .github/scripts/check-links.sh
 `check-cli-reference.sh` lints the runner's and release tool's exported `__usage_spec__` specs with the pinned `usage` CLI, generates `docs/cli-reference.md` and `docs/release-reference.md`, formats them with the pinned `rumdl` and `.rumdl.toml`, and compares them with the committed pages. It needs both binaries built (`cargo build --locked -p scaffold-cli -p scaffold-release`) and `usage` and `rumdl` from `mise install --locked`; after a deliberate CLI change, regenerate the pages with `bash .github/scripts/check-cli-reference.sh --write`.
 
 `SCAFFOLD_BIN` must be an absolute path: cargo runs the feature harness from `crates/scaffold-features/`, so `target/debug/pantheon-scaffold` would not be found and every scenario would fail at its first step. CI sets it to `${{ github.workspace }}/target/debug/pantheon-scaffold`.
+
+`check-tools-freshness.sh` runs `scaffold-release tools check` against `pkl/Tools.pkl`: every pinned constant carries a `verified: YYYY-MM-DD` line in its doc comment, the configuration constants carry `unpinned: <reason>`, and the check fails when a verified date is missing, not a real date, in the future or older than 90 days. When a bump or a re-check moves a value, update its date to the day it was checked; CI's `Tools freshness` job runs the same script on every pull request and push to `main`.
 
 The workspace tests run real tools from the PATH: `pkl`, `hk`, `mise`, `shellcheck` and `actionlint`. Without them a handful of tests fail, and not every failure names the tool (the hook test reports exit code 127 when `shellcheck` is missing). `mise install --locked`, with mise activated in the shell, puts every one of them on the PATH at the pinned version. Add `--no-fail-fast` to see every failing test binary in one run: without it, cargo stops at the first one. The `package_uri` tests run `pkl project package`, which asks github.com whether the version is already published; behind a TLS-intercepting proxy, copy the proxy's CA bundle into `~/.pkl/cacerts/` so pkl trusts it.
 

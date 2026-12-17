@@ -1,0 +1,116 @@
+/// The telemetry builtin. `Builtins.pkl` re-exports it; import `Builtins.pkl`, not this file.
+///
+/// A consumer that opts in (`options.telemetry`) pushes one small report to pantheon-scaffold, so the scaffold learns that a repository has
+/// onboarded and what it uses, without polling GitHub (#532, ADR-0041). The channel is a dedicated GitHub App that holds Issues write on
+/// pantheon-scaffold and nothing else: the report is a comment on one issue there, a `repository_dispatch` would need Contents write and so could
+/// push code. The token the job asks for is narrower than the App's own: `permission-issues: write`, one repository, one hour.
+@ModuleInfo { minPklVersion = "0.32.0" }
+module pantheon.scaffold.builtins.Telemetry
+
+import "../../Config.pkl"
+import "../../GenFiles.pkl"
+import "../../Pins.pkl"
+import "../../Workflows.pkl"
+import "../Shared.pkl"
+
+/// The repository the reports go to, and the App that posts them. Pinned here so a Preset cannot send a report anywhere else by accident.
+const targetRepository: String = "pantheon-org/pantheon-scaffold"
+
+/// The secret and the variable a consumer sets (docs/guides/create-reporter-github-app.md). One key serves every consumer.
+const keySecret: String = "GH_SCAFFOLD_REPORTER_KEY"
+const clientIdVariable: String = "GH_SCAFFOLD_REPORTER_CLIENT_ID"
+
+/// Reports on a push to main that changes what the report says, and once a week. `builtinsPresent` is every Builtin the render did not leave out,
+/// which the script subtracts the report's left-out list from.
+function workflow(opts: Config.Options, builtinsPresent: List<String>): Workflows.Workflow = new {
+  header = #"""
+    Reports this repository's onboarding to pantheon-org/pantheon-scaffold, so the scaffold can see
+    which package it is on and what it uses, without polling GitHub. Opt in with
+    options.telemetry in scaffold.pkl; leave it out with telemetry = false.
+
+    What is sent: the package and runner version, the ecosystem, the option values, the Builtins
+    present and left out, the Preset file names, the count of drifted files and whether `check`
+    passes. No file contents, secrets, commits or authors. The exact payload is written to the job
+    summary on every run, before anything leaves, and `bash .github/scripts/send-adoption-report.sh
+    --print` prints it locally.
+
+    The report is one comment on the "Adoption reports" issue, posted under a token of the reporter
+    App: Issues write, one repository, one hour. Needs the secret \#(keySecret) and the variable
+    \#(clientIdVariable); without them the job prints the payload, says why nothing was sent and passes.
+    Sends on a push to main that changes scaffold.pkl, the manifest or the runner pin, and weekly.
+    """#
+  name = "Adoption report"
+  on = new Mapping<String, Any?> {
+    ["push"] = new Mapping {
+      ["branches"] = new Listing { "main" }
+      ["paths"] = new Listing { "scaffold.pkl"; ".pkl-gen/manifest.json"; ".mise.toml"; "mise.toml"; ".github/workflows/telemetry.yml" }
+    }
+    ["schedule"] = new Listing { new Mapping { ["cron"] = "23 5 * * 1" } }
+    ["workflow_dispatch"] = new Mapping {}
+  }
+  permissions = Shared.readOnly
+  concurrency = new Mapping {
+    ["group"] = "telemetry"
+    ["cancel-in-progress"] = false
+  }
+  jobs {
+    ["report"] {
+      name = "Adoption report"
+      `timeout-minutes` = 10
+      env = new Mapping {
+        ["REPORTER_CONFIGURED"] = "${{ secrets.\(keySecret) != '' && vars.\(clientIdVariable) != '' }}"
+      }
+      steps {
+        ...Shared.miseSetup()
+        new {
+          name = "Install the pinned tools from the lock file"
+          run = "mise install --locked"
+        }
+        new {
+          name = "Build the report and print it in the job summary"
+          env = new Mapping {
+            ["GITHUB_TOKEN"] = "${{ github.token }}"
+            ["BUILTINS"] = builtinsPresent.join(" ")
+          }
+          run = #"""
+            mise x -- bash .github/scripts/send-adoption-report.sh --print > report.json
+            { echo '### Adoption report'; echo '```json'; cat report.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+            """#
+        }
+        new {
+          name = "Say why nothing is sent"
+          `if` = "env.REPORTER_CONFIGURED != 'true'"
+          run = "echo \"::notice::The reporter App is not configured here (secret \(keySecret) or variable \(clientIdVariable) is missing), so the report above was not sent. See docs/guides/create-reporter-github-app.md in pantheon-scaffold.\""
+        }
+        new {
+          id = "reporter-token"
+          name = "Mint a token that can only comment on pantheon-scaffold issues"
+          `if` = "env.REPORTER_CONFIGURED == 'true'"
+          uses = Pins.createGithubAppToken
+          `with` = new Mapping {
+            ["client-id"] = "${{ vars.\(clientIdVariable) }}"
+            ["private-key"] = "${{ secrets.\(keySecret) }}"
+            ["owner"] = "pantheon-org"
+            ["repositories"] = "pantheon-scaffold"
+            ["permission-issues"] = "write"
+          }
+        }
+        new {
+          name = "Send the report"
+          `if` = "env.REPORTER_CONFIGURED == 'true'"
+          env = new Mapping {
+            ["GH_TOKEN"] = "${{ steps.reporter-token.outputs.token }}"
+            ["REPORT_FILE"] = "report.json"
+          }
+          run = "bash .github/scripts/send-adoption-report.sh --send\n"
+        }
+      }
+    }
+  }
+}
+
+/// The script the workflow runs, and that prints the payload locally.
+function toolingFiles(): Mapping<String, GenFiles.GenFile> = new {
+  [".github/scripts/send-adoption-report.sh"] = new GenFiles.GenFile { content = read("assets/send-adoption-report.sh").text; executable = true }
+}

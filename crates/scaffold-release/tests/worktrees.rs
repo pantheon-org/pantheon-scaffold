@@ -206,6 +206,7 @@ fn apply_removes_a_merged_worktree_together_with_its_target() {
         "{}",
         result.out
     );
+    assert!(result.out.contains("freed 500 B"), "{}", result.out);
     assert!(!clean.exists(), "the worktree and its target are gone");
     assert!(keeper.exists(), "local-only work must stay");
     assert!(

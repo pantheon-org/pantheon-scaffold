@@ -378,15 +378,18 @@ fn note_owner(scan: &mut Scan, path: &Path, meta: &Metadata, owner: Option<u32>)
     }
 }
 
-#[cfg(unix)]
+/// The user id that owns a file, where the platform has one.
 pub(crate) fn owner(meta: &Metadata) -> Option<u32> {
-    use std::os::unix::fs::MetadataExt;
-    Some(meta.uid())
-}
-
-#[cfg(not(unix))]
-pub(crate) fn owner(_meta: &Metadata) -> Option<u32> {
-    None
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        Some(meta.uid())
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = meta;
+        None
+    }
 }
 
 /// Who owns a directory, as `scan` compares it.

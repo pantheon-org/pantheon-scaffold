@@ -663,6 +663,12 @@ mod tests {
     }
 
     #[test]
+    fn a_block_may_be_followed_directly_by_other_text() {
+        let text = "```json\n{}\n```json";
+        assert_eq!(extract_json(text).unwrap(), "\n{}\n");
+    }
+
+    #[test]
     fn an_oversized_body_is_refused_before_parsing() {
         let big = format!("{}{}", body(GOOD), "x".repeat(MAX_BODY_BYTES));
         assert!(extract_json(&big).unwrap_err().contains("longer than"));
@@ -683,18 +689,22 @@ mod tests {
         report.tools.push("t".to_owned());
         assert!(report.validate().unwrap_err().contains("tools"));
         report.tools.clear();
-        report.builtins_left_out = vec![
-            LeftOut {
-                name: "b".into(),
-                reason: None
-            };
-            MAX_LIST + 1
-        ];
+        let one = LeftOut {
+            name: "b".into(),
+            reason: None,
+        };
+        report.builtins_left_out = vec![one.clone(); MAX_LIST];
+        assert!(report.validate().is_ok());
+        report.builtins_left_out.push(one);
         assert!(report.validate().unwrap_err().contains("builtins_left_out"));
         report.builtins_left_out.clear();
-        report.options = (0..=MAX_LIST)
+        report.options = (0..MAX_LIST)
             .map(|i| (format!("o{i}"), Value::Bool(true)))
             .collect();
+        assert!(report.validate().is_ok());
+        report
+            .options
+            .insert("one-more".to_owned(), Value::Bool(true));
         assert!(report.validate().unwrap_err().contains("options"));
     }
 
@@ -812,6 +822,7 @@ mod tests {
             record("pantheon-org/a", "2026-12-10", "0.5.2", 5),
             record("pantheon-org/a", "2026-12-17", "0.6.0", 2),
             record("pantheon-org/b", "2026-12-12", "0.5.2", 0),
+            record("pantheon-org/c", "2026-12-12", "0.5.2", 0),
         ];
         let page = render(&records, day("2026-12-17"), Some("0.6.0"));
         assert!(
@@ -823,17 +834,17 @@ mod tests {
             "{page}"
         );
         assert!(
-            page.contains("1 of 2 consumers are not on the latest release, 0.6.0."),
+            page.contains("2 of 3 consumers are not on the latest release, 0.6.0."),
             "{page}"
         );
         assert!(page.contains("| 2026-12-10 | 0.5.2 ×1 |"), "{page}");
-        assert!(page.contains("| 2026-12-12 | 0.5.2 ×2 |"), "{page}");
+        assert!(page.contains("| 2026-12-12 | 0.5.2 ×3 |"), "{page}");
         assert!(
-            page.contains("| 2026-12-17 | 0.5.2 ×1, 0.6.0 ×1 |"),
+            page.contains("| 2026-12-17 | 0.5.2 ×2, 0.6.0 ×1 |"),
             "{page}"
         );
-        assert!(page.contains("| rustIdioms = true | 2 of 2 |"), "{page}");
-        assert!(page.contains("| renovate | 2 of 2 |"), "{page}");
+        assert!(page.contains("| rustIdioms = true | 3 of 3 |"), "{page}");
+        assert!(page.contains("| renovate | 3 of 3 |"), "{page}");
         assert!(
             page.contains("| pantheon-org/a | 2026-12-10: 5, 2026-12-17: 2 |"),
             "{page}"

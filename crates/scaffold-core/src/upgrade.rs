@@ -795,6 +795,21 @@ mod tests {
     }
 
     #[test]
+    fn a_strict_upgrade_with_an_explicit_release_automerge_proceeds() {
+        let dir = repo("0.1.0");
+        let f = fake();
+        let o = UpgradeOptions {
+            strict: true,
+            ..opts()
+        };
+        let r = run_with(dir.path(), &f, "0.2.0", o).unwrap();
+        assert_eq!(r.refusal, None);
+        assert_eq!(r.render_exit, Some(0));
+        assert_eq!(r.changes.len(), 2, "{:?}", r.changes);
+        assert_eq!(get(dir.path(), "scaffold.pkl"), amends("0.2.0", &h('c')));
+    }
+
+    #[test]
     fn a_dry_run_lists_the_added_release_automerge_and_warns_without_writing() {
         let dir = repo("0.1.0");
         put(

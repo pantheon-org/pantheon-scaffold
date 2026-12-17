@@ -26,7 +26,7 @@ Dropped for now: the rest of repository governance (merge settings), pklr, Windo
 | See what an existing project would change (`migrate`, in release 0.1.8 and later) | [docs/migrate.md](docs/migrate.md) |
 | Have an agent sort the drifted files of a migration (`pantheon-scaffold skill --install`) | [docs/migrate.md](docs/migrate.md#the-migrate-repository-skill), the decision in [ADR-0040](docs/adr/0040-ship-the-migrate-skill-inside-the-runner.md) |
 | What `migrate` found in the four `pantheon-*` repositories | [docs/migrate-dry-runs.md](docs/migrate-dry-runs.md) |
-| What the six repositories use, and which differences are a choice rather than the package moving on | [docs/consumer-census.md](docs/consumer-census.md) |
+| What the six repositories use, and which differences are a choice rather than the package moving on | [docs/consumer-census.md](docs/consumer-census.md), superseded by [docs/adoption.md](docs/adoption.md) |
 | Replace stale drifted files with the package's (`migrate --accept-builtins`), and why it needs git | [docs/migrate.md](docs/migrate.md), the design in [docs/migrate-accept-builtins-design.md](docs/migrate-accept-builtins-design.md) |
 | Cut or promote a release, and the accepted risks | [docs/release-process.md](docs/release-process.md) |
 | Why git-cliff does not replace release-please (yet) | [docs/git-cliff-evaluation.md](docs/git-cliff-evaluation.md) |

@@ -4,6 +4,7 @@
 //! The command is `scaffold-release release-assets <version | check-tag <tag> | checksums <dir> <version>>`. It reads
 //! `pkl/PklProject` under the directory it is run from, so the workflow runs it from the checkout root.
 
+pub mod adoption;
 pub mod backlog;
 pub mod baseline;
 pub mod build_rust;

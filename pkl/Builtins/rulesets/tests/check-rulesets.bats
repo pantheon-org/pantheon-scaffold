@@ -126,6 +126,53 @@ stub_live() {
   assert_file_has "$GITHUB_STEP_SUMMARY" "| Protect all tags | matches |"
 }
 
+@test "check-rulesets: a required check in a path-filtered workflow warns and names the option" {
+  ruleset protect-main "$(main_file)"
+  stub_live
+  write_file ".github/workflows/cargo-deny.yml" "$(cat <<'YAML'
+name: Cargo Deny
+'on':
+  pull_request:
+    branches: [main]
+    paths:
+      - Cargo.toml
+jobs:
+  cargo-deny:
+    name: Cargo Deny
+    runs-on: ubuntu-latest
+    steps: []
+YAML
+)"
+  run bash "$SCRIPTS/check-rulesets.sh"
+  [ "$status" -eq 0 ]
+  assert_output_has '::warning::required check "Cargo Deny" in .github/rulesets/protect-main.json comes from .github/workflows/cargo-deny.yml, which is path-filtered on pull requests: set options.alwaysRun { "cargo-deny" } in scaffold.pkl and re-render, or remove the paths filter'
+}
+
+@test "check-rulesets: a required check in an unfiltered or job-gated workflow does not warn" {
+  ruleset protect-main "$(main_file)"
+  stub_live
+  write_file ".github/workflows/cargo-deny.yml" "$(cat <<'YAML'
+name: Cargo Deny
+'on':
+  pull_request:
+    branches: [main]
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    steps: []
+  cargo-deny:
+    name: Cargo Deny
+    needs: [changes]
+    if: needs.changes.outputs.rust == 'true'
+    runs-on: ubuntu-latest
+    steps: []
+YAML
+)"
+  run bash "$SCRIPTS/check-rulesets.sh"
+  [ "$status" -eq 0 ]
+  [[ "$output" != *"::warning::required check"* ]]
+}
+
 @test "check-rulesets: no ruleset folder warns once and stays green" {
   run bash "$SCRIPTS/check-rulesets.sh"
   [ "$status" -eq 0 ]

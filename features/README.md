@@ -43,6 +43,7 @@ The step definitions are in `crates/scaffold-features/tests/features.rs`. They s
 | `pkl/Builtins/backlog-issue/tests/backlog-issue.feature` | `options.backlogIssue`: the workflow that publishes the backlog issue, its write permission, the `needs-human` label, the default that renders nothing, and the option error when the builtin is left out. |
 | `pkl/Builtins/no-cache-files/tests/no-cache-files.feature` | The `no-cache-files` builtin, on by default: the workflow and the script with the ecosystem's folder list, the warning `render` and `doctor` print for a tracked cache folder (and not for an ignored one), and nothing rendered or warned with the builtin left out. |
 | `pkl/Builtins/branch-skew/tests/branch-skew.feature` | The `branch-skew` builtin, on by default: the script and the pre-push step of `hk.shared.pkl`, and neither with the builtin left out. |
+| `features/path-policy.feature` | The changed-path policy (#206): the `changes` classifier job and job-level gates on the rendered workflows, a documentation-only and a pkl-only change through the rendered classifier, and `options.alwaysRun` turning gating off. |
 
 `--version` is checked against `SCAFFOLD_VERSION` (default `0.0.0`, which is what a build without a version prints). CI sets it to the version it built.
 

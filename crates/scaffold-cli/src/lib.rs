@@ -1071,12 +1071,15 @@ fn run_doctor(
         .unwrap_or(&path)
         .display()
         .to_string();
-    // The one read of the disk: what the no-cache-files check would fail on once this config is rendered. It never changes the verdict.
-    let warnings = inputs
+    // The warnings are what the repository would fail on once this config is rendered: a tracked cache folder (read from the rendered
+    // script, so the check, the hook and the warning read one list) and a required check whose workflow is path-filtered. Neither changes
+    // the verdict.
+    let mut warnings = inputs
         .contract
         .as_ref()
         .map(|c| scaffold_core::cache_folders::warnings(c, &flags.root))
         .unwrap_or_default();
+    warnings.extend(scaffold_core::required_checks::warnings(&flags.root));
     let mut report = build(&shown, VERSION, inputs);
     report.warnings = warnings;
     if flags.json {

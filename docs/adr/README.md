@@ -62,3 +62,4 @@ Where the other kinds of record live:
 | [0041](0041-define-the-clis-with-usage-rs-and-export-a-usage-spec.md) | Define the CLIs with usage-rs and export a usage spec | Proposed | 2026-12-16 |
 | [0042](0042-colocate-each-builtins-tests-with-the-builtin.md) | Colocate each Builtin's tests with the Builtin | Proposed | 2026-12-16 |
 | [0043](0043-generate-builtin-configs-from-pkl-code.md) | Generate Builtin config files from Pkl code | Accepted | 2026-12-16 |
+| [0044](0044-gate-required-checks-at-the-job-level-on-changed-paths.md) | Gate required checks at the job level on changed paths | Proposed | 2026-12-17 |

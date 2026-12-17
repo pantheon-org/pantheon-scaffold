@@ -214,6 +214,47 @@ fn given_deep_yaml_file(world: &mut ScaffoldWorld, levels: usize, path: String) 
     write_file(world, format!("{}x\n", "- ".repeat(levels)), path);
 }
 
+/// Runs the rendered changed-paths classifier against the previous commit and writes its $GITHUB_OUTPUT to `.classifier-output` in the
+/// repository, where the `the file ... contains` steps read it.
+#[when(expr = "I run the changed-path classifier against the previous commit")]
+fn run_classifier(world: &mut ScaffoldWorld) {
+    let repo = world.repo();
+    let base = Command::new("git")
+        .args(["-C", &repo.display().to_string(), "rev-parse", "HEAD~1"])
+        .env_clear()
+        .envs(clean_env())
+        .output()
+        .expect("git runs");
+    assert!(
+        base.status.success(),
+        "git rev-parse HEAD~1: {}",
+        String::from_utf8_lossy(&base.stderr)
+    );
+    let base = String::from_utf8_lossy(&base.stdout).trim().to_owned();
+    let output = repo.join(".classifier-output");
+    fs::write(&output, "").expect("the output file");
+    let run = Command::new("bash")
+        .arg(repo.join(".github/scripts/changed-paths.sh"))
+        .arg(&base)
+        .current_dir(&repo)
+        .env_clear()
+        .envs(clean_env())
+        .env("GITHUB_OUTPUT", &output)
+        .output()
+        .expect("the classifier runs");
+    assert!(
+        run.status.success(),
+        "changed-paths.sh failed: {}",
+        String::from_utf8_lossy(&run.stderr)
+    );
+    let out = fs::read_to_string(&output).expect("read the output");
+    world.last = Some(Run {
+        code: run.status.code().unwrap_or(-1),
+        out,
+        err: String::from_utf8_lossy(&run.stderr).into_owned(),
+    });
+}
+
 #[when("I commit everything")]
 fn commit_everything(world: &mut ScaffoldWorld) {
     run_git(&world.repo(), &["add", "-A"]);

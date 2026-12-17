@@ -207,11 +207,18 @@ class Options {
   /// How the workflows of a group of builtins are laid out, by recipe name. `separate` (the default for every recipe, and for a recipe not listed) renders
   /// one workflow file for each builtin. `merged` renders one workflow file for the recipe, with a job for each builtin that is present. The recipes are
   /// `analysis` (zizmor, agnix, aislop and plumber as `analysis.yml`) and `testing` (rust-ci, inline-scripts and scaffold-check as `testing.yml`;
-  /// scaffold-check keeps its pull-request-only condition). A recipe holds only builtins that share the workflow's triggers and have no path filter: a
-  /// trigger set and a `paths` filter belong to the file, not to a job, which is why audit-skill and dist-check stay separate. `without` still switches
+  /// scaffold-check keeps its pull-request-only condition). A recipe holds only builtins that share the workflow's triggers; the merged jobs
+  /// are required checks, so they keep their trigger and gate at the job level on the union of their path categories ([workflow-layer.md](docs/workflow-layer.md#changed-path-policy)). A workflow-level `paths` filter belongs to the file, not to a job, which is why audit-skill, commit-types and dist-check stay separate. `without` still switches
   /// each builtin off by its own name, in both layouts. This is not a toggle: it removes nothing, it changes the shape. A name that is not a recipe is
   /// an error that lists the recipes.
   workflowLayout: Mapping<String, "separate"|"merged"> = new {}
+  /// The workflow keys, by file name without `.yml`, whose path policy is turned off so the workflow runs on every change: a required
+  /// workflow gated by the changed-path classifier runs its jobs unconditionally, and a path-filtered workflow or merged recipe loses its
+  /// `paths` filter. A repository that does not trust the classifier for a gate names that workflow here. Off by default (empty). Only
+  /// the path-gated workflows (rust-ci, cargo-deny, zizmor, agnix, aislop, plumber, scaffold-check, inline-scripts, analysis, testing,
+  /// audit-skill, commit-types, dist-check, sync-labels) can be named; for a merged recipe name `analysis` or `testing`, not a tool inside
+  /// it. A name that is not path-gated, or one listed twice, stops the render with an error.
+  alwaysRun: Listing<String> = new {}
   /// How a release is made, for the header of release-please.yml and for the files that go with it. `cargo-dist`: cargo-dist creates the GitHub Release
   /// and release-please only tags (tag-release.sh). `published`: release-please publishes the release itself. `draft`: release-please makes the tag and a
   /// draft release, and the repository's own release workflow runs `.github/scripts/publish-release.sh` on the tag to publish it. Left unset it follows

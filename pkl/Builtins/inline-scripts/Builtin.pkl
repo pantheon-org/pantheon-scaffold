@@ -2,12 +2,14 @@
 @ModuleInfo { minPklVersion = "0.32.0" }
 module pantheon.scaffold.builtins.InlineScripts
 
+import "../../Config.pkl"
 import "../../GenFiles.pkl"
+import "../../PathPolicy.pkl"
 import "../../Workflows.pkl"
 import "../Shared.pkl"
 
 /// A run block in a workflow or composite action may hold at most 15 lines of code.
-function workflow(): Workflows.Workflow = new {
+function workflow(opts: Config.Options): Workflows.Workflow = new {
   header = """
     Rule: a `run:` block in a workflow or composite action may hold at most 15 lines
     of code (blank and comment lines excluded). Longer logic belongs in a script under
@@ -16,11 +18,13 @@ function workflow(): Workflows.Workflow = new {
     into its text. A block that must stay long can opt out with a line
     `# inline-ok: <reason>` inside it. Ported from pantheon-org/tekhne.
 
-    No path filter, so the check always reports a conclusion; also runs on push to
-    main as a post-merge safety net. Deterministic and offline.
+    Runs on every pull request with its job gated on workflow and action.yml changes at
+    the job level, so the required check still reports; also runs on push to main as a
+    post-merge safety net. Deterministic and offline.
     """
   name = "Inline Scripts"
   on = Shared.mainTriggers()
+  pathCategories = PathPolicy.categoriesFor(opts.alwaysRun.toList(), "inline-scripts", List("workflows"))
   permissions = Shared.readOnly
   concurrency = Shared.concurrencyPerRef
   jobs {

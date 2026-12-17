@@ -3,7 +3,7 @@
 
 use scaffold_package_tests::pkg::{
     actionlint, content, expect_pins, file, git_blob_sha, jobs, mode, paths, read, render, unpin,
-    upstream_json, without_release_checks_gate, without_retired_labels_path,
+    upstream_json, without_path_policy, without_release_checks_gate, without_retired_labels_path,
 };
 use scaffold_package_tests::presence::{COMPOSITION, eval_config, render as render_composition};
 use scaffold_package_tests::{compare_directives, compare_workflows, parse_toml};
@@ -103,11 +103,9 @@ macro_rules! workflow {
                 } else {
                     rendered($name).to_owned()
                 };
-                let result = compare_workflows(
-                    &unpin(&upstream($name)),
-                    &unpin(&without_release_checks_gate(&candidate)),
-                )
-                .unwrap();
+                let candidate = without_path_policy(&without_release_checks_gate(&candidate));
+                let result =
+                    compare_workflows(&unpin(&upstream($name)), &unpin(&candidate)).unwrap();
                 assert!(result.equal, "{:?}", result.differences);
                 assert!(result.duplicate_keys.is_empty());
             }
@@ -122,7 +120,10 @@ macro_rules! workflow {
 
             #[test]
             fn yml_keeps_its_job_ids_and_job_names_which_the_required_status_checks_depend_on() {
-                assert_eq!(jobs(rendered($name)), jobs(&upstream($name)));
+                assert_eq!(
+                    jobs(&without_path_policy(rendered($name))),
+                    jobs(&upstream($name))
+                );
             }
         }
     };

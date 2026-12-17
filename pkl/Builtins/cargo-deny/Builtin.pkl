@@ -4,6 +4,7 @@ module pantheon.scaffold.builtins.CargoDeny
 
 import "../../Config.pkl"
 import "../../GenFiles.pkl"
+import "../../PathPolicy.pkl"
 import "../../Pins.pkl"
 import "../../Tools.pkl"
 import "../../Workflows.pkl"
@@ -18,6 +19,9 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
     yanked and unmaintained crates), licences, banned or duplicate crates, and
     allowed registries and git sources. The advisory database changes without a
     commit here, so a weekly run catches new advisories on an idle repository.
+
+    Runs on every pull request, with the job gated on the changed files (Rust and dependency
+    files) so the required check still reports; the weekly schedule and a manual run always run.
     """
   name = "Cargo Deny"
   on = new Mapping<String, Any?> {
@@ -25,6 +29,7 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
     ["schedule"] = new Listing { new Mapping { ["cron"] = "17 5 * * 1" } }
     ["workflow_dispatch"] = new Mapping {}
   }
+  pathCategories = PathPolicy.categoriesFor(opts.alwaysRun.toList(), "cargo-deny", List("rust", "deps"))
   permissions = Shared.readOnly
   concurrency = Shared.concurrencyPerRef
   jobs {

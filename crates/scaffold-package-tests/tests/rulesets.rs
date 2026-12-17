@@ -394,6 +394,35 @@ impl Scratch {
 }
 
 #[test]
+fn a_required_check_in_a_path_filtered_workflow_is_a_warning_naming_the_workflow_and_option() {
+    let scratch = Scratch::new();
+    std::fs::create_dir_all(scratch.dir.path().join("workflows")).unwrap();
+    scratch.write(
+        "workflows/cargo-deny.yml",
+        r#"name: Cargo Deny
+'on':
+  pull_request:
+    branches: [main]
+    paths:
+      - Cargo.toml
+jobs:
+  cargo-deny:
+    name: Cargo Deny
+    runs-on: ubuntu-latest
+    steps: []
+"#,
+    );
+    let (code, out, _) = scratch.run(Some("token"));
+    assert_eq!(code, 0, "{out}");
+    assert!(
+        out.contains(
+            "::warning::required check \"Cargo Deny\" in rulesets/protect-main.json comes from workflows/cargo-deny.yml, which is path-filtered on pull requests: set options.alwaysRun { \"cargo-deny\" } in scaffold.pkl and re-render, or remove the paths filter"
+        ),
+        "{out}"
+    );
+}
+
+#[test]
 fn a_matching_live_ruleset_is_reported_and_nothing_warns() {
     let scratch = Scratch::new();
     let (code, out, _) = scratch.run(Some("token"));

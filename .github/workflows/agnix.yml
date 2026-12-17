@@ -3,9 +3,11 @@
 # names, broken links and leaked tool-call markup. The skill validator and auditor
 # do not check these.
 #
-# Runs on every pull request and every push to main. A pull request fails only on
-# an error it introduces, meaning an error whose rule and file are not already an
-# error on the base branch (.github/scripts/agnix-introduced-errors.sh). Errors
+# Runs on every pull request and every push to main, with the job gated on skill and
+# agent-config files so the required check still reports when the diff cannot affect
+# it. A pull request fails only on an error it introduces, meaning an error whose
+# rule and file are not already an error on the base branch
+# (.github/scripts/agnix-introduced-errors.sh). Errors
 # already on main and warnings show as annotations and never fail. Configuration
 # lives in .agnix.toml. Never runs --fix.
 #
@@ -34,8 +36,6 @@ name: agnix
     - main
 permissions:
   contents: read
-  issues: write
-  pull-requests: write
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -43,10 +43,32 @@ env:
   AGNIX_VERSION: 0.56.6
   AGNIX_SHA256: 3228e88286c44da93bd591cc6358549c4a3d685b44c9d64625955d668528a155
 jobs:
+  changes:
+    name: Changed paths
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      skills: ${{ steps.diff.outputs.skills }}
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+        fetch-depth: 0
+    - name: Work out which files changed
+      id: diff
+      run: bash .github/scripts/changed-paths.sh "$BASE_SHA"
+      env:
+        BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
   agnix:
     name: agnix
     runs-on: ubuntu-latest
-    if: github.event_name == 'push' || github.event.pull_request.head.repo.fork == false
+    needs:
+    - changes
+    if: (needs.changes.outputs.skills == 'true') && (github.event_name == 'push' || github.event.pull_request.head.repo.fork == false)
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
     timeout-minutes: 10
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

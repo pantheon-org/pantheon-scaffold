@@ -48,7 +48,7 @@ fn own_jobs(workflow: &Value) -> Vec<&String> {
         .as_object()
         .unwrap()
         .keys()
-        .filter(|k| !k.ends_with("-cancel-run"))
+        .filter(|k| *k != "changes" && !k.ends_with("-cancel-run"))
         .collect()
 }
 
@@ -103,8 +103,8 @@ fn the_merged_jobs_keep_the_ids_names_and_steps_of_the_separate_workflows() {
     let analysis = workflow(&both, "analysis");
     for tool in TOOLS {
         let alone = workflow(&separate, tool);
-        let (id, before) = alone["jobs"].as_object().unwrap().iter().next().unwrap();
-        assert_eq!(id, job_id(tool), "{tool}: the job id");
+        let id = job_id(tool);
+        let before = &alone["jobs"][id];
         let after = &analysis["jobs"][id];
         for key in ["name", "runs-on", "timeout-minutes", "steps"] {
             assert_eq!(after[key], before[key], "{tool}: {key}");
@@ -119,7 +119,7 @@ fn the_merged_job_names_are_the_names_of_the_required_status_checks() {
     let names: Vec<(String, Option<String>)> =
         jobs(content(&merged(""), ".github/workflows/analysis.yml"))
             .into_iter()
-            .filter(|(id, _)| !id.ends_with("-cancel-run"))
+            .filter(|(id, _)| id != "changes" && !id.ends_with("-cancel-run"))
             .collect();
     let expected = [
         ("zizmor", "zizmor"),
@@ -142,10 +142,10 @@ fn the_workflow_holds_only_read_and_each_job_holds_the_scopes_its_tool_had() {
     let analysis = workflow(&merged(""), "analysis");
     assert_eq!(analysis["permissions"], json!({ "contents": "read" }));
     assert!(analysis.get("env").is_none(), "no workflow-level env");
-    // agnix wrote at workflow level, plumber on its job; the other two read.
+    // agnix and plumber carry their write scopes on their jobs; the other two read.
     assert_eq!(
         analysis["jobs"]["agnix"]["permissions"],
-        workflow(&separate, "agnix")["permissions"]
+        workflow(&separate, "agnix")["jobs"]["agnix"]["permissions"]
     );
     assert_eq!(
         analysis["jobs"]["plumber"]["permissions"],
@@ -172,27 +172,37 @@ fn the_schedule_runs_plumber_alone_and_agnix_keeps_its_fork_guard_in_brackets() 
         analysis["on"]["schedule"],
         json!([{ "cron": "41 3 * * 1" }])
     );
+    let union = "needs.changes.outputs.code == 'true' || needs.changes.outputs.workflows == 'true' || needs.changes.outputs.skills == 'true'";
     let guard = "github.event_name != 'schedule'";
-    assert_eq!(analysis["jobs"]["zizmor"]["if"], guard);
-    assert_eq!(analysis["jobs"]["quality-gate"]["if"], guard);
+    assert_eq!(
+        analysis["jobs"]["zizmor"]["if"],
+        format!("({union}) && ({guard})")
+    );
+    assert_eq!(
+        analysis["jobs"]["quality-gate"]["if"],
+        format!("({union}) && ({guard})")
+    );
     assert_eq!(
         analysis["jobs"]["agnix"]["if"],
         format!(
-            "({guard}) && (github.event_name == 'push' || github.event.pull_request.head.repo.fork == false)"
+            "({union}) && (({guard}) && (github.event_name == 'push' || github.event.pull_request.head.repo.fork == false))"
         )
     );
-    assert!(analysis["jobs"]["plumber"].get("if").is_none());
+    assert_eq!(analysis["jobs"]["plumber"]["if"], union);
 }
 
 #[test]
 fn without_plumber_there_is_no_schedule_and_no_guard() {
     let analysis = workflow(&merged("without { \"plumber\" }"), "analysis");
     assert!(analysis["on"].get("schedule").is_none());
-    assert!(analysis["jobs"]["zizmor"].get("if").is_none());
-    assert!(analysis["jobs"]["quality-gate"].get("if").is_none());
+    let union = "needs.changes.outputs.code == 'true' || needs.changes.outputs.workflows == 'true' || needs.changes.outputs.skills == 'true'";
+    assert_eq!(analysis["jobs"]["zizmor"]["if"], union);
+    assert_eq!(analysis["jobs"]["quality-gate"]["if"], union);
     assert_eq!(
         analysis["jobs"]["agnix"]["if"],
-        "github.event_name == 'push' || github.event.pull_request.head.repo.fork == false"
+        format!(
+            "({union}) && (github.event_name == 'push' || github.event.pull_request.head.repo.fork == false)"
+        )
     );
     assert!(analysis["jobs"].get("plumber").is_none());
 }

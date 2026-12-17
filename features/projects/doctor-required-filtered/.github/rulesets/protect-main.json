@@ -1,0 +1,10 @@
+{
+  "name": "Protect main",
+  "target": "branch",
+  "enforcement": "active",
+  "rules": [
+    { "type": "required_status_checks", "parameters": { "required_status_checks": [
+      { "context": "Build, test, lint" }
+    ] } }
+  ]
+}

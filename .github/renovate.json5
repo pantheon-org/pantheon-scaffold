@@ -15,6 +15,7 @@
   "extends": [
     "config:recommended"
   ],
+  "mode": "full",
   "semanticCommits": "enabled",
   "schedule": [
     "* 0-8 * * 1"

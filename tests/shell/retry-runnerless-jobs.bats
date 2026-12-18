@@ -8,14 +8,22 @@ setup() {
   # JOBS: the lines, fields joined by the unit separator, (name, runner, labels, step count) gh prints for the failed jobs of the attempt.
   # LATEST: the id of the newest ci run on the branch. RERUN_FAILS: the re-run call fails.
   # ISSUES: the open and closed issues gh lists; ISSUE_FAILS: creating the issue fails.
-  export JOBS="" LATEST=7 RERUN_FAILS="" ISSUES="[]" ISSUE_FAILS=""
+  # OPEN_ISSUES: the open issues (number, title) gh lists for a workflow other than ci; COMMENTS: the bodies of that issue's comments.
+  export JOBS="" LATEST=7 RERUN_FAILS="" ISSUES="[]" ISSUE_FAILS="" OPEN_ISSUES="[]" COMMENTS=""
   export RUN_URL="https://github.com/owner/name/actions/runs/7"
   stub gh '
 case "$*" in
   "api repos/owner/name/actions/runs/7/attempts/"*"/jobs?per_page=100 --jq "*) printf "%b" "$JOBS" ;;
-  "api repos/owner/name/actions/workflows/ci.yml/runs?branch=$HEAD_BRANCH&per_page=1 --jq "*) echo "$LATEST" ;;
+  "api repos/owner/name/actions/workflows/"*"/runs?branch=$HEAD_BRANCH&per_page=1 --jq "*) echo "$LATEST" ;;
   "api -X POST repos/owner/name/actions/runs/7/rerun-failed-jobs") [ -z "$RERUN_FAILS" ] || exit 1 ;;
   "issue list --repo owner/name --state all --limit 500 --json number,body") printf "%s\n" "$ISSUES" ;;
+  "issue list --repo owner/name --state open --limit 500 --json number,title") printf "%s\n" "$OPEN_ISSUES" ;;
+  "api repos/owner/name/issues/"*"/comments?per_page=100 --jq "*) printf "%s\n" "$COMMENTS" ;;
+  "issue comment "*)
+    while [ "$#" -gt 0 ]; do
+      if [ "$1" = "--body-file" ]; then cp "$2" "$STUB_DIR/comment-body.md"; fi
+      shift
+    done ;;
   "issue create --repo owner/name "*)
     printf "%s\n" "$*" >> "$STUB_DIR/issue-create-args"
     while [ "$#" -gt 0 ]; do
@@ -151,4 +159,63 @@ esac'
 @test "retry-runnerless-jobs: fails when RUN_ID is not set" {
   run env -u RUN_ID bash "$SCRIPTS/retry-runnerless-jobs.sh"
   [ "$status" -ne 0 ]
+}
+
+ran_and_failed=$'Mutation shard 3/8\x1fGitHub Actions 12\x1fubuntu-latest\x1f9\n'
+
+@test "retry-runnerless-jobs: checks for a newer run of the workflow named by WORKFLOW_ID" {
+  WORKFLOW_ID=123 WORKFLOW_NAME=mutation HEAD_BRANCH=main JOBS="$ran_and_failed" run bash "$SCRIPTS/retry-runnerless-jobs.sh"
+  [ "$status" -eq 0 ]
+  assert_called "gh api repos/owner/name/actions/workflows/123/runs?branch=main&per_page=1"
+}
+
+@test "retry-runnerless-jobs: files a mutation issue in the workflow's own words when none is open" {
+  WORKFLOW_ID=123 WORKFLOW_NAME=mutation HEAD_BRANCH=main JOBS="$ran_and_failed" run bash "$SCRIPTS/retry-runnerless-jobs.sh"
+  [ "$status" -eq 0 ]
+  assert_called "issue create --repo owner/name --type Bug --title mutation: main run 7 is red --body-file "
+  assert_file_has "$STUBS/issue-body.md" "[mutation run 7](https://github.com/owner/name/actions/runs/7) on \`main\`"
+  assert_file_has "$STUBS/issue-body.md" "the next \`mutation\` run on \`main\` is green"
+  assert_file_has "$STUBS/issue-body.md" "- \`Mutation shard 3/8\`"
+  assert_file_has "$STUBS/issue-body.md" "<!-- ci-failure: 7 -->"
+  run grep -c "blocks a release" "$STUBS/issue-body.md"
+  [ "$output" = 0 ]
+}
+
+@test "retry-runnerless-jobs: comments on the open mutation issue instead of filing another" {
+  WORKFLOW_ID=123 WORKFLOW_NAME=mutation HEAD_BRANCH=main OPEN_ISSUES='[{"number":30,"title":"mutation: main run 5 is red"}]' \
+    JOBS="$ran_and_failed" run bash "$SCRIPTS/retry-runnerless-jobs.sh"
+  [ "$status" -eq 0 ]
+  assert_called "issue comment 30 --repo owner/name --body-file "
+  refute_called "issue create"
+  assert_output_has "Added run 7 to issue #30."
+  assert_file_has "$STUBS/comment-body.md" "[mutation run 7](https://github.com/owner/name/actions/runs/7) on \`main\`"
+  assert_file_has "$STUBS/comment-body.md" "- \`Mutation shard 3/8\`"
+  assert_file_has "$STUBS/comment-body.md" "<!-- ci-failure: 7 -->"
+}
+
+@test "retry-runnerless-jobs: does not comment twice for the same run" {
+  WORKFLOW_ID=123 WORKFLOW_NAME=mutation HEAD_BRANCH=main OPEN_ISSUES='[{"number":30,"title":"mutation: main run 5 is red"}]' \
+    COMMENTS='<!-- ci-failure: 7 -->' JOBS="$ran_and_failed" run bash "$SCRIPTS/retry-runnerless-jobs.sh"
+  [ "$status" -eq 0 ]
+  assert_output_has "Issue #30 already tracks run 7."
+  refute_called "issue comment"
+  refute_called "issue create"
+}
+
+@test "retry-runnerless-jobs: a red ci run files its own issue even when one is open" {
+  HEAD_BRANCH=main OPEN_ISSUES='[{"number":30,"title":"ci: main run 5 is red"}]' \
+    JOBS=$'Docs drift\x1fGitHub Actions 12\x1fubuntu-latest\x1f5\n' run bash "$SCRIPTS/retry-runnerless-jobs.sh"
+  [ "$status" -eq 0 ]
+  refute_called "--state open"
+  refute_called "issue comment"
+  assert_called "issue create --repo owner/name --type Bug --title ci: main run 7 is red"
+  assert_file_has "$STUBS/issue-body.md" "no longer blocks a release"
+}
+
+@test "retry-runnerless-jobs: does not file a mutation issue for a pull request run" {
+  WORKFLOW_ID=123 WORKFLOW_NAME=mutation JOBS="$ran_and_failed" run bash "$SCRIPTS/retry-runnerless-jobs.sh"
+  [ "$status" -eq 0 ]
+  refute_called "issue list"
+  refute_called "issue create"
+  refute_called "issue comment"
 }

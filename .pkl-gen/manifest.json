@@ -115,7 +115,7 @@
     },
     ".github/renovate.json5": {
       "class": "owned",
-      "hash": "368fdf41c9378f3642f6fcde8dbdc8163c3048523bd4be42bbe3f5dfa67021bb",
+      "hash": "fa015c18c04ca0f2ae905472b6deb23f95905cc106f557b1babf27feab0e11c2",
       "builtins": [
         "renovate"
       ]
@@ -552,7 +552,7 @@
     "presets/gitignore.pkl": "08adf59cc5a6bd1684cd82164ee49aded6da71ec46cbeafc212b5d3cacb444ba",
     "presets/labels.pkl": "308c3729d9335fadb96ddb2a10334faa3c7dbadd765589020cfa76c3108174ad",
     "presets/own-deny.pkl": "d38d4d58785dc046fb7ebb4a9eb0d8fcf9a7b7b31d584befbd893f65d8f0d2e9",
-    "presets/renovate.pkl": "7d97754afd8a84f7fac999e638bcad6f02a74cf6c0387f3331b6497eab53e73c",
+    "presets/renovate.pkl": "edc6259a7790d61a241045a9a23a0065c5852fe290015fbd30dae0085adb3582",
     "presets/reporter-worker.pkl": "b376b1b8646fabdeff3be36b338b3ec05de87504e75fc378adae428953a389e1",
     "presets/rust-ci.pkl": "f9de25e532864ffc56cccf6ac11f65b95459ce32b0882e7aeda7b5dbd7dcc8b2",
     "presets/scaffold-check.pkl": "542c0c97a66c87113c388d47067fef6c08502a092d28ff6f86e869ffa4f81aa4"

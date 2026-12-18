@@ -23,6 +23,8 @@ The suite needs `git`, `jq`, `tar` and mikefarah `yq` v4 on the `PATH`; GitHub-h
 `fnox-github-app-token-guide.bats` also needs `fnox`, `age` and `age-keygen`, which `mise install --locked` installs from the pins in
 `mise.toml`; on GitHub Actions a missing one fails that file instead of skipping it.
 
+`tests/shell/changed-paths.bats` is the test of the shared changed-path classifier (`.github/scripts/changed-paths.sh`): it builds a throwaway git repository for each category, because `pkl/Builtins/changed-paths.sh` is rendered through `baseFiles` and belongs to no single Builtin folder. `pkl/Builtins/rulesets/tests/check-rulesets.bats` also covers the warning for a required status check whose workflow is path-filtered.
+
 ## A script that lives in a guide
 
 `pkl/Builtins/telemetry/tests/send-adoption-report.bats` runs the script from its asset folder, not from `.github/scripts/`, because this repository does not opt in to `telemetry`: it points `PANTHEON_SCAFFOLD` at a stand-in runner, and `curl` at a stub that answers the OIDC token request and records the report it is sent.

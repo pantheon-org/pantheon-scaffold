@@ -58,6 +58,8 @@ local targetHeader: String = #"""
   the changelog. A malformed title produces a wrong bump or no release at all,
   silently.
 
+  Runs on every change: the title is the check, and it reads no files from the diff.
+
   The allowed types are copied into the regex below from .github/commit-types.txt.
   The copy is deliberate: this runs on pull_request_target, where the workflow
   has a privileged token, so it checks out nothing and reads only the event
@@ -70,6 +72,8 @@ local pullRequestHeader: String = #"""
   main and is what release-please parses to pick the version bump and write
   the changelog. A malformed title produces a wrong bump or no release at all,
   silently.
+
+  Runs on every change: the title is the check, and it reads no files from the diff.
 
   The allowed types are copied into the regex below from .github/commit-types.txt.
   The copy is deliberate: this runs on pull_request, which needs no token and no

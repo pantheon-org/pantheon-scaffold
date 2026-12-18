@@ -32,7 +32,7 @@ Feature: the merged testing workflow
     And the project "testing-merged"
     When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
-    And the file ".github/workflows/testing.yml" contains "if: github.event_name == 'pull_request'\n"
+    And the file ".github/workflows/testing.yml" contains "&& (github.event_name == 'pull_request')\n"
 
   Scenario: merged, leaving scaffold-check out removes its job and its condition
     Given a new git repository

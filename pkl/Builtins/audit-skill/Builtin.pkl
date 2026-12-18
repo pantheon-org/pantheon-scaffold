@@ -3,6 +3,7 @@
 module pantheon.scaffold.builtins.AuditSkill
 
 import "../../Config.pkl"
+import "../../PathPolicy.pkl"
 import "../../Workflows.pkl"
 import "../../Pins.pkl"
 import "../../Tools.pkl"
@@ -15,11 +16,7 @@ import "../Shared.pkl"
 function workflow(opts: Config.Options): Workflows.Workflow =
   let (skill = opts.requireSkillName())
   let (regression = opts.skillGate == "regression")
-  let (paths = new Listing {
-    "skills/\(skill)/**"
-    when (opts.compositeAction) { "action.yml" }
-    ".github/workflows/audit-skill.yml"
-  })
+  let (paths = PathPolicy.pathsUnlessAlways(opts.alwaysRun.toList(), "audit-skill", List("skills/\(skill)/**") + (if (opts.compositeAction) List("action.yml") else List()) + List(".github/workflows/audit-skill.yml")))
   new {
     header =
       if (opts.compositeAction)
@@ -31,11 +28,11 @@ function workflow(opts: Config.Options): Workflows.Workflow =
       ["pull_request"] = new Mapping {
         ["types"] = new Listing { "opened"; "synchronize"; "reopened" }
         ["branches"] = new Listing { "main" }
-        ["paths"] = paths
+        when (paths != null) { ["paths"] = paths as Listing<String> }
       }
       ["push"] = new Mapping {
         ["branches"] = new Listing { "main" }
-        ["paths"] = paths
+        when (paths != null) { ["paths"] = paths as Listing<String> }
       }
     }
     permissions = Shared.readOnly

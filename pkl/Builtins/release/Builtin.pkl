@@ -2,7 +2,9 @@
 @ModuleInfo { minPklVersion = "0.32.0" }
 module pantheon.scaffold.builtins.Release
 
+import "../../Config.pkl"
 import "../../GenFiles.pkl"
+import "../../PathPolicy.pkl"
 import "../../Workflows.pkl"
 import "../../Pins.pkl"
 import "../../Tools.pkl"
@@ -11,22 +13,28 @@ import "../Shared.pkl"
 
 /// The drift check of the generated release.yml (`binary`). `dist generate --check` fails when release.yml is not what cargo-dist would write
 /// from dist-workspace.toml, which catches a hand edit and a Dependabot bump of an action inside the generated file (decision 85).
-function workflow(): Workflows.Workflow = new {
+function workflow(opts: Config.Options): Workflows.Workflow =
+  let (paths = PathPolicy.pathsUnlessAlways(opts.alwaysRun.toList(), "dist-check", distPaths))
+  new {
   header = #"""
     release.yml is written by `dist generate` from dist-workspace.toml and must not be
     edited by hand. This check fails when the two disagree, for example after a
     Dependabot bump of an action inside release.yml: update the commit in
     dist-workspace.toml too, then run `dist generate`.
+
+    Path-filtered on purpose: it runs when dist-workspace.toml, release.yml, Cargo.toml or
+    this workflow change. It is not meant to be a required status check; set
+    options.alwaysRun { "dist-check" } to drop the filter, or only require it after that.
     """#
   name = "Dist check"
   on = new Mapping<String, Any?> {
     ["pull_request"] = new Mapping {
       ["branches"] = new Listing { "main" }
-      ["paths"] = distPaths
+      when (paths != null) { ["paths"] = paths as Listing<String> }
     }
     ["push"] = new Mapping {
       ["branches"] = new Listing { "main" }
-      ["paths"] = distPaths
+      when (paths != null) { ["paths"] = paths as Listing<String> }
     }
     ["workflow_dispatch"] = new Mapping {}
   }
@@ -48,12 +56,12 @@ function workflow(): Workflows.Workflow = new {
   }
 }
 
-local distPaths: Listing<String> = new {
-  "dist-workspace.toml"
-  ".github/workflows/release.yml"
-  "Cargo.toml"
+local distPaths: List<String> = List(
+  "dist-workspace.toml",
+  ".github/workflows/release.yml",
+  "Cargo.toml",
   ".github/workflows/dist-check.yml"
-}
+)
 
 /// The targets as the TOML list of strings.
 local function targetList(targets: List<String>): String =

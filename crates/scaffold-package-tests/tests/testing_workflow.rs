@@ -47,7 +47,7 @@ fn own_jobs(workflow: &Value) -> Vec<&String> {
         .as_object()
         .unwrap()
         .keys()
-        .filter(|k| !k.ends_with("-cancel-run"))
+        .filter(|k| *k != "changes" && !k.ends_with("-cancel-run"))
         .collect()
 }
 
@@ -104,8 +104,8 @@ fn the_merged_jobs_keep_the_ids_names_and_steps_of_the_separate_workflows() {
     let testing = workflow(&both, "testing");
     for check in CHECKS {
         let alone = workflow(&separate, check);
-        let (id, before) = alone["jobs"].as_object().unwrap().iter().next().unwrap();
-        assert_eq!(id, job_id(check), "{check}: the job id");
+        let id = job_id(check);
+        let before = &alone["jobs"][id];
         let after = &testing["jobs"][id];
         for key in ["name", "runs-on", "timeout-minutes", "steps"] {
             assert_eq!(after[key], before[key], "{check}: {key}");
@@ -120,7 +120,7 @@ fn the_merged_job_names_are_the_names_of_the_required_status_checks() {
     let names: Vec<(String, Option<String>)> =
         jobs(content(&merged(""), ".github/workflows/testing.yml"))
             .into_iter()
-            .filter(|(id, _)| !id.ends_with("-cancel-run"))
+            .filter(|(id, _)| id != "changes" && !id.ends_with("-cancel-run"))
             .collect();
     let expected = [
         ("build-test", "Build, test, lint"),
@@ -156,21 +156,30 @@ fn the_workflow_holds_only_read_and_scaffold_check_keeps_its_env() {
 }
 
 #[test]
-fn scaffold_check_keeps_its_pull_request_only_condition_and_the_others_run_on_both() {
+fn scaffold_check_keeps_its_pull_request_only_condition_and_every_job_is_gated_on_the_union() {
     let testing = workflow(&merged(""), "testing");
+    let union = "needs.changes.outputs.code == 'true' || needs.changes.outputs.rust == 'true' || needs.changes.outputs.workflows == 'true' || needs.changes.outputs.deps == 'true'";
     assert_eq!(
         testing["jobs"]["check"]["if"],
-        "github.event_name == 'pull_request'"
+        format!("({union}) && (github.event_name == 'pull_request')")
     );
-    assert!(testing["jobs"]["build-test"].get("if").is_none());
-    assert!(testing["jobs"]["inline-scripts"].get("if").is_none());
+    assert_eq!(testing["jobs"]["build-test"]["if"], union);
+    assert_eq!(testing["jobs"]["inline-scripts"]["if"], union);
 }
 
 #[test]
-fn without_scaffold_check_the_workflow_has_no_guard_and_two_jobs() {
+fn without_scaffold_check_the_workflow_has_no_check_and_two_gated_jobs() {
     let testing = workflow(&merged("without { \"scaffold-check\" }"), "testing");
     assert!(testing["jobs"].get("check").is_none());
-    assert!(testing["jobs"]["build-test"].get("if").is_none());
+    let condition = testing["jobs"]["build-test"]["if"].as_str().unwrap();
+    assert!(
+        condition.contains("needs.changes.outputs.rust == 'true'"),
+        "{condition}"
+    );
+    assert!(
+        !condition.contains("needs.changes.outputs.code"),
+        "{condition}"
+    );
     assert_eq!(own_jobs(&testing).len(), 2);
 }
 
@@ -204,9 +213,10 @@ fn a_repository_that_is_not_rust_merges_the_checks_it_has() {
         ["inline-scripts", "check"],
         "no rust-ci job"
     );
-    assert_eq!(
-        testing["jobs"]["check"]["if"],
-        "github.event_name == 'pull_request'"
+    let condition = testing["jobs"]["check"]["if"].as_str().unwrap();
+    assert!(
+        condition.contains("&& (github.event_name == 'pull_request')"),
+        "{condition}"
     );
     assert!(!has_file(&contract, ".github/workflows/rust-ci.yml"));
     assert!(has_file(&contract, ".github/workflows/testing.yml"));

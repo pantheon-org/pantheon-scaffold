@@ -15,7 +15,7 @@ workflows {
   ["release-please"] = Builtins.releasePlease(options)
   ["zizmor"] = Builtins.zizmor(options)
   ["agnix"] = Builtins.agnix(options)
-  ["aislop"] = Builtins.aislop()
+  ["aislop"] = Builtins.aislop(options)
   ["rust-ci"] = Builtins.rustCi(options)
 }
 

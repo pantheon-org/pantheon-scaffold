@@ -4,6 +4,7 @@ module pantheon.scaffold.builtins.Zizmor
 
 import "../../Config.pkl"
 import "../../GenFiles.pkl"
+import "../../PathPolicy.pkl"
 import "../../Workflows.pkl"
 import "../../Pins.pkl"
 import "../../Tools.pkl"
@@ -30,9 +31,10 @@ function workflow(opts: Config.Options): Workflows.Workflow =
       blocking; zizmor blocks, and covers credential persistence and template
       injection, which Plumber does not.
 
-      No path filter, so the check always reports a conclusion: a required check
-      that is skipped blocks the pull request forever. Also runs on push to main as
-      a post-merge safety net.
+      Runs on every pull request with its job gated on .github or action.yml changes,
+      at the job level so the required check still reports; a workflow-level path
+      filter would leave it waiting. Also runs on push to main as a post-merge safety
+      net.
 
       \#(scope)
 
@@ -41,6 +43,7 @@ function workflow(opts: Config.Options): Workflows.Workflow =
       """#
     name = "zizmor"
     on = Shared.mainTriggers()
+    pathCategories = PathPolicy.categoriesFor(opts.alwaysRun.toList(), "zizmor", List("workflows"))
     permissions = Shared.readOnly
     concurrency = Shared.concurrencyPerRef
     jobs {

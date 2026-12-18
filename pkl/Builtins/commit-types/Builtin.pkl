@@ -5,12 +5,21 @@
 @ModuleInfo { minPklVersion = "0.32.0" }
 module pantheon.scaffold.builtins.CommitTypes
 
+import "../../Config.pkl"
 import "../../GenFiles.pkl"
+import "../../PathPolicy.pkl"
 import "../../Workflows.pkl"
 import "../Shared.pkl"
 
 /// Fails when the commit types copied into the title gate drift from .github/commit-types.txt.
-function workflow(): Workflows.Workflow = new {
+function workflow(opts: Config.Options): Workflows.Workflow =
+  let (paths = PathPolicy.pathsUnlessAlways(opts.alwaysRun.toList(), "commit-types", List(
+    ".github/commit-types.txt",
+    ".github/workflows/conventional-commits.yml",
+    ".github/workflows/commit-types.yml",
+    ".github/scripts/check-commit-types.sh"
+  )))
+  new {
   header = #"""
     Keeps the PR title gate honest. conventional-commits.yml carries a copy of
     the allowed commit types inside its regex, because it runs on
@@ -23,19 +32,20 @@ function workflow(): Workflows.Workflow = new {
 
     Path-filtered on purpose. Unlike the title gate and zizmor it is not meant to
     be a required status check: a required check that is skipped blocks the pull
-    request forever, so only change this to required after removing the filter.
-    Also runs on push to main as a post-merge safety net.
+    request forever, so only change this to required after removing the filter
+    (or set options.alwaysRun { "commit-types" }). Also runs on push to main as a
+    post-merge safety net.
     """#
   name = "Commit Types"
   on = new Mapping<String, Any?> {
     ["pull_request"] = new Mapping {
       ["types"] = new Listing { "opened"; "synchronize"; "reopened" }
       ["branches"] = new Listing { "main" }
-      ["paths"] = commitTypesPaths
+      when (paths != null) { ["paths"] = paths as Listing<String> }
     }
     ["push"] = new Mapping {
       ["branches"] = new Listing { "main" }
-      ["paths"] = commitTypesPaths
+      when (paths != null) { ["paths"] = paths as Listing<String> }
     }
   }
   permissions = Shared.readOnly
@@ -50,13 +60,6 @@ function workflow(): Workflows.Workflow = new {
       }
     }
   }
-}
-
-local commitTypesPaths: Listing<String> = new {
-  ".github/commit-types.txt"
-  ".github/workflows/conventional-commits.yml"
-  ".github/workflows/commit-types.yml"
-  ".github/scripts/check-commit-types.sh"
 }
 
 /// The verbatim file of this builtin that `toolingFiles()` renders.

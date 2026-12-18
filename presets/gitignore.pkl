@@ -15,6 +15,10 @@ function apply(files: Mapping<String, GenFiles.GenFile>): Mapping<String, GenFil
       archive/spikes/pkl-s1-spike/out/
       mutants.out*/
 
+      # Local state of the Cloudflare Worker deploy, and keys kept beside it.
+      .wrangler/
+      .secrets/
+
       # OpenCode worktrees are full checkouts of this repository.
       .opencode/worktrees/
 

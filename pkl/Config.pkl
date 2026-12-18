@@ -139,6 +139,12 @@ class Options {
   /// before `-D warnings`, so CI fails on them. Rust only: setting it with `ecosystem = "typescript"` is an error. Off by default: a consumer
   /// that does not opt in gets no rule and no extra lint.
   rustIdioms: Boolean = false
+  /// Whether the repository bounds function size and nesting with clippy's complexity lints (the `rust-complexity` toggle, #291).
+  /// Renders `clippy.toml` as an owned file with the thresholds (cognitive complexity 15, 100 lines, 7 arguments, type complexity 250)
+  /// and adds `clippy::cognitive_complexity`, `clippy::too_many_lines`, `clippy::too_many_arguments` and `clippy::type_complexity`
+  /// to the `rust-ci` Clippy step and the `hk` pre-push clippy step, before `-D warnings`. Rust only: setting it with another
+  /// ecosystem is an error. Off by default: a consumer that does not opt in gets no configuration file and no extra lint.
+  rustComplexity: Boolean = false
   /// Whether the repository lints its Markdown with markdownlint-cli2 instead of rumdl (the `markdownlint` toggle, #491). Pins `markdownlint-cli2`
   /// in `.mise.toml`, adds a `markdownlint` step to the hooks and the `lint` tasks of `mise.toml`. It renders no configuration: the repository owns
   /// its `.markdownlint.yaml` or `.markdownlint-cli2.*`. It replaces `rumdl`, which is left out for it, and leaving `markdownlint` out

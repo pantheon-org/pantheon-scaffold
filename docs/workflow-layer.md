@@ -269,6 +269,34 @@ Checked by `crates/scaffold-package-tests/tests/rust_idioms.rs` (the default ren
 with and without `--all-features`, the rule naming every lint, this repository's `Cargo.toml` including the two documentation lints, and
 both option errors).
 
+## The rust-complexity Builtin
+
+`options.rustComplexity` (`false` by default) bounds the size and nesting of Rust functions with clippy's own complexity
+lints, rather than adding the `complexity` crate to every repository (#291). It is a Rust option, so setting it with another
+ecosystem is an error, and so is setting it while `options.without` leaves `rust-complexity` out.
+
+| Part | What it does |
+|---|---|
+| `clippy.toml` | an owned file, rendered by `Builtins.toolingFiles(options)` when the option is on: `cognitive-complexity-threshold = 15`, `too-many-lines-threshold = 100`, `too-many-arguments-threshold = 7` and `type-complexity-threshold = 250` |
+| The `rust-ci` Clippy step | gains `-W clippy::cognitive_complexity -W clippy::too_many_lines -W clippy::too_many_arguments -W clippy::type_complexity` before `-D warnings`, after the `rust-idioms` flags when both are on |
+| The `hk` pre-push clippy step | gains the same four flags before `-D warnings`, with `--all-features` when `options.features = "all"` |
+
+The decision came from measurements on `main`: clippy's default cognitive threshold of 25 found no function, and threshold
+15 found four functions over the limit; `clippy::too_many_lines` at 100 found eight functions (six in production code and
+two tests), while `clippy::too_many_arguments` and `clippy::type_complexity` at their defaults found none. The starting
+state is adoption, not a list of allows: those functions were split into focused helpers, and tests keep the same limits
+as production code. A ratchet was not needed. The `complexity` crate would add a dependency, a binary or example that
+parses the sources rather than riding `cargo clippy`, and a pin, and its full report would still be advisory beside the
+lint gate; it was rejected. No tool or dependency is added, so there is no ADR.
+
+This repository turns the option on in `scaffold.pkl`, adds the four lints to `[workspace.lints.clippy]` in `Cargo.toml`
+so a plain `cargo clippy` agrees with the hook and CI, and runs the same flags in its hand-written `hk.pkl` pre-push
+step. The rendered `.github/workflows/rust-ci.yml` carries them in the Clippy step.
+
+Checked by `crates/scaffold-package-tests/tests/rust_complexity.rs` (the default renders nothing, the owned `clippy.toml`
+and its thresholds, the flags on both Clippy steps with and without `--all-features` and beside `rust-idioms`, this
+repository's `Cargo.toml`, `scaffold.pkl`, `hk.pkl` and `clippy.toml`, and both option errors).
+
 ## The scorecard Builtin
 
 `Builtins.scorecard(options)` renders `.github/workflows/scorecard.yml` for every repository, of any ecosystem, so each one gets a scored, public view of its supply-chain posture from [OpenSSF Scorecard](https://github.com/ossf/scorecard): token permissions, pinned dependencies, branch protection, code review, security policy and maintenance, among others ([issue #229](https://github.com/pantheon-org/pantheon-scaffold/issues/229)). It reports and never blocks: the score describes the repository, not a diff, so it runs on a push to `main` and weekly (Monday 04:29 UTC), never on a pull request, and it is not a required check.

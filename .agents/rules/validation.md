@@ -18,6 +18,8 @@ rumdl check .
 bash .github/scripts/check-links.sh
 ```
 
+`clippy.toml` holds the function size and nesting thresholds of the `rust-complexity` Builtin (cognitive complexity 15, 100 lines, 7 arguments, type complexity 250), and `[workspace.lints.clippy]` in `Cargo.toml` turns the four lints on, so the clippy command above enforces them.
+
 `check-cli-reference.sh` lints the runner's and release tool's exported `__usage_spec__` specs with the pinned `usage` CLI, generates `docs/cli-reference.md` and `docs/release-reference.md`, formats them with the pinned `rumdl` and `.rumdl.toml`, and compares them with the committed pages. It needs both binaries built (`cargo build --locked -p scaffold-cli -p scaffold-release`) and `usage` and `rumdl` from `mise install --locked`; after a deliberate CLI change, regenerate the pages with `bash .github/scripts/check-cli-reference.sh --write`.
 
 `SCAFFOLD_BIN` must be an absolute path: cargo runs the feature harness from `crates/scaffold-features/`, so `target/debug/pantheon-scaffold` would not be found and every scenario would fail at its first step. CI sets it to `${{ github.workspace }}/target/debug/pantheon-scaffold`.

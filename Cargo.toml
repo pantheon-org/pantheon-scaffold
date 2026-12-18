@@ -18,6 +18,11 @@ missing_debug_implementations = "warn"
 
 [workspace.lints.clippy]
 all = { level = "warn", priority = -1 }
+# Function size and nesting limits (options.rustComplexity); clippy.toml holds the thresholds.
+cognitive_complexity = "warn"
+too_many_lines = "warn"
+too_many_arguments = "warn"
+type_complexity = "warn"
 # The idiomatic Rust rule (.agents/rules/rust.md) names these lints.
 cast_lossless = "warn"
 cast_possible_truncation = "warn"

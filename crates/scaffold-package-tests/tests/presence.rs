@@ -36,7 +36,7 @@ fn the_registry_of_builtin_names_in_shared_pkl_is_the_list_of_folders_under_pkl_
         .collect();
     names.sort();
     assert_eq!(names, folders());
-    assert_eq!(folders().len(), 47);
+    assert_eq!(folders().len(), 48);
 }
 
 // What leaving each builtin out removes from the full render (skills and binary on), read from the render and checked against what the builtin
@@ -61,16 +61,21 @@ fn paths(list: &[&str]) -> Vec<String> {
     list.iter().map(|s| (*s).to_owned()).collect()
 }
 
-fn expected() -> Vec<Expected> {
-    let e = |name: &'static str,
-             also: &'static [&'static str],
-             removed: Vec<String>,
-             dependabot: bool| Expected {
+fn e(
+    name: &'static str,
+    also: &'static [&'static str],
+    removed: Vec<String>,
+    dependabot: bool,
+) -> Expected {
+    Expected {
         name,
         also,
         removed,
         dependabot,
-    };
+    }
+}
+
+fn expected_a() -> Vec<Expected> {
     vec![
         e(
             "actionlint",
@@ -144,6 +149,11 @@ fn expected() -> Vec<Expected> {
             ],
             true,
         ),
+    ]
+}
+
+fn expected_b() -> Vec<Expected> {
+    vec![
         e(
             "conventional-commits",
             &["commit-types"],
@@ -197,6 +207,11 @@ fn expected() -> Vec<Expected> {
         // Not rendered until options.pages is set (the full render here does not set it), so leaving it out changes nothing; pages.rs
         // renders it.
         e("pages", &[], vec![], false),
+    ]
+}
+
+fn expected_c() -> Vec<Expected> {
+    vec![
         e(
             "plumber",
             &[],
@@ -265,6 +280,11 @@ fn expected() -> Vec<Expected> {
         // Not rendered until options.rulesets is true (the full render here does not set it), so leaving it out changes nothing; rulesets.rs
         // renders it.
         e("rulesets", &[], vec![], false),
+    ]
+}
+
+fn expected_d() -> Vec<Expected> {
+    vec![
         e("rumdl", &[], paths(&[".rumdl.toml"]), false),
         e(
             "rust-ci",
@@ -272,6 +292,9 @@ fn expected() -> Vec<Expected> {
             vec![sc("check-toolchain-version.sh"), wf("rust-ci.yml")],
             true,
         ),
+        // Rendered only when `options.rustComplexity` is on, like `rust-idioms`: the full render here leaves the option off, so leaving
+        // the builtin out removes nothing. `rust_complexity.rs` covers the option on and its errors.
+        e("rust-complexity", &[], vec![], false),
         // Rendered only when `options.rustIdioms` is on, like `backlog-issue`: the full render here leaves the option off, so leaving the
         // builtin out removes nothing. `rust_idioms.rs` covers the option on and its errors.
         e("rust-idioms", &[], vec![], false),
@@ -322,6 +345,15 @@ fn expected() -> Vec<Expected> {
             true,
         ),
     ]
+}
+
+fn expected() -> Vec<Expected> {
+    expected_a()
+        .into_iter()
+        .chain(expected_b())
+        .chain(expected_c())
+        .chain(expected_d())
+        .collect()
 }
 
 #[test]

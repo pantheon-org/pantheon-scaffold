@@ -16,6 +16,7 @@ The exception is `.rumdl.toml`. It differs from `pantheon-adr`'s file in two pla
 | `.github/scripts/auto-rebase.sh`, `check-commit-types.sh`, `release-automerge.sh`, `sync-labels.sh` | 0755 | `toolingFiles(options)` |
 | `.github/scripts/cargo-deny.sh`, `check-inline-scripts.sh` | 0755 | `baseFiles()` (phase 2a) |
 | `.rumdl.toml`, `.claude/settings.json` | 0644 | `toolingFiles(options)` |
+| `clippy.toml` | 0644 | `toolingFiles(options)` when `options.rustComplexity` is on: the thresholds of the `rust-complexity` Builtin (`docs/workflow-layer.md`) |
 
 Those are the nine shared scripts: seven from `toolingFiles(options)` and two from `baseFiles()`. `check-toolchain-version.sh` (also from `baseFiles()`) and `tag-release.sh` (which differs between repositories) are not part of the nine. Since the mise file split, `check-toolchain-version.sh` reads the rust pin from `.mise.toml` rather than `mise.toml`, so it is no longer byte for byte the `pantheon-adr` copy; its test checks that one difference instead of the upstream blob.
 

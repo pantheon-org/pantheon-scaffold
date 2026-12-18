@@ -189,6 +189,124 @@ fn settle(plan: &mut Plan, f: &ContractFile, abs: &Path, adopt: bool) -> Result<
     Ok(())
 }
 
+fn action(f: &ContractFile, kind: Kind) -> Action {
+    Action {
+        kind,
+        path: f.path.clone(),
+    }
+}
+
+fn rendered_file(f: &ContractFile, content: &str) -> ContractFile {
+    ContractFile {
+        content: Some(content.to_owned()),
+        ..f.clone()
+    }
+}
+
+fn plan_seed(
+    f: &ContractFile,
+    content: &str,
+    current: Option<String>,
+    prev: Option<&ManifestEntry>,
+    plan: &mut Plan,
+) {
+    let hash = sha256(content);
+    match current {
+        None => {
+            plan.writes.push(rendered_file(f, content));
+            plan.actions.push(action(f, Kind::Seed));
+            plan.next
+                .files
+                .insert(f.path.clone(), entry(FileClass::Seed, Some(hash), false));
+        }
+        Some(text) => {
+            plan.actions.push(action(f, Kind::SeedKept));
+            let kept = prev
+                .filter(|p| p.class == FileClass::Seed)
+                .and_then(|p| p.hash.clone())
+                .unwrap_or_else(|| sha256(&text));
+            plan.next
+                .files
+                .insert(f.path.clone(), entry(FileClass::Seed, Some(kept), false));
+        }
+    }
+}
+
+fn plan_owned(
+    f: &ContractFile,
+    content: &str,
+    current: Option<String>,
+    prev: Option<&ManifestEntry>,
+    opts: &Options,
+    abs: &Path,
+    plan: &mut Plan,
+) -> Result<(), ApplyError> {
+    let hash = sha256(content);
+    plan.next.files.insert(
+        f.path.clone(),
+        entry(
+            FileClass::Owned,
+            Some(hash),
+            f.remove_on_detach == Some(true),
+        ),
+    );
+    let prev_seed_hash = prev
+        .filter(|p| p.class == FileClass::Seed)
+        .and_then(|p| p.hash.as_deref());
+    let prev_owned_hash = prev
+        .filter(|p| p.class == FileClass::Owned)
+        .and_then(|p| p.hash.as_deref());
+    if let (Some(text), Some(seeded)) = (&current, prev_seed_hash)
+        && sha256(text) != seeded
+        && !opts.force
+    {
+        plan.refusals.push(format!(
+            "{}: was seeded and has been edited, turning it into an owned file would overwrite your edits (use --force)",
+            f.path
+        ));
+        return Ok(());
+    }
+    let Some(text) = current else {
+        plan.writes.push(rendered_file(f, content));
+        plan.actions.push(action(f, Kind::Create));
+        return Ok(());
+    };
+    if let Some(owned_hash) = prev_owned_hash {
+        if sha256(&text) != owned_hash && !opts.force {
+            plan.refusals.push(format!(
+                "{}: was edited by hand since the last render (use --force to overwrite)\n{}",
+                f.path,
+                short_diff(&text, content, 6)
+            ));
+        } else if text == content {
+            settle(plan, f, abs, false)?;
+        } else {
+            plan.writes.push(rendered_file(f, content));
+            plan.actions.push(action(f, Kind::Update));
+        }
+    } else if prev_seed_hash.is_some_and(|seeded| sha256(&text) == seeded) {
+        // An untouched seed becomes owned: it is still exactly what was seeded, so overwriting loses nothing.
+        if text == content {
+            settle(plan, f, abs, false)?;
+        } else {
+            plan.writes.push(rendered_file(f, content));
+            plan.actions.push(action(f, Kind::Update));
+        }
+    } else if text == content {
+        settle(plan, f, abs, true)?;
+    } else if opts.force || opts.adopt.contains(&f.path) {
+        plan.writes.push(rendered_file(f, content));
+        plan.actions.push(action(f, Kind::Update));
+    } else {
+        plan.refusals.push(format!(
+            "{}: already exists and differs from the render, so the runner will not adopt it (use --force to overwrite)\n{}",
+            f.path,
+            short_diff(&text, content, 6)
+        ));
+    }
+    Ok(())
+}
+
 /// Plans every action without touching the disk. Refusals are collected so the run can stop before writing anything.
 ///
 /// # Errors
@@ -224,110 +342,18 @@ pub fn plan(
         let abs = resolve_inside(root, &f.path)?;
         let prev = manifest.files.get(&f.path);
         let current = read(&abs)?;
-        let action = |kind| Action {
-            kind,
-            path: f.path.clone(),
-        };
-
         if f.class == FileClass::External {
             plan.next
                 .files
                 .insert(f.path.clone(), entry(FileClass::External, None, false));
-            plan.actions.push(action(Kind::External));
+            plan.actions.push(action(f, Kind::External));
             continue;
         }
         let content = final_content(f, &contract.pins)?;
-        let hash = sha256(&content);
-        let to_write = || ContractFile {
-            content: Some(content.clone()),
-            ..f.clone()
-        };
-
         if f.class == FileClass::Seed {
-            match current {
-                None => {
-                    plan.writes.push(to_write());
-                    plan.actions.push(action(Kind::Seed));
-                    plan.next
-                        .files
-                        .insert(f.path.clone(), entry(FileClass::Seed, Some(hash), false));
-                }
-                Some(text) => {
-                    plan.actions.push(action(Kind::SeedKept));
-                    let kept = prev
-                        .filter(|p| p.class == FileClass::Seed)
-                        .and_then(|p| p.hash.clone())
-                        .unwrap_or_else(|| sha256(&text));
-                    plan.next
-                        .files
-                        .insert(f.path.clone(), entry(FileClass::Seed, Some(kept), false));
-                }
-            }
-            continue;
-        }
-
-        // owned
-        plan.next.files.insert(
-            f.path.clone(),
-            entry(
-                FileClass::Owned,
-                Some(hash),
-                f.remove_on_detach == Some(true),
-            ),
-        );
-        let prev_seed_hash = prev
-            .filter(|p| p.class == FileClass::Seed)
-            .and_then(|p| p.hash.as_deref());
-        let prev_owned_hash = prev
-            .filter(|p| p.class == FileClass::Owned)
-            .and_then(|p| p.hash.as_deref());
-        if let (Some(text), Some(seeded)) = (&current, prev_seed_hash)
-            && sha256(text) != seeded
-            && !opts.force
-        {
-            plan.refusals.push(format!(
-                "{}: was seeded and has been edited, turning it into an owned file would overwrite your edits (use --force)",
-                f.path
-            ));
-            continue;
-        }
-        let Some(text) = current else {
-            plan.writes.push(to_write());
-            plan.actions.push(action(Kind::Create));
-            continue;
-        };
-        if let Some(owned_hash) = prev_owned_hash {
-            if sha256(&text) != owned_hash && !opts.force {
-                plan.refusals.push(format!(
-                    "{}: was edited by hand since the last render (use --force to overwrite)\n{}",
-                    f.path,
-                    short_diff(&text, &content, 6)
-                ));
-            } else if text == content {
-                settle(&mut plan, f, &abs, false)?;
-            } else {
-                plan.writes.push(to_write());
-                plan.actions.push(action(Kind::Update));
-            }
-        } else if prev_seed_hash.is_some_and(|seeded| sha256(&text) == seeded) {
-            // An untouched seed becomes owned: it is still exactly what was seeded, so overwriting loses nothing.
-            if text == content {
-                settle(&mut plan, f, &abs, false)?;
-            } else {
-                plan.writes.push(to_write());
-                plan.actions.push(action(Kind::Update));
-            }
-        } else if text == content {
-            settle(&mut plan, f, &abs, true)?;
-        } else if opts.force || opts.adopt.contains(&f.path) {
-            plan.writes.push(to_write());
-            plan.actions.push(action(Kind::Update));
+            plan_seed(f, &content, current, prev, &mut plan);
         } else {
-            plan.refusals.push(format!(
-                "{}: already exists and differs from the render, so the runner will not adopt it (use --force to overwrite)\n{}",
-                f.path,
-                short_diff(&text, &content, 6)
-            ));
+            plan_owned(f, &content, current, prev, opts, &abs, &mut plan)?;
         }
     }
 

@@ -28,7 +28,7 @@ Respect these, in this order of use:
 
 ## Repository Map
 
-- `crates/scaffold-cli`: the runner binary. `src/cli.rs` declares its commands in `usage-rs`; `src/skill.rs` and `build.rs` carry the `migrate-repository` skill from `.agents/skills/` ([ADR-0040](docs/adr/0040-ship-the-migrate-skill-inside-the-runner.md)); a change to that skill changes the binary.
+- `crates/scaffold-cli`: the runner binary. `crates/scaffold-cli/src/cli.rs` declares its commands in `usage-rs`; `crates/scaffold-cli/src/skill.rs` and `crates/scaffold-cli/build.rs` carry the `migrate-repository` skill from `.agents/skills/` ([ADR-0040](docs/adr/0040-ship-the-migrate-skill-inside-the-runner.md)); a change to that skill changes the binary.
 - `crates/scaffold-core`: shared library code.
 - `crates/scaffold-release`: the repository's own maintenance tooling (build, smoke, promote, pins, the not-doing page, the backlog check, the session notices and the worktree inventory and prune, [docs/worktrees.md](docs/worktrees.md)). The backlog order itself is `scaffold-core`'s, so the runner's `backlog render` and `backlog publish` use it too.
 - `crates/scaffold-features`: the cucumber harness for `features/` and `pkl/Builtins/<name>/tests/`.
@@ -90,7 +90,7 @@ to judge a finding, a claimed fix or a documentation claim; neither is a Spike g
 ## Guarded invariants
 
 - **The contract.** `contract.schema.json` is generated from the `serde` types in `crates/scaffold-core/src/contract.rs`, and `pkl/Config.pkl` renders the document. Change the types, run `cargo run -p scaffold-core --example render-contract-schema --features schema`, and commit the file it writes; never edit the schema by hand. The `contract_drift` and `contract_schema` tests, the `contract-schema` hook step and the `Contract schema drift` CI job fail on drift ([docs/contract-drift.md](docs/contract-drift.md)).
-- **The CLI reference.** `docs/cli-reference.md` and `docs/release-reference.md` are generated from `<binary> __usage_spec__` by the pinned `usage` CLI, then formatted with the pinned `rumdl` and `.rumdl.toml`. Change the declarations in `crates/scaffold-cli/src/cli.rs`, `crates/scaffold-cli/src/skill.rs` or `crates/scaffold-release/src/cli.rs`, build both binaries (`cargo build --locked -p scaffold-cli -p scaffold-release`), and run `bash .github/scripts/check-cli-reference.sh --write`; never edit the pages by hand. The `check-cli-reference.sh` script lints both specs and compares the regenerated pages with the committed ones, and the `CLI reference` CI job fails on drift (`.agents/rules/validation.md`).
+- **The CLI reference.** `docs/cli-reference.md` and `docs/release-reference.md` are generated from `<binary> __usage_spec__` by the pinned `usage` CLI, then formatted with the pinned `rumdl` and `.rumdl.toml`. Change the declarations in `crates/scaffold-cli/src/cli.rs`, `crates/scaffold-cli/src/skill.rs` or `crates/scaffold-release/src/cli.rs`, build both binaries (`cargo build --locked -p scaffold-cli -p scaffold-release`), and run `bash .github/scripts/check-cli-reference.sh --write`; never edit the pages by hand. The `.github/scripts/check-cli-reference.sh` script lints both specs and compares the regenerated pages with the committed ones, and the `CLI reference` CI job fails on drift (`.agents/rules/validation.md`).
 
 ## Rules
 

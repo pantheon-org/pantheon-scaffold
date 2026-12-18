@@ -2,6 +2,8 @@
 
 Issue #454. This is a measurement and a recommendation, not a workflow change: nothing under `.github/workflows/`, `pkl/` or the runner changes here. Measured on 15-12-2026 against `main` at 260f967, from the GitHub Actions API and three controlled runs of a temporary workflow (removed in the commit that adds this page).
 
+**Update, 18-12-2026.** The measurements below describe `main` as it was on 15-12-2026, when every pull request built the release binary for all three targets. Since [#583](https://github.com/pantheon-org/pantheon-scaffold/issues/583) the `rust-binary` job runs only on the release pull request ([ADR-0050](adr/0050-build-release-binaries-on-the-release-pull-request-not-on-every-pull-request.md)), so the darwin binary job is no longer on the critical path of an ordinary pull request and the options that target `rust-binary` now apply to the release pull request only.
+
 ## Recommendation
 
 Do these first, in order. The first two need no extra runner or third-party service.

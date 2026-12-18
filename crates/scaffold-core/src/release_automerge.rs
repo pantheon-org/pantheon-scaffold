@@ -141,7 +141,7 @@ fn masked(text: &str) -> String {
     let mut out = bytes.to_vec();
     let mut i = 0;
     while i < bytes.len() {
-        i = if pair_at(bytes, i, b'/', b'/') {
+        let next = if pair_at(bytes, i, b'/', b'/') {
             skip_line_comment(bytes, &mut out, i)
         } else if pair_at(bytes, i, b'/', b'*') {
             skip_block_comment(bytes, &mut out, i)
@@ -150,8 +150,10 @@ fn masked(text: &str) -> String {
         } else if bytes[i] == b'#' {
             skip_raw_string(bytes, &mut out, i)
         } else {
-            i.saturating_add(1)
+            i
         };
+        // Every step moves forward by at least one byte, so a helper that stops early cannot make this loop forever.
+        i = next.max(i.saturating_add(1));
     }
     String::from_utf8(out).expect("masking keeps valid UTF-8")
 }

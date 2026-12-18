@@ -103,7 +103,13 @@ fn render_prints_the_page_and_writes_nothing() {
     );
     assert!(out.contains("## Urgent (1)"), "{out}");
     assert!(
-        out.contains("| [#1](https://example.com/1) | Task | Low |"),
+        out.contains(concat!(
+            "| [#1](https://example.com/1) | ",
+            "![Task](https://raw.githubusercontent.com/pantheon-org/pantheon-scaffold/main/docs/assets/pills/type-task.svg)",
+            " | ",
+            "![Low](https://raw.githubusercontent.com/pantheon-org/pantheon-scaffold/main/docs/assets/pills/effort-low.svg)",
+            " |"
+        )),
         "{out}"
     );
     assert!(

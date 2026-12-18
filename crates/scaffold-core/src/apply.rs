@@ -160,11 +160,17 @@ fn read(abs: &Path) -> Result<Option<String>, ApplyError> {
     Ok(Some(String::from_utf8_lossy(&bytes).into_owned()))
 }
 
-fn entry(class: FileClass, hash: Option<String>, remove_on_detach: bool) -> ManifestEntry {
+fn entry(
+    f: &ContractFile,
+    class: FileClass,
+    hash: Option<String>,
+    remove_on_detach: bool,
+) -> ManifestEntry {
     ManifestEntry {
         class,
         hash,
         remove_on_detach,
+        builtins: f.builtins.clone(),
     }
 }
 
@@ -217,7 +223,7 @@ fn plan_seed(
             plan.actions.push(action(f, Kind::Seed));
             plan.next
                 .files
-                .insert(f.path.clone(), entry(FileClass::Seed, Some(hash), false));
+                .insert(f.path.clone(), entry(f, FileClass::Seed, Some(hash), false));
         }
         Some(text) => {
             plan.actions.push(action(f, Kind::SeedKept));
@@ -227,7 +233,7 @@ fn plan_seed(
                 .unwrap_or_else(|| sha256(&text));
             plan.next
                 .files
-                .insert(f.path.clone(), entry(FileClass::Seed, Some(kept), false));
+                .insert(f.path.clone(), entry(f, FileClass::Seed, Some(kept), false));
         }
     }
 }
@@ -245,6 +251,7 @@ fn plan_owned(
     plan.next.files.insert(
         f.path.clone(),
         entry(
+            f,
             FileClass::Owned,
             Some(hash),
             f.remove_on_detach == Some(true),
@@ -345,7 +352,7 @@ pub fn plan(
         if f.class == FileClass::External {
             plan.next
                 .files
-                .insert(f.path.clone(), entry(FileClass::External, None, false));
+                .insert(f.path.clone(), entry(f, FileClass::External, None, false));
             plan.actions.push(action(f, Kind::External));
             continue;
         }
@@ -520,7 +527,7 @@ fn repair(contract: &Contract, root: &Path, opts: &Options) -> Result<Report, Ap
         let current = read(&resolve_inside(root, &f.path)?)?;
         if f.class == FileClass::External {
             next.files
-                .insert(f.path.clone(), entry(FileClass::External, None, false));
+                .insert(f.path.clone(), entry(f, FileClass::External, None, false));
             continue;
         }
         let content = final_content(f, &contract.pins)?;
@@ -528,6 +535,7 @@ fn repair(contract: &Contract, root: &Path, opts: &Options) -> Result<Report, Ap
             next.files.insert(
                 f.path.clone(),
                 entry(
+                    f,
                     f.class,
                     Some(sha256(&content)),
                     f.remove_on_detach == Some(true),
@@ -640,7 +648,8 @@ mod tests {
             ManifestEntry {
                 class: FileClass::Owned,
                 hash: Some(sha256("one\n")),
-                remove_on_detach: false
+                remove_on_detach: false,
+                builtins: Vec::new(),
             }
         );
         assert_eq!(r.written, 2);
@@ -906,7 +915,8 @@ mod tests {
             ManifestEntry {
                 class: FileClass::External,
                 hash: None,
-                remove_on_detach: false
+                remove_on_detach: false,
+                builtins: Vec::new(),
             }
         );
     }
@@ -1241,6 +1251,7 @@ mod tests {
                 class: FileClass::Owned,
                 hash: Some(sha256("x")),
                 remove_on_detach: false,
+                builtins: Vec::new(),
             },
         );
         put(
@@ -1490,6 +1501,7 @@ mod tests {
         let dir = tmp();
         let flagged = ContractFile {
             remove_on_detach: Some(true),
+            builtins: Vec::new(),
             ..file("up.yml", "x\n")
         };
         run(
@@ -1501,7 +1513,8 @@ mod tests {
             ManifestEntry {
                 class: FileClass::Owned,
                 hash: Some(sha256("x\n")),
-                remove_on_detach: true
+                remove_on_detach: true,
+                builtins: Vec::new(),
             }
         );
         assert!(!entry(dir.path(), "a.txt").remove_on_detach);
@@ -1512,6 +1525,7 @@ mod tests {
         let dir = tmp();
         let c = contract_of(vec![ContractFile {
             remove_on_detach: Some(true),
+            builtins: Vec::new(),
             ..file("up.yml", "x\n")
         }]);
         let opts = || Options {

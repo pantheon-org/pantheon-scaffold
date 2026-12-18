@@ -3,171 +3,308 @@
   "files": {
     ".agents/rules/rust.md": {
       "class": "owned",
-      "hash": "7c89d15b65cab8220b17b96ae8441653a3031a2f858b06637dc6d4f762645c8c"
+      "hash": "7c89d15b65cab8220b17b96ae8441653a3031a2f858b06637dc6d4f762645c8c",
+      "builtins": [
+        "rust-idioms"
+      ]
     },
     ".agnix.toml": {
       "class": "owned",
-      "hash": "13b326e825933e49cef5736af6351738aa28a08621b1b79722a2297c4dcdf580"
+      "hash": "13b326e825933e49cef5736af6351738aa28a08621b1b79722a2297c4dcdf580",
+      "builtins": [
+        "agnix"
+      ]
     },
     ".betterleaks.toml": {
       "class": "seed",
-      "hash": "a255d1b12c93631e972f70d3a80b402083db6e8b4b81fbf57e841ddafb4cec6a"
+      "hash": "a255d1b12c93631e972f70d3a80b402083db6e8b4b81fbf57e841ddafb4cec6a",
+      "builtins": [
+        "secrets"
+      ]
     },
     ".claude/settings.json": {
       "class": "owned",
-      "hash": "90d8f96f0c1a1a3bbf0142b85b941c1e5a022e490f608033fe57c40575f992ad"
+      "hash": "90d8f96f0c1a1a3bbf0142b85b941c1e5a022e490f608033fe57c40575f992ad",
+      "builtins": [
+        "claude-settings"
+      ]
     },
     ".ctxharness-ignore": {
       "class": "seed",
-      "hash": "a20259232ea1b39c529b6adf5eda0b93c6e94448c59b4904a2571be248bc31a0"
+      "hash": "a20259232ea1b39c529b6adf5eda0b93c6e94448c59b4904a2571be248bc31a0",
+      "builtins": [
+        "ctxharness"
+      ]
     },
     ".ctxharness.yml": {
       "class": "seed",
-      "hash": "18691edb7a44780f206c568ffd9b900d26d29a593ae2db0de4c6dc4db1d51fce"
+      "hash": "18691edb7a44780f206c568ffd9b900d26d29a593ae2db0de4c6dc4db1d51fce",
+      "builtins": [
+        "ctxharness"
+      ]
     },
     ".github/ISSUE_TEMPLATE/bug_report.yml": {
       "class": "owned",
-      "hash": "6df48c0a426a1fba2f34bb6c4ea9b356ed79f0469a5a1a6654571df8a8c23bed"
+      "hash": "6df48c0a426a1fba2f34bb6c4ea9b356ed79f0469a5a1a6654571df8a8c23bed",
+      "builtins": [
+        "issue-forms"
+      ]
     },
     ".github/ISSUE_TEMPLATE/config.yml": {
       "class": "owned",
-      "hash": "1f103c6a9dd07cd13a9a6f17ace6b813f47747eb9cb7e00488cb2073caaf91bb"
+      "hash": "1f103c6a9dd07cd13a9a6f17ace6b813f47747eb9cb7e00488cb2073caaf91bb",
+      "builtins": [
+        "issue-forms"
+      ]
     },
     ".github/ISSUE_TEMPLATE/documentation.yml": {
       "class": "owned",
-      "hash": "5143b6a8c9baea0e4141a7b37a5b994364e993a56f7cdcedc66757cb4ae70caa"
+      "hash": "5143b6a8c9baea0e4141a7b37a5b994364e993a56f7cdcedc66757cb4ae70caa",
+      "builtins": [
+        "issue-forms"
+      ]
     },
     ".github/ISSUE_TEMPLATE/enhancement.yml": {
       "class": "owned",
-      "hash": "06e73968ada6ea8dcb175063b8d297de1332956c41cb0b2929ff2f0b66611d00"
+      "hash": "06e73968ada6ea8dcb175063b8d297de1332956c41cb0b2929ff2f0b66611d00",
+      "builtins": [
+        "issue-forms"
+      ]
     },
     ".github/ISSUE_TEMPLATE/question.yml": {
       "class": "owned",
-      "hash": "249e9509fa28c8387251b755ded6d566ff0ebd2a543f58cd4f0fef01c113d7fc"
+      "hash": "249e9509fa28c8387251b755ded6d566ff0ebd2a543f58cd4f0fef01c113d7fc",
+      "builtins": [
+        "issue-forms"
+      ]
     },
     ".github/ISSUE_TEMPLATE/spike.yml": {
       "class": "owned",
-      "hash": "65f5b8ab83a32e9ea3f10cf6aebae6eceea39f5ab62001e56d3e2892225e6e99"
+      "hash": "65f5b8ab83a32e9ea3f10cf6aebae6eceea39f5ab62001e56d3e2892225e6e99",
+      "builtins": [
+        "issue-forms"
+      ]
     },
     ".github/commit-types.txt": {
       "class": "owned",
-      "hash": "bc9e90682efbc9550906b64f751057852d7be1f5e2263f646f7b17b4a23aec11"
+      "hash": "bc9e90682efbc9550906b64f751057852d7be1f5e2263f646f7b17b4a23aec11",
+      "builtins": [
+        "commit-types"
+      ]
     },
     ".github/labels.retired.txt": {
       "class": "owned",
-      "hash": "9d24b5bb2bf59535917bcb0dafebd2c7c44ece5bf90ed2cf980fe4f707a94296"
+      "hash": "9d24b5bb2bf59535917bcb0dafebd2c7c44ece5bf90ed2cf980fe4f707a94296",
+      "builtins": [
+        "sync-labels"
+      ]
     },
     ".github/labels.txt": {
       "class": "owned",
-      "hash": "ccc5084d83b145ea76bd0ef8e09a29879354fb9853908d939c3cc754fd33022e"
+      "hash": "ccc5084d83b145ea76bd0ef8e09a29879354fb9853908d939c3cc754fd33022e",
+      "builtins": [
+        "sync-labels"
+      ]
     },
     ".github/pull_request_template.md": {
       "class": "owned",
-      "hash": "40b8b7e522dd84b62e96013d3a384e3920c11f15cdc80855c396332d30c0440b"
+      "hash": "40b8b7e522dd84b62e96013d3a384e3920c11f15cdc80855c396332d30c0440b",
+      "builtins": [
+        "pull-request-template"
+      ]
     },
     ".github/renovate.json5": {
       "class": "owned",
-      "hash": "368fdf41c9378f3642f6fcde8dbdc8163c3048523bd4be42bbe3f5dfa67021bb"
+      "hash": "368fdf41c9378f3642f6fcde8dbdc8163c3048523bd4be42bbe3f5dfa67021bb",
+      "builtins": [
+        "renovate"
+      ]
     },
     ".github/scripts/agnix-assemble-comment.sh": {
       "class": "owned",
-      "hash": "5647822da19bbb4bd89008e91e5467964c4a4b4ced985f0ee67d7aa446b5be9f"
+      "hash": "5647822da19bbb4bd89008e91e5467964c4a4b4ced985f0ee67d7aa446b5be9f",
+      "builtins": [
+        "agnix"
+      ]
     },
     ".github/scripts/agnix-file-issues.sh": {
       "class": "owned",
-      "hash": "00b086909f7d1520688851aebbeb77fa42f776681c7c6b21b5bf3efded0f1ed1"
+      "hash": "00b086909f7d1520688851aebbeb77fa42f776681c7c6b21b5bf3efded0f1ed1",
+      "builtins": [
+        "agnix"
+      ]
     },
     ".github/scripts/agnix-introduced-errors.sh": {
       "class": "owned",
-      "hash": "0bf5a51f2d11760ac0d0edeb96ce53c0a37595294b9b908125ea37fc4b0d3f0c"
+      "hash": "0bf5a51f2d11760ac0d0edeb96ce53c0a37595294b9b908125ea37fc4b0d3f0c",
+      "builtins": [
+        "agnix"
+      ]
     },
     ".github/scripts/auto-rebase.sh": {
       "class": "owned",
-      "hash": "57c1b45cb78e8c45a357e26d7407029ce102523be6c62a52672aa13ead4eb0e5"
+      "hash": "57c1b45cb78e8c45a357e26d7407029ce102523be6c62a52672aa13ead4eb0e5",
+      "builtins": [
+        "pr-auto-rebase"
+      ]
     },
     ".github/scripts/betterleaks-assemble-comment.sh": {
       "class": "owned",
-      "hash": "961ec28ac0f0c461fe13112c1832700af5cc23be385a2508dea6a884e813dbb9"
+      "hash": "961ec28ac0f0c461fe13112c1832700af5cc23be385a2508dea6a884e813dbb9",
+      "builtins": [
+        "secrets"
+      ]
     },
     ".github/scripts/betterleaks-scan.sh": {
       "class": "owned",
-      "hash": "198330e5b949058cba91bbfc679ed7c0319dabc6c669d47c536726c9bccdc7e2"
+      "hash": "198330e5b949058cba91bbfc679ed7c0319dabc6c669d47c536726c9bccdc7e2",
+      "builtins": [
+        "secrets"
+      ]
     },
     ".github/scripts/cargo-deny.sh": {
       "class": "owned",
-      "hash": "fa054284bfebf7f47fc7912466c5049232f261500077b4b0b80d5e7e9fd3b480"
+      "hash": "fa054284bfebf7f47fc7912466c5049232f261500077b4b0b80d5e7e9fd3b480",
+      "builtins": [
+        "cargo-deny"
+      ]
     },
     ".github/scripts/changed-paths.sh": {
       "class": "owned",
-      "hash": "0b557388ccda9bdeb712e28fb957f660d5cb8a460c8f4ede246ff21bb5f1033b"
+      "hash": "0b557388ccda9bdeb712e28fb957f660d5cb8a460c8f4ede246ff21bb5f1033b",
+      "builtins": [
+        "agnix",
+        "aislop",
+        "audit-skill",
+        "cargo-deny",
+        "commit-types",
+        "inline-scripts",
+        "plumber",
+        "release",
+        "rust-ci",
+        "scaffold-check",
+        "sync-labels",
+        "zizmor"
+      ]
     },
     ".github/scripts/check-branch-issue.sh": {
       "class": "owned",
-      "hash": "3aa0d62982d16f70d0418029f91fa622badbd150acb273163a5a8ff9ba032ad2"
+      "hash": "3aa0d62982d16f70d0418029f91fa622badbd150acb273163a5a8ff9ba032ad2",
+      "builtins": [
+        "pr-issue"
+      ]
     },
     ".github/scripts/check-branch-skew.sh": {
       "class": "owned",
-      "hash": "b67f4248a6679519682d87d33fe72ac51307fbf204b87ce5a7690a181dd141a4"
+      "hash": "b67f4248a6679519682d87d33fe72ac51307fbf204b87ce5a7690a181dd141a4",
+      "builtins": [
+        "branch-skew"
+      ]
     },
     ".github/scripts/check-commit-types.sh": {
       "class": "owned",
-      "hash": "867bf1c34c6416da24867145660b5fbe63f9f34563d68c7fc5e9aff7c76184d1"
+      "hash": "867bf1c34c6416da24867145660b5fbe63f9f34563d68c7fc5e9aff7c76184d1",
+      "builtins": [
+        "commit-types"
+      ]
     },
     ".github/scripts/check-inline-scripts.sh": {
       "class": "owned",
-      "hash": "5ba496d995929538be926ee53a7b62705d3f3e92dab7f62a81916e68f3e81491"
+      "hash": "5ba496d995929538be926ee53a7b62705d3f3e92dab7f62a81916e68f3e81491",
+      "builtins": [
+        "inline-scripts"
+      ]
     },
     ".github/scripts/check-no-cache-files.sh": {
       "class": "owned",
-      "hash": "4936261c40f20b0f8982a8905d569e37f243b88d9d956ed2eacc915aa526c8cc"
+      "hash": "4936261c40f20b0f8982a8905d569e37f243b88d9d956ed2eacc915aa526c8cc",
+      "builtins": [
+        "no-cache-files"
+      ]
     },
     ".github/scripts/check-pr-issue.sh": {
       "class": "owned",
-      "hash": "958289b985c3da57af43b7f6a4b5e94aa461622fea3853b2e84076827927e2e4"
+      "hash": "958289b985c3da57af43b7f6a4b5e94aa461622fea3853b2e84076827927e2e4",
+      "builtins": [
+        "pr-issue"
+      ]
     },
     ".github/scripts/check-pr-template.sh": {
       "class": "owned",
-      "hash": "278ea93b3350e93bcfabcfb1b2f334e942c637f1dd0f687ecbf08d3700c5a3d1"
+      "hash": "278ea93b3350e93bcfabcfb1b2f334e942c637f1dd0f687ecbf08d3700c5a3d1",
+      "builtins": [
+        "pr-issue"
+      ]
     },
     ".github/scripts/check-rulesets.sh": {
       "class": "owned",
-      "hash": "9e4efbfe7cc98db175b6bd82bef629a6c775901d87614f264a3240e4848b0665"
+      "hash": "9e4efbfe7cc98db175b6bd82bef629a6c775901d87614f264a3240e4848b0665",
+      "builtins": [
+        "rulesets"
+      ]
     },
     ".github/scripts/check-toolchain-version.sh": {
       "class": "owned",
-      "hash": "2295b7552a43199597882ef6c5ae6d8b806bdebb9d3abf85c7d6f62ee5b95612"
+      "hash": "2295b7552a43199597882ef6c5ae6d8b806bdebb9d3abf85c7d6f62ee5b95612",
+      "builtins": [
+        "rust-ci"
+      ]
     },
     ".github/scripts/ctxharness-report.sh": {
       "class": "owned",
-      "hash": "70ab8dfb225f86f655917fa8ceb1c9e7bcba051778337d13f7b4b3238d9c5521"
+      "hash": "70ab8dfb225f86f655917fa8ceb1c9e7bcba051778337d13f7b4b3238d9c5521",
+      "builtins": [
+        "ctxharness"
+      ]
     },
     ".github/scripts/label-conflicts.sh": {
       "class": "owned",
-      "hash": "34e1a80ea1ce2fb3641483bafff93659ccb7eb135ccde5c43d6baabe32de4066"
+      "hash": "34e1a80ea1ce2fb3641483bafff93659ccb7eb135ccde5c43d6baabe32de4066",
+      "builtins": [
+        "pr-conflict-label"
+      ]
     },
     ".github/scripts/plumber-assemble-comment.sh": {
       "class": "owned",
-      "hash": "9f8c20510fa1d4097ba06c4119e379411e44b117e0450b15421de77743ce5a32"
+      "hash": "9f8c20510fa1d4097ba06c4119e379411e44b117e0450b15421de77743ce5a32",
+      "builtins": [
+        "plumber"
+      ]
     },
     ".github/scripts/plumber-file-issues.sh": {
       "class": "owned",
-      "hash": "dc9bcc28e75c60ecbb98db7fe21142b1d012fafde26eb27861a8649d894c95da"
+      "hash": "dc9bcc28e75c60ecbb98db7fe21142b1d012fafde26eb27861a8649d894c95da",
+      "builtins": [
+        "plumber"
+      ]
     },
     ".github/scripts/publish-release.sh": {
       "class": "owned",
-      "hash": "07501b39efac842a00bebe3241c1b1453c6033c3633b5c4563dd3d49bb3931a5"
+      "hash": "07501b39efac842a00bebe3241c1b1453c6033c3633b5c4563dd3d49bb3931a5",
+      "builtins": [
+        "release-please"
+      ]
     },
     ".github/scripts/release-automerge.sh": {
       "class": "owned",
-      "hash": "40c2ad66bd66c4ae7e8ad3f560dbf62c2d35a379aef27d95d0095e44572d815c"
+      "hash": "40c2ad66bd66c4ae7e8ad3f560dbf62c2d35a379aef27d95d0095e44572d815c",
+      "builtins": [
+        "release-automerge"
+      ]
     },
     ".github/scripts/release-bump.sh": {
       "class": "owned",
-      "hash": "b786f4187fffe8a81719bbd6345903607bd2e43f3e0cd129de3194329d948530"
+      "hash": "b786f4187fffe8a81719bbd6345903607bd2e43f3e0cd129de3194329d948530",
+      "builtins": [
+        "release-bump"
+      ]
     },
     ".github/scripts/sync-labels.sh": {
       "class": "owned",
-      "hash": "678d96a3de3cdd340a2d7e1a0c358f3d1ce475d4fe46f2c6767dfe3c6edb6467"
+      "hash": "678d96a3de3cdd340a2d7e1a0c358f3d1ce475d4fe46f2c6767dfe3c6edb6467",
+      "builtins": [
+        "sync-labels"
+      ]
     },
     ".github/workflows/adoption-receiver.yml": {
       "class": "owned",
@@ -175,71 +312,122 @@
     },
     ".github/workflows/agent-docs.yml": {
       "class": "owned",
-      "hash": "69760c1784d96d35ebb42412456c3461534554c240cffd2fa875be51209d54cd"
+      "hash": "69760c1784d96d35ebb42412456c3461534554c240cffd2fa875be51209d54cd",
+      "builtins": [
+        "ctxharness"
+      ]
     },
     ".github/workflows/agnix.yml": {
       "class": "owned",
-      "hash": "6f3b12072ee39c3a8a24d559f77707c68d2ee85e5bd39ab6e8d9a786daf4c44d"
+      "hash": "6f3b12072ee39c3a8a24d559f77707c68d2ee85e5bd39ab6e8d9a786daf4c44d",
+      "builtins": [
+        "agnix"
+      ]
     },
     ".github/workflows/aislop.yml": {
       "class": "owned",
-      "hash": "562ed7e39452aac800230aab02b8ce04d8b64750468696f3e6673815508148be"
+      "hash": "562ed7e39452aac800230aab02b8ce04d8b64750468696f3e6673815508148be",
+      "builtins": [
+        "aislop"
+      ]
     },
     ".github/workflows/backlog-issue.yml": {
       "class": "owned",
-      "hash": "224774319fb5c60ad67bfdd26513b7ebccec42aeb0ced21710707b339cfdf70f"
+      "hash": "224774319fb5c60ad67bfdd26513b7ebccec42aeb0ced21710707b339cfdf70f",
+      "builtins": [
+        "backlog-issue"
+      ]
     },
     ".github/workflows/cargo-deny.yml": {
       "class": "owned",
-      "hash": "a4ff791ef6466a50c7da12ea0c036bbf0e671439a221a2db3c64d619b5d8a53c"
+      "hash": "a4ff791ef6466a50c7da12ea0c036bbf0e671439a221a2db3c64d619b5d8a53c",
+      "builtins": [
+        "cargo-deny"
+      ]
     },
     ".github/workflows/commit-types.yml": {
       "class": "owned",
-      "hash": "57be802f7bfca19a48ffd87ef4eac63e45d31f8309bb7192d922f15a9b638180"
+      "hash": "57be802f7bfca19a48ffd87ef4eac63e45d31f8309bb7192d922f15a9b638180",
+      "builtins": [
+        "commit-types"
+      ]
     },
     ".github/workflows/conventional-commits.yml": {
       "class": "owned",
-      "hash": "80eecac9b17bd75792f85281176d79bd8df252b7b60369aada1108f534f9bdae"
+      "hash": "80eecac9b17bd75792f85281176d79bd8df252b7b60369aada1108f534f9bdae",
+      "builtins": [
+        "conventional-commits"
+      ]
     },
     ".github/workflows/inline-scripts.yml": {
       "class": "owned",
-      "hash": "847c2ac617b6e575b987e71d293e9d388b60c9ac1b8917a63533dc388c58383f"
+      "hash": "847c2ac617b6e575b987e71d293e9d388b60c9ac1b8917a63533dc388c58383f",
+      "builtins": [
+        "inline-scripts"
+      ]
     },
     ".github/workflows/no-cache-files.yml": {
       "class": "owned",
-      "hash": "567e10e78a1b4f4168ad9149eaffd34773ec68ff5c57bd92282487d55091e99f"
+      "hash": "567e10e78a1b4f4168ad9149eaffd34773ec68ff5c57bd92282487d55091e99f",
+      "builtins": [
+        "no-cache-files"
+      ]
     },
     ".github/workflows/plumber.yml": {
       "class": "owned",
-      "hash": "d4d59a344c25ddb068a1df91f63ef56fcf8e663eed9ea4e75eb6d03eed21ed7f"
+      "hash": "d4d59a344c25ddb068a1df91f63ef56fcf8e663eed9ea4e75eb6d03eed21ed7f",
+      "builtins": [
+        "plumber"
+      ]
     },
     ".github/workflows/pr-agent.yml": {
       "class": "owned",
-      "hash": "f324078af03f57f77f7a5b7324889de2b4aeafdbd8be79001a2e1b2725205995"
+      "hash": "f324078af03f57f77f7a5b7324889de2b4aeafdbd8be79001a2e1b2725205995",
+      "builtins": [
+        "pr-agent"
+      ]
     },
     ".github/workflows/pr-auto-rebase.yml": {
       "class": "owned",
-      "hash": "3742eff63c3f100ca6b0b8808be2ba423e97200e57171e6df5bf9fefcfea51bf"
+      "hash": "3742eff63c3f100ca6b0b8808be2ba423e97200e57171e6df5bf9fefcfea51bf",
+      "builtins": [
+        "pr-auto-rebase"
+      ]
     },
     ".github/workflows/pr-conflict-label.yml": {
       "class": "owned",
-      "hash": "39b48abfb3524d4f3249057bfd8db4dd6d46f6aa5223c41eb21a424b29fe9579"
+      "hash": "39b48abfb3524d4f3249057bfd8db4dd6d46f6aa5223c41eb21a424b29fe9579",
+      "builtins": [
+        "pr-conflict-label"
+      ]
     },
     ".github/workflows/pr-issue.yml": {
       "class": "owned",
-      "hash": "c8f427e0f5500d2379eb247825776b534d36a3aeb102c7c134fb8f49fead1d7f"
+      "hash": "c8f427e0f5500d2379eb247825776b534d36a3aeb102c7c134fb8f49fead1d7f",
+      "builtins": [
+        "pr-issue"
+      ]
     },
     ".github/workflows/release-automerge.yml": {
       "class": "owned",
-      "hash": "cb9c0e4e586a12d6dee6c99d846a41f09946b19c921a3acd5a1815023b175d8d"
+      "hash": "cb9c0e4e586a12d6dee6c99d846a41f09946b19c921a3acd5a1815023b175d8d",
+      "builtins": [
+        "release-automerge"
+      ]
     },
     ".github/workflows/release-bump.yml": {
       "class": "owned",
-      "hash": "6309460205fc344a2b54234ff3c42fe6d5e6de204df482ca765312158a7a42d8"
+      "hash": "6309460205fc344a2b54234ff3c42fe6d5e6de204df482ca765312158a7a42d8",
+      "builtins": [
+        "release-bump"
+      ]
     },
     ".github/workflows/release-please.yml": {
       "class": "owned",
-      "hash": "aefd41d9d807adf7975c6e6123561db0412a77bde22680c98aaf42a6a755b0e8"
+      "hash": "aefd41d9d807adf7975c6e6123561db0412a77bde22680c98aaf42a6a755b0e8",
+      "builtins": [
+        "release-please"
+      ]
     },
     ".github/workflows/reporter-worker.yml": {
       "class": "owned",
@@ -247,67 +435,115 @@
     },
     ".github/workflows/rulesets.yml": {
       "class": "owned",
-      "hash": "5c6cc61bb72d1db0f7a87ea6fffe93ff4385017a7896723d0e839a40b4be486f"
+      "hash": "5c6cc61bb72d1db0f7a87ea6fffe93ff4385017a7896723d0e839a40b4be486f",
+      "builtins": [
+        "rulesets"
+      ]
     },
     ".github/workflows/rust-ci.yml": {
       "class": "owned",
-      "hash": "dd58f6e2ec2dd0cb519d862324740e21fce5b21152376341e7fe73d2053ce895"
+      "hash": "dd58f6e2ec2dd0cb519d862324740e21fce5b21152376341e7fe73d2053ce895",
+      "builtins": [
+        "rust-ci"
+      ]
     },
     ".github/workflows/scaffold-check.yml": {
       "class": "owned",
-      "hash": "2f285c54475a6bbaaa101ae922bb62b7c2fa0be2de3eec99544df86c6d71bfbd"
+      "hash": "2f285c54475a6bbaaa101ae922bb62b7c2fa0be2de3eec99544df86c6d71bfbd",
+      "builtins": [
+        "scaffold-check"
+      ]
     },
     ".github/workflows/scorecard.yml": {
       "class": "owned",
-      "hash": "9a3462c29541f1de99471b965e0bb52b5b9c0ce97034f1dfed7d33c1a8a053c6"
+      "hash": "9a3462c29541f1de99471b965e0bb52b5b9c0ce97034f1dfed7d33c1a8a053c6",
+      "builtins": [
+        "scorecard"
+      ]
     },
     ".github/workflows/secret-scan.yml": {
       "class": "owned",
-      "hash": "853e427cbaede3e78b0684f09c65654ca22a29950d011e4976f2ced42ac2a888"
+      "hash": "853e427cbaede3e78b0684f09c65654ca22a29950d011e4976f2ced42ac2a888",
+      "builtins": [
+        "secrets"
+      ]
     },
     ".github/workflows/sync-labels.yml": {
       "class": "owned",
-      "hash": "3e2b0ed6971418e7634c23cdee2cb3a62e1f9ab4ccca517937a28bf5eb5c31e6"
+      "hash": "3e2b0ed6971418e7634c23cdee2cb3a62e1f9ab4ccca517937a28bf5eb5c31e6",
+      "builtins": [
+        "sync-labels"
+      ]
     },
     ".github/workflows/zizmor.yml": {
       "class": "owned",
-      "hash": "1069d1dfcd623bf82c3fc6efeb8bad3900cfc435b14c93c1db6dc51b0d54a51a"
+      "hash": "1069d1dfcd623bf82c3fc6efeb8bad3900cfc435b14c93c1db6dc51b0d54a51a",
+      "builtins": [
+        "zizmor"
+      ]
     },
     ".gitignore": {
       "class": "owned",
-      "hash": "1dca8d8ef16c39ac90c2074dfc304b1328067993371683e7a03ffb602038263d"
+      "hash": "1dca8d8ef16c39ac90c2074dfc304b1328067993371683e7a03ffb602038263d",
+      "builtins": [
+        "gitignore"
+      ]
     },
     ".plumber.yaml": {
       "class": "owned",
-      "hash": "c55a62086045a2c9e7e94211e6116b1a237072e4e07817d67b9aa075dbc5b491"
+      "hash": "c55a62086045a2c9e7e94211e6116b1a237072e4e07817d67b9aa075dbc5b491",
+      "builtins": [
+        "plumber"
+      ]
     },
     ".pr_agent.toml": {
       "class": "owned",
-      "hash": "4c35d72f8d9ccd76236991137ce29a59c20c892db67d784532ae9b37615d165b"
+      "hash": "4c35d72f8d9ccd76236991137ce29a59c20c892db67d784532ae9b37615d165b",
+      "builtins": [
+        "pr-agent"
+      ]
     },
     ".release-please-manifest.json": {
       "class": "seed",
-      "hash": "42c794befbe6e119efb8b5c2ab0a19a609fa50e63f4b8a958a9c2c049e6c624c"
+      "hash": "42c794befbe6e119efb8b5c2ab0a19a609fa50e63f4b8a958a9c2c049e6c624c",
+      "builtins": [
+        "release-please"
+      ]
     },
     ".rumdl.toml": {
       "class": "owned",
-      "hash": "a2152002ed4c41d1ae47a74d6044089c8656cf2fd23106d785d1c188d4a46117"
+      "hash": "a2152002ed4c41d1ae47a74d6044089c8656cf2fd23106d785d1c188d4a46117",
+      "builtins": [
+        "rumdl"
+      ]
     },
     "SECURITY.md": {
       "class": "seed",
-      "hash": "3cb548c5f656fd6024014b61efab8d18b5cc9265d2d4d01cadf1ccb9fa710352"
+      "hash": "3cb548c5f656fd6024014b61efab8d18b5cc9265d2d4d01cadf1ccb9fa710352",
+      "builtins": [
+        "security"
+      ]
     },
     "clippy.toml": {
       "class": "owned",
-      "hash": "1fe43a096bf1b011f0877c48f03b640ee4da76f988d2bf93bae5a259dedbbaab"
+      "hash": "1fe43a096bf1b011f0877c48f03b640ee4da76f988d2bf93bae5a259dedbbaab",
+      "builtins": [
+        "rust-complexity"
+      ]
     },
     "release-please-config.json": {
       "class": "seed",
-      "hash": "a55806ded9141ec0d51a7ef98be7c17a7265f0632ac762012f6a41d2899f07da"
+      "hash": "a55806ded9141ec0d51a7ef98be7c17a7265f0632ac762012f6a41d2899f07da",
+      "builtins": [
+        "release-please"
+      ]
     },
     "rust-toolchain.toml": {
       "class": "owned",
-      "hash": "d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
+      "hash": "d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b",
+      "builtins": [
+        "rust-toolchain"
+      ]
     }
   },
   "presets": {

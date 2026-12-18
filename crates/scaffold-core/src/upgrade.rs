@@ -1736,6 +1736,7 @@ mod tests {
                     class: *class,
                     hash: Some(hash.clone()),
                     remove_on_detach: false,
+                    builtins: Vec::new(),
                 },
             );
         }

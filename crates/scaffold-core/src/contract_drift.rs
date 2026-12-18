@@ -104,6 +104,7 @@ fn full_file() -> ContractFile {
         template: Some("y\n".to_owned()),
         context: Some(Map::new()),
         remove_on_detach: Some(true),
+        builtins: vec!["hk".to_owned()],
     }
 }
 
@@ -116,6 +117,7 @@ fn minimal_file() -> ContractFile {
         template: None,
         context: None,
         remove_on_detach: None,
+        builtins: Vec::new(),
     }
 }
 

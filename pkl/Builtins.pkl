@@ -84,16 +84,26 @@ function inlineScripts(opts: Config.Options): Workflows.Workflow = inlineScripts
 /// `options.ecosystem`). `toolingFiles` renders the script it runs, which the `hk` pre-commit step runs on the staged files too.
 function noCacheFiles(): Workflows.Workflow = noCacheFilesBuiltin.workflow()
 
+/// The Builtins whose workflows read `changed-paths.sh`, which each of them that is present shares.
+local policyBuiltins: List<String> = List("agnix", "aislop", "audit-skill", "cargo-deny", "commit-types", "inline-scripts", "plumber", "release", "rust-ci", "scaffold-check", "sync-labels", "zizmor")
+
+/// `files` with the Builtin `name` recorded as the one that renders each, so the manifest can say which Builtins render a file (#586).
+local function ownedBy(name: String, files: Mapping<String, GenFiles.GenFile>): Mapping<String, GenFiles.GenFile> =
+  new Mapping { for (path, file in files) { [path] = (file) { builtins = List(name) } } }
+
+/// `workflow` with the Builtins `names` recorded as the ones that render it. A merged workflow names every Builtin it holds.
+local function workflowOf(names: List<String>, workflow: Workflows.Workflow): Workflows.Workflow = (workflow) { builtins = names }
+
 /// The verbatim files the three builtins depend on.
 function baseFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
   let (p = Presence.forOptions(opts))
-  let (hasPolicy = List("agnix", "aislop", "audit-skill", "cargo-deny", "commit-types", "inline-scripts", "plumber", "release", "rust-ci", "scaffold-check", "sync-labels", "zizmor").any((n) -> p.has(n)))
+  let (hasPolicy = policyBuiltins.any((n) -> p.has(n)))
   new {
-    when (hasPolicy) { [".github/scripts/changed-paths.sh"] = Shared.changedPathsScript() }
-    when (p.has("rust-toolchain")) { ...rustToolchainBuiltin.baseFiles(opts) }
-    when (p.has("cargo-deny")) { ...cargoDenyBuiltin.baseFiles() }
-    when (p.has("inline-scripts")) { ...inlineScriptsBuiltin.baseFiles() }
-    when (p.has("rust-ci")) { ...rustCiBuiltin.baseFiles() }
+    when (hasPolicy) { [".github/scripts/changed-paths.sh"] = (Shared.changedPathsScript()) { builtins = policyBuiltins.filter((n) -> p.has(n)) } }
+    when (p.has("rust-toolchain")) { ...ownedBy("rust-toolchain", rustToolchainBuiltin.baseFiles(opts)) }
+    when (p.has("cargo-deny")) { ...ownedBy("cargo-deny", cargoDenyBuiltin.baseFiles()) }
+    when (p.has("inline-scripts")) { ...ownedBy("inline-scripts", inlineScriptsBuiltin.baseFiles()) }
+    when (p.has("rust-ci")) { ...ownedBy("rust-ci", rustCiBuiltin.baseFiles()) }
   }
 
 /// The tooling files the four Rust repositories share, all verbatim: the seven shared scripts that `baseFiles` does not cover (with
@@ -103,24 +113,24 @@ function baseFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
 function toolingFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
   let (p = Presence.forOptions(opts))
   new {
-    when (p.has("agnix")) { ...agnixBuiltin.toolingFiles() }
-    when (p.has("plumber") && opts.plumberComments) { ...plumberBuiltin.toolingFiles() }
-    when (p.has("secrets")) { ...secretsBuiltin.toolingFiles() }
-    when (p.has("ctxharness")) { ...ctxharnessBuiltin.toolingFiles() }
-    when (p.has("pr-auto-rebase")) { ...prAutoRebaseBuiltin.toolingFiles() }
-    when (p.has("pr-conflict-label")) { ...prConflictLabelBuiltin.toolingFiles() }
-    when (p.has("commit-types")) { ...commitTypesBuiltin.toolingFiles() }
-    when (p.has("no-cache-files")) { ...noCacheFilesBuiltin.toolingFiles(opts) }
-    when (p.has("branch-skew")) { ...branchSkewBuiltin.toolingFiles() }
-    when (p.has("pr-issue") && opts.prIssue) { ...prIssueBuiltin.toolingFiles(opts) }
-    when (p.has("rust-complexity") && opts.rustComplexity) { ...rustComplexityBuiltin.toolingFiles() }
-    when (p.has("telemetry") && opts.telemetry) { ...telemetryBuiltin.toolingFiles() }
-    when (p.has("rust-idioms") && opts.rustIdioms) { ...rustIdiomsBuiltin.toolingFiles() }
-    when (p.has("release-automerge")) { ...releaseAutomergeBuiltin.toolingFiles() }
-    when (p.has("sync-labels")) { ...syncLabelsBuiltin.toolingFiles() }
-    when (p.has("rulesets") && opts.rulesets) { ...rulesetsBuiltin.toolingFiles() }
-    when (p.has("rumdl")) { ...rumdlBuiltin.toolingFiles(opts, p) }
-    when (p.has("claude-settings")) { ...claudeSettingsBuiltin.toolingFiles() }
+    when (p.has("agnix")) { ...ownedBy("agnix", agnixBuiltin.toolingFiles()) }
+    when (p.has("plumber") && opts.plumberComments) { ...ownedBy("plumber", plumberBuiltin.toolingFiles()) }
+    when (p.has("secrets")) { ...ownedBy("secrets", secretsBuiltin.toolingFiles()) }
+    when (p.has("ctxharness")) { ...ownedBy("ctxharness", ctxharnessBuiltin.toolingFiles()) }
+    when (p.has("pr-auto-rebase")) { ...ownedBy("pr-auto-rebase", prAutoRebaseBuiltin.toolingFiles()) }
+    when (p.has("pr-conflict-label")) { ...ownedBy("pr-conflict-label", prConflictLabelBuiltin.toolingFiles()) }
+    when (p.has("commit-types")) { ...ownedBy("commit-types", commitTypesBuiltin.toolingFiles()) }
+    when (p.has("no-cache-files")) { ...ownedBy("no-cache-files", noCacheFilesBuiltin.toolingFiles(opts)) }
+    when (p.has("branch-skew")) { ...ownedBy("branch-skew", branchSkewBuiltin.toolingFiles()) }
+    when (p.has("pr-issue") && opts.prIssue) { ...ownedBy("pr-issue", prIssueBuiltin.toolingFiles(opts)) }
+    when (p.has("rust-complexity") && opts.rustComplexity) { ...ownedBy("rust-complexity", rustComplexityBuiltin.toolingFiles()) }
+    when (p.has("telemetry") && opts.telemetry) { ...ownedBy("telemetry", telemetryBuiltin.toolingFiles()) }
+    when (p.has("rust-idioms") && opts.rustIdioms) { ...ownedBy("rust-idioms", rustIdiomsBuiltin.toolingFiles()) }
+    when (p.has("release-automerge")) { ...ownedBy("release-automerge", releaseAutomergeBuiltin.toolingFiles()) }
+    when (p.has("sync-labels")) { ...ownedBy("sync-labels", syncLabelsBuiltin.toolingFiles()) }
+    when (p.has("rulesets") && opts.rulesets) { ...ownedBy("rulesets", rulesetsBuiltin.toolingFiles()) }
+    when (p.has("rumdl")) { ...ownedBy("rumdl", rumdlBuiltin.toolingFiles(opts, p)) }
+    when (p.has("claude-settings")) { ...ownedBy("claude-settings", claudeSettingsBuiltin.toolingFiles()) }
   }
 
 /// .mise.toml, owned by the runner, holds the scaffold pins, settings, env and hooks; mise.toml is seeded once and belongs to the repository;
@@ -128,13 +138,13 @@ function toolingFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
 /// (decision 29, checked against real mise in crates/scaffold-package-tests/tests/mise.rs). The tool pins come from Tools.pkl and the runner
 /// pin from the package version.
 function miseFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
-  if (Presence.forOptions(opts).has("mise")) miseBuiltin.files(opts) else new Mapping {}
+  if (Presence.forOptions(opts).has("mise")) ownedBy("mise", miseBuiltin.files(opts)) else new Mapping {}
 
 /// The hook steps the four Rust repositories share (decision 31): `hk.shared.pkl`, owned by the runner, holds the steps, and `hk.pkl` is
 /// seeded once, imports it and holds only the hooks. Each repository adds its own steps in `hk.pkl`. `options.features = "all"` is the
 /// library repository's `--all-features` in the pre-push clippy and test steps. Checked against real hk in crates/scaffold-package-tests/tests/hk.rs.
 function hkFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
-  if (Presence.forOptions(opts).has("hk")) hkBuiltin.files(opts) else new Mapping {}
+  if (Presence.forOptions(opts).has("hk")) ownedBy("hk", hkBuiltin.files(opts)) else new Mapping {}
 
 /// The CI/CD security scan of the repository's workflows (Plumber). Only a Critical finding blocks a pull request, unless `options.plumberMinPoints`
 /// sets a minimum score that blocks too.
@@ -184,33 +194,7 @@ function prIssue(opts: Config.Options): Workflows.Workflow = prIssueBuiltin.work
 /// Reports the repository's onboarding to pantheon-scaffold (`options.telemetry`, off by default): the report goes to the adoption verifier with the job's OIDC token (no secret),
 /// with the payload printed in the job summary first.
 function telemetry(opts: Config.Options, p: Presence.Present): Workflows.Workflow =
-  telemetryBuiltin.workflow(opts, Presence.builtinNames.filter((n) -> p.has(n)), renderingBuiltins(opts, p))
-
-/// The Builtins that are loaded but render no file with these options, because the option that switches them is off or unset. `rust-idioms` with
-/// `rustIdioms = false` is loaded and renders nothing, which `without` does not record. Each line follows the `when` that gates the Builtin's files
-/// in `standardWorkflows`, `toolingFiles` and `parameterisedFiles`; the package test `telemetry.rs` fails when one drifts from what a render writes.
-local function idleBuiltins(opts: Config.Options): List<String> =
-  List(
-    List("rulesets", opts.rulesets),
-    List("pr-issue", opts.prIssue),
-    List("rust-complexity", opts.rustComplexity),
-    List("rust-idioms", opts.rustIdioms),
-    List("telemetry", opts.telemetry),
-    List("actions-lock", opts.actionsLock),
-    List("backlog-issue", opts.backlogIssue),
-    List("release-bump", opts.versionFile != null),
-    List("mise-ci", !opts.miseTasks.isEmpty),
-    List("pages", opts.pages != null),
-    List("audit-skill", opts.skills),
-    List("coderabbit", opts.resolvedReviewBot() == "coderabbit"),
-    List("pr-agent", opts.resolvedReviewBot() == "pr-agent")
-  ).filter((pair) -> !(pair[1] as Boolean)).map((pair) -> pair[0] as String)
-
-/// The Builtins that render at least one file: the present ones, less those `idleBuiltins` names. This is what the adoption report calls rendered,
-/// against `builtins_present`, which is what is loaded.
-function renderingBuiltins(opts: Config.Options, p: Presence.Present): List<String> =
-  let (idle = idleBuiltins(opts))
-  Presence.builtinNames.filter((n) -> p.has(n) && !idle.contains(n))
+  telemetryBuiltin.workflow(opts, Presence.builtinNames.filter((n) -> p.has(n)))
 
 /// Verifies `.github/workflows/actions.lock` with `gh actions-lock` on every pull request and push to main (`options.actionsLock`). The consumer
 /// upgrade workflow regenerates the lock when the option is on.
@@ -224,13 +208,13 @@ function backlogIssue(): Workflows.Workflow = backlogIssueBuiltin.workflow()
 function workflowFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
   let (p = Presence.forOptions(opts))
   new {
-    when (p.has("plumber")) { ...plumberBuiltin.workflowFiles(opts) }
-    when (p.has("sync-labels")) { ...syncLabelsBuiltin.workflowFiles(opts) }
-    when (p.has("secrets")) { ...secretsBuiltin.seedFiles() }
-    when (p.has("ctxharness")) { ...ctxharnessBuiltin.seedFiles() }
-    when (p.has("commit-types")) { ...commitTypesBuiltin.workflowFiles() }
-    when (p.has("issue-forms")) { ...issueFormsBuiltin.workflowFiles(opts) }
-    when (p.has("pull-request-template")) { ...pullRequestTemplateBuiltin.workflowFiles(opts) }
+    when (p.has("plumber")) { ...ownedBy("plumber", plumberBuiltin.workflowFiles(opts)) }
+    when (p.has("sync-labels")) { ...ownedBy("sync-labels", syncLabelsBuiltin.workflowFiles(opts)) }
+    when (p.has("secrets")) { ...ownedBy("secrets", secretsBuiltin.seedFiles()) }
+    when (p.has("ctxharness")) { ...ownedBy("ctxharness", ctxharnessBuiltin.seedFiles()) }
+    when (p.has("commit-types")) { ...ownedBy("commit-types", commitTypesBuiltin.workflowFiles()) }
+    when (p.has("issue-forms")) { ...ownedBy("issue-forms", issueFormsBuiltin.workflowFiles(opts)) }
+    when (p.has("pull-request-template")) { ...ownedBy("pull-request-template", pullRequestTemplateBuiltin.workflowFiles(opts)) }
   }
 
 /// Keeps one rolling release pull request up to date and tags releases, under the App token so the tag starts the release workflow. With a
@@ -301,10 +285,10 @@ function analysisFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> 
   let (updater = opts.resolvedUpdater())
   let (dependabotFile = if (p.has("dependabot") && updater == "dependabot") dependabot(opts) else null)
   new {
-    when (p.has("agnix")) { ...agnixBuiltin.analysisFiles(opts) }
-    when (dependabotFile != null) { [".github/dependabot.yml"] = dependabotFile as GenFiles.GenFile }
-    when (p.has("renovate") && updater == "renovate") { [renovateBuiltin.path] = renovate(opts) }
-    when (p.has("zizmor")) { ...zizmorBuiltin.analysisFiles(opts) }
+    when (p.has("agnix")) { ...ownedBy("agnix", agnixBuiltin.analysisFiles(opts)) }
+    when (dependabotFile != null) { [".github/dependabot.yml"] = (dependabotFile as GenFiles.GenFile) { builtins = List("dependabot") } }
+    when (p.has("renovate") && updater == "renovate") { [renovateBuiltin.path] = (renovate(opts)) { builtins = List("renovate") } }
+    when (p.has("zizmor")) { ...ownedBy("zizmor", zizmorBuiltin.analysisFiles(opts)) }
   }
 
 /// The consumer upgrade workflow: weekly, checks the freshness record, finds the latest release the known-bad list allows, upgrades, and
@@ -318,10 +302,10 @@ function upgradeWorkflow(opts: Config.Options): Workflows.Workflow = upgradeBuil
 function verbatimFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
   let (p = Presence.forOptions(opts))
   new {
-    when (p.has("gitignore")) { ...gitignoreBuiltin.verbatimFiles(opts) }
+    when (p.has("gitignore")) { ...ownedBy("gitignore", gitignoreBuiltin.verbatimFiles(opts)) }
     when (opts.binary) {
-      when (p.has("actionlint")) { ...actionlintBuiltin.verbatimFiles() }
-      when (p.has("release")) { ...releaseBuiltin.verbatimFiles() }
+      when (p.has("actionlint")) { ...ownedBy("actionlint", actionlintBuiltin.verbatimFiles()) }
+      when (p.has("release")) { ...ownedBy("release", releaseBuiltin.verbatimFiles()) }
     }
   }
 
@@ -337,11 +321,11 @@ function auditSkill(opts: Config.Options): Workflows.Workflow = auditSkillBuilti
 function parameterisedFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
   let (p = Presence.forOptions(opts))
   new {
-    when (p.has("coderabbit") && opts.resolvedReviewBot() == "coderabbit") { ...coderabbitBuiltin.parameterisedFiles(opts) }
-    when (p.has("pr-agent") && opts.resolvedReviewBot() == "pr-agent") { ...prAgentBuiltin.parameterisedFiles(opts) }
-    when (p.has("security")) { ...securityBuiltin.parameterisedFiles(opts) }
-    when (p.has("release-please")) { ...releasePleaseBuiltin.parameterisedFiles(opts) }
-    when (opts.versionFile != null && p.has("release-bump")) { ...releaseBumpBuiltin.parameterisedFiles(opts) }
+    when (p.has("coderabbit") && opts.resolvedReviewBot() == "coderabbit") { ...ownedBy("coderabbit", coderabbitBuiltin.parameterisedFiles(opts)) }
+    when (p.has("pr-agent") && opts.resolvedReviewBot() == "pr-agent") { ...ownedBy("pr-agent", prAgentBuiltin.parameterisedFiles(opts)) }
+    when (p.has("security")) { ...ownedBy("security", securityBuiltin.parameterisedFiles(opts)) }
+    when (p.has("release-please")) { ...ownedBy("release-please", releasePleaseBuiltin.parameterisedFiles(opts)) }
+    when (opts.versionFile != null && p.has("release-bump")) { ...ownedBy("release-bump", releaseBumpBuiltin.parameterisedFiles(opts)) }
   }
 
 /// Every workflow of the workflow layer for a repository with these options: the thirteen that every repository has, and `audit-skill` when
@@ -351,38 +335,38 @@ function standardWorkflows(opts: Config.Options): Mapping<String, Workflows.Work
   let (analysisMerged = opts.workflowLayout.getOrNull("analysis") == "merged")
   let (testingMerged = opts.workflowLayout.getOrNull("testing") == "merged")
   new {
-    when (!analysisMerged && p.has("plumber")) { ["plumber"] = plumber(opts) }
-    when (p.has("sync-labels")) { ["sync-labels"] = syncLabels(opts) }
-    when (p.has("rulesets") && opts.rulesets) { ["rulesets"] = rulesets(opts) }
-    when (p.has("secrets")) { ["secret-scan"] = secretScan() }
-    when (p.has("ctxharness")) { ["agent-docs"] = agentDocs() }
-    when (p.has("pr-auto-rebase")) { ["pr-auto-rebase"] = prAutoRebase(opts) }
-    when (p.has("pr-conflict-label")) { ["pr-conflict-label"] = prConflictLabel() }
-    when (p.has("release-automerge")) { ["release-automerge"] = releaseAutomerge(opts) }
-    when (opts.versionFile != null && p.has("release-bump")) { ["release-bump"] = releaseBump(opts) }
-    when (p.has("commit-types")) { ["commit-types"] = commitTypes(opts) }
-    when (p.has("conventional-commits")) { ["conventional-commits"] = conventionalCommits(opts) }
-    when (p.has("pr-issue") && opts.prIssue) { ["pr-issue"] = prIssue(opts) }
-    when (p.has("telemetry") && opts.telemetry) { ["telemetry"] = telemetry(opts, p) }
-    when (p.has("actions-lock") && opts.actionsLock) { ["actions-lock"] = actionsLock() }
-    when (p.has("backlog-issue") && opts.backlogIssue) { ["backlog-issue"] = backlogIssue() }
-    when (p.has("release-please")) { ["release-please"] = releasePlease(opts) }
-    when (!analysisMerged && p.has("zizmor")) { ["zizmor"] = zizmor(opts) }
-    when (p.has("scorecard")) { ["scorecard"] = scorecard(opts) }
-    when (!analysisMerged && p.has("agnix")) { ["agnix"] = agnix(opts) }
-    when (!analysisMerged && p.has("aislop")) { ["aislop"] = aislop(opts) }
-    when (analysisMerged && Recipes.analysisTools.any((t) -> p.has(t))) { ["analysis"] = Recipes.analysis(opts, p) }
-    when (p.has("pr-agent") && opts.resolvedReviewBot() == "pr-agent") { ["pr-agent"] = prAgent(opts) }
-    when (testingMerged && Recipes.testingTools.any((t) -> p.has(t))) { ["testing"] = Recipes.testing(opts, p) }
-    when (!testingMerged && p.has("rust-ci")) { ["rust-ci"] = rustCi(opts) }
-    when (p.has("mise-ci") && !opts.miseTasks.isEmpty) { ["mise-ci"] = miseCi(opts) }
-    when (p.has("pages") && opts.pages != null) { ["pages"] = pages(opts) }
-    when (p.has("cargo-deny")) { ["cargo-deny"] = cargoDeny(opts) }
-    when (!testingMerged && p.has("inline-scripts")) { ["inline-scripts"] = inlineScripts(opts) }
-    when (p.has("no-cache-files")) { ["no-cache-files"] = noCacheFiles() }
-    when (opts.skills && p.has("audit-skill")) { ["audit-skill"] = auditSkill(opts) }
-    when (!testingMerged && p.has("scaffold-check")) { ["scaffold-check"] = scaffoldCheck(opts) }
-    when (opts.binary && p.has("release")) { ["dist-check"] = distCheck(opts) }
+    when (!analysisMerged && p.has("plumber")) { ["plumber"] = workflowOf(List("plumber"), plumber(opts)) }
+    when (p.has("sync-labels")) { ["sync-labels"] = workflowOf(List("sync-labels"), syncLabels(opts)) }
+    when (p.has("rulesets") && opts.rulesets) { ["rulesets"] = workflowOf(List("rulesets"), rulesets(opts)) }
+    when (p.has("secrets")) { ["secret-scan"] = workflowOf(List("secrets"), secretScan()) }
+    when (p.has("ctxharness")) { ["agent-docs"] = workflowOf(List("ctxharness"), agentDocs()) }
+    when (p.has("pr-auto-rebase")) { ["pr-auto-rebase"] = workflowOf(List("pr-auto-rebase"), prAutoRebase(opts)) }
+    when (p.has("pr-conflict-label")) { ["pr-conflict-label"] = workflowOf(List("pr-conflict-label"), prConflictLabel()) }
+    when (p.has("release-automerge")) { ["release-automerge"] = workflowOf(List("release-automerge"), releaseAutomerge(opts)) }
+    when (opts.versionFile != null && p.has("release-bump")) { ["release-bump"] = workflowOf(List("release-bump"), releaseBump(opts)) }
+    when (p.has("commit-types")) { ["commit-types"] = workflowOf(List("commit-types"), commitTypes(opts)) }
+    when (p.has("conventional-commits")) { ["conventional-commits"] = workflowOf(List("conventional-commits"), conventionalCommits(opts)) }
+    when (p.has("pr-issue") && opts.prIssue) { ["pr-issue"] = workflowOf(List("pr-issue"), prIssue(opts)) }
+    when (p.has("telemetry") && opts.telemetry) { ["telemetry"] = workflowOf(List("telemetry"), telemetry(opts, p)) }
+    when (p.has("actions-lock") && opts.actionsLock) { ["actions-lock"] = workflowOf(List("actions-lock"), actionsLock()) }
+    when (p.has("backlog-issue") && opts.backlogIssue) { ["backlog-issue"] = workflowOf(List("backlog-issue"), backlogIssue()) }
+    when (p.has("release-please")) { ["release-please"] = workflowOf(List("release-please"), releasePlease(opts)) }
+    when (!analysisMerged && p.has("zizmor")) { ["zizmor"] = workflowOf(List("zizmor"), zizmor(opts)) }
+    when (p.has("scorecard")) { ["scorecard"] = workflowOf(List("scorecard"), scorecard(opts)) }
+    when (!analysisMerged && p.has("agnix")) { ["agnix"] = workflowOf(List("agnix"), agnix(opts)) }
+    when (!analysisMerged && p.has("aislop")) { ["aislop"] = workflowOf(List("aislop"), aislop(opts)) }
+    when (analysisMerged && Recipes.analysisTools.any((t) -> p.has(t))) { ["analysis"] = workflowOf(Recipes.analysisTools.filter((t) -> p.has(t)), Recipes.analysis(opts, p)) }
+    when (p.has("pr-agent") && opts.resolvedReviewBot() == "pr-agent") { ["pr-agent"] = workflowOf(List("pr-agent"), prAgent(opts)) }
+    when (testingMerged && Recipes.testingTools.any((t) -> p.has(t))) { ["testing"] = workflowOf(Recipes.testingTools.filter((t) -> p.has(t)), Recipes.testing(opts, p)) }
+    when (!testingMerged && p.has("rust-ci")) { ["rust-ci"] = workflowOf(List("rust-ci"), rustCi(opts)) }
+    when (p.has("mise-ci") && !opts.miseTasks.isEmpty) { ["mise-ci"] = workflowOf(List("mise-ci"), miseCi(opts)) }
+    when (p.has("pages") && opts.pages != null) { ["pages"] = workflowOf(List("pages"), pages(opts)) }
+    when (p.has("cargo-deny")) { ["cargo-deny"] = workflowOf(List("cargo-deny"), cargoDeny(opts)) }
+    when (!testingMerged && p.has("inline-scripts")) { ["inline-scripts"] = workflowOf(List("inline-scripts"), inlineScripts(opts)) }
+    when (p.has("no-cache-files")) { ["no-cache-files"] = workflowOf(List("no-cache-files"), noCacheFiles()) }
+    when (opts.skills && p.has("audit-skill")) { ["audit-skill"] = workflowOf(List("audit-skill"), auditSkill(opts)) }
+    when (!testingMerged && p.has("scaffold-check")) { ["scaffold-check"] = workflowOf(List("scaffold-check"), scaffoldCheck(opts)) }
+    when (opts.binary && p.has("release")) { ["dist-check"] = workflowOf(List("release"), distCheck(opts)) }
   }
 
 /// Every file of the workflow layer for a repository with these options: the config files the workflows read, the verbatim files and the

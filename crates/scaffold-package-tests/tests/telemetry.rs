@@ -95,62 +95,49 @@ fn on_with_the_builtin_left_out_fails_and_names_both_options() {
     );
 }
 
-/// The `BUILTINS` and `BUILTINS_RENDERED` lists the workflow hands the script, as sets of names.
-fn builtin_lists(options: &str) -> (Vec<String>, Vec<String>) {
+/// The Builtins the contract names as the owner of at least one file.
+fn owners(options: &str) -> Vec<String> {
     let contract = render(&format!("telemetry = true; {options}")).unwrap();
-    let workflow = parse_yaml(content(&contract, WORKFLOW)).unwrap();
-    let step = workflow["jobs"]["report"]["steps"]
+    let mut names: Vec<String> = contract["files"]
         .as_array()
         .unwrap()
         .iter()
-        .find(|s| s["name"] == "Build the report and print it in the job summary")
-        .expect("the job builds the report");
-    let list = |key: &str| {
-        step["env"][key]
-            .as_str()
-            .unwrap_or_else(|| panic!("{key} is not set"))
-            .split_whitespace()
-            .map(str::to_owned)
-            .collect::<Vec<_>>()
-    };
-    (list("BUILTINS"), list("BUILTINS_RENDERED"))
+        .flat_map(|f| f["builtins"].as_array().cloned().unwrap_or_default())
+        .map(|name| name.as_str().unwrap().to_owned())
+        .collect();
+    names.sort();
+    names.dedup();
+    names
 }
 
-fn file_count(options: &str) -> usize {
-    render(&format!("telemetry = true; {options}")).unwrap()["files"]
+#[test]
+fn a_builtin_whose_option_is_off_owns_no_file() {
+    let owners = owners("");
+    assert!(!owners.contains(&"rulesets".to_owned()), "{owners:?}");
+    assert!(!owners.contains(&"pr-issue".to_owned()), "{owners:?}");
+    assert!(owners.contains(&"no-cache-files".to_owned()), "{owners:?}");
+    assert!(owners.contains(&"telemetry".to_owned()), "{owners:?}");
+}
+
+#[test]
+fn switching_the_option_on_makes_the_builtin_own_files() {
+    let owners = owners("rulesets = true; prIssue = true; actionsLock = true; backlogIssue = true");
+    for name in ["rulesets", "pr-issue", "actions-lock", "backlog-issue"] {
+        assert!(owners.contains(&name.to_owned()), "{name}: {owners:?}");
+    }
+}
+
+/// Every file a Builtin renders names its Builtin, so the manifest, and with it the adoption report, can say which Builtins render a file.
+/// A file with no owner is a bug in `Builtins.pkl`: tag it there with `ownedBy` or `workflowOf`.
+#[test]
+fn every_rendered_file_names_the_builtin_that_renders_it() {
+    let contract = render("telemetry = true; rulesets = true; prIssue = true; actionsLock = true; backlogIssue = true").unwrap();
+    let unowned: Vec<&str> = contract["files"]
         .as_array()
         .unwrap()
-        .len()
-}
-
-#[test]
-fn a_builtin_that_is_loaded_but_renders_nothing_is_not_reported_as_rendered() {
-    let (loaded, rendered) = builtin_lists("");
-    assert!(loaded.contains(&"rulesets".to_owned()), "{loaded:?}");
-    assert!(!rendered.contains(&"rulesets".to_owned()), "{rendered:?}");
-    assert!(!rendered.contains(&"pr-issue".to_owned()), "{rendered:?}");
-    assert!(rendered.contains(&"hk".to_owned()), "{rendered:?}");
-    assert!(rendered.iter().all(|name| loaded.contains(name)));
-}
-
-#[test]
-fn switching_the_option_on_moves_the_builtin_to_rendered() {
-    let (_, rendered) = builtin_lists("rulesets = true; prIssue = true");
-    assert!(rendered.contains(&"rulesets".to_owned()), "{rendered:?}");
-    assert!(rendered.contains(&"pr-issue".to_owned()), "{rendered:?}");
-}
-
-/// Keeps `idleBuiltins` in `Builtins.pkl` honest: each option it names must really change what a render writes, so a Builtin it calls idle
-/// renders nothing, and one it calls rendering renders something.
-#[test]
-fn the_options_that_idle_a_builtin_change_the_files_written() {
-    let base = file_count("");
-    for option in [
-        "rulesets = true",
-        "prIssue = true",
-        "actionsLock = true",
-        "backlogIssue = true",
-    ] {
-        assert!(file_count(option) > base, "{option} renders no extra file");
-    }
+        .iter()
+        .filter(|f| f["builtins"].as_array().is_none_or(Vec::is_empty))
+        .map(|f| f["path"].as_str().unwrap())
+        .collect();
+    assert!(unowned.is_empty(), "files with no Builtin: {unowned:?}");
 }

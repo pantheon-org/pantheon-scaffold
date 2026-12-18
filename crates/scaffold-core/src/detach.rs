@@ -153,6 +153,7 @@ mod tests {
     fn upgrade_workflow() -> ContractFile {
         ContractFile {
             remove_on_detach: Some(true),
+            builtins: Vec::new(),
             ..owned(
                 ".github/workflows/upgrade.yml",
                 "name: upgrade\n",
@@ -327,6 +328,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let flag = |p: &str| ContractFile {
             remove_on_detach: Some(true),
+            builtins: Vec::new(),
             ..owned(p, "x\n", Mode::Regular)
         };
         render(
@@ -437,6 +439,7 @@ mod tests {
                 class: crate::contract::FileClass::Owned,
                 hash: Some("x".into()),
                 remove_on_detach: true,
+                builtins: Vec::new(),
             },
         );
         put(

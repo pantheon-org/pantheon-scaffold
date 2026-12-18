@@ -1266,6 +1266,14 @@ fn run_doctor(
             .unwrap_or_default(),
     );
     warnings.extend(scaffold_core::required_checks::warnings(&flags.root));
+    if let (Ok(contract), Ok(manifest)) = (
+        inputs.contract.as_ref(),
+        scaffold_core::manifest::read_manifest(&flags.root),
+    ) && let Some(text) = scaffold_core::attribution::warning(
+        &scaffold_core::attribution::unrecorded(contract, &manifest),
+    ) {
+        warnings.push(text);
+    }
     let mut report = build(&shown, VERSION, inputs);
     report.warnings = warnings;
     if flags.json {
@@ -1516,7 +1524,18 @@ fn run_check(
             presets.config_name
         ));
     }
+    // A manifest written before the package recorded the Builtin behind each file: warn, and under --strict count it as drift.
+    let unrecorded = scaffold_core::manifest::read_manifest(&flags.root)
+        .map(|m| scaffold_core::attribution::unrecorded(contract, &m))
+        .unwrap_or_default();
+    if let Some(text) = scaffold_core::attribution::warning(&unrecorded) {
+        io.complain(&format!("warning: {text}"));
+    }
     if result.drift.is_empty() {
+        if scaffold_core::attribution::fails_strict(flags.strict, &unrecorded) {
+            io.complain("error: --strict: the manifest is missing the Builtin behind some files, so `check` fails");
+            return Ok(EXIT_DRIFT);
+        }
         io.say(&format!(
             "check ok: {} owned file(s) match the render",
             result.checked

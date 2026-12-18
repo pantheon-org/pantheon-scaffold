@@ -100,3 +100,6 @@ Work from the repository root. The success check is the four commands in the sec
 5. Update this page, `docs/runner-lifecycle.md` and any page that describes the field. Run the commands above, then the
    [validation commands](../.agents/rules/validation.md). If the change moves what a repository renders, refresh the frozen
    baseline in the same commit ([rendered-files.md](../.agents/rules/rendered-files.md#the-frozen-baseline)).
+
+An example of a compatible change: `builtins` on a file is an optional list of the Builtins that render it, added without a new `schemaVersion`
+([ADR-0051](adr/0051-record-the-builtin-behind-each-file-in-the-manifest.md)). The runner copies it into the manifest, and an older runner ignores it.

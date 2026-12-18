@@ -52,6 +52,7 @@ import "Builtins/inline-scripts/Builtin.pkl" as inlineScriptsBuiltin
 import "Builtins/no-cache-files/Builtin.pkl" as noCacheFilesBuiltin
 import "Builtins/branch-skew/Builtin.pkl" as branchSkewBuiltin
 import "Builtins/rust-ci/Builtin.pkl" as rustCiBuiltin
+import "Builtins/rust-complexity/Builtin.pkl" as rustComplexityBuiltin
 import "Builtins/rust-idioms/Builtin.pkl" as rustIdiomsBuiltin
 import "Builtins/cargo-deny/Builtin.pkl" as cargoDenyBuiltin
 import "Builtins/plumber/Builtin.pkl" as plumberBuiltin
@@ -108,6 +109,7 @@ function toolingFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
     when (p.has("no-cache-files")) { ...noCacheFilesBuiltin.toolingFiles(opts) }
     when (p.has("branch-skew")) { ...branchSkewBuiltin.toolingFiles() }
     when (p.has("pr-issue") && opts.prIssue) { ...prIssueBuiltin.toolingFiles(opts) }
+    when (p.has("rust-complexity") && opts.rustComplexity) { ...rustComplexityBuiltin.toolingFiles() }
     when (p.has("telemetry") && opts.telemetry) { ...telemetryBuiltin.toolingFiles() }
     when (p.has("rust-idioms") && opts.rustIdioms) { ...rustIdiomsBuiltin.toolingFiles() }
     when (p.has("release-automerge")) { ...releaseAutomergeBuiltin.toolingFiles() }

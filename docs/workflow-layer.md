@@ -209,7 +209,7 @@ same page in the body of one pinned issue, so it can be read on GitHub without a
 |---|---|
 | `.github/workflows/backlog-issue.yml` | job `Publish the backlog issue`, on every `issues` event that can move the order (`opened`, `edited`, `closed`, `reopened`, `deleted`, `transferred`, `labeled`, `unlabeled`, `typed`, `untyped`), nightly at 03:23 UTC and by hand. It installs the pinned tools with mise and runs `pantheon-scaffold backlog publish` with the job's token. The job holds `contents: read`, `issues: write` and `pull-requests: read`, and no `contents: write`, so the page is never a commit. A concurrency group cancels the runs in progress, so a burst of edits ends in one write, and the job skips the `edited` event of the backlog issue itself |
 | `needs-human` in `.github/labels.txt` | the label that moves an issue to the page's "Needs a person" section, created by `sync-labels` |
-| `pantheon-scaffold backlog publish` | reads every issue over GraphQL (`gh api graphql`), renders the page and writes it into the oldest open issue whose body starts with `<!-- pantheon-scaffold:backlog -->`. It writes nothing when the body is already the page, edits it when it is not, and creates the issue (titled `Backlog`) when there is none. An issue that is not pinned is pinned; a pin GitHub refuses (three issues are already pinned) is a warning, and the page is still written. `--dry-run` prints the page and says what it would do. `render` and `publish` take `--issues <file>`, a saved GraphQL payload, in place of the live read. The runner and release commands are listed in the [CLI reference](cli-reference.md#pantheon-scaffold-backlog) and the [release reference](release-reference.md#scaffold-release-backlog) |
+| `pantheon-scaffold backlog publish` | reads every issue over GraphQL (`gh api graphql`), renders the page and writes it into the oldest open issue whose body starts with `<!-- pantheon-scaffold:backlog -->`. It writes nothing when the body is already the page, edits it when it is not, and creates the issue (titled `Backlog`) when there is none. An issue that is not pinned is pinned; a pin GitHub refuses (three issues are already pinned) is a warning, and the page is still written. `--dry-run` prints the page and says what it would do. `render` and `publish` take `--issues <file>`, a saved GraphQL payload, in place of the live read. The Type and Effort cells are pill images, one SVG per value in [`docs/assets/pills/`](assets/pills), linked by their `raw.githubusercontent.com` URL on `main` (a consumer's page loads them from this repository); an unset value shows `—` and a value the field no longer offers shows as plain text. The runner and release commands are listed in the [CLI reference](cli-reference.md#pantheon-scaffold-backlog) and the [release reference](release-reference.md#scaffold-release-backlog) |
 
 Each open issue sits in one section, the first that applies: **Missing a field** (no type, no `Priority` or no `Effort`), **Needs a
 person** (the `needs-human` label), **Blocked** (an open issue in its `blockedBy`), **In progress** (an open pull request that closes it),
@@ -252,6 +252,34 @@ and panics, which needs a consumer warning and migration path.
 Checked by `crates/scaffold-package-tests/tests/rust_idioms.rs` (the default renders nothing, the owned rule, the lints on the Clippy step
 with and without `--all-features`, the rule naming every lint, this repository's `Cargo.toml` including the two documentation lints, and
 both option errors).
+
+## The rust-complexity Builtin
+
+`options.rustComplexity` (`false` by default) bounds the size and nesting of Rust functions with clippy's own complexity
+lints, rather than adding the `complexity` crate to every repository (#291). It is a Rust option, so setting it with another
+ecosystem is an error, and so is setting it while `options.without` leaves `rust-complexity` out.
+
+| Part | What it does |
+|---|---|
+| `clippy.toml` | an owned file, rendered by `Builtins.toolingFiles(options)` when the option is on: `cognitive-complexity-threshold = 15`, `too-many-lines-threshold = 100`, `too-many-arguments-threshold = 7` and `type-complexity-threshold = 250` |
+| The `rust-ci` Clippy step | gains `-W clippy::cognitive_complexity -W clippy::too_many_lines -W clippy::too_many_arguments -W clippy::type_complexity` before `-D warnings`, after the `rust-idioms` flags when both are on |
+| The `hk` pre-push clippy step | gains the same four flags before `-D warnings`, with `--all-features` when `options.features = "all"` |
+
+The decision came from measurements on `main`: clippy's default cognitive threshold of 25 found no function, and threshold
+15 found four functions over the limit; `clippy::too_many_lines` at 100 found eight functions (six in production code and
+two tests), while `clippy::too_many_arguments` and `clippy::type_complexity` at their defaults found none. The starting
+state is adoption, not a list of allows: those functions were split into focused helpers, and tests keep the same limits
+as production code. A ratchet was not needed. The `complexity` crate would add a dependency, a binary or example that
+parses the sources rather than riding `cargo clippy`, and a pin, and its full report would still be advisory beside the
+lint gate; it was rejected. No tool or dependency is added, so there is no ADR.
+
+This repository turns the option on in `scaffold.pkl`, adds the four lints to `[workspace.lints.clippy]` in `Cargo.toml`
+so a plain `cargo clippy` agrees with the hook and CI, and runs the same flags in its hand-written `hk.pkl` pre-push
+step. The rendered `.github/workflows/rust-ci.yml` carries them in the Clippy step.
+
+Checked by `crates/scaffold-package-tests/tests/rust_complexity.rs` (the default renders nothing, the owned `clippy.toml`
+and its thresholds, the flags on both Clippy steps with and without `--all-features` and beside `rust-idioms`, this
+repository's `Cargo.toml`, `scaffold.pkl`, `hk.pkl` and `clippy.toml`, and both option errors).
 
 ## The scorecard Builtin
 

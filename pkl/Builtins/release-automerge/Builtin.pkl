@@ -25,12 +25,14 @@ function workflow(opts: Config.Options): Workflows.Workflow =
         the repository variable \#(Values.releaseAutomergeVariable) is set to true: then the
         Monday schedule merges the release PR when there is one, which is only when there are
         releasable commits. A scheduled run with the variable off ends with a notice in the
-        run summary and merges nothing. Needs the secret \#(opts.appPrivateKeySecret).
+        run summary and merges nothing. It refuses to merge while the latest ci run on main
+        is not green. Needs the secret \#(opts.appPrivateKeySecret).
         """#
       else #"""
         Mondays: squash-merges the open release-please PR so a release lands without a
         human clicking merge. The merge runs under the \#(opts.appName) App token so the
-        push to main fires release-please.yml, which then tags the version.
+        push to main fires release-please.yml, which then tags the version. It refuses to
+        merge while the latest ci run on main is not green.
         Ported from pantheon-org/tekhne. Needs the secret \#(opts.appPrivateKeySecret).
         """#
     name = "Release Auto-merge"
@@ -46,14 +48,16 @@ function workflow(opts: Config.Options): Workflows.Workflow =
     jobs {
       ["automerge"] = Shared.guardApp(opts, new Jobs.Job {
         name = "Merge open release PR"
-        // The script waits for the release PR's checks to be reported and to finish before it merges (#232).
+        // The script waits for the release PR's checks to be reported and to finish before it merges (#232), and refuses while the latest
+        // ci run on main is not green (#523).
         `timeout-minutes` = 30
-        // For the workflow token only, which reads the checks: the App token keeps the permissions it is minted with.
+        // For the workflow token only, which reads the checks, Actions runs and commits: the App token keeps the permissions it is minted with.
         permissions = new Mapping {
           ["contents"] = "read"
           ["checks"] = "read"
           ["statuses"] = "read"
           ["pull-requests"] = "read"
+          ["actions"] = "read"
         }
         steps {
           when (scheduled) {

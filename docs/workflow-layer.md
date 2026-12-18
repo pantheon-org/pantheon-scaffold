@@ -28,6 +28,8 @@ The folder is named after the builtin's key in `standardWorkflows` (`rust-ci`, `
 | `Builtins.commitTypes()` | `.github/workflows/commit-types.yml` | `.github/commit-types.txt` |
 | `Builtins.conventionalCommits(options)` | `.github/workflows/conventional-commits.yml` | none |
 
+`release-automerge.sh` also refuses to merge the release pull request while the latest `ci` push run for the latest `main` commit is not completed successfully (#523). A repository with no `ci.yml` workflow gets a notice in the run summary and skips that gate. The script reads Actions runs and commits with the workflow token, which the job grants `actions: read`.
+
 `Builtins.workflowFiles(options)` renders the four config files, `.github/labels.retired.txt` and `.github/pull_request_template.md`, byte for byte from `pantheon-adr` at `1e2fd46` apart from the labels documented below, and the `issue-forms` builtin's five forms plus `config.yml` (see [the issue-forms Builtin](#the-issue-forms-builtin)). A repository that is not Rust gets generic variants of `.github/pull_request_template.md`, `.github/labels.txt` and `.plumber.yaml` instead: they carry no cargo command, `rust` label, cargo-dist or rustup source. The scripts these workflows call stay in `Builtins.toolingFiles()` (phase 3).
 
 ## The mise-ci Builtin

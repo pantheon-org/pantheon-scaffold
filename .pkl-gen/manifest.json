@@ -151,7 +151,7 @@
     },
     ".github/scripts/release-automerge.sh": {
       "class": "owned",
-      "hash": "78b930a426da0f9caa8e3f5731c136f4c0ce4f99c09d02de81ebfab7397fa7b4"
+      "hash": "40c2ad66bd66c4ae7e8ad3f560dbf62c2d35a379aef27d95d0095e44572d815c"
     },
     ".github/scripts/release-bump.sh": {
       "class": "owned",
@@ -219,7 +219,7 @@
     },
     ".github/workflows/release-automerge.yml": {
       "class": "owned",
-      "hash": "2e342055486b0d7045b6ac9b0a267a71795609afb2050139e522277f2e4d4b2e"
+      "hash": "cb9c0e4e586a12d6dee6c99d846a41f09946b19c921a3acd5a1815023b175d8d"
     },
     ".github/workflows/release-bump.yml": {
       "class": "owned",

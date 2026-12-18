@@ -19,7 +19,7 @@ The folder is named after the builtin's key in `standardWorkflows` (`rust-ci`, `
 
 ## Changed-path policy
 
-Every rendered workflow either has a changed-path policy or says in its header why it runs on every change ([ADR-0046](adr/0046-gate-required-checks-at-the-job-level-on-changed-paths.md)). The rule that makes the difference is required status checks: a workflow skipped by `on.pull_request.paths` creates no check run, so a required check whose workflow is filtered never reports and the pull request waits forever. A job skipped by a job-level `if:` still reports `skipped` and does not block.
+Every rendered workflow either has a changed-path policy or says in its header why it runs on every change ([ADR-0047](adr/0047-gate-required-checks-at-the-job-level-on-changed-paths.md)). The rule that makes the difference is required status checks: a workflow skipped by `on.pull_request.paths` creates no check run, so a required check whose workflow is filtered never reports and the pull request waits forever. A job skipped by a job-level `if:` still reports `skipped` and does not block.
 
 | How it is gated | Workflows | What runs |
 |---|---|---|

@@ -1,6 +1,9 @@
 name: promote
 
-# Promotes a published pre-release to a stable release (decisions 46, 56, 60, 90 and 91). By hand only, from main.
+# Promotes a published pre-release to a stable release (decisions 46, 56, 60, 90 and 91, ADR-0046). Two ways in, both from main: by hand
+# (workflow_dispatch, with a dry run) and automatically when the release workflow has finished for a tag push (workflow_run). The release
+# workflow's last job is verify-release, and the guard "Release run" refuses unless it succeeded, so a failed verify leaves the pre-release
+# as it is and the run says why. release-bump.yml follows the same signal; neither depends on the other.
 # The first job runs every guard and edits nothing: it is the whole of a dry run, and it never touches the environment.
 # The second job is the only one that can edit a release. It names the environment "promote", runs every guard again,
 # removes the pre-release flag, and checks that the assets and checksums.txt did not change. The environment has no
@@ -10,7 +13,12 @@ name: promote
 # Phase 2 of docs/ts-tooling-rust-port.md: the tool is the Rust one (crates/scaffold-release). It is built in a job of its own that can
 # read the repository and nothing else, and the two jobs below download it and check its checksum. The TypeScript version, which the guards
 # job once ran beside it and the promote job could run instead, was deleted in Phase 6.
-on:
+'on': # zizmor: ignore[dangerous-triggers] runs from main only, on the release workflow's own tag run, and executes nothing from a pull request
+  workflow_run:
+    workflows:
+      - release
+    types:
+      - completed
   workflow_dispatch:
     inputs:
       tag:
@@ -34,6 +42,7 @@ jobs:
   # write. guards and promote only download the finished binary and check its checksum.
   tool:
     name: Build the release tool
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.event == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -87,13 +96,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           GITHUB_REF: ${{ github.ref }}
-          TAG: ${{ inputs.tag }}
+          TAG: ${{ inputs.tag || github.event.workflow_run.head_branch }}
         run: tool/scaffold-release promote check "$TAG"
 
   promote:
     name: Promote the release
     needs: [tool, guards]
-    if: inputs.dry_run == false
+    if: inputs.dry_run != true
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: promote
@@ -118,5 +127,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           GITHUB_REF: ${{ github.ref }}
-          TAG: ${{ inputs.tag }}
+          TAG: ${{ inputs.tag || github.event.workflow_run.head_branch }}
         run: tool/scaffold-release promote promote "$TAG"

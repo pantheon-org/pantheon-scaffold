@@ -12,15 +12,30 @@ static WF: LazyLock<Workflow> = LazyLock::new(|| Workflow::load(".github/workflo
 const RUST_EDIT: &str = "tool/scaffold-release promote promote \"$TAG\"";
 
 #[test]
-fn it_runs_by_hand_only_never_on_a_push_a_pull_request_or_pull_request_target() {
-    let keys: Vec<&str> = WF.doc["on"]
+fn it_runs_by_hand_or_after_the_release_workflow_never_on_a_push_a_pull_request_or_pull_request_target()
+ {
+    let mut keys: Vec<&str> = WF.doc["on"]
         .as_object()
         .unwrap()
         .keys()
         .map(String::as_str)
         .collect();
-    assert_eq!(keys, ["workflow_dispatch"]);
+    keys.sort_unstable();
+    assert_eq!(keys, ["workflow_dispatch", "workflow_run"]);
     assert!(!WF.text.contains("pull_request_target"));
+}
+
+// ADR-0046: a finished tag run of the release workflow promotes it. Only a run of the tag push counts, and a run of any other event (a
+// dry run on the release branch) starts no job.
+#[test]
+fn the_automatic_trigger_is_the_completed_release_workflow_and_only_a_tag_push_run_starts_a_job() {
+    let run = &WF.doc["on"]["workflow_run"];
+    assert_eq!(run["workflows"], json!(["release"]));
+    assert_eq!(run["types"], json!(["completed"]));
+    assert_eq!(
+        WF.job("tool")["if"],
+        "github.event_name == 'workflow_dispatch' || github.event.workflow_run.event == 'push'"
+    );
 }
 
 #[test]
@@ -64,7 +79,7 @@ fn the_promote_job_runs_only_after_the_tool_and_guards_jobs_and_only_when_the_ru
     let mut after = needs(WF.job("promote"));
     after.sort();
     assert_eq!(after, ["guards", "tool"]);
-    assert_eq!(WF.job("promote")["if"], "inputs.dry_run == false");
+    assert_eq!(WF.job("promote")["if"], "inputs.dry_run != true");
 }
 
 #[test]
@@ -220,7 +235,7 @@ fn no_run_script_interpolates_text_a_dispatcher_controls_the_tag_goes_through_en
         }
         if run_of(step).contains("scaffold-release promote") {
             assert_eq!(
-                step["env"]["TAG"], "${{ inputs.tag }}",
+                step["env"]["TAG"], "${{ inputs.tag || github.event.workflow_run.head_branch }}",
                 "{job}: {}",
                 step["name"]
             );

@@ -66,3 +66,5 @@ Where the other kinds of record live:
 | [0045](0045-verify-adoption-reports-with-github-oidc-in-a-worker.md) | Verify adoption reports with GitHub OIDC in a Cloudflare Worker | Accepted | 2026-12-18 |
 | [0046](0046-promote-a-release-automatically-after-its-verify-jobs-pass.md) | Promote a release automatically after its verify jobs pass | Proposed | 2026-12-18 |
 | [0047](0047-gate-required-checks-at-the-job-level-on-changed-paths.md) | Gate required checks at the job level on changed paths | Proposed | 2026-12-17 |
+| [0048](0048-render-the-analysis-and-testing-recipes-by-default.md) | Render the analysis and testing recipes by default | Proposed | 2026-12-18 |
+| [0049](0049-detect-per-repo-files-that-duplicate-a-builtin.md) | Detect per-repo files that duplicate a Builtin | Proposed | 2026-12-18 |

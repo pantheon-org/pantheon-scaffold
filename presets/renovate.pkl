@@ -2,6 +2,10 @@
 // projects and the test-only crates. Renovate must not update them, nor Cargo dev-dependencies anywhere in the workspace, so package
 // rules turn it off for these paths and dependency types. The Builtin already disables archive/** and the usual fixture folders
 // (**/fixtures/**, **/__fixtures__/** and **/testdata/**); these rules are this repository's own.
+//
+// `"mode": "full"` overrides the silent mode the hosted Renovate app runs in when it was installed on all repositories, so the app
+// raises its pull requests and keeps its Dependency Dashboard here. It is this repository's proof, ahead of the renovate Builtin
+// rendering the same key for every consumer (#435).
 import "../pkl/GenFiles.pkl"
 import "../pkl/Presets.pkl"
 
@@ -28,5 +32,7 @@ local rules =
 
 function apply(files: Mapping<String, GenFiles.GenFile>): Mapping<String, GenFiles.GenFile> =
   Presets.amendFile(files, ".github/renovate.json5", (f) -> (f) {
-    content = f.content.replaceFirst("  \"packageRules\": [\n", "  \"packageRules\": [\n\(rules)")
+    content = f.content
+      .replaceFirst("  \"semanticCommits\": \"enabled\",\n", "  \"mode\": \"full\",\n  \"semanticCommits\": \"enabled\",\n")
+      .replaceFirst("  \"packageRules\": [\n", "  \"packageRules\": [\n\(rules)")
   })

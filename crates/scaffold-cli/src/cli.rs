@@ -331,6 +331,10 @@ pub(crate) struct UpgradeArgs {
     /// Do not render after upgrading
     #[usage(long)]
     pub(crate) no_render: bool,
+
+    /// Fail on a warning
+    #[usage(long)]
+    pub(crate) strict: bool,
 }
 
 #[derive(Debug, Args)]
@@ -590,6 +594,7 @@ pub(crate) fn invoke(cli: RunnerCli, cwd: &Path) -> Invocation {
                 dry_run: c.dry_run,
                 force: c.force,
                 no_render: c.no_render,
+                strict: c.strict,
                 ..rooted_flags(cwd, c.rooted)
             },
         },

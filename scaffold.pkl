@@ -52,6 +52,9 @@ options {
   releaseShape = "draft"
   versionFile = "pkl/PklProject"
   versionCommitScope = "pkl"
+  // The Monday merge of the release PR stays off here: the package defaults releaseAutomerge to "always" now, so this repository pins the
+  // old behaviour explicitly and `release-automerge.yml` runs only by hand. Remove this line to let the Monday schedule merge releases.
+  releaseAutomerge = "variable"
   // The Monday merge asks for 02:17 UTC, in the small hours, where the package's default is 08:37: GitHub dispatches a scheduled run hours after
   // its cron, so the hour it names is the earliest it starts, and 02:17 keeps the merge out of the middle of the morning (docs/release-process.md).
   releaseAutomergeCron = "17 2 * * 1"

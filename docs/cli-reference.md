@@ -190,6 +190,8 @@ Upgrade a repository to a release
 
 - **`--no-render`** — Do not render after upgrading
 
+- **`--strict`** — Fail on a warning
+
 - **`-h --help`** — Print help
 
 ## `pantheon-scaffold init`

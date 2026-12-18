@@ -208,8 +208,9 @@ fn release_automerge_rejects_a_cron_that_is_not_five_fields() {
     assert!(err.contains("releaseAutomergeCron"), "{err}");
 }
 
-/// #232: the script waits for the release PR's checks, so the job has time for them, and it reads them with the workflow token, which
-/// the job lets read checks and statuses. The App token is not asked for a permission the App may not have.
+/// #232 and #523: the script waits for the release PR's checks, has time for them, reads the main `ci` run and the checks with the
+/// workflow token, which the job lets read checks, statuses, pull requests, Actions runs and commits. The App token is not asked for a
+/// permission the App may not have.
 #[test]
 fn release_automerge_reads_the_checks_with_the_workflow_token_and_has_time_to_wait_for_them() {
     for extra in [
@@ -220,10 +221,21 @@ fn release_automerge_reads_the_checks_with_the_workflow_token_and_has_time_to_wa
         let wf = text(&m, ".github/workflows/release-automerge.yml");
         assert!(wf.contains("timeout-minutes: 30"), "{extra}");
         assert!(wf.contains("CHECKS_TOKEN: ${{ github.token }}"), "{extra}");
-        for permission in ["checks: read", "statuses: read", "pull-requests: read"] {
+        for permission in [
+            "checks: read",
+            "statuses: read",
+            "pull-requests: read",
+            "actions: read",
+        ] {
             assert!(wf.contains(permission), "{extra}: {permission}");
         }
         assert!(!wf.contains("permission-checks"), "{extra}");
+        let script = text(&m, ".github/scripts/release-automerge.sh");
+        assert!(
+            script.contains("actions/workflows/ci.yml/runs?branch=main"),
+            "{extra}"
+        );
+        assert!(script.contains("No ci workflow (ci.yml)"), "{extra}");
     }
 }
 

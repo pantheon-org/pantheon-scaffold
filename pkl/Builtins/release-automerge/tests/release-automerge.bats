@@ -10,18 +10,25 @@ setup() {
   # The files the release PR changes, one per line, as `gh pr view --json files --jq` prints them, and the release-please
   # configuration of the repository (this repository's draft shape) that says which files a release PR may change.
   export PR_FILES=$'.release-please-manifest.json\nCHANGELOG.md\npkl/PklProject\nversion.txt'
+  # MAIN_SHA: the latest commit on main. MAIN_RUN: the fields of the latest ci run on main (status, conclusion, url, id, head_sha)
+  # joined by the unit separator, empty when ci has no run on main. MAIN_RUN_ERROR: when set, the ci runs call fails with this text.
+  export MAIN_SHA=abc123 MAIN_RUN=$'completed\x1fsuccess\x1fhttps://example.test/run/9\x1f9\x1fabc123' MAIN_RUN_ERROR=""
   release_config '{"release-type":"simple","packages":{".":{"extra-files":[{"type":"generic","path":"pkl/PklProject"}]}}}'
   stub gh '
-case "$1 $2" in
-  "pr list") printf "%s" "$RELEASE_PR" ;;
-  "pr view") [ -z "$PR_FILES" ] || printf "%s\n" "$PR_FILES" ;;
-  "pr checks")
+case "$*" in
+  "pr list"*) printf "%s" "$RELEASE_PR" ;;
+  "pr view"*) [ -z "$PR_FILES" ] || printf "%s\n" "$PR_FILES" ;;
+  "api repos/owner/name/commits/main --jq .sha") printf "%s\n" "$MAIN_SHA" ;;
+  "api repos/owner/name/actions/workflows/ci.yml/runs?branch=main&event=push&per_page=1 --jq "*)
+    if [ -n "$MAIN_RUN_ERROR" ]; then echo "$MAIN_RUN_ERROR" >&2; exit 1; fi
+    [ -z "$MAIN_RUN" ] || printf "%s\n" "$MAIN_RUN" ;;
+  "pr checks "*)
     n="$(cat "$STUB_DIR/checks-calls" 2> /dev/null || echo 0)"
     echo $((n + 1)) > "$STUB_DIR/checks-calls"
     if [ "$n" -lt "$NO_CHECKS" ]; then echo "no checks reported on the release branch" >&2; exit 1; fi
     case " $* " in *" --watch "*) exit "$CHECKS_EXIT" ;; esac ;;
-  "pr update-branch") exit "$UPDATE_EXIT" ;;
-  "pr merge") exit "$MERGE_EXIT" ;;
+  "pr update-branch"*) exit "$UPDATE_EXIT" ;;
+  "pr merge"*) exit "$MERGE_EXIT" ;;
 esac'
 }
 
@@ -55,6 +62,64 @@ release_pr() { printf '{"number":7,"title":"chore: release","mergeStateStatus":"
   [ "$status" -eq 0 ]
   assert_output_has "PR #7 is a draft; skipping."
   refute_called "gh pr merge"
+}
+
+@test "release-automerge: fails without merging when the latest main ci run failed" {
+  RELEASE_PR="$(release_pr BEHIND)" MAIN_RUN=$'completed\x1ffailure\x1fhttps://example.test/run/9\x1f9\x1fabc123' \
+    run bash "$SCRIPTS/release-automerge.sh"
+  [ "$status" -ne 0 ]
+  assert_output_has "::error::Latest ci run on main commit abc123 is failure (https://example.test/run/9); not merging PR #7 until main is green."
+  assert_file_has "$GITHUB_STEP_SUMMARY" "PR #7: main ci is failure ([run](https://example.test/run/9)); not merged."
+  refute_called "gh pr update-branch"
+  refute_called "gh pr merge"
+}
+
+@test "release-automerge: fails without merging when the latest main ci run is still in progress" {
+  RELEASE_PR="$(release_pr CLEAN)" MAIN_RUN=$'in_progress\x1f\x1fhttps://example.test/run/9\x1f9\x1fabc123' \
+    run bash "$SCRIPTS/release-automerge.sh"
+  [ "$status" -ne 0 ]
+  assert_output_has "::error::Latest ci run on main commit abc123 is in_progress (https://example.test/run/9); not merging PR #7 until main is green."
+  refute_called "gh pr merge"
+}
+
+@test "release-automerge: fails without merging when latest main commit has no ci run" {
+  RELEASE_PR="$(release_pr CLEAN)" MAIN_RUN="" run bash "$SCRIPTS/release-automerge.sh"
+  [ "$status" -ne 0 ]
+  assert_output_has "::error::No ci run found for main commit abc123; not merging PR #7."
+  assert_file_has "$GITHUB_STEP_SUMMARY" "PR #7: no ci run found on main (abc123); not merged."
+  refute_called "gh pr merge"
+}
+
+@test "release-automerge: fails without merging when the latest main ci run is for an older commit" {
+  RELEASE_PR="$(release_pr CLEAN)" MAIN_RUN=$'completed\x1fsuccess\x1fhttps://example.test/run/9\x1f9\x1fdef456' \
+    run bash "$SCRIPTS/release-automerge.sh"
+  [ "$status" -ne 0 ]
+  assert_output_has "::error::No ci run found for main commit abc123 (the latest is for def456); not merging PR #7."
+  refute_called "gh pr merge"
+}
+
+@test "release-automerge: fails without merging when the main ci runs cannot be read" {
+  RELEASE_PR="$(release_pr CLEAN)" MAIN_RUN_ERROR="HTTP 500: Internal Server Error" \
+    run bash "$SCRIPTS/release-automerge.sh"
+  [ "$status" -ne 0 ]
+  assert_output_has "::error::Could not read ci runs on main: HTTP 500: Internal Server Error"
+  assert_file_has "$GITHUB_STEP_SUMMARY" "PR #7: could not read ci runs on main; not merged."
+  refute_called "gh pr merge"
+}
+
+@test "release-automerge: skips the main ci gate when the repository has no ci workflow" {
+  RELEASE_PR="$(release_pr CLEAN)" MAIN_RUN_ERROR="HTTP 404: Not Found (https://api.github.com/repos/owner/name/actions/workflows/ci.yml)" \
+    run bash "$SCRIPTS/release-automerge.sh"
+  [ "$status" -eq 0 ]
+  assert_output_has "::notice::No ci workflow (ci.yml); skipping the main ci gate for PR #7."
+  assert_file_has "$GITHUB_STEP_SUMMARY" "No ci workflow (ci.yml); skipping the main ci gate for PR #7."
+  assert_called "gh pr merge 7"
+}
+
+@test "release-automerge: checks main ci before it rebases or merges" {
+  RELEASE_PR="$(release_pr BEHIND)" run bash "$SCRIPTS/release-automerge.sh"
+  [ "$status" -eq 0 ]
+  [ "$(grep -n "actions/workflows/ci.yml/runs?branch=main" "$CALLS_LOG" | cut -d: -f1)" -lt "$(grep -n "pr update-branch 7" "$CALLS_LOG" | cut -d: -f1)" ]
 }
 
 @test "release-automerge: rebases a branch that is behind, waits for the new checks, and merges" {
@@ -140,16 +205,21 @@ release_pr() { printf '{"number":7,"title":"chore: release","mergeStateStatus":"
   [ "$(cat "$STUBS/checks-calls")" -eq 3 ]
 }
 
-@test "release-automerge: reads the checks with CHECKS_TOKEN when it is set" {
+@test "release-automerge: reads the main ci gate and checks with CHECKS_TOKEN when it is set" {
   stub gh '
-case "$1 $2" in
-  "pr list") printf "%s" "$RELEASE_PR" ;;
-  "pr checks") echo "checks token: $GH_TOKEN" >> "$CALLS_LOG" ;;
-  "pr view") printf "%s\n" "$PR_FILES" ;;
+case "$*" in
+  "pr list"*) printf "%s" "$RELEASE_PR" ;;
+  "api repos/owner/name/commits/main --jq .sha") echo "$MAIN_SHA" ;;
+  "api repos/owner/name/actions/workflows/ci.yml/runs?branch=main&event=push&per_page=1 --jq "*)
+    echo "main token: $GH_TOKEN" >> "$CALLS_LOG"; printf "%s\n" "$MAIN_RUN" ;;
+  "pr checks"*) echo "checks token: $GH_TOKEN" >> "$CALLS_LOG" ;;
+  "pr view"*) printf "%s\n" "$PR_FILES" ;;
 esac'
   RELEASE_PR="$(release_pr CLEAN)" CHECKS_TOKEN=checks-token run bash "$SCRIPTS/release-automerge.sh"
   [ "$status" -eq 0 ]
+  assert_called "main token: checks-token"
   assert_called "checks token: checks-token"
+  refute_called "main token: test-token"
   refute_called "checks token: test-token"
 }
 

@@ -1,10 +1,12 @@
 # When a `ci` run finishes without success, re-runs its failed jobs if every one of them is a macOS job that never got a runner
 # (GitHub sometimes cancels a queued `macos-latest` job after waiting for a machine that never came). A job that ran and failed is
 # never retried, and the run is retried at most twice (attempt 3 is the last). The rules are in .github/scripts/retry-runnerless-jobs.sh.
+# When a `ci` run on `main` ends red after retries, the same script files one Bug issue for the run, deduplicated by a marker in its body.
 #
-# It uses the pantheon-ai-bot App token, not GITHUB_TOKEN: a re-run that GITHUB_TOKEN starts would not trigger this workflow again
-# when it finishes, so the second retry would never happen. Needs the secret GH_APP_PRIVATE_KEY, and the App installed with actions
-# write. It runs from main, never checks out or runs code from a pull request, and reads only the run's job list.
+# It uses the pantheon-ai-bot App token, not GITHUB_TOKEN, to re-run a workflow: a re-run that GITHUB_TOKEN starts would not trigger
+# this workflow again when it finishes, so the second retry would never happen. Needs the secret GH_APP_PRIVATE_KEY, and the App
+# installed with actions write. Filing the issue uses the workflow token, which the job lets write issues (#523). It runs from main,
+# never checks out or runs code from a pull request, and reads only the run's job list.
 name: retry-runnerless
 'on': # zizmor: ignore[dangerous-triggers] runs from main only, checks out only .github/scripts from main, and executes nothing from a pull request
   workflow_run:
@@ -23,6 +25,7 @@ jobs:
     if: github.event.workflow_run.conclusion == 'failure' || github.event.workflow_run.conclusion == 'cancelled'
     permissions:
       contents: read
+      issues: write
     timeout-minutes: 5
     steps:
     - name: Mint pantheon-ai-bot token
@@ -42,7 +45,9 @@ jobs:
       run: bash .github/scripts/retry-runnerless-jobs.sh
       env:
         GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        ISSUES_TOKEN: ${{ github.token }}
         GH_REPO: ${{ github.repository }}
         RUN_ID: ${{ github.event.workflow_run.id }}
         RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
         HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+        RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.event.workflow_run.id }}

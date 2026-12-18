@@ -4,7 +4,8 @@
 # the repository variable RELEASE_AUTOMERGE_SCHEDULE is set to true: then the
 # Monday schedule merges the release PR when there is one, which is only when there are
 # releasable commits. A scheduled run with the variable off ends with a notice in the
-# run summary and merges nothing. Needs the secret GH_APP_PRIVATE_KEY.
+# run summary and merges nothing. It refuses to merge while the latest ci run on main
+# is not green. Needs the secret GH_APP_PRIVATE_KEY.
 name: Release Auto-merge
 'on':
   schedule:
@@ -55,12 +56,6 @@ jobs:
       with:
         persist-credentials: false
         sparse-checkout: .github/scripts
-    - name: Check that main ci is green
-      if: steps.gate.outputs.run == 'true'
-      run: bash .github/scripts/check-main-ci-green.sh
-      env:
-        GH_TOKEN: ${{ github.token }}
-        GH_REPO: ${{ github.repository }}
     - name: Merge open release-please PR
       if: steps.gate.outputs.run == 'true'
       run: bash .github/scripts/release-automerge.sh

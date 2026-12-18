@@ -8,7 +8,6 @@ import "presets/backlog-issue.pkl" as backlogIssue
 import "presets/gitignore.pkl" as gitignore
 import "presets/labels.pkl" as labels
 import "presets/own-deny.pkl" as ownDeny
-import "presets/release-automerge.pkl" as releaseAutomerge
 import "presets/renovate.pkl" as renovate
 import "presets/rust-ci.pkl" as rustCi
 import "presets/scaffold-check.pkl" as scaffoldCheck
@@ -59,13 +58,12 @@ presets {
   "presets/gitignore.pkl"
   "presets/labels.pkl"
   "presets/own-deny.pkl"
-  "presets/release-automerge.pkl"
   "presets/renovate.pkl"
   "presets/rust-ci.pkl"
   "presets/scaffold-check.pkl"
 }
 
-workflows = backlogIssue.apply(scaffoldCheck.apply(rustCi.apply(releaseAutomerge.apply(Builtins.standardWorkflows(options)))))
+workflows = backlogIssue.apply(scaffoldCheck.apply(rustCi.apply(Builtins.standardWorkflows(options))))
 
 // standardFiles does not render the scripts that the workflows run: baseFiles has those of rust-ci, cargo-deny and inline-scripts (and
 // deny.toml and rust-toolchain.toml), toolingFiles the others (and .rumdl.toml and the Claude Code settings).

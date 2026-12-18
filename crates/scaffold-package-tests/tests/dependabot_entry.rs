@@ -147,6 +147,7 @@ case!(
         "plumber",
         "sync-labels",
         "pr-auto-rebase",
+        "pr-conflict-label",
         "release-automerge",
         "release-please",
         "zizmor",

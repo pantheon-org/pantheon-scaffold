@@ -76,7 +76,7 @@ use `refute_*`.
    setup() {
      load ../../../../tests/shell/test_helper   # in a Builtin test; `load test_helper` in tests/shell/
      common_setup
-     stub gh ':'            # or a body that answers by "$*", see pkl/Builtins/release-automerge/tests/release-automerge.bats
+     stub gh ':'            # or a body that answers by "$*", see pkl/Builtins/release-automerge/tests/release-automerge.bats; `pkl/Builtins/pr-conflict-label/tests/label-conflicts.bats` does the same for a `gh api` that answers a pull request's mergeability
    }
 
    @test "my-script: does the thing on the happy path" {

@@ -228,6 +228,8 @@ fn the_four_config_files_are_the_pinned_pantheon_adr_files_apart_from_the_labels
             let (text, removed) = without_lines_containing(text, &PLUMBER_ADDED);
             (text, removed, PLUMBER_ADDED.len())
         } else if path == ".github/labels.txt" {
+            // The `conflict` line is the pr-conflict-label Builtin's, which pantheon-adr's copy does not have.
+            let (text, _) = without_lines_containing(text, &["conflict|b60205|"]);
             (
                 format!("{text}{}", LABELS_REMOVED.concat()),
                 LABELS_REMOVED.len(),

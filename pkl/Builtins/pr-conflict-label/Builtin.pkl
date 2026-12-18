@@ -1,0 +1,69 @@
+/// The pr-conflict-label builtin. `Builtins.pkl` re-exports it; import `Builtins.pkl`, not this file.
+@ModuleInfo { minPklVersion = "0.32.0" }
+module pantheon.scaffold.builtins.PrConflictLabel
+
+import "../../GenFiles.pkl"
+import "../../Workflows.pkl"
+import "../Shared.pkl"
+
+/// The label the workflow puts on a pull request that cannot merge. `sync-labels` creates it from `.github/labels.txt`.
+const label: String = "conflict"
+
+/// The `.github/labels.txt` line of the label, which the `sync-labels` builtin appends.
+const labelLine: String = "conflict|b60205|The pull request has a merge conflict with its base branch\n"
+
+/// Labels the open pull requests that have a merge conflict. GitHub's list does not show one and its search cannot filter for it.
+function workflow(): Workflows.Workflow = new {
+  header = #"""
+    GitHub's pull request list does not show a merge conflict, and its search has
+    no filter for one. This adds the `conflict` label to every open pull request
+    that cannot merge and removes it from one that can, so the list shows it and
+    `label:conflict` filters on it. A push to main is what creates a conflict, and
+    a push to the pull request is what resolves one, so it runs on both.
+    Runs on every change: a conflict depends on the base branch, not on the paths
+    the pull request touches, so no path policy applies.
+    Uses the built-in GITHUB_TOKEN: no App is needed. A fork's pull request has a
+    read-only token and is skipped.
+    """#
+  name = "Label conflicting PRs"
+  on = new Mapping<String, Any?> {
+    ["push"] = new Mapping { ["branches"] = new Listing { "main" } }
+    ["pull_request"] = new Mapping {
+      ["types"] = new Listing { "opened"; "reopened"; "synchronize" }
+    }
+    ["workflow_dispatch"] = new Mapping {}
+  }
+  permissions = new Mapping {
+    ["contents"] = "read"
+    ["issues"] = "write"
+    ["pull-requests"] = "write"
+  }
+  concurrency = new Mapping {
+    ["group"] = "pr-conflict-label-${{ github.event.pull_request.number || 'all' }}"
+    ["cancel-in-progress"] = true
+  }
+  jobs {
+    ["label"] {
+      name = "Label conflicting PRs"
+      `if` = "github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository"
+      `timeout-minutes` = 10
+      steps {
+        Shared.checkoutScripts
+        new {
+          name = "Label pull requests that cannot merge"
+          env = new Mapping {
+            ["GH_TOKEN"] = "${{ github.token }}"
+            ["GH_REPO"] = "${{ github.repository }}"
+            ["PR_NUMBER"] = "${{ github.event.pull_request.number }}"
+          }
+          run = "bash .github/scripts/label-conflicts.sh"
+        }
+      }
+    }
+  }
+}
+
+/// The verbatim file of this builtin that `toolingFiles()` renders.
+function toolingFiles(): Mapping<String, GenFiles.GenFile> = new {
+  [".github/scripts/label-conflicts.sh"] = new GenFiles.GenFile { content = read("assets/label-conflicts.sh").text; executable = true }
+}

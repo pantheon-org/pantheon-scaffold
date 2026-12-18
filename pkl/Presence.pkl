@@ -37,6 +37,7 @@ const builtinNames: List<String> = List(
   "plumber",
   "pr-agent",
   "pr-auto-rebase",
+  "pr-conflict-label",
   "pr-issue",
   "pull-request-template",
   "release",

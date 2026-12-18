@@ -40,6 +40,7 @@ A merged recipe (`analysis`, `testing`) has one `changes` job gated on the union
 | `Builtins.plumber(options)` | `.github/workflows/plumber.yml` | `.plumber.yaml` |
 | `Builtins.syncLabels(options)` | `.github/workflows/sync-labels.yml` | `.github/labels.txt`, `.github/labels.retired.txt` |
 | `Builtins.prAutoRebase(options)` | `.github/workflows/pr-auto-rebase.yml` | none |
+| `Builtins.prConflictLabel()` | `.github/workflows/pr-conflict-label.yml` | `.github/labels.txt` gains the `conflict` line ([below](#the-pr-conflict-label-builtin)) |
 | `Builtins.releaseAutomerge(options)` | `.github/workflows/release-automerge.yml` | `release-please-config.json`, read to decide which files a release pull request may change ([release-process.md](release-process.md)) |
 | `Builtins.commitTypes(options)` | `.github/workflows/commit-types.yml` | `.github/commit-types.txt` |
 | `Builtins.conventionalCommits(options)` | `.github/workflows/conventional-commits.yml` | none |
@@ -47,6 +48,17 @@ A merged recipe (`analysis`, `testing`) has one `changes` job gated on the union
 `release-automerge.sh` also refuses to merge the release pull request while the latest `ci` push run for the latest `main` commit is not completed successfully (#523). A repository with no `ci.yml` workflow gets a notice in the run summary and skips that gate. The script reads Actions runs and commits with the workflow token, which the job grants `actions: read`.
 
 `Builtins.workflowFiles(options)` renders the four config files, `.github/labels.retired.txt` and `.github/pull_request_template.md`, byte for byte from `pantheon-adr` at `1e2fd46` apart from the labels documented below, and the `issue-forms` builtin's five forms plus `config.yml` (see [the issue-forms Builtin](#the-issue-forms-builtin)). A repository that is not Rust gets generic variants of `.github/pull_request_template.md`, `.github/labels.txt` and `.plumber.yaml` instead: they carry no cargo command, `rust` label, cargo-dist or rustup source. The scripts these workflows call stay in `Builtins.toolingFiles()` (phase 3).
+
+## The pr-conflict-label Builtin
+
+GitHub's pull request list does not show a merge conflict, and its search has no filter for one, so a person had to open each pull request to learn it could not merge. `pr-auto-rebase` rebases the branches that are only behind `main`; a pull request it cannot rebase is the conflicting one, and that showed only as a warning inside a run. `Builtins.prConflictLabel()` renders `.github/workflows/pr-conflict-label.yml` and `.github/scripts/label-conflicts.sh`, and `sync-labels` creates the `conflict` label from `.github/labels.txt`.
+
+- It runs on a push to `main` (a merge is what creates a conflict), on `pull_request` `opened`, `reopened` and `synchronize` (a push to the branch is what resolves one) and on `workflow_dispatch`.
+- For each open pull request the script reads `mergeable` from the REST API: `false` adds the label, `true` removes it, and `null` (GitHub has not computed it yet) is asked again up to `RETRIES` times (6), `RETRY_SLEEP` seconds apart (5), then left as it is.
+- It uses the built-in `GITHUB_TOKEN` with `issues: write` and `pull-requests: write`, so no App is needed. A pull request from a fork has a read-only token and is skipped.
+- The list filter is `label:conflict` in the pull request search. It does not rebase, comment or block a merge.
+
+Every Builtin is on by default, so `render` and `upgrade` add the three files to a consumer, `check` keeps them, and `options.without { "pr-conflict-label" }` leaves them out, `labels.txt` line included.
 
 ## The mise-ci Builtin
 

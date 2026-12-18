@@ -53,9 +53,9 @@ You need, before step 1:
 
 12. On the install screen choose **Only select repositories**, open the box and pick **`pantheon-scaffold`** only, then click **Install**. Success: the page that follows is titled with the App name and lists **Repository access** as `pantheon-scaffold`, and **Permissions** as **Read access to metadata** and **Read and write access to issues**, and nothing else. If it lists anything more, go back to step 5.
 
-13. Create the issue that receives the reports. In `pantheon-org/pantheon-scaffold`, click **Issues**, **New issue**, title it `Adoption reports`, and in the body write `Reports from consumers that opted in. Each one is a comment posted by the reporter App and deleted once it is recorded. Do not comment here.` Pick the **Task** type if the form asks, click **Submit new issue**, then on the issue click the **⋯** menu, **Pin issue**. The title must be exactly `Adoption reports`: the consumers' workflow and the receiver both find the issue by that title, so there is no number to record.
+13. The issue that receives the reports, titled exactly `Adoption reports`, already exists (#556); check it is open. If it was ever closed or deleted, create a new one: **Issues**, **New issue**, the exact title, a body that says it is an inbox and must not be commented on, then put its number in `crates/scaffold-reporter-worker/wrangler.toml` (`ISSUE_NUMBER`). The consumers' workflow and the receiver both find the issue by that title.
 
-14. Write down three values for the next guide: the **App ID** from step 9, the number of the `Adoption reports` issue (the number after `/issues/` in its address), and where the `.pem` file is. Do not send the key to anyone; the next guide stores it as a secret of the Worker and nowhere else.
+14. Write down the **App ID** from step 9 and where the `.pem` file is. Do not send the key to anyone; the next guide stores it as a secret of the Worker and nowhere else.
 
 ## Check that it worked
 

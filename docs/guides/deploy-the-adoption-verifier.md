@@ -13,7 +13,7 @@ Terms, defined once:
 
 You need, before step 1:
 
-1. The reporter App from [the reporter App guide](create-reporter-github-app.md), steps 1 to 14: the App ID, the number of the `Adoption reports` issue, and the `.pem` file the App gave you. If you do not have them, stop and do that guide first.
+1. The reporter App from [the reporter App guide](create-reporter-github-app.md), steps 1 to 12: the App ID and the `.pem` file the App gave you. The `Adoption reports` issue already exists (#556) and its number is in the Worker's configuration. If you do not have the App ID and the key, stop and do that guide first.
 2. A computer where you can run commands, with these installed. Each line shows how to check it; the success is a version number, and a "command not found" means install it.
    - Node.js 20 or newer: `node --version`. Install from `https://nodejs.org`.
    - Rust through rustup: `rustup --version`. Install from `https://rustup.rs`.
@@ -37,7 +37,7 @@ You need, before step 1:
 
    Success: the last line prints that the target is installed or already installed.
 
-4. Put the issue number in the configuration. Open `wrangler.toml` in this folder in a text editor and change the line `ISSUE_NUMBER = "0"` to the number of the `Adoption reports` issue, in quotes (for issue 600, `ISSUE_NUMBER = "600"`). Save. This value is not secret. Commit it on a branch and open a pull request, or ask the session to, so the next deploy keeps it: a deploy replaces whatever the dashboard holds with what this file says.
+4. Check the issue number in the configuration. Open `wrangler.toml` in this folder and read the line `ISSUE_NUMBER = "556"`: it is the number of the open issue titled `Adoption reports`, which you do not need to change. If that issue was ever recreated, set the new number here, commit it and open a pull request, because a deploy replaces whatever the dashboard holds with what this file says.
 
 5. Log wrangler in to your account. Type `npx wrangler login`. A browser tab opens; click **Allow**. Success: the terminal says it is logged in. If the browser does not open, copy the address the terminal prints into a browser signed in to the account of step 1.
 
@@ -83,7 +83,7 @@ You need, before step 1:
 | The Worker answers 401 with "the token's audience is not wanted" or "issuer" | The consumer is on an old workflow, or the Worker's `AUDIENCE` differs from `pantheon-scaffold-adoption` | Re-render the consumer; check `AUDIENCE` in `wrangler.toml` and deploy again |
 | 403 | The repository's owner is not in `ALLOWED_OWNERS` | Add the owner in `wrangler.toml`, commit it and deploy again |
 | 400 "repository" | The report names another repository than the one that sent it | The consumer's script was edited; re-render it |
-| 502 | GitHub refused the Worker: the App is not installed on `pantheon-scaffold`, `ISSUE_NUMBER` is still `0` or wrong, or `APP_ID` or `APP_KEY` is wrong | Check the install page of the App, step 4 above, and set the secrets again (steps 7 and 8). `npx wrangler tail` prints the Worker's log while you retry |
+| 502 | GitHub refused the Worker: the App is not installed on `pantheon-scaffold`, `ISSUE_NUMBER` in `wrangler.toml` is not the number of the open `Adoption reports` issue, or `APP_ID` or `APP_KEY` is wrong | Check the install page of the App, step 4 above, and set the secrets again (steps 7 and 8). `npx wrangler tail` prints the Worker's log while you retry |
 | Step 8 says it is not logged in | The login of step 5 lapsed | Run `npx wrangler login` again |
 | The deploy says the name is taken | Another Worker in the account uses `pantheon-scaffold-adoption` | Delete or rename it in the dashboard, then deploy again |
 

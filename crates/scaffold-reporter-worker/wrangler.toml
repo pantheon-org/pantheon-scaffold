@@ -11,6 +11,6 @@ command = "cargo install -q worker-build@0.9.0 --locked && worker-build --releas
 ALLOWED_OWNERS = "pantheon-org,thoroc"
 AUDIENCE = "pantheon-scaffold-adoption"
 TARGET_REPOSITORY = "pantheon-org/pantheon-scaffold"
-# The number of the open issue titled "Adoption reports". 0 refuses every report with a 502 until the guide has you set it.
-ISSUE_NUMBER = "0"
+# The number of the open issue titled "Adoption reports" (#556). A wrong number makes every report fail with a 502.
+ISSUE_NUMBER = "556"
 # APP_ID and APP_KEY (the reporter App's id and its PKCS#8 private key) are secrets.

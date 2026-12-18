@@ -4,6 +4,7 @@ module pantheon.scaffold.builtins.SyncLabels
 
 import "../../Config.pkl"
 import "../../GenFiles.pkl"
+import "../../PathPolicy.pkl"
 import "../../Workflows.pkl"
 import "../Shared.pkl"
 import "../../Presence.pkl"
@@ -13,18 +14,29 @@ import "../pr-conflict-label/Builtin.pkl" as prConflictLabel
 /// Creates the labels Dependabot applies, from .github/labels.txt, and deletes the labels the
 /// package retired, from .github/labels.retired.txt. The kind of an issue is its type, and its
 /// priority and effort are issue fields, so a repository has one place for each fact.
-function workflow(): Workflows.Workflow = new {
+function workflow(opts: Config.Options): Workflows.Workflow =
+  let (paths = PathPolicy.pathsUnlessAlways(opts.alwaysRun.toList(), "sync-labels", List(
+    ".github/labels.txt",
+    ".github/labels.retired.txt",
+    ".github/scripts/sync-labels.sh",
+    ".github/workflows/sync-labels.yml"
+  )))
+  new {
   header = #"""
     Creates the labels in .github/labels.txt and deletes the ones in
     .github/labels.retired.txt. Dependabot cannot create labels itself and
     comments on its PRs when one is missing. Edit .github/labels.txt to add a
     label; this runs on push to main or on demand.
+
+    Path-filtered on purpose (it is not a pull request check): it runs on a push to main
+    that changes the label files or its script. Set options.alwaysRun { "sync-labels" }
+    to run it on every push to main.
     """#
   name = "Sync Labels"
   on = new Mapping<String, Any?> {
     ["push"] = new Mapping {
       ["branches"] = new Listing { "main" }
-      ["paths"] = new Listing { ".github/labels.txt"; ".github/labels.retired.txt"; ".github/scripts/sync-labels.sh"; ".github/workflows/sync-labels.yml" }
+      when (paths != null) { ["paths"] = paths as Listing<String> }
     }
     ["workflow_dispatch"] = new Mapping {}
   }

@@ -2,7 +2,7 @@
 
 use scaffold_package_tests::pkg::{
     asset_path, content, expect_pins, file, git_blob_sha, mode, paths, read, render, unpin,
-    upstream_json, without_cargo_cache_step, without_cargo_deny_cache_step,
+    upstream_json, without_cargo_cache_step, without_cargo_deny_cache_step, without_path_policy,
 };
 use scaffold_package_tests::{compare_workflows, parse_toml};
 use serde_json::Value;
@@ -16,6 +16,7 @@ fn the_slice_renders_the_three_workflows_five_verbatim_files_and_no_external_fil
         paths(&SLICE),
         [
             ".github/scripts/cargo-deny.sh",
+            ".github/scripts/changed-paths.sh",
             ".github/scripts/check-inline-scripts.sh",
             ".github/scripts/check-toolchain-version.sh",
             ".github/workflows/cargo-deny.yml",
@@ -32,7 +33,9 @@ fn yml_equals_the_pinned_copy(name: &str) {
         "crates/scaffold-package-tests/upstream/workflows/{name}.yml"
     ));
     let rendered = content(&SLICE, &format!(".github/workflows/{name}.yml"));
-    let rendered = without_cargo_deny_cache_step(&without_cargo_cache_step(rendered));
+    let rendered = without_path_policy(&without_cargo_deny_cache_step(&without_cargo_cache_step(
+        rendered,
+    )));
     let result = compare_workflows(&unpin(&upstream), &unpin(&rendered)).unwrap();
     assert!(result.equal, "{:?}", result.differences);
     assert!(result.duplicate_keys.is_empty());

@@ -158,7 +158,7 @@ fn every_job_of_the_merged_analysis_workflow_gets_a_watcher() {
     );
     let jobs: Vec<String> = job_ids(&doc)
         .into_iter()
-        .filter(|k| !k.ends_with("-cancel-run"))
+        .filter(|k| k != "changes" && !k.ends_with("-cancel-run"))
         .collect();
     assert!(jobs.len() > 1);
     let expected: Vec<String> = jobs.iter().map(|j| format!("{j}-cancel-run")).collect();

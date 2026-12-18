@@ -3,6 +3,8 @@
 # the changelog. A malformed title produces a wrong bump or no release at all,
 # silently.
 #
+# Runs on every change: the title is the check, and it reads no files from the diff.
+#
 # The allowed types are copied into the regex below from .github/commit-types.txt.
 # The copy is deliberate: this runs on pull_request, which needs no token and no
 # checkout, so it reads only the event payload. GitHub blocks pull_request_target

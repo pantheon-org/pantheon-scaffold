@@ -41,6 +41,8 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
 
     The branch half is local: `hk` runs .github/scripts/check-branch-issue.sh before a push, so the
     issue exists before the code does. That script is rendered beside this workflow.
+
+    Runs on every change: the description is the check, and a required check must always report.
     """
   name = "Pull Request Issue"
   on = new Mapping<String, Any?> {

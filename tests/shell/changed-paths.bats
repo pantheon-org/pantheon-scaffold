@@ -79,6 +79,80 @@ outputs() { sed -n "s/^$1=//p" "$GITHUB_OUTPUT"; }
   [ "$(outputs package)" = false ]
 }
 
+@test "changed-paths: a documentation-only change sets docs and leaves code and every area false" {
+  write_file docs/page.md
+  commit_all docs
+  run bash "$SCRIPTS/changed-paths.sh" "$base"
+  [ "$status" -eq 0 ]
+  [ "$(outputs docs)" = true ]
+  [ "$(outputs code)" = false ]
+  for name in rust pkl workflows skills deps release scripts package features baseline binary consumer not_doing cli_reference mutation; do
+    [ "$(outputs "$name")" = false ]
+  done
+}
+
+@test "changed-paths: a code change sets code and rust, not docs" {
+  write_file src/main.rs
+  commit_all code
+  run bash "$SCRIPTS/changed-paths.sh" "$base"
+  [ "$status" -eq 0 ]
+  [ "$(outputs code)" = true ]
+  [ "$(outputs rust)" = true ]
+  [ "$(outputs docs)" = false ]
+  [ "$(outputs pkl)" = false ]
+}
+
+@test "changed-paths: a pkl change sets pkl, code and the package gates, not docs or rust" {
+  write_file pkl/Config.pkl
+  commit_all pkl
+  run bash "$SCRIPTS/changed-paths.sh" "$base"
+  [ "$status" -eq 0 ]
+  [ "$(outputs pkl)" = true ]
+  [ "$(outputs code)" = true ]
+  [ "$(outputs docs)" = false ]
+  [ "$(outputs rust)" = false ]
+  [ "$(outputs package)" = true ]
+}
+
+@test "changed-paths: each area category is set by a file in that area" {
+  write_file action.yml
+  commit_all workflow
+  run bash "$SCRIPTS/changed-paths.sh" "$base"
+  [ "$status" -eq 0 ]
+  [ "$(outputs workflows)" = true ]
+  [ "$(outputs code)" = true ]
+  : > "$GITHUB_OUTPUT"
+  base="$(git rev-parse HEAD)"
+  write_file skills/demo/SKILL.md
+  commit_all skills
+  run bash "$SCRIPTS/changed-paths.sh" "$base"
+  [ "$status" -eq 0 ]
+  [ "$(outputs skills)" = true ]
+  [ "$(outputs docs)" = true ]
+  base="$(git rev-parse HEAD)"
+  : > "$GITHUB_OUTPUT"
+  write_file Cargo.toml
+  commit_all deps
+  run bash "$SCRIPTS/changed-paths.sh" "$base"
+  [ "$status" -eq 0 ]
+  [ "$(outputs deps)" = true ]
+  [ "$(outputs rust)" = true ]
+  base="$(git rev-parse HEAD)"
+  : > "$GITHUB_OUTPUT"
+  write_file dist-workspace.toml
+  commit_all release
+  run bash "$SCRIPTS/changed-paths.sh" "$base"
+  [ "$status" -eq 0 ]
+  [ "$(outputs release)" = true ]
+  base="$(git rev-parse HEAD)"
+  : > "$GITHUB_OUTPUT"
+  write_file tools/build.sh
+  commit_all script
+  run bash "$SCRIPTS/changed-paths.sh" "$base"
+  [ "$status" -eq 0 ]
+  [ "$(outputs scripts)" = true ]
+}
+
 @test "changed-paths: fails on a base commit that does not exist" {
   run bash "$SCRIPTS/changed-paths.sh" deadbeefdeadbeefdeadbeefdeadbeefdeadbeef
   [ "$status" -ne 0 ]

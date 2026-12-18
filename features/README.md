@@ -45,6 +45,7 @@ The step definitions are in `crates/scaffold-features/tests/features.rs`. They s
 | `pkl/Builtins/telemetry/tests/telemetry.feature` | The `telemetry` builtin, off by default: the workflow and the script when `options.telemetry` is on, a job that holds no secret and no App token (only `id-token: write` beside read), nothing rendered with the option off, and the error when the option is on and the builtin is left out. |
 | `pkl/Builtins/branch-skew/tests/branch-skew.feature` | The `branch-skew` builtin, on by default: the script and the pre-push step of `hk.shared.pkl`, and neither with the builtin left out. |
 | `pkl/Builtins/pr-conflict-label/tests/pr-conflict-label.feature` | The `pr-conflict-label` builtin, on by default: the workflow, the script and the `conflict` line of `.github/labels.txt`, and none of them with the builtin left out. |
+| `features/path-policy.feature` | The changed-path policy (#206): the `changes` classifier job and job-level gates on the rendered workflows, a documentation-only and a pkl-only change through the rendered classifier, and `options.alwaysRun` turning gating off. |
 
 `--version` is checked against `SCAFFOLD_VERSION` (default `0.0.0`, which is what a build without a version prints). CI sets it to the version it built.
 

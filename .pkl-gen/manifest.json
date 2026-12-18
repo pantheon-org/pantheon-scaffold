@@ -97,6 +97,10 @@
       "class": "owned",
       "hash": "fa054284bfebf7f47fc7912466c5049232f261500077b4b0b80d5e7e9fd3b480"
     },
+    ".github/scripts/changed-paths.sh": {
+      "class": "owned",
+      "hash": "0b557388ccda9bdeb712e28fb957f660d5cb8a460c8f4ede246ff21bb5f1033b"
+    },
     ".github/scripts/check-branch-issue.sh": {
       "class": "owned",
       "hash": "3aa0d62982d16f70d0418029f91fa622badbd150acb273163a5a8ff9ba032ad2"
@@ -127,7 +131,7 @@
     },
     ".github/scripts/check-rulesets.sh": {
       "class": "owned",
-      "hash": "dc0164ef3f5579cf79ffc86b262bda9796eeee930a84d6b61569ba99d46bc97b"
+      "hash": "9e4efbfe7cc98db175b6bd82bef629a6c775901d87614f264a3240e4848b0665"
     },
     ".github/scripts/check-toolchain-version.sh": {
       "class": "owned",
@@ -171,15 +175,15 @@
     },
     ".github/workflows/agent-docs.yml": {
       "class": "owned",
-      "hash": "5903f6f342994a25178d9c5598bfe6cce77f810f3f9af6b50b8a29b42ca0bcbe"
+      "hash": "69760c1784d96d35ebb42412456c3461534554c240cffd2fa875be51209d54cd"
     },
     ".github/workflows/agnix.yml": {
       "class": "owned",
-      "hash": "a18bf06b9154eeb37789bf8f413dbf8b2936636d4d61bf1faeb065f57b35c275"
+      "hash": "6f3b12072ee39c3a8a24d559f77707c68d2ee85e5bd39ab6e8d9a786daf4c44d"
     },
     ".github/workflows/aislop.yml": {
       "class": "owned",
-      "hash": "c27041feb55fd706b26a9bc88ad351366bd074c3a6a3a5150d15c64bc8f95a00"
+      "hash": "562ed7e39452aac800230aab02b8ce04d8b64750468696f3e6673815508148be"
     },
     ".github/workflows/backlog-issue.yml": {
       "class": "owned",
@@ -187,31 +191,31 @@
     },
     ".github/workflows/cargo-deny.yml": {
       "class": "owned",
-      "hash": "019c6e50cd09f79cc2a7c80240841deb398593bbe894285e7a86b1859828ed74"
+      "hash": "a4ff791ef6466a50c7da12ea0c036bbf0e671439a221a2db3c64d619b5d8a53c"
     },
     ".github/workflows/commit-types.yml": {
       "class": "owned",
-      "hash": "bf414792b9e4e9363981e920d8fdaea946b3e3b55bba59554e9d3c876d0f1322"
+      "hash": "57be802f7bfca19a48ffd87ef4eac63e45d31f8309bb7192d922f15a9b638180"
     },
     ".github/workflows/conventional-commits.yml": {
       "class": "owned",
-      "hash": "fd212be26a4f539156e02243215ac3b11f27d4221851f107d35a7104b77a7f5f"
+      "hash": "80eecac9b17bd75792f85281176d79bd8df252b7b60369aada1108f534f9bdae"
     },
     ".github/workflows/inline-scripts.yml": {
       "class": "owned",
-      "hash": "0d83b92d7e271e287ab3ca091589225544b03caac4834c5c1d0589eb7bbe93f9"
+      "hash": "847c2ac617b6e575b987e71d293e9d388b60c9ac1b8917a63533dc388c58383f"
     },
     ".github/workflows/no-cache-files.yml": {
       "class": "owned",
-      "hash": "d930b96a22329b8a94e9dfab68b87ef547b845ef70642fea7ac6794da6906013"
+      "hash": "567e10e78a1b4f4168ad9149eaffd34773ec68ff5c57bd92282487d55091e99f"
     },
     ".github/workflows/plumber.yml": {
       "class": "owned",
-      "hash": "2b1b55e72649fc348477af3cf1d80862c9f3ddb154c6e795639e7c9ed7efc637"
+      "hash": "d4d59a344c25ddb068a1df91f63ef56fcf8e663eed9ea4e75eb6d03eed21ed7f"
     },
     ".github/workflows/pr-agent.yml": {
       "class": "owned",
-      "hash": "37335df12a48eab9700ea35417a207977f709e576e0169cce1a967f0f8744064"
+      "hash": "f324078af03f57f77f7a5b7324889de2b4aeafdbd8be79001a2e1b2725205995"
     },
     ".github/workflows/pr-auto-rebase.yml": {
       "class": "owned",
@@ -219,11 +223,11 @@
     },
     ".github/workflows/pr-conflict-label.yml": {
       "class": "owned",
-      "hash": "3925d1a41843de52295b03e37582691a45a4b10b36e46877003a31991705d32b"
+      "hash": "39b48abfb3524d4f3249057bfd8db4dd6d46f6aa5223c41eb21a424b29fe9579"
     },
     ".github/workflows/pr-issue.yml": {
       "class": "owned",
-      "hash": "25b39d9e36279c2a122cd0fbe4c1fa7f20c48769b7666163cd9aba51ea6a442a"
+      "hash": "c8f427e0f5500d2379eb247825776b534d36a3aeb102c7c134fb8f49fead1d7f"
     },
     ".github/workflows/release-automerge.yml": {
       "class": "owned",
@@ -247,11 +251,11 @@
     },
     ".github/workflows/rust-ci.yml": {
       "class": "owned",
-      "hash": "dd6af05f9e2d3daa1ddda79e84c5f112b762d4c2e1bf7c2fb1d7c81eb7503090"
+      "hash": "dd58f6e2ec2dd0cb519d862324740e21fce5b21152376341e7fe73d2053ce895"
     },
     ".github/workflows/scaffold-check.yml": {
       "class": "owned",
-      "hash": "48a7d634e7870ee22de9e3d0e573aa97ded2c88cd542238208a878490b68e154"
+      "hash": "2f285c54475a6bbaaa101ae922bb62b7c2fa0be2de3eec99544df86c6d71bfbd"
     },
     ".github/workflows/scorecard.yml": {
       "class": "owned",
@@ -259,15 +263,15 @@
     },
     ".github/workflows/secret-scan.yml": {
       "class": "owned",
-      "hash": "a6d819d9421ca2c0980f59153e643c10efb0e7843c3784d880f02b99fd0e2bf2"
+      "hash": "853e427cbaede3e78b0684f09c65654ca22a29950d011e4976f2ced42ac2a888"
     },
     ".github/workflows/sync-labels.yml": {
       "class": "owned",
-      "hash": "1b19fe99ff76892dda6c29ff44e46680d1b6fee4130a56b2ef6ef4465092d74c"
+      "hash": "3e2b0ed6971418e7634c23cdee2cb3a62e1f9ab4ccca517937a28bf5eb5c31e6"
     },
     ".github/workflows/zizmor.yml": {
       "class": "owned",
-      "hash": "e9cdcba631d9c4794f568b86204818473051afd8a73e811174c60ca6102b0cba"
+      "hash": "1069d1dfcd623bf82c3fc6efeb8bad3900cfc435b14c93c1db6dc51b0d54a51a"
     },
     ".gitignore": {
       "class": "owned",

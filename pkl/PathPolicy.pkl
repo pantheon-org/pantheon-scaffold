@@ -1,0 +1,101 @@
+/// The changed-path policy of the workflows: one classifier job, the categories it writes, and the helpers that decide whether a workflow
+/// is filtered at the workflow trigger, gated at the job level, or always runs. Internal: import `Builtins.pkl`, not this file. It can
+/// change without notice.
+@ModuleInfo { minPklVersion = "0.32.0" }
+module pantheon.scaffold.PathPolicy
+
+import "Jobs.pkl"
+import "Pins.pkl"
+import "Steps.pkl"
+
+/// The categories the classifier script writes to `$GITHUB_OUTPUT`, in the order they are documented.
+const categories: List<String> = List("docs", "code", "rust", "pkl", "workflows", "skills", "deps", "release", "scripts")
+
+/// The script every workflow with a path policy runs in its `changes` job.
+const scriptPath: String = ".github/scripts/changed-paths.sh"
+
+/// The workflow keys that have a path policy or job gating, and that `options.alwaysRun` can turn off. For a merged recipe the key is the
+/// recipe's workflow file name (`analysis` or `testing`), not a tool inside it.
+const policyWorkflows: List<String> = List(
+  "agnix",
+  "aislop",
+  "analysis",
+  "audit-skill",
+  "cargo-deny",
+  "commit-types",
+  "dist-check",
+  "inline-scripts",
+  "plumber",
+  "rust-ci",
+  "scaffold-check",
+  "sync-labels",
+  "testing",
+  "zizmor"
+)
+
+/// Why `alwaysRun` is invalid, or null. Only the workflows that have a path policy can be named, so a typo cannot silently do nothing.
+function alwaysRunProblem(alwaysRun: List<String>): String? =
+  let (unrecognized = alwaysRun.filter((n) -> !policyWorkflows.contains(n)))
+  let (repeats = alwaysRun.filter((n) -> alwaysRun.count((m) -> m == n) > 1).toSet().toList().sort())
+  if (!unrecognized.isEmpty)
+    "options.alwaysRun names \(unrecognized.map((n) -> "\"\(n)\"").join(", ")), which \(if (unrecognized.length == 1) "is" else "are") not a path-gated workflow of this package version. Path-gated workflows: \(policyWorkflows.join(", "))"
+  else if (!repeats.isEmpty)
+    "options.alwaysRun names a workflow more than once: \(repeats.join(", "))"
+  else
+    null
+
+/// The effective categories of a required workflow, or null when `options.alwaysRun` turns its gating off and it always runs.
+function categoriesFor(alwaysRun: List<String>, workflowKey: String, defaults: List<String>): Listing<String>? =
+  if (alwaysRun.contains(workflowKey)) null else defaults.toListing()
+
+/// The categories of a merged recipe: the union of the path sets of its jobs, in the package's category order. Leaving a job out with
+/// `options.without` removes its categories and narrows the union.
+function union(lists: List<List<String>>): Listing<String> =
+  let (all = lists.flatten())
+  categories.filter((c) -> all.contains(c)).toListing()
+
+/// The job-level `if:` expression for a set of categories.
+function condition(categories: List<String>): String =
+  if (categories.isEmpty) "false"
+  else categories.map((c) -> "needs.changes.outputs.\(c) == 'true'").join(" || ")
+
+/// The classifier job: one full-history checkout and the script, with the categories this workflow uses as job outputs. Declaring only
+/// the categories the gate reads keeps a repository that is not Rust free of the `rust` output its workflows do not use.
+function changesJob(used: List<String>): Jobs.Job = new {
+  name = "Changed paths"
+  `runs-on` = "ubuntu-latest"
+  `timeout-minutes` = 5
+  outputs = new Mapping<String, String> {
+    for (category in used) { [category] = "${{ steps.diff.outputs.\(category) }}" }
+  }
+  steps {
+    new Steps.Step {
+      uses = Pins.checkout
+      `with` = new Mapping {
+        ["persist-credentials"] = false
+        ["fetch-depth"] = 0
+      }
+    }
+    new Steps.Step {
+      name = "Work out which files changed"
+      id = "diff"
+      env = new Mapping { ["BASE_SHA"] = "${{ github.event.pull_request.base.sha || github.event.before }}" }
+      run = "bash \(scriptPath) \"$BASE_SHA\""
+    }
+  }
+}
+
+/// Gates a job on the changed categories: it needs the classifier and runs only when one of the categories changed. An existing `if:` is
+/// kept, in brackets, and joined with `&&`.
+function gateJob(job: Jobs.Job, categories: List<String>): Jobs.Job =
+  let (cond = condition(categories))
+  let (existingNeeds = job.needs?.toList() ?? List())
+  let (mergedNeeds = if (existingNeeds.contains("changes")) existingNeeds else List("changes") + existingNeeds)
+  (job) {
+    needs = mergedNeeds.toListing()
+    `if` = if (job.`if` == null) cond else "(\(cond)) && (\(job.`if`))"
+  }
+
+/// `paths` for a workflow-level filter, or null when `options.alwaysRun` removes the filter so the workflow runs on every change.
+function pathsUnlessAlways(alwaysRun: List<String>, workflowKey: String, paths: List<String>): Listing<String>? =
+  if (alwaysRun.contains(workflowKey)) null else paths.toListing()

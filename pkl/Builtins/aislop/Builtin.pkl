@@ -2,6 +2,8 @@
 @ModuleInfo { minPklVersion = "0.32.0" }
 module pantheon.scaffold.builtins.Aislop
 
+import "../../Config.pkl"
+import "../../PathPolicy.pkl"
 import "../../Workflows.pkl"
 import "../../Pins.pkl"
 import "../../Tools.pkl"
@@ -9,15 +11,19 @@ import "../Shared.pkl"
 
 /// The code-quality gate (aislop), scored out of 100. aislop's version is pinned in Tools.pkl, because Dependabot does not read an inline npx
 /// version.
-function workflow(): Workflows.Workflow = new {
+function workflow(opts: Config.Options): Workflows.Workflow = new {
   header = #"""
     Code-quality gate (aislop): catches dead imports, duplicate logic, unsafe casts,
     narrative comments, swallowed errors, oversized functions and similar, scored
     out of 100. Enforced in CI because local hooks are bypassable (--no-verify,
     web-UI merges, API commits). Ported from pantheon-org/tekhne.
+
+    Runs on every pull request with its job gated on code changes (a documentation-only
+    diff skips it) at the job level, so the required check still reports.
     """#
   name = "aislop"
   on = Shared.mainTriggers()
+  pathCategories = PathPolicy.categoriesFor(opts.alwaysRun.toList(), "aislop", List("code"))
   permissions = Shared.readOnly
   concurrency = Shared.concurrencyPerRef
   jobs {

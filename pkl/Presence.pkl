@@ -5,6 +5,7 @@
 module pantheon.scaffold.Presence
 
 import "Config.pkl"
+import "PathPolicy.pkl"
 
 /// The names of the builtins, one for each folder of `pkl/Builtins/`: `options.without` takes these names. A test compares this list with the
 /// folder listing, so the two cannot drift. A workflow key can differ from the name (`dist-check` is rendered by the `release` builtin).
@@ -195,7 +196,9 @@ local function optionProblem(opts: Config.Options, without: List<String>): Strin
     "options.versionFile must be a plain path inside the repository: no single quote, no newline, no leading slash and no \"..\", because the release-bump script and its API calls use it as written."
   else if (opts.versionFile != null && without.contains("release-bump"))
     "options.versionFile is set but options.without leaves out \"release-bump\", which is the builtin that uses it. Remove one of the two."
-  else issueProblem(opts, without)
+  else
+    let (alwaysRun = PathPolicy.alwaysRunProblem(opts.alwaysRun.toList()))
+    if (alwaysRun != null) alwaysRun else issueProblem(opts, without)
 
 /// What is wrong with the issue-form options, or null. A component list or a blank-issue setting with the builtin left out is an error rather
 /// than a form that silently never renders.

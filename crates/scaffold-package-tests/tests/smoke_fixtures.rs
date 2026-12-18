@@ -24,7 +24,7 @@ fn smoke_case_a_and_smoke_case_b_render_the_same_file_under_names_that_differ_on
 }
 
 #[test]
-fn the_phase_3_fixtures_render_the_same_24_files_with_the_default_and_with_all_features() {
+fn the_phase_3_fixtures_render_the_same_25_files_with_the_default_and_with_all_features() {
     let expected = [
         ".claude/settings.json",
         ".github/scripts/agnix-assemble-comment.sh",
@@ -34,6 +34,7 @@ fn the_phase_3_fixtures_render_the_same_24_files_with_the_default_and_with_all_f
         ".github/scripts/betterleaks-assemble-comment.sh",
         ".github/scripts/betterleaks-scan.sh",
         ".github/scripts/cargo-deny.sh",
+        ".github/scripts/changed-paths.sh",
         ".github/scripts/check-branch-skew.sh",
         ".github/scripts/check-commit-types.sh",
         ".github/scripts/check-inline-scripts.sh",

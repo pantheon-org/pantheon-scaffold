@@ -17,6 +17,7 @@ class Job {
   environment: Mapping<String, Any>?
   env: Mapping<String, Any>?
   strategy: Mapping<String, Any>?
+  outputs: Mapping<String, String>?
   steps: Listing<Steps.Step>
   raw: Mapping<String, Any>?
 
@@ -45,6 +46,7 @@ class Job {
       when (self.environment != null) { environment = self.environment }
       when (self.env != null) { env = self.env }
       when (self.strategy != null) { strategy = self.strategy }
+      when (self.outputs != null) { outputs = self.outputs }
       steps = self.steps.toList().map((s) -> s.rendered).toListing()
       when (self.raw != null) { ...self.raw }
     }

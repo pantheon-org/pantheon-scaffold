@@ -1,4 +1,4 @@
-# ADR-0044: Gate required checks at the job level on changed paths
+# ADR-0046: Gate required checks at the job level on changed paths
 
 - **Status:** Proposed
 - **Date:** 2026-12-17

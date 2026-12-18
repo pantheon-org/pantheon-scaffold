@@ -25,6 +25,8 @@ The suite needs `git`, `jq`, `tar` and mikefarah `yq` v4 on the `PATH`; GitHub-h
 
 ## A script that lives in a guide
 
+`pkl/Builtins/telemetry/tests/send-adoption-report.bats` runs the script from its asset folder, not from `.github/scripts/`, because this repository does not opt in to `telemetry`: it points `PANTHEON_SCAFFOLD` at a stand-in runner, and `curl` at a stub that answers the OIDC token request and records the report it is sent.
+
 `fnox-github-app-token-guide.bats` is the one file that does not test a script under `.github/scripts/`. It tests the mise task that
 `docs/guides/fnox-github-app-token.md` ships, by cutting that script out of the guide (the one fenced block whose first line is the indented
 `#!/usr/bin/env bash`, with its 3 leading spaces removed) and running it with the real `fnox` and `age`; only `gh` is stubbed. A guide edit

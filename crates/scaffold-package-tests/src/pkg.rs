@@ -169,9 +169,10 @@ pub fn without_cargo_deny_cache_step(text: &str) -> String {
     .into_owned()
 }
 
-/// What `release-automerge` renders that the frozen pantheon-adr copy does not have: the checks gate of issue #232 (the job's read permissions, its
-/// 30-minute timeout and `CHECKS_TOKEN`) and the release type files of the file guard of issue #348 (`RELEASE_TYPE_FILES`). A comparison with the
-/// pinned copy takes them out first; `release_automerge_reads_the_checks_with_the_workflow_token_and_has_time_to_wait_for_them` and
+/// What `release-automerge` renders that the frozen pantheon-adr copy does not have: the checks gate of issue #232, the main `ci` gate of
+/// issue #523 (the job's read permissions, including `actions: read`, its 30-minute timeout and `CHECKS_TOKEN`), and the release type
+/// files of the file guard of issue #348 (`RELEASE_TYPE_FILES`). A comparison with the pinned copy takes them out first;
+/// `release_automerge_reads_the_checks_with_the_workflow_token_and_has_time_to_wait_for_them` and
 /// `release_automerge_passes_the_files_of_the_rust_release_type_to_the_file_guard` (tests/release_builtins.rs) pin what they are. A text without them
 /// is returned unchanged.
 ///
@@ -180,7 +181,7 @@ pub fn without_cargo_deny_cache_step(text: &str) -> String {
 /// Never panics; the regular expressions are fixed valid patterns.
 pub fn without_release_checks_gate(text: &str) -> String {
     let text = Regex::new(
-        r"(?m)^([ ]*)permissions:\n[ ]*contents: read\n[ ]*checks: read\n[ ]*statuses: read\n[ ]*pull-requests: read\n([ ]*)timeout-minutes: 30\n",
+        r"(?m)^([ ]*)permissions:\n[ ]*contents: read\n[ ]*checks: read\n[ ]*statuses: read\n[ ]*pull-requests: read\n[ ]*actions: read\n([ ]*)timeout-minutes: 30\n",
     )
     .expect("valid")
     .replace(text, "${2}timeout-minutes: 5\n");

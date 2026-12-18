@@ -4,11 +4,11 @@ Every open issue carries a native **type** and two issue-field values:
 
 | Field | Values | Means |
 |---|---|---|
-| Type | `Bug`, `Feature`, `Task`, `Spike`, `Documentation`, `Question` | what kind of work it is, one per issue |
+| Type | `Bug`, `Feature`, `Task`, `Spike`, `Documentation`, `Question`, `Dashboard` | what kind of work it is, one per issue; `Dashboard` marks generated pages that are not work |
 | `Priority` | `Urgent`, `High`, `Medium`, `Low` | whether the work stops the estate, leads the queue, queues behind something, or waits on a fact |
 | `Effort` | `Low`, `Medium`, `High` | under an hour; one pull request with its test and docs; a session |
 
-An issue missing any of the three has not been read yet. A `Bug`, `Feature` or `Task` also answers whether it reaches consumer repositories, in a `## Consumer impact` section ([consumer-impact.md](consumer-impact.md)), and carries a `## Acceptance criteria` checkbox list (binary, testable criteria that decide when it can be closed) and a `## Conditions of satisfaction` answer (one sentence naming the observable outcome, plus only the issue-specific gates beyond the standing repository rules). The same check fails one missing any of them. That is a state to report, not to hide: `cargo run -p scaffold-release -- backlog check` names the issue and fails, and it also fails when a retired label still sits on an issue. A `Spike`'s questions are its done condition, so `Spike`, `Documentation` and `Question` are exempt from those three body sections. The published Backlog page and Renovate's pinned Dependency Dashboard are not work, so the check leaves both out.
+An issue missing any of the three has not been read yet. A `Bug`, `Feature` or `Task` also answers whether it reaches consumer repositories, in a `## Consumer impact` section ([consumer-impact.md](consumer-impact.md)), and carries a `## Acceptance criteria` checkbox list (binary, testable criteria that decide when it can be closed) and a `## Conditions of satisfaction` answer (one sentence naming the observable outcome, plus only the issue-specific gates beyond the standing repository rules). The same check fails one missing any of them. That is a state to report, not to hide: `cargo run -p scaffold-release -- backlog check` names the issue and fails, and it also fails when a retired label still sits on an issue. A `Spike`'s questions are its done condition, so `Spike`, `Documentation` and `Question` are exempt from those three body sections. The published Backlog page, Renovate's pinned Dependency Dashboard and any issue of type `Dashboard` are not work, so the check leaves them out.
 
 ## Rate it when you read it, not when you file it
 
@@ -44,7 +44,7 @@ can disagree with the issues it lists. The pinned Backlog issue shows the same p
 workflow rewrites its body from the tracker when an issue changes and nightly, and overwrites any edit
 ([ADR-0035](../../docs/adr/0035-publish-the-backlog-order-to-one-pinned-issue.md)). It is the one
 copy a program keeps; read it, never edit it. Like the check, the page leaves out the published Backlog
-page itself and Renovate's pinned Dependency Dashboard, which are not work. An issue whose next step only
+page itself, Renovate's pinned Dependency Dashboard and any issue of type `Dashboard`, which are not work. An issue whose next step only
 a person can take carries the `needs-human` label, which lists it under "Needs a person".
 
 Do not keep a rank anywhere else — not in another issue body, not in a milestone, not in a project column, not in a hand-written list. Each is a second copy of the facts that goes stale without anything failing. When the facts change, change the issue and ask again:

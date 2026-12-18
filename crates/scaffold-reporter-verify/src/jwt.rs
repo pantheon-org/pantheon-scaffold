@@ -1,0 +1,180 @@
+//! Verifies a GitHub Actions OIDC token: an RS256 JWT signed by a key of `https://token.actions.githubusercontent.com/.well-known/jwks`.
+//! Nothing is trusted before the signature checks: the algorithm is fixed to RS256 (a token that names `none` or an HMAC is refused, not
+//! honoured), the key is found by `kid` in the keys the caller fetched, and only then are the claims read.
+
+use std::fmt;
+
+use base64::Engine;
+use base64::engine::general_purpose::URL_SAFE_NO_PAD;
+use rsa::pkcs1v15::{Signature, VerifyingKey};
+use rsa::signature::Verifier;
+use rsa::{BigUint, RsaPublicKey};
+use serde::Deserialize;
+use sha2::Sha256;
+
+/// The issuer of every token a GitHub Actions run can ask for.
+pub const ISSUER: &str = "https://token.actions.githubusercontent.com";
+/// How far the clocks of GitHub and the verifier may differ, in seconds, for `nbf` and `iat`.
+pub const SKEW: u64 = 60;
+
+/// What a verified token proves.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Claims {
+    /// `owner/name` of the repository the run belongs to.
+    pub repository: String,
+    /// The owner part, as GitHub states it.
+    pub repository_owner: String,
+}
+
+/// Why a token was refused. The text says which rule it broke and never echoes the token.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum VerifyError {
+    /// Not three base64url parts holding JSON.
+    Malformed(&'static str),
+    /// The header names an algorithm other than RS256.
+    Algorithm,
+    /// No key of the set has the token's `kid`, or it is not an RSA key.
+    UnknownKey,
+    /// The signature does not match.
+    Signature,
+    /// A claim is missing or wrong.
+    Claim(&'static str),
+}
+
+impl fmt::Display for VerifyError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Malformed(what) => write!(f, "the token is malformed: {what}"),
+            Self::Algorithm => f.write_str("the token is not signed with RS256"),
+            Self::UnknownKey => f.write_str("no key of GitHub's set signed the token"),
+            Self::Signature => f.write_str("the token's signature does not verify"),
+            Self::Claim(what) => write!(f, "the token's claims are refused: {what}"),
+        }
+    }
+}
+
+impl std::error::Error for VerifyError {}
+
+#[derive(Deserialize)]
+struct Header {
+    alg: String,
+    kid: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct Jwks {
+    keys: Vec<Jwk>,
+}
+
+#[derive(Deserialize)]
+struct Jwk {
+    kty: String,
+    kid: Option<String>,
+    n: Option<String>,
+    e: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct Payload {
+    iss: Option<String>,
+    aud: Option<Audience>,
+    exp: Option<u64>,
+    nbf: Option<u64>,
+    iat: Option<u64>,
+    repository: Option<String>,
+    repository_owner: Option<String>,
+}
+
+/// `aud` is a string or a list of strings.
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum Audience {
+    One(String),
+    Many(Vec<String>),
+}
+
+fn decode(part: &str, what: &'static str) -> Result<Vec<u8>, VerifyError> {
+    URL_SAFE_NO_PAD
+        .decode(part)
+        .map_err(|_| VerifyError::Malformed(what))
+}
+
+fn key_for(jwks: &str, kid: &str) -> Result<RsaPublicKey, VerifyError> {
+    let set: Jwks = serde_json::from_str(jwks).map_err(|_| VerifyError::UnknownKey)?;
+    let jwk = set
+        .keys
+        .into_iter()
+        .find(|k| k.kty == "RSA" && k.kid.as_deref() == Some(kid))
+        .ok_or(VerifyError::UnknownKey)?;
+    let (Some(n), Some(e)) = (jwk.n, jwk.e) else {
+        return Err(VerifyError::UnknownKey);
+    };
+    let n = BigUint::from_bytes_be(
+        &decode(&n, "the key modulus").map_err(|_| VerifyError::UnknownKey)?,
+    );
+    let e = BigUint::from_bytes_be(
+        &decode(&e, "the key exponent").map_err(|_| VerifyError::UnknownKey)?,
+    );
+    RsaPublicKey::new(n, e).map_err(|_| VerifyError::UnknownKey)
+}
+
+/// Verifies `token` against `jwks` (the body of GitHub's key endpoint) at `now` (seconds since the epoch) for `audience`.
+///
+/// # Errors
+///
+/// Returns the first rule the token breaks: its form, its algorithm, its key, its signature, then its claims (issuer, audience, expiry, not
+/// before, issued at, repository and owner).
+pub fn verify(token: &str, jwks: &str, audience: &str, now: u64) -> Result<Claims, VerifyError> {
+    let mut parts = token.split('.');
+    let (Some(header), Some(payload), Some(signature), None) =
+        (parts.next(), parts.next(), parts.next(), parts.next())
+    else {
+        return Err(VerifyError::Malformed("it is not three parts"));
+    };
+    let head: Header = serde_json::from_slice(&decode(header, "the header")?)
+        .map_err(|_| VerifyError::Malformed("the header is not JSON"))?;
+    if head.alg != "RS256" {
+        return Err(VerifyError::Algorithm);
+    }
+    let key = key_for(jwks, head.kid.as_deref().ok_or(VerifyError::UnknownKey)?)?;
+    let signature = Signature::try_from(decode(signature, "the signature")?.as_slice())
+        .map_err(|_| VerifyError::Signature)?;
+    let signed = format!("{header}.{payload}");
+    VerifyingKey::<Sha256>::new(key)
+        .verify(signed.as_bytes(), &signature)
+        .map_err(|_| VerifyError::Signature)?;
+
+    let claims: Payload = serde_json::from_slice(&decode(payload, "the payload")?)
+        .map_err(|_| VerifyError::Malformed("the payload is not JSON"))?;
+    if claims.iss.as_deref() != Some(ISSUER) {
+        return Err(VerifyError::Claim("the issuer is not GitHub Actions"));
+    }
+    let audience_ok = match &claims.aud {
+        Some(Audience::One(one)) => one == audience,
+        Some(Audience::Many(many)) => many.iter().any(|a| a == audience),
+        None => false,
+    };
+    if !audience_ok {
+        return Err(VerifyError::Claim("the audience is not this verifier's"));
+    }
+    match claims.exp {
+        Some(exp) if exp > now => {}
+        _ => return Err(VerifyError::Claim("the token has expired")),
+    }
+    if claims.nbf.is_some_and(|nbf| nbf > now + SKEW) {
+        return Err(VerifyError::Claim("the token is not valid yet"));
+    }
+    if claims.iat.is_some_and(|iat| iat > now + SKEW) {
+        return Err(VerifyError::Claim("the token was issued in the future"));
+    }
+    let (Some(repository), Some(owner)) = (claims.repository, claims.repository_owner) else {
+        return Err(VerifyError::Claim("it names no repository"));
+    };
+    if repository.split_once('/').map(|(o, _)| o) != Some(owner.as_str()) {
+        return Err(VerifyError::Claim("the repository is not under its owner"));
+    }
+    Ok(Claims {
+        repository,
+        repository_owner: owner,
+    })
+}

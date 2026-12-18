@@ -93,6 +93,15 @@ class Options {
   /// are validated and the live comparison is skipped with a warning. Off by default: a consumer that does not opt in gets no workflow and
   /// no new secret.
   rulesets: Boolean = false
+  /// Whether the repository reports its onboarding to pantheon-scaffold (the `telemetry` toggle, #532). Renders `.github/workflows/telemetry.yml` and
+  /// `.github/scripts/send-adoption-report.sh`: on a push to main that changes `scaffold.pkl`, the manifest or the runner pin, and once a week, the
+  /// workflow builds one small report from `doctor --json` and `check` and sends it, with the job's GitHub OIDC token, to the adoption verifier, which
+  /// posts it as a comment on the "Adoption reports" issue of pantheon-org/pantheon-scaffold under the reporter App (ADR-0045). The report holds only the package and runner versions, the ecosystem, the option
+  /// values, the Builtins present and left out, the Preset file names, the count of drifted files and whether `check` passes: no file contents, secrets,
+  /// commits or authors. The exact payload is written to the job summary on every run and printed by `send-adoption-report.sh --print`. The job holds no secret: it needs only `contents: read` and
+  /// `id-token: write`. Off by default: a consumer that does not opt in gets no workflow and no script, and sends
+  /// nothing.
+  telemetry: Boolean = false
   /// Whether a job that fails cancels the rest of its workflow's run (ADR-0037). GitHub Actions has no workflow-level fail-fast: the jobs of a
   /// run that have no `needs` between them all run to the end, even after one has failed and the verdict cannot change. On (the default), each
   /// job that another job can still be running beside gets a watcher job, `<job>-cancel-run`, which needs it, runs only when it fails and calls

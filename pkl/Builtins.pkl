@@ -184,7 +184,33 @@ function prIssue(opts: Config.Options): Workflows.Workflow = prIssueBuiltin.work
 /// Reports the repository's onboarding to pantheon-scaffold (`options.telemetry`, off by default): the report goes to the adoption verifier with the job's OIDC token (no secret),
 /// with the payload printed in the job summary first.
 function telemetry(opts: Config.Options, p: Presence.Present): Workflows.Workflow =
-  telemetryBuiltin.workflow(opts, Presence.builtinNames.filter((n) -> p.has(n)))
+  telemetryBuiltin.workflow(opts, Presence.builtinNames.filter((n) -> p.has(n)), renderingBuiltins(opts, p))
+
+/// The Builtins that are loaded but render no file with these options, because the option that switches them is off or unset. `rust-idioms` with
+/// `rustIdioms = false` is loaded and renders nothing, which `without` does not record. Each line follows the `when` that gates the Builtin's files
+/// in `standardWorkflows`, `toolingFiles` and `parameterisedFiles`; the package test `telemetry.rs` fails when one drifts from what a render writes.
+local function idleBuiltins(opts: Config.Options): List<String> =
+  List(
+    List("rulesets", opts.rulesets),
+    List("pr-issue", opts.prIssue),
+    List("rust-complexity", opts.rustComplexity),
+    List("rust-idioms", opts.rustIdioms),
+    List("telemetry", opts.telemetry),
+    List("actions-lock", opts.actionsLock),
+    List("backlog-issue", opts.backlogIssue),
+    List("release-bump", opts.versionFile != null),
+    List("mise-ci", !opts.miseTasks.isEmpty),
+    List("pages", opts.pages != null),
+    List("audit-skill", opts.skills),
+    List("coderabbit", opts.resolvedReviewBot() == "coderabbit"),
+    List("pr-agent", opts.resolvedReviewBot() == "pr-agent")
+  ).filter((pair) -> !(pair[1] as Boolean)).map((pair) -> pair[0] as String)
+
+/// The Builtins that render at least one file: the present ones, less those `idleBuiltins` names. This is what the adoption report calls rendered,
+/// against `builtins_present`, which is what is loaded.
+function renderingBuiltins(opts: Config.Options, p: Presence.Present): List<String> =
+  let (idle = idleBuiltins(opts))
+  Presence.builtinNames.filter((n) -> p.has(n) && !idle.contains(n))
 
 /// Verifies `.github/workflows/actions.lock` with `gh actions-lock` on every pull request and push to main (`options.actionsLock`). The consumer
 /// upgrade workflow regenerates the lock when the option is on.

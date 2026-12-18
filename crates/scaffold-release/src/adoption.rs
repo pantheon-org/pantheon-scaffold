@@ -92,8 +92,12 @@ pub struct Report {
     pub ecosystem: String,
     /// The option values set in `scaffold.pkl`; each a string, a number or a boolean.
     pub options: BTreeMap<String, Value>,
-    /// The Builtins that render.
+    /// The Builtins loaded: every one the render did not leave out, whether or not it renders a file.
     pub builtins_present: Vec<String>,
+    /// The Builtins that render at least one file, a subset of `builtins_present`. A report sent before the field existed
+    /// holds none, which is not the same as an empty list: it cannot say.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub builtins_rendered: Option<Vec<String>>,
     /// The Builtins left out.
     pub builtins_left_out: Vec<LeftOut>,
     /// The file names of the Presets, not their contents.
@@ -181,6 +185,9 @@ impl Report {
             }
         }
         names("builtins_present", &self.builtins_present)?;
+        if let Some(rendered) = &self.builtins_rendered {
+            names("builtins_rendered", rendered)?;
+        }
         if self.builtins_left_out.len() > MAX_LIST {
             return Err(format!(
                 "builtins_left_out holds more than {MAX_LIST} entries"
@@ -435,6 +442,7 @@ pub fn render(records: &[Record], today: Date, latest_release: Option<&str>) -> 
             .collect::<Vec<_>>()
     }));
     section(&mut page, "Options set", &options, newest.len());
+    rendered_section(&mut page, &newest);
     let left_out = tally(
         newest
             .iter()
@@ -455,6 +463,29 @@ pub fn render(records: &[Record], today: Date, latest_release: Option<&str>) -> 
         let _ = writeln!(page, "| {} | {} |", cell(repository), points.join(", "));
     }
     page
+}
+
+/// The Builtins that render a file, over the consumers whose report says (`builtins_rendered`); one that predates the field is left out.
+fn rendered_section(page: &mut String, newest: &[&Record]) {
+    let reporting: Vec<&Vec<String>> = newest
+        .iter()
+        .filter_map(|r| r.report.builtins_rendered.as_ref())
+        .collect();
+    let rendered = tally(
+        reporting
+            .iter()
+            .flat_map(|list| list.iter().cloned())
+            .collect::<Vec<_>>(),
+    );
+    page.push_str(
+        "Builtins counted below are the ones that render at least one file (`builtins_rendered`), not every one a configuration loads (`builtins_present`). A consumer whose report predates the field is left out of the count.\n\n",
+    );
+    section(
+        page,
+        "Builtins that render files",
+        &rendered,
+        reporting.len(),
+    );
 }
 
 fn section(page: &mut String, title: &str, rows: &[(String, usize)], consumers: usize) {
@@ -538,6 +569,7 @@ mod tests {
   "ecosystem": "rust",
   "options": {"toolchain": "1.96.1", "rustIdioms": true, "jobs": 2},
   "builtins_present": ["rust-ci", "hk"],
+  "builtins_rendered": ["rust-ci"],
   "builtins_left_out": [{"name": "renovate", "reason": "uses Dependabot"}],
   "presets": ["rust-ci.pkl"],
   "drifted_files": 3,
@@ -601,7 +633,10 @@ mod tests {
             .iter()
             .map(|v| v.as_str().unwrap())
             .collect();
-        assert_eq!(required, in_report);
+        // `builtins_rendered` is described but optional: reports sent before it existed lack it.
+        let mut required_and_rendered = required.clone();
+        required_and_rendered.insert("builtins_rendered");
+        assert_eq!(required_and_rendered, in_report);
         assert_eq!(schema["additionalProperties"], Value::Bool(false));
         assert_eq!(schema["properties"]["schema_version"]["const"], 1);
     }
@@ -855,6 +890,33 @@ mod tests {
             "{page}"
         );
         assert!(page.contains("not listed"), "{page}");
+    }
+
+    #[test]
+    fn render_counts_the_builtins_that_render_and_not_the_ones_only_loaded() {
+        let mut a = record("pantheon-org/a", "2026-12-17", "0.6.0", 0);
+        a.report.builtins_present = vec!["rust-ci".into(), "rust-idioms".into()];
+        a.report.builtins_rendered = Some(vec!["rust-ci".into()]);
+        let mut old = record("pantheon-org/b", "2026-12-17", "0.6.0", 0);
+        old.report.builtins_rendered = None;
+        let page = render(&[a, old], day("2026-12-17"), None);
+        assert!(page.contains("### Builtins that render files"), "{page}");
+        assert!(page.contains("| rust-ci | 1 of 1 |"), "{page}");
+        assert!(!page.contains("| rust-idioms |"), "{page}");
+    }
+
+    #[test]
+    fn a_report_without_builtins_rendered_still_parses_and_is_kept_without_the_field() {
+        let report = parse_body(&body(
+            &GOOD.replace("  \"builtins_rendered\": [\"rust-ci\"],\n", ""),
+        ))
+        .unwrap();
+        assert_eq!(report.builtins_rendered, None);
+        assert!(
+            !serde_json::to_string(&report)
+                .unwrap()
+                .contains("builtins_rendered")
+        );
     }
 
     #[test]

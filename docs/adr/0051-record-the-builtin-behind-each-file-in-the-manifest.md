@@ -1,8 +1,8 @@
-# ADR-0050: Record the Builtin behind each file in the manifest
+# ADR-0051: Record the Builtin behind each file in the manifest
 
-- **Status:** Accepted
+- **Status:** Proposed
 - **Date:** 2026-12-18
-- **Provenance:** Decided in the change that adds this file, by thoroc, in the project thread that merged #571's first fix and chose this follow-up over closing it ([#586](https://github.com/pantheon-org/pantheon-scaffold/issues/586)).
+- **Provenance:** Proposed in the change that adds this file. thoroc chose this design over closing [#571](https://github.com/pantheon-org/pantheon-scaffold/issues/571) with the option-derived list, in the project thread ([#586](https://github.com/pantheon-org/pantheon-scaffold/issues/586)); the owner has not accepted the ADR yet.
 
 ## Context
 

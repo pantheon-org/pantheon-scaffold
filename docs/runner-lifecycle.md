@@ -8,7 +8,7 @@ A released package is loaded from a `package://` URI that carries its version. T
 
 A package URI with no readable version is an error, never ignored. After every render the runner records the version in `.pkl-gen/manifest.json` as `packageVersion`, and the Presets the config applied as `presets` (path to hash; see [presets-design.md](presets-design.md)).
 
-Each entry of the manifest also records the Builtin or Builtins that render the file (`builtins`), copied from the contract by `render`. A file no Builtin owns has none. `check` and `doctor` warn when an entry lacks the Builtins the contract names (the fix is a `render`, which rewrites only the manifest), and `check --strict` fails ([ADR-0050](adr/0050-record-the-builtin-behind-each-file-in-the-manifest.md)).
+Each entry of the manifest also records the Builtin or Builtins that render the file (`builtins`), copied from the contract by `render`. A file no Builtin owns has none. `check` and `doctor` warn when an entry lacks the Builtins the contract names (the fix is a `render`, which rewrites only the manifest), and `check --strict` fails ([ADR-0051](adr/0051-record-the-builtin-behind-each-file-in-the-manifest.md)).
 
 ## Rules checked before anything is rendered
 

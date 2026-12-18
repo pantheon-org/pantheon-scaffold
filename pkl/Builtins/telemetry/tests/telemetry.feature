@@ -47,6 +47,6 @@ Feature: the telemetry builtin
     And I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
     When I run "check <repo>/scaffold.pkl --root <repo> --allow-local-package <package> --strict"
     Then the exit code is 0
-    And the file ".pkl-gen/manifest.json" contains "\"builtins\": ["
-    And the file ".pkl-gen/manifest.json" contains "\"telemetry\""
+    And the file ".pkl-gen/manifest.json" contains '"builtins": ['
+    And the file ".pkl-gen/manifest.json" contains '"telemetry"'
     And the error does not contain "does not record which Builtin"

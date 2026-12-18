@@ -1,5 +1,30 @@
 # Changelog
 
+## [0.7.0](https://github.com/pantheon-org/pantheon-scaffold/compare/v0.6.1...v0.7.0) (2026-12-18)
+
+
+### ⚠ BREAKING CHANGES
+
+* **options:** default releaseAutomerge to always and pin existing consumers on upgrade ([#538](https://github.com/pantheon-org/pantheon-scaffold/issues/538))
+* **workflows:** gate required checks on changed paths ([#562](https://github.com/pantheon-org/pantheon-scaffold/issues/562))
+
+### Features
+
+* **adoption:** show the rendered page on the adoption reports issue ([#565](https://github.com/pantheon-org/pantheon-scaffold/issues/565)) ([d3a00c0](https://github.com/pantheon-org/pantheon-scaffold/commit/d3a00c0de48631b304d9ae762967d1b6bb53cdca))
+* **backlog:** show type and effort as coloured pills ([#573](https://github.com/pantheon-org/pantheon-scaffold/issues/573)) ([221a7c1](https://github.com/pantheon-org/pantheon-scaffold/commit/221a7c1ad8b93e566719ccb5c021b5521be50cc0))
+* **manifest:** record which Builtin renders each file ([#587](https://github.com/pantheon-org/pantheon-scaffold/issues/587)) ([65eaf8a](https://github.com/pantheon-org/pantheon-scaffold/commit/65eaf8a2ae75f4d2e3454f8ac6c81fe87f2b49e7))
+* **options:** default releaseAutomerge to always and pin existing consumers on upgrade ([#538](https://github.com/pantheon-org/pantheon-scaffold/issues/538)) ([96da6a8](https://github.com/pantheon-org/pantheon-scaffold/commit/96da6a81d260595d22c7d7bbe1395f97345d59bb))
+* **pkl:** add the rust-complexity builtin and adopt its limits ([#566](https://github.com/pantheon-org/pantheon-scaffold/issues/566)) ([d069538](https://github.com/pantheon-org/pantheon-scaffold/commit/d069538191960e0e384f7416a6d09970ea30eaa9))
+* **pkl:** label pull requests that have a merge conflict ([#575](https://github.com/pantheon-org/pantheon-scaffold/issues/575)) ([d6df158](https://github.com/pantheon-org/pantheon-scaffold/commit/d6df1583291bf81261660fe2d8f3d72aed55410c))
+* **release:** promote a release automatically once its verify jobs pass ([#560](https://github.com/pantheon-org/pantheon-scaffold/issues/560)) ([d097ebe](https://github.com/pantheon-org/pantheon-scaffold/commit/d097ebeae83f81a6e608b2c11a179c89edb292d2)), refs [#528](https://github.com/pantheon-org/pantheon-scaffold/issues/528)
+* **workflows:** gate required checks on changed paths ([#562](https://github.com/pantheon-org/pantheon-scaffold/issues/562)) ([fbedaba](https://github.com/pantheon-org/pantheon-scaffold/commit/fbedaba9a16a0b3f8f56fcbd0b85ec4de7e371a3))
+
+
+### Bug Fixes
+
+* **adoption:** report which Builtins render, not only which are loaded ([#581](https://github.com/pantheon-org/pantheon-scaffold/issues/581)) ([ba0abc7](https://github.com/pantheon-org/pantheon-scaffold/commit/ba0abc7ef0bc342ef5e7be3b9b7cc264aa075e3a))
+* **migrate:** detect the skill a repository ships and set skills ([#582](https://github.com/pantheon-org/pantheon-scaffold/issues/582)) ([ec59843](https://github.com/pantheon-org/pantheon-scaffold/commit/ec598431c67c1fe757a15d813b3388ccac3191dd))
+
 ## [0.6.1](https://github.com/pantheon-org/pantheon-scaffold/compare/v0.6.0...v0.6.1) (2026-12-18)
 
 

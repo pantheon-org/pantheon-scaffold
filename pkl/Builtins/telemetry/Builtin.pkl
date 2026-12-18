@@ -16,7 +16,7 @@ import "../Shared.pkl"
 /// The verifier that receives a report, and the audience the OIDC token is requested for. The audience is fixed so a token minted for another
 /// service is refused by the verifier, and the verifier's tokens cannot be replayed elsewhere. docs/guides/deploy-the-adoption-verifier.md sets
 /// the workers.dev subdomain that makes this address true.
-const endpoint: String = "https://pantheon-scaffold-adoption.pantheon-org.workers.dev"
+const endpoint: String = "https://pantheon-scaffold-adoption.pantheon-ai-reporter.workers.dev"
 const audience: String = "pantheon-scaffold-adoption"
 
 /// Reports on a push to main that changes what the report says, and once a week. `builtinsPresent` is every Builtin the render did not leave out,

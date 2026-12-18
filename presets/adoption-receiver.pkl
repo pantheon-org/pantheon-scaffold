@@ -110,6 +110,19 @@ workflow: Workflows.Workflow = new {
             """#
         }
         new {
+          name = "Show the page on the issue"
+          `if` = "steps.receive.outcome == 'success'"
+          env = new Mapping { ["ISSUE_NUMBER"] = "${{ github.event.issue.number }}" }
+          run = #"""
+            {
+              printf '%s\n\n' 'Reports from consumers that opted in to telemetry, kept by the receiver on the \#(dataBranch) branch (comments are deleted once recorded; do not comment here, rename or close this issue, because the receiver and the verifier find it by its title). The page below is rebuilt after every report; see [docs/adoption.md](https://github.com/pantheon-org/pantheon-scaffold/blob/main/docs/adoption.md).'
+              cat data/README.md
+            } | head -c 60000 > issue-body.md
+            gh api -X PATCH "repos/${GITHUB_REPOSITORY}/issues/${ISSUE_NUMBER}" -F body=@issue-body.md --silent || echo "::warning::could not update the issue body"
+
+            """#
+        }
+        new {
           name = "Delete the comment"
           `if` = "always()"
           run = "gh api -X DELETE \"repos/${GITHUB_REPOSITORY}/issues/comments/${COMMENT_ID}\"\n"

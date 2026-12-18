@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.6.1](https://github.com/pantheon-org/pantheon-scaffold/compare/v0.6.0...v0.6.1) (2026-12-18)
+
+
+### Features
+
+* **census:** keep the consumer adoption history from pushed reports ([#547](https://github.com/pantheon-org/pantheon-scaffold/issues/547)) ([06eef77](https://github.com/pantheon-org/pantheon-scaffold/commit/06eef77e9f2f4fccdc1ffcc80f61d7c0d818cc7b))
+* **telemetry:** add an opt-in builtin that reports a consumer's onboarding ([#552](https://github.com/pantheon-org/pantheon-scaffold/issues/552)) ([6df3d5c](https://github.com/pantheon-org/pantheon-scaffold/commit/6df3d5cce703316c63d9eb8dfb0b27645cc3c5e8))
+* **telemetry:** report through a verifier that checks the job's OIDC token ([#555](https://github.com/pantheon-org/pantheon-scaffold/issues/555)) ([2aaecc4](https://github.com/pantheon-org/pantheon-scaffold/commit/2aaecc4d7f78d8ac4ef20f96f87fa955b7627d63))
+
+
+### Bug Fixes
+
+* **ci:** block the release merge while main ci is red ([#554](https://github.com/pantheon-org/pantheon-scaffold/issues/554)) ([c757aba](https://github.com/pantheon-org/pantheon-scaffold/commit/c757aba7398f3e4298d8563684738cb2f69594d6))
+
 ## [0.6.0](https://github.com/pantheon-org/pantheon-scaffold/compare/v0.5.2...v0.6.0) (2026-12-17)
 
 

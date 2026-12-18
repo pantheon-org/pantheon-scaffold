@@ -64,3 +64,4 @@ Where the other kinds of record live:
 | [0043](0043-generate-builtin-configs-from-pkl-code.md) | Generate Builtin config files from Pkl code | Accepted | 2026-12-16 |
 | [0044](0044-report-consumer-adoption-through-a-dedicated-github-app.md) | Report consumer adoption through a dedicated GitHub App | Superseded | 2026-12-17 |
 | [0045](0045-verify-adoption-reports-with-github-oidc-in-a-worker.md) | Verify adoption reports with GitHub OIDC in a Cloudflare Worker | Accepted | 2026-12-18 |
+| [0046](0046-promote-a-release-automatically-after-its-verify-jobs-pass.md) | Promote a release automatically after its verify jobs pass | Proposed | 2026-12-18 |

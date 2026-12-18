@@ -664,8 +664,20 @@ pub(crate) fn parse_for_test(args: &[&str]) -> Result<ReleaseCli, String> {
 
 #[cfg(test)]
 mod tests {
-    use super::Hours;
+    use super::{Hours, dispatch, parse_for_test};
+    use std::path::Path;
     use std::str::FromStr;
+
+    fn run(args: &[&str], root: &Path) -> (i32, String, String) {
+        let cli = parse_for_test(args).expect("the command line parses");
+        let (mut out, mut err) = (Vec::new(), Vec::new());
+        let code = dispatch(cli, root, &mut out, &mut err);
+        (
+            code,
+            String::from_utf8(out).unwrap(),
+            String::from_utf8(err).unwrap(),
+        )
+    }
 
     #[test]
     fn hours_must_be_a_positive_whole_number() {
@@ -677,5 +689,42 @@ mod tests {
                 format!("--since needs a positive number of hours, not {bad:?}")
             );
         }
+    }
+
+    #[test]
+    fn dispatch_returns_the_adoption_commands_exit_code() {
+        let dir = tempfile::tempdir().unwrap();
+        let data = dir.path().join("data");
+        let data_arg = data.to_string_lossy().into_owned();
+        let (code, out, _) = run(
+            &[
+                "adoption",
+                "--data",
+                &data_arg,
+                "--today",
+                "2026-12-18",
+                "render",
+            ],
+            dir.path(),
+        );
+        assert_eq!(code, 0);
+        assert!(out.contains("No consumer has reported yet."), "{out}");
+        let missing = dir.path().join("missing");
+        let missing_arg = missing.to_string_lossy().into_owned();
+        let (code, _, err) = run(
+            &[
+                "adoption",
+                "--data",
+                &data_arg,
+                "--today",
+                "2026-12-18",
+                "receive",
+                "--body",
+                &missing_arg,
+            ],
+            dir.path(),
+        );
+        assert_eq!(code, 1);
+        assert!(err.contains("missing"), "{err}");
     }
 }

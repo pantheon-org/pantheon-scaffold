@@ -1653,6 +1653,20 @@ mod tests {
     }
 
     #[test]
+    fn check_latest_and_bulk_choices_reach_their_flags() {
+        assert!(flags(&["check", "x.pkl", "--strict"]).strict);
+        assert_eq!(flags(&["latest", "--attempts", "4"]).attempts, 4);
+        let init_presets = flags(&["init", "--as-presets"]);
+        assert!(init_presets.as_presets && !init_presets.accept_builtins);
+        let init_accept = flags(&["init", "--accept-builtins"]);
+        assert!(init_accept.accept_builtins && !init_accept.as_presets);
+        let migrate_presets = flags(&["migrate", "--as-presets"]);
+        assert!(migrate_presets.as_presets && !migrate_presets.accept_builtins);
+        let migrate_accept = flags(&["migrate", "--accept-builtins"]);
+        assert!(migrate_accept.accept_builtins && !migrate_accept.as_presets);
+    }
+
+    #[test]
     fn options_with_a_value() {
         let f = flags(&[
             "freshness",

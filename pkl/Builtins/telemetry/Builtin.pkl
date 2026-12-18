@@ -1,0 +1,98 @@
+/// The telemetry builtin. `Builtins.pkl` re-exports it; import `Builtins.pkl`, not this file.
+///
+/// A consumer that opts in (`options.telemetry`) sends one small report to pantheon-scaffold, so the scaffold learns that a repository has
+/// onboarded and what it uses, without polling GitHub (#532, ADR-0045). The consumer holds no secret: the job proves who it is with the GitHub
+/// OIDC token it can request (`id-token: write`), and a verifier (a Cloudflare Worker, crates/scaffold-reporter-worker) checks that token and posts
+/// the report as a comment on one issue under the reporter App. The App's key lives only in the verifier.
+@ModuleInfo { minPklVersion = "0.32.0" }
+module pantheon.scaffold.builtins.Telemetry
+
+import "../../Config.pkl"
+import "../../GenFiles.pkl"
+import "../../Pins.pkl"
+import "../../Workflows.pkl"
+import "../Shared.pkl"
+
+/// The verifier that receives a report, and the audience the OIDC token is requested for. The audience is fixed so a token minted for another
+/// service is refused by the verifier, and the verifier's tokens cannot be replayed elsewhere. docs/guides/deploy-the-adoption-verifier.md sets
+/// the workers.dev subdomain that makes this address true.
+const endpoint: String = "https://pantheon-scaffold-adoption.pantheon-ai-reporter.workers.dev"
+const audience: String = "pantheon-scaffold-adoption"
+
+/// Reports on a push to main that changes what the report says, and once a week. `builtinsPresent` is every Builtin the render did not leave out,
+/// which the script subtracts the report's left-out list from.
+function workflow(opts: Config.Options, builtinsPresent: List<String>): Workflows.Workflow = new {
+  header = #"""
+    Reports this repository's onboarding to pantheon-org/pantheon-scaffold, so the scaffold can see
+    which package it is on and what it uses, without polling GitHub. Opt in with
+    options.telemetry in scaffold.pkl; leave it out with telemetry = false.
+
+    What is sent: the package and runner version, the ecosystem, the option values, the Builtins
+    present and left out, the Preset file names, the count of drifted files and whether `check`
+    passes. No file contents, secrets, commits or authors. The exact payload is written to the job
+    summary on every run, before anything leaves, and `bash .github/scripts/send-adoption-report.sh
+    --print` prints it locally.
+
+    The job holds no secret. It asks GitHub for an OIDC token that proves which repository it runs in,
+    and sends the report and that token to the verifier at \#(endpoint). The verifier checks the token
+    and posts the report as a comment on the "Adoption reports" issue under the reporter App.
+    Sends on a push to main that changes scaffold.pkl, the manifest or the runner pin, and weekly.
+    """#
+  name = "Adoption report"
+  on = new Mapping<String, Any?> {
+    ["push"] = new Mapping {
+      ["branches"] = new Listing { "main" }
+      ["paths"] = new Listing { "scaffold.pkl"; ".pkl-gen/manifest.json"; ".mise.toml"; "mise.toml"; ".github/workflows/telemetry.yml" }
+    }
+    ["schedule"] = new Listing { new Mapping { ["cron"] = "23 5 * * 1" } }
+    ["workflow_dispatch"] = new Mapping {}
+  }
+  permissions = Shared.readOnly
+  concurrency = new Mapping {
+    ["group"] = "telemetry"
+    ["cancel-in-progress"] = false
+  }
+  jobs {
+    ["report"] {
+      name = "Adoption report"
+      `timeout-minutes` = 10
+      permissions = new Mapping<String, String> {
+        ["contents"] = "read"
+        ["id-token"] = "write"
+      }
+      steps {
+        ...Shared.miseSetup()
+        new {
+          name = "Install the pinned tools from the lock file"
+          run = "mise install --locked"
+        }
+        new {
+          name = "Build the report and print it in the job summary"
+          env = new Mapping {
+            ["GITHUB_TOKEN"] = "${{ github.token }}"
+            ["BUILTINS"] = builtinsPresent.join(" ")
+          }
+          run = #"""
+            mise x -- bash .github/scripts/send-adoption-report.sh --print > report.json
+            { echo '### Adoption report'; echo '```json'; cat report.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+            """#
+        }
+        new {
+          name = "Send the report with this job's OIDC token"
+          env = new Mapping {
+            ["REPORT_FILE"] = "report.json"
+            ["ADOPTION_ENDPOINT"] = endpoint
+            ["ADOPTION_AUDIENCE"] = audience
+          }
+          run = "bash .github/scripts/send-adoption-report.sh --send\n"
+        }
+      }
+    }
+  }
+}
+
+/// The script the workflow runs, and that prints the payload locally.
+function toolingFiles(): Mapping<String, GenFiles.GenFile> = new {
+  [".github/scripts/send-adoption-report.sh"] = new GenFiles.GenFile { content = read("assets/send-adoption-report.sh").text; executable = true }
+}

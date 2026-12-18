@@ -1,0 +1,42 @@
+Feature: the telemetry builtin
+  A consumer that opts in reports its onboarding to pantheon-scaffold: the job sends the report and its GitHub OIDC token to a verifier, which
+  posts one comment on the "Adoption reports" issue under the reporter App. The job holds no secret. The option is off by default, so a
+  consumer that does not opt in gets no workflow and no script, and sends nothing (docs/adoption.md).
+
+  Scenario: telemetry on renders the workflow and the script
+    Given a new git repository
+    And the project "telemetry"
+    When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    Then the exit code is 0
+    And the file ".github/workflows/telemetry.yml" exists
+    And the file ".github/workflows/telemetry.yml" contains "name: Adoption report\n"
+    And the file ".github/workflows/telemetry.yml" contains "id-token: write"
+    And the file ".github/workflows/telemetry.yml" contains "ADOPTION_AUDIENCE: pantheon-scaffold-adoption"
+    And the file ".github/workflows/telemetry.yml" contains "send-adoption-report.sh --print"
+    And the file ".github/scripts/send-adoption-report.sh" exists
+
+  Scenario: the job holds no secret and no App token
+    Given a new git repository
+    And the project "telemetry"
+    When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    Then the exit code is 0
+    And the file ".github/workflows/telemetry.yml" does not contain "secrets."
+    And the file ".github/workflows/telemetry.yml" does not contain "create-github-app-token"
+    And the file ".github/workflows/telemetry.yml" does not contain "pantheon-ai-bot"
+    And the file ".github/workflows/telemetry.yml" does not contain "pull-requests"
+
+  Scenario: without the option nothing is rendered
+    Given a new git repository
+    And the project "telemetry-none"
+    When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    Then the exit code is 0
+    And the file ".github/workflows/telemetry.yml" does not exist
+    And the file ".github/scripts/send-adoption-report.sh" does not exist
+
+  Scenario: telemetry on while the builtin is left out fails and names both options
+    Given a new empty repository
+    And the project "telemetry-left-out"
+    When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    Then the exit code is 1
+    And the error contains 'options.telemetry is true but options.without leaves out "telemetry"'
+    And the file ".github/workflows/telemetry.yml" does not exist

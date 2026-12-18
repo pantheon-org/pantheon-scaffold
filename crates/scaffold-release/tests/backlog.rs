@@ -410,6 +410,30 @@ fn check_passes_with_the_dependency_dashboard_left_out_of_its_count() {
 }
 
 #[test]
+fn a_dashboard_typed_issue_is_left_out_with_an_ordinary_title_and_body() {
+    let (dir, payload) = project(&[
+        issue(8, "Dashboard", None, None, &[]),
+        issue(1, "Task", Some("Urgent"), Some("Low"), &[]),
+    ]);
+    let (code, out, err) = check(dir.path(), &payload);
+    assert_eq!((code, err.as_str()), (0, ""), "{out}");
+    assert!(out.contains("(1 issue)"), "{out}");
+
+    let (code, out, err) = run(
+        dir.path(),
+        &[
+            "backlog",
+            "render",
+            "--issues",
+            &payload.display().to_string(),
+        ],
+    );
+    assert_eq!((code, err.as_str()), (0, ""));
+    assert!(out.contains("1 open"), "{out}");
+    assert!(!out.contains("issues/8"), "{out}");
+}
+
+#[test]
 fn render_leaves_the_dependency_dashboard_off_the_page() {
     let (dir, payload) = project(&[
         dashboard(3),

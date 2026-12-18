@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/pantheon-org/pantheon-scaffold/docs/adoption-report.schema.json",
+  "title": "Adoption report",
+  "description": "What a consumer repository reports about itself (schema_version 1). Written by hand and kept in step with the Report type in crates/scaffold-release/src/adoption.rs by a test there.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "repository",
+    "package_version",
+    "runner_version",
+    "ecosystem",
+    "options",
+    "builtins_present",
+    "builtins_left_out",
+    "presets",
+    "drifted_files",
+    "tools",
+    "check_passes"
+  ],
+  "$defs": {
+    "text": { "type": "string", "minLength": 1, "maxLength": 200 },
+    "names": { "type": "array", "maxItems": 100, "items": { "$ref": "#/$defs/text" } }
+  },
+  "properties": {
+    "schema_version": { "const": 1 },
+    "repository": {
+      "description": "owner/name, as the reporter claims it. A claim, not a proof.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._-]{1,100}/[A-Za-z0-9._-]{1,100}$"
+    },
+    "package_version": { "$ref": "#/$defs/text" },
+    "runner_version": { "$ref": "#/$defs/text" },
+    "ecosystem": { "$ref": "#/$defs/text" },
+    "options": {
+      "description": "Option values set in scaffold.pkl.",
+      "type": "object",
+      "maxProperties": 100,
+      "additionalProperties": {
+        "oneOf": [{ "$ref": "#/$defs/text" }, { "type": "number" }, { "type": "boolean" }]
+      }
+    },
+    "builtins_present": { "$ref": "#/$defs/names" },
+    "builtins_left_out": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name"],
+        "properties": {
+          "name": { "$ref": "#/$defs/text" },
+          "reason": { "$ref": "#/$defs/text" }
+        }
+      }
+    },
+    "presets": { "$ref": "#/$defs/names" },
+    "drifted_files": { "type": "integer", "minimum": 0 },
+    "tools": { "$ref": "#/$defs/names" },
+    "check_passes": { "type": "boolean" }
+  }
+}

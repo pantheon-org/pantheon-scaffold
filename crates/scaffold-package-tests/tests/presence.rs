@@ -36,7 +36,7 @@ fn the_registry_of_builtin_names_in_shared_pkl_is_the_list_of_folders_under_pkl_
         .collect();
     names.sort();
     assert_eq!(names, folders());
-    assert_eq!(folders().len(), 47);
+    assert_eq!(folders().len(), 48);
 }
 
 // What leaving each builtin out removes from the full render (skills and binary on), read from the render and checked against what the builtin
@@ -333,6 +333,9 @@ fn expected_d() -> Vec<Expected> {
             ],
             true,
         ),
+        // Rendered only when `options.telemetry` is on, like `pr-issue`: the full render here leaves the option off, so leaving the builtin
+        // out removes nothing. `telemetry.rs` covers the option on and its error.
+        e("telemetry", &[], vec![], false),
         // Not rendered by the aggregators (it is a consumer workflow a repository adds itself), so leaving it out changes nothing.
         e("upgrade", &[], vec![], false),
         e(

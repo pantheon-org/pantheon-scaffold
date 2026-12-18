@@ -1,0 +1,142 @@
+// The receiver of the adoption reports (#531, #532, ADR-0045): this repository's own workflow, not a Builtin, because only this repository
+// receives reports. A consumer that opted in (the `telemetry` Builtin) sends its report and its OIDC token to the verifier (a Cloudflare Worker,
+// crates/scaffold-reporter-worker), which posts one comment on the "Adoption reports" issue under the reporter App. This workflow runs only for that App's comments, hands the body to `scaffold-release adoption receive` as data, keeps the
+// record on the `adoption-data` branch, and deletes the comment. Weekly it names the consumers that reported and then went silent.
+import "../pkl/Jobs.pkl"
+import "../pkl/Pins.pkl"
+import "../pkl/Steps.pkl"
+import "../pkl/Workflows.pkl"
+
+/// The App's bot account and the issue's title: a comment from anyone else, or on any other issue, runs nothing.
+local const reporter = "pantheon-scaffold-reporter[bot]"
+local const issueTitle = "Adoption reports"
+local const dataBranch = "adoption-data"
+
+local toolchain = new Steps.Step {
+  name = "Install the Rust toolchain"
+  run = "rustup toolchain install 1.96.1 --profile minimal\nrustup default 1.96.1\n"
+}
+
+local checkoutMain = new Steps.Step {
+  uses = Pins.checkout
+  `with` = new Mapping { ["persist-credentials"] = false }
+}
+
+/// Puts the data branch in `data/`: the existing branch, or an empty one when no report has ever been kept.
+local openData = new Steps.Step {
+  name = "Open the data branch"
+  run = #"""
+    if git ls-remote --exit-code --heads origin \#(dataBranch) > /dev/null; then
+      git fetch --no-tags --depth=1 origin \#(dataBranch)
+      git worktree add -B \#(dataBranch) data FETCH_HEAD
+    else
+      git worktree add --orphan -b \#(dataBranch) data
+    fi
+
+    """#
+}
+
+workflow: Workflows.Workflow = new {
+  header = #"""
+    Receives the adoption reports (docs/adoption.md). A consumer that opted in posts one comment on
+    the "\#(issueTitle)" issue under a token of the reporter App, which holds Issues write on this
+    repository and nothing else. Only the verifier holds the App's key, and it posts a report only
+    after checking the sender's GitHub OIDC token, so the records are kept as verified. This
+    workflow runs only for that App's comments on that issue.
+
+    The comment body is data: it reaches the script through `env:` and a file, is never pasted into
+    a `run:` block, and is validated against docs/adoption-report.schema.json (size cap, unknown
+    fields refused, bounded text and lists). A valid report is kept as one file per consumer per
+    day on the `\#(dataBranch)` branch, with the page rendered from them; every comment is then
+    deleted, valid or not, so the issue never holds a report. Weekly, the `stale` job fails and names
+    a consumer that reported and then went silent.
+
+    Contents write is held by this workflow only to push the data branch.
+    """#
+  name = "Adoption receiver"
+  on = new Mapping<String, Any?> {
+    ["issue_comment"] = new Mapping { ["types"] = new Listing { "created" } }
+    ["schedule"] = new Listing { new Mapping { ["cron"] = "41 6 * * 1" } }
+    ["workflow_dispatch"] = new Mapping {}
+  }
+  permissions = new Mapping {}
+  concurrency = new Mapping {
+    ["group"] = "adoption-data"
+    ["cancel-in-progress"] = false
+  }
+  jobs {
+    ["receive"] = new Jobs.Job {
+      name = "Receive a report"
+      `if` = "github.event_name == 'issue_comment' && github.event.comment.user.login == '\(reporter)' && github.event.comment.user.type == 'Bot' && github.event.issue.title == '\(issueTitle)'"
+      `timeout-minutes` = 15
+      permissions = new Mapping {
+        ["contents"] = "write"
+        ["issues"] = "write"
+      }
+      env = new Mapping {
+        ["GH_TOKEN"] = "${{ github.token }}"
+        ["COMMENT_BODY"] = "${{ github.event.comment.body }}"
+        ["COMMENT_ID"] = "${{ github.event.comment.id }}"
+      }
+      steps {
+        checkoutMain
+        toolchain
+        new {
+          name = "Build the release tool"
+          run = "cargo build --quiet --locked -p scaffold-release"
+        }
+        openData
+        new {
+          id = "receive"
+          name = "Validate and keep the report"
+          run = #"""
+            printf '%s' "$COMMENT_BODY" > comment.md
+            today=$(date -u +%F)
+            ./target/debug/scaffold-release adoption --data data --today "$today" receive --verified --body comment.md
+
+            """#
+        }
+        new {
+          name = "Render the page and push the data branch"
+          `if` = "steps.receive.outcome == 'success'"
+          run = #"""
+            today=$(date -u +%F)
+            ./target/debug/scaffold-release adoption --data data --today "$today" render > data/README.md
+            cd data
+            git add -A
+            git -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -q -m "chore(adoption): keep a report"
+            git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:\#(dataBranch)
+
+            """#
+        }
+        new {
+          name = "Delete the comment"
+          `if` = "always()"
+          run = "gh api -X DELETE \"repos/${GITHUB_REPOSITORY}/issues/comments/${COMMENT_ID}\"\n"
+        }
+      }
+    }
+    ["stale"] = new Jobs.Job {
+      name = "Name consumers gone silent"
+      `if` = "github.event_name != 'issue_comment'"
+      `timeout-minutes` = 15
+      permissions = new Mapping { ["contents"] = "read" }
+      steps {
+        checkoutMain
+        toolchain
+        new {
+          name = "Build the release tool"
+          run = "cargo build --quiet --locked -p scaffold-release"
+        }
+        openData
+        new {
+          name = "Check the history for a consumer gone silent"
+          run = #"""
+            ./target/debug/scaffold-release adoption --data data --today "$(date -u +%F)" stale --weeks 6
+
+            """#
+        }
+      }
+    }
+  }
+}

@@ -62,3 +62,5 @@ Where the other kinds of record live:
 | [0041](0041-define-the-clis-with-usage-rs-and-export-a-usage-spec.md) | Define the CLIs with usage-rs and export a usage spec | Proposed | 2026-12-16 |
 | [0042](0042-colocate-each-builtins-tests-with-the-builtin.md) | Colocate each Builtin's tests with the Builtin | Proposed | 2026-12-16 |
 | [0043](0043-generate-builtin-configs-from-pkl-code.md) | Generate Builtin config files from Pkl code | Accepted | 2026-12-16 |
+| [0044](0044-report-consumer-adoption-through-a-dedicated-github-app.md) | Report consumer adoption through a dedicated GitHub App | Superseded | 2026-12-17 |
+| [0045](0045-verify-adoption-reports-with-github-oidc-in-a-worker.md) | Verify adoption reports with GitHub OIDC in a Cloudflare Worker | Accepted | 2026-12-18 |

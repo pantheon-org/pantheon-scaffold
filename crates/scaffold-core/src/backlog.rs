@@ -9,7 +9,8 @@
 //!
 //! Each open work issue sits in exactly one section of the page: missing a field, then needs a person (the [`HUMAN_LABEL`]
 //! label), then blocked (an open issue in its `blockedBy`), then in progress (an open pull request that closes it), and
-//! otherwise under its priority. The published page and Renovate's Dependency Dashboard are not work and are left out.
+//! otherwise under its priority. Issues of type [`DASHBOARD_TYPE`], the published page and Renovate's Dependency Dashboard
+//! are not work and are left out.
 //! Within a section the order is priority, then effort, then the oldest first. Nothing here reads the clock, so the same
 //! tracker renders the same page.
 //!
@@ -31,6 +32,8 @@ const NAME: &str = "backlog";
 pub const MARKER: &str = "<!-- pantheon-scaffold:backlog -->";
 /// The title `publish` gives the issue it creates. A person may rename it: the marker, not the title, finds it.
 pub const TITLE: &str = "Backlog";
+/// The native issue type of generated dashboards and tracking pages, which are not work.
+pub const DASHBOARD_TYPE: &str = "Dashboard";
 /// The fixed title Renovate gives its pinned Dependency Dashboard issue.
 const DASHBOARD_TITLE: &str = "Dependency Dashboard";
 /// The opening line of Renovate's Dependency Dashboard body, which with the title identifies it as non-work.
@@ -109,7 +112,7 @@ pub struct Issue {
     pub url: String,
     /// The date part of `createdAt`, which is what orders two issues of the same priority and effort.
     pub opened: String,
-    /// The native issue type: `Bug`, `Feature`, `Task`, `Spike`, `Documentation` or `Question`.
+    /// The native issue type: `Bug`, `Feature`, `Task`, `Spike`, `Documentation`, `Question` or `Dashboard`.
     pub kind: Option<String>,
     /// The value of the `Priority` field.
     pub priority: Option<String>,
@@ -158,9 +161,9 @@ impl Issue {
         self.kind.is_none() || self.priority.is_none() || self.effort.is_none()
     }
 
-    /// Whether it is not work: the published page or Renovate's Dependency Dashboard.
+    /// Whether it is not work: an issue of type [`DASHBOARD_TYPE`], the published page or Renovate's Dependency Dashboard.
     pub fn is_non_work(&self) -> bool {
-        self.page.is_some() || self.dashboard
+        self.page.is_some() || self.dashboard || self.kind.as_deref() == Some(DASHBOARD_TYPE)
     }
 }
 
@@ -530,8 +533,8 @@ pub fn section(issue: &Issue) -> Section {
     }
 }
 
-/// The page for the open issues in `issues`: closed issues, the page's own issue and Renovate's Dependency Dashboard are
-/// left out.
+/// The page for the open issues in `issues`: closed issues, issues of type [`DASHBOARD_TYPE`], the page's own issue and
+/// Renovate's Dependency Dashboard are left out.
 ///
 /// # Errors
 /// Returns an error when the backlog template fails to render.

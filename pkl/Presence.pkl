@@ -54,6 +54,7 @@ const builtinNames: List<String> = List(
   "secrets",
   "security",
   "sync-labels",
+  "telemetry",
   "upgrade",
   "zizmor"
 )
@@ -109,7 +110,7 @@ const toolOwners: Map<String, List<String>> = Map(
   "hk", List("hk"),
   "yq", List("hk", "inline-scripts"),
   "shellcheck", List("actionlint", "hk"),
-  "jq", List("agnix", "inline-scripts", "plumber", "release-automerge", "release-bump", "release-please", "rulesets", "secrets")
+  "jq", List("agnix", "inline-scripts", "plumber", "release-automerge", "release-bump", "release-please", "rulesets", "secrets", "telemetry")
 )
 
 const alwaysTools: List<String> = List("pkl", "runner")
@@ -246,6 +247,14 @@ local function rustIdiomsProblem(opts: Config.Options, without: List<String>): S
     "options.rustIdioms is true but options.ecosystem is \"\(opts.ecosystem)\": the idiomatic Rust rulebook is for a Rust repository. Remove rustIdioms."
   else if (opts.rustIdioms && without.contains("rust-idioms"))
     "options.rustIdioms is true but options.without leaves out \"rust-idioms\", which is the builtin that uses it. Remove one of the two."
+  else
+    telemetryProblem(opts, without)
+
+/// What is wrong with the `telemetry` option, or null. The toggle with its builtin left out is an error rather than a report that silently never
+/// goes, as it is for `prIssue` and `rulesets`.
+local function telemetryProblem(opts: Config.Options, without: List<String>): String? =
+  if (opts.telemetry && without.contains("telemetry"))
+    "options.telemetry is true but options.without leaves out \"telemetry\", which is the builtin that uses it. Remove one of the two."
   else
     rustComplexityProblem(opts, without)
 

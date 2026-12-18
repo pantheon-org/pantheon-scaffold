@@ -1,0 +1,60 @@
+// The build check of the adoption verifier (ADR-0045, #553): this repository's own workflow, not a Builtin, because only this repository holds the
+// Worker. The Worker builds for wasm32 only and sits outside the cargo workspace, so no other job compiles it; this one does, with clippy, on every
+// pull request that touches it or the checks it runs. The native tests of the checks (scaffold-reporter-verify) run in the ordinary Rust job.
+import "../pkl/Jobs.pkl"
+import "../pkl/Pins.pkl"
+import "../pkl/Steps.pkl"
+import "../pkl/Workflows.pkl"
+
+local const worker = "crates/scaffold-reporter-worker"
+
+workflow: Workflows.Workflow = new {
+  header = #"""
+    Builds the adoption verifier, a Cloudflare Worker written in Rust, for wasm32 and runs clippy on
+    it. The Worker is outside the cargo workspace (it cannot build for the host), so the ordinary
+    Rust job never compiles it. This job deploys nothing: deploying is a person's step
+    (docs/guides/deploy-the-adoption-verifier.md).
+    """#
+  name = "Reporter Worker"
+  on = new Mapping<String, Any?> {
+    ["pull_request"] = new Mapping {
+      ["paths"] = new Listing {
+        "\(worker)/**"
+        "crates/scaffold-reporter-verify/**"
+        ".github/workflows/reporter-worker.yml"
+      }
+    }
+    ["workflow_dispatch"] = new Mapping {}
+  }
+  permissions = new Mapping { ["contents"] = "read" }
+  concurrency = new Mapping {
+    ["group"] = "reporter-worker-${{ github.ref }}"
+    ["cancel-in-progress"] = true
+  }
+  jobs {
+    ["build"] = new Jobs.Job {
+      name = "Build the reporter Worker"
+      `timeout-minutes` = 20
+      steps {
+        new Steps.Step {
+          uses = Pins.checkout
+          `with` = new Mapping { ["persist-credentials"] = false }
+        }
+        new Steps.Step {
+          name = "Install the Rust toolchain and the wasm32 target"
+          run = "rustup toolchain install 1.96.1 --profile minimal --component clippy --target wasm32-unknown-unknown\nrustup default 1.96.1\n"
+        }
+        new Steps.Step {
+          name = "Clippy for wasm32"
+          `working-directory` = worker
+          run = "cargo clippy --locked --target wasm32-unknown-unknown --release -- -D warnings"
+        }
+        new Steps.Step {
+          name = "Build for wasm32"
+          `working-directory` = worker
+          run = "cargo build --locked --target wasm32-unknown-unknown --release"
+        }
+      }
+    }
+  }
+}

@@ -10,6 +10,10 @@ ignore = [
     # scaffold-features, so it is a dev dependency that is not in any shipped binary. cucumber 0.23.0 is the latest release and no safe
     # upgrade exists. Look at it again by 01-12-2026: if cucumber has a release without humantime, take it and delete this entry.
     { id = "RUSTSEC-2026-0542", reason = "humantime via cucumber, a dev-only test harness; unmaintained, no upgrade exists. Review by 01-12-2026" },
+    # Marvin attack on rsa 0.9: private-key operations are not constant time. scaffold-reporter-verify uses rsa only to verify signatures with
+    # public keys (GitHub's JWKS); the App's private key is used by the Worker through WebCrypto, never by this crate. The tests sign with a
+    # throwaway key. No fixed rsa 0.9 exists. Look at it again by 17-03-2027: if rsa 0.10 is stable, take it and delete this entry.
+    { id = "RUSTSEC-2023-0071", reason = "rsa verifies public-key signatures only; private-key signing is done by WebCrypto in the Worker. Review by 17-03-2027" },
 ]
 
 [licenses]

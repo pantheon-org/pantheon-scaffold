@@ -357,6 +357,19 @@ A repository that commits one of these on purpose (a JavaScript action that ship
 
 Checked by `crates/scaffold-package-tests/tests/no_cache_files.rs` (the files, the folder list of each ecosystem, `without`, the job and its triggers, `actionlint`), `pkl/Builtins/no-cache-files/tests/check-no-cache-files.bats` (the script), the `cache_folders` unit tests of `scaffold-core` (the list, the matching, the warning) and `pkl/Builtins/no-cache-files/tests/no-cache-files.feature` (`render` and `doctor` on a repository that tracks a cache folder).
 
+## The telemetry Builtin
+
+A consumer that opts in reports its onboarding to this repository ([adoption.md](adoption.md), [ADR-0044](adr/0044-report-consumer-adoption-through-a-dedicated-github-app.md)). `options.telemetry` (`false` by default) renders the workflow and its script; with it off, a consumer gets neither and sends nothing. Leaving the Builtin out with `without { "telemetry" }` while the option is on stops the render with an error that names both.
+
+| Part | What it does |
+|---|---|
+| `.github/workflows/telemetry.yml` | runs on a push to `main` that changes `scaffold.pkl`, `.pkl-gen/manifest.json`, the mise file or the workflow itself, once a week, and by hand. It builds the report, writes it to the job summary, and only then, when the App is configured, mints a token and sends it |
+| The token | `actions/create-github-app-token` with `permission-issues: write`, `owner: pantheon-org` and `repositories: pantheon-scaffold`, lasting an hour. A test fails if any other `permission-*` input, or `pantheon-ai-bot`, appears |
+| The secret and the variable | `GH_SCAFFOLD_REPORTER_KEY` and `GH_SCAFFOLD_REPORTER_CLIENT_ID` ([the guide](guides/create-reporter-github-app.md)). Without them the job prints the payload, says why nothing was sent and passes |
+| `.github/scripts/send-adoption-report.sh` | `--print` builds the report from `doctor --json` and `check`: package and runner version, ecosystem, the option values that are text, numbers or booleans, the Builtins present and left out, the Preset file names, the count of drifted files and whether `check` passes. `tools` is an empty list until the tool detection of [#488](https://github.com/pantheon-org/pantheon-scaffold/issues/488) exists. `--send` posts it as one comment on the open issue titled "Adoption reports", found by search so the number is not pinned |
+
+What is not sent: file contents, secrets, commits and author names. A consumer reads the exact payload in its first run's job summary, or locally with `bash .github/scripts/send-adoption-report.sh --print`.
+
 ## The branch-skew Builtin
 
 CI tests a pull request merged with `main`; the `hk` pre-push hook tests the branch alone. When `main` changed a file the branch also changes, both runs can be green and the merged result red, and the failure arrives after the push ([issue #344](https://github.com/pantheon-org/pantheon-scaffold/issues/344)). It is likelier here than in most repositories, because parts of the test suite read the whole tree rather than the files a change touched. The builtin is on for every repository and renders two things:

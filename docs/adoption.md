@@ -12,7 +12,7 @@ How the scaffold learns which repositories use it, and over time. It replaces th
 
 The App that carries the reports is set up by [the reporter App guide](guides/create-reporter-github-app.md).
 
-This page and the commands are the part after receipt (#531). The Builtin and the receiver workflow are #532.
+The consumer side is the `telemetry` Builtin ([workflow-layer.md](workflow-layer.md#the-telemetry-builtin)). The receiver is `.github/workflows/adoption-receiver.yml` here, from `presets/adoption-receiver.pkl`: it runs only for the reporter App's comments on the issue titled "Adoption reports", keeps each valid report on the `adoption-data` branch with the rendered page in its `README.md`, deletes every comment, and every Monday fails when a consumer has gone silent. The decision is [ADR-0044](adr/0044-report-consumer-adoption-through-a-dedicated-github-app.md).
 
 ```bash
 cargo run -q -p scaffold-release -- adoption --data <dir> --today 2026-12-17 receive --body comment.md

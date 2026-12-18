@@ -26,7 +26,7 @@ if [ -n "${PR_NUMBER:-}" ]; then
   list="$PR_NUMBER"
 else
   list="$(gh api "repos/$GH_REPO/pulls?state=open&per_page=100" --paginate \
-    --jq '.[] | select(.head.repo.full_name == .base.repo.full_name) | .number')"
+    -q '.[] | select(.head.repo.full_name == .base.repo.full_name) | .number')"
 fi
 prs=()
 while IFS= read -r n; do
@@ -45,7 +45,7 @@ for n in "${prs[@]}"; do
   attempt=0
   while :; do
     # First line: `true`, `false` or `null` (not computed yet). The rest: the labels now on the pull request.
-    info="$(gh api "repos/$GH_REPO/pulls/$n" --jq '(.mergeable | tostring), (.labels[].name)')"
+    info="$(gh api "repos/$GH_REPO/pulls/$n" -q '(.mergeable | tostring), (.labels[].name)')"
     first="${info%%$'\n'*}"
     case "$first" in
       true) state=clean ;;

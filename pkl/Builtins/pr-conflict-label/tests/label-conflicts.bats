@@ -57,7 +57,7 @@ esac'
 
 @test "label-conflicts: asks again as many times as RETRIES says" {
   PRS="1" MERGEABLE_1=null run bash "$SCRIPTS/label-conflicts.sh"
-  [ "$(grep -c 'pulls/1 --jq' "$CALLS_LOG")" -eq 3 ]
+  [ "$(grep -c 'pulls/1 -q' "$CALLS_LOG")" -eq 3 ]
 }
 
 @test "label-conflicts: checks only PR_NUMBER and does not list" {

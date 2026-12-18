@@ -36,7 +36,7 @@ fn the_registry_of_builtin_names_in_shared_pkl_is_the_list_of_folders_under_pkl_
         .collect();
     names.sort();
     assert_eq!(names, folders());
-    assert_eq!(folders().len(), 48);
+    assert_eq!(folders().len(), 49);
 }
 
 // What leaving each builtin out removes from the full render (skills and binary on), read from the render and checked against what the builtin
@@ -384,7 +384,7 @@ const READ_PRESENCE: [&str; 6] = [
 fn leaving_a_builtin_out_removes_what_it_owns_changes_only_dependabot_yml_and_the_files_that_read_presence_and_adds_nothing()
  {
     let full = render(&[], "");
-    assert_eq!(full.len(), 73);
+    assert_eq!(full.len(), 75);
     for entry in expected() {
         let mut without = vec![entry.name];
         without.extend(entry.also);
@@ -406,11 +406,15 @@ fn leaving_a_builtin_out_removes_what_it_owns_changes_only_dependabot_yml_and_th
             .cloned()
             .collect();
         changed.sort();
-        let want: Vec<String> = if entry.dependabot {
+        let mut want: Vec<String> = if entry.dependabot {
             vec![DEPENDABOT.into()]
         } else {
             vec![]
         };
+        // `sync-labels` appends the `conflict` label line only while the builtin is present.
+        if entry.name == "pr-conflict-label" {
+            want.push(".github/labels.txt".into());
+        }
         assert_eq!(changed, want, "{}", entry.name);
         let added: Vec<&String> = r.keys().filter(|p| !full.contains_key(*p)).collect();
         assert!(added.is_empty(), "{}: {added:?}", entry.name);

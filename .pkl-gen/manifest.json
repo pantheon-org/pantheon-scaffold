@@ -139,7 +139,7 @@
     },
     ".github/scripts/label-conflicts.sh": {
       "class": "owned",
-      "hash": "846555bcb443f4e47902cfe715dbc8a95d408b2d59df46699113e515a43170fa"
+      "hash": "34e1a80ea1ce2fb3641483bafff93659ccb7eb135ccde5c43d6baabe32de4066"
     },
     ".github/scripts/plumber-assemble-comment.sh": {
       "class": "owned",

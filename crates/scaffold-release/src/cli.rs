@@ -433,6 +433,72 @@ fn resolve_path(root: &Path, path: &Path) -> PathBuf {
     resolve(&path.to_string_lossy(), root)
 }
 
+fn baseline_command(a: BaselineArgs, root: &Path, out: &mut dyn Write, err: &mut dyn Write) -> i32 {
+    match a.action {
+        BaselineAction::Snapshot(a) => {
+            let args = baseline::snapshot::Args {
+                tree: resolve(&a.tree, root),
+                binary: resolve(&a.binary, root),
+                out: resolve(&a.out, root),
+                api: api(&a.api),
+            };
+            baseline::snapshot::snapshot(&args, out, err)
+        }
+        BaselineAction::Compare(a) => baseline::compare::compare(
+            &resolve(&a.baseline, root),
+            &resolve(&a.candidate, root),
+            out,
+            err,
+        ),
+        BaselineAction::Freeze(a) => {
+            baseline::freeze::freeze(&resolve(&a.snapshot, root), out, err)
+        }
+        BaselineAction::Packaged(a) => baseline::packaged::packaged(
+            &resolve(&a.tree, root),
+            &resolve(&a.binary, root),
+            &resolve(&a.work, root),
+            out,
+            err,
+        ),
+        BaselineAction::Check(a) => baseline_check(a, root, out, err),
+    }
+}
+
+fn adoption_command(a: AdoptionArgs, root: &Path, out: &mut dyn Write, err: &mut dyn Write) -> i32 {
+    let action = match a.action {
+        AdoptionAction::Receive(r) => crate::adoption::Action::Receive {
+            body: resolve_path(root, &r.body),
+            verified: r.verified,
+        },
+        AdoptionAction::Render(r) => crate::adoption::Action::Render { latest: r.latest },
+        AdoptionAction::Stale(s) => crate::adoption::Action::Stale { weeks: s.weeks.0 },
+    };
+    crate::adoption::command(action, &resolve_path(root, &a.data), a.today.0, out, err)
+}
+
+fn worktrees_command(
+    a: WorktreesArgs,
+    root: &Path,
+    out: &mut dyn Write,
+    err: &mut dyn Write,
+) -> i32 {
+    let options = match a.action {
+        WorktreesAction::List(l) => crate::worktrees::Options {
+            base: l.base,
+            mode: crate::worktrees::Mode::List,
+        },
+        WorktreesAction::Prune(p) => crate::worktrees::Options {
+            base: p.base,
+            mode: crate::worktrees::Mode::Prune(crate::worktrees::PruneOptions {
+                apply: p.apply,
+                force: p.force,
+                sweep_targets: p.sweep_targets,
+            }),
+        },
+    };
+    crate::worktrees::command(&options, root, out, err)
+}
+
 /// Runs a parsed command line. Exit 0 on success, 1 for a refusal or failure.
 pub(crate) fn dispatch(
     cli: ReleaseCli,
@@ -466,34 +532,7 @@ pub(crate) fn dispatch(
             };
             crate::smoke::command(&args, out, err)
         }
-        ReleaseCommand::Baseline(a) => match a.action {
-            BaselineAction::Snapshot(a) => {
-                let args = baseline::snapshot::Args {
-                    tree: resolve(&a.tree, root),
-                    binary: resolve(&a.binary, root),
-                    out: resolve(&a.out, root),
-                    api: api(&a.api),
-                };
-                baseline::snapshot::snapshot(&args, out, err)
-            }
-            BaselineAction::Compare(a) => baseline::compare::compare(
-                &resolve(&a.baseline, root),
-                &resolve(&a.candidate, root),
-                out,
-                err,
-            ),
-            BaselineAction::Freeze(a) => {
-                baseline::freeze::freeze(&resolve(&a.snapshot, root), out, err)
-            }
-            BaselineAction::Packaged(a) => baseline::packaged::packaged(
-                &resolve(&a.tree, root),
-                &resolve(&a.binary, root),
-                &resolve(&a.work, root),
-                out,
-                err,
-            ),
-            BaselineAction::Check(a) => baseline_check(a, root, out, err),
-        },
+        ReleaseCommand::Baseline(a) => baseline_command(a, root, out, err),
         ReleaseCommand::BuildRust(a) => {
             let args = crate::build_rust::Args {
                 target: a.target,
@@ -524,17 +563,7 @@ pub(crate) fn dispatch(
             };
             crate::backlog::command(action, issues.as_deref(), root, out, err)
         }
-        ReleaseCommand::Adoption(a) => {
-            let action = match a.action {
-                AdoptionAction::Receive(r) => crate::adoption::Action::Receive {
-                    body: resolve_path(root, &r.body),
-                    verified: r.verified,
-                },
-                AdoptionAction::Render(r) => crate::adoption::Action::Render { latest: r.latest },
-                AdoptionAction::Stale(s) => crate::adoption::Action::Stale { weeks: s.weeks.0 },
-            };
-            crate::adoption::command(action, &resolve_path(root, &a.data), a.today.0, out, err)
-        }
+        ReleaseCommand::Adoption(a) => adoption_command(a, root, out, err),
         ReleaseCommand::Notify(a) => {
             let options = crate::notify::Options {
                 message: a.message_file,
@@ -543,23 +572,7 @@ pub(crate) fn dispatch(
             };
             crate::notify::command(options, root, out, err)
         }
-        ReleaseCommand::Worktrees(a) => {
-            let options = match a.action {
-                WorktreesAction::List(l) => crate::worktrees::Options {
-                    base: l.base,
-                    mode: crate::worktrees::Mode::List,
-                },
-                WorktreesAction::Prune(p) => crate::worktrees::Options {
-                    base: p.base,
-                    mode: crate::worktrees::Mode::Prune(crate::worktrees::PruneOptions {
-                        apply: p.apply,
-                        force: p.force,
-                        sweep_targets: p.sweep_targets,
-                    }),
-                },
-            };
-            crate::worktrees::command(&options, root, out, err)
-        }
+        ReleaseCommand::Worktrees(a) => worktrees_command(a, root, out, err),
     }
 }
 

@@ -886,22 +886,24 @@ mod tests {
         }
     }
 
+    fn run_command(data: &Path, action: Action, today: &str) -> (i32, String, String) {
+        let (mut out, mut err) = (Vec::new(), Vec::new());
+        let code = command(action, data, day(today), &mut out, &mut err);
+        (
+            code,
+            String::from_utf8(out).unwrap(),
+            String::from_utf8(err).unwrap(),
+        )
+    }
+
     #[test]
-    fn the_command_receives_renders_and_checks_staleness() {
+    fn the_command_receives_a_report_once_and_names_bad_input() {
         let dir = tempfile::tempdir().unwrap();
         let data = dir.path().join("data");
         let file = dir.path().join("comment.md");
         std::fs::write(&file, body(GOOD)).unwrap();
-        let run = |action: Action, today: &str| {
-            let (mut out, mut err) = (Vec::new(), Vec::new());
-            let code = command(action, &data, day(today), &mut out, &mut err);
-            (
-                code,
-                String::from_utf8(out).unwrap(),
-                String::from_utf8(err).unwrap(),
-            )
-        };
-        let (code, out, _) = run(
+        let (code, out, _) = run_command(
+            &data,
             Action::Receive {
                 body: file.clone(),
                 verified: false,
@@ -910,16 +912,18 @@ mod tests {
         );
         assert_eq!(code, 0);
         assert!(out.starts_with("kept "));
-        let (code, _, err) = run(
+        let (code, _, err) = run_command(
+            &data,
             Action::Receive {
-                body: file.clone(),
+                body: file,
                 verified: false,
             },
             "2026-10-01",
         );
         assert_eq!(code, 1);
         assert!(err.contains("already reported"));
-        let (code, _, err) = run(
+        let (code, _, err) = run_command(
+            &data,
             Action::Receive {
                 body: dir.path().join("missing"),
                 verified: false,
@@ -928,7 +932,24 @@ mod tests {
         );
         assert_eq!(code, 1);
         assert!(err.contains("missing"));
-        let (code, out, _) = run(
+    }
+
+    #[test]
+    fn the_command_renders_and_checks_staleness() {
+        let dir = tempfile::tempdir().unwrap();
+        let data = dir.path().join("data");
+        let file = dir.path().join("comment.md");
+        std::fs::write(&file, body(GOOD)).unwrap();
+        run_command(
+            &data,
+            Action::Receive {
+                body: file,
+                verified: false,
+            },
+            "2026-10-01",
+        );
+        let (code, out, _) = run_command(
+            &data,
             Action::Render {
                 latest: Some("0.6.0".into()),
             },
@@ -936,10 +957,10 @@ mod tests {
         );
         assert_eq!(code, 0);
         assert!(out.contains("# Consumer adoption"));
-        let (code, out, _) = run(Action::Stale { weeks: 6 }, "2026-10-02");
+        let (code, out, _) = run_command(&data, Action::Stale { weeks: 6 }, "2026-10-02");
         assert_eq!(code, 0);
         assert!(out.contains("no consumer has been silent for more than 6 weeks"));
-        let (code, out, err) = run(Action::Stale { weeks: 6 }, "2026-12-01");
+        let (code, out, err) = run_command(&data, Action::Stale { weeks: 6 }, "2026-12-01");
         assert_eq!(code, 1);
         assert!(out.contains(
             "pantheon-org/pantheon-adr last reported 2026-10-01, 61 days ago (limit 42 days)"
@@ -951,7 +972,7 @@ mod tests {
             "{",
         )
         .unwrap();
-        let (code, _, err) = run(Action::Stale { weeks: 6 }, "2026-12-01");
+        let (code, _, err) = run_command(&data, Action::Stale { weeks: 6 }, "2026-12-01");
         assert_eq!(code, 1);
         assert!(err.contains("2026-10-01.json"));
     }

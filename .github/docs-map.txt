@@ -4,7 +4,7 @@
 # `Docs-Not-Needed: <reason>` line or the pull request has the `docs-not-needed` label. Dated design pages and archive/ are not mapped:
 # they keep their wording. See docs/docs-drift.md.
 docs/presets.md crates/scaffold-core/src/presets.rs presets/*.pkl pkl/Presets.pkl features/presets.feature
-docs/migrate.md crates/scaffold-core/src/tools.rs crates/scaffold-core/src/migrate.rs crates/scaffold-core/src/renovate_move.rs features/migrate.feature crates/scaffold-cli/src/skill.rs crates/scaffold-cli/build.rs .agents/skills/migrate-repository/** features/skill.feature
+docs/migrate.md crates/scaffold-core/src/tools.rs crates/scaffold-core/src/skills.rs crates/scaffold-core/src/migrate.rs crates/scaffold-core/src/renovate_move.rs features/migrate.feature crates/scaffold-cli/src/skill.rs crates/scaffold-cli/build.rs .agents/skills/migrate-repository/** features/skill.feature
 docs/runner-upgrade.md crates/scaffold-core/src/upgrade.rs crates/scaffold-core/src/release_automerge.rs
 docs/contract-drift.md crates/scaffold-core/src/contract*.rs contract.schema.json
 docs/release-process.md .github/workflows/release*.yml release-please-config.json

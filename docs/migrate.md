@@ -87,6 +87,16 @@ The report says what it found, one line each: `tool       markdown lint: markdow
 
 `check` and `render` warn about a repository that still renders `rumdl` while it has a markdownlint config, and give the fix, which is to add `markdownlint = true` to `options` and render. The warning never changes the verdict. A repository adopted before this was written carries both tools until it does that. markdownlint-cli2 is installed from npm, so the repository needs node in its `mise.toml`.
 
+## Skills the repository ships
+
+A repository that publishes an agent skill has a `skills/<name>/SKILL.md`. `init` and `migrate` look for it before they build the config. With exactly one, they write `skills = true` and `skillName = "<name>"` into the generated `scaffold.pkl`, so the scaffold renders `audit-skill.yml` and the skill lines of `SECURITY.md` and the review-bot config, and report it with a line: `skill      skills/personality/SKILL.md: skills = true, skillName = "personality": the scaffold audits it, and the first audit can fail below B`. With several, the command stops with a usage error that names them; choose one with `--skills --skill-name <name>`. `--skill-name` given on the command line is used as it is, and the folders are not read.
+
+A skill under `.agents/skills/<name>/SKILL.md` is a development skill, for the people working on the repository. It is listed (`skill      .agents/skills/dev/SKILL.md: a development skill, reported and not audited`) and changes no option.
+
+The audit grades the skill, so the first `audit-skill.yml` run on a repository adopted this way can fail below B. Read the grade, then improve the skill or set `skillGate` ([adopting.md](adopting.md#the-options)).
+
+`doctor`, `check` and `render` warn about a repository that ships an end-user skill and renders no `audit-skill.yml`, which is the repository adopted before this was written, or one that set `skills = false`: `warning: skills/personality/SKILL.md is an agent skill this repository ships, and options.skills is off, so nothing audits it. Fix: add `skills = true` and `skillName = "personality"` to options in scaffold.pkl, then render.` The warning never changes the verdict. The detection is `crates/scaffold-core/src/skills.rs`.
+
 ## Keeping drifted files: `--as-presets`
 
 ```sh

@@ -173,3 +173,25 @@ fn doctor_takes_no_other_command_s_options() {
     let run = s.run(&["doctor", "--nope"], &[]);
     assert_eq!(run.code, 2, "{}{}", run.out, run.err);
 }
+
+#[test]
+fn doctor_warns_about_a_skill_the_repository_ships_and_does_not_audit() {
+    let s = setup();
+    s.config("scaffold.pkl");
+    let skill = s.repo.path().join("skills/x");
+    std::fs::create_dir_all(&skill).unwrap();
+    std::fs::write(skill.join("SKILL.md"), "---\nname: x\n---\n").unwrap();
+    let run = s.run(&["doctor"], &[]);
+    assert_eq!(run.code, 0, "{}{}", run.out, run.err);
+    assert!(
+        run.out
+            .contains("warning: skills/x/SKILL.md is an agent skill this repository ships"),
+        "{}",
+        run.out
+    );
+    assert!(
+        run.out.contains("`skills = true` and `skillName = \"x\"`"),
+        "{}",
+        run.out
+    );
+}

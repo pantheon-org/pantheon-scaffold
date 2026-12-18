@@ -9,7 +9,8 @@ setup() {
   SCRIPT="$REPO_ROOT/pkl/Builtins/telemetry/assets/send-adoption-report.sh"
   SCHEMA="$REPO_ROOT/docs/adoption-report.schema.json"
   export GITHUB_REPOSITORY=pantheon-org/consumer
-  export BUILTINS="rust-ci hk renovate no-cache-files"
+  export BUILTINS="rust-ci hk renovate no-cache-files rust-idioms"
+  export BUILTINS_RENDERED="rust-ci hk renovate no-cache-files"
   export PANTHEON_SCAFFOLD="$STUBS/runner"
   DOCTOR='{"valid":true,"config":"scaffold.pkl","runner":"0.6.0","packageVersion":"0.6.0","options":{"ecosystem":"rust","toolchain":"1.96.1","skills":false,"jobs":2,"without":["renovate"],"skillName":null,"empty":"","long":"'"$(printf 'x%.0s' $(seq 1 201))"'"},"leftOut":[{"name":"renovate","reason":"without"}],"files":[],"presets":["presets/rust-ci.pkl"],"problems":[],"warnings":[]}'
   export DOCTOR
@@ -26,15 +27,16 @@ runner_ok() {
   [ "$status" -eq 0 ]
   echo "$output" | jq -e '.schema_version == 1 and .repository == "pantheon-org/consumer" and .package_version == "0.6.0" and .runner_version == "0.6.0" and .ecosystem == "rust"'
   echo "$output" | jq -e '.options == {"ecosystem":"rust","toolchain":"1.96.1","skills":false,"jobs":2}'
-  echo "$output" | jq -e '.builtins_present == ["rust-ci","hk","no-cache-files"]'
+  echo "$output" | jq -e '.builtins_present == ["rust-ci","hk","no-cache-files","rust-idioms"]'
+  echo "$output" | jq -e '.builtins_rendered == ["rust-ci","hk","no-cache-files"]'
   echo "$output" | jq -e '.builtins_left_out == [{"name":"renovate","reason":"without"}]'
   echo "$output" | jq -e '.presets == ["presets/rust-ci.pkl"] and .tools == [] and .drifted_files == 0 and .check_passes == true'
 }
 
-@test "send-adoption-report: the report holds exactly the fields the schema requires" {
+@test "send-adoption-report: the report holds exactly the fields the schema describes" {
   run bash "$SCRIPT" --print
   [ "$status" -eq 0 ]
-  expected=$(jq -S -c '.required | sort' "$SCHEMA")
+  expected=$(jq -S -c '.properties | keys | sort' "$SCHEMA")
   got=$(echo "$output" | jq -S -c 'keys | sort')
   [ "$got" = "$expected" ]
 }

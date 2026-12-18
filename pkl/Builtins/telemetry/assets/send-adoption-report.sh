@@ -6,12 +6,12 @@
 #                                     job's GitHub OIDC token (audience $ADOPTION_AUDIENCE) as the bearer; no secret
 #
 # The report holds only: the package and runner version, the ecosystem, the option values that are plain text,
-# numbers or booleans, the Builtins present and left out, the Preset file names, the count of drifted files and
+# numbers or booleans, the Builtins present (loaded), those that render a file, and left out, the Preset file names, the count of drifted files and
 # whether `check` passes. No file contents, secrets, commits or authors. Rendered by pantheon-scaffold from
 # options.telemetry; the schema is docs/adoption-report.schema.json in pantheon-org/pantheon-scaffold.
 #
 # Environment: GITHUB_REPOSITORY (owner/name), BUILTINS (the Builtins the render did not leave out, separated
-# by spaces), PANTHEON_SCAFFOLD (the runner, default pantheon-scaffold), SCAFFOLD_PKL (default scaffold.pkl).
+# by spaces), BUILTINS_RENDERED (those of them that render at least one file, same form), PANTHEON_SCAFFOLD (the runner, default pantheon-scaffold), SCAFFOLD_PKL (default scaffold.pkl).
 
 set -euo pipefail
 
@@ -62,6 +62,7 @@ jq -n \
   --argjson doctor "$doctor" \
   --arg repository "$repository" \
   --arg builtins "${BUILTINS:-}" \
+  --arg rendered "${BUILTINS_RENDERED:-}" \
   --argjson drifted "$drifted" \
   --argjson passes "$([ "$check_status" -eq 0 ] && echo true || echo false)" '
   def text: type == "string" and length > 0 and length <= 200;
@@ -76,6 +77,7 @@ jq -n \
         | map(select((.value | type) == "boolean" or (.value | type) == "number" or (.value | text)))
         | .[:100] | from_entries),
       builtins_present: (($builtins | split(" ") | map(select(length > 0))) - ($left | map(.name)) | .[:100]),
+      builtins_rendered: (($rendered | split(" ") | map(select(length > 0))) - ($left | map(.name)) | .[:100]),
       builtins_left_out: ($left | map({name: .name, reason: .reason}) | .[:100]),
       presets: (($doctor.presets // []) | map(select(text)) | .[:100]),
       drifted_files: $drifted,

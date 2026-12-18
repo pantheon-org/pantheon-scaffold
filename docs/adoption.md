@@ -6,13 +6,14 @@ How the scaffold learns which repositories use it, and over time. It replaces th
 
 ## The flow
 
-1. A consumer that opted in (the `telemetry` Builtin, [#532](https://github.com/pantheon-org/pantheon-scaffold/issues/532)) posts one comment, a fenced `json` block, on the pinned "Adoption reports" issue here.
-2. A receiver workflow here hands the comment body to `scaffold-release adoption receive`, which validates it as data and keeps it as `<data>/<owner>__<name>/<date>.json` on a data branch. The comment is then deleted.
-3. `scaffold-release adoption render` prints the page from the kept files, and `scaffold-release adoption stale` names a consumer that reported and then went silent.
+1. A consumer that opted in (the `telemetry` Builtin, [#532](https://github.com/pantheon-org/pantheon-scaffold/issues/532)) sends its report with its job's GitHub OIDC token to the verifier, a Cloudflare Worker. The consumer holds no secret.
+2. The verifier checks the token and the report, then posts the report as one comment, a fenced `json` block, on the pinned "Adoption reports" issue here, under the reporter App.
+3. A receiver workflow here hands the comment body to `scaffold-release adoption receive`, which validates it as data and keeps it as `<data>/<owner>__<name>/<date>.json` on a data branch. The comment is then deleted.
+4. `scaffold-release adoption render` prints the page from the kept files, and `scaffold-release adoption stale` names a consumer that reported and then went silent.
 
-The App that carries the reports is set up by [the reporter App guide](guides/create-reporter-github-app.md).
+The App that posts the reports is set up by [the reporter App guide](guides/create-reporter-github-app.md), and the verifier that holds its key is deployed by [the verifier guide](guides/deploy-the-adoption-verifier.md). The code is `crates/scaffold-reporter-verify` (the checks, tested natively) and `crates/scaffold-reporter-worker` (the Worker, glue only).
 
-The consumer side is the `telemetry` Builtin ([workflow-layer.md](workflow-layer.md#the-telemetry-builtin)). The receiver is `.github/workflows/adoption-receiver.yml` here, from `presets/adoption-receiver.pkl`: it runs only for the reporter App's comments on the issue titled "Adoption reports", keeps each valid report on the `adoption-data` branch with the rendered page in its `README.md`, deletes every comment, and every Monday fails when a consumer has gone silent. The decision is [ADR-0044](adr/0044-report-consumer-adoption-through-a-dedicated-github-app.md).
+The consumer side is the `telemetry` Builtin ([workflow-layer.md](workflow-layer.md#the-telemetry-builtin)). The receiver is `.github/workflows/adoption-receiver.yml` here, from `presets/adoption-receiver.pkl`: it runs only for the reporter App's comments on the issue titled "Adoption reports", keeps each valid report on the `adoption-data` branch with the rendered page in its `README.md`, deletes every comment, and every Monday fails when a consumer has gone silent. The decision is [ADR-0045](adr/0045-verify-adoption-reports-with-github-oidc-in-a-worker.md).
 
 ```bash
 cargo run -q -p scaffold-release -- adoption --data <dir> --today 2026-12-17 receive --body comment.md
@@ -41,7 +42,7 @@ The body is parsed and never run, never interpolated into a shell or an expressi
 
 ## What a record means
 
-The date is the day the receiver kept the report, not a day the report claims. Every record says `verified: false`: one key serves every consumer, so a repository name in a report is a claim, not a proof. Nothing gates on the history; it is read, not enforced.
+The date is the day the receiver kept the report, not a day the report claims. A record says `verified: true` when it came through the verifier, which proved the repository named in the report with that run's GitHub OIDC token; only the verifier holds the App's key, so no other comment is kept as verified by mistake. `verified: false` is a claim (a record kept by hand with `adoption receive` and no `--verified`). Nothing gates on the history; it is read, not enforced.
 
 ## What the page shows
 

@@ -247,6 +247,10 @@ pub(crate) struct AdoptionReceiveArgs {
     /// File holding the comment body to receive
     #[usage(long, value_name = "FILE")]
     pub(crate) body: PathBuf,
+
+    /// Mark the record verified: the comment came from the verifier, which proved the repository with an OIDC token
+    #[usage(long)]
+    pub(crate) verified: bool,
 }
 
 #[derive(Debug, Args)]
@@ -524,6 +528,7 @@ pub(crate) fn dispatch(
             let action = match a.action {
                 AdoptionAction::Receive(r) => crate::adoption::Action::Receive {
                     body: resolve_path(root, &r.body),
+                    verified: r.verified,
                 },
                 AdoptionAction::Render(r) => crate::adoption::Action::Render { latest: r.latest },
                 AdoptionAction::Stale(s) => crate::adoption::Action::Stale { weeks: s.weeks.0 },

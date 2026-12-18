@@ -47,6 +47,7 @@ Dropped for now: the rest of repository governance (merge settings), pklr, Windo
 | Write, pick up or close a session handover | [the session-handover skill](.agents/skills/session-handover/SKILL.md), the plugin in [.opencode/plugins/handover/README.md](.opencode/plugins/handover/README.md) |
 | Store a GitHub App token in fnox on a new machine | [docs/guides/fnox-github-app-token.md](docs/guides/fnox-github-app-token.md) |
 | Create the adoption reporter GitHub App | [docs/guides/create-reporter-github-app.md](docs/guides/create-reporter-github-app.md) |
+| Deploy the adoption verifier (Cloudflare Worker) | [docs/guides/deploy-the-adoption-verifier.md](docs/guides/deploy-the-adoption-verifier.md) |
 | Find out whether a `scaffold.pkl` is valid, without rendering it (`doctor`) | [docs/doctor.md](docs/doctor.md) |
 | Run the repository's mise tasks as CI checks (`mise-ci`) | [docs/workflow-layer.md](docs/workflow-layer.md#the-mise-ci-builtin) |
 | Choose Dependabot or Renovate to keep dependencies current (`options.updater`) | [docs/feature-toggles.md](docs/feature-toggles.md#the-dependency-updater), the decision in [ADR-0030](docs/adr/0030-offer-renovate-as-the-dependency-updater-beside-dependabot.md) |

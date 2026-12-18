@@ -1,0 +1,16 @@
+# The adoption verifier (docs/guides/deploy-the-adoption-verifier.md). The three secrets are set with `wrangler secret put`, never here.
+name = "pantheon-scaffold-adoption"
+main = "build/worker/shim.mjs"
+compatibility_date = "2026-12-01"
+
+[build]
+command = "cargo install -q worker-build@0.9.0 --locked && worker-build --release"
+
+[vars]
+# Which owners may report, the issue the reports go to, and the audience the consumers' OIDC tokens must carry.
+ALLOWED_OWNERS = "pantheon-org,thoroc"
+AUDIENCE = "pantheon-scaffold-adoption"
+TARGET_REPOSITORY = "pantheon-org/pantheon-scaffold"
+# The number of the open issue titled "Adoption reports" (#556). A wrong number makes every report fail with a 502.
+ISSUE_NUMBER = "556"
+# APP_ID and APP_KEY (the reporter App's id and its PKCS#8 private key) are secrets.

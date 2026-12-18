@@ -1,6 +1,6 @@
-//! The `telemetry` builtin: the opt-in report of a consumer's onboarding to pantheon-scaffold (ADR-0044). Off by default
-//! (`options.telemetry`), so a consumer that does not opt in gets nothing. The token the job asks for is pinned to Issues write on one
-//! repository, so a change that widens it fails here.
+//! The `telemetry` builtin: the opt-in report of a consumer's onboarding to pantheon-scaffold (ADR-0045). Off by default
+//! (`options.telemetry`), so a consumer that does not opt in gets nothing. The job holds no secret and only `contents: read` plus
+//! `id-token: write`, so a change that widens it fails here.
 
 use scaffold_package_tests::parse_yaml;
 use scaffold_package_tests::pkg::{actionlint, content, eval, root};
@@ -48,39 +48,42 @@ fn on_renders_the_workflow_and_the_script() {
 }
 
 #[test]
-fn the_token_asks_for_issues_write_on_one_repository_and_nothing_else() {
+fn the_job_holds_no_secret_and_only_read_plus_the_oidc_permission() {
     let contract = render("telemetry = true").unwrap();
-    let workflow = parse_yaml(content(&contract, WORKFLOW)).unwrap();
-    let steps = workflow["jobs"]["report"]["steps"].as_array().unwrap();
-    let mint = steps
-        .iter()
-        .find(|s| s["id"] == "reporter-token")
-        .expect("the job mints a token");
-    let inputs = mint["with"].as_object().unwrap();
-    let permissions: Vec<&str> = inputs
-        .keys()
-        .filter(|k| k.starts_with("permission-"))
-        .map(String::as_str)
-        .collect();
-    assert_eq!(permissions, ["permission-issues"]);
-    assert_eq!(inputs["permission-issues"], "write");
-    assert_eq!(inputs["owner"], "pantheon-org");
-    assert_eq!(inputs["repositories"], "pantheon-scaffold");
+    let text = content(&contract, WORKFLOW);
+    let workflow = parse_yaml(text).unwrap();
+    let job = &workflow["jobs"]["report"];
+    let permissions = job["permissions"].as_object().unwrap();
+    let mut names: Vec<&str> = permissions.keys().map(String::as_str).collect();
+    names.sort_unstable();
+    assert_eq!(names, ["contents", "id-token"]);
+    assert_eq!(permissions["contents"], "read");
+    assert_eq!(permissions["id-token"], "write");
     assert_eq!(workflow["permissions"]["contents"], "read");
+    // No secret, no App token action: the verifier holds the App key, not the consumer.
+    assert!(!text.contains("secrets."), "{text}");
+    assert!(!text.contains("create-github-app-token"), "{text}");
 }
 
 #[test]
-fn nothing_is_sent_unless_the_app_is_configured() {
+fn the_report_goes_to_the_verifier_with_the_fixed_audience() {
     let contract = render("telemetry = true").unwrap();
     let workflow = parse_yaml(content(&contract, WORKFLOW)).unwrap();
     let steps = workflow["jobs"]["report"]["steps"].as_array().unwrap();
-    for name in [
-        "Mint a token that can only comment on pantheon-scaffold issues",
-        "Send the report",
-    ] {
-        let step = steps.iter().find(|s| s["name"] == name).expect(name);
-        assert_eq!(step["if"], "env.REPORTER_CONFIGURED == 'true'", "{name}");
-    }
+    let send = steps
+        .iter()
+        .find(|s| s["name"] == "Send the report with this job's OIDC token")
+        .expect("the job sends the report");
+    assert_eq!(
+        send["env"]["ADOPTION_AUDIENCE"],
+        "pantheon-scaffold-adoption"
+    );
+    assert!(
+        send["env"]["ADOPTION_ENDPOINT"]
+            .as_str()
+            .unwrap()
+            .starts_with("https://"),
+    );
 }
 
 #[test]

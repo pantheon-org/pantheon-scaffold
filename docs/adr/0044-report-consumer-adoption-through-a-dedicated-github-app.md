@@ -1,6 +1,6 @@
 # ADR-0044: Report consumer adoption through a dedicated GitHub App
 
-- **Status:** Accepted
+- **Status:** Superseded by [ADR-0045](0045-verify-adoption-reports-with-github-oidc-in-a-worker.md)
 - **Date:** 2026-12-17
 - **Provenance:** Decided by thoroc on 2026-12-17 in the thread for [#533](https://github.com/pantheon-org/pantheon-scaffold/issues/533): a scaffold-specific App with minimal permissions, not `pantheon-ai-bot`, and no polling of the GitHub API.
 

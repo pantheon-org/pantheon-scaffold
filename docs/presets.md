@@ -187,7 +187,8 @@ Editing a Preset is how you change what is rendered: edit it and run `render`. I
 
 | Preset | What it does |
 |---|---|
-| `presets/adoption-receiver.pkl` | Not an amendment of a Builtin: it holds this repository's own workflow that receives the adoption reports (`docs/adoption.md`), added beside the Builtins' workflows in `scaffold.pkl`. |
+| `presets/adoption-receiver.pkl` | Not an amendment of a Builtin: it holds this repository's own workflow that receives the adoption reports (`docs/adoption.md`), added beside the Builtins' workflows in `scaffold.pkl`. Its comments come from the verifier, so it keeps them as verified records. |
+| `presets/reporter-worker.pkl` | Not an amendment of a Builtin either: this repository's workflow that builds and lints the adoption verifier, a Cloudflare Worker that only builds for wasm32 (`docs/guides/deploy-the-adoption-verifier.md`). |
 | `presets/backlog-issue.pkl` | Publishes the backlog issue with the runner built in this checkout, instead of a released runner that may not have `backlog` yet (`amendJob`, `insertStepsBefore`, `amendStep`). |
 | `presets/gitignore.pkl` | Adds this repository's own entries to the rendered `.gitignore` (`amendFile`). |
 | `presets/labels.pkl` | Adds this repository's own `tech-debt` label to the rendered `.github/labels.txt`, leaving the Builtin unchanged for consumers (`amendFile`). |

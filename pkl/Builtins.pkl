@@ -172,7 +172,7 @@ function conventionalCommits(opts: Config.Options): Workflows.Workflow = convent
 /// name is the required status check, so it must not change.
 function prIssue(opts: Config.Options): Workflows.Workflow = prIssueBuiltin.workflow(opts)
 
-/// Reports the repository's onboarding to pantheon-scaffold (`options.telemetry`, off by default): one comment under a token of the reporter App,
+/// Reports the repository's onboarding to pantheon-scaffold (`options.telemetry`, off by default): the report goes to the adoption verifier with the job's OIDC token (no secret),
 /// with the payload printed in the job summary first.
 function telemetry(opts: Config.Options, p: Presence.Present): Workflows.Workflow =
   telemetryBuiltin.workflow(opts, Presence.builtinNames.filter((n) -> p.has(n)))

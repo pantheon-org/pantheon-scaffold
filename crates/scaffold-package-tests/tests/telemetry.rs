@@ -94,3 +94,63 @@ fn on_with_the_builtin_left_out_fails_and_names_both_options() {
         "{message}"
     );
 }
+
+/// The `BUILTINS` and `BUILTINS_RENDERED` lists the workflow hands the script, as sets of names.
+fn builtin_lists(options: &str) -> (Vec<String>, Vec<String>) {
+    let contract = render(&format!("telemetry = true; {options}")).unwrap();
+    let workflow = parse_yaml(content(&contract, WORKFLOW)).unwrap();
+    let step = workflow["jobs"]["report"]["steps"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|s| s["name"] == "Build the report and print it in the job summary")
+        .expect("the job builds the report");
+    let list = |key: &str| {
+        step["env"][key]
+            .as_str()
+            .unwrap_or_else(|| panic!("{key} is not set"))
+            .split_whitespace()
+            .map(str::to_owned)
+            .collect::<Vec<_>>()
+    };
+    (list("BUILTINS"), list("BUILTINS_RENDERED"))
+}
+
+fn file_count(options: &str) -> usize {
+    render(&format!("telemetry = true; {options}")).unwrap()["files"]
+        .as_array()
+        .unwrap()
+        .len()
+}
+
+#[test]
+fn a_builtin_that_is_loaded_but_renders_nothing_is_not_reported_as_rendered() {
+    let (loaded, rendered) = builtin_lists("");
+    assert!(loaded.contains(&"rulesets".to_owned()), "{loaded:?}");
+    assert!(!rendered.contains(&"rulesets".to_owned()), "{rendered:?}");
+    assert!(!rendered.contains(&"pr-issue".to_owned()), "{rendered:?}");
+    assert!(rendered.contains(&"hk".to_owned()), "{rendered:?}");
+    assert!(rendered.iter().all(|name| loaded.contains(name)));
+}
+
+#[test]
+fn switching_the_option_on_moves_the_builtin_to_rendered() {
+    let (_, rendered) = builtin_lists("rulesets = true; prIssue = true");
+    assert!(rendered.contains(&"rulesets".to_owned()), "{rendered:?}");
+    assert!(rendered.contains(&"pr-issue".to_owned()), "{rendered:?}");
+}
+
+/// Keeps `idleBuiltins` in `Builtins.pkl` honest: each option it names must really change what a render writes, so a Builtin it calls idle
+/// renders nothing, and one it calls rendering renders something.
+#[test]
+fn the_options_that_idle_a_builtin_change_the_files_written() {
+    let base = file_count("");
+    for option in [
+        "rulesets = true",
+        "prIssue = true",
+        "actionsLock = true",
+        "backlogIssue = true",
+    ] {
+        assert!(file_count(option) > base, "{option} renders no extra file");
+    }
+}

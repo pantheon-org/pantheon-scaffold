@@ -41,7 +41,14 @@
         "oneOf": [{ "$ref": "#/$defs/text" }, { "type": "number" }, { "type": "boolean" }]
       }
     },
-    "builtins_present": { "$ref": "#/$defs/names" },
+    "builtins_present": {
+      "description": "The Builtins the render did not leave out: loaded, whether or not they render a file.",
+      "$ref": "#/$defs/names"
+    },
+    "builtins_rendered": {
+      "description": "The Builtins that render at least one file, a subset of builtins_present. Absent from reports sent before it existed, which cannot say.",
+      "$ref": "#/$defs/names"
+    },
     "builtins_left_out": {
       "type": "array",
       "maxItems": 100,

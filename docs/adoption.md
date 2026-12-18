@@ -25,7 +25,9 @@ The flags are in the [release reference](release-reference.md#scaffold-release-a
 
 ## What a report holds
 
-Only what `doctor --json` and the manifest already hold: the repository name, package and runner version, ecosystem, option values, the Builtins present and left out (with the reason when there is one), the Preset file names, the count of drifted files, the tools detected and whether `check` passes. No file contents, secrets, commit data or author names. [adoption-report.schema.json](adoption-report.schema.json) is the shape, version 1; a test keeps it in step with the `Report` type.
+Only what `doctor --json` and the manifest already hold: the repository name, package and runner version, ecosystem, option values, the Builtins present (loaded) and left out (with the reason when there is one), and which of the present ones render at least one file (`builtins_rendered`), the Preset file names, the count of drifted files, the tools detected and whether `check` passes. No file contents, secrets, commit data or author names. [adoption-report.schema.json](adoption-report.schema.json) is the shape, version 1; a test keeps it in step with the `Report` type.
+
+`builtins_present` is every Builtin the render did not leave out. Some of those render nothing, because the option that switches them is off: `rust-idioms` with `rustIdioms = false`, `audit-skill` with `skills = false`, `rulesets` with `rulesets = false`. `builtins_rendered` is the subset that writes at least one file, so the adoption page counts that list and not the loaded one. `builtins_rendered` is optional in the schema: a report sent before it existed lacks it, and the page leaves that consumer out of the count rather than reading its absence as none.
 
 ## What the receiver refuses
 

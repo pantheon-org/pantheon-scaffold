@@ -148,6 +148,31 @@ fn renovates_dependency_dashboard_is_non_work_but_a_lookalike_is_work() {
 }
 
 #[test]
+fn an_issue_of_type_dashboard_is_non_work_whatever_its_title_and_body() {
+    let payload = json!([
+        {"number": 450, "title": "Release notes", "body": "## Gap\n\nAn ordinary body.", "state": "OPEN", "issueType": {"name": DASHBOARD_TYPE}},
+        {"number": 451, "title": "Backlog", "body": format!("{MARKER}\nold"), "state": "OPEN"}
+    ])
+    .to_string();
+    let issues = parse_issues(&payload).unwrap();
+    assert_eq!(issues[0].kind.as_deref(), Some(DASHBOARD_TYPE));
+    assert!(
+        issues[0].is_non_work(),
+        "the Dashboard type is enough; the title and body need not look like a dashboard"
+    );
+    assert!(issues[1].is_non_work());
+}
+
+#[test]
+fn a_dashboard_typed_issue_is_left_off_the_page_and_count() {
+    let mut dashboard = issue(600, None, None, "2026-01-01");
+    dashboard.kind = Some(DASHBOARD_TYPE.to_owned());
+    let page = render_page(&[rated(1), dashboard]).unwrap();
+    assert!(!page.contains("issues/600"), "{page}");
+    assert!(page.contains("1 open:"), "{page}");
+}
+
+#[test]
 fn the_dependency_dashboard_is_left_off_the_page_but_a_pinned_work_issue_is_not() {
     let mut dashboard = issue(436, None, None, "2026-12-15");
     dashboard.title = "Dependency Dashboard".to_owned();

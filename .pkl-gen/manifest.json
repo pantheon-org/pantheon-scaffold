@@ -161,6 +161,10 @@
       "class": "owned",
       "hash": "678d96a3de3cdd340a2d7e1a0c358f3d1ce475d4fe46f2c6767dfe3c6edb6467"
     },
+    ".github/workflows/adoption-receiver.yml": {
+      "class": "owned",
+      "hash": "4bc55ad32215c432c8c511a6eacde80b30d894b10138266c05c2cb5355d79554"
+    },
     ".github/workflows/agent-docs.yml": {
       "class": "owned",
       "hash": "5903f6f342994a25178d9c5598bfe6cce77f810f3f9af6b50b8a29b42ca0bcbe"

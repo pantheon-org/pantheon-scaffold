@@ -41,6 +41,7 @@ import "Builtins/release-please/Builtin.pkl" as releasePleaseBuiltin
 import "Builtins/commit-types/Builtin.pkl" as commitTypesBuiltin
 import "Builtins/conventional-commits/Builtin.pkl" as conventionalCommitsBuiltin
 import "Builtins/pr-issue/Builtin.pkl" as prIssueBuiltin
+import "Builtins/telemetry/Builtin.pkl" as telemetryBuiltin
 import "Builtins/actions-lock/Builtin.pkl" as actionsLockBuiltin
 import "Builtins/backlog-issue/Builtin.pkl" as backlogIssueBuiltin
 import "Builtins/release-automerge/Builtin.pkl" as releaseAutomergeBuiltin
@@ -107,6 +108,7 @@ function toolingFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
     when (p.has("no-cache-files")) { ...noCacheFilesBuiltin.toolingFiles(opts) }
     when (p.has("branch-skew")) { ...branchSkewBuiltin.toolingFiles() }
     when (p.has("pr-issue") && opts.prIssue) { ...prIssueBuiltin.toolingFiles(opts) }
+    when (p.has("telemetry") && opts.telemetry) { ...telemetryBuiltin.toolingFiles() }
     when (p.has("rust-idioms") && opts.rustIdioms) { ...rustIdiomsBuiltin.toolingFiles() }
     when (p.has("release-automerge")) { ...releaseAutomergeBuiltin.toolingFiles() }
     when (p.has("sync-labels")) { ...syncLabelsBuiltin.toolingFiles() }
@@ -169,6 +171,11 @@ function conventionalCommits(opts: Config.Options): Workflows.Workflow = convent
 /// Fails a pull request whose description names no issue (`options.prIssue`), and renders the branch check the `hk` pre-push hook runs. The job
 /// name is the required status check, so it must not change.
 function prIssue(opts: Config.Options): Workflows.Workflow = prIssueBuiltin.workflow(opts)
+
+/// Reports the repository's onboarding to pantheon-scaffold (`options.telemetry`, off by default): one comment under a token of the reporter App,
+/// with the payload printed in the job summary first.
+function telemetry(opts: Config.Options, p: Presence.Present): Workflows.Workflow =
+  telemetryBuiltin.workflow(opts, Presence.builtinNames.filter((n) -> p.has(n)))
 
 /// Verifies `.github/workflows/actions.lock` with `gh actions-lock` on every pull request and push to main (`options.actionsLock`). The consumer
 /// upgrade workflow regenerates the lock when the option is on.
@@ -320,6 +327,7 @@ function standardWorkflows(opts: Config.Options): Mapping<String, Workflows.Work
     when (p.has("commit-types")) { ["commit-types"] = commitTypes() }
     when (p.has("conventional-commits")) { ["conventional-commits"] = conventionalCommits(opts) }
     when (p.has("pr-issue") && opts.prIssue) { ["pr-issue"] = prIssue(opts) }
+    when (p.has("telemetry") && opts.telemetry) { ["telemetry"] = telemetry(opts, p) }
     when (p.has("actions-lock") && opts.actionsLock) { ["actions-lock"] = actionsLock() }
     when (p.has("backlog-issue") && opts.backlogIssue) { ["backlog-issue"] = backlogIssue() }
     when (p.has("release-please")) { ["release-please"] = releasePlease(opts) }

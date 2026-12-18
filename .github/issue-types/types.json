@@ -36,6 +36,12 @@
       "description": "How something works, when it is not a bug or a change",
       "color": "PINK",
       "isEnabled": true
+    },
+    {
+      "name": "Dashboard",
+      "description": "A generated dashboard or tracking page, not work",
+      "color": "GRAY",
+      "isEnabled": true
     }
   ],
   "fields": [

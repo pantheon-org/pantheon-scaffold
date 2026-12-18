@@ -19,7 +19,7 @@ path = "src/main.rs"
 usage-rs.workspace = true
 scaffold-core = { path = "../scaffold-core" }
 tempfile = "3"
-time = { version = "0.3", features = ["macros", "formatting"] }
+time = { version = "0.3", features = ["macros", "formatting", "parsing"] }
 regex = "1"
 serde = "1"
 serde_json = { version = "1", features = ["preserve_order"] }

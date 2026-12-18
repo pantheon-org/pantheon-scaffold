@@ -27,11 +27,13 @@ the web UI offers the five forms and no blank issue, so an issue cannot be opene
 shape. An agent, a script or a person who needs a body the forms do not fit opens one
 through the API, with the issue skill's headings.
 
-`Bug`, `Feature` and `Task` exist in every account. `Spike`, `Documentation` and `Question`
-are this account's own, declared in [`.github/issue-types/types.json`](../.github/issue-types/types.json)
+`Bug`, `Feature` and `Task` exist in every account. `Spike`, `Documentation`, `Question` and
+`Dashboard` are this account's own, declared in [`.github/issue-types/types.json`](../.github/issue-types/types.json)
 with the steps to create them in that folder's [README](../.github/issue-types/README.md).
 An account without them gets no type from those three forms; a repository that stays on the
 defaults types a spike as `Task`, a documentation issue as `Task` and a question as `Task`.
+`Dashboard` has no form: it marks generated pages such as the published Backlog and Renovate's
+Dependency Dashboard.
 
 `options.issueComponents` adds an **Affected part** dropdown to every form, with one option
 per entry. This repository sets the eight parts of its own map; a repository that sets
@@ -118,7 +120,7 @@ gh issue create --type Feature --title "Warn when a required check comes from a 
 ```
 
 `--type` sets the native issue type, which the forms now also do (`Bug`, `Feature`, `Spike`,
-`Documentation`, `Question`, or `Task`). `--blocked-by` records what must land first; both
+`Documentation`, `Question`, `Dashboard`, or `Task`). `--blocked-by` records what must land first; both
 are separate from the labels and from the fields. The
 [issue skill](../.agents/skills/issue/SKILL.md) is the agent-facing procedure for filing, and
 it says which fields to fill and what each one is for.
@@ -205,7 +207,7 @@ run it by hand from **Actions**, **Sync Labels**, **Run workflow**.
 
 The native type and the two fields order the open issues, and [the triage
 rule](../.agents/rules/triage.md) makes them part of reading an issue: `Bug`, `Feature`,
-`Task`, `Spike`, `Documentation` or `Question`; `Priority` `Urgent`, `High`, `Medium` or
+`Task`, `Spike`, `Documentation`, `Question` or `Dashboard`; `Priority` `Urgent`, `High`, `Medium` or
 `Low`; `Effort` `Low`, `Medium` or `High`. The forms ask for the evidence and the cost; the
 type and the fields carry the verdict.
 
@@ -218,7 +220,9 @@ those three body sections. Both commands read the tracker over GraphQL by defaul
 payload with `--issues <file>`. The pinned Backlog issue carries the same page,
 rewritten by the `backlog-issue` workflow when an issue changes and nightly
 ([workflow-layer.md](workflow-layer.md#the-backlog-issue-builtin)). Neither that issue nor Renovate's pinned Dependency
-Dashboard is work, so the page and `backlog check` leave both out.
+Dashboard is work, and any issue of type `Dashboard` is left out the same way; the marker and
+Renovate's title/body match remain as fallbacks for older payloads. So the page and
+`backlog check` leave them all out.
 
 ## Changing a form
 

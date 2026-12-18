@@ -8,8 +8,8 @@
 //! that supersedes it, because an outcome recorded nowhere is indistinguishable from work that was done. And it fails when
 //! an open `Bug`, `Feature` or `Task` has no `## Consumer impact` section, because a change that reaches consumer
 //! repositories must say how it is enforced, warned about and migrated (`.agents/rules/consumer-impact.md`).
-//! The issue that holds the published page (its body starts with `scaffold_core::backlog::MARKER`) and Renovate's pinned
-//! Dependency Dashboard are not work, so they are not checked.
+//! Issues of type `Dashboard`, the issue that holds the published page (its body starts with
+//! `scaffold_core::backlog::MARKER`) and Renovate's pinned Dependency Dashboard are not work, so they are not checked.
 
 use std::collections::BTreeSet;
 use std::io::Write;
@@ -22,14 +22,16 @@ use scaffold_core::backlog::{
 
 use crate::not_doing;
 
-/// The issue types the forms set. The first three exist in every account, the last three are this account's.
-pub const TYPES: [&str; 6] = [
+/// The issue types the account defines. The first three exist in every account; the last four are this account's, and
+/// `Dashboard` is set by no form.
+pub const TYPES: [&str; 7] = [
     "Bug",
     "Feature",
     "Task",
     "Spike",
     "Documentation",
     "Question",
+    "Dashboard",
 ];
 /// The types that describe a change, and so must say whether it reaches consumers, what its acceptance criteria are and
 /// what its conditions of satisfaction are. A spike, a question or a documentation fix produces evidence or prose, not a
@@ -362,6 +364,17 @@ mod tests {
         page.kind = None;
         page.page = Some("<!-- pantheon-scaffold:backlog -->".to_owned());
         assert!(problems(&[page], &BTreeSet::new()).is_empty());
+    }
+
+    #[test]
+    fn a_dashboard_typed_issue_is_not_work_even_when_unrated_and_without_the_body_sections() {
+        let mut dashboard = issue(450, None, None, "2026-12-15");
+        dashboard.kind = Some(scaffold_core::backlog::DASHBOARD_TYPE.to_owned());
+        dashboard.impact = false;
+        dashboard.acceptance = false;
+        dashboard.satisfaction = false;
+        assert!(dashboard.is_non_work());
+        assert!(problems(&[dashboard], &BTreeSet::new()).is_empty());
     }
 
     #[test]

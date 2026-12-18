@@ -4,6 +4,7 @@
 amends "pkl/Config.pkl"
 
 import "pkl/Builtins.pkl"
+import "presets/adoption-receiver.pkl" as adoptionReceiver
 import "presets/backlog-issue.pkl" as backlogIssue
 import "presets/gitignore.pkl" as gitignore
 import "presets/labels.pkl" as labels
@@ -63,7 +64,8 @@ presets {
   "presets/scaffold-check.pkl"
 }
 
-workflows = backlogIssue.apply(scaffoldCheck.apply(rustCi.apply(Builtins.standardWorkflows(options))))
+// The receiver of the adoption reports is this repository's own workflow (docs/adoption.md), added beside the Builtins' ones.
+workflows = (backlogIssue.apply(scaffoldCheck.apply(rustCi.apply(Builtins.standardWorkflows(options))))) { ["adoption-receiver"] = adoptionReceiver.workflow }
 
 // standardFiles does not render the scripts that the workflows run: baseFiles has those of rust-ci, cargo-deny and inline-scripts (and
 // deny.toml and rust-toolchain.toml), toolingFiles the others (and .rumdl.toml and the Claude Code settings).

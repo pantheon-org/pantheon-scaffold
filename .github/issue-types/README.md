@@ -15,10 +15,13 @@ whole account, and it replaces the labels this repository used to carry for the 
 | `Spike` | A question that needs evidence before a decision | `spike.yml` |
 | `Documentation` | A page that is wrong, stale or missing | `documentation.yml` |
 | `Question` | How something works, when it is not a bug or a change | `question.yml` |
+| `Dashboard` | A generated dashboard or tracking page, not work | none |
 
 The forms under `.github/ISSUE_TEMPLATE/` set the type with their `type:` key. `Bug`, `Feature`
-and `Task` exist in every account; `Spike`, `Documentation` and `Question` are this account's own,
-so a repository in another account must define them or its forms will not set a type.
+and `Task` exist in every account; `Spike`, `Documentation`, `Question` and `Dashboard` are this
+account's own, so a repository in another account must define them or its forms will not set a
+type. `Dashboard` has no form: it marks generated pages such as the published Backlog and
+Renovate's Dependency Dashboard, which the backlog leaves out of its order and checks.
 
 ## The two fields are not in this file
 

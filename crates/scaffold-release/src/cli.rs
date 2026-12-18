@@ -6,6 +6,7 @@ use std::str::FromStr;
 
 use usage_rs::{Args, Cli, Subcommands};
 
+use crate::adoption::{IsoDate, Weeks};
 use crate::baseline;
 use crate::json::resolve;
 
@@ -241,6 +242,51 @@ pub(crate) struct NotDoingArgs {
     pub(crate) action: NotDoingAction,
 }
 
+#[derive(Debug, Args)]
+pub(crate) struct AdoptionReceiveArgs {
+    /// File holding the comment body to receive
+    #[usage(long, value_name = "FILE")]
+    pub(crate) body: PathBuf,
+}
+
+#[derive(Debug, Args)]
+pub(crate) struct AdoptionRenderArgs {
+    /// Newest release, to count the consumers behind it
+    #[usage(long, value_name = "X.Y.Z")]
+    pub(crate) latest: Option<String>,
+}
+
+#[derive(Debug, Args)]
+pub(crate) struct AdoptionStaleArgs {
+    /// Weeks of silence after which a consumer is named
+    #[usage(long, value_name = "WEEKS", default = "6")]
+    pub(crate) weeks: Weeks,
+}
+
+#[derive(Debug, Subcommands)]
+pub(crate) enum AdoptionAction {
+    /// Validate a pushed report and keep it as a dated file
+    Receive(AdoptionReceiveArgs),
+    /// Print the adoption page built from the kept reports
+    Render(AdoptionRenderArgs),
+    /// Name the consumers that reported and then went silent
+    Stale(AdoptionStaleArgs),
+}
+
+#[derive(Debug, Args)]
+pub(crate) struct AdoptionArgs {
+    /// Folder holding the kept reports, one folder per consumer
+    #[usage(long, value_name = "DIR")]
+    pub(crate) data: PathBuf,
+
+    /// The day to use, written YYYY-MM-DD
+    #[usage(long, value_name = "DATE")]
+    pub(crate) today: IsoDate,
+
+    #[usage(subcommand)]
+    pub(crate) action: AdoptionAction,
+}
+
 #[derive(Debug, Subcommands)]
 pub(crate) enum ToolsAction {
     /// Check the verified dates of the pinned values
@@ -289,6 +335,46 @@ pub(crate) struct NotifyArgs {
     pub(crate) dry_run: bool,
 }
 
+#[derive(Debug, Args)]
+pub(crate) struct WorktreesListArgs {
+    /// Branch that work must be on to count as merged
+    #[usage(long, value_name = "REF", default = "origin/main")]
+    pub(crate) base: String,
+}
+
+#[derive(Debug, Args)]
+pub(crate) struct WorktreesPruneArgs {
+    /// Branch that work must be on to count as merged
+    #[usage(long, value_name = "REF", default = "origin/main")]
+    pub(crate) base: String,
+
+    /// Remove the worktrees, instead of printing what would be removed
+    #[usage(long)]
+    pub(crate) apply: bool,
+
+    /// Also remove worktrees with uncommitted files or work that has not landed
+    #[usage(long)]
+    pub(crate) force: bool,
+
+    /// Also delete build output that no worktree claims
+    #[usage(long)]
+    pub(crate) sweep_targets: bool,
+}
+
+#[derive(Debug, Subcommands)]
+pub(crate) enum WorktreesAction {
+    /// List the linked worktrees, where their work stands and how much build output they hold
+    List(WorktreesListArgs),
+    /// Remove the worktrees whose work has landed
+    Prune(WorktreesPruneArgs),
+}
+
+#[derive(Debug, Args)]
+pub(crate) struct WorktreesArgs {
+    #[usage(subcommand)]
+    pub(crate) action: WorktreesAction,
+}
+
 /// The release tool: maintenance commands for this repository.
 #[derive(Debug, Cli)]
 #[usage(
@@ -325,6 +411,10 @@ pub(crate) enum ReleaseCommand {
     Backlog(ReleaseBacklogArgs),
     /// Send a session notice
     Notify(NotifyArgs),
+    /// Inventory and prune the linked worktrees
+    Worktrees(WorktreesArgs),
+    /// Keep, render and check the consumer adoption history
+    Adoption(AdoptionArgs),
 }
 
 fn api(value: &str) -> baseline::snapshot::Api {
@@ -430,6 +520,16 @@ pub(crate) fn dispatch(
             };
             crate::backlog::command(action, issues.as_deref(), root, out, err)
         }
+        ReleaseCommand::Adoption(a) => {
+            let action = match a.action {
+                AdoptionAction::Receive(r) => crate::adoption::Action::Receive {
+                    body: resolve_path(root, &r.body),
+                },
+                AdoptionAction::Render(r) => crate::adoption::Action::Render { latest: r.latest },
+                AdoptionAction::Stale(s) => crate::adoption::Action::Stale { weeks: s.weeks.0 },
+            };
+            crate::adoption::command(action, &resolve_path(root, &a.data), a.today.0, out, err)
+        }
         ReleaseCommand::Notify(a) => {
             let options = crate::notify::Options {
                 message: a.message_file,
@@ -437,6 +537,23 @@ pub(crate) fn dispatch(
                 dry_run: a.dry_run,
             };
             crate::notify::command(options, root, out, err)
+        }
+        ReleaseCommand::Worktrees(a) => {
+            let options = match a.action {
+                WorktreesAction::List(l) => crate::worktrees::Options {
+                    base: l.base,
+                    mode: crate::worktrees::Mode::List,
+                },
+                WorktreesAction::Prune(p) => crate::worktrees::Options {
+                    base: p.base,
+                    mode: crate::worktrees::Mode::Prune(crate::worktrees::PruneOptions {
+                        apply: p.apply,
+                        force: p.force,
+                        sweep_targets: p.sweep_targets,
+                    }),
+                },
+            };
+            crate::worktrees::command(&options, root, out, err)
         }
     }
 }

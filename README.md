@@ -26,7 +26,7 @@ Dropped for now: the rest of repository governance (merge settings), pklr, Windo
 | See what an existing project would change (`migrate`, in release 0.1.8 and later) | [docs/migrate.md](docs/migrate.md) |
 | Have an agent sort the drifted files of a migration (`pantheon-scaffold skill --install`) | [docs/migrate.md](docs/migrate.md#the-migrate-repository-skill), the decision in [ADR-0040](docs/adr/0040-ship-the-migrate-skill-inside-the-runner.md) |
 | What `migrate` found in the four `pantheon-*` repositories | [docs/migrate-dry-runs.md](docs/migrate-dry-runs.md) |
-| What the six repositories use, and which differences are a choice rather than the package moving on | [docs/consumer-census.md](docs/consumer-census.md) |
+| What the six repositories use, and which differences are a choice rather than the package moving on | [docs/consumer-census.md](docs/consumer-census.md), superseded by [docs/adoption.md](docs/adoption.md) |
 | Replace stale drifted files with the package's (`migrate --accept-builtins`), and why it needs git | [docs/migrate.md](docs/migrate.md), the design in [docs/migrate-accept-builtins-design.md](docs/migrate-accept-builtins-design.md) |
 | Cut or promote a release, and the accepted risks | [docs/release-process.md](docs/release-process.md) |
 | Why git-cliff does not replace release-please (yet) | [docs/git-cliff-evaluation.md](docs/git-cliff-evaluation.md) |
@@ -43,8 +43,10 @@ Dropped for now: the rest of repository governance (merge settings), pklr, Windo
 | Keep the backlog order in one pinned issue (`options.backlogIssue`) | [docs/workflow-layer.md](docs/workflow-layer.md#the-backlog-issue-builtin), the decision in [ADR-0035](docs/adr/0035-publish-the-backlog-order-to-one-pinned-issue.md) |
 | Write idiomatic Rust, and ship the same rule to another Rust repository (`options.rustIdioms`) | [.agents/rules/rust.md](.agents/rules/rust.md), [docs/workflow-layer.md](docs/workflow-layer.md#the-rust-idioms-builtin), the decision in [ADR-0038](docs/adr/0038-ship-an-idiomatic-rust-rulebook-as-an-opt-in-builtin.md) |
 | Tell the other live sessions what landed, and what not to duplicate | [docs/session-notices.md](docs/session-notices.md), the rule in [.agents/rules/notices.md](.agents/rules/notices.md) |
+| List the agent worktrees and remove the finished ones without losing work | [docs/worktrees.md](docs/worktrees.md) |
 | Write, pick up or close a session handover | [the session-handover skill](.agents/skills/session-handover/SKILL.md), the plugin in [.opencode/plugins/handover/README.md](.opencode/plugins/handover/README.md) |
 | Store a GitHub App token in fnox on a new machine | [docs/guides/fnox-github-app-token.md](docs/guides/fnox-github-app-token.md) |
+| Create the adoption reporter GitHub App | [docs/guides/create-reporter-github-app.md](docs/guides/create-reporter-github-app.md) |
 | Find out whether a `scaffold.pkl` is valid, without rendering it (`doctor`) | [docs/doctor.md](docs/doctor.md) |
 | Run the repository's mise tasks as CI checks (`mise-ci`) | [docs/workflow-layer.md](docs/workflow-layer.md#the-mise-ci-builtin) |
 | Choose Dependabot or Renovate to keep dependencies current (`options.updater`) | [docs/feature-toggles.md](docs/feature-toggles.md#the-dependency-updater), the decision in [ADR-0030](docs/adr/0030-offer-renovate-as-the-dependency-updater-beside-dependabot.md) |

@@ -217,12 +217,13 @@ and otherwise a table under its priority. Within a section the order is priority
 clock, so the same tracker renders the same page, and the issue changes only when the order does.
 
 A pull request opening or merging, and a field edited on its own, send no `issues` event, so those reach the page at the nightly run.
-Two non-work issues are left out of the page and the check: the published Backlog issue (found by its body marker) and Renovate's
-pinned Dependency Dashboard (found by its fixed title together with Renovate's dashboard body signature). A repository without the
+Non-work issues are left out of the page and the check: any issue of type `Dashboard`, which includes the published Backlog issue
+and Renovate's pinned Dependency Dashboard, with the published page's body marker and Renovate's fixed title together with its
+dashboard body signature kept as fallbacks for older payloads. A repository without the
 `Priority` and `Effort` fields gets every work issue under "Missing a field". An issue body holds at most 65,536
 characters, and `publish` fails rather than cut the page. The runner that runs the job is the one the repository's mise pins, which
 `upgrade` moves with the package. This repository turns the option on and builds the runner from its own checkout
-(`presets/backlog-issue.pkl`); its own `scaffold-release backlog check` leaves both non-work issues out.
+(`presets/backlog-issue.pkl`); its own `scaffold-release backlog check` leaves every non-work issue out.
 
 Checked by `crates/scaffold-core/src/backlog/tests.rs` (the sections, the order, the payload, and `publish` against a stand-in `gh`:
 create and pin, edit, nothing to write, a refused pin, the oldest page issue, `--dry-run`, a page too long),
@@ -358,6 +359,19 @@ A repository that commits one of these on purpose (a JavaScript action that ship
 
 Checked by `crates/scaffold-package-tests/tests/no_cache_files.rs` (the files, the folder list of each ecosystem, `without`, the job and its triggers, `actionlint`), `pkl/Builtins/no-cache-files/tests/check-no-cache-files.bats` (the script), the `cache_folders` unit tests of `scaffold-core` (the list, the matching, the warning) and `pkl/Builtins/no-cache-files/tests/no-cache-files.feature` (`render` and `doctor` on a repository that tracks a cache folder).
 
+## The telemetry Builtin
+
+A consumer that opts in reports its onboarding to this repository ([adoption.md](adoption.md), [ADR-0044](adr/0044-report-consumer-adoption-through-a-dedicated-github-app.md)). `options.telemetry` (`false` by default) renders the workflow and its script; with it off, a consumer gets neither and sends nothing. Leaving the Builtin out with `without { "telemetry" }` while the option is on stops the render with an error that names both.
+
+| Part | What it does |
+|---|---|
+| `.github/workflows/telemetry.yml` | runs on a push to `main` that changes `scaffold.pkl`, `.pkl-gen/manifest.json`, the mise file or the workflow itself, once a week, and by hand. It builds the report, writes it to the job summary, and only then, when the App is configured, mints a token and sends it |
+| The token | `actions/create-github-app-token` with `permission-issues: write`, `owner: pantheon-org` and `repositories: pantheon-scaffold`, lasting an hour. A test fails if any other `permission-*` input, or `pantheon-ai-bot`, appears |
+| The secret and the variable | `GH_SCAFFOLD_REPORTER_KEY` and `GH_SCAFFOLD_REPORTER_CLIENT_ID` ([the guide](guides/create-reporter-github-app.md)). Without them the job prints the payload, says why nothing was sent and passes |
+| `.github/scripts/send-adoption-report.sh` | `--print` builds the report from `doctor --json` and `check`: package and runner version, ecosystem, the option values that are text, numbers or booleans, the Builtins present and left out, the Preset file names, the count of drifted files and whether `check` passes. `tools` is an empty list until the tool detection of [#488](https://github.com/pantheon-org/pantheon-scaffold/issues/488) exists. `--send` posts it as one comment on the open issue titled "Adoption reports", found by search so the number is not pinned |
+
+What is not sent: file contents, secrets, commits and author names. A consumer reads the exact payload in its first run's job summary, or locally with `bash .github/scripts/send-adoption-report.sh --print`.
+
 ## The branch-skew Builtin
 
 CI tests a pull request merged with `main`; the `hk` pre-push hook tests the branch alone. When `main` changed a file the branch also changes, both runs can be green and the merged result red, and the failure arrives after the push ([issue #344](https://github.com/pantheon-org/pantheon-scaffold/issues/344)). It is likelier here than in most repositories, because parts of the test suite read the whole tree rather than the files a change touched. The builtin is on for every repository and renders two things:
@@ -379,7 +393,7 @@ Checked by `crates/scaffold-package-tests/tests/branch_skew.rs` (the script, the
 
 `config.yml` sets `blank_issues_enabled` from `options.blankIssues`, `false` by default, so the web UI offers the forms and no blank issue. `options.issueComponents` adds an **Affected part** dropdown to every form, one option per entry, and an empty list (the default) renders no dropdown; this repository lists its eight parts. An entry that is empty, repeated, or carries a double quote, a backslash or a newline stops the render with an error naming the option, and either option set while `options.without` leaves out `issue-forms` is an error too. A repository that is not Rust gets "the version of the language runtime or toolchain" in the bug form instead of the Rust version; the rest of the forms are identical.
 
-Each form sets its native issue type with the `type:` key — `Bug`, `Feature`, `Spike`, `Documentation` and `Question` — and applies no label. The type carries the kind, the `Priority` and `Effort` issue fields carry the two axes, and `sync-labels` deletes the ten labels they replaced, listed in `.github/labels.retired.txt` ([ADR-0028](adr/0028-record-the-kind-priority-and-effort-in-native-issue-types-and-fields.md)). `.github/labels.txt` therefore keeps only the labels an app applies (plus `needs-human` with `options.backlogIssue`): the package gives it two lines fewer than the pantheon-adr copy (`bug` and `enhancement`), and `crates/scaffold-package-tests/tests/workflows_a.rs` appends those two lines back before it compares the rest of the file with the pinned copy. This repository adds its own `tech-debt` label through `presets/labels.pkl`, so `sync-labels` creates it here without the Builtin giving it to consumers. `Spike`, `Documentation` and `Question` are account settings rather than files: [`.github/issue-types/`](../.github/issue-types/README.md) declares them, and a repository in an account that lacks them types those forms' issues as `Task`. Issue forms are read from the default branch, so a form added by an upgrade appears in the web UI only after the render is committed to `main`.
+Each form sets its native issue type with the `type:` key — `Bug`, `Feature`, `Spike`, `Documentation` and `Question` — and applies no label. The type carries the kind, the `Priority` and `Effort` issue fields carry the two axes, and `sync-labels` deletes the ten labels they replaced, listed in `.github/labels.retired.txt` ([ADR-0028](adr/0028-record-the-kind-priority-and-effort-in-native-issue-types-and-fields.md)). `.github/labels.txt` therefore keeps only the labels an app applies (plus `needs-human` with `options.backlogIssue`): the package gives it two lines fewer than the pantheon-adr copy (`bug` and `enhancement`), and `crates/scaffold-package-tests/tests/workflows_a.rs` appends those two lines back before it compares the rest of the file with the pinned copy. This repository adds its own `tech-debt` label through `presets/labels.pkl`, so `sync-labels` creates it here without the Builtin giving it to consumers. `Spike`, `Documentation`, `Question` and `Dashboard` are account settings rather than files: [`.github/issue-types/`](../.github/issue-types/README.md) declares them, and a repository in an account that lacks them types those forms' issues as `Task`. `Dashboard` has no form and marks generated pages the backlog leaves out. Issue forms are read from the default branch, so a form added by an upgrade appears in the web UI only after the render is committed to `main`.
 
 ## Wave B: the workflows whose differences are decided
 

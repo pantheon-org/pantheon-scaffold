@@ -311,3 +311,88 @@ Send a session notice
 - **`--dry-run`** — Print the targets and text, sending nothing
 
 - **`-h --help`** — Print help
+
+## `scaffold-release worktrees`
+
+- **Usage:** `scaffold-release worktrees <SUBCOMMAND>`
+
+Inventory and prune the linked worktrees
+
+### Flags
+- **`-h --help`** — Print help
+
+## `scaffold-release worktrees list`
+
+- **Usage:** `scaffold-release worktrees list [--base <REF>]`
+
+List the linked worktrees, where their work stands and how much build output they hold
+
+### Flags
+- **`--base <REF>`** — Branch that work must be on to count as merged
+
+  **Default:** `origin/main`
+
+- **`-h --help`** — Print help
+
+## `scaffold-release worktrees prune`
+
+- **Usage:** `scaffold-release worktrees prune [FLAGS]`
+
+Remove the worktrees whose work has landed
+
+### Flags
+- **`--base <REF>`** — Branch that work must be on to count as merged
+
+  **Default:** `origin/main`
+
+- **`--apply`** — Remove the worktrees, instead of printing what would be removed
+
+- **`--force`** — Also remove worktrees with uncommitted files or work that has not landed
+
+- **`--sweep-targets`** — Also delete build output that no worktree claims
+
+- **`-h --help`** — Print help
+
+## `scaffold-release adoption`
+
+- **Usage:** `scaffold-release adoption <--data <DIR>> <--today <DATE>> <SUBCOMMAND>`
+
+Keep, render and check the consumer adoption history
+
+### Flags
+- **`--data <DIR>`** — Folder holding the kept reports, one folder per consumer
+- **`--today <DATE>`** — The day to use, written YYYY-MM-DD
+- **`-h --help`** — Print help
+
+## `scaffold-release adoption receive`
+
+- **Usage:** `scaffold-release adoption receive <--body <FILE>>`
+
+Validate a pushed report and keep it as a dated file
+
+### Flags
+- **`--body <FILE>`** — File holding the comment body to receive
+- **`-h --help`** — Print help
+
+## `scaffold-release adoption render`
+
+- **Usage:** `scaffold-release adoption render [--latest <X.Y.Z>]`
+
+Print the adoption page built from the kept reports
+
+### Flags
+- **`--latest <X.Y.Z>`** — Newest release, to count the consumers behind it
+- **`-h --help`** — Print help
+
+## `scaffold-release adoption stale`
+
+- **Usage:** `scaffold-release adoption stale [--weeks <WEEKS>]`
+
+Name the consumers that reported and then went silent
+
+### Flags
+- **`--weeks <WEEKS>`** — Weeks of silence after which a consumer is named
+
+  **Default:** `6`
+
+- **`-h --help`** — Print help

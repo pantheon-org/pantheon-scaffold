@@ -407,6 +407,8 @@ Checked by `crates/scaffold-package-tests/tests/no_cache_files.rs` (the files, t
 
 A consumer that opts in reports its onboarding to this repository ([adoption.md](adoption.md), [ADR-0045](adr/0045-verify-adoption-reports-with-github-oidc-in-a-worker.md)). `options.telemetry` (`false` by default) renders the workflow and its script; with it off, a consumer gets neither and sends nothing. Leaving the Builtin out with `without { "telemetry" }` while the option is on stops the render with an error that names both.
 
+The receiving end is this repository's own workflow, `adoption-receiver.yml`: after it keeps a report it writes the rendered adoption page into the body of the "Adoption reports" issue, so the issue reads as a dashboard while the comments are deleted.
+
 | Part | What it does |
 |---|---|
 | `.github/workflows/telemetry.yml` | runs on a push to `main` that changes `scaffold.pkl`, `.pkl-gen/manifest.json`, the mise file or the workflow itself, once a week, and by hand. It builds the report, writes it to the job summary, and only then asks GitHub for an OIDC token and sends the report with it |

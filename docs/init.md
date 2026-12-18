@@ -41,7 +41,7 @@ Both toggles are written out in `scaffold.pkl` (`skills = false`, `binary = fals
 3. Dry run: prints the config and the list of files the render would write, then `dry run: init would write scaffold.pkl and N file(s). Run again with --write to write them.`
 4. With `--write`: writes `scaffold.pkl` (never over an existing one), then renders. A failure after that removes `scaffold.pkl` again.
 
-Before it builds the config, it looks at the root for a linter or formatter the project already uses. A tool the scaffold has a Builtin for (markdownlint, Biome) turns that option on in the generated `scaffold.pkl` (`markdownlint = true`, which leaves `rumdl` out, and `biome = true`), and each tool found is listed as a `tool` line; see [migrate.md](migrate.md#tools-the-repository-already-uses).
+Before it builds the config, it looks at the root for a linter or formatter the project already uses. A tool the scaffold has a Builtin for (markdownlint, Biome) turns that option on in the generated `scaffold.pkl` (`markdownlint = true`, which leaves `rumdl` out, and `biome = true`), and each tool found is listed as a `tool` line; see [migrate.md](migrate.md#tools-the-repository-already-uses). It also looks for an agent skill: one `skills/<name>/SKILL.md` sets `skills = true` and `skillName = "<name>"`, several are a usage error until `--skills --skill-name` names one, and a skill under `.agents/skills/` is only reported ([migrate.md](migrate.md#skills-the-repository-ships)).
 
 A dry run may leave pkl's download cache in `.pkl-gen/cache/`, as `render --dry-run` does. It is ignored by the `.gitignore` the render writes.
 

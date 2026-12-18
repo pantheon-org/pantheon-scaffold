@@ -395,6 +395,45 @@ fn evaluate_text(
     scaffold_core::contract::parse_contract(&json).map_err(|e| e.to_string())
 }
 
+/// Reports the skills the repository ships and, when none was named on the command line, turns `skills` on for the one end-user skill
+/// it has. Several end-user skills are a usage error, because only the person knows which one the scaffold should audit. Returns the exit
+/// code when it has to stop.
+fn use_shipped_skill(
+    command: &str,
+    root: &Path,
+    request: &mut scaffold_core::init::InitOptions,
+    io: &mut Io,
+) -> Option<i32> {
+    let skills = scaffold_core::skills::detect(root);
+    for name in &skills.development {
+        io.say(&format!(
+            "skill      .agents/skills/{name}/SKILL.md: a development skill, reported and not audited"
+        ));
+    }
+    if request.skill_name.is_some() {
+        return None;
+    }
+    match skills.product.as_slice() {
+        [] => None,
+        [name] => {
+            io.say(&format!(
+                "skill      skills/{name}/SKILL.md: skills = true, skillName = \"{name}\": the scaffold audits it, and the first audit can fail below B"
+            ));
+            request.skills = true;
+            request.skill_name = Some(name.clone());
+            None
+        }
+        several => {
+            io.complain(&format!(
+                "{command} found {} skills under skills/: {}. Say which one the scaffold audits with --skills --skill-name <name>",
+                several.len(),
+                several.join(", ")
+            ));
+            Some(EXIT_USAGE)
+        }
+    }
+}
+
 fn prepare(
     command: &str,
     flags: &Flags,
@@ -408,7 +447,7 @@ fn prepare(
     } else {
         Ecosystem::TypeScript
     });
-    let request = InitOptions {
+    let mut request = InitOptions {
         ecosystem,
         toolchain: flags.toolchain.clone().unwrap_or_default(),
         binary: flags.binary,
@@ -433,6 +472,9 @@ fn prepare(
             "tool       {}: {} ({}): {note}",
             tool.kind, tool.name, found.config
         ));
+    }
+    if let Some(code) = use_shipped_skill(command, &flags.root, &mut request, io) {
+        return Ok(Err(code));
     }
     if let Err(problem) = validate_for(command, &request) {
         io.complain(&problem.to_string());
@@ -1206,6 +1248,13 @@ fn run_doctor(
         .as_ref()
         .map(|c| scaffold_core::cache_folders::warnings(c, &flags.root))
         .unwrap_or_default();
+    warnings.extend(
+        inputs
+            .contract
+            .as_ref()
+            .map(|c| scaffold_core::skills::warnings(c, &flags.root))
+            .unwrap_or_default(),
+    );
     warnings.extend(scaffold_core::required_checks::warnings(&flags.root));
     let mut report = build(&shown, VERSION, inputs);
     report.warnings = warnings;
@@ -1261,7 +1310,10 @@ fn command_inner(
         Gate::Stop(code) => return Ok(code),
         Gate::Go(version) => version,
     };
-    for warning in scaffold_core::tools::warnings(&contract, &flags.root) {
+    for warning in scaffold_core::tools::warnings(&contract, &flags.root)
+        .into_iter()
+        .chain(scaffold_core::skills::warnings(&contract, &flags.root))
+    {
         io.complain(&format!("warning: {warning}"));
     }
     if cmd == "check" {
@@ -2150,6 +2202,30 @@ mod tests {
         assert_eq!(
             err,
             "warning: presets/forgotten.pkl is not applied by scaffold.pkl\n"
+        );
+    }
+
+    #[test]
+    fn check_warns_about_a_skill_the_repository_ships_while_skills_is_off_and_still_passes() {
+        let dir = tempfile::tempdir().expect("the test setup works");
+        std::fs::write(
+            dir.path().join("scaffold.pkl"),
+            format!(
+                "amends \"{}/Config.pkl\"\noptions {{ ecosystem = \"rust\"; toolchain = \"1.96.1\"; skills = false }}\n",
+                package()
+            ),
+        )
+        .expect("the test setup works");
+        std::fs::create_dir_all(dir.path().join("skills/x")).expect("the test setup works");
+        std::fs::write(dir.path().join("skills/x/SKILL.md"), "---\nname: x\n---\n")
+            .expect("the test setup works");
+        in_project("render", &[], dir.path());
+        let (code, _, err) = in_project("check", &[], dir.path());
+        assert_eq!(code, EXIT_OK);
+        assert!(
+            err.starts_with("warning: skills/x/SKILL.md is an agent skill this repository ships")
+                && err.contains("`skills = true` and `skillName = \"x\"`"),
+            "{err}"
         );
     }
 

@@ -835,3 +835,75 @@ fn a_root_renovate_file_with_nowhere_to_go_stops_the_run_and_writes_nothing() {
     );
     assert!(s.exists("renovate.json5") && !s.exists("scaffold.pkl") && !s.exists("presets"));
 }
+
+#[test]
+fn a_skill_the_repository_ships_turns_skills_on_and_names_it_in_the_written_config() {
+    let s = clean();
+    s.put(
+        "skills/personality/SKILL.md",
+        "---\nname: personality\n---\n",
+    );
+    s.put(".agents/skills/dev/SKILL.md", "---\nname: dev\n---\n");
+    let r = s.run(&["--toolchain", "1.96.1", "--write"]);
+    assert_eq!(r.code, 0, "{} {}", r.out, r.err);
+    assert!(
+        r.out.contains(
+            "skill      skills/personality/SKILL.md: skills = true, skillName = \"personality\""
+        ),
+        "{}",
+        r.out
+    );
+    assert!(r.out.contains("below B"), "{}", r.out);
+    assert!(
+        r.out.contains(
+            "skill      .agents/skills/dev/SKILL.md: a development skill, reported and not audited"
+        ),
+        "{}",
+        r.out
+    );
+    let config = s.get("scaffold.pkl");
+    assert!(
+        config.contains("  skills = true\n  skillName = \"personality\"\n"),
+        "{config}"
+    );
+    assert!(!config.contains("\"dev\""), "{config}");
+}
+
+#[test]
+fn a_development_skill_alone_leaves_skills_off() {
+    let s = clean();
+    s.put(".agents/skills/dev/SKILL.md", "---\nname: dev\n---\n");
+    let r = s.run(&["--toolchain", "1.96.1", "--write"]);
+    assert_eq!(r.code, 0, "{} {}", r.out, r.err);
+    let config = s.get("scaffold.pkl");
+    assert!(
+        config.contains("  skills = false\n") && !config.contains("skillName"),
+        "{config}"
+    );
+}
+
+#[test]
+fn several_skills_are_a_usage_error_that_asks_which_one_and_writes_nothing() {
+    let s = clean();
+    s.put("skills/a/SKILL.md", "x\n");
+    s.put("skills/b/SKILL.md", "x\n");
+    let r = s.run(&["--toolchain", "1.96.1", "--write"]);
+    assert_eq!(r.code, 2, "{} {}", r.out, r.err);
+    assert!(
+        r.err.contains("found 2 skills under skills/: a, b")
+            && r.err.contains("--skills --skill-name <name>"),
+        "{}",
+        r.err
+    );
+    assert!(!s.exists("scaffold.pkl"));
+    let chosen = s.run(&[
+        "--toolchain",
+        "1.96.1",
+        "--skills",
+        "--skill-name",
+        "b",
+        "--write",
+    ]);
+    assert_eq!(chosen.code, 0, "{} {}", chosen.out, chosen.err);
+    assert!(s.get("scaffold.pkl").contains("skillName = \"b\""));
+}

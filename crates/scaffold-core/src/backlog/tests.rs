@@ -68,11 +68,17 @@ fn an_issue_missing_a_field_is_listed_first_and_once() {
     assert_eq!(headings(&page), ["## Missing a field (3)", "## High (1)"]);
     assert!(page.contains("4 open: 3 missing a field"), "{page}");
     assert!(
-        page.contains("| [#8](https://example.com/8) | Task | Urgent | — |"),
+        page.contains(&format!(
+            "| [#8](https://example.com/8) | {} | Urgent | — |",
+            pill("type", Some("Task"))
+        )),
         "{page}"
     );
     assert!(
-        page.contains("| [#9](https://example.com/9) | — | High | Low |"),
+        page.contains(&format!(
+            "| [#9](https://example.com/9) | — | High | {} |",
+            pill("effort", Some("Low"))
+        )),
         "{page}"
     );
     assert_eq!(rows(&page).len(), 4);
@@ -99,11 +105,17 @@ fn each_open_issue_sits_in_the_first_section_that_applies() {
         ]
     );
     assert!(
-        page.contains("| [#3](https://example.com/3) | #1, #2 | High | Low |"),
+        page.contains(&format!(
+            "| [#3](https://example.com/3) | #1, #2 | High | {} |",
+            pill("effort", Some("Low"))
+        )),
         "{page}"
     );
     assert!(
-        page.contains("| [#4](https://example.com/4) | #51 | High | Low |"),
+        page.contains(&format!(
+            "| [#4](https://example.com/4) | #51 | High | {} |",
+            pill("effort", Some("Low"))
+        )),
         "{page}"
     );
     assert!(
@@ -758,4 +770,56 @@ fn every_page_is_read_until_the_last() {
     let numbers: Vec<u64> = issues.iter().map(|issue| issue.number).collect();
     assert_eq!(numbers, [1, 2]);
     assert_eq!(gh.calls().len(), 2);
+}
+
+#[test]
+fn type_and_effort_are_pills_and_an_unset_or_retired_value_is_text() {
+    assert_eq!(
+        pill("effort", Some("Medium")),
+        format!("![Medium]({PILL_BASE}/effort-medium.svg)")
+    );
+    assert_eq!(pill("type", None), "—");
+    assert_eq!(pill("effort", Some("Blocker")), "Blocker");
+    assert_eq!(
+        pill("effort", Some("Bug")),
+        "Bug",
+        "a value is looked up on its own axis"
+    );
+    let page = render_page(&[rated(1)]).unwrap();
+    assert!(
+        page.contains(&format!(
+            "| ![Task]({PILL_BASE}/type-task.svg) | ![Low]({PILL_BASE}/effort-low.svg) |"
+        )),
+        "{page}"
+    );
+}
+
+#[test]
+fn every_pill_value_has_its_image_in_the_repository() {
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../docs/assets/pills");
+    let mut wanted = Vec::new();
+    for (axis, values) in PILLS {
+        for value in values {
+            wanted.push(pill_file(axis, value).expect("a listed value has a file"));
+        }
+    }
+    for file in &wanted {
+        let svg = std::fs::read_to_string(dir.join(file))
+            .unwrap_or_else(|e| panic!("{file} is missing: {e}"));
+        let label = file.split_once('-').unwrap().1.trim_end_matches(".svg");
+        assert!(
+            svg.to_lowercase().contains(&format!(">{label}</text>")),
+            "{file} does not say {label}"
+        );
+    }
+    let mut on_disk: Vec<String> = std::fs::read_dir(&dir)
+        .unwrap()
+        .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+        .collect();
+    on_disk.sort();
+    wanted.sort();
+    assert_eq!(
+        on_disk, wanted,
+        "an image without a value, or a value without an image"
+    );
 }

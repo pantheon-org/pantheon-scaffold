@@ -62,7 +62,7 @@ One entry per cause, ordered by the first time this repository met it. Search by
 
 ## `MISSED` in Mutation tests: a mutant that no test kills
 
-- **Where:** `Mutation tests`, step "Mutation-test the code this pull request changes"; the same output from a local `cargo mutants`.
+- **Where:** `Mutation tests`, step "Mutation-test the changed code", or a `Mutation shard N/8` job of the nightly `mutation` workflow; the same output from a local `cargo mutants`.
 - **Error:** `MISSED   crates/scaffold-release/src/backlog.rs:44:5: replace command -> i32 with 0 in 2s build + 15s test`, ending in `39 mutants tested in 5m: 13 missed, 21 caught, 5 unviable` and exit code 2.
 - **Cause:** `cargo-mutants` mutates every line the diff touches, including code only a caller reaches: a dispatch arm, the exit codes, a match arm, a loader's refusals. Unit tests on the pure helpers leave those lines uncovered, and the job reports the survivor rather than the missing test. It runs only in CI, so nothing local says a survivor is waiting.
 - **Fix:** add a test that drives the command the way the binary does — `crates/scaffold-release/tests/<module>.rs` calling `run` — and give a helper that shells out its program as a parameter, so its failure path is reachable without breaking the real tool for every other test. Exclude a mutant only when no test can cause it, by name in `.cargo/mutants.toml`, with the reason beside it.

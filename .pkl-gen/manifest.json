@@ -163,7 +163,7 @@
     },
     ".github/workflows/adoption-receiver.yml": {
       "class": "owned",
-      "hash": "eecbe64926cb4e52a710b14971383e3d0a6361799d9ade0e3c773bf7abd0ed74"
+      "hash": "254a527631993d049d66d457c33579829b57217d645f961f50536d01d3121889"
     },
     ".github/workflows/agent-docs.yml": {
       "class": "owned",
@@ -295,7 +295,7 @@
     }
   },
   "presets": {
-    "presets/adoption-receiver.pkl": "16360f7d32a6ce9e171a16a6d681022129dd9f616f6fed69fe94c7d660c68500",
+    "presets/adoption-receiver.pkl": "186cf25cf095e118de08bead33e76ca4cfde2bf56921a31a98184b9d7e0c953d",
     "presets/backlog-issue.pkl": "945ba42093358b7596833056905ce0552bc0483550202d51d0a4df2938488452",
     "presets/gitignore.pkl": "6d8ecd8292d64aca7b7123083a619f2d90e51fa4b483ea5872e6d3420030fe8a",
     "presets/labels.pkl": "308c3729d9335fadb96ddb2a10334faa3c7dbadd765589020cfa76c3108174ad",

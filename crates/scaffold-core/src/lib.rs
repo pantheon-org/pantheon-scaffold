@@ -37,6 +37,7 @@ pub mod pinmask;
 pub mod pins;
 pub mod preflight;
 pub mod presets;
+pub mod release_automerge;
 pub mod render;
 pub mod renovate_move;
 pub mod required_checks;

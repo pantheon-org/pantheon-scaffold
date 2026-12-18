@@ -19,6 +19,7 @@ use crate::pins::{
     MISE_CONFIG, NewPins, PinError, RUNNER_TOOL, count_package_imports, moved_imports, read_pins,
     write_pins,
 };
+use crate::release_automerge;
 use crate::semver::{compare_semver, parse_semver};
 
 pub const REPO: &str = "pantheon-org/pantheon-scaffold";
@@ -180,6 +181,7 @@ pub struct UpgradeOptions {
     pub dry_run: bool,
     pub force: bool,
     pub no_render: bool,
+    pub strict: bool,
     pub base_url: Option<String>,
     pub lock: LockOptions,
 }
@@ -191,6 +193,9 @@ pub struct UpgradeReport {
     pub changes: Vec<String>,
     pub dry_run: bool,
     pub render_exit: Option<i32>,
+    pub warnings: Vec<String>,
+    /// When `--strict` refuses an unset `releaseAutomerge`: the notice is a failure, so `upgrade` changes nothing.
+    pub refusal: Option<String>,
 }
 
 impl From<PinError> for UpgradeError {
@@ -331,28 +336,29 @@ pub fn upgrade(
             json(requested)
         )));
     }
-    let config = match opts.config.as_deref() {
-        Some(config) => {
-            refuse_old_name(&root.join(config)).map_err(UpgradeError)?;
-            config
-        }
-        None => {
-            refuse_old_name_in_root(root).map_err(UpgradeError)?;
-            CONFIG_NAME
-        }
-    };
+    let config = config_name(root, opts)?;
     let pins = read_pins(root, config)?;
     let from = pins.package_version.clone();
-    match compare_semver(to, &from).map_err(UpgradeError)? {
-        Ordering::Equal => return Err(UpgradeError(format!("already at {to}"))),
-        Ordering::Less if !opts.force => {
-            return Err(UpgradeError(format!(
-                "{to} is older than {from}, which is pinned now (use --force to go back)"
-            )));
-        }
-        _ => {}
-    }
+    check_direction(to, &from, opts.force)?;
 
+    let config_text = std::fs::read_to_string(root.join(config))
+        .map_err(|e| UpgradeError(format!("{config}: {e}")))?;
+    let automerge_unset = release_automerge::notice_if_unset(&config_text);
+    let pin_automerge = automerge_unset.is_some();
+    if pin_automerge && opts.strict {
+        return Ok(UpgradeReport {
+            from,
+            to: to.to_owned(),
+            changes: Vec::new(),
+            dry_run: opts.dry_run,
+            render_exit: None,
+            warnings: Vec::new(),
+            refusal: Some(release_automerge::NOTICE.to_owned()),
+        });
+    }
+    let warnings: Vec<String> = automerge_unset
+        .map(|notice| vec![notice.to_owned()])
+        .unwrap_or_default();
     let checksum = verified_checksum(to, opts.base_url.as_deref().unwrap_or(RELEASE_BASE), deps)?;
     let imports = count_package_imports(root, config)?;
     let imports_note = match imports {
@@ -361,16 +367,17 @@ pub fn upgrade(
         n => format!(", {n} imports of the package"),
     };
     let moves = preset_moves(root, config, to, &checksum)?;
-    let mut changes = vec![
-        format!(
-            "{config}: {from} -> {to}, checksum {}...{imports_note}",
-            &checksum[..12]
-        ),
-        format!(
-            "{MISE_CONFIG}: {RUNNER_TOOL} {} -> {to}",
-            pins.runner_version
-        ),
-    ];
+    let mut changes = vec![format!(
+        "{config}: {from} -> {to}, checksum {}...{imports_note}",
+        &checksum[..12]
+    )];
+    if pin_automerge {
+        changes.push(format!("{config}: added {}", release_automerge::OLD_LINE));
+    }
+    changes.push(format!(
+        "{MISE_CONFIG}: {RUNNER_TOOL} {} -> {to}",
+        pins.runner_version
+    ));
     for m in &moves {
         let imports = match m.imports {
             1 => "1 import".to_owned(),
@@ -384,6 +391,8 @@ pub fn upgrade(
         changes: changes.clone(),
         dry_run,
         render_exit,
+        warnings: warnings.clone(),
+        refusal: None,
     };
     if opts.dry_run {
         return Ok(report(None, true));
@@ -397,7 +406,8 @@ pub fn upgrade(
         backup(root.join(MANIFEST_PATH)),
     ];
     saved.extend(moves.iter().map(|m| backup(m.path.clone())));
-    let outcome = move_pins_and_refresh_mise(root, config, to, &checksum, &moves, deps);
+    let outcome =
+        move_pins_and_refresh_mise(root, config, to, &checksum, &moves, pin_automerge, deps);
     if let Err(mut error) = outcome {
         // Whatever went wrong, the files are put back, and a file that cannot be put back is named.
         for failure in restore(&saved) {
@@ -410,6 +420,33 @@ pub fn upgrade(
     if opts.no_render {
         return Ok(report(None, false));
     }
+    let code = render_with_new_runner(root, config, deps)?;
+    Ok(report(Some(code), false))
+}
+
+/// The config file `upgrade` works on: the one `--config` names, or `scaffold.pkl`, after refusing the pre-0.2.0 name.
+fn config_name<'a>(root: &Path, opts: &'a UpgradeOptions) -> Result<&'a str, UpgradeError> {
+    if let Some(config) = opts.config.as_deref() {
+        refuse_old_name(&root.join(config)).map_err(UpgradeError)?;
+        return Ok(config);
+    }
+    refuse_old_name_in_root(root).map_err(UpgradeError)?;
+    Ok(CONFIG_NAME)
+}
+
+/// Refuses an upgrade to the version already pinned, and to an older one without `--force`.
+fn check_direction(to: &str, from: &str, force: bool) -> Result<(), UpgradeError> {
+    match compare_semver(to, from).map_err(UpgradeError)? {
+        Ordering::Equal => Err(UpgradeError(format!("already at {to}"))),
+        Ordering::Less if !force => Err(UpgradeError(format!(
+            "{to} is older than {from}, which is pinned now (use --force to go back)"
+        ))),
+        _ => Ok(()),
+    }
+}
+
+/// Renders with the runner the pins now name, through `mise x`, and returns its exit code.
+fn render_with_new_runner(root: &Path, config: &str, deps: &dyn Deps) -> Result<i32, UpgradeError> {
     let root_text = root.display().to_string();
     let render = [
         "mise",
@@ -421,12 +458,11 @@ pub fn upgrade(
         "--root",
         root_text.as_str(),
     ];
-    let code = deps.exec(&render, root).map_err(|e| {
+    deps.exec(&render, root).map_err(|e| {
         UpgradeError(format!(
             "the pins are updated, but the render could not be started ({e})"
         ))
-    })?;
-    Ok(report(Some(code), false))
+    })
 }
 
 /// Writes the pins, runs `mise install` and `mise lock`, checks what the lock recorded, and records the new `.mise.toml` in
@@ -437,11 +473,20 @@ fn move_pins_and_refresh_mise(
     version: &str,
     checksum: &str,
     presets: &[PresetMove],
+    pin_automerge: bool,
     deps: &dyn Deps,
 ) -> Result<(), UpgradeError> {
     // The package owns .mise.toml when it renders it, so the pin edit below must not look like a hand edit to the render that follows.
     let seal = sealed_mise(root)?;
     write_pins(root, config, &NewPins { version, checksum })?;
+    if pin_automerge {
+        let path = root.join(config);
+        let text =
+            std::fs::read_to_string(&path).map_err(|e| UpgradeError(format!("{config}: {e}")))?;
+        if let Some(pinned) = release_automerge::pinned(&text) {
+            std::fs::write(&path, pinned).map_err(|e| UpgradeError(format!("{config}: {e}")))?;
+        }
+    }
     for m in presets {
         std::fs::write(&m.path, &m.text).map_err(|e| UpgradeError(format!("{}: {e}", m.shown)))?;
     }
@@ -506,6 +551,12 @@ mod tests {
     const BASE: &str = "https://example.test/releases/download";
 
     fn amends(v: &str, sum: &str) -> String {
+        format!(
+            "amends \"package://github.com/pantheon-org/pantheon-scaffold/releases/download/v{v}/pantheon-scaffold@{v}::sha256:{sum}#/Config.pkl\"\n\noptions {{ ecosystem = \"rust\"; toolchain = \"1.96.1\"; releaseAutomerge = \"variable\" }}\n"
+        )
+    }
+
+    fn amends_without_automerge(v: &str, sum: &str) -> String {
         format!(
             "amends \"package://github.com/pantheon-org/pantheon-scaffold/releases/download/v{v}/pantheon-scaffold@{v}::sha256:{sum}#/Config.pkl\"\n\noptions {{ ecosystem = \"rust\"; toolchain = \"1.96.1\" }}\n"
         )
@@ -668,6 +719,127 @@ mod tests {
             "mise x -- pantheon-scaffold render {config} --root {}",
             root.display()
         )
+    }
+
+    #[test]
+    fn upgrade_adds_release_automerge_variable_to_an_options_block_that_leaves_it_unset_and_reports_it()
+     {
+        let dir = repo("0.1.0");
+        put(
+            dir.path(),
+            "scaffold.pkl",
+            &amends_without_automerge("0.1.0", &h('a')),
+        );
+        let f = fake();
+        let r = run(dir.path(), &f, "0.2.0").unwrap();
+        assert_eq!(
+            get(dir.path(), "scaffold.pkl"),
+            "amends \"package://github.com/pantheon-org/pantheon-scaffold/releases/download/v0.2.0/pantheon-scaffold@0.2.0::sha256:{}#/Config.pkl\"\n\noptions { ecosystem = \"rust\"; toolchain = \"1.96.1\"; releaseAutomerge = \"variable\" }\n".replace("{}", &h('c'))
+        );
+        assert_eq!(f.evaluated.borrow()[0].1, get(dir.path(), "scaffold.pkl"));
+        assert!(
+            r.changes
+                .contains(&"scaffold.pkl: added releaseAutomerge = \"variable\"".to_owned()),
+            "{:?}",
+            r.changes
+        );
+        assert_eq!(r.warnings, [crate::release_automerge::NOTICE.to_owned()]);
+        assert_eq!(r.refusal, None);
+    }
+
+    #[test]
+    fn upgrade_adds_an_options_block_when_the_config_has_none() {
+        let dir = repo("0.1.0");
+        let amends_only = format!(
+            "amends \"package://github.com/pantheon-org/pantheon-scaffold/releases/download/v0.1.0/pantheon-scaffold@0.1.0::sha256:{}#/Config.pkl\"\n",
+            h('a')
+        );
+        put(dir.path(), "scaffold.pkl", &amends_only);
+        let r = run(dir.path(), &fake(), "0.2.0").unwrap();
+        assert_eq!(
+            get(dir.path(), "scaffold.pkl"),
+            format!(
+                "amends \"package://github.com/pantheon-org/pantheon-scaffold/releases/download/v0.2.0/pantheon-scaffold@0.2.0::sha256:{}#/Config.pkl\"\n\noptions {{\n  releaseAutomerge = \"variable\"\n}}\n",
+                h('c')
+            )
+        );
+        assert!(
+            r.changes
+                .contains(&"scaffold.pkl: added releaseAutomerge = \"variable\"".to_owned())
+        );
+    }
+
+    #[test]
+    fn an_explicit_release_automerge_is_left_alone_and_does_not_warn() {
+        let dir = repo("0.1.0");
+        let r = run(dir.path(), &fake(), "0.2.0").unwrap();
+        assert_eq!(get(dir.path(), "scaffold.pkl"), amends("0.2.0", &h('c')));
+        assert!(r.warnings.is_empty(), "{:?}", r.warnings);
+        assert_eq!(r.refusal, None);
+        assert_eq!(r.changes.len(), 2, "{:?}", r.changes);
+    }
+
+    #[test]
+    fn a_strict_upgrade_refuses_an_unset_option_before_fetching_or_writing_anything() {
+        let dir = repo("0.1.0");
+        put(
+            dir.path(),
+            "scaffold.pkl",
+            &amends_without_automerge("0.1.0", &h('a')),
+        );
+        let before = snapshot(dir.path());
+        let f = fake();
+        let o = UpgradeOptions {
+            strict: true,
+            ..opts()
+        };
+        let r = run_with(dir.path(), &f, "0.2.0", o).unwrap();
+        assert_eq!(
+            (r.refusal.as_deref(), r.warnings.is_empty()),
+            (Some(crate::release_automerge::NOTICE), true)
+        );
+        assert!(r.changes.is_empty());
+        assert!(calls(&f).is_empty(), "{:?}", calls(&f));
+        assert_eq!(snapshot(dir.path()), before);
+    }
+
+    #[test]
+    fn a_strict_upgrade_with_an_explicit_release_automerge_proceeds() {
+        let dir = repo("0.1.0");
+        let f = fake();
+        let o = UpgradeOptions {
+            strict: true,
+            ..opts()
+        };
+        let r = run_with(dir.path(), &f, "0.2.0", o).unwrap();
+        assert_eq!(r.refusal, None);
+        assert_eq!(r.render_exit, Some(0));
+        assert_eq!(r.changes.len(), 2, "{:?}", r.changes);
+        assert_eq!(get(dir.path(), "scaffold.pkl"), amends("0.2.0", &h('c')));
+    }
+
+    #[test]
+    fn a_dry_run_lists_the_added_release_automerge_and_warns_without_writing() {
+        let dir = repo("0.1.0");
+        put(
+            dir.path(),
+            "scaffold.pkl",
+            &amends_without_automerge("0.1.0", &h('a')),
+        );
+        let before = snapshot(dir.path());
+        let o = UpgradeOptions {
+            dry_run: true,
+            ..opts()
+        };
+        let r = run_with(dir.path(), &fake(), "0.2.0", o).unwrap();
+        assert!(
+            r.changes
+                .contains(&"scaffold.pkl: added releaseAutomerge = \"variable\"".to_owned()),
+            "{:?}",
+            r.changes
+        );
+        assert_eq!(r.warnings, [crate::release_automerge::NOTICE.to_owned()]);
+        assert_eq!(snapshot(dir.path()), before);
     }
 
     #[test]

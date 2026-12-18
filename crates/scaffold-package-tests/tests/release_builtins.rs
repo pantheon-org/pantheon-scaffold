@@ -166,20 +166,21 @@ fn the_seed_for_this_repositorys_options_is_the_committed_release_please_config_
 }
 
 #[test]
-fn release_automerge_manual_by_default_with_a_notice_when_the_schedule_is_off_todays_schedule_with_always()
- {
+fn release_automerge_runs_on_the_monday_schedule_by_default_and_variable_keeps_the_notice() {
     let path = ".github/workflows/release-automerge.yml";
-    let gated_files = render("binary = false");
+    let default_files = render("binary = false");
+    let always = text(&default_files, path);
+    assert!(!always.contains("RELEASE_AUTOMERGE_SCHEDULE"));
+    assert!(!always.contains("gate"));
+    assert!(always.contains("cron: 37 8 * * 1"));
+    let gated_files = render("binary = false; releaseAutomerge = \"variable\"");
     let gated = text(&gated_files, path);
     assert!(gated.contains("RELEASE_AUTOMERGE_SCHEDULE"));
     assert!(gated.contains("steps.gate.outputs.run == 'true'"));
     assert!(gated.contains("Scheduled run skipped"));
     assert!(gated.contains("workflow_dispatch"));
-    let always_files = render("binary = false; releaseAutomerge = \"always\"");
-    let always = text(&always_files, path);
-    assert!(!always.contains("RELEASE_AUTOMERGE_SCHEDULE"));
-    assert!(!always.contains("gate"));
-    assert!(always.contains("cron: 37 8 * * 1"));
+    let explicit_always = render("binary = false; releaseAutomerge = \"always\"");
+    assert_eq!(text(&explicit_always, path), always);
 }
 
 /// #341: the hour a repository merges its release in is the repository's, not the package's, so the schedule is an option whose default
@@ -188,7 +189,7 @@ fn release_automerge_manual_by_default_with_a_notice_when_the_schedule_is_off_to
 #[test]
 fn release_automerge_cron_is_an_option_with_the_previous_monday_default() {
     let path = ".github/workflows/release-automerge.yml";
-    let default = render("binary = false; releaseAutomerge = \"always\"");
+    let default = render("binary = false");
     let wf = text(&default, path);
     assert!(wf.contains("cron: 37 8 * * 1"), "{wf}");
 
@@ -215,7 +216,7 @@ fn release_automerge_rejects_a_cron_that_is_not_five_fields() {
 fn release_automerge_reads_the_checks_with_the_workflow_token_and_has_time_to_wait_for_them() {
     for extra in [
         "binary = false",
-        "binary = false; releaseAutomerge = \"always\"",
+        "binary = false; releaseAutomerge = \"variable\"",
     ] {
         let m = render(extra);
         let wf = text(&m, ".github/workflows/release-automerge.yml");

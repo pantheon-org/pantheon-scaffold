@@ -17,6 +17,10 @@ fn amends(v: &str, sum: &str) -> String {
     )
 }
 
+fn with_pinned_automerge(amends: &str) -> String {
+    format!("{amends}\noptions {{\n  releaseAutomerge = \"variable\"\n}}\n")
+}
+
 fn mise_toml(v: &str) -> String {
     format!("[tools]\n\"{RUNNER_TOOL}\" = \"{v}\"\n")
 }
@@ -153,8 +157,15 @@ fn upgrade_verifies_the_release_rewrites_the_pins_refreshes_mise_and_re_renders(
     assert_eq!(r.code, 0, "{}", r.err);
     assert!(r.out.contains("0.1.0 -> 0.2.0"), "{}", r.out);
     assert!(r.out.ends_with("upgraded 0.1.0 -> 0.2.0"), "{}", r.out);
-    assert_eq!(s.get("scaffold.pkl"), amends("0.2.0", &h('c')));
+    assert_eq!(
+        s.get("scaffold.pkl"),
+        with_pinned_automerge(&amends("0.2.0", &h('c')))
+    );
     assert_eq!(s.get(".mise.toml"), mise_toml("0.2.0"));
+    assert_eq!(
+        r.err,
+        format!("warning: {}", scaffold_core::release_automerge::NOTICE)
+    );
     let calls = s.calls();
     assert!(
         calls[0].starts_with("gh attestation verify ")
@@ -179,7 +190,10 @@ fn upgrade_verifies_the_release_rewrites_the_pins_refreshes_mise_and_re_renders(
             )
         ]
     );
-    assert_eq!(s.pkl_saw(), amends("0.2.0", &h('c')));
+    assert_eq!(
+        s.pkl_saw(),
+        with_pinned_automerge(&amends("0.2.0", &h('c')))
+    );
 }
 
 #[test]
@@ -336,7 +350,10 @@ fn the_exit_code_of_the_re_render_is_the_exit_code_of_upgrade() {
     assert_eq!(r.code, 3);
     assert_eq!(
         r.err,
-        "upgrade: the pins are updated, but the render exited 3. Fix what it reports and run render again."
+        format!(
+            "warning: {}\nupgrade: the pins are updated, but the render exited 3. Fix what it reports and run render again.",
+            scaffold_core::release_automerge::NOTICE
+        )
     );
     assert_eq!(s.get(".mise.toml"), mise_toml("0.2.0"));
 }
@@ -437,4 +454,83 @@ fn a_config_named_with_config_is_used_and_force_allows_going_back() {
         "{:?}",
         s.calls()
     );
+}
+
+#[test]
+fn upgrade_writes_release_automerge_variable_when_unset_and_leaves_an_explicit_value_alone() {
+    let s = setup(default_checksums());
+    let r = s.run(&["upgrade", "0.2.0", "--root", &s.root()], &[]);
+    assert_eq!(r.code, 0, "{}", r.err);
+    assert!(
+        r.out
+            .contains("changed  scaffold.pkl: added releaseAutomerge = \"variable\""),
+        "{}",
+        r.out
+    );
+    assert_eq!(
+        s.get("scaffold.pkl"),
+        with_pinned_automerge(&amends("0.2.0", &h('c')))
+    );
+
+    let s = setup(default_checksums());
+    std::fs::write(
+        s.repo.path().join("scaffold.pkl"),
+        format!(
+            "{}\noptions {{ releaseAutomerge = \"always\" }}\n",
+            amends("0.1.0", &h('a'))
+        ),
+    )
+    .unwrap();
+    let r = s.run(&["upgrade", "0.2.0", "--root", &s.root()], &[]);
+    assert_eq!(r.code, 0, "{}", r.err);
+    assert_eq!(r.err, "");
+    assert!(
+        !r.out.contains("added releaseAutomerge"),
+        "an explicit value is not replaced: {}",
+        r.out
+    );
+    assert_eq!(
+        s.get("scaffold.pkl"),
+        format!(
+            "{}\noptions {{ releaseAutomerge = \"always\" }}\n",
+            amends("0.2.0", &h('c'))
+        )
+    );
+}
+
+#[test]
+fn upgrade_with_strict_refuses_an_unset_release_automerge_before_fetching_or_writing() {
+    let s = setup(default_checksums());
+    let before = s.get("scaffold.pkl");
+    let r = s.run(&["upgrade", "0.2.0", "--root", &s.root(), "--strict"], &[]);
+    assert_eq!(r.code, 3);
+    assert_eq!(
+        r.err,
+        format!(
+            "refused, nothing was changed:\n  {} (--strict)",
+            scaffold_core::release_automerge::NOTICE
+        )
+    );
+    assert_eq!(s.get("scaffold.pkl"), before);
+    assert_eq!(s.get(".mise.toml"), mise_toml("0.1.0"));
+    assert!(s.calls().is_empty(), "{:?}", s.calls());
+}
+
+#[test]
+fn dry_run_warns_and_lists_the_release_automerge_line_without_writing() {
+    let s = setup(default_checksums());
+    let before = s.get("scaffold.pkl");
+    let r = s.run(&["upgrade", "0.2.0", "--root", &s.root(), "--dry-run"], &[]);
+    assert_eq!(r.code, 0, "{}", r.err);
+    assert_eq!(
+        r.err,
+        format!("warning: {}", scaffold_core::release_automerge::NOTICE)
+    );
+    assert!(
+        r.out
+            .contains("would change  scaffold.pkl: added releaseAutomerge = \"variable\""),
+        "{}",
+        r.out
+    );
+    assert_eq!(s.get("scaffold.pkl"), before);
 }

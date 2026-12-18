@@ -44,6 +44,10 @@ pub struct ContractFile {
     pub context: Option<serde_json::Map<String, serde_json::Value>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub remove_on_detach: Option<bool>,
+    /// The Builtins that render this file, by name. Empty for a file no Builtin owns (a Preset's file, one the repository adds).
+    /// The runner records it in the manifest (#586).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub builtins: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

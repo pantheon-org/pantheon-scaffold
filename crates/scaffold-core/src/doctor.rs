@@ -329,6 +329,7 @@ mod tests {
             template: None,
             context: None,
             remove_on_detach: None,
+            builtins: Vec::new(),
         }
     }
 

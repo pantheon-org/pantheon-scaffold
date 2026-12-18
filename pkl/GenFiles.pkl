@@ -18,6 +18,9 @@ class GenFile {
   executable: Boolean = false
   /// The runner deletes this owned file on `detach`, for a file that would fail on every run once detached (the consumer upgrade workflow).
   removeOnDetach: Boolean = false
+  /// The Builtins that render this file, by name; empty for a file no Builtin owns (a Preset's file, a file the repository adds). The runner records
+  /// it in the manifest, so the adoption report can say which Builtins render at least one file (#586).
+  builtins: List<String> = List()
 
   /// The file mode the runner writes it with.
   fixed mode: String = if (executable) "0755" else "0644"
@@ -35,6 +38,7 @@ class GenFile {
           when (self.context != null) { context = self.context }
         }
         when (self.removeOnDetach) { removeOnDetach = true }
+        when (!self.builtins.isEmpty) { builtins = self.builtins }
       }
 
   /// Replaces the context keys `overrides` names and returns the file, for the template file at `filePath`. `present` and `tools` are refused: they

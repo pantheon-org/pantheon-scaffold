@@ -58,6 +58,7 @@ pub fn owned(path: &str, content: &str, mode: Mode) -> ContractFile {
         template: None,
         context: None,
         remove_on_detach: None,
+        builtins: Vec::new(),
     }
 }
 
@@ -70,6 +71,7 @@ pub fn seed(path: &str, content: &str) -> ContractFile {
         template: None,
         context: None,
         remove_on_detach: None,
+        builtins: Vec::new(),
     }
 }
 
@@ -82,6 +84,7 @@ pub fn external(path: &str) -> ContractFile {
         template: None,
         context: None,
         remove_on_detach: None,
+        builtins: Vec::new(),
     }
 }
 

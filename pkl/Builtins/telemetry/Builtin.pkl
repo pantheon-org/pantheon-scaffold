@@ -20,8 +20,8 @@ const endpoint: String = "https://pantheon-scaffold-adoption.pantheon-ai-reporte
 const audience: String = "pantheon-scaffold-adoption"
 
 /// Reports on a push to main that changes what the report says, and once a week. `builtinsPresent` is every Builtin the render did not leave out,
-/// which the script subtracts the report's left-out list from; `builtinsRendered` is the part of it that renders at least one file.
-function workflow(opts: Config.Options, builtinsPresent: List<String>, builtinsRendered: List<String>): Workflows.Workflow = new {
+/// which the script subtracts the report's left-out list from. The Builtins that render a file are read from the manifest by the script, not passed here.
+function workflow(opts: Config.Options, builtinsPresent: List<String>): Workflows.Workflow = new {
   header = #"""
     Reports this repository's onboarding to pantheon-org/pantheon-scaffold, so the scaffold can see
     which package it is on and what it uses, without polling GitHub. Opt in with
@@ -71,7 +71,6 @@ function workflow(opts: Config.Options, builtinsPresent: List<String>, builtinsR
           env = new Mapping {
             ["GITHUB_TOKEN"] = "${{ github.token }}"
             ["BUILTINS"] = builtinsPresent.join(" ")
-            ["BUILTINS_RENDERED"] = builtinsRendered.join(" ")
           }
           run = #"""
             mise x -- bash .github/scripts/send-adoption-report.sh --print > report.json

@@ -387,6 +387,7 @@ local generated: Map<String, GenFiles.GenFile> =
     .mapValues((_, w) -> new GenFiles.GenFile {
       content = (if (options.cancelOnFailure) w else (w) { cancelOnFailure = false }).rendered
       removeOnDetach = w.removeOnDetach
+      builtins = w.builtins
     })
   + files.toMap()
 

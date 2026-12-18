@@ -17,6 +17,7 @@ pub mod pkl;
 pub mod schema;
 
 pub mod apply;
+pub mod attribution;
 pub mod backlog;
 pub mod cache_folders;
 pub mod check;

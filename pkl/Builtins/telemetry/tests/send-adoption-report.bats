@@ -10,7 +10,16 @@ setup() {
   SCHEMA="$REPO_ROOT/docs/adoption-report.schema.json"
   export GITHUB_REPOSITORY=pantheon-org/consumer
   export BUILTINS="rust-ci hk renovate no-cache-files rust-idioms"
-  export BUILTINS_RENDERED="rust-ci hk renovate no-cache-files"
+  export SCAFFOLD_MANIFEST="$BATS_TEST_TMPDIR/manifest.json"
+  cat >"$SCAFFOLD_MANIFEST" <<'JSON'
+{"manifestVersion":1,"files":{
+  "a.yml":{"class":"owned","hash":"1","builtins":["rust-ci"]},
+  "b.sh":{"class":"owned","hash":"2","builtins":["hk","rust-ci"]},
+  "c.json5":{"class":"owned","hash":"3","builtins":["renovate"]},
+  "d.sh":{"class":"seed","hash":"4","builtins":["no-cache-files"]},
+  "mise.lock":{"class":"external","builtins":["mise"]},
+  "presets.txt":{"class":"owned","hash":"5"}}}
+JSON
   export PANTHEON_SCAFFOLD="$STUBS/runner"
   DOCTOR='{"valid":true,"config":"scaffold.pkl","runner":"0.6.0","packageVersion":"0.6.0","options":{"ecosystem":"rust","toolchain":"1.96.1","skills":false,"jobs":2,"without":["renovate"],"skillName":null,"empty":"","long":"'"$(printf 'x%.0s' $(seq 1 201))"'"},"leftOut":[{"name":"renovate","reason":"without"}],"files":[],"presets":["presets/rust-ci.pkl"],"problems":[],"warnings":[]}'
   export DOCTOR
@@ -28,9 +37,24 @@ runner_ok() {
   echo "$output" | jq -e '.schema_version == 1 and .repository == "pantheon-org/consumer" and .package_version == "0.6.0" and .runner_version == "0.6.0" and .ecosystem == "rust"'
   echo "$output" | jq -e '.options == {"ecosystem":"rust","toolchain":"1.96.1","skills":false,"jobs":2}'
   echo "$output" | jq -e '.builtins_present == ["rust-ci","hk","no-cache-files","rust-idioms"]'
-  echo "$output" | jq -e '.builtins_rendered == ["rust-ci","hk","no-cache-files"]'
+  echo "$output" | jq -e '.builtins_rendered == ["hk","no-cache-files","rust-ci"]'
   echo "$output" | jq -e '.builtins_left_out == [{"name":"renovate","reason":"without"}]'
   echo "$output" | jq -e '.presets == ["presets/rust-ci.pkl"] and .tools == [] and .drifted_files == 0 and .check_passes == true'
+}
+
+@test "send-adoption-report: a manifest that names no Builtin leaves builtins_rendered out" {
+  echo '{"manifestVersion":1,"files":{"a.yml":{"class":"owned","hash":"1"}}}' >"$SCAFFOLD_MANIFEST"
+  run bash "$SCRIPT" --print
+  [ "$status" -eq 0 ]
+  echo "$output" | jq -e 'has("builtins_rendered") | not'
+  echo "$output" | jq -e '.builtins_present | length > 0'
+}
+
+@test "send-adoption-report: a missing manifest leaves builtins_rendered out" {
+  export SCAFFOLD_MANIFEST="$BATS_TEST_TMPDIR/none.json"
+  run bash "$SCRIPT" --print
+  [ "$status" -eq 0 ]
+  echo "$output" | jq -e 'has("builtins_rendered") | not'
 }
 
 @test "send-adoption-report: the report holds exactly the fields the schema describes" {

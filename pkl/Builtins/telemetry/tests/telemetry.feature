@@ -40,3 +40,13 @@ Feature: the telemetry builtin
     Then the exit code is 1
     And the error contains 'options.telemetry is true but options.without leaves out "telemetry"'
     And the file ".github/workflows/telemetry.yml" does not exist
+
+  Scenario: the manifest names the Builtin behind each file, so the report can say which Builtins render
+    Given a new git repository
+    And the project "telemetry"
+    And I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    When I run "check <repo>/scaffold.pkl --root <repo> --allow-local-package <package> --strict"
+    Then the exit code is 0
+    And the file ".pkl-gen/manifest.json" contains "\"builtins\": ["
+    And the file ".pkl-gen/manifest.json" contains "\"telemetry\""
+    And the error does not contain "does not record which Builtin"

@@ -19,6 +19,10 @@ pub struct ManifestEntry {
     pub hash: Option<String>,
     #[serde(skip_serializing_if = "std::ops::Not::not", default)]
     pub remove_on_detach: bool,
+    /// The Builtins that rendered the file, by name. Absent from a manifest written before the package recorded it, and for a file no
+    /// Builtin owns; an older runner ignores it.
+    #[serde(skip_serializing_if = "Vec::is_empty", default)]
+    pub builtins: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -203,6 +207,7 @@ mod tests {
             class,
             hash: hash.map(str::to_owned),
             remove_on_detach: false,
+            builtins: Vec::new(),
         }
     }
 
@@ -238,6 +243,7 @@ mod tests {
                 class: FileClass::Owned,
                 hash: Some("h".into()),
                 remove_on_detach: true,
+                builtins: Vec::new(),
             },
         );
         let text = serialise_manifest(&m);

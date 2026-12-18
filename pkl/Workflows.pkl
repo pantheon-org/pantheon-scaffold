@@ -28,6 +28,8 @@ class Workflow {
   onComment: String?
   /// The runner deletes this workflow on `detach` (the consumer upgrade workflow, which would fail on every run once detached).
   removeOnDetach: Boolean = false
+  /// The Builtins that render this workflow, by name (several for a merged workflow). Recorded in the manifest (#586).
+  builtins: List<String> = List()
   /// Whether a job that fails cancels the rest of the run (`options.cancelOnFailure`, ADR-0037). Each job that another job can still be running
   /// beside when it fails gets a watcher job, `<job>-cancel-run`: it needs that job, runs only on `failure()` and calls `gh run cancel`. Only the
   /// watcher holds `actions: write`. Set false to let every job of this workflow run to the end.

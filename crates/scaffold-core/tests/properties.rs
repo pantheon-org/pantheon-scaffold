@@ -105,6 +105,7 @@ fn arbitrary_entry(g: &mut Gen) -> ManifestEntry {
             .expect("three classes"),
         hash: Option::<String>::arbitrary(g),
         remove_on_detach: bool::arbitrary(g),
+        builtins: Vec::new(),
     }
 }
 

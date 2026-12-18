@@ -514,108 +514,106 @@ fn with_init(mut flags: Flags, cwd: &Path, init: InitRequestArgs) -> Flags {
     flags
 }
 
+fn rooted_flags(cwd: &Path, rooted: RootedSourceArgs) -> Flags {
+    with_source(base_flags(cwd), cwd, rooted)
+}
+
+fn root_flags(cwd: &Path, root: Option<PathBuf>) -> Flags {
+    let mut flags = base_flags(cwd);
+    if let Some(root) = root {
+        flags.root = resolve_path(cwd, &root);
+    }
+    flags
+}
+
+fn attempts(attempts: WholeNumber) -> u32 {
+    u32::try_from(attempts.0.min(u64::from(u32::MAX))).unwrap_or(u32::MAX)
+}
+
 /// Convert a parsed command into the internal invocation form.
 pub(crate) fn invoke(cli: RunnerCli, cwd: &Path) -> Invocation {
     match cli.command {
         RunnerCommand::Contract(c) => Invocation::Contract {
             config: c.scaffold,
-            flags: {
-                let mut flags = with_source(base_flags(cwd), cwd, c.rooted);
-                flags.json = c.json;
-                flags
+            flags: Flags {
+                json: c.json,
+                ..rooted_flags(cwd, c.rooted)
             },
         },
         RunnerCommand::Render(c) => Invocation::Render {
             config: c.scaffold,
-            flags: {
-                let mut flags = with_source(base_flags(cwd), cwd, c.rooted);
-                flags.dry_run = c.dry_run;
-                flags.force = c.force;
-                flags.repair = c.repair;
-                flags.strict = c.strict;
-                flags
+            flags: Flags {
+                dry_run: c.dry_run,
+                force: c.force,
+                repair: c.repair,
+                strict: c.strict,
+                ..rooted_flags(cwd, c.rooted)
             },
         },
         RunnerCommand::Check(c) => Invocation::Check {
             config: c.scaffold,
-            flags: {
-                let mut flags = with_source(base_flags(cwd), cwd, c.rooted);
-                flags.strict = c.strict;
-                flags
+            flags: Flags {
+                strict: c.strict,
+                ..rooted_flags(cwd, c.rooted)
             },
         },
         RunnerCommand::Doctor(c) => Invocation::Doctor {
             config: c.scaffold,
-            flags: {
-                let mut flags = with_source(base_flags(cwd), cwd, c.rooted);
-                flags.json = c.json;
-                flags
+            flags: Flags {
+                json: c.json,
+                ..rooted_flags(cwd, c.rooted)
             },
         },
         RunnerCommand::Detach(c) => Invocation::Detach {
-            flags: {
-                let mut flags = base_flags(cwd);
-                if let Some(root) = c.root {
-                    flags.root = resolve_path(cwd, &root);
-                }
-                flags.dry_run = c.dry_run;
-                flags.force = c.force;
-                flags
+            flags: Flags {
+                dry_run: c.dry_run,
+                force: c.force,
+                ..root_flags(cwd, c.root)
             },
         },
         RunnerCommand::Latest(c) => Invocation::Latest {
-            flags: {
-                let mut flags = base_flags(cwd);
-                if let Some(root) = c.root {
-                    flags.root = resolve_path(cwd, &root);
-                }
-                flags.include_prereleases = c.include_prereleases;
-                flags.url = c.url;
-                flags.attempts =
-                    u32::try_from(c.attempts.0.min(u64::from(u32::MAX))).unwrap_or(u32::MAX);
-                flags
+            flags: Flags {
+                include_prereleases: c.include_prereleases,
+                url: c.url,
+                attempts: attempts(c.attempts),
+                ..root_flags(cwd, c.root)
             },
         },
         RunnerCommand::Freshness(c) => Invocation::Freshness {
-            flags: {
-                let mut flags = base_flags(cwd);
-                flags.url = c.url;
-                flags.max_age_days = c.max_age_days.0;
-                flags.attempts =
-                    u32::try_from(c.attempts.0.min(u64::from(u32::MAX))).unwrap_or(u32::MAX);
-                flags
+            flags: Flags {
+                url: c.url,
+                max_age_days: c.max_age_days.0,
+                attempts: attempts(c.attempts),
+                ..base_flags(cwd)
             },
         },
         RunnerCommand::Upgrade(c) => Invocation::Upgrade {
             version: c.version,
-            flags: {
-                let mut flags = with_source(base_flags(cwd), cwd, c.rooted);
-                flags.config = c.config;
-                flags.dry_run = c.dry_run;
-                flags.force = c.force;
-                flags.no_render = c.no_render;
-                flags.strict = c.strict;
-                flags
+            flags: Flags {
+                config: c.config,
+                dry_run: c.dry_run,
+                force: c.force,
+                no_render: c.no_render,
+                strict: c.strict,
+                ..rooted_flags(cwd, c.rooted)
             },
         },
         RunnerCommand::Init(c) => Invocation::Init {
-            flags: {
-                let mut flags = with_init(base_flags(cwd), cwd, c.init);
-                flags.as_presets = c.as_presets;
-                flags.accept_builtins = c.accept_builtins;
-                flags.keep = c.keep;
-                flags.overwrite = c.overwrite;
-                flags
+            flags: Flags {
+                as_presets: c.as_presets,
+                accept_builtins: c.accept_builtins,
+                keep: c.keep,
+                overwrite: c.overwrite,
+                ..with_init(base_flags(cwd), cwd, c.init)
             },
         },
         RunnerCommand::Migrate(c) => Invocation::Migrate {
-            flags: {
-                let mut flags = with_init(base_flags(cwd), cwd, c.init);
-                flags.as_presets = c.as_presets;
-                flags.accept_builtins = c.accept_builtins;
-                flags.keep = c.keep;
-                flags.overwrite = c.overwrite;
-                flags
+            flags: Flags {
+                as_presets: c.as_presets,
+                accept_builtins: c.accept_builtins,
+                keep: c.keep,
+                overwrite: c.overwrite,
+                ..with_init(base_flags(cwd), cwd, c.init)
             },
         },
         RunnerCommand::Skill(c) => Invocation::Skill(c),

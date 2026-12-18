@@ -70,6 +70,16 @@ jobs:
         git add -A
         git -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -q -m "chore(adoption): keep a report"
         git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:adoption-data
+    - name: Show the page on the issue
+      if: steps.receive.outcome == 'success'
+      run: |
+        {
+          printf '%s\n\n' 'Reports from consumers that opted in to telemetry, kept by the receiver on the adoption-data branch (comments are deleted once recorded; do not comment here, rename or close this issue, because the receiver and the verifier find it by its title). The page below is rebuilt after every report; see [docs/adoption.md](https://github.com/pantheon-org/pantheon-scaffold/blob/main/docs/adoption.md).'
+          cat data/README.md
+        } | head -c 60000 > issue-body.md
+        gh api -X PATCH "repos/${GITHUB_REPOSITORY}/issues/${ISSUE_NUMBER}" -F body=@issue-body.md --silent || echo "::warning::could not update the issue body"
+      env:
+        ISSUE_NUMBER: ${{ github.event.issue.number }}
     - name: Delete the comment
       if: always()
       run: |

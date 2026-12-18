@@ -33,6 +33,87 @@ trap 'rm -rf "$tmp"' EXIT
 warn() { printf '::warning::%s\n' "$1"; }
 note() { printf '::notice::%s\n' "$1"; }
 
+# Whether a workflow's pull_request trigger carries a non-empty paths or paths-ignore filter. An empty list is the documented opt-out
+# (options.alwaysRun renders no paths key, and a Preset may set paths: []), so it does not filter. Reads the simple YAML the package renders.
+workflow_is_filtered() {
+  awk '
+    function indent(s) { match(s, /^[ ]*/); return RLENGTH }
+    BEGIN { in_on = 0; on_indent = -1; in_pr = 0; pr_indent = -1; pending = 0; filter = 0 }
+    {
+      if ($0 ~ /^[ ]*#/ || $0 ~ /^[ ]*$/) next
+      line = $0
+      ind = indent(line)
+      sub(/^[ ]+/, "", line)
+      if (in_on && ind <= on_indent) { in_on = 0; in_pr = 0; pending = 0 }
+      if (!in_on && ind == 0 && (line == "on:" || line == "\047on\047:" || line ~ /^(on|\047on\047):[ ]/)) {
+        in_on = 1; on_indent = ind; next
+      }
+      if (!in_on) next
+      if (!in_pr && line ~ /^(\047)?pull_request(_target)?(\047)?:/) {
+        in_pr = 1; pr_indent = ind
+        value = line
+        sub(/^(\047)?pull_request(_target)?(\047)?:/, "", value)
+        if (value ~ /paths(-ignore)?:[ ]*\[[^]]+\]/) filter = 1
+        next
+      }
+      if (in_pr && ind <= pr_indent) { in_pr = 0; pending = 0 }
+      if (in_pr) {
+        if (line ~ /^paths(-ignore)?:/) {
+          value = line
+          sub(/^paths(-ignore)?:[ ]*/, "", value)
+          if (value == "[]" || value == "") { pending = 1 } else { filter = 1 }
+        } else if (pending) {
+          if (line ~ /^-/) filter = 1
+          pending = 0
+        }
+      }
+    }
+    END { exit filter ? 0 : 1 }
+  ' "$1"
+}
+
+# Whether a workflow has a job whose status-check context (its name, or its id when unnamed) is the given context.
+workflow_has_context() {
+  awk -v context="$2" '
+    function indent(s) { match(s, /^[ ]*/); return RLENGTH }
+    function clean(v) {
+      gsub(/^[ ]+|[ ]+$/, "", v)
+      if (v ~ /^\047.*\047$/ || v ~ /^".*"$/) v = substr(v, 2, length(v) - 2)
+      return v
+    }
+    function finish() {
+      if (job_id != "") {
+        ctx = (job_name == "" ? job_id : job_name)
+        if (ctx == context) found = 1
+      }
+      job_id = ""; job_name = ""
+    }
+    BEGIN { in_jobs = 0; job_id = ""; job_name = ""; found = 0 }
+    {
+      if ($0 ~ /^[ ]*#/ || $0 ~ /^[ ]*$/) next
+      line = $0
+      ind = indent(line)
+      sub(/^[ ]+/, "", line)
+      if (!in_jobs && ind == 0 && line == "jobs:") { in_jobs = 1; next }
+      if (!in_jobs) next
+      if (ind == 0) { finish(); in_jobs = 0; next }
+      if (job_id == "" && ind == 2 && line ~ /^[A-Za-z0-9_-]+:$/) {
+        job_id = line
+        sub(/:$/, "", job_id)
+        job_name = ""
+        next
+      }
+      if (job_id != "" && ind == 4 && line ~ /^name:/) {
+        job_name = line
+        sub(/^name:[ ]*/, "", job_name)
+        job_name = clean(job_name)
+        next
+      }
+    }
+    END { finish(); exit found ? 0 : 1 }
+  ' "$1"
+}
+
 # A sorted list in a file, joined for a message. An empty list reads as "none".
 csv() {
   if [ -s "$1" ]; then
@@ -133,6 +214,37 @@ if [ "${#files[@]}" -gt 0 ]; then
       rows+=("| $name | matches | none |")
       matched=$((matched + 1))
     fi
+  done
+fi
+
+# A required status check in a workflow that filters its pull_request trigger never reports on a pull request outside the filter, so the
+# pull request waits forever. Warn about every such pairing, naming the ruleset, the workflow and the option that keeps it unfiltered.
+dir="${dir%/}"
+workflows_dir="${WORKFLOWS_DIR:-$(dirname "$dir")/workflows}"
+workflows_dir="${workflows_dir#./}"
+if [ "${#files[@]}" -gt 0 ]; then
+  for file in "${files[@]}"; do
+    file_name="$(basename "$file")"
+    if ! jq -e 'type == "object" and (.rules | type == "array")' "$file" > /dev/null 2>&1; then
+      continue
+    fi
+    contexts="$(jq -r '.rules[]? | select(.type == "required_status_checks") | .parameters.required_status_checks[]? | .context // empty' "$file" 2>/dev/null | sort -u)"
+    while IFS= read -r context; do
+      if [ -z "$context" ] || [ ! -d "$workflows_dir" ]; then
+        continue
+      fi
+      shopt -s nullglob
+      workflows=("$workflows_dir"/*.yml "$workflows_dir"/*.yaml)
+      shopt -u nullglob
+      for wf in ${workflows[@]+"${workflows[@]}"}; do
+        if workflow_has_context "$wf" "$context" && workflow_is_filtered "$wf"; then
+          wf_name="$(basename "$wf")"
+          key="${wf_name%.yml}"
+          key="${key%.yaml}"
+          warn "required check \"$context\" in $dir/$file_name comes from $workflows_dir/$wf_name, which is path-filtered on pull requests: set options.alwaysRun { \"$key\" } in scaffold.pkl and re-render, or remove the paths filter"
+        fi
+      done
+    done <<< "$contexts"
   done
 fi
 

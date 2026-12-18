@@ -336,27 +336,10 @@ pub fn upgrade(
             json(requested)
         )));
     }
-    let config = match opts.config.as_deref() {
-        Some(config) => {
-            refuse_old_name(&root.join(config)).map_err(UpgradeError)?;
-            config
-        }
-        None => {
-            refuse_old_name_in_root(root).map_err(UpgradeError)?;
-            CONFIG_NAME
-        }
-    };
+    let config = config_name(root, opts)?;
     let pins = read_pins(root, config)?;
     let from = pins.package_version.clone();
-    match compare_semver(to, &from).map_err(UpgradeError)? {
-        Ordering::Equal => return Err(UpgradeError(format!("already at {to}"))),
-        Ordering::Less if !opts.force => {
-            return Err(UpgradeError(format!(
-                "{to} is older than {from}, which is pinned now (use --force to go back)"
-            )));
-        }
-        _ => {}
-    }
+    check_direction(to, &from, opts.force)?;
 
     let config_text = std::fs::read_to_string(root.join(config))
         .map_err(|e| UpgradeError(format!("{config}: {e}")))?;
@@ -437,6 +420,33 @@ pub fn upgrade(
     if opts.no_render {
         return Ok(report(None, false));
     }
+    let code = render_with_new_runner(root, config, deps)?;
+    Ok(report(Some(code), false))
+}
+
+/// The config file `upgrade` works on: the one `--config` names, or `scaffold.pkl`, after refusing the pre-0.2.0 name.
+fn config_name<'a>(root: &Path, opts: &'a UpgradeOptions) -> Result<&'a str, UpgradeError> {
+    if let Some(config) = opts.config.as_deref() {
+        refuse_old_name(&root.join(config)).map_err(UpgradeError)?;
+        return Ok(config);
+    }
+    refuse_old_name_in_root(root).map_err(UpgradeError)?;
+    Ok(CONFIG_NAME)
+}
+
+/// Refuses an upgrade to the version already pinned, and to an older one without `--force`.
+fn check_direction(to: &str, from: &str, force: bool) -> Result<(), UpgradeError> {
+    match compare_semver(to, from).map_err(UpgradeError)? {
+        Ordering::Equal => Err(UpgradeError(format!("already at {to}"))),
+        Ordering::Less if !force => Err(UpgradeError(format!(
+            "{to} is older than {from}, which is pinned now (use --force to go back)"
+        ))),
+        _ => Ok(()),
+    }
+}
+
+/// Renders with the runner the pins now name, through `mise x`, and returns its exit code.
+fn render_with_new_runner(root: &Path, config: &str, deps: &dyn Deps) -> Result<i32, UpgradeError> {
     let root_text = root.display().to_string();
     let render = [
         "mise",
@@ -448,12 +458,11 @@ pub fn upgrade(
         "--root",
         root_text.as_str(),
     ];
-    let code = deps.exec(&render, root).map_err(|e| {
+    deps.exec(&render, root).map_err(|e| {
         UpgradeError(format!(
             "the pins are updated, but the render could not be started ({e})"
         ))
-    })?;
-    Ok(report(Some(code), false))
+    })
 }
 
 /// Writes the pins, runs `mise install` and `mise lock`, checks what the lock recorded, and records the new `.mise.toml` in

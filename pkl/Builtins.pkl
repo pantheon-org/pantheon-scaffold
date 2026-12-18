@@ -47,11 +47,13 @@ import "Builtins/backlog-issue/Builtin.pkl" as backlogIssueBuiltin
 import "Builtins/release-automerge/Builtin.pkl" as releaseAutomergeBuiltin
 import "Builtins/release-bump/Builtin.pkl" as releaseBumpBuiltin
 import "Builtins/pr-auto-rebase/Builtin.pkl" as prAutoRebaseBuiltin
+import "Builtins/pr-conflict-label/Builtin.pkl" as prConflictLabelBuiltin
 import "Builtins/sync-labels/Builtin.pkl" as syncLabelsBuiltin
 import "Builtins/inline-scripts/Builtin.pkl" as inlineScriptsBuiltin
 import "Builtins/no-cache-files/Builtin.pkl" as noCacheFilesBuiltin
 import "Builtins/branch-skew/Builtin.pkl" as branchSkewBuiltin
 import "Builtins/rust-ci/Builtin.pkl" as rustCiBuiltin
+import "Builtins/rust-complexity/Builtin.pkl" as rustComplexityBuiltin
 import "Builtins/rust-idioms/Builtin.pkl" as rustIdiomsBuiltin
 import "Builtins/cargo-deny/Builtin.pkl" as cargoDenyBuiltin
 import "Builtins/plumber/Builtin.pkl" as plumberBuiltin
@@ -76,7 +78,7 @@ function miseCi(opts: Config.Options): Workflows.Workflow = miseCiBuiltin.workfl
 function pages(opts: Config.Options): Workflows.Workflow = pagesBuiltin.workflow(opts)
 
 /// A run block in a workflow or composite action may hold at most 15 lines of code.
-function inlineScripts(): Workflows.Workflow = inlineScriptsBuiltin.workflow()
+function inlineScripts(opts: Config.Options): Workflows.Workflow = inlineScriptsBuiltin.workflow(opts)
 
 /// Fails when a tracked file sits under a cache or dependency folder (`target/`, `node_modules/`, `.venv/`, `.cache/`; the list follows
 /// `options.ecosystem`). `toolingFiles` renders the script it runs, which the `hk` pre-commit step runs on the staged files too.
@@ -85,7 +87,9 @@ function noCacheFiles(): Workflows.Workflow = noCacheFilesBuiltin.workflow()
 /// The verbatim files the three builtins depend on.
 function baseFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
   let (p = Presence.forOptions(opts))
+  let (hasPolicy = List("agnix", "aislop", "audit-skill", "cargo-deny", "commit-types", "inline-scripts", "plumber", "release", "rust-ci", "scaffold-check", "sync-labels", "zizmor").any((n) -> p.has(n)))
   new {
+    when (hasPolicy) { [".github/scripts/changed-paths.sh"] = Shared.changedPathsScript() }
     when (p.has("rust-toolchain")) { ...rustToolchainBuiltin.baseFiles(opts) }
     when (p.has("cargo-deny")) { ...cargoDenyBuiltin.baseFiles() }
     when (p.has("inline-scripts")) { ...inlineScriptsBuiltin.baseFiles() }
@@ -104,10 +108,12 @@ function toolingFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
     when (p.has("secrets")) { ...secretsBuiltin.toolingFiles() }
     when (p.has("ctxharness")) { ...ctxharnessBuiltin.toolingFiles() }
     when (p.has("pr-auto-rebase")) { ...prAutoRebaseBuiltin.toolingFiles() }
+    when (p.has("pr-conflict-label")) { ...prConflictLabelBuiltin.toolingFiles() }
     when (p.has("commit-types")) { ...commitTypesBuiltin.toolingFiles() }
     when (p.has("no-cache-files")) { ...noCacheFilesBuiltin.toolingFiles(opts) }
     when (p.has("branch-skew")) { ...branchSkewBuiltin.toolingFiles() }
     when (p.has("pr-issue") && opts.prIssue) { ...prIssueBuiltin.toolingFiles(opts) }
+    when (p.has("rust-complexity") && opts.rustComplexity) { ...rustComplexityBuiltin.toolingFiles() }
     when (p.has("telemetry") && opts.telemetry) { ...telemetryBuiltin.toolingFiles() }
     when (p.has("rust-idioms") && opts.rustIdioms) { ...rustIdiomsBuiltin.toolingFiles() }
     when (p.has("release-automerge")) { ...releaseAutomergeBuiltin.toolingFiles() }
@@ -147,7 +153,7 @@ function secretScan(): Workflows.Workflow = secretsBuiltin.workflow()
 function agentDocs(): Workflows.Workflow = ctxharnessBuiltin.workflow()
 
 /// Creates the labels Dependabot applies, from .github/labels.txt.
-function syncLabels(): Workflows.Workflow = syncLabelsBuiltin.workflow()
+function syncLabels(opts: Config.Options): Workflows.Workflow = syncLabelsBuiltin.workflow(opts)
 
 /// Compares the repository rulesets kept in `.github/rulesets/` with the live rulesets, on main and weekly, and warns on drift
 /// (`options.rulesets`). Advisory: it never fails a run.
@@ -156,6 +162,9 @@ function rulesets(opts: Config.Options): Workflows.Workflow = rulesetsBuiltin.wo
 /// Rebases open pull request branches that are behind main, under the App token so the required checks run again on the new head.
 function prAutoRebase(opts: Config.Options): Workflows.Workflow = prAutoRebaseBuiltin.workflow(opts)
 
+/// Adds a `conflict` label to every open pull request that cannot merge and removes it from one that can, because the list does not show a conflict.
+function prConflictLabel(): Workflows.Workflow = prConflictLabelBuiltin.workflow()
+
 /// Mondays: squash-merges the open release-please pull request, under the App token so the push to main starts release-please.
 function releaseAutomerge(opts: Config.Options): Workflows.Workflow = releaseAutomergeBuiltin.workflow(opts)
 
@@ -163,7 +172,7 @@ function releaseAutomerge(opts: Config.Options): Workflows.Workflow = releaseAut
 function releaseBump(opts: Config.Options): Workflows.Workflow = releaseBumpBuiltin.workflow(opts)
 
 /// Fails when the commit types copied into the title gate drift from .github/commit-types.txt.
-function commitTypes(): Workflows.Workflow = commitTypesBuiltin.workflow()
+function commitTypes(opts: Config.Options): Workflows.Workflow = commitTypesBuiltin.workflow(opts)
 
 /// Checks that the pull request title is a conventional commit. The job name is the required status check, so it must not change.
 function conventionalCommits(opts: Config.Options): Workflows.Workflow = conventionalCommitsBuiltin.workflow(opts)
@@ -212,7 +221,7 @@ function agnix(opts: Config.Options): Workflows.Workflow = agnixBuiltin.workflow
 
 /// The code-quality gate (aislop), scored out of 100. aislop's version is pinned in Tools.pkl, because Dependabot does not read an inline npx
 /// version.
-function aislop(): Workflows.Workflow = aislopBuiltin.workflow()
+function aislop(opts: Config.Options): Workflows.Workflow = aislopBuiltin.workflow(opts)
 
 /// How many workflows the repository would have as separate files: the keys of `standardWorkflows`, with a merged recipe's key counted as the builtins
 /// it holds. Only the keys are read, never the workflows: a workflow that cannot be built for these options (audit-skill without `skillName`) must not
@@ -317,14 +326,15 @@ function standardWorkflows(opts: Config.Options): Mapping<String, Workflows.Work
   let (testingMerged = opts.workflowLayout.getOrNull("testing") == "merged")
   new {
     when (!analysisMerged && p.has("plumber")) { ["plumber"] = plumber(opts) }
-    when (p.has("sync-labels")) { ["sync-labels"] = syncLabels() }
+    when (p.has("sync-labels")) { ["sync-labels"] = syncLabels(opts) }
     when (p.has("rulesets") && opts.rulesets) { ["rulesets"] = rulesets(opts) }
     when (p.has("secrets")) { ["secret-scan"] = secretScan() }
     when (p.has("ctxharness")) { ["agent-docs"] = agentDocs() }
     when (p.has("pr-auto-rebase")) { ["pr-auto-rebase"] = prAutoRebase(opts) }
+    when (p.has("pr-conflict-label")) { ["pr-conflict-label"] = prConflictLabel() }
     when (p.has("release-automerge")) { ["release-automerge"] = releaseAutomerge(opts) }
     when (opts.versionFile != null && p.has("release-bump")) { ["release-bump"] = releaseBump(opts) }
-    when (p.has("commit-types")) { ["commit-types"] = commitTypes() }
+    when (p.has("commit-types")) { ["commit-types"] = commitTypes(opts) }
     when (p.has("conventional-commits")) { ["conventional-commits"] = conventionalCommits(opts) }
     when (p.has("pr-issue") && opts.prIssue) { ["pr-issue"] = prIssue(opts) }
     when (p.has("telemetry") && opts.telemetry) { ["telemetry"] = telemetry(opts, p) }
@@ -334,7 +344,7 @@ function standardWorkflows(opts: Config.Options): Mapping<String, Workflows.Work
     when (!analysisMerged && p.has("zizmor")) { ["zizmor"] = zizmor(opts) }
     when (p.has("scorecard")) { ["scorecard"] = scorecard(opts) }
     when (!analysisMerged && p.has("agnix")) { ["agnix"] = agnix(opts) }
-    when (!analysisMerged && p.has("aislop")) { ["aislop"] = aislop() }
+    when (!analysisMerged && p.has("aislop")) { ["aislop"] = aislop(opts) }
     when (analysisMerged && Recipes.analysisTools.any((t) -> p.has(t))) { ["analysis"] = Recipes.analysis(opts, p) }
     when (p.has("pr-agent") && opts.resolvedReviewBot() == "pr-agent") { ["pr-agent"] = prAgent(opts) }
     when (testingMerged && Recipes.testingTools.any((t) -> p.has(t))) { ["testing"] = Recipes.testing(opts, p) }
@@ -342,11 +352,11 @@ function standardWorkflows(opts: Config.Options): Mapping<String, Workflows.Work
     when (p.has("mise-ci") && !opts.miseTasks.isEmpty) { ["mise-ci"] = miseCi(opts) }
     when (p.has("pages") && opts.pages != null) { ["pages"] = pages(opts) }
     when (p.has("cargo-deny")) { ["cargo-deny"] = cargoDeny(opts) }
-    when (!testingMerged && p.has("inline-scripts")) { ["inline-scripts"] = inlineScripts() }
+    when (!testingMerged && p.has("inline-scripts")) { ["inline-scripts"] = inlineScripts(opts) }
     when (p.has("no-cache-files")) { ["no-cache-files"] = noCacheFiles() }
     when (opts.skills && p.has("audit-skill")) { ["audit-skill"] = auditSkill(opts) }
-    when (!testingMerged && p.has("scaffold-check")) { ["scaffold-check"] = scaffoldCheck() }
-    when (opts.binary && p.has("release")) { ["dist-check"] = distCheck() }
+    when (!testingMerged && p.has("scaffold-check")) { ["scaffold-check"] = scaffoldCheck(opts) }
+    when (opts.binary && p.has("release")) { ["dist-check"] = distCheck(opts) }
   }
 
 /// Every file of the workflow layer for a repository with these options: the config files the workflows read, the verbatim files and the
@@ -360,8 +370,8 @@ function standardFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> 
 
 /// The drift check of the generated release.yml (`binary`). `dist generate --check` fails when release.yml is not what cargo-dist would write
 /// from dist-workspace.toml, which catches a hand edit and a Dependabot bump of an action inside the generated file (decision 85).
-function distCheck(): Workflows.Workflow = releaseBuiltin.workflow()
+function distCheck(opts: Config.Options): Workflows.Workflow = releaseBuiltin.workflow(opts)
 
 /// `check` in consumer CI (every repository): the sample job of docs/check-in-ci.md. It evaluates a scaffold.pkl, so it runs on
 /// `pull_request` only, with no secrets, and reads the tools from the lock file.
-function scaffoldCheck(): Workflows.Workflow = scaffoldCheckBuiltin.workflow()
+function scaffoldCheck(opts: Config.Options): Workflows.Workflow = scaffoldCheckBuiltin.workflow(opts)

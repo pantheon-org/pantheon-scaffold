@@ -605,13 +605,55 @@ fn row(issue: &Issue) -> Value {
             format!("[#{}]({})", issue.number, issue.url)
         },
         "opened": issue.opened,
-        "type": or_dash(issue.kind.as_deref()),
+        "type": pill("type", issue.kind.as_deref()),
         "title": one_line(&issue.title),
         "priority": or_dash(issue.priority.as_deref()),
-        "effort": or_dash(issue.effort.as_deref()),
+        "effort": pill("effort", issue.effort.as_deref()),
         "blockers": numbers(&issue.blocked_by),
         "pulls": numbers(&issue.pull_requests),
     })
+}
+
+/// Where the pill images are served from: `docs/assets/pills/` on the default branch of this repository, so a consumer's
+/// published page loads them from here rather than from its own tree.
+const PILL_BASE: &str =
+    "https://raw.githubusercontent.com/pantheon-org/pantheon-scaffold/main/docs/assets/pills";
+
+/// The values that have a pill image, per axis. A value outside the list is shown as plain text.
+const PILLS: [(&str, &[&str]); 2] = [
+    (
+        "type",
+        &[
+            "Bug",
+            "Feature",
+            "Task",
+            "Spike",
+            "Documentation",
+            "Question",
+            "Dashboard",
+        ],
+    ),
+    ("effort", &["Low", "Medium", "High"]),
+];
+
+/// The file name, without its directory, of the pill image for `value` on `axis`, when there is one.
+fn pill_file(axis: &str, value: &str) -> Option<String> {
+    let (_, known) = PILLS.iter().find(|(name, _)| *name == axis)?;
+    known
+        .contains(&value)
+        .then(|| format!("{axis}-{}.svg", value.to_lowercase()))
+}
+
+/// A table cell for `value` on `axis`: the pill image, with the value as its alt text, or `—` when it is unset, or the
+/// plain value when it has no pill (a value the field no longer offers is kept and reported, never hidden).
+fn pill(axis: &str, value: Option<&str>) -> String {
+    let Some(value) = value else {
+        return "—".to_owned();
+    };
+    match pill_file(axis, value) {
+        Some(file) => format!("![{value}]({PILL_BASE}/{file})"),
+        None => value.to_owned(),
+    }
 }
 
 /// A value that sits in one Markdown table cell: no newline, no run of spaces, and no unescaped pipe.

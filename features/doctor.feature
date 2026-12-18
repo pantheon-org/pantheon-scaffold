@@ -85,3 +85,12 @@ Feature: doctor
     When I run "doctor --root <repo> --allow-local-package <package>"
     Then the exit code is 1
     And the error contains "scaffold.pkl"
+
+  Scenario: a required check in a path-filtered workflow is a warning naming the file and the option
+    Given a new empty repository
+    And the project "doctor-required-filtered"
+    When I run "doctor --root <repo> --allow-local-package <package>"
+    Then the exit code is 0
+    And the output contains "doctor ok"
+    And the output contains 'warning: required check "Build, test, lint" in .github/rulesets/protect-main.json comes from .github/workflows/rust-ci.yml'
+    And the output contains 'options.alwaysRun { "rust-ci" }'

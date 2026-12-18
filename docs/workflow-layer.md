@@ -17,20 +17,48 @@ Workflows the four Rust repositories share, rendered from typed pkl by the built
 
 The folder is named after the builtin's key in `standardWorkflows` (`rust-ci`, `conventional-commits`), or after the tool for a builtin that renders only files (`rumdl`, `claude-settings`, `gitignore`). The aggregators in `Builtins.pkl` spread each folder's slice in a fixed order, which is the order the files and keys render in. `options.without` leaves builtins out: each aggregator builds a `Present` value from it and skips a builtin that is left out ([adopting.md](adopting.md#leaving-builtins-out-optionswithout)). A module never calls back into `Builtins.pkl`: when a builtin needs something from another (`dependabot` and `renovate` need the workflow names), the facade passes it in as an argument.
 
+## Changed-path policy
+
+Every rendered workflow either has a changed-path policy or says in its header why it runs on every change ([ADR-0047](adr/0047-gate-required-checks-at-the-job-level-on-changed-paths.md)). The rule that makes the difference is required status checks: a workflow skipped by `on.pull_request.paths` creates no check run, so a required check whose workflow is filtered never reports and the pull request waits forever. A job skipped by a job-level `if:` still reports `skipped` and does not block.
+
+| How it is gated | Workflows | What runs |
+|---|---|---|
+| Job-level classifier | `rust-ci` (`rust`, `deps`), `cargo-deny` (`rust`, `deps`), `zizmor` (`workflows`), `agnix` (`skills`), `aislop` (`code`), `plumber` (`workflows`), `scaffold-check` (`code`), `inline-scripts` (`workflows`) | The workflow keeps its pull-request trigger. Its `changes` job runs `.github/scripts/changed-paths.sh` on the diff, and each tool job has `needs: changes` and an `if:` over its categories; an existing `if:` is kept in brackets. The job still reports when skipped, so it can be a required check |
+| Workflow `paths` filter | `commit-types`, `audit-skill`, `dist-check`, `sync-labels` | The workflow itself runs only for its paths; none of these is meant to be a required check |
+| Every change, stated in the header | `conventional-commits`, `pr-issue`, `no-cache-files`, `actions-lock`, `agent-docs`, `secret-scan`, `pr-agent`, `mise-ci`, `pages` | The header says why the check must see every change (the diff does not narrow it, any file can carry a secret or a cache folder, the description is the check, or the package cannot know the inputs) |
+
+The classifier writes the categories `docs`, `code`, `rust`, `pkl`, `workflows`, `skills`, `deps`, `release` and `scripts` to `$GITHUB_OUTPUT`, plus this repository's own outputs (`package`, `features`, `baseline`, `binary`, `consumer`, `not_doing`, `cli_reference`, `mutation`). A documentation-only diff (`**/*.md`, `docs/**` and the files that only describe the project) sets `docs` and leaves `code` and every area category false, so it runs the title check and documentation checks and nothing that compiles, scans or renders. A change to `.github/workflows/` or `.github/scripts/` turns every category on, so the pipeline proves itself. `docs`, `code` and the area categories are computed from the files git reports against the pull request base or push `before`; an empty or all-zero base reads every tracked file.
+
+A merged recipe (`analysis`, `testing`) has one `changes` job gated on the union of the path sets of its present jobs; leaving a job out with `options.without` narrows the union. `options.alwaysRun` names workflow keys (by file name without `.yml`) whose policy is turned off: a gated workflow loses its `changes` job and job `if:`, a path-filtered workflow loses its `paths`, and a merged recipe is named `analysis` or `testing` rather than a tool inside it. A name that is not path-gated, or one listed twice, stops the render with an error. The script is rendered through `Builtins.baseFiles(options)` as `.github/scripts/changed-paths.sh`.
+
+`check` keeps the rendered workflows on these triggers and gates. `crates/scaffold-package-tests/tests/workflow_path_policy.rs` renders every workflow and asserts that each pull-request workflow has one of the three policies, that none of the required workflows uses `on.pull_request.paths`, that each gated job uses its tool's categories, that `alwaysRun` removes the policy and that a merged recipe unions and narrows its categories. `tests/shell/changed-paths.bats` has a scratch-repository case for each category, and `features/path-policy.feature` covers a documentation-only and a pkl-only change and the opt-out through the runner. The `rulesets` script and `doctor` warn about any required context in `.github/rulesets/*.json` whose workflow is path-filtered, naming the workflow file and the `options.alwaysRun` line that fixes it ([`.github/rulesets/README.md`](../.github/rulesets/README.md)).
+
 ## Wave A: the workflows that are identical in all four repositories
 
 | Builtin | Renders | Config file it uses |
 |---|---|---|
 | `Builtins.plumber(options)` | `.github/workflows/plumber.yml` | `.plumber.yaml` |
-| `Builtins.syncLabels()` | `.github/workflows/sync-labels.yml` | `.github/labels.txt`, `.github/labels.retired.txt` |
+| `Builtins.syncLabels(options)` | `.github/workflows/sync-labels.yml` | `.github/labels.txt`, `.github/labels.retired.txt` |
 | `Builtins.prAutoRebase(options)` | `.github/workflows/pr-auto-rebase.yml` | none |
+| `Builtins.prConflictLabel()` | `.github/workflows/pr-conflict-label.yml` | `.github/labels.txt` gains the `conflict` line ([below](#the-pr-conflict-label-builtin)) |
 | `Builtins.releaseAutomerge(options)` | `.github/workflows/release-automerge.yml` | `release-please-config.json`, read to decide which files a release pull request may change ([release-process.md](release-process.md)) |
-| `Builtins.commitTypes()` | `.github/workflows/commit-types.yml` | `.github/commit-types.txt` |
+| `Builtins.commitTypes(options)` | `.github/workflows/commit-types.yml` | `.github/commit-types.txt` |
 | `Builtins.conventionalCommits(options)` | `.github/workflows/conventional-commits.yml` | none |
 
 `release-automerge.sh` also refuses to merge the release pull request while the latest `ci` push run for the latest `main` commit is not completed successfully (#523). A repository with no `ci.yml` workflow gets a notice in the run summary and skips that gate. The script reads Actions runs and commits with the workflow token, which the job grants `actions: read`.
 
 `Builtins.workflowFiles(options)` renders the four config files, `.github/labels.retired.txt` and `.github/pull_request_template.md`, byte for byte from `pantheon-adr` at `1e2fd46` apart from the labels documented below, and the `issue-forms` builtin's five forms plus `config.yml` (see [the issue-forms Builtin](#the-issue-forms-builtin)). A repository that is not Rust gets generic variants of `.github/pull_request_template.md`, `.github/labels.txt` and `.plumber.yaml` instead: they carry no cargo command, `rust` label, cargo-dist or rustup source. The scripts these workflows call stay in `Builtins.toolingFiles()` (phase 3).
+
+## The pr-conflict-label Builtin
+
+GitHub's pull request list does not show a merge conflict, and its search has no filter for one, so a person had to open each pull request to learn it could not merge. `pr-auto-rebase` rebases the branches that are only behind `main`; a pull request it cannot rebase is the conflicting one, and that showed only as a warning inside a run. `Builtins.prConflictLabel()` renders `.github/workflows/pr-conflict-label.yml` and `.github/scripts/label-conflicts.sh`, and `sync-labels` creates the `conflict` label from `.github/labels.txt`.
+
+- It runs on a push to `main` (a merge is what creates a conflict), on `pull_request` `opened`, `reopened` and `synchronize` (a push to the branch is what resolves one) and on `workflow_dispatch`.
+- For each open pull request the script reads `mergeable` from the REST API: `false` adds the label, `true` removes it, and `null` (GitHub has not computed it yet) is asked again up to `RETRIES` times (6), `RETRY_SLEEP` seconds apart (5), then left as it is.
+- It uses the built-in `GITHUB_TOKEN` with `issues: write` and `pull-requests: write`, so no App is needed. A pull request from a fork has a read-only token and is skipped.
+- The list filter is `label:conflict` in the pull request search. It does not rebase, comment or block a merge.
+
+Every Builtin is on by default, so `render` and `upgrade` add the three files to a consumer, `check` keeps them, and `options.without { "pr-conflict-label" }` leaves them out, `labels.txt` line included.
 
 ## The mise-ci Builtin
 
@@ -108,12 +136,12 @@ The rulesets are kept as importable files under `.github/rulesets/` and applied 
 |---|---|
 | Triggers | a push to `main`, a weekly `schedule`, and `workflow_dispatch`; never a pull request, because the live ruleset is the state of the default branch |
 | Comparison | by name, then `target`, `enforcement`, the set of rule types, and the required status check contexts. `bypass_actors` is not compared: an App's actor id belongs to one installation, so the file cannot carry it (the tag ruleset documents adding `pantheon-ai-bot` by hand) |
-| Output | one `::warning::` per difference plus a row of the step summary; on a match, a notice saying how many rulesets match. The job stays green either way, as `PR Agent` does: a red check would block a merge for a repository setting that only an owner can change |
+| Output | one `::warning::` per difference plus a row of the step summary; on a match, a notice saying how many rulesets match. It also warns for every required context in the files whose workflow under `.github/workflows/` is path-filtered on pull requests, naming the workflow file and the `options.alwaysRun` line that keeps it unfiltered ([Changed-path policy](#changed-path-policy)). The job stays green either way, as `PR Agent` does: a red check would block a merge for a repository setting that only an owner can change |
 | Missing token | one warning that the live comparison was skipped, and every file still parsed and validated |
 
 The REST rulesets endpoints need the fine-grained **Administration: read** permission, which the default `GITHUB_TOKEN` cannot have and which `permissions:` cannot grant. The check reads the token in the `RULESET_READ_TOKEN` secret; a repository that opts in creates it ([adopting.md](adopting.md#reading-the-live-rulesets)). The files stay the repository's own: the package does not render them, because the required check names and the bypass actor differ per repository.
 
-Checked by `crates/scaffold-package-tests/tests/rulesets.rs` (the workflow, the script rendered executable and byte for byte from its asset, the option error, `actionlint`, and the script against a fake `gh`: a match, each compared field, a missing ruleset, no token and an invalid file), `pkl/Builtins/rulesets/tests/check-rulesets.bats` and `pkl/Builtins/rulesets/tests/rulesets.feature`.
+Checked by `crates/scaffold-package-tests/tests/rulesets.rs` (the workflow, the script rendered executable and byte for byte from its asset, the option error, `actionlint`, and the script against a fake `gh`: a match, each compared field, a missing ruleset, no token, an invalid file and a required check whose workflow is path-filtered), `pkl/Builtins/rulesets/tests/check-rulesets.bats`, `pkl/Builtins/rulesets/tests/rulesets.feature` and the `required_checks` unit tests of `scaffold-core` for the same warning in `doctor`.
 
 ## The pr-issue Builtin
 
@@ -209,7 +237,7 @@ same page in the body of one pinned issue, so it can be read on GitHub without a
 |---|---|
 | `.github/workflows/backlog-issue.yml` | job `Publish the backlog issue`, on every `issues` event that can move the order (`opened`, `edited`, `closed`, `reopened`, `deleted`, `transferred`, `labeled`, `unlabeled`, `typed`, `untyped`), nightly at 03:23 UTC and by hand. It installs the pinned tools with mise and runs `pantheon-scaffold backlog publish` with the job's token. The job holds `contents: read`, `issues: write` and `pull-requests: read`, and no `contents: write`, so the page is never a commit. A concurrency group cancels the runs in progress, so a burst of edits ends in one write, and the job skips the `edited` event of the backlog issue itself |
 | `needs-human` in `.github/labels.txt` | the label that moves an issue to the page's "Needs a person" section, created by `sync-labels` |
-| `pantheon-scaffold backlog publish` | reads every issue over GraphQL (`gh api graphql`), renders the page and writes it into the oldest open issue whose body starts with `<!-- pantheon-scaffold:backlog -->`. It writes nothing when the body is already the page, edits it when it is not, and creates the issue (titled `Backlog`) when there is none. An issue that is not pinned is pinned; a pin GitHub refuses (three issues are already pinned) is a warning, and the page is still written. `--dry-run` prints the page and says what it would do. `render` and `publish` take `--issues <file>`, a saved GraphQL payload, in place of the live read. The runner and release commands are listed in the [CLI reference](cli-reference.md#pantheon-scaffold-backlog) and the [release reference](release-reference.md#scaffold-release-backlog) |
+| `pantheon-scaffold backlog publish` | reads every issue over GraphQL (`gh api graphql`), renders the page and writes it into the oldest open issue whose body starts with `<!-- pantheon-scaffold:backlog -->`. It writes nothing when the body is already the page, edits it when it is not, and creates the issue (titled `Backlog`) when there is none. An issue that is not pinned is pinned; a pin GitHub refuses (three issues are already pinned) is a warning, and the page is still written. `--dry-run` prints the page and says what it would do. `render` and `publish` take `--issues <file>`, a saved GraphQL payload, in place of the live read. The Type and Effort cells are pill images, one SVG per value in [`docs/assets/pills/`](assets/pills), linked by their `raw.githubusercontent.com` URL on `main` (a consumer's page loads them from this repository); an unset value shows `—` and a value the field no longer offers shows as plain text. The runner and release commands are listed in the [CLI reference](cli-reference.md#pantheon-scaffold-backlog) and the [release reference](release-reference.md#scaffold-release-backlog) |
 
 Each open issue sits in one section, the first that applies: **Missing a field** (no type, no `Priority` or no `Effort`), **Needs a
 person** (the `needs-human` label), **Blocked** (an open issue in its `blockedBy`), **In progress** (an open pull request that closes it),
@@ -252,6 +280,34 @@ and panics, which needs a consumer warning and migration path.
 Checked by `crates/scaffold-package-tests/tests/rust_idioms.rs` (the default renders nothing, the owned rule, the lints on the Clippy step
 with and without `--all-features`, the rule naming every lint, this repository's `Cargo.toml` including the two documentation lints, and
 both option errors).
+
+## The rust-complexity Builtin
+
+`options.rustComplexity` (`false` by default) bounds the size and nesting of Rust functions with clippy's own complexity
+lints, rather than adding the `complexity` crate to every repository (#291). It is a Rust option, so setting it with another
+ecosystem is an error, and so is setting it while `options.without` leaves `rust-complexity` out.
+
+| Part | What it does |
+|---|---|
+| `clippy.toml` | an owned file, rendered by `Builtins.toolingFiles(options)` when the option is on: `cognitive-complexity-threshold = 15`, `too-many-lines-threshold = 100`, `too-many-arguments-threshold = 7` and `type-complexity-threshold = 250` |
+| The `rust-ci` Clippy step | gains `-W clippy::cognitive_complexity -W clippy::too_many_lines -W clippy::too_many_arguments -W clippy::type_complexity` before `-D warnings`, after the `rust-idioms` flags when both are on |
+| The `hk` pre-push clippy step | gains the same four flags before `-D warnings`, with `--all-features` when `options.features = "all"` |
+
+The decision came from measurements on `main`: clippy's default cognitive threshold of 25 found no function, and threshold
+15 found four functions over the limit; `clippy::too_many_lines` at 100 found eight functions (six in production code and
+two tests), while `clippy::too_many_arguments` and `clippy::type_complexity` at their defaults found none. The starting
+state is adoption, not a list of allows: those functions were split into focused helpers, and tests keep the same limits
+as production code. A ratchet was not needed. The `complexity` crate would add a dependency, a binary or example that
+parses the sources rather than riding `cargo clippy`, and a pin, and its full report would still be advisory beside the
+lint gate; it was rejected. No tool or dependency is added, so there is no ADR.
+
+This repository turns the option on in `scaffold.pkl`, adds the four lints to `[workspace.lints.clippy]` in `Cargo.toml`
+so a plain `cargo clippy` agrees with the hook and CI, and runs the same flags in its hand-written `hk.pkl` pre-push
+step. The rendered `.github/workflows/rust-ci.yml` carries them in the Clippy step.
+
+Checked by `crates/scaffold-package-tests/tests/rust_complexity.rs` (the default renders nothing, the owned `clippy.toml`
+and its thresholds, the flags on both Clippy steps with and without `--all-features` and beside `rust-idioms`, this
+repository's `Cargo.toml`, `scaffold.pkl`, `hk.pkl` and `clippy.toml`, and both option errors).
 
 ## The scorecard Builtin
 
@@ -363,6 +419,8 @@ Checked by `crates/scaffold-package-tests/tests/no_cache_files.rs` (the files, t
 
 A consumer that opts in reports its onboarding to this repository ([adoption.md](adoption.md), [ADR-0045](adr/0045-verify-adoption-reports-with-github-oidc-in-a-worker.md)). `options.telemetry` (`false` by default) renders the workflow and its script; with it off, a consumer gets neither and sends nothing. Leaving the Builtin out with `without { "telemetry" }` while the option is on stops the render with an error that names both.
 
+The receiving end is this repository's own workflow, `adoption-receiver.yml`: after it keeps a report it writes the rendered adoption page into the body of the "Adoption reports" issue, so the issue reads as a dashboard while the comments are deleted.
+
 | Part | What it does |
 |---|---|
 | `.github/workflows/telemetry.yml` | runs on a push to `main` that changes `scaffold.pkl`, `.pkl-gen/manifest.json`, the mise file or the workflow itself, once a week, and by hand. It builds the report, writes it to the job summary, and only then asks GitHub for an OIDC token and sends the report with it |
@@ -405,7 +463,7 @@ Decision 74 settled how the four repositories differ, so these builtins take opt
 | `Builtins.releaseBump(options)` | `release-bump.yml` | only with `versionFile` (and `releaseShape = "draft"`): sets the version in that file to the next patch after a verified release, through a pull request the App token opens and merges. Its script `release-bump.sh` is rendered from a template. |
 | `Builtins.zizmor(options)` | `zizmor.yml` | `binary`: reads `.github/zizmor.yml`. `compositeAction`: also scans `action.yml`. The command in the header follows both. |
 | `Builtins.agnix(options)` | `agnix.yml` | `skills`: the first sentence of the header. |
-| `Builtins.aislop()` | `aislop.yml` | nothing |
+| `Builtins.aislop(options)` | `aislop.yml` | `options.alwaysRun` turns its path policy off |
 | `Builtins.rustCi(options)` | `rust-ci.yml` | `features = "all"`: `--all-features` in clippy, build and test, and an extra build with the default features. Every render has a `Cache cargo` step after the toolchain install: `Swatinem/rust-cache`, pinned in `Pins.pkl`, which caches the cargo registry and `target/`. |
 | `Builtins.analysisFiles(options)` | `.agnix.toml`, `.github/dependabot.yml` or `.github/renovate.json5`, `.github/zizmor.yml` | `skills` (first line of `.agnix.toml`), `updater` (which of the two updaters), `gitDependencyIgnore` (the `ignore` list), `binary` and `compositeAction` (which zizmor config, or none). |
 
@@ -425,7 +483,7 @@ Three renders stand for the three kinds of repository, each compared with that r
 - like the library repository (`pantheon-agentic-harness-dev-kit`): no binary, no skill, all features
 - like `pantheon-skill-auditor`: a composite action (its `zizmor.yml` and `.github/zizmor.yml`)
 
-The same `adr`-pinned file is also the file of `pantheon-journal` and `pantheon-skill-auditor` for `agnix`, `aislop` and `rust-ci`. `rust-ci.yml` equals the pinned copy except for the `Cache cargo` step (#234), which the comparison removes first (`without_cargo_cache_step` in `crates/scaffold-package-tests/src/pkg.rs`); the rendered `.plumber.yaml` has one line more for the same reason, next to the `jdx/mise-action` line. `release-please.yml` differs between the three repositories with a binary only in a comment that names the crate.
+The same `adr`-pinned file is also the file of `pantheon-journal` and `pantheon-skill-auditor` for `agnix`, `aislop` and `rust-ci`. `rust-ci.yml` equals the pinned copy except for the `Cache cargo` step (#234) and the changed-path policy (#206), which the comparison removes first (`without_cargo_cache_step` and `without_path_policy` in `crates/scaffold-package-tests/src/pkg.rs`); `agnix.yml` also moves its write permissions from the workflow to its job so the classifier job does not inherit them, which the comparison moves back first; the rendered `.plumber.yaml` has one line more for the same reason, next to the `jdx/mise-action` line. `release-please.yml` differs between the three repositories with a binary only in a comment that names the crate.
 
 `actionlint` is run over the rendered workflows of the `adr`-like and the library-like render. Five new pins are each the commit of a release tag.
 
@@ -443,7 +501,7 @@ The `pr-agent` Builtin is the review bot of a repository that does not choose Co
 
 By default every builtin is one workflow file. `options.workflowLayout` changes that for a group of builtins, by recipe name. The recipes are `analysis` and `testing`: with `workflowLayout { ["analysis"] = "merged" }` the package renders `analysis.yml`, one workflow with a job for each of zizmor, agnix, aislop and plumber, in place of `zizmor.yml`, `agnix.yml`, `aislop.yml` and `plumber.yml`; with `workflowLayout { ["testing"] = "merged" }` it renders `testing.yml`, one workflow with a job for each of rust-ci, inline-scripts and scaffold-check, in place of those three files. Nothing changes for a repository that does not set it. The code is `pkl/Builtins/Recipes.pkl`, an internal module: a recipe is not a builtin, so it has no name in `options.without`.
 
-A recipe holds only builtins that share the workflow's trigger set and have no path filter, because those belong to the workflow file, not to a job. That is why `audit-skill` and `dist-check` stay separate files even though they are checks: their `paths` filters would otherwise make them run on every change.
+A recipe holds only builtins that share the workflow's trigger set. `audit-skill`, `dist-check` and `commit-types` stay separate files because their `paths` filters belong to the workflow file, not to a job. The merged jobs of `analysis` and `testing` are required checks, so they keep their pull-request trigger and gate at the job level on the union of the present jobs' path categories; leaving a job out with `without` narrows the union ([Changed-path policy](#changed-path-policy)).
 
 ### The analysis recipe
 
@@ -451,8 +509,9 @@ A recipe holds only builtins that share the workflow's trigger set and have no p
 |---|---|
 | Switching a tool off | `options.without`, by the tool's name (`zizmor`, `agnix`, `aislop`, `plumber`). The job goes, and the tool's config and script files follow the tool's own presence, as before. With all four left out no `analysis.yml` is rendered. |
 | Job ids and names | The same as the separate workflows (`zizmor`, `agnix`, `quality-gate` named `aislop quality gate`, `plumber` named `Plumber Score`), so the names of the required status checks do not change. The workflow is named `analysis`. |
-| Permissions | The workflow holds `contents: read` only. The write scopes stay on the jobs that need them: agnix (`issues`, `pull-requests`) and plumber (`security-events`, and `issues` and `pull-requests` while `options.plumberComments` is on). `env` that agnix set on its workflow is on its job. |
+| Permissions | The workflow holds `contents: read` only. The write scopes stay on the jobs that need them: agnix (`issues`, `pull-requests`) and plumber (`security-events`, and `issues` and `pull-requests` while `options.plumberComments` is on). `env` that agnix set on its workflow is on its job. The separate `agnix.yml` now puts those write scopes on its job too, so the `changes` job it adds stays read-only. |
 | Schedule | Plumber's weekly schedule is on the workflow. Every other job has `github.event_name != 'schedule'`, joined to its own condition in brackets (agnix: `(github.event_name != 'schedule') && (<its fork guard>)`), so only plumber runs on the schedule. Without plumber there is no schedule and no guard. |
+| Changed paths | The workflow keeps its pull-request trigger and runs the classifier in `changes`; every job is gated on the union of the present tools' categories (`code`, `workflows`, `skills`), and leaving a tool out with `without` narrows it. `options.alwaysRun { "analysis" }` turns the gating off. |
 | Concurrency | A pull request cancels its own older run. Every other run has its own group (`github.run_id`), so a push to main or a schedule run is never replaced by a newer one. This differs from the separate workflows, where aislop, zizmor and plumber cancel an older run on a push too. |
 | Dependabot | `dependabot.yml` lists `analysis.yml` in `exclude-paths`. A tool left out with `without` counts as a workflow the repository may keep itself, as in the separate layout. |
 | Presets | The four workflow keys are not in the mapping; amend a job of `analysis` ([presets.md](presets.md#rules-and-limits)). |
@@ -468,7 +527,8 @@ How it is checked: `features/analysis.feature` (the behaviour through the runner
 |---|---|
 | Switching a check off | `options.without`, by the check's name (`rust-ci`, `inline-scripts`, `scaffold-check`). With all three left out no `testing.yml` is rendered. A repository whose ecosystem is not Rust has no `rust-ci`, so the recipe holds the two checks it does have. |
 | Job ids and names | The same as the separate workflows (`build-test` named `Build, test, lint`, `inline-scripts` named `Inline Scripts`, `check` named `Scaffold check`), so the names of the required status checks do not change. The workflow is named `testing`. |
-| Triggers | The pull request and push of main that `rust-ci` and `inline-scripts` share. `scaffold-check` is a pull-request check, so its job keeps `github.event_name == 'pull_request'`; the other two run on both. |
+| Triggers | The pull request and push of main that `rust-ci` and `inline-scripts` share. `scaffold-check` is a pull-request check, so its job keeps `github.event_name == 'pull_request'` inside its gating condition; the other two run on both. |
+| Changed paths | The workflow keeps its pull-request trigger and runs the classifier in `changes`; every job is gated on the union of the present checks' categories (`code`, `rust`, `workflows`, `deps`), and leaving a check out with `without` narrows it. `options.alwaysRun { "testing" }` turns the gating off. |
 | Permissions and `env` | The workflow holds `contents: read` only; a builtin's workflow-level permissions and `env` move onto its job, and a job that had its own keeps them. `scaffold-check` keeps its `contents: read` and `GITHUB_TOKEN`. |
 | Concurrency | `Shared.concurrencyPerRef`, the same as `rust-ci` and `inline-scripts` in the separate layout: a newer run on the same ref cancels an older one. |
 | Dependabot | `dependabot.yml` lists `testing.yml` in `exclude-paths`; a check left out with `without` counts as a workflow the repository may keep itself. |

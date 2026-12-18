@@ -4,6 +4,7 @@ module pantheon.scaffold.builtins.Agnix
 
 import "../../Config.pkl"
 import "../../GenFiles.pkl"
+import "../../PathPolicy.pkl"
 import "../../Workflows.pkl"
 import "../../Values.pkl"
 import "../../Pins.pkl"
@@ -21,9 +22,11 @@ function workflow(opts: Config.Options): Workflows.Workflow =
       names, broken links and leaked tool-call markup. The skill validator and auditor
       do not check these.
 
-      Runs on every pull request and every push to main. A pull request fails only on
-      an error it introduces, meaning an error whose rule and file are not already an
-      error on the base branch (.github/scripts/agnix-introduced-errors.sh). Errors
+      Runs on every pull request and every push to main, with the job gated on skill and
+      agent-config files so the required check still reports when the diff cannot affect
+      it. A pull request fails only on an error it introduces, meaning an error whose
+      rule and file are not already an error on the base branch
+      (.github/scripts/agnix-introduced-errors.sh). Errors
       already on main and warnings show as annotations and never fail. Configuration
       lives in .agnix.toml. Never runs --fix.
 
@@ -41,11 +44,8 @@ function workflow(opts: Config.Options): Workflows.Workflow =
       """#
     name = "agnix"
     on = Shared.mainTriggers()
-    permissions = new Mapping {
-      ["contents"] = "read"
-      ["issues"] = "write"
-      ["pull-requests"] = "write"
-    }
+    pathCategories = PathPolicy.categoriesFor(opts.alwaysRun.toList(), "agnix", List("skills"))
+    permissions = Shared.readOnly
     concurrency = new Mapping {
       ["group"] = "${{ github.workflow }}-${{ github.ref }}"
       ["cancel-in-progress"] = "${{ github.event_name == 'pull_request' }}"
@@ -59,6 +59,11 @@ function workflow(opts: Config.Options): Workflows.Workflow =
         name = "agnix"
         `if` = "github.event_name == 'push' || github.event.pull_request.head.repo.fork == false"
         `timeout-minutes` = 10
+        permissions = new Mapping {
+          ["contents"] = "read"
+          ["issues"] = "write"
+          ["pull-requests"] = "write"
+        }
         steps {
           Shared.checkout
           new {

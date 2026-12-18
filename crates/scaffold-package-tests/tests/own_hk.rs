@@ -61,7 +61,7 @@ fn a_pre_push_hook_runs_clippy_as_the_builtin_does_without_all_features() {
     );
     assert!(
         push.contains(
-            r#"check = "cargo clippy --workspace --all-targets --locked -- -D warnings""#
+            r#"check = "cargo clippy --workspace --all-targets --locked -- -W clippy::cognitive_complexity -W clippy::too_many_lines -W clippy::too_many_arguments -W clippy::type_complexity -D warnings""#
         ),
         "{push}"
     );
@@ -80,6 +80,20 @@ fn a_pre_push_hook_runs_clippy_as_the_builtin_does_without_all_features() {
             r#"check = "cargo clippy --workspace --all-targets --all-features --locked -- -D warnings""#
         ),
         "the Builtin's all-features clippy command changed"
+    );
+    let with_complexity = render_composition(&[], "rustComplexity = true");
+    assert!(
+        with_complexity["hk.shared.pkl"].contains(
+            r#"check = "cargo clippy --workspace --all-targets --locked -- -W clippy::cognitive_complexity -W clippy::too_many_lines -W clippy::too_many_arguments -W clippy::type_complexity -D warnings""#
+        ),
+        "the Builtin's rustComplexity clippy command changed: update hk.pkl to match"
+    );
+    let all = render_composition(&[], "rustComplexity = true; features = \"all\"");
+    assert!(
+        all["hk.shared.pkl"].contains(
+            r#"check = "cargo clippy --workspace --all-targets --all-features --locked -- -W clippy::cognitive_complexity -W clippy::too_many_lines -W clippy::too_many_arguments -W clippy::type_complexity -D warnings""#
+        ),
+        "the Builtin's all-features rustComplexity clippy command changed"
     );
 }
 

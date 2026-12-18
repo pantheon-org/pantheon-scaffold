@@ -26,103 +26,132 @@ fn options_decl() -> &'static regex::Regex {
     &RE
 }
 
+/// Blanks the byte at `index` unless it ends a line, so the masked text keeps its line structure.
+fn blank(out: &mut [u8], index: usize) {
+    if !matches!(out[index], b'\n' | b'\r') {
+        out[index] = b' ';
+    }
+}
+
+/// Whether `bytes` holds `first` then `second` at `index`.
+fn pair_at(bytes: &[u8], index: usize, first: u8, second: u8) -> bool {
+    bytes[index] == first && index + 1 < bytes.len() && bytes[index + 1] == second
+}
+
+/// Blanks a `//` comment up to its line end; returns the index of the byte after the blanked text.
+fn skip_line_comment(bytes: &[u8], out: &mut [u8], start: usize) -> usize {
+    blank(out, start);
+    blank(out, start + 1);
+    let mut i = start.saturating_add(2);
+    while i < bytes.len() && bytes[i] != b'\n' {
+        blank(out, i);
+        i = i.saturating_add(1);
+    }
+    i
+}
+
+/// Blanks a nested `/* */` comment; returns the index of the byte after it.
+fn skip_block_comment(bytes: &[u8], out: &mut [u8], start: usize) -> usize {
+    blank(out, start);
+    blank(out, start + 1);
+    let mut i = start.saturating_add(2);
+    let mut depth = 1usize;
+    while i < bytes.len() && depth > 0 {
+        if pair_at(bytes, i, b'/', b'*') {
+            depth = depth.saturating_add(1);
+        } else if pair_at(bytes, i, b'*', b'/') {
+            depth = depth.saturating_sub(1);
+        } else {
+            blank(out, i);
+            i = i.saturating_add(1);
+            continue;
+        }
+        blank(out, i);
+        blank(out, i + 1);
+        i = i.saturating_add(2);
+    }
+    i
+}
+
+/// Blanks a `"` string with backslash escapes; returns the index of the byte after it.
+fn skip_string(bytes: &[u8], out: &mut [u8], start: usize) -> usize {
+    blank(out, start);
+    let mut i = start.saturating_add(1);
+    while i < bytes.len() {
+        if bytes[i] == b'\\' {
+            blank(out, i);
+            if i + 1 < bytes.len() {
+                blank(out, i + 1);
+            }
+            i = i.saturating_add(2);
+        } else if bytes[i] == b'"' {
+            blank(out, i);
+            return i.saturating_add(1);
+        } else {
+            blank(out, i);
+            i = i.saturating_add(1);
+        }
+    }
+    i
+}
+
+/// Whether the `"` at `index` is followed by `hashes` `#` bytes, which closes a raw string with that many.
+fn closes_raw(bytes: &[u8], index: usize, hashes: usize) -> bool {
+    let mut closing = 0usize;
+    while closing < hashes
+        && index.saturating_add(1).saturating_add(closing) < bytes.len()
+        && bytes[index.saturating_add(1).saturating_add(closing)] == b'#'
+    {
+        closing = closing.saturating_add(1);
+    }
+    closing == hashes
+}
+
+/// Blanks a `#"..."#` raw string (any number of `#`), or steps over a lone `#`; returns the next index.
+fn skip_raw_string(bytes: &[u8], out: &mut [u8], start: usize) -> usize {
+    let mut hashes = 0usize;
+    while start.saturating_add(hashes) < bytes.len() && bytes[start.saturating_add(hashes)] == b'#'
+    {
+        hashes = hashes.saturating_add(1);
+    }
+    if start.saturating_add(hashes) >= bytes.len() || bytes[start.saturating_add(hashes)] != b'"' {
+        return start.saturating_add(1);
+    }
+    for k in start..=start.saturating_add(hashes) {
+        blank(out, k);
+    }
+    let mut i = start.saturating_add(hashes).saturating_add(1);
+    while i < bytes.len() {
+        if bytes[i] == b'"' && closes_raw(bytes, i, hashes) {
+            for k in i..i.saturating_add(1).saturating_add(hashes) {
+                blank(out, k);
+            }
+            return i.saturating_add(1).saturating_add(hashes);
+        }
+        blank(out, i);
+        i = i.saturating_add(1);
+    }
+    i
+}
+
 /// Replaces the bytes of comments and string literals with spaces, keeping newlines and byte offsets. The result is valid
 /// UTF-8 and has the same length as `text`.
 fn masked(text: &str) -> String {
     let bytes = text.as_bytes();
     let mut out = bytes.to_vec();
-    let blank = |out: &mut [u8], index: usize| {
-        if !matches!(out[index], b'\n' | b'\r') {
-            out[index] = b' ';
-        }
-    };
     let mut i = 0;
     while i < bytes.len() {
-        if bytes[i] == b'/' && i + 1 < bytes.len() && bytes[i + 1] == b'/' {
-            blank(&mut out, i);
-            blank(&mut out, i + 1);
-            i = i.saturating_add(2);
-            while i < bytes.len() && bytes[i] != b'\n' {
-                blank(&mut out, i);
-                i = i.saturating_add(1);
-            }
-        } else if bytes[i] == b'/' && i + 1 < bytes.len() && bytes[i + 1] == b'*' {
-            blank(&mut out, i);
-            blank(&mut out, i + 1);
-            i = i.saturating_add(2);
-            let mut depth = 1usize;
-            while i < bytes.len() && depth > 0 {
-                if bytes[i] == b'/' && i + 1 < bytes.len() && bytes[i + 1] == b'*' {
-                    depth = depth.saturating_add(1);
-                    blank(&mut out, i);
-                    blank(&mut out, i + 1);
-                    i = i.saturating_add(2);
-                } else if bytes[i] == b'*' && i + 1 < bytes.len() && bytes[i + 1] == b'/' {
-                    depth = depth.saturating_sub(1);
-                    blank(&mut out, i);
-                    blank(&mut out, i + 1);
-                    i = i.saturating_add(2);
-                } else {
-                    blank(&mut out, i);
-                    i = i.saturating_add(1);
-                }
-            }
+        i = if pair_at(bytes, i, b'/', b'/') {
+            skip_line_comment(bytes, &mut out, i)
+        } else if pair_at(bytes, i, b'/', b'*') {
+            skip_block_comment(bytes, &mut out, i)
         } else if bytes[i] == b'"' {
-            blank(&mut out, i);
-            i = i.saturating_add(1);
-            while i < bytes.len() {
-                if bytes[i] == b'\\' {
-                    blank(&mut out, i);
-                    if i + 1 < bytes.len() {
-                        blank(&mut out, i + 1);
-                    }
-                    i = i.saturating_add(2);
-                } else if bytes[i] == b'"' {
-                    blank(&mut out, i);
-                    i = i.saturating_add(1);
-                    break;
-                } else {
-                    blank(&mut out, i);
-                    i = i.saturating_add(1);
-                }
-            }
+            skip_string(bytes, &mut out, i)
         } else if bytes[i] == b'#' {
-            let mut hashes = 0usize;
-            while i.saturating_add(hashes) < bytes.len() && bytes[i.saturating_add(hashes)] == b'#'
-            {
-                hashes = hashes.saturating_add(1);
-            }
-            if i.saturating_add(hashes) < bytes.len() && bytes[i.saturating_add(hashes)] == b'"' {
-                for k in i..=i.saturating_add(hashes) {
-                    blank(&mut out, k);
-                }
-                i = i.saturating_add(hashes).saturating_add(1);
-                while i < bytes.len() {
-                    if bytes[i] == b'"' {
-                        let mut closing = 0usize;
-                        while closing < hashes
-                            && i.saturating_add(1).saturating_add(closing) < bytes.len()
-                            && bytes[i.saturating_add(1).saturating_add(closing)] == b'#'
-                        {
-                            closing = closing.saturating_add(1);
-                        }
-                        if closing == hashes {
-                            for k in i..i.saturating_add(1).saturating_add(hashes) {
-                                blank(&mut out, k);
-                            }
-                            i = i.saturating_add(1).saturating_add(hashes);
-                            break;
-                        }
-                    }
-                    blank(&mut out, i);
-                    i = i.saturating_add(1);
-                }
-            } else {
-                i = i.saturating_add(1);
-            }
+            skip_raw_string(bytes, &mut out, i)
         } else {
-            i = i.saturating_add(1);
-        }
+            i.saturating_add(1)
+        };
     }
     String::from_utf8(out).expect("masking keeps valid UTF-8")
 }

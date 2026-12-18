@@ -209,6 +209,11 @@ fn a_repository_that_is_not_rust_gets_no_rust_wording_anywhere() {
                     "{path} is a Rust file in {options}"
                 );
                 let body = entry["content"].as_str().unwrap_or("");
+                // The shared changed-path classifier is deliberately language-neutral: its category list names every
+                // ecosystem the package supports, so a non-Rust repository still gets the same one script.
+                if path == ".github/scripts/changed-paths.sh" {
+                    continue;
+                }
                 if (path.ends_with(".yml") || path.ends_with(".yaml")) && !body.is_empty() {
                     scaffold_package_tests::parse_yaml(body)
                         .unwrap_or_else(|e| panic!("{path} in {options}: {e}"));

@@ -194,6 +194,75 @@ pub fn without_release_checks_gate(text: &str) -> String {
         .into_owned()
 }
 
+/// A workflow with the changed-path policy removed: its `changes` classifier job, the `needs: [changes]` each gated job gains, and the
+/// job-level `if:` condition that reads the classifier outputs (an existing `if:` is kept). The pinned upstream copies predate the policy,
+/// so the comparison tests strip it first; `tests/workflow_path_policy.rs` pins the policy itself.
+///
+/// # Panics
+///
+/// Panics when a gated `if:` is not in the shape `PathPolicy.gateJob` renders.
+pub fn without_path_policy(text: &str) -> String {
+    let lines: Vec<&str> = text.lines().collect();
+    let mut out: Vec<String> = Vec::new();
+    let mut in_changes = false;
+    let mut i = 0;
+    while i < lines.len() {
+        let line = lines[i];
+        if line == "  changes:" {
+            in_changes = true;
+            i += 1;
+            continue;
+        }
+        if in_changes {
+            let starts_job =
+                line.starts_with("  ") && !line.starts_with("    ") && !line.trim().is_empty();
+            if !starts_job {
+                i += 1;
+                continue;
+            }
+            in_changes = false;
+        }
+        if line == "    needs:" {
+            let mut j = i + 1;
+            let mut items: Vec<&str> = Vec::new();
+            while j < lines.len() && lines[j].starts_with("    - ") {
+                items.push(lines[j]);
+                j += 1;
+            }
+            if items.iter().any(|x| x.trim() == "- changes") {
+                let rest: Vec<&str> = items
+                    .into_iter()
+                    .filter(|x| x.trim() != "- changes")
+                    .collect();
+                if !rest.is_empty() {
+                    out.push("    needs:".to_owned());
+                    out.extend(rest.into_iter().map(str::to_owned));
+                }
+                i = j;
+                continue;
+            }
+        }
+        if line.starts_with("    if: ") && line.contains("needs.changes.outputs.") {
+            let value = line.strip_prefix("    if: ").expect("the if value");
+            let stripped = if let Some(pos) = value.find(" && (") {
+                value[pos + 5..]
+                    .strip_suffix(')')
+                    .expect("the existing condition is in brackets")
+            } else {
+                ""
+            };
+            if !stripped.is_empty() {
+                out.push(format!("    if: {stripped}"));
+            }
+            i += 1;
+            continue;
+        }
+        out.push(line.to_owned());
+        i += 1;
+    }
+    out.join("\n") + "\n"
+}
+
 /// The `no-cache-files` pre-commit step of issue #209 in `hk.shared.pkl`, which the frozen pantheon-adr and library copies of `hk.pkl` do not
 /// have: its comment and its `["no-cache-files"]` entry. A comparison with a pinned copy takes it out first;
 /// `every_consumer_gets_the_workflow_the_script_and_the_hook_step_by_default` (tests/no_cache_files.rs) pins what it is. A text without it is

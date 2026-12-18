@@ -1,3 +1,8 @@
+# Format, lint, build and test the Rust workspace. The workflow triggers on every pull
+# request and every push to main, and its job runs only when the changed files can affect
+# Rust (Cargo.toml, Cargo.lock, crates or source files, rust-toolchain.toml, .cargo). The
+# job is skipped at the job level, not by a workflow path filter, so the required check
+# still reports on every pull request.
 name: Rust CI
 'on':
   pull_request:
@@ -16,9 +21,29 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  changes:
+    name: Changed paths
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      rust: ${{ steps.diff.outputs.rust }}
+      deps: ${{ steps.diff.outputs.deps }}
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+        fetch-depth: 0
+    - name: Work out which files changed
+      id: diff
+      run: bash .github/scripts/changed-paths.sh "$BASE_SHA"
+      env:
+        BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
   build-test:
     name: Build, test, lint
     runs-on: ubuntu-latest
+    needs:
+    - changes
+    if: needs.changes.outputs.rust == 'true' || needs.changes.outputs.deps == 'true'
     timeout-minutes: 15
     env:
       GITHUB_TOKEN: ${{ github.token }}
@@ -38,7 +63,7 @@ jobs:
     - name: Format check
       run: cargo fmt --all --check
     - name: Clippy
-      run: cargo clippy --workspace --all-targets --locked -- -W clippy::cast_lossless -W clippy::cast_possible_truncation -W clippy::cast_possible_wrap -W clippy::cast_sign_loss -W clippy::manual_let_else -W clippy::undocumented_unsafe_blocks -W clippy::wildcard_imports -W missing_debug_implementations -D warnings
+      run: cargo clippy --workspace --all-targets --locked -- -W clippy::cast_lossless -W clippy::cast_possible_truncation -W clippy::cast_possible_wrap -W clippy::cast_sign_loss -W clippy::manual_let_else -W clippy::undocumented_unsafe_blocks -W clippy::wildcard_imports -W missing_debug_implementations -W clippy::cognitive_complexity -W clippy::too_many_lines -W clippy::too_many_arguments -W clippy::type_complexity -D warnings
     - name: Build
       run: cargo build --workspace --locked
     - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1

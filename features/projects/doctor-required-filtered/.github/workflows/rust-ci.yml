@@ -1,0 +1,11 @@
+name: Rust CI
+'on':
+  pull_request:
+    branches: [main]
+    paths:
+      - Cargo.toml
+jobs:
+  build-test:
+    name: Build, test, lint
+    runs-on: ubuntu-latest
+    steps: []

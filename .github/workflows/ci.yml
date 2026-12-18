@@ -35,6 +35,12 @@ jobs:
       features: ${{ steps.diff.outputs.features }}
       baseline: ${{ steps.diff.outputs.baseline }}
       binary: ${{ steps.diff.outputs.binary }}
+      docs: ${{ steps.diff.outputs.docs }}
+      skills: ${{ steps.diff.outputs.skills }}
+      consumer: ${{ steps.diff.outputs.consumer }}
+      not_doing: ${{ steps.diff.outputs.not_doing }}
+      cli_reference: ${{ steps.diff.outputs.cli_reference }}
+      mutation: ${{ steps.diff.outputs.mutation }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -80,7 +86,8 @@ jobs:
   # The description is read when the job runs, so a re-run after editing it sees the new text. Not a required check yet, as Docs drift.
   consumer-impact:
     name: Consumer impact
-    if: github.event_name == 'pull_request'
+    needs: changes
+    if: github.event_name == 'pull_request' && needs.changes.outputs.consumer == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -109,6 +116,8 @@ jobs:
   # every pull request builds scaffold-release, so this one builds that crate and nothing else.
   not-doing:
     name: Not doing review
+    needs: changes
+    if: needs.changes.outputs.not_doing == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -155,6 +164,8 @@ jobs:
   # generated from them with the usage CLI pinned in mise.toml, then formatted with the pinned rumdl and .rumdl.toml.
   cli-reference:
     name: CLI reference
+    needs: changes
+    if: needs.changes.outputs.cli_reference == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -184,6 +195,8 @@ jobs:
   # the same two. A push to main runs it too, so a stale main is seen before the next pull request adds to it.
   markdown:
     name: Markdown
+    needs: changes
+    if: needs.changes.outputs.docs == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -210,6 +223,8 @@ jobs:
   # below B fails, and a grade below A warns. The loop is a script so this block stays short (.agents/rules/ci-scripts.md).
   audit-skills:
     name: Audit skills
+    needs: changes
+    if: needs.changes.outputs.skills == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -268,6 +283,8 @@ jobs:
   # cached by version, so a run that does mutate pays it once per runner, not once per push.
   mutation:
     name: Mutation tests
+    needs: changes
+    if: needs.changes.outputs.mutation == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:

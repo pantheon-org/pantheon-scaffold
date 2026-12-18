@@ -47,7 +47,7 @@ The ruleset targets the default branch, `main`, with no bypass. While it is acti
 | `aislop quality gate` | `.github/workflows/aislop.yml` | `quality-gate` |
 | `zizmor` | `.github/workflows/zizmor.yml` | `zizmor` |
 
-Every one of those workflows runs on every pull request, with no `paths` filter, so a required check never waits for a run that will not happen.
+Every one of those workflows runs on every pull request, with no `paths` filter, so a required check never waits for a run that will not happen. A required check may skip its **job** with a job-level `if:` (the package gates the changed-path-independent required workflows that way, through the `changes` classifier job); a workflow skipped by `on.pull_request.paths` creates no check run and blocks the pull request forever. Do not path-filter a workflow that produces a required context. The package test `crates/scaffold-package-tests/tests/workflow_path_policy.rs` enforces that for the rendered workflows; `.github/scripts/check-rulesets.sh` and `doctor` warn about any required context in these files whose workflow is path-filtered and name the `options.alwaysRun { "<workflow>" }` line that keeps it unfiltered ([workflow-layer.md](../../docs/workflow-layer.md#changed-path-policy)).
 
 **Require branches to be up to date** (`strict_required_status_checks_policy`) is what makes `pr-auto-rebase.yml` necessary: every push to
 `main` marks open pull requests behind, and the workflow rebases them under the App token. That token asks for `contents`, `pull-requests` and
@@ -55,13 +55,14 @@ Every one of those workflows runs on every pull request, with no `paths` filter,
 
 ### Checks that are not required, and why
 
-- The `ci` workflow is skipped on a pull request that changes only Markdown (`paths-ignore` in `.github/workflows/ci.yml`), so `Checks`,
-  `Baseline render`, `Mutation tests`, `Features (Rust) …` and `Rust binary …` cannot be required without making a documentation-only pull request
-  unmergeable. `Build, test, lint` runs the same format, clippy, build and test steps, and `Cargo Deny` covers the dependency gate.
+- The `ci` workflow stays triggered on every pull request and gates its expensive jobs (`Checks`, `Baseline render`, `Mutation tests`,
+  `Features (Rust) …`, `Rust binary …` and the other non-required jobs) at the job level on the changed-path classifier, so a documentation-only
+  pull request skips them and no required check is lost. They are not in the ruleset so that a skipped job never has to be a required context;
+  `Build, test, lint` runs the same format, clippy, build and test steps, and `Cargo Deny` covers the dependency gate.
 - `PR Agent` is an advisory review, skipped cleanly when no provider key is set; it must not decide whether a pull request merges.
 - `Rust binary darwin-arm64` and `Features (Rust) darwin-arm64` run, but are not required: macOS arm64 runners queue for minutes, and the
   darwin feature suite runs on `main` only (see `.github/workflows/ci.yml`).
-- `commit-types` and `sync-labels` are path-filtered and do not run on every pull request.
+- `commit-types`, `audit-skill`, `dist-check` and `sync-labels` are path-filtered and do not run on every pull request; none of them is meant to be required. A repository that wants one of them required sets `options.alwaysRun { "<workflow>" }` and re-renders to remove the filter first.
 
 ### Before you import either ruleset
 

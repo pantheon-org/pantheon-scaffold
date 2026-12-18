@@ -2,17 +2,26 @@
 @ModuleInfo { minPklVersion = "0.32.0" }
 module pantheon.scaffold.builtins.ScaffoldCheck
 
+import "../../Config.pkl"
+import "../../PathPolicy.pkl"
 import "../../Workflows.pkl"
 import "../../Pins.pkl"
 import "../Shared.pkl"
 
 /// `check` in consumer CI (every repository): the sample job of docs/check-in-ci.md. It evaluates a scaffold.pkl, so it runs on
 /// `pull_request` only, with no secrets, and reads the tools from the lock file.
-function workflow(): Workflows.Workflow = new {
+function workflow(opts: Config.Options): Workflows.Workflow = new {
+  header = """
+    Checks that the files on disk match what scaffold.pkl renders. The workflow triggers on
+    every pull request, and its job runs only when the changed files are not documentation-only:
+    a documentation-only change cannot make the render drift. The gate is at the job level so the
+    required check still reports.
+    """
   name = "scaffold-check"
   on = new Mapping<String, Any?> {
     ["pull_request"] = new Mapping { ["branches"] = new Listing { "main" } }
   }
+  pathCategories = PathPolicy.categoriesFor(opts.alwaysRun.toList(), "scaffold-check", List("code"))
   permissions = new Mapping {}
   concurrency = new Mapping {
     ["group"] = "${{ github.workflow }}-${{ github.ref }}"

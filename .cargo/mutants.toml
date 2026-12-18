@@ -28,7 +28,7 @@ exclude_re = [
     "renovate_move\\.rs:\\d+:\\d+: replace Scanner<'a>::advance with \\(\\)",
     "renovate_move\\.rs:\\d+:\\d+: replace \\+= with \\*= in Scanner<'a>::(advance|comment)",
     "renovate_move\\.rs:\\d+:\\d+: replace Scanner<'a>::string -> .* with Ok\\(\\(\\)\\)",
-    "replace match guard done\\.refusals\\.is_empty\\(\\) with true in run_migrate",
+    "replace match guard done\\.refusals\\.is_empty\\(\\) with true in Migration::run_apply",
     "crates/scaffold-release/src/smoke\\.rs:\\d+:\\d+: .*\\b(in|replace) (suite|basics|render_flow|lock_flow|case_flow|orphan_clean|orphan_dirty)( |$)",
     "crates/scaffold-release/src/baseline/packaged\\.rs:\\d+:\\d+: .*\\b(in|replace) (run|compare_set|check_zip|packaged)( |$)",
 ]

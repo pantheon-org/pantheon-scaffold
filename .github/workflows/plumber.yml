@@ -2,6 +2,10 @@
 # actions, untrusted shell input, over-broad permissions). Findings surface in the
 # Security tab (Code Scanning SARIF).
 #
+# Runs on every pull request with its job gated on workflow and .plumber.yaml changes
+# at the job level, so the required check still reports when the diff cannot affect it.
+# The weekly schedule always runs.
+#
 # Gating model (ported from pantheon-org/tekhne): Critical findings BLOCK the PR;
 # everything else is visible in Code Scanning and never blocks. The Plumber action
 # runs with soft-fail + continue-on-error so its own A-E score gate and any
@@ -36,9 +40,28 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  changes:
+    name: Changed paths
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      workflows: ${{ steps.diff.outputs.workflows }}
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+        fetch-depth: 0
+    - name: Work out which files changed
+      id: diff
+      run: bash .github/scripts/changed-paths.sh "$BASE_SHA"
+      env:
+        BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
   plumber:
     name: Plumber Score
     runs-on: ubuntu-24.04
+    needs:
+    - changes
+    if: needs.changes.outputs.workflows == 'true'
     permissions:
       contents: read
       security-events: write

@@ -17,7 +17,7 @@ AGENTS.md hk.pkl mise.toml
 docs/session-notices.md crates/scaffold-release/src/notify.rs
 docs/worktrees.md crates/scaffold-release/src/worktrees.rs crates/scaffold-release/src/worktrees/*.rs
 .agents/rules/validation.md .github/scripts/check-cli-reference.sh .github/scripts/check-links.sh .github/workflows/links.yml
-docs/workflow-layer.md crates/scaffold-core/src/backlog.rs crates/scaffold-core/assets/backlog.md.j2 pkl/Builtins/backlog-issue/** pkl/Builtins/rust-idioms/** pkl/Builtins/telemetry/** presets/adoption-receiver.pkl
+docs/workflow-layer.md crates/scaffold-core/src/backlog.rs crates/scaffold-core/assets/backlog.md.j2 pkl/Builtins/backlog-issue/** pkl/Builtins/pr-conflict-label/** pkl/Builtins/rust-complexity/** pkl/Builtins/rust-idioms/** pkl/Builtins/telemetry/** presets/adoption-receiver.pkl
 docs/cli-reference.md crates/scaffold-cli/src/cli.rs crates/scaffold-cli/src/skill.rs
 docs/release-reference.md crates/scaffold-release/src/cli.rs
 tests/shell/README.md mise.toml .github/workflows/shell-tests.yml tests/shell/*.bats pkl/Builtins/*/tests/*.bats

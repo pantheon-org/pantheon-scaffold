@@ -45,8 +45,8 @@ Feature: the merged analysis workflow
     When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
     And the file ".github/workflows/analysis.yml" contains "cron: 41 3 * * 1"
-    And the file ".github/workflows/analysis.yml" contains "if: github.event_name != 'schedule'\n"
-    And the file ".github/workflows/analysis.yml" contains "if: (github.event_name != 'schedule') && (github.event_name == 'push' || github.event.pull_request.head.repo.fork == false)\n"
+    And the file ".github/workflows/analysis.yml" contains "(needs.changes.outputs.code == 'true' || needs.changes.outputs.workflows == 'true' || needs.changes.outputs.skills == 'true') && (github.event_name != 'schedule')\n"
+    And the file ".github/workflows/analysis.yml" contains "(needs.changes.outputs.code == 'true' || needs.changes.outputs.workflows == 'true' || needs.changes.outputs.skills == 'true') && ((github.event_name != 'schedule') && (github.event_name == 'push' || github.event.pull_request.head.repo.fork == false))\n"
 
   Scenario: merged, a pull request cancels its own older run and no other run is cancelled
     Given a new git repository

@@ -5,6 +5,7 @@
 module pantheon.scaffold.builtins.Shared
 
 import "../Config.pkl"
+import "../GenFiles.pkl"
 import "../Jobs.pkl"
 import "../Steps.pkl"
 import "../Pins.pkl"
@@ -28,6 +29,12 @@ readOnly: Mapping<String, String> = new Mapping { ["contents"] = "read" }
 checkout: Steps.Step = new {
   uses = Pins.checkout
   `with` = new Mapping { ["persist-credentials"] = false }
+}
+
+/// The changed-path classifier script every workflow with a path policy runs. It is shared by the Builtins, so it lives beside this module.
+function changedPathsScript(): GenFiles.GenFile = new GenFiles.GenFile {
+  content = read("changed-paths.sh").text
+  executable = true
 }
 
 function installToolchain(toolchain: String, components: String?): Steps.Step = new {

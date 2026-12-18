@@ -36,6 +36,11 @@ pub fn warning(paths: &[String]) -> Option<String> {
     ))
 }
 
+/// Whether `check --strict` fails on `unrecorded`: only under `--strict`, and only when a file lacks its Builtins.
+pub fn fails_strict(strict: bool, unrecorded: &[String]) -> bool {
+    strict && !unrecorded.is_empty()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -95,6 +100,15 @@ mod tests {
         let text = warning(&paths).unwrap();
         assert!(text.contains("2 file(s)") && text.contains("a among them"));
         assert!(text.contains("pantheon-scaffold render"), "{text}");
+    }
+
+    #[test]
+    fn only_strict_fails_and_only_with_something_unrecorded() {
+        let some = ["a".to_owned()];
+        assert!(fails_strict(true, &some));
+        assert!(!fails_strict(false, &some));
+        assert!(!fails_strict(true, &[]));
+        assert!(!fails_strict(false, &[]));
     }
 
     #[test]

@@ -1510,7 +1510,7 @@ fn run_check(
         io.complain(&format!("warning: {text}"));
     }
     if result.drift.is_empty() {
-        if flags.strict && !unrecorded.is_empty() {
+        if scaffold_core::attribution::fails_strict(flags.strict, &unrecorded) {
             io.complain("error: --strict: the manifest is missing the Builtin behind some files, so `check` fails");
             return Ok(EXIT_DRIFT);
         }

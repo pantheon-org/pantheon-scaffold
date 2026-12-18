@@ -16,7 +16,7 @@ exclude_globs = ["crates/scaffold-features/**", "crates/scaffold-package-tests/*
 # to `||` in one of their checks changes nothing while the checks pass, and a test that would tell it needs the whole scenario, about
 # twenty seconds, for each of the 190 mutants: too slow for the 45 minute limit of the mutation job. They are proved another way, by the
 # integration tests of crates/scaffold-release/tests/smoke.rs (a wrong version, a broken wrapper, an unrunnable binary, a failing setup)
-# and by the rust-binary job of ci.yml, which runs the smoke suite against the release binary on the three platforms. In Phases 4 and 5
+# and by the rust-binary job of ci.yml, which runs the smoke suite against the release binary on the three platforms of the release pull request. In Phases 4 and 5
 # they were also compared with the TypeScript originals on the three platforms, before Phase 6 deleted those. The helpers around them
 # are not excluded.
 # The scanner of crates/scaffold-core/src/renovate_move.rs advances through the text in loops that end when the cursor reaches a

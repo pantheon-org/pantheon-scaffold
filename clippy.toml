@@ -1,0 +1,7 @@
+# Clippy limits on function size, nesting, arguments and type complexity.
+# Rendered by the rust-complexity builtin of pantheon-scaffold (options.rustComplexity = true).
+
+cognitive-complexity-threshold = 15
+too-many-lines-threshold = 100
+too-many-arguments-threshold = 7
+type-complexity-threshold = 250

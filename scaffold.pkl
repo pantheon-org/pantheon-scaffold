@@ -35,6 +35,8 @@ options {
   backlogIssue = true
   // The idiomatic Rust rule (.agents/rules/rust.md) and its lints on the Clippy step: this repository dogfoods the rust-idioms Builtin (ADR-0038).
   rustIdioms = true
+  // Function size and nesting limits: this repository dogfoods the rust-complexity Builtin (#291).
+  rustComplexity = true
   // The issue forms list these parts in their "Affected part" dropdown. A repository that names none renders no dropdown.
   issueComponents {
     "crates/scaffold-cli"

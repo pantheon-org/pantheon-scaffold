@@ -38,7 +38,7 @@ jobs:
     - name: Format check
       run: cargo fmt --all --check
     - name: Clippy
-      run: cargo clippy --workspace --all-targets --locked -- -W clippy::cast_lossless -W clippy::cast_possible_truncation -W clippy::cast_possible_wrap -W clippy::cast_sign_loss -W clippy::manual_let_else -W clippy::undocumented_unsafe_blocks -W clippy::wildcard_imports -W missing_debug_implementations -D warnings
+      run: cargo clippy --workspace --all-targets --locked -- -W clippy::cast_lossless -W clippy::cast_possible_truncation -W clippy::cast_possible_wrap -W clippy::cast_sign_loss -W clippy::manual_let_else -W clippy::undocumented_unsafe_blocks -W clippy::wildcard_imports -W missing_debug_implementations -W clippy::cognitive_complexity -W clippy::too_many_lines -W clippy::too_many_arguments -W clippy::type_complexity -D warnings
     - name: Build
       run: cargo build --workspace --locked
     - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1

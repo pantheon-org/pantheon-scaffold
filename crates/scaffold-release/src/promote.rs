@@ -201,6 +201,144 @@ impl Guards<'_> {
         }
         Ok(checksums)
     }
+
+    /// The guards that run before the edit. Returns the version, the release as it is, and the attested `checksums.txt`.
+    fn check_source(
+        &mut self,
+        tag: &str,
+        git_ref: &str,
+    ) -> Result<(String, ReleaseInfo, Vec<u8>), Failure> {
+        if git_ref != "refs/heads/main" {
+            return Err(self.fail(
+                "run from main",
+                format!(
+                    "the workflow ran on {}, a promotion runs only from refs/heads/main",
+                    json(git_ref)
+                ),
+            ));
+        }
+        self.pass("run from main", git_ref);
+
+        let Some(version) = tag_version(tag) else {
+            return Err(self.fail(
+                "tag shape",
+                format!(
+                    "{} is not a release tag (expected v<major>.<minor>.<patch>[-pre-release])",
+                    json(tag)
+                ),
+            ));
+        };
+        self.pass("tag shape", format!("version {version}"));
+
+        let before = self.deps.view_release(tag).map_err(Failure::Other)?;
+        if !before.is_prerelease {
+            return Err(self.fail(
+                "release state",
+                format!(
+                    "{tag} is already a stable release: nothing to promote, and a published version is never re-published"
+                ),
+            ));
+        }
+        self.pass("release state", format!("{tag} is a pre-release"));
+        let attested = self.checks(tag, &version)?;
+        self.pass(
+            "assets, attestation and digests",
+            format!(
+                "{} assets, checksums.txt attested, every listed digest matches",
+                before.assets.len()
+            ),
+        );
+
+        let known_bad = self.deps.known_bad().map_err(Failure::Other)?;
+        if let Some(bad) = known_bad.versions.iter().find(|v| v.version == version) {
+            return Err(self.fail(
+                "known bad",
+                format!("{version} is on the known-bad list: {}", bad.reason),
+            ));
+        }
+        self.pass("known bad", format!("{version} is not on the list"));
+        self.check_release_run(tag)?;
+        Ok((version, before, attested))
+    }
+
+    fn check_release_run(&mut self, tag: &str) -> Result<(), Failure> {
+        let Some(run) = self.deps.release_run(tag).map_err(Failure::Other)? else {
+            return Err(self.fail(
+                "release run",
+                format!("no run of the release workflow found for {tag}"),
+            ));
+        };
+        let unsuccessful: Vec<String> = std::iter::once(("run", run.conclusion.as_str()))
+            .chain(
+                run.jobs
+                    .iter()
+                    .map(|j| (j.name.as_str(), j.conclusion.as_str())),
+            )
+            .filter(|(_, conclusion)| *conclusion != "success")
+            .map(|(name, conclusion)| format!("{name} ({conclusion})"))
+            .collect();
+        if !unsuccessful.is_empty() {
+            return Err(self.fail(
+                "release run",
+                format!("not successful: {}", unsuccessful.join(", ")),
+            ));
+        }
+        if !run
+            .jobs
+            .iter()
+            .any(|j| j.name.starts_with("Verify the published release"))
+        {
+            return Err(self.fail("release run", "the run has no verify-release job"));
+        }
+        self.pass(
+            "release run",
+            format!(
+                "the release workflow succeeded for {tag}, {} jobs",
+                run.jobs.len()
+            ),
+        );
+        Ok(())
+    }
+
+    fn edit_and_verify(
+        &mut self,
+        tag: &str,
+        version: &str,
+        before: &ReleaseInfo,
+        attested: &[u8],
+    ) -> Result<(), Failure> {
+        let (title, notes) = stable_wording(before);
+        self.deps
+            .edit(tag, &title, &notes)
+            .map_err(Failure::Other)?;
+        let after = self.deps.view_release(tag).map_err(Failure::Other)?;
+        if after.is_prerelease {
+            return Err(self.fail("after the edit", format!("{tag} is still a pre-release")));
+        }
+        let after_checksums = self.checks(tag, version)?;
+        if after_checksums.as_slice() != attested {
+            return Err(self.fail(
+                "after the edit",
+                "checksums.txt is not byte for byte the one that was attested before the edit",
+            ));
+        }
+        let latest = self.deps.latest_tag();
+        if latest.as_deref() != Some(tag) {
+            let shown = latest
+                .as_deref()
+                .map_or_else(|| "undefined".to_owned(), json);
+            return Err(self.fail(
+                "after the edit",
+                format!("the latest release is {shown}, expected {tag}"),
+            ));
+        }
+        self.pass(
+            "after the edit",
+            "stable and latest, the assets and checksums.txt are unchanged and still attested",
+        );
+        self.report.promoted = true;
+        Ok(())
+    }
 }
 
 /// Promotion of a pre-release. `git_ref` is the ref the workflow ran on, and a promotion runs only from `refs/heads/main`.
@@ -224,125 +362,11 @@ pub fn promote(
         },
         deps,
     };
-
-    if git_ref != "refs/heads/main" {
-        return Err(g.fail(
-            "run from main",
-            format!(
-                "the workflow ran on {}, a promotion runs only from refs/heads/main",
-                json(git_ref)
-            ),
-        ));
-    }
-    g.pass("run from main", git_ref);
-
-    let Some(version) = tag_version(tag) else {
-        return Err(g.fail(
-            "tag shape",
-            format!(
-                "{} is not a release tag (expected v<major>.<minor>.<patch>[-pre-release])",
-                json(tag)
-            ),
-        ));
-    };
-    g.pass("tag shape", format!("version {version}"));
-
-    let before = deps.view_release(tag).map_err(Failure::Other)?;
-    if !before.is_prerelease {
-        return Err(g.fail(
-            "release state",
-            format!(
-                "{tag} is already a stable release: nothing to promote, and a published version is never re-published"
-            ),
-        ));
-    }
-    g.pass("release state", format!("{tag} is a pre-release"));
-    let attested = g.checks(tag, &version)?;
-    g.pass(
-        "assets, attestation and digests",
-        format!(
-            "{} assets, checksums.txt attested, every listed digest matches",
-            before.assets.len()
-        ),
-    );
-
-    let known_bad = deps.known_bad().map_err(Failure::Other)?;
-    if let Some(bad) = known_bad.versions.iter().find(|v| v.version == version) {
-        return Err(g.fail(
-            "known bad",
-            format!("{version} is on the known-bad list: {}", bad.reason),
-        ));
-    }
-    g.pass("known bad", format!("{version} is not on the list"));
-
-    let Some(run) = deps.release_run(tag).map_err(Failure::Other)? else {
-        return Err(g.fail(
-            "release run",
-            format!("no run of the release workflow found for {tag}"),
-        ));
-    };
-    let unsuccessful: Vec<String> = std::iter::once(("run", run.conclusion.as_str()))
-        .chain(
-            run.jobs
-                .iter()
-                .map(|j| (j.name.as_str(), j.conclusion.as_str())),
-        )
-        .filter(|(_, conclusion)| *conclusion != "success")
-        .map(|(name, conclusion)| format!("{name} ({conclusion})"))
-        .collect();
-    if !unsuccessful.is_empty() {
-        return Err(g.fail(
-            "release run",
-            format!("not successful: {}", unsuccessful.join(", ")),
-        ));
-    }
-    if !run
-        .jobs
-        .iter()
-        .any(|j| j.name.starts_with("Verify the published release"))
-    {
-        return Err(g.fail("release run", "the run has no verify-release job"));
-    }
-    g.pass(
-        "release run",
-        format!(
-            "the release workflow succeeded for {tag}, {} jobs",
-            run.jobs.len()
-        ),
-    );
-
+    let (version, before, attested) = g.check_source(tag, git_ref)?;
     if dry_run {
         return Ok(g.report);
     }
-
-    let (title, notes) = stable_wording(&before);
-    deps.edit(tag, &title, &notes).map_err(Failure::Other)?;
-    let after = deps.view_release(tag).map_err(Failure::Other)?;
-    if after.is_prerelease {
-        return Err(g.fail("after the edit", format!("{tag} is still a pre-release")));
-    }
-    let after_checksums = g.checks(tag, &version)?;
-    if after_checksums != attested {
-        return Err(g.fail(
-            "after the edit",
-            "checksums.txt is not byte for byte the one that was attested before the edit",
-        ));
-    }
-    let latest = deps.latest_tag();
-    if latest.as_deref() != Some(tag) {
-        let shown = latest
-            .as_deref()
-            .map_or_else(|| "undefined".to_owned(), json);
-        return Err(g.fail(
-            "after the edit",
-            format!("the latest release is {shown}, expected {tag}"),
-        ));
-    }
-    g.pass(
-        "after the edit",
-        "stable and latest, the assets and checksums.txt are unchanged and still attested",
-    );
-    g.report.promoted = true;
+    g.edit_and_verify(tag, &version, &before, &attested)?;
     Ok(g.report)
 }
 

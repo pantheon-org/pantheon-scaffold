@@ -7,6 +7,7 @@ import "../../GenFiles.pkl"
 import "../../Tools.pkl"
 import "../../Presence.pkl"
 import "../Shared.pkl"
+import "../rust-complexity/Builtin.pkl" as rustComplexity
 
 /// Whether the pre-commit hook runs `rustfmt`, the `rumdl` step, the `markdownlint` step, the `biome` step, `no-cache-files` or `actionlint`.
 /// Each block is emitted whole, or not at all, and ends in a newline.
@@ -81,6 +82,7 @@ local function sharedPkl(
   hkVersion: String,
   allFeatures: Boolean,
   prIssue: Boolean,
+  complexityFlags: String,
   present: Mapping<String, Boolean>,
   tools: Mapping<String, Boolean>
 ): String =
@@ -116,7 +118,7 @@ local function sharedPkl(
       """
           ["clippy"] {
               glob = List("*.rs", "Cargo.toml", "Cargo.lock")
-              check = "cargo clippy --workspace --all-targets \(allFeaturesFlag)--locked -- -D warnings"
+              check = "cargo clippy --workspace --all-targets \(allFeaturesFlag)--locked -- \(complexityFlags)-D warnings"
           }
           ["test"] {
               glob = List("*.rs", "Cargo.toml", "Cargo.lock")
@@ -210,9 +212,10 @@ local function seedPkl(hkVersion: String, present: Mapping<String, Boolean>): St
 function files(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
   let (p = Presence.forOptions(opts))
   let (hkVersion = Tools.hkConfigVersion)
+  let (complexity = if (opts.rustComplexity && p.has("rust-complexity")) "\(rustComplexity.clippyFlags) " else "")
   new {
     ["hk.shared.pkl"] = new GenFiles.GenFile {
-      content = sharedPkl(hkVersion, opts.features == "all", opts.prIssue, p.presentFlags, p.toolFlags)
+      content = sharedPkl(hkVersion, opts.features == "all", opts.prIssue, complexity, p.presentFlags, p.toolFlags)
     }
     ["hk.pkl"] = new GenFiles.GenFile {
       `class` = "seed"

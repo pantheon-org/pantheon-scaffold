@@ -139,9 +139,7 @@ fn github_for(real: &[Pin]) -> BTreeMap<String, (u16, String)> {
     routes
 }
 
-#[test]
-fn a_pin_update_goes_through_the_scripts_and_gives_back_exactly_the_files_of_main() {
-    let tools = ["pkl", "jq", "tar"];
+fn require_tools(tools: &[&str]) {
     for tool in tools {
         let found = Command::new("sh")
             .args(["-c", &format!("command -v {tool}")])
@@ -152,14 +150,14 @@ fn a_pin_update_goes_through_the_scripts_and_gives_back_exactly_the_files_of_mai
             "{tool} is needed on the PATH: this test does not skip"
         );
     }
+}
 
-    // `main` before the weekly run: every pin lowered, and the repository rendered to match.
-    let real = pins_of(&std::fs::read_to_string(root().join("pkl/Pins.pkl")).unwrap());
-    assert!(real.len() >= 5, "the pins of pkl/Pins.pkl are read");
+/// `main` before the weekly run: every pin lowered, and the repository rendered to match.
+fn lowered_main(real: &[Pin]) -> tempfile::TempDir {
     let lowered = copy_of_this_repository();
     git(lowered.path(), &["init", "-q", "-b", "main"]);
     let mut text = std::fs::read_to_string(lowered.path().join("pkl/Pins.pkl")).unwrap();
-    for pin in &real {
+    for pin in real {
         let was = format!(
             "action = \"{}\"; sha = \"{}\"; version = \"{}\"",
             pin.action, pin.sha, pin.version
@@ -176,10 +174,12 @@ fn a_pin_update_goes_through_the_scripts_and_gives_back_exactly_the_files_of_mai
     std::fs::write(lowered.path().join("pkl/Pins.pkl"), text).unwrap();
     render_and_check(lowered.path());
     commit_all(lowered.path(), "main, every pin lowered");
-    let (_update_keep, update_job) = clone_of(lowered.path());
+    lowered
+}
 
-    // The `pins` job: update the pins against the stand-in for GitHub, render, check, collect.
-    let server = serve_routes(github_for(&real));
+/// The `pins` job: update the pins against the stand-in for GitHub, render, check, collect.
+fn run_pins_job(real: &[Pin], lowered: &Path) -> tempfile::TempDir {
+    let server = serve_routes(github_for(real));
     let work = temp_dir();
     let (record, summary) = (
         work.path().join("freshness.json"),
@@ -197,7 +197,7 @@ fn a_pin_update_goes_through_the_scripts_and_gives_back_exactly_the_files_of_mai
             "update-pins",
             "--pins",
         ])
-        .arg(lowered.path().join("pkl/Pins.pkl"))
+        .arg(lowered.join("pkl/Pins.pkl"))
         .arg("--freshness-out")
         .arg(&record)
         .arg("--summary")
@@ -217,13 +217,13 @@ fn a_pin_update_goes_through_the_scripts_and_gives_back_exactly_the_files_of_mai
         String::from_utf8_lossy(&updated.stderr)
     );
     assert!(record.exists() && summary.exists());
-    render_and_check(lowered.path());
+    render_and_check(lowered);
     let collected = Command::new("bash")
         .arg(root().join(".github/scripts/collect-pin-update.sh"))
         .arg(work.path().join("out"))
         .arg(&record)
         .arg(&summary)
-        .current_dir(lowered.path())
+        .current_dir(lowered)
         .output()
         .unwrap();
     assert!(
@@ -232,17 +232,20 @@ fn a_pin_update_goes_through_the_scripts_and_gives_back_exactly_the_files_of_mai
         String::from_utf8_lossy(&collected.stdout),
         String::from_utf8_lossy(&collected.stderr)
     );
+    work
+}
 
-    // The `update` job: the checks, then the apply, on the clean clone of `main`.
-    let bytes = std::fs::read(work.path().join("out/pin-update.tar")).unwrap();
-    let checked_only = apply(&update_job, &bytes, None, true);
+/// The `update` job: the checks, then the apply, on the clean clone of `main`.
+fn apply_and_verify(update_job: &Path, work: &Path, record: &Path) {
+    let bytes = std::fs::read(work.join("out/pin-update.tar")).unwrap();
+    let checked_only = apply(update_job, &bytes, None, true);
     assert_eq!(
         (checked_only.code, checked_only.stderr.as_str()),
         (0, ""),
         "{}",
         checked_only.stdout
     );
-    let applied = apply(&update_job, &bytes, None, false);
+    let applied = apply(update_job, &bytes, None, false);
     assert_eq!(
         (applied.code, applied.stderr.as_str()),
         (0, ""),
@@ -253,14 +256,14 @@ fn a_pin_update_goes_through_the_scripts_and_gives_back_exactly_the_files_of_mai
     // The clone passes the same check as the pull request will, and its files are the files of this repository.
     let checked = run(
         &["check", "scaffold.pkl", "--allow-local-package", "pkl"],
-        &update_job,
+        update_job,
     );
     assert_eq!(
         checked.code, 0,
         "check after the apply: {}{}",
         checked.out, checked.err
     );
-    let changed = git(&update_job, &["status", "--porcelain"]);
+    let changed = git(update_job, &["status", "--porcelain"]);
     assert!(
         changed.lines().count() >= 3,
         "pins, manifest and rendered workflows changed: {changed}"
@@ -275,6 +278,21 @@ fn a_pin_update_goes_through_the_scripts_and_gives_back_exactly_the_files_of_mai
     }
     assert_eq!(
         std::fs::read_to_string(applied.out.join("freshness.json")).unwrap(),
-        std::fs::read_to_string(&record).unwrap()
+        std::fs::read_to_string(record).unwrap()
+    );
+}
+
+#[test]
+fn a_pin_update_goes_through_the_scripts_and_gives_back_exactly_the_files_of_main() {
+    require_tools(&["pkl", "jq", "tar"]);
+    let real = pins_of(&std::fs::read_to_string(root().join("pkl/Pins.pkl")).unwrap());
+    assert!(real.len() >= 5, "the pins of pkl/Pins.pkl are read");
+    let lowered = lowered_main(&real);
+    let (_update_keep, update_job) = clone_of(lowered.path());
+    let work = run_pins_job(&real, lowered.path());
+    apply_and_verify(
+        &update_job,
+        work.path(),
+        &work.path().join("freshness.json"),
     );
 }

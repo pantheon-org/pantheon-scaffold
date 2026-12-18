@@ -46,6 +46,7 @@ const builtinNames: List<String> = List(
   "rulesets",
   "rumdl",
   "rust-ci",
+  "rust-complexity",
   "rust-idioms",
   "rust-toolchain",
   "scaffold-check",
@@ -254,6 +255,16 @@ local function rustIdiomsProblem(opts: Config.Options, without: List<String>): S
 local function telemetryProblem(opts: Config.Options, without: List<String>): String? =
   if (opts.telemetry && without.contains("telemetry"))
     "options.telemetry is true but options.without leaves out \"telemetry\", which is the builtin that uses it. Remove one of the two."
+  else
+    rustComplexityProblem(opts, without)
+
+/// What is wrong with the `rustComplexity` option, or null. The toggle with its builtin left out, or in a repository that is not Rust, is an
+/// error rather than a limit that silently never renders, as it is for `rustIdioms`.
+local function rustComplexityProblem(opts: Config.Options, without: List<String>): String? =
+  if (opts.rustComplexity && opts.ecosystem != "rust")
+    "options.rustComplexity is true but options.ecosystem is \"\(opts.ecosystem)\": the function complexity limits are for a Rust repository. Remove rustComplexity."
+  else if (opts.rustComplexity && without.contains("rust-complexity"))
+    "options.rustComplexity is true but options.without leaves out \"rust-complexity\", which is the builtin that uses it. Remove one of the two."
   else
     lintersProblem(opts, without)
 

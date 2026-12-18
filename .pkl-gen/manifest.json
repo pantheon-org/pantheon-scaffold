@@ -163,7 +163,7 @@
     },
     ".github/workflows/adoption-receiver.yml": {
       "class": "owned",
-      "hash": "4bc55ad32215c432c8c511a6eacde80b30d894b10138266c05c2cb5355d79554"
+      "hash": "eecbe64926cb4e52a710b14971383e3d0a6361799d9ade0e3c773bf7abd0ed74"
     },
     ".github/workflows/agent-docs.yml": {
       "class": "owned",
@@ -229,6 +229,10 @@
       "class": "owned",
       "hash": "aefd41d9d807adf7975c6e6123561db0412a77bde22680c98aaf42a6a755b0e8"
     },
+    ".github/workflows/reporter-worker.yml": {
+      "class": "owned",
+      "hash": "9bae8ef5e79e07fac6424713bf85c23f1261d4ab1af8b656a2d8547ab419ba2c"
+    },
     ".github/workflows/rulesets.yml": {
       "class": "owned",
       "hash": "5c6cc61bb72d1db0f7a87ea6fffe93ff4385017a7896723d0e839a40b4be486f"
@@ -291,11 +295,13 @@
     }
   },
   "presets": {
+    "presets/adoption-receiver.pkl": "16360f7d32a6ce9e171a16a6d681022129dd9f616f6fed69fe94c7d660c68500",
     "presets/backlog-issue.pkl": "945ba42093358b7596833056905ce0552bc0483550202d51d0a4df2938488452",
     "presets/gitignore.pkl": "6d8ecd8292d64aca7b7123083a619f2d90e51fa4b483ea5872e6d3420030fe8a",
     "presets/labels.pkl": "308c3729d9335fadb96ddb2a10334faa3c7dbadd765589020cfa76c3108174ad",
     "presets/own-deny.pkl": "d38d4d58785dc046fb7ebb4a9eb0d8fcf9a7b7b31d584befbd893f65d8f0d2e9",
     "presets/renovate.pkl": "7d97754afd8a84f7fac999e638bcad6f02a74cf6c0387f3331b6497eab53e73c",
+    "presets/reporter-worker.pkl": "b376b1b8646fabdeff3be36b338b3ec05de87504e75fc378adae428953a389e1",
     "presets/rust-ci.pkl": "f9de25e532864ffc56cccf6ac11f65b95459ce32b0882e7aeda7b5dbd7dcc8b2",
     "presets/scaffold-check.pkl": "542c0c97a66c87113c388d47067fef6c08502a092d28ff6f86e869ffa4f81aa4"
   }

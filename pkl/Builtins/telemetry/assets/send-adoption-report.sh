@@ -2,8 +2,8 @@
 # Builds this repository's adoption report and, with --send, posts it to pantheon-org/pantheon-scaffold.
 #
 #   send-adoption-report.sh --print   print the report (JSON) and send nothing
-#   send-adoption-report.sh --send    post the report in $REPORT_FILE as a comment on the "Adoption reports"
-#                                     issue, with the token in $GH_TOKEN (the reporter App's, Issues write only)
+#   send-adoption-report.sh --send    post the report in $REPORT_FILE to the verifier at $ADOPTION_ENDPOINT, with this
+#                                     job's GitHub OIDC token (audience $ADOPTION_AUDIENCE) as the bearer; no secret
 #
 # The report holds only: the package and runner version, the ecosystem, the option values that are plain text,
 # numbers or booleans, the Builtins present and left out, the Preset file names, the count of drifted files and
@@ -15,22 +15,26 @@
 
 set -euo pipefail
 
-target="pantheon-org/pantheon-scaffold"
-issue_title="Adoption reports"
 mode="${1:-}"
 
 if [ "$mode" = "--send" ]; then
   report="${REPORT_FILE:?REPORT_FILE names the report to send}"
+  endpoint="${ADOPTION_ENDPOINT:?ADOPTION_ENDPOINT is the address of the verifier}"
+  audience="${ADOPTION_AUDIENCE:?ADOPTION_AUDIENCE is the audience the verifier expects}"
   [ -s "$report" ] || { echo "error: $report is empty, so there is nothing to send" >&2; exit 1; }
-  number=$(gh api -X GET search/issues \
-    -f q="repo:$target is:issue is:open in:title \"$issue_title\"" \
-    --jq "[.items[] | select(.title == \"$issue_title\")][0].number // empty")
-  [ -n "$number" ] || { echo "error: no open issue titled \"$issue_title\" in $target" >&2; exit 1; }
-  body=$(mktemp)
-  trap 'rm -f "$body"' EXIT
-  { printf 'Adoption report\n\n```json\n'; cat "$report"; printf '\n```\n'; } > "$body"
-  gh api -X POST "repos/$target/issues/$number/comments" -F "body=@$body" --silent
-  echo "report sent to $target#$number"
+  # The job proves which repository it runs in with GitHub's OIDC token. There is no secret to set: the job needs `id-token: write`.
+  request_url="${ACTIONS_ID_TOKEN_REQUEST_URL:-}"
+  request_token="${ACTIONS_ID_TOKEN_REQUEST_TOKEN:-}"
+  if [ -z "$request_url" ] || [ -z "$request_token" ]; then
+    echo "error: the job cannot request an OIDC token; give it 'permissions: id-token: write'" >&2
+    exit 1
+  fi
+  token=$(curl --fail-with-body -sS -H "Authorization: bearer $request_token" "${request_url}&audience=${audience}" | jq -r '.value // empty')
+  [ -n "$token" ] || { echo "error: GitHub returned no OIDC token" >&2; exit 1; }
+  echo "::add-mask::$token"
+  curl --fail-with-body -sS -X POST "$endpoint" \
+    -H "Authorization: Bearer $token" -H "Content-Type: application/json" --data-binary "@$report" >/dev/null
+  echo "report sent to $endpoint"
   exit 0
 fi
 

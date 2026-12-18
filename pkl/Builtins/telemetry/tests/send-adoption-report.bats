@@ -67,29 +67,48 @@ runner_ok() {
   refute_called "gh "
 }
 
-@test "send-adoption-report: --send posts one comment on the open Adoption reports issue" {
-  stub gh 'case "$*" in *search/issues*) echo 42 ;; esac'
-  bash "$SCRIPT" --print > report.json
-  export REPORT_FILE=report.json
-  run bash "$SCRIPT" --send
-  [ "$status" -eq 0 ]
-  assert_called "api -X POST repos/pantheon-org/pantheon-scaffold/issues/42/comments"
-  assert_output_has "report sent to pantheon-org/pantheon-scaffold#42"
+send_env() {
+  export REPORT_FILE=report.json ADOPTION_ENDPOINT=https://verifier.example ADOPTION_AUDIENCE=aud
+  export ACTIONS_ID_TOKEN_REQUEST_URL="https://token.example/?x=1" ACTIONS_ID_TOKEN_REQUEST_TOKEN=req
 }
 
-@test "send-adoption-report: --send refuses when the issue is not there" {
-  stub gh 'true'
+@test "send-adoption-report: --send asks for a token for the audience and posts the report to the verifier with it" {
+  stub curl 'case "$*" in *audience=*) echo "{\"value\":\"jwt-1\"}" ;; *) echo ok ;; esac'
   bash "$SCRIPT" --print > report.json
-  export REPORT_FILE=report.json
+  send_env
+  run bash "$SCRIPT" --send
+  [ "$status" -eq 0 ]
+  assert_called "audience=aud"
+  assert_called "Authorization: Bearer jwt-1"
+  assert_called "-X POST https://verifier.example"
+  assert_called "--data-binary @report.json"
+  assert_output_has "report sent to https://verifier.example"
+}
+
+@test "send-adoption-report: --send refuses without an OIDC token request, naming the permission" {
+  stub curl 'true'
+  bash "$SCRIPT" --print > report.json
+  send_env
+  unset ACTIONS_ID_TOKEN_REQUEST_URL
   run bash "$SCRIPT" --send
   [ "$status" -eq 1 ]
-  assert_output_has 'no open issue titled "Adoption reports"'
+  assert_output_has "id-token: write"
+  refute_called "POST"
+}
+
+@test "send-adoption-report: --send refuses when GitHub returns no token" {
+  stub curl 'echo "{}"'
+  bash "$SCRIPT" --print > report.json
+  send_env
+  run bash "$SCRIPT" --send
+  [ "$status" -eq 1 ]
+  assert_output_has "no OIDC token"
   refute_called "POST"
 }
 
 @test "send-adoption-report: --send refuses an empty report" {
   : > report.json
-  export REPORT_FILE=report.json
+  send_env
   run bash "$SCRIPT" --send
   [ "$status" -eq 1 ]
   assert_output_has "is empty"

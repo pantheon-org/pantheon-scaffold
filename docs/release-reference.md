@@ -366,12 +366,13 @@ Keep, render and check the consumer adoption history
 
 ## `scaffold-release adoption receive`
 
-- **Usage:** `scaffold-release adoption receive <--body <FILE>>`
+- **Usage:** `scaffold-release adoption receive <--body <FILE>> [--verified]`
 
 Validate a pushed report and keep it as a dated file
 
 ### Flags
 - **`--body <FILE>`** — File holding the comment body to receive
+- **`--verified`** — Mark the record verified: the comment came from the verifier, which proved the repository with an OIDC token
 - **`-h --help`** — Print help
 
 ## `scaffold-release adoption render`

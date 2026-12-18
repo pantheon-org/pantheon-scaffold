@@ -1,6 +1,6 @@
 # Create the adoption reporter GitHub App
 
-This page creates one thing: a GitHub App, `pantheon-scaffold-reporter`, that lets a consumer repository post its adoption report to this repository and do nothing else. It is the channel [adoption.md](../adoption.md) and [#532](https://github.com/pantheon-org/pantheon-scaffold/issues/532) rely on. You do it once, and it takes about ten minutes.
+This page creates one thing: a GitHub App, `pantheon-scaffold-reporter`, that lets the adoption verifier post an adoption report to this repository and do nothing else. It is the channel [adoption.md](../adoption.md) and [#532](https://github.com/pantheon-org/pantheon-scaffold/issues/532) rely on. You do it once, and it takes about ten minutes. Afterwards, [deploy the verifier](deploy-the-adoption-verifier.md), which is where the key goes: a consumer repository holds no key and no secret ([ADR-0045](../adr/0045-verify-adoption-reports-with-github-oidc-in-a-worker.md)).
 
 Four terms, defined once:
 
@@ -11,7 +11,7 @@ Four terms, defined once:
 
 ## Why this App is small on purpose
 
-One key serves every consumer that opts in, so a leaked key must be able to do almost nothing. This App can comment on issues in `pantheon-org/pantheon-scaffold`, and nothing else: it cannot read or write code, workflows, pull requests, secrets or any other repository. The threat model is in [#532](https://github.com/pantheon-org/pantheon-scaffold/issues/532). Do not add a permission to make something work; if a step below fails, read "If something goes wrong" first.
+The key lives in one place, the verifier, but a leaked key must still be able to do almost nothing. This App can comment on issues in `pantheon-org/pantheon-scaffold`, and nothing else: it cannot read or write code, workflows, pull requests, secrets or any other repository. The threat model is in [ADR-0045](../adr/0045-verify-adoption-reports-with-github-oidc-in-a-worker.md). Do not add a permission to make something work; if a step below fails, read "If something goes wrong" first.
 
 ## Where to start
 
@@ -47,7 +47,7 @@ You need, before step 1:
 
 9. On the **General** page, under **About**, copy two values into a note for later: the **App ID** (a number) and the **Client ID** (starts with `Iv`). Neither is secret.
 
-10. Scroll to **Private keys** and click **Generate a private key**. A `.pem` file downloads. Move it straight into your password manager or encrypted storage, and delete it from your downloads folder. GitHub keeps only the public half: if you lose the file, nothing can recover it, and you generate a new one (step 3 of "Rotating the key").
+10. Scroll to **Private keys** and click **Generate a private key**. A `.pem` file downloads. Keep it where you can reach it for the next guide ([deploy the verifier](deploy-the-adoption-verifier.md)), which converts it and stores it as a Worker secret, and then move it into your password manager or encrypted storage and delete it from your downloads folder. It never goes into a consumer repository, an issue, a commit or a chat. GitHub keeps only the public half: if you lose the file, nothing can recover it, and you generate a new one (step 3 of "Rotating the key").
 
 11. In the left sidebar, click **Install App**. Next to **pantheon-org**, click **Install**.
 
@@ -55,17 +55,11 @@ You need, before step 1:
 
 13. Create the issue that receives the reports. In `pantheon-org/pantheon-scaffold`, click **Issues**, **New issue**, title it `Adoption reports`, and in the body write `Reports from consumers that opted in. Each one is a comment posted by the reporter App and deleted once it is recorded. Do not comment here.` Pick the **Task** type if the form asks, click **Submit new issue**, then on the issue click the **⋯** menu, **Pin issue**. The title must be exactly `Adoption reports`: the consumers' workflow and the receiver both find the issue by that title, so there is no number to record.
 
-14. Give the consumers the key. For each consumer repository that opts in, open it, then **Settings**, **Secrets and variables**, **Actions**, and:
-    1. On the **Secrets** tab click **New repository secret**, **Name** `GH_SCAFFOLD_REPORTER_KEY`, **Secret** the whole content of the `.pem` file, including the `-----BEGIN` and `-----END` lines, then **Add secret**.
-    2. On the **Variables** tab click **New repository variable**, **Name** `GH_SCAFFOLD_REPORTER_CLIENT_ID`, **Value** the Client ID from step 9, then **Add variable**.
-
-    The names must match exactly, because the rendered workflow reads them. To avoid repeating this for every repository, create both once at **organisation** level instead: `https://github.com/organizations/pantheon-org/settings/secrets/actions`, **New organization secret**, with **Repository access** set to **Selected repositories** and only the opted-in repositories ticked. A repository outside `pantheon-org` needs its own copy.
-
-15. Tell the session working on [#532](https://github.com/pantheon-org/pantheon-scaffold/issues/532) that the App and the issue exist. Nothing needs the App ID or Client ID from you beyond step 14, where the Client ID becomes a variable. Do not send the key.
+14. Write down three values for the next guide: the **App ID** from step 9, the number of the `Adoption reports` issue (the number after `/issues/` in its address), and where the `.pem` file is. Do not send the key to anyone; the next guide stores it as a secret of the Worker and nowhere else.
 
 ## Check that it worked
 
-There is nothing to run until the `telemetry` Builtin ships. Until then, the check is the installation page from step 12: one repository, issues read and write, metadata read. When the Builtin ships, a consumer that sets `telemetry = true` and holds the two values above shows up in the history within one report ([adoption.md](../adoption.md)); a workflow log that says the key or client id is missing means step 14 was skipped or misspelled.
+The check is the installation page from step 12: one repository, issues read and write, metadata read. The end-to-end check is in [the verifier guide](deploy-the-adoption-verifier.md): a consumer that sets `telemetry = true` shows up in the history within one report ([adoption.md](../adoption.md)).
 
 ## If something goes wrong
 
@@ -75,14 +69,14 @@ There is nothing to run until the `telemetry` Builtin ships. Until then, the che
 | "Name is already taken" | Another App has the name | Pick a variant (step 2) and use it everywhere |
 | The install page lists more than issues and metadata | A permission was set in step 5 | Open the App's **Permissions & events**, set it back to **No access**, **Save changes**; the installation then asks the owner to accept the new, smaller set |
 | Only some repositories appear in step 12 | You chose **All repositories**, or the list is filtered | Choose **Only select repositories** and pick `pantheon-scaffold` |
-| A consumer's workflow says "Could not create installation access token" | The App is not installed on `pantheon-scaffold`, or the key or client id is wrong or pasted without its `BEGIN` and `END` lines | Check step 12, then re-paste the key and the client id |
+| The verifier answers 502 | The App is not installed on `pantheon-scaffold`, or the App ID or key stored in the Worker is wrong | Check step 12, then the Worker's secrets in [the verifier guide](deploy-the-adoption-verifier.md#if-something-goes-wrong) |
 
 ## Rotating, revoking and the end of life
 
 The key does not expire on its own. Rotate it once a year, when someone who held it leaves, and at once if it may have leaked.
 
-1. Open `https://github.com/organizations/pantheon-org/settings/apps/pantheon-scaffold-reporter` (use your own name if you changed it), then **Private keys**, then **Generate a private key**, and store the new file as in step 10.
-2. Replace the `GH_SCAFFOLD_REPORTER_KEY` secret everywhere it was set (step 14) with the new file's content.
-3. Only then click **Delete** on the old key's row. Reports from a consumer that still holds the old key stop at that moment: an old key is the reason a consumer goes silent, which the staleness check of [adoption.md](../adoption.md) reports.
+1. Open `https://github.com/organizations/pantheon-org/settings/apps/pantheon-scaffold-reporter` (use your own name if you changed it), then **Private keys**, then **Generate a private key**, and keep the new file for step 2.
+2. Convert and store it in the Worker as in [the verifier guide](deploy-the-adoption-verifier.md#rotating-the-app-key).
+3. Only then click **Delete** on the old key's row. Until the Worker holds the new key, reports stop at that moment: the weekly staleness check of [adoption.md](../adoption.md) names the consumers that went silent. Consumers need no change.
 
-To stop reporting altogether: opted-in consumers set `telemetry = false`, then the secrets are deleted, then **Advanced**, **Delete GitHub App** on the App's settings page removes the App. A deleted App cannot be restored; create a new one with this page.
+To stop reporting altogether: opted-in consumers set `telemetry = false`, the Worker is deleted ([the verifier guide](deploy-the-adoption-verifier.md#removing-the-verifier)), then **Advanced**, **Delete GitHub App** on the App's settings page removes the App. A deleted App cannot be restored; create a new one with this page.

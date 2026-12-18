@@ -3,8 +3,8 @@
 //!
 //! A consumer that opted in (`telemetry`, #532) pushes one report. [`receive`] validates it as data and keeps it as
 //! `<data>/<owner>__<name>/<date>.json`, so a history is a folder of small files that diff and never get edited. The
-//! date is the day it was received, not a day the report claims, and every record says it is unverified: a repository
-//! name in a report is a claim, not a proof. [`render`] turns the files into the page and [`stale`] names a consumer
+//! date is the day it was received, not a day the report claims. A record is `verified` only when the verifier proved the
+//! repository with a GitHub OIDC token; otherwise a repository name in a report is a claim, not a proof. [`render`] turns the files into the page and [`stale`] names a consumer
 //! that reported and then went silent. Nothing here reads GitHub, and a repository that never reported is invisible.
 //!
 //! The shape of a report is `docs/adoption-report.schema.json`; [`Report`] is the same shape, and a test keeps the two
@@ -241,7 +241,7 @@ pub fn parse_body(body: &str) -> Result<Report, String> {
 ///
 /// Returns a message when the report is invalid, when one was already kept for that repository today, or when the file
 /// cannot be written.
-pub fn receive(body: &str, data: &Path, today: Date) -> Result<PathBuf, String> {
+pub fn receive(body: &str, data: &Path, today: Date, verified: bool) -> Result<PathBuf, String> {
     let report = parse_body(body)?;
     let received = today.to_string();
     let dir = data.join(slug(&report.repository)?);
@@ -254,7 +254,7 @@ pub fn receive(body: &str, data: &Path, today: Date) -> Result<PathBuf, String> 
     }
     let record = Record {
         received,
-        verified: false,
+        verified,
         report,
     };
     let text = serde_json::to_string_pretty(&record).map_err(|e| e.to_string())? + "\n";
@@ -368,7 +368,7 @@ pub fn render(records: &[Record], today: Date, latest_release: Option<&str>) -> 
     let newest = latest(records);
     let mut page = String::from(
         "# Consumer adoption\n\nBuilt from the reports consumers push (see `docs/adoption.md`); nothing here is polled from GitHub, and a \
-         repository that has not opted in is not listed. Every record is unverified: a repository name is a claim.\n\n",
+         repository that has not opted in is not listed. A record marked unverified is a claim; one marked verified came through the verifier, which checked the repository against a GitHub OIDC token.\n\n",
     );
     let _ = writeln!(page, "Rendered for {today}.\n");
     if records.is_empty() {
@@ -473,7 +473,7 @@ fn section(page: &mut String, title: &str, rows: &[(String, usize)], consumers: 
 /// What the adoption command asks for.
 #[derive(Debug)]
 pub(crate) enum Action {
-    Receive { body: PathBuf },
+    Receive { body: PathBuf, verified: bool },
     Render { latest: Option<String> },
     Stale { weeks: u32 },
 }
@@ -487,9 +487,9 @@ pub(crate) fn command(
     err: &mut dyn Write,
 ) -> i32 {
     let result = match action {
-        Action::Receive { body } => std::fs::read_to_string(&body)
+        Action::Receive { body, verified } => std::fs::read_to_string(&body)
             .map_err(|e| format!("{}: {e}", body.display()))
-            .and_then(|text| receive(&text, data, today))
+            .and_then(|text| receive(&text, data, today, verified))
             .map(|file| {
                 let _ = writeln!(out, "kept {}", file.display());
                 0
@@ -720,7 +720,7 @@ mod tests {
     #[test]
     fn receive_keeps_one_file_per_repository_per_day() {
         let dir = tempfile::tempdir().unwrap();
-        let file = receive(&body(GOOD), dir.path(), day("2026-12-17")).unwrap();
+        let file = receive(&body(GOOD), dir.path(), day("2026-12-17"), false).unwrap();
         assert_eq!(
             file,
             dir.path()
@@ -730,15 +730,19 @@ mod tests {
         let kept: Record = serde_json::from_str(&std::fs::read_to_string(&file).unwrap()).unwrap();
         assert_eq!(kept.received, "2026-12-17");
         assert!(!kept.verified);
-        let again = receive(&body(GOOD), dir.path(), day("2026-12-17")).unwrap_err();
+        let proven = receive(&body(GOOD), dir.path(), day("2026-12-19"), true).unwrap();
+        let kept: Record =
+            serde_json::from_str(&std::fs::read_to_string(&proven).unwrap()).unwrap();
+        assert!(kept.verified);
+        let again = receive(&body(GOOD), dir.path(), day("2026-12-17"), false).unwrap_err();
         assert!(again.contains("one accepted report per repository per day"));
-        assert!(receive(&body(GOOD), dir.path(), day("2026-12-18")).is_ok());
+        assert!(receive(&body(GOOD), dir.path(), day("2026-12-18"), false).is_ok());
     }
 
     #[test]
     fn receive_keeps_nothing_for_an_invalid_report() {
         let dir = tempfile::tempdir().unwrap();
-        assert!(receive("nothing", dir.path(), day("2026-12-17")).is_err());
+        assert!(receive("nothing", dir.path(), day("2026-12-17"), false).is_err());
         assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 0);
     }
 
@@ -746,12 +750,13 @@ mod tests {
     fn load_reads_back_what_receive_kept_and_orders_it() {
         let dir = tempfile::tempdir().unwrap();
         assert!(load(&dir.path().join("missing")).unwrap().is_empty());
-        receive(&body(GOOD), dir.path(), day("2026-12-18")).unwrap();
-        receive(&body(GOOD), dir.path(), day("2026-12-17")).unwrap();
+        receive(&body(GOOD), dir.path(), day("2026-12-18"), false).unwrap();
+        receive(&body(GOOD), dir.path(), day("2026-12-17"), false).unwrap();
         receive(
             &body(&GOOD.replace("pantheon-adr", "pantheon-journal")),
             dir.path(),
             day("2026-12-17"),
+            false,
         )
         .unwrap();
         std::fs::write(dir.path().join("README.md"), "not a folder").unwrap();
@@ -896,15 +901,28 @@ mod tests {
                 String::from_utf8(err).unwrap(),
             )
         };
-        let (code, out, _) = run(Action::Receive { body: file.clone() }, "2026-10-01");
+        let (code, out, _) = run(
+            Action::Receive {
+                body: file.clone(),
+                verified: false,
+            },
+            "2026-10-01",
+        );
         assert_eq!(code, 0);
         assert!(out.starts_with("kept "));
-        let (code, _, err) = run(Action::Receive { body: file.clone() }, "2026-10-01");
+        let (code, _, err) = run(
+            Action::Receive {
+                body: file.clone(),
+                verified: false,
+            },
+            "2026-10-01",
+        );
         assert_eq!(code, 1);
         assert!(err.contains("already reported"));
         let (code, _, err) = run(
             Action::Receive {
                 body: dir.path().join("missing"),
+                verified: false,
             },
             "2026-10-01",
         );

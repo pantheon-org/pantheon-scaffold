@@ -1,6 +1,6 @@
-// The receiver of the adoption reports (#531, #532, ADR-0044): this repository's own workflow, not a Builtin, because only this repository
-// receives reports. A consumer that opted in (the `telemetry` Builtin) posts one comment on the "Adoption reports" issue under the reporter
-// App's token. This workflow runs only for that App's comments, hands the body to `scaffold-release adoption receive` as data, keeps the
+// The receiver of the adoption reports (#531, #532, ADR-0045): this repository's own workflow, not a Builtin, because only this repository
+// receives reports. A consumer that opted in (the `telemetry` Builtin) sends its report and its OIDC token to the verifier (a Cloudflare Worker,
+// crates/scaffold-reporter-worker), which posts one comment on the "Adoption reports" issue under the reporter App. This workflow runs only for that App's comments, hands the body to `scaffold-release adoption receive` as data, keeps the
 // record on the `adoption-data` branch, and deletes the comment. Weekly it names the consumers that reported and then went silent.
 import "../pkl/Jobs.pkl"
 import "../pkl/Pins.pkl"
@@ -40,7 +40,9 @@ workflow: Workflows.Workflow = new {
   header = #"""
     Receives the adoption reports (docs/adoption.md). A consumer that opted in posts one comment on
     the "\#(issueTitle)" issue under a token of the reporter App, which holds Issues write on this
-    repository and nothing else. This workflow runs only for that App's comments on that issue.
+    repository and nothing else. Only the verifier holds the App's key, and it posts a report only
+    after checking the sender's GitHub OIDC token, so the records are kept as verified. This
+    workflow runs only for that App's comments on that issue.
 
     The comment body is data: it reaches the script through `env:` and a file, is never pasted into
     a `run:` block, and is validated against docs/adoption-report.schema.json (size cap, unknown
@@ -90,7 +92,7 @@ workflow: Workflows.Workflow = new {
           run = #"""
             printf '%s' "$COMMENT_BODY" > comment.md
             today=$(date -u +%F)
-            ./target/debug/scaffold-release adoption --data data --today "$today" receive --body comment.md
+            ./target/debug/scaffold-release adoption --data data --today "$today" receive --verified --body comment.md
 
             """#
         }

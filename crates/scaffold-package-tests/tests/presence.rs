@@ -235,6 +235,12 @@ fn expected_c() -> Vec<Expected> {
             vec![sc("auto-rebase.sh"), wf("pr-auto-rebase.yml")],
             true,
         ),
+        e(
+            "pr-conflict-label",
+            &[],
+            vec![sc("label-conflicts.sh"), wf("pr-conflict-label.yml")],
+            true,
+        ),
         // Rendered only when `options.prIssue` is on, like `pages` and `mise-ci`: the full render here leaves the option off, so leaving the
         // builtin out removes nothing. `pr_issue.rs` covers the option on and its error.
         e("pr-issue", &[], vec![], false),

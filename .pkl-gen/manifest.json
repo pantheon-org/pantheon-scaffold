@@ -59,7 +59,7 @@
     },
     ".github/labels.txt": {
       "class": "owned",
-      "hash": "ab9a8489f3614fd0ace550e06f816e782792aac4426b27142e1a04c1e9cfd78c"
+      "hash": "ccc5084d83b145ea76bd0ef8e09a29879354fb9853908d939c3cc754fd33022e"
     },
     ".github/pull_request_template.md": {
       "class": "owned",
@@ -67,7 +67,7 @@
     },
     ".github/renovate.json5": {
       "class": "owned",
-      "hash": "6ccdd9a3aa72b3c16e72a654bbddb41c46a985d9f1d9436b83d18405c2cd198e"
+      "hash": "368fdf41c9378f3642f6fcde8dbdc8163c3048523bd4be42bbe3f5dfa67021bb"
     },
     ".github/scripts/agnix-assemble-comment.sh": {
       "class": "owned",
@@ -136,6 +136,10 @@
     ".github/scripts/ctxharness-report.sh": {
       "class": "owned",
       "hash": "70ab8dfb225f86f655917fa8ceb1c9e7bcba051778337d13f7b4b3238d9c5521"
+    },
+    ".github/scripts/label-conflicts.sh": {
+      "class": "owned",
+      "hash": "846555bcb443f4e47902cfe715dbc8a95d408b2d59df46699113e515a43170fa"
     },
     ".github/scripts/plumber-assemble-comment.sh": {
       "class": "owned",
@@ -212,6 +216,10 @@
     ".github/workflows/pr-auto-rebase.yml": {
       "class": "owned",
       "hash": "3742eff63c3f100ca6b0b8808be2ba423e97200e57171e6df5bf9fefcfea51bf"
+    },
+    ".github/workflows/pr-conflict-label.yml": {
+      "class": "owned",
+      "hash": "3925d1a41843de52295b03e37582691a45a4b10b36e46877003a31991705d32b"
     },
     ".github/workflows/pr-issue.yml": {
       "class": "owned",

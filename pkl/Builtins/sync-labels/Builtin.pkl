@@ -8,6 +8,7 @@ import "../../Workflows.pkl"
 import "../Shared.pkl"
 import "../../Presence.pkl"
 import "../backlog-issue/Builtin.pkl" as backlogIssue
+import "../pr-conflict-label/Builtin.pkl" as prConflictLabel
 
 /// Creates the labels Dependabot applies, from .github/labels.txt, and deletes the labels the
 /// package retired, from .github/labels.retired.txt. The kind of an issue is its type, and its
@@ -60,6 +61,7 @@ function workflowFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> 
   [".github/labels.txt"] = new GenFiles.GenFile {
     content = (if (opts.ecosystem == "rust") read("assets/labels.txt").text else read("assets/labels.non-rust.txt").text)
       + (if (opts.backlogIssue && Presence.forOptions(opts).has("backlog-issue")) backlogIssue.labelLine else "")
+      + (if (Presence.forOptions(opts).has("pr-conflict-label")) prConflictLabel.labelLine else "")
   }
   [".github/labels.retired.txt"] = new GenFiles.GenFile { content = read("assets/labels.retired.txt").text }
 }

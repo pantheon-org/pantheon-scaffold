@@ -47,6 +47,7 @@ import "Builtins/backlog-issue/Builtin.pkl" as backlogIssueBuiltin
 import "Builtins/release-automerge/Builtin.pkl" as releaseAutomergeBuiltin
 import "Builtins/release-bump/Builtin.pkl" as releaseBumpBuiltin
 import "Builtins/pr-auto-rebase/Builtin.pkl" as prAutoRebaseBuiltin
+import "Builtins/pr-conflict-label/Builtin.pkl" as prConflictLabelBuiltin
 import "Builtins/sync-labels/Builtin.pkl" as syncLabelsBuiltin
 import "Builtins/inline-scripts/Builtin.pkl" as inlineScriptsBuiltin
 import "Builtins/no-cache-files/Builtin.pkl" as noCacheFilesBuiltin
@@ -105,6 +106,7 @@ function toolingFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
     when (p.has("secrets")) { ...secretsBuiltin.toolingFiles() }
     when (p.has("ctxharness")) { ...ctxharnessBuiltin.toolingFiles() }
     when (p.has("pr-auto-rebase")) { ...prAutoRebaseBuiltin.toolingFiles() }
+    when (p.has("pr-conflict-label")) { ...prConflictLabelBuiltin.toolingFiles() }
     when (p.has("commit-types")) { ...commitTypesBuiltin.toolingFiles() }
     when (p.has("no-cache-files")) { ...noCacheFilesBuiltin.toolingFiles(opts) }
     when (p.has("branch-skew")) { ...branchSkewBuiltin.toolingFiles() }
@@ -157,6 +159,9 @@ function rulesets(opts: Config.Options): Workflows.Workflow = rulesetsBuiltin.wo
 
 /// Rebases open pull request branches that are behind main, under the App token so the required checks run again on the new head.
 function prAutoRebase(opts: Config.Options): Workflows.Workflow = prAutoRebaseBuiltin.workflow(opts)
+
+/// Adds a `conflict` label to every open pull request that cannot merge and removes it from one that can, because the list does not show a conflict.
+function prConflictLabel(): Workflows.Workflow = prConflictLabelBuiltin.workflow()
 
 /// Mondays: squash-merges the open release-please pull request, under the App token so the push to main starts release-please.
 function releaseAutomerge(opts: Config.Options): Workflows.Workflow = releaseAutomergeBuiltin.workflow(opts)
@@ -324,6 +329,7 @@ function standardWorkflows(opts: Config.Options): Mapping<String, Workflows.Work
     when (p.has("secrets")) { ["secret-scan"] = secretScan() }
     when (p.has("ctxharness")) { ["agent-docs"] = agentDocs() }
     when (p.has("pr-auto-rebase")) { ["pr-auto-rebase"] = prAutoRebase(opts) }
+    when (p.has("pr-conflict-label")) { ["pr-conflict-label"] = prConflictLabel() }
     when (p.has("release-automerge")) { ["release-automerge"] = releaseAutomerge(opts) }
     when (opts.versionFile != null && p.has("release-bump")) { ["release-bump"] = releaseBump(opts) }
     when (p.has("commit-types")) { ["commit-types"] = commitTypes() }

@@ -53,6 +53,7 @@
         ".github/workflows/secret-scan.yml",
         ".github/workflows/agent-docs.yml",
         ".github/workflows/pr-auto-rebase.yml",
+        ".github/workflows/pr-conflict-label.yml",
         ".github/workflows/release-automerge.yml",
         ".github/workflows/release-bump.yml",
         ".github/workflows/commit-types.yml",

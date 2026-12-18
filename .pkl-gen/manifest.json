@@ -243,7 +243,7 @@
     },
     ".github/workflows/rust-ci.yml": {
       "class": "owned",
-      "hash": "28704f36256b7657a80154e56118ddebc817612dff53228f73dc00a8063870b9"
+      "hash": "dd58f6e2ec2dd0cb519d862324740e21fce5b21152376341e7fe73d2053ce895"
     },
     ".github/workflows/scaffold-check.yml": {
       "class": "owned",
@@ -267,7 +267,7 @@
     },
     ".gitignore": {
       "class": "owned",
-      "hash": "e41346c7ebf34da70815a4c946143651593d1580cc32f5c3b4b23374d89b13fa"
+      "hash": "1dca8d8ef16c39ac90c2074dfc304b1328067993371683e7a03ffb602038263d"
     },
     ".plumber.yaml": {
       "class": "owned",
@@ -289,6 +289,10 @@
       "class": "seed",
       "hash": "3cb548c5f656fd6024014b61efab8d18b5cc9265d2d4d01cadf1ccb9fa710352"
     },
+    "clippy.toml": {
+      "class": "owned",
+      "hash": "1fe43a096bf1b011f0877c48f03b640ee4da76f988d2bf93bae5a259dedbbaab"
+    },
     "release-please-config.json": {
       "class": "seed",
       "hash": "a55806ded9141ec0d51a7ef98be7c17a7265f0632ac762012f6a41d2899f07da"
@@ -301,7 +305,7 @@
   "presets": {
     "presets/adoption-receiver.pkl": "16360f7d32a6ce9e171a16a6d681022129dd9f616f6fed69fe94c7d660c68500",
     "presets/backlog-issue.pkl": "945ba42093358b7596833056905ce0552bc0483550202d51d0a4df2938488452",
-    "presets/gitignore.pkl": "6d8ecd8292d64aca7b7123083a619f2d90e51fa4b483ea5872e6d3420030fe8a",
+    "presets/gitignore.pkl": "08adf59cc5a6bd1684cd82164ee49aded6da71ec46cbeafc212b5d3cacb444ba",
     "presets/labels.pkl": "308c3729d9335fadb96ddb2a10334faa3c7dbadd765589020cfa76c3108174ad",
     "presets/own-deny.pkl": "d38d4d58785dc046fb7ebb4a9eb0d8fcf9a7b7b31d584befbd893f65d8f0d2e9",
     "presets/renovate.pkl": "7d97754afd8a84f7fac999e638bcad6f02a74cf6c0387f3331b6497eab53e73c",

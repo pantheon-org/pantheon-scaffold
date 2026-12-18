@@ -351,10 +351,10 @@ jobs:
 
   # The features (features/*.feature), run against the Rust build: every scenario, nothing skipped. One definition lives in
   # features-rust.yml, because the matrix is not the same on every event. On a pull request they run on the two Linux targets only: they test
-  # behaviour that does not depend on the platform, and macOS arm64 runners queue for minutes. Every target still builds its release binary
-  # and runs the smoke suite on every pull request (rust-binary), so the platform-specific gate is unchanged, and main runs the features on
-  # macOS too, so a platform difference is still caught before a release. A target added later follows the same rule: rust-binary on every
-  # change, and this on main until its runners are not the bottleneck.
+  # behaviour that does not depend on the platform, and macOS arm64 runners queue for minutes. Every target builds its release binary
+  # and runs the smoke suite on the release pull request (rust-binary), and main runs the features on macOS too, so a platform difference
+  # is still caught before a release. A target added later follows the same rule: rust-binary on the release pull request, and this on
+  # main until its runners are not the bottleneck.
   features-rust:
     name: Features (Rust) ${{ matrix.target }}
     needs: changes
@@ -423,17 +423,20 @@ jobs:
           mise x -- target/debug/scaffold-release baseline compare crates/scaffold-release/baseline/baseline.json "$RUNNER_TEMP/candidate"
 
   # The release binary, built the way a release builds it (scaffold-release build-rust: static musl on Linux with zig cc, native on macOS),
-  # with the smoke suite (scaffold-release smoke) run against it, on every pull request. The release workflow runs the same steps on a tag.
+  # with the smoke suite (scaffold-release smoke) run against it, for every target alike. It runs on the release pull request only, so a build
+  # that fails is found before the tag. An ordinary pull request and `main` do not build it: the macOS arm64 runners queue for 15 minutes or
+  # more and a change almost never breaks the build (issue #583). The release workflow runs the same steps on a tag.
   rust-binary:
     name: Rust binary ${{ matrix.target }}
     needs: changes
-    if: needs.changes.outputs.binary == 'true'
+    if: startsWith(github.head_ref, 'release-please--')
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     strategy:
       # A failing leg cancels the others, so the job fails at once and its cancel-run watcher stops the rest of the run (issue #413).
       fail-fast: true
       matrix:
+        # One matrix for every target, the same as `build` in release.yml. A new target is one more entry here and there (issue #583).
         include:
           - { os: ubuntu-latest, target: linux-x64 }
           - { os: ubuntu-24.04-arm, target: linux-arm64 }

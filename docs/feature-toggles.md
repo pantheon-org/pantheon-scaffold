@@ -33,7 +33,7 @@ The new option `skillName` is the folder under `skills/` that the files below na
 
 The skill auditor action is a typed pin built from `pkl/Tools.pkl` (commit, version and the binary's SHA-256 together), and is not in `pkl/Pins.pkl`: the pin update workflow would otherwise move the action without its binary. The runner still writes its `# v0.3.1` comment from the contract's pins.
 
-`SECURITY.md` is a seed, so the skill auditor repository, which words its scope bullets differently, keeps its own text. The report in [real-repo-workflows.md](../archive/proof/docs/real-repo-workflows.md) lists it and the library `.gitignore` as recorded differences. Checks: `runner/test/crates/scaffold-package-tests/tests/phase5_parameterised.rs`, the mutation check in `archive/spikes/phase-5-wave-b`, and the real-repository render.
+`SECURITY.md` is a seed, so the skill auditor repository, which words its scope bullets differently, keeps its own text. The report in [real-repo-workflows.md](../archive/proof/docs/real-repo-workflows.md) lists it and the library `.gitignore` as recorded differences. Checks: `crates/scaffold-package-tests/tests/phase5_parameterised.rs`, the mutation check in `archive/spikes/phase-5-wave-b`, and the real-repository render.
 
 ## Wave C: the toggles
 

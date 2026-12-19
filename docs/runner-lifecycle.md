@@ -47,3 +47,7 @@ A failed fetch never stops a run. The list can only produce a warning, or a refu
 - Deleting those files goes through the same delete guard as a render (clean tracked tree, tracked files only, no sparse or partial checkout). With no such file, git is not needed.
 - Every other file stays as a plain file. A later render adopts files that still match.
 - Exit 0 done, 1 error (no manifest, lock held), 3 refused.
+
+## The executable mode
+
+`check` and `render` compare and write the contract's `Mode` from the filesystem bit on Linux and macOS. The planned Windows runner reads the git index instead, and so does a checkout whose `core.fileMode` is false, such as WSL on a Windows drive ([ADR-0055](adr/0055-read-the-executable-mode-from-the-git-index-on-windows.md), Proposed; not implemented yet, see #236).

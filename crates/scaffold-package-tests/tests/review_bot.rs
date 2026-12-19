@@ -91,16 +91,16 @@ fn an_unknown_reviewbot_is_refused() {
 }
 
 #[test]
-fn the_default_providers_are_opencode_go_first_and_three_fallbacks_in_order() {
+fn the_default_providers_are_two_opencode_go_models_then_three_fallbacks_in_order() {
     let w = render(&[], "");
     let text = content(&w, WORKFLOW);
     assert!(
-        text.contains("vars.PR_AGENT_MODEL || 'openai/glm-5.3'"),
+        text.contains("vars.PR_AGENT_MODEL || 'openai/deepseek-v4.1-flash'"),
         "{text}"
     );
     assert!(
         text.contains(
-            r#"config.fallback_models: '["gemini/gemini-3.5-flash", "mistral/mistral-small-2603", "cerebras/gpt-oss-120b"]'"#
+            r#"config.fallback_models: '["openai/glm-5.4", "gemini/gemini-3.5-flash", "mistral/mistral-small-2603", "cerebras/gpt-oss-120b"]'"#
         ),
         "{text}"
     );
@@ -115,7 +115,7 @@ fn the_default_opencode_go_provider_passes_its_key_and_its_endpoint() {
         "{text}"
     );
     assert!(
-        text.contains("OPENAI.API_BASE: https://opencode.ai/zen/go/v1"),
+        text.contains("OPENAI.API_BASE: https://opencode.ai/inference/go/openai/v1"),
         "{text}"
     );
     assert!(
@@ -336,7 +336,7 @@ fn the_model_can_be_overridden_by_an_actions_variable() {
     let w = render(&[], "");
     let text = content(&w, WORKFLOW);
     assert!(
-        text.contains("config.model: ${{ vars.PR_AGENT_MODEL || 'openai/glm-5.3' }}"),
+        text.contains("config.model: ${{ vars.PR_AGENT_MODEL || 'openai/deepseek-v4.1-flash' }}"),
         "{text}"
     );
     let w = render(&[], &providers(&[("only/one", "ONE_KEY", "ONE_KEY")]));

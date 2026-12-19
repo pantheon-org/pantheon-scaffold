@@ -382,7 +382,7 @@
     },
     ".github/workflows/pr-agent.yml": {
       "class": "owned",
-      "hash": "62caeb2646762edde4487b64e3359db45e06134bbfe801030eb029cd0d8a7bda",
+      "hash": "bad29f2499604e04ebbad8cea2f15c1e83b2d2357ffb986dd01f9cf8f6a06bd5",
       "builtins": [
         "pr-agent"
       ]

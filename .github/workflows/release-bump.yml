@@ -4,7 +4,8 @@
 # cannot be rebuilt with different contents. A run that failed after publishing (at verify, say) has
 # used its version too, so the bump follows the published release, not the run's conclusion; a run
 # that published nothing gets no bump. It runs from main, never checks out or runs code from a pull
-# request, and stops with a visible notice when there is nothing to do.
+# request, and stops with a visible notice when there is nothing to do. A check of the pull request
+# that was cancelled, with nothing failed, has its run re-run once with the workflow token.
 # Needs the secret GH_APP_PRIVATE_KEY.
 name: release-bump
 'on': # zizmor: ignore[dangerous-triggers] runs from main only, on the release workflow's own tag run, and executes nothing from a pull request
@@ -24,6 +25,7 @@ jobs:
     if: github.event.workflow_run.event == 'push'
     permissions:
       contents: read
+      actions: write
     timeout-minutes: 45
     steps:
     - name: Mint pantheon-ai-bot token
@@ -45,3 +47,4 @@ jobs:
         GH_REPO: ${{ github.repository }}
         TAG: ${{ github.event.workflow_run.head_branch }}
         TAG_SHA: ${{ github.event.workflow_run.head_sha }}
+        RERUN_TOKEN: ${{ github.token }}

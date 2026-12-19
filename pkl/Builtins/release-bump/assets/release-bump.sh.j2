@@ -9,6 +9,7 @@
 # as verifying the release), so the release run's conclusion does not decide: a published release does.
 # Run by .github/workflows/release-bump.yml from the checkout of main.
 # Env: GH_TOKEN (App token), GH_REPO (owner/name), TAG (the released tag), TAG_SHA (the commit the run was for),
+#      RERUN_TOKEN (the workflow token, with actions write, to re-run a cancelled job once),
 #      POLL_SECONDS (optional, default 30), MAX_POLLS (optional, default {{ wait_minutes * 2 }}, which is {{ wait_minutes }} minutes at 30 seconds)
 # The version file must hold exactly one line `version = "x.y.z"`; any other shape is refused before anything is created.
 # Every early stop is announced in the step summary and as a notice or warning, never silent.
@@ -108,26 +109,58 @@ pr_url="$(gh pr create --repo "$GH_REPO" --base main --head "$branch" --title "{
 pr_opened=1
 say "Opened $pr_url"
 
+# A job cancelled for a reason outside the change (a hung checkout, a lost runner) is re-run once, with the workflow's own token: each
+# Actions run behind a cancelled check gets one `gh run rerun --failed`, which re-runs its failed and cancelled jobs. It waits until no
+# check is pending first, so a real failure elsewhere stops the bump before anything is re-run.
+rerun_links="" # the cancelled job links already re-run, one per line; gh keeps showing them until the re-run's jobs register
+rerun_runs=""  # the runs already re-run, one per line
+
+stop() {
+  echo "::error::$1 It stays open for you." >&2
+  exit 1
+}
+
+rerun_cancelled() {
+  local link run runs="" err
+  while IFS= read -r link; do
+    grep -qxF -- "$link" <<<"$rerun_links" && continue
+    [[ "$link" =~ /actions/runs/([0-9]+)/job/[0-9]+$ ]] || stop "A cancelled check on $pr_url is not a GitHub Actions job ($link), so it is not re-run."
+    run="${BASH_REMATCH[1]}"
+    grep -qxF -- "$run" <<<"$rerun_runs" && stop "A check of run $run on $pr_url was cancelled again after its re-run."
+    case " $runs " in *" $run "*) ;; *) runs="$runs $run" ;; esac
+    rerun_links="$rerun_links"$'\n'"$link"
+  done <<<"$1"
+  for run in $runs; do
+    [ -n "${RERUN_TOKEN:-}" ] || stop "RERUN_TOKEN is not set, so run $run on $pr_url cannot be re-run."
+    err="$(GH_TOKEN="$RERUN_TOKEN" gh run rerun "$run" --failed 2>&1)" || stop "Could not re-run run $run on $pr_url: $err."
+    rerun_runs="$rerun_runs"$'\n'"$run"
+    say "Re-ran the failed and cancelled jobs of run $run on $pr_url, once."
+  done
+}
+
 # Wait for the checks to register and finish: at least one check, the same number on two polls in a row, none pending.
 previous=-1
 for _ in $(seq 1 "$max_polls"); do
   # gh exits non-zero while checks are pending or failing, and says "no checks reported" before any exists: read the output either way.
-  checks="$(gh pr checks "$pr_url" --json bucket --jq '[.[].bucket]' 2> /dev/null || true)"
+  checks="$(gh pr checks "$pr_url" --json bucket,link 2> /dev/null || true)"
   [ -n "$checks" ] || checks='[]'
   total="$(jq 'length' <<<"$checks")"
-  pending="$(jq '[.[] | select(. == "pending")] | length' <<<"$checks")"
-  failed="$(jq '[.[] | select(. == "fail" or . == "cancel")] | length' <<<"$checks")"
+  pending="$(jq '[.[] | select(.bucket == "pending")] | length' <<<"$checks")"
+  failed="$(jq '[.[] | select(.bucket == "fail")] | length' <<<"$checks")"
+  cancelled="$(jq -r '.[] | select(.bucket == "cancel") | .link' <<<"$checks")"
   if [ "$failed" -gt 0 ]; then
-    echo "::error::$failed check(s) failed on $pr_url. It stays open for you." >&2
-    exit 1
+    stop "$failed check(s) failed on $pr_url."
   fi
-  if [ "$total" -gt 0 ] && [ "$pending" -eq 0 ] && [ "$total" -eq "$previous" ]; then
+  if [ -n "$cancelled" ]; then
+    [ "$pending" -gt 0 ] || rerun_cancelled "$cancelled"
+    previous=-1
+  elif [ "$total" -gt 0 ] && [ "$pending" -eq 0 ] && [ "$total" -eq "$previous" ]; then
     gh pr merge "$pr_url" --squash --delete-branch
     say "Merged $pr_url: the version in $version_file is now $next."
     exit 0
+  else
+    previous="$total"
   fi
-  previous="$total"
   sleep "$poll_seconds"
 done
-echo "::error::The checks on $pr_url did not finish within {{ wait_minutes }} minutes. It stays open for you." >&2
-exit 1
+stop "The checks on $pr_url did not finish within {{ wait_minutes }} minutes."

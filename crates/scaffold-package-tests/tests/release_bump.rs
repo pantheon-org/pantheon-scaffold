@@ -44,10 +44,14 @@ fn it_runs_after_every_release_workflow_tag_push_whatever_its_conclusion() {
 }
 
 #[test]
-fn nothing_has_permissions_by_default_the_job_reads_contents_and_the_app_token_can_write_only_contents_and_pull_requests()
+fn nothing_has_permissions_by_default_the_job_reads_contents_and_re_runs_actions_and_the_app_token_can_write_only_contents_and_pull_requests()
  {
     assert_eq!(WORKFLOW["permissions"], json!({}));
-    assert_eq!(job()["permissions"], json!({ "contents": "read" }));
+    // actions write is for the workflow token alone: it re-runs a cancelled job of the bump pull request once (#602).
+    assert_eq!(
+        job()["permissions"],
+        json!({ "contents": "read", "actions": "write" })
+    );
     let mint = steps()
         .iter()
         .find(|s| {
@@ -99,6 +103,11 @@ fn it_checks_out_main_without_credentials_pins_every_action_by_sha_and_passes_ev
     assert_eq!(
         run["env"]["TAG_SHA"],
         "${{ github.event.workflow_run.head_sha }}"
+    );
+    assert_eq!(run["env"]["RERUN_TOKEN"], "${{ github.token }}");
+    assert_eq!(
+        run["env"]["GH_TOKEN"],
+        "${{ steps.app-token.outputs.token }}"
     );
 }
 
@@ -157,7 +166,9 @@ fn run_script(case: Case) -> Outcome {
             } else {
                 "echo \"https://github.com/o/r/pull/50\""
             },
-            checks = case.checks.unwrap_or("[\"pass\",\"pass\"]"),
+            checks = case
+                .checks
+                .unwrap_or(r#"[{"bucket":"pass","link":""},{"bucket":"pass","link":""}]"#),
         ),
     );
     let output = Command::new("bash")
@@ -236,7 +247,7 @@ fn a_failing_check_leaves_the_pull_request_open_and_fails_the_run() {
     let r = run_script(Case {
         tag: "v0.3.0",
         file_version: "0.3.0",
-        checks: Some("[\"pass\",\"fail\"]"),
+        checks: Some(r#"[{"bucket":"pass","link":""},{"bucket":"fail","link":""}]"#),
         ..Case::default()
     });
     assert_eq!(r.code, 1);
@@ -366,7 +377,7 @@ fn a_failure_after_the_pull_request_is_open_leaves_the_branch_alone() {
     let r = run_script(Case {
         tag: "v0.3.0",
         file_version: "0.3.0",
-        checks: Some("[\"fail\"]"),
+        checks: Some(r#"[{"bucket":"fail","link":""}]"#),
         ..Case::default()
     });
     assert_eq!(r.code, 1);

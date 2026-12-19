@@ -1,13 +1,27 @@
 #!/usr/bin/env bats
 # shellcheck disable=SC2016,SC1007
 
+# checks <bucket[@link]>...: one poll of gh pr checks --json bucket,link, as one JSON line.
+checks() {
+  local out="" a
+  for a in "$@"; do
+    out+="{\"bucket\":\"${a%%@*}\",\"link\":\"$([[ "$a" == *@* ]] && printf "%s" "${a#*@}")\"},"
+  done
+  printf "[%s]" "${out%,}"
+}
+
+# job <run> <job>: the link gh pr checks gives an Actions job.
+job() { printf "https://github.com/owner/name/actions/runs/%s/job/%s" "$1" "$2"; }
+
 setup() {
   load ../../../../tests/shell/test_helper
   common_setup
   export TAG=v1.2.3 TAG_SHA=abc123 POLL_SECONDS=0 MAX_POLLS=3
   write_file pkl/PklProject 'version = "1.2.3"'
   # What the stand-in gh answers; a test changes these before it runs the script.
-  export TAG_OBJECT_TYPE=commit TAG_OBJECT_SHA=abc123 BRANCH_VERSION=1.2.3 EXISTING_PR="" CHECKS='["pass"]' RELEASE=published
+  export TAG_OBJECT_TYPE=commit TAG_OBJECT_SHA=abc123 BRANCH_VERSION=1.2.3 EXISTING_PR="" RELEASE=published RERUN=ok RERUN_TOKEN=rerun-token
+  CHECKS="$(checks pass)"
+  export CHECKS
   stub gh '
 case "$*" in
   "api repos/owner/name/git/ref/tags/v1.2.3") printf "{\"object\":{\"type\":\"%s\",\"sha\":\"%s\"}}" "$TAG_OBJECT_TYPE" "$TAG_OBJECT_SHA" ;;
@@ -26,7 +40,15 @@ case "$*" in
   "api --method PUT repos/owner/name/contents/pkl/PklProject"*)
     for a in "$@"; do case "$a" in content=*) printf "%s" "${a#content=}" | base64 -d > "$STUB_DIR/put-content" ;; esac; done ;;
   "pr create"*) echo https://github.com/owner/name/pull/7 ;;
-  "pr checks https://github.com/owner/name/pull/7"*) printf "%s" "$CHECKS" ;;
+  "pr checks https://github.com/owner/name/pull/7 --json bucket,link")
+    # One line of CHECKS per poll; the last line answers every poll after it.
+    n=$(($(cat "$STUB_DIR/polls" 2> /dev/null || echo 0) + 1)); echo "$n" > "$STUB_DIR/polls"
+    line="$(printf "%s\n" "$CHECKS" | sed -n "${n}p")"
+    [ -n "$line" ] || line="$(printf "%s\n" "$CHECKS" | tail -n 1)"
+    printf "%s" "$line" ;;
+  "run rerun"*)
+    printf "%s" "$GH_TOKEN" > "$STUB_DIR/rerun-token"
+    [ "$RERUN" = ok ] || { echo "HTTP 403: Resource not accessible by integration" >&2; exit 1; } ;;
   *) ;;
 esac'
 }
@@ -123,7 +145,7 @@ esac'
 }
 
 @test "release-bump: leaves the pull request open when a check fails, and keeps its branch" {
-  CHECKS='["pass","fail"]' run bash "$SCRIPTS/release-bump.sh"
+  CHECKS="$(checks pass fail)" run bash "$SCRIPTS/release-bump.sh"
   [ "$status" -eq 1 ]
   assert_output_has "1 check(s) failed on https://github.com/owner/name/pull/7. It stays open for you."
   refute_called "gh pr merge"
@@ -131,8 +153,68 @@ esac'
 }
 
 @test "release-bump: gives up and leaves the pull request open when the checks never finish" {
-  CHECKS='["pending"]' run bash "$SCRIPTS/release-bump.sh"
+  CHECKS="$(checks pending)" run bash "$SCRIPTS/release-bump.sh"
   [ "$status" -eq 1 ]
   assert_output_has "did not finish within 30 minutes"
   refute_called "gh pr merge"
+}
+
+@test "release-bump: re-runs a cancelled job once, waits out its old result, and merges when the re-run passes" {
+  export MAX_POLLS=6
+  CHECKS="$(checks "cancel@$(job 11 21)" "pass@$(job 10 20)")
+$(checks "cancel@$(job 11 21)" "pass@$(job 10 20)")
+$(checks "pending@$(job 11 31)" "pass@$(job 10 20)")
+$(checks "pass@$(job 11 31)" "pass@$(job 10 20)")" run bash "$SCRIPTS/release-bump.sh"
+  [ "$status" -eq 0 ]
+  [ "$(grep -c "gh run rerun 11 --failed" "$CALLS_LOG")" -eq 1 ]
+  [ "$(cat "$STUB_DIR/rerun-token")" = rerun-token ]
+  assert_called "gh pr merge https://github.com/owner/name/pull/7 --squash --delete-branch"
+  assert_file_has "$GITHUB_STEP_SUMMARY" "Re-ran the failed and cancelled jobs of run 11 on https://github.com/owner/name/pull/7, once."
+}
+
+@test "release-bump: a job cancelled again after its run was re-run leaves the pull request open, with no second re-run" {
+  CHECKS="$(checks "cancel@$(job 11 21)" pass)
+$(checks "cancel@$(job 11 31)" pass)" run bash "$SCRIPTS/release-bump.sh"
+  [ "$status" -eq 1 ]
+  assert_output_has "A check of run 11 on https://github.com/owner/name/pull/7 was cancelled again after its re-run. It stays open for you."
+  [ "$(grep -c "gh run rerun" "$CALLS_LOG")" -eq 1 ]
+  refute_called "gh pr merge"
+}
+
+@test "release-bump: waits for pending checks before re-running, so a real failure elsewhere stops it first" {
+  CHECKS="$(checks "cancel@$(job 11 21)" pending)
+$(checks "cancel@$(job 11 21)" fail)" run bash "$SCRIPTS/release-bump.sh"
+  [ "$status" -eq 1 ]
+  assert_output_has "1 check(s) failed on https://github.com/owner/name/pull/7. It stays open for you."
+  refute_called "gh run rerun"
+}
+
+@test "release-bump: a failed check beside cancelled ones is not re-run" {
+  CHECKS="$(checks fail "cancel@$(job 11 21)")" run bash "$SCRIPTS/release-bump.sh"
+  [ "$status" -eq 1 ]
+  assert_output_has "1 check(s) failed on https://github.com/owner/name/pull/7. It stays open for you."
+  refute_called "gh run rerun"
+  refute_called "gh pr merge"
+}
+
+@test "release-bump: a cancelled check that is not a GitHub Actions job is not re-run" {
+  CHECKS="$(checks "cancel@https://ci.example.com/build/5" pass)" run bash "$SCRIPTS/release-bump.sh"
+  [ "$status" -eq 1 ]
+  assert_output_has "A cancelled check on https://github.com/owner/name/pull/7 is not a GitHub Actions job (https://ci.example.com/build/5), so it is not re-run. It stays open for you."
+  refute_called "gh run rerun"
+  refute_called "gh pr merge"
+}
+
+@test "release-bump: a re-run the API refuses leaves the pull request open with its reason" {
+  RERUN=refused CHECKS="$(checks "cancel@$(job 11 21)" pass)" run bash "$SCRIPTS/release-bump.sh"
+  [ "$status" -eq 1 ]
+  assert_output_has "Could not re-run run 11 on https://github.com/owner/name/pull/7: HTTP 403: Resource not accessible by integration. It stays open for you."
+  refute_called "gh pr merge"
+}
+
+@test "release-bump: without RERUN_TOKEN a cancelled job is not re-run" {
+  RERUN_TOKEN="" CHECKS="$(checks "cancel@$(job 11 21)" pass)" run bash "$SCRIPTS/release-bump.sh"
+  [ "$status" -eq 1 ]
+  assert_output_has "RERUN_TOKEN is not set, so run 11 on https://github.com/owner/name/pull/7 cannot be re-run. It stays open for you."
+  refute_called "gh run rerun"
 }

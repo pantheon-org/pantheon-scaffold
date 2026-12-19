@@ -41,7 +41,7 @@
       "why_given": "new knowledge"
     },
     {
-      "instruction": "Resolve without a pull request by posting the answer or evidence and closing completed for an answered question or concluded spike, or by adding Superseded-by: #N or Not-doing: <id> to the body and closing not planned for a duplicate or refusal.",
+      "instruction": "Resolve without a pull request by posting the answer or evidence and closing completed for an answered question or a spike concluded with new issues only, each carrying Refs #<spike>, or by adding Superseded-by: #N or Not-doing: <id> to the body and closing not planned for a duplicate or refusal; a spike whose deliverable includes an ADR or a not-doing entry closes through the pull request that adds it.",
       "why_given": "new knowledge"
     },
     {

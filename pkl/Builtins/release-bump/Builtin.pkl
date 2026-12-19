@@ -24,7 +24,8 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
     cannot be rebuilt with different contents. A run that failed after publishing (at verify, say) has
     used its version too, so the bump follows the published release, not the run's conclusion; a run
     that published nothing gets no bump. It runs from main, never checks out or runs code from a pull
-    request, and stops with a visible notice when there is nothing to do.
+    request, and stops with a visible notice when there is nothing to do. A check of the pull request
+    that was cancelled, with nothing failed, has its run re-run once with the workflow token.
     Needs the secret \#(opts.appPrivateKeySecret).
     """#
   onComment = "zizmor: ignore[dangerous-triggers] runs from main only, on the release workflow's own tag run, and executes nothing from a pull request"
@@ -45,7 +46,11 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
       name = "Bump the version after a release"
       `if` = "github.event.workflow_run.event == 'push'"
       `timeout-minutes` = Values.releaseBumpWaitMinutes + 15
-      permissions = Shared.readOnly
+      // actions write lets the workflow token re-run a job of the bump pull request that was cancelled, once (#602, ADR-0054).
+      permissions = new Mapping {
+        ["contents"] = "read"
+        ["actions"] = "write"
+      }
       steps {
         Shared.mintToken(opts)
         new {
@@ -62,6 +67,7 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
             ["GH_REPO"] = "${{ github.repository }}"
             ["TAG"] = "${{ github.event.workflow_run.head_branch }}"
             ["TAG_SHA"] = "${{ github.event.workflow_run.head_sha }}"
+            ["RERUN_TOKEN"] = "${{ github.token }}"
           }
           run = "bash .github/scripts/release-bump.sh"
         }

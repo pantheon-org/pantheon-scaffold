@@ -51,6 +51,8 @@ The step definitions are in `crates/scaffold-features/tests/features.rs`. They s
 
 The harness removes `CI` from the environment the binary sees, because the runner judges a stale lock differently on CI. A scenario that needs it says `Given the environment variable "CI" is "true"`.
 
+It also removes every `GIT_*` variable and keeps git, in the harness's own steps and in whatever the binary runs, away from the developer's global and system configuration and their default ignore file (`GIT_CONFIG_GLOBAL=/dev/null`, `GIT_CONFIG_NOSYSTEM=1`, and `core.excludesFile` set to `/dev/null`), as `tests/shell/test_helper.bash` does for the bats tests. A personal setting, such as a global ignore file that lists `node_modules/` or `.agents/*`, would otherwise decide what a scenario commits.
+
 A scenario that needs a web server starts one with `Given the stub server answers "/path" with '...'` (or `with status 500`, or `with a freshness record from N days ago`) and uses `<stub>` for its address in a command line or an environment value. `Given the stub server serves the known-bad list '...'` points `PANTHEON_SCAFFOLD_KNOWN_BAD_URL` at it, so no scenario reaches the network.
 
 ## The pkl version

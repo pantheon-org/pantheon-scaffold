@@ -17,6 +17,10 @@ local function bySecret(providers: List<Config.Provider>): List<Config.Provider>
 local function byEnv(providers: List<Config.Provider>): List<Config.Provider> =
   providers.distinctBy((p) -> p.env)
 
+/// The headers as the JSON object `LITELLM.EXTRA_HEADERS` takes. The names and values are validated to a plain set of characters, so they need no escaping.
+local function headersJson(headers: Mapping<String, String>): String =
+  "{" + headers.toMap().entries.map((e) -> "\"\(e.first)\": \"\(e.second)\"").join(", ") + "}"
+
 /// The models after the first, as the JSON list `config.fallback_models` takes. One provider gives `[]`.
 local function fallbackModels(models: List<String>): String =
   "[" + models.drop(1).map((m) -> "\"\(m)\"").join(", ") + "]"
@@ -88,12 +92,18 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
           uses = Tools.prAgentImage
           env = new Mapping {
             ["GITHUB_TOKEN"] = "${{ secrets.GITHUB_TOKEN }}"
-            ["config.model"] = providers.first.model
+            // A repository or organisation Actions variable overrides the primary model without a render; unset or empty keeps the rendered one. The model id
+            // is validated to a plain id, so it is safe inside the quotes.
+            ["config.model"] = "${{ vars.PR_AGENT_MODEL || '\(providers.first.model)' }}"
             ["config.fallback_models"] = fallbackModels(providers.map((p) -> p.model))
             // The fallback models are not in pr-agent's table of context sizes, so without this they fail the moment the primary is unavailable.
             ["config.custom_model_max_tokens"] = "128000"
             for (p in byEnv(providers)) { [p.env] = "${{ secrets.\(p.secret) }}" }
             // pr-agent has one shared `[openai]` endpoint, so the validation allows one apiBase and the first is the one.
+            // The headers are one host-level setting, so the validation allows one distinct set and the first is the one.
+            when (providers.any((p) -> p.extraHeaders != null)) {
+              ["LITELLM.EXTRA_HEADERS"] = headersJson(providers.find((p) -> p.extraHeaders != null).extraHeaders!!)
+            }
             when (providers.any((p) -> p.apiBase != null)) {
               ["OPENAI.API_BASE"] = providers.find((p) -> p.apiBase != null).apiBase
             }

@@ -91,13 +91,16 @@ fn an_unknown_reviewbot_is_refused() {
 }
 
 #[test]
-fn the_default_providers_are_opencode_go_first_and_three_fallbacks_in_order() {
+fn the_default_providers_are_two_opencode_go_models_then_three_fallbacks_in_order() {
     let w = render(&[], "");
     let text = content(&w, WORKFLOW);
-    assert!(text.contains("config.model: openai/glm-5.3"), "{text}");
+    assert!(
+        text.contains("vars.PR_AGENT_MODEL || 'openai/deepseek-v4.1-flash'"),
+        "{text}"
+    );
     assert!(
         text.contains(
-            r#"config.fallback_models: '["gemini/gemini-3.5-flash", "mistral/mistral-small-2603", "cerebras/gpt-oss-120b"]'"#
+            r#"config.fallback_models: '["openai/glm-5.4", "gemini/gemini-3.5-flash", "mistral/mistral-small-2603", "cerebras/gpt-oss-120b"]'"#
         ),
         "{text}"
     );
@@ -112,7 +115,7 @@ fn the_default_opencode_go_provider_passes_its_key_and_its_endpoint() {
         "{text}"
     );
     assert!(
-        text.contains("OPENAI.API_BASE: https://opencode.ai/zen/go/v1"),
+        text.contains("OPENAI.API_BASE: https://opencode.ai/inference/go/openai/v1"),
         "{text}"
     );
     assert!(
@@ -162,7 +165,7 @@ fn the_order_of_the_providers_is_the_order_of_fallback() {
         ]),
     );
     let text = content(&w, WORKFLOW);
-    assert!(text.contains("config.model: b/second"), "{text}");
+    assert!(text.contains("vars.PR_AGENT_MODEL || 'b/second'"), "{text}");
     assert!(
         text.contains(r#"config.fallback_models: '["a/first"]'"#),
         "{text}"
@@ -173,7 +176,7 @@ fn the_order_of_the_providers_is_the_order_of_fallback() {
 fn one_provider_has_no_fallbacks() {
     let w = render(&[], &providers(&[("only/one", "ONE_KEY", "ONE_KEY")]));
     let text = content(&w, WORKFLOW);
-    assert!(text.contains("config.model: only/one"), "{text}");
+    assert!(text.contains("vars.PR_AGENT_MODEL || 'only/one'"), "{text}");
     assert!(text.contains("config.fallback_models: '[]'"), "{text}");
     assert!(text.contains("ONE_KEY: ${{ secrets.ONE_KEY }}"), "{text}");
 }
@@ -326,4 +329,63 @@ fn the_key_check_warns_when_the_primary_secret_is_missing() {
         "{text}"
     );
     assert!(!text.contains("echo \"${!primary}\""), "{text}");
+}
+
+#[test]
+fn the_model_can_be_overridden_by_an_actions_variable() {
+    let w = render(&[], "");
+    let text = content(&w, WORKFLOW);
+    assert!(
+        text.contains("config.model: ${{ vars.PR_AGENT_MODEL || 'openai/deepseek-v4.1-flash' }}"),
+        "{text}"
+    );
+    let w = render(&[], &providers(&[("only/one", "ONE_KEY", "ONE_KEY")]));
+    assert!(
+        content(&w, WORKFLOW).contains("config.model: ${{ vars.PR_AGENT_MODEL || 'only/one' }}"),
+        "the fallback is the rendered primary"
+    );
+}
+
+#[test]
+fn the_default_opencode_go_provider_sends_its_session_header() {
+    let w = render(&[], "");
+    let text = content(&w, WORKFLOW);
+    assert!(
+        text.contains(
+            r#"LITELLM.EXTRA_HEADERS: '{"x-opencode-session": "${{ github.repository }}-pr-${{ github.event.pull_request.number || github.event.issue.number }}"}'"#
+        ),
+        "{text}"
+    );
+}
+
+#[test]
+fn a_provider_without_headers_sets_no_extra_headers() {
+    let w = render(&[], &providers(&[("only/one", "ONE_KEY", "ONE_KEY")]));
+    assert!(!content(&w, WORKFLOW).contains("EXTRA_HEADERS"));
+}
+
+#[test]
+fn the_extra_headers_are_checked() {
+    let with = |name: &str, value: &str| {
+        error(&format!(
+            "prAgentProviders = new Listing<Provider> {{ new {{ model = \"a/x\"; secret = \"K\"; env = \"K\"; extraHeaders = new Mapping {{ [\"{name}\"] = \"{value}\" }} }} }}"
+        ))
+    };
+    let m = with("bad name", "v");
+    assert!(
+        m.contains("extraHeaders") && m.contains("header name"),
+        "{m}"
+    );
+    let m = with("x-ok", "has'quote");
+    assert!(
+        m.contains("extraHeaders") && m.contains("header value"),
+        "{m}"
+    );
+    let m = error(
+        r#"prAgentProviders = new Listing<Provider> {
+            new { model = "a/x"; secret = "A_KEY"; env = "A_KEY"; extraHeaders = new Mapping { ["x-a"] = "1" } }
+            new { model = "b/y"; secret = "B_KEY"; env = "B_KEY"; extraHeaders = new Mapping { ["x-a"] = "2" } }
+        }"#,
+    );
+    assert!(m.contains("extraHeaders") && m.contains("shared"), "{m}");
 }

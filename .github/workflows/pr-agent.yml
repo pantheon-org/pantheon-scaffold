@@ -57,14 +57,15 @@ jobs:
       continue-on-error: true
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        config.model: openai/glm-5.3
-        config.fallback_models: '["gemini/gemini-3.5-flash", "mistral/mistral-small-2603", "cerebras/gpt-oss-120b"]'
+        config.model: ${{ vars.PR_AGENT_MODEL || 'openai/deepseek-v4.1-flash' }}
+        config.fallback_models: '["openai/glm-5.4", "gemini/gemini-3.5-flash", "mistral/mistral-small-2603", "cerebras/gpt-oss-120b"]'
         config.custom_model_max_tokens: '128000'
         OPENAI.KEY: ${{ secrets.OPENCODE_API_KEY }}
         GOOGLE_AI_STUDIO.GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         MISTRAL.KEY: ${{ secrets.MISTRAL_API_KEY }}
         CEREBRAS_API_KEY: ${{ secrets.CEREBRAS_API_KEY }}
-        OPENAI.API_BASE: https://opencode.ai/zen/go/v1
+        LITELLM.EXTRA_HEADERS: '{"x-opencode-session": "${{ github.repository }}-pr-${{ github.event.pull_request.number || github.event.issue.number }}"}'
+        OPENAI.API_BASE: https://opencode.ai/inference/go/openai/v1
         github_action_config.auto_describe: 'true'
         github_action_config.auto_review: 'true'
         github_action_config.auto_improve: 'false'

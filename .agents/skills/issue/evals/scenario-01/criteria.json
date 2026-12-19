@@ -4,7 +4,7 @@
   "checklist": [
     {
       "name": "Native type set",
-      "description": "The command or plan sets --type Feature (a spike would be Spike, a bug Bug), and adds no retired label.",
+      "description": "The command or plan sets --type Task for this single-concern gap, as a sub-issue of its Feature if there is one (a spike would be Spike, a bug Bug), and adds no retired label.",
       "max_score": 20
     },
     {

@@ -39,6 +39,18 @@
     {
       "instruction": "Read the created issue back and check the type, both field values and the dependency landed, because a printed URL proves nothing.",
       "why_given": "new knowledge"
+    },
+    {
+      "instruction": "Search merged pull requests as well as issues, and close an issue whose work already shipped as completed with a link to the PR.",
+      "why_given": "preference"
+    },
+    {
+      "instruction": "File a Feature as the full overarching story and its implementation as single-concern Task or Bug sub-issues; never file implementation work as a Feature.",
+      "why_given": "preference"
+    },
+    {
+      "instruction": "Have the pull request that finishes an issue say Closes #N, and close the Feature when its story is complete.",
+      "why_given": "preference"
     }
   ]
 }

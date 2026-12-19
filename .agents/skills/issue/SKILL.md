@@ -37,14 +37,17 @@ from a terminal writes its own body.
 
 ## Steps
 
-1. **Search before writing.** Search open *and* closed, because a closed issue is the answer
-   more often than it is the duplicate:
+1. **Search before writing.** Search open issues, closed issues and merged pull requests, and
+   look at the pinned Backlog. A closed issue is the answer more often than it is the duplicate:
 
    ```bash
    gh issue list --state all --search "backlog in:title" --json number,title,state
+   gh pr list --state merged --search "backlog in:title" --json number,title,url
    ```
 
-   If the answer exists, link it in a comment rather than filing a second copy.
+   If the answer exists, link it in a comment rather than filing a second copy. If the work
+   already shipped, close the issue as completed with a link to the pull request instead of
+   starting it again.
 
 2. **Pick the form and its type.** The five forms are a bug, an enhancement or gap, a spike, a
    documentation problem and a question, and the type is the same choice: `Bug`, `Feature`,
@@ -55,6 +58,11 @@ from a terminal writes its own body.
    binary, testable criteria that decide when it can be closed) and `## Conditions of
    satisfaction` (one sentence naming the observable outcome, plus only the issue-specific
    gates beyond the standing rules). `Spike`, `Documentation` and `Question` do not carry them.
+
+   **A `Feature` is a story, not a task.** It describes the overarching goal in full and carries no
+   implementation detail. The implementation is filed as `Task` or `Bug` sub-issues under it
+   (`--parent <feature>`), each one a single concern that one pull request finishes. Work that is
+   one concern on its own is a `Task`, not a `Feature`.
 
 3. **Name the blocking fact.** Every issue states, in one line, what would make it not worth
    doing: a decision, a release, a consumer, or "nothing, it is only waiting on capacity".
@@ -67,7 +75,7 @@ from a terminal writes its own body.
    corrects the mark; only a sweep by someone who never read it has nothing to go on.
 
 5. **Link what it depends on.** `--blocked-by 319` when it cannot start until another issue
-   lands; `--parent` when it is one part of a larger issue. Tech-debt issues use `--parent 451`,
+   lands; `--parent` when it is one part of a larger issue; every `Task` or `Bug` that implements a `Feature` is its sub-issue. Tech-debt issues use `--parent 451`,
    the umbrella issue. The dependency fields say *order*, and a board column or a milestone
    cannot stand in for them.
 
@@ -90,7 +98,7 @@ from a terminal writes its own body.
    The outcome is visible end to end.
    EOF
 
-   gh issue create --type Feature --blocked-by 319 \
+   gh issue create --type Task --blocked-by 319 \
      --title "feat(doctor): say the verdict is unknown instead of false" \
      --body-file /tmp/issue.md
    ```
@@ -155,7 +163,7 @@ at the time, and the cost lands months later on someone who was not in the sessi
 
 - **Filing with three fields and leaving the rest at zero.** It is a note to the tracker, not an
   orderable unit of work, and nothing ever fails on it. BAD: `gh issue create --title "No issue
-  skill" --body "We should add one" --label enhancement`. GOOD: `--type Feature`, both fields,
+  skill" --body "We should add one" --label enhancement`. GOOD: `--type Task`, both fields,
   and the dependency on what it waits for.
 - **Typing a spike `Feature`.** A spike produces evidence, and the type is what a reader filters
   on. BAD: `--type Feature` on a question that ends in a decision. GOOD: `--type Spike`.
@@ -183,6 +191,14 @@ at the time, and the cost lands months later on someone who was not in the sessi
 - **Filing an issue for work already in a branch.** The issue duplicates what the pull request
   says, and the two disagree within a week. BAD: open an issue for a change you are mid-way
   through. GOOD: let the pull request name its issue and keep the branch as the record.
+- **Filing implementation work as a `Feature`.** The `Feature` is the story and its sub-issues are
+  the work, so a `Feature` that is one code change has no story to close. BAD: `--type Feature`
+  for "add a flag to `check`". GOOD: `--type Task --parent <feature>`.
+- **Starting work that already shipped.** A search of issues alone misses the merged pull request.
+  BAD: implement the issue, then find the same change in `git log`. GOOD: search merged PRs first,
+  and close the issue as completed with a link to the PR.
+- **A finishing PR that does not close its issue.** BAD: "Refs #12" on the last pull request of a
+  `Task`. GOOD: `Closes #12`, and close the `Feature` once its story is complete.
 - **Polishing the title and skipping the blocking fact.** The title is what a reader scans; the
   blocking fact is what decides whether they can start. BAD: "improve backlog hygiene." GOOD:
   "waiting on the triage rule landing, so there is a shape to enforce."

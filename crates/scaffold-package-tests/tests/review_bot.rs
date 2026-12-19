@@ -91,18 +91,64 @@ fn an_unknown_reviewbot_is_refused() {
 }
 
 #[test]
-fn the_default_providers_are_the_primary_and_two_fallbacks_in_order() {
+fn the_default_providers_are_opencode_go_first_and_three_fallbacks_in_order() {
+    let w = render(&[], "");
+    let text = content(&w, WORKFLOW);
+    assert!(text.contains("config.model: openai/glm-5.3"), "{text}");
+    assert!(
+        text.contains(
+            r#"config.fallback_models: '["gemini/gemini-3.5-flash", "mistral/mistral-small-2603", "cerebras/gpt-oss-120b"]'"#
+        ),
+        "{text}"
+    );
+}
+
+#[test]
+fn the_default_opencode_go_provider_passes_its_key_and_its_endpoint() {
     let w = render(&[], "");
     let text = content(&w, WORKFLOW);
     assert!(
-        text.contains("config.model: gemini/gemini-3.5-flash"),
+        text.contains("OPENAI.KEY: ${{ secrets.OPENCODE_API_KEY }}"),
         "{text}"
     );
     assert!(
-        text.contains(
-            r#"config.fallback_models: '["mistral/mistral-small-2603", "cerebras/gpt-oss-120b"]'"#
-        ),
+        text.contains("OPENAI.API_BASE: https://opencode.ai/zen/go/v1"),
         "{text}"
+    );
+    assert!(
+        text.contains("for name in OPENCODE_API_KEY GEMINI_API_KEY"),
+        "the key check lists every secret: {text}"
+    );
+}
+
+#[test]
+fn a_provider_without_an_endpoint_sets_no_api_base() {
+    let w = render(&[], &providers(&[("only/one", "ONE_KEY", "ONE_KEY")]));
+    assert!(!content(&w, WORKFLOW).contains("API_BASE"));
+}
+
+#[test]
+fn the_endpoint_is_checked() {
+    let with = |model: &str, base: &str| {
+        error(&format!(
+            "prAgentProviders = new Listing<Provider> {{ new {{ model = \"{model}\"; secret = \"K\"; env = \"OPENAI.KEY\"; apiBase = \"{base}\" }} }}"
+        ))
+    };
+    let m = with("openai/x", "http://example.com/v1");
+    assert!(m.contains("apiBase") && m.contains("https"), "{m}");
+    let m = with("openai/x", "https://exa mple.com");
+    assert!(m.contains("apiBase") && m.contains("plain"), "{m}");
+    let m = with("gemini/x", "https://example.com/v1");
+    assert!(m.contains("apiBase") && m.contains("openai/"), "{m}");
+    let m = error(
+        r#"prAgentProviders = new Listing<Provider> {
+            new { model = "openai/a"; secret = "A_KEY"; env = "OPENAI.KEY"; apiBase = "https://a.example/v1" }
+            new { model = "openai/b"; secret = "A_KEY"; env = "OPENAI.KEY"; apiBase = "https://b.example/v1" }
+        }"#,
+    );
+    assert!(
+        m.contains("apiBase") && m.contains("shared OpenAI endpoint"),
+        "{m}"
     );
 }
 
@@ -267,4 +313,17 @@ fn the_comment_trigger_is_ignored_by_zizmor_with_the_reason_on_the_on_line() {
         on_line.contains("checks out no pull request code"),
         "{on_line}"
     );
+}
+
+#[test]
+fn the_key_check_warns_when_the_primary_secret_is_missing() {
+    let w = render(&[], "");
+    let text = content(&w, WORKFLOW);
+    assert!(text.contains("primary=OPENCODE_API_KEY"), "{text}");
+    assert!(text.contains("elif [ -z \"${!primary}\" ]"), "{text}");
+    assert!(
+        text.contains("::warning::PR Agent: the primary model's secret $primary is not set"),
+        "{text}"
+    );
+    assert!(!text.contains("echo \"${!primary}\""), "{text}");
 }

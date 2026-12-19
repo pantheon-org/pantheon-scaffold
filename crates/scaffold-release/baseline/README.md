@@ -65,3 +65,4 @@ Refresh history:
 
 - 2026-12-18, #586: 41 of the 61 configurations changed, in `.pkl-gen/manifest.json` only. Each entry gained a `builtins` list naming the Builtin that renders the file; no other file moved.
 - 2026-12-18, #435: 1 of the 61 configurations changed (the root render), only in `.github/renovate.json5` (`"mode": "full"` from `presets/renovate.pkl`) and the manifest hash. No other configuration changed.
+- 2026-12-19, #588: 24 of the 61 configurations changed (every one that renders `pr-agent.yml`), only in `.github/workflows/pr-agent.yml` (OpenCode Go as the first provider, `OPENAI.KEY` and `OPENAI.API_BASE`, and the primary-secret warning) and the manifest hash. No other file moved.

@@ -294,7 +294,7 @@
     },
     ".github/scripts/release-bump.sh": {
       "class": "owned",
-      "hash": "b786f4187fffe8a81719bbd6345903607bd2e43f3e0cd129de3194329d948530",
+      "hash": "d8957997809f1763abd3fb4ae71893f4d8f2074c4a37d84599b4cdde2f4bb3ff",
       "builtins": [
         "release-bump"
       ]
@@ -417,7 +417,7 @@
     },
     ".github/workflows/release-bump.yml": {
       "class": "owned",
-      "hash": "6309460205fc344a2b54234ff3c42fe6d5e6de204df482ca765312158a7a42d8",
+      "hash": "d46c1d553cc619b4e17298e4577f2ccd95174b3056be2b97612086f82b9ec034",
       "builtins": [
         "release-bump"
       ]

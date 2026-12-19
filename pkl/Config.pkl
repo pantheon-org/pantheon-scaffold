@@ -268,6 +268,12 @@ class Options {
   /// `.github/dependabot.yml`, `renovate` renders `.github/renovate.json5`; each keeps the bot off the files the package owns. Renovate needs its
   /// GitHub App installed on the repository. `without` still leaves either builtin out, and wins over this option.
   updater: ("auto"|"dependabot"|"renovate") = "auto"
+  /// Whether Renovate keeps a pinned Dependency Dashboard issue (#435). Unset means on wherever the renovate builtin renders: `.github/renovate.json5`
+  /// gets `dependencyDashboard: { pinned: true, labels: ["dependencies"] }`. `false` renders `dependencyDashboard: { enabled: false }`, so no dashboard
+  /// issue is kept. The hosted Renovate app creates and updates the issue; the package only configures it. Setting it to `true` while the updater
+  /// resolves to `dependabot`, or while `without` leaves out `"renovate"`, is an error. `upgrade` writes `dependencyDashboard = false` into a
+  /// `scaffold.pkl` that leaves it unset and renders Renovate, so an existing consumer keeps its old configuration (ADR-0053).
+  dependencyDashboard: Boolean?
   /// Whether release-please-config.json and .release-please-manifest.json are seeded (written once, never overwritten). Set it to false when the
   /// repository keeps its release-please configuration somewhere else.
   seedReleaseConfig: Boolean = true

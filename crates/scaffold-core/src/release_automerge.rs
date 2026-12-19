@@ -164,12 +164,18 @@ fn is_ident_byte(byte: u8) -> bool {
 
 /// Whether `scaffold.pkl`'s text sets `releaseAutomerge` (in `options` or otherwise), ignoring comments and strings.
 pub fn sets_release_automerge(text: &str) -> bool {
+    sets_option(text, OPTION)
+}
+
+/// Whether `scaffold.pkl`'s text assigns `option` (in `options` or otherwise), ignoring comments and strings. Shared with the
+/// other options whose default changed (`dependency_dashboard`).
+pub(crate) fn sets_option(text: &str, option: &str) -> bool {
     let masked = masked(text);
     let bytes = masked.as_bytes();
     let mut from = 0;
-    while let Some(offset) = masked[from..].find(OPTION) {
+    while let Some(offset) = masked[from..].find(option) {
         let start = from.saturating_add(offset);
-        let end = start.saturating_add(OPTION.len());
+        let end = start.saturating_add(option.len());
         let before_ok = start == 0 || !is_ident_byte(bytes[start - 1]);
         if before_ok {
             let rest = masked[end..].trim_start_matches(char::is_whitespace);
@@ -230,7 +236,13 @@ fn options_braces(masked: &str) -> Option<(usize, usize)> {
 /// The config text with `releaseAutomerge = "variable"` added to its `options` block, or `None` when the config already sets
 /// the option. A config with no `options` block gains one at the end; an existing block keeps its layout.
 pub fn pinned(text: &str) -> Option<String> {
-    if sets_release_automerge(text) {
+    pinned_line(text, OPTION, OLD_LINE)
+}
+
+/// The config text with `line` added to its `options` block, or `None` when the config already sets `option`. Shared with the
+/// other options whose default changed (`dependency_dashboard`).
+pub(crate) fn pinned_line(text: &str, option: &str, line: &str) -> Option<String> {
+    if sets_option(text, option) {
         return None;
     }
     let masked = masked(text);
@@ -239,7 +251,7 @@ pub fn pinned(text: &str) -> Option<String> {
         if !out.ends_with('\n') {
             out.push('\n');
         }
-        out.push_str(&format!("\noptions {{\n  {OLD_LINE}\n}}\n"));
+        out.push_str(&format!("\noptions {{\n  {line}\n}}\n"));
         return Some(out);
     };
     let inner = &text[open + 1..close];
@@ -249,19 +261,19 @@ pub fn pinned(text: &str) -> Option<String> {
     if closing_prefix.chars().all(|c| c == ' ' || c == '\t') {
         // The closing brace starts its line: add a line above it at the block's inner indent.
         let indent = format!("{closing_prefix}  ");
-        let mut out = String::with_capacity(text.len() + indent.len() + OLD_LINE.len() + 2);
+        let mut out = String::with_capacity(text.len() + indent.len() + line.len() + 2);
         out.push_str(&text[..line_start]);
         out.push_str(&indent);
-        out.push_str(OLD_LINE);
+        out.push_str(line);
         out.push('\n');
         out.push_str(&text[line_start..]);
         return Some(out);
     }
     if inner.trim().is_empty() {
-        let mut out = String::with_capacity(text.len() + OLD_LINE.len() + 2);
+        let mut out = String::with_capacity(text.len() + line.len() + 2);
         out.push_str(&text[..open + 1]);
         out.push(' ');
-        out.push_str(OLD_LINE);
+        out.push_str(line);
         out.push(' ');
         out.push_str(&text[close..]);
         return Some(out);
@@ -270,10 +282,10 @@ pub fn pinned(text: &str) -> Option<String> {
     let trimmed = before_close.trim_end_matches([' ', '\t']);
     let insert_at = open + 1 + trimmed.len();
     let separator = if trimmed.ends_with(';') { " " } else { "; " };
-    let mut out = String::with_capacity(text.len() + separator.len() + OLD_LINE.len());
+    let mut out = String::with_capacity(text.len() + separator.len() + line.len());
     out.push_str(&text[..insert_at]);
     out.push_str(separator);
-    out.push_str(OLD_LINE);
+    out.push_str(line);
     out.push_str(&text[insert_at..]);
     Some(out)
 }
@@ -281,15 +293,6 @@ pub fn pinned(text: &str) -> Option<String> {
 /// The notice when `scaffold.pkl`'s text leaves `releaseAutomerge` unset, or `None` when it sets the option.
 pub fn notice_if_unset(text: &str) -> Option<&'static str> {
     (!sets_release_automerge(text)).then_some(NOTICE)
-}
-
-/// Reads the config at `path` and returns the notice when it leaves `releaseAutomerge` unset.
-///
-/// # Errors
-/// Returns an error when the config cannot be read.
-pub fn notice_for_file(path: &std::path::Path) -> Result<Option<&'static str>, String> {
-    let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
-    Ok(notice_if_unset(&text))
 }
 
 #[cfg(test)]
@@ -387,14 +390,6 @@ mod tests {
         assert!(!sets_release_automerge(
             "releaseAutomergeCron = \"17 2 * * 1\""
         ));
-    }
-
-    #[test]
-    fn notice_for_file_reports_an_unreadable_config_with_its_path() {
-        let dir = tempfile::tempdir().unwrap();
-        let missing = dir.path().join("scaffold.pkl");
-        let error = notice_for_file(&missing).unwrap_err();
-        assert!(error.contains("scaffold.pkl"), "{error}");
     }
 
     #[test]

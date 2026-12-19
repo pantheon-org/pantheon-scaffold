@@ -20,6 +20,23 @@ entries:
       text: "#336"
       url: https://github.com/pantheon-org/pantheon-scaffold/issues/336
     review_by: "2027-06-15"
+  - id: no-renovate-cli-dashboard-workflow
+    what: A workflow that runs the Renovate CLI on github.token to create the Dependency Dashboard, with its script and a dependency-dashboard Builtin
+    why: >-
+      Renovate looks for its dashboard only among issues its own user created,
+      so a CLI run on github.token would own a second dashboard that the hosted
+      app never updates. A repository-level "mode": "full" lets the hosted app
+      create and keep the one dashboard, and the renovate Builtin renders it
+      (ADR-0053).
+    decided: "2026-12-18"
+    status: active
+    reopen_if: >-
+      The hosted Renovate app stops honouring a repository-level mode, or a
+      consumer uses Renovate without the hosted app.
+    decided_in:
+      text: "#435"
+      url: https://github.com/pantheon-org/pantheon-scaffold/issues/435
+    review_by: "2027-06-18"
   - id: no-codeql-for-rust
     what: CodeQL code scanning for this repository
     why: >-

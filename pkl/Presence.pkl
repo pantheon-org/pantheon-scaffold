@@ -242,6 +242,16 @@ local function backlogIssueProblem(opts: Config.Options, without: List<String>):
   if (opts.backlogIssue && without.contains("backlog-issue"))
     "options.backlogIssue is true but options.without leaves out \"backlog-issue\", which is the builtin that uses it. Remove one of the two."
   else
+    dependencyDashboardProblem(opts, without)
+
+/// What is wrong with the `dependencyDashboard` option, or null. Only an explicit `true` can be wrong: unset follows the renovate builtin, and
+/// `true` where that builtin does not render would configure a dashboard nobody reads.
+local function dependencyDashboardProblem(opts: Config.Options, without: List<String>): String? =
+  if (opts.dependencyDashboard == true && opts.resolvedUpdater() != "renovate")
+    "options.dependencyDashboard is true but options.updater resolves to \"\(opts.resolvedUpdater())\", and the dashboard is Renovate's. Remove options.dependencyDashboard, or set options.updater = \"renovate\"."
+  else if (opts.dependencyDashboard == true && without.contains("renovate"))
+    "options.dependencyDashboard is true but options.without leaves out \"renovate\", which is the builtin that uses it. Remove one of the two."
+  else
     rustIdiomsProblem(opts, without)
 
 /// What is wrong with the `rustIdioms` option, or null. The toggle with its builtin left out, or in a repository that is not Rust, is an error

@@ -33,6 +33,9 @@ pub fn git(dir: &Path, args: &[&str]) -> String {
             "user.email=test@example.invalid",
             "-c",
             "commit.gpgsign=false",
+            // A personal global ignore file (core.excludesFile) must not decide what a test repository commits.
+            "-c",
+            "core.excludesFile=/dev/null",
         ])
         .args(args);
     for (key, _) in std::env::vars() {

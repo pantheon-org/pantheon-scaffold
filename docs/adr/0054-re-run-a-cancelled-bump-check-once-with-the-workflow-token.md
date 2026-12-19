@@ -1,4 +1,4 @@
-# ADR-0053: Re-run a cancelled bump check once, with the workflow token
+# ADR-0054: Re-run a cancelled bump check once, with the workflow token
 
 - **Status:** Accepted
 - **Date:** 2026-12-19

@@ -29,8 +29,9 @@ function workflow(): Workflows.Workflow = new {
 
     Runs when an issue changes, nightly (a pull request opening or merging, and a
     field edited on its own, send no issue event), and by hand. A burst of edits
-    cancels the runs in progress, so the last one writes. It writes only the issue
-    body: no comment and no commit.
+    cancels the runs in progress, so the last one writes. It writes the issue body,
+    and gives Renovate's open Dependency Dashboard the issue type Dashboard where
+    the repository has that type: no comment and no commit.
     """#
   name = "Backlog issue"
   on = new Mapping<String, Any?> {

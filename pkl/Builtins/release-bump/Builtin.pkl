@@ -46,7 +46,7 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
       name = "Bump the version after a release"
       `if` = "github.event.workflow_run.event == 'push'"
       `timeout-minutes` = Values.releaseBumpWaitMinutes + 15
-      // actions write lets the workflow token re-run a job of the bump pull request that was cancelled, once (#602, ADR-0053).
+      // actions write lets the workflow token re-run a job of the bump pull request that was cancelled, once (#602, ADR-0054).
       permissions = new Mapping {
         ["contents"] = "read"
         ["actions"] = "write"

@@ -778,7 +778,80 @@ pub fn publish(
             );
         }
     }
+    type_dashboards(root, program, (owner, name), issues, err);
     Ok(outcome)
+}
+
+/// The open Renovate dashboards whose type is not [`DASHBOARD_TYPE`]: the ones `publish` types.
+fn untyped_dashboards(issues: &[Issue]) -> impl Iterator<Item = &Issue> {
+    issues.iter().filter(|issue| {
+        issue.is_open() && issue.dashboard && issue.kind.as_deref() != Some(DASHBOARD_TYPE)
+    })
+}
+
+/// Gives each open Renovate dashboard the type [`DASHBOARD_TYPE`] (#435), because Renovate cannot set an issue type. Where the
+/// repository has no such type nothing is sent; a type GitHub refuses, or drops (it ignores a type change from a token without
+/// push access), is a warning on `err`, not a failure, because the page is still written. Only the type is sent, never a body.
+fn type_dashboards(
+    root: &Path,
+    program: &str,
+    (owner, name): (&str, &str),
+    issues: &[Issue],
+    err: &mut dyn Write,
+) {
+    let targets: Vec<&Issue> = untyped_dashboards(issues).collect();
+    if targets.is_empty() {
+        return;
+    }
+    let types_path = format!("repos/{owner}/{name}/issue-types");
+    let types = match run(program, root, &["api", &types_path, "--jq", ".[].name"]) {
+        Ok(types) => types,
+        Err(message) => {
+            let _ = writeln!(
+                err,
+                "warning: the issue types could not be read ({message}), so the Dependency Dashboard was not given the type {DASHBOARD_TYPE}"
+            );
+            return;
+        }
+    };
+    if !types.lines().any(|t| t.trim() == DASHBOARD_TYPE) {
+        return;
+    }
+    let field = format!("type={DASHBOARD_TYPE}");
+    for issue in targets {
+        let path = format!("repos/{owner}/{name}/issues/{}", issue.number);
+        let set = run(
+            program,
+            root,
+            &[
+                "api",
+                "-X",
+                "PATCH",
+                &path,
+                "-f",
+                &field,
+                "--jq",
+                ".type.name // empty",
+            ],
+        );
+        match set {
+            Ok(kind) if kind.trim() == DASHBOARD_TYPE => {}
+            Ok(_) => {
+                let _ = writeln!(
+                    err,
+                    "warning: GitHub did not set the type of #{}: it drops a type change from a token without push access, so give the workflow contents: write or set {DASHBOARD_TYPE} by hand",
+                    issue.number
+                );
+            }
+            Err(message) => {
+                let _ = writeln!(
+                    err,
+                    "warning: the type of #{} was not set ({message}); set {DASHBOARD_TYPE} by hand from the issue's sidebar",
+                    issue.number
+                );
+            }
+        }
+    }
 }
 
 /// What the runner's `backlog` command asks for.
@@ -831,6 +904,13 @@ pub fn command(
                     None => "would create and pin a new issue".to_owned(),
                 };
                 let _ = writeln!(err, "dry run: {target}");
+                for dashboard in untyped_dashboards(&issues) {
+                    let _ = writeln!(
+                        err,
+                        "dry run: would set the type {DASHBOARD_TYPE} on #{} where the repository has it",
+                        dashboard.number
+                    );
+                }
             }
             return Ok(None);
         }

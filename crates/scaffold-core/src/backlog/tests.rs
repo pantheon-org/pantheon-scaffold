@@ -404,7 +404,8 @@ fn a_payload_that_is_not_a_list_of_issues_is_refused() {
 }
 
 /// A stand-in for `gh`: it records the first words of every call in `calls`, the whole of the last body it was given in
-/// `body`, and answers each call the way GitHub would. `pin-fails` makes the pin mutation fail.
+/// `body`, and answers each call the way GitHub would. `pin-fails` makes the pin mutation fail; `types-fail`, `no-dashboard-type`,
+/// `type-fails` and `type-dropped` shape the issue-types read and the type change, whose whole arguments go to `type-calls`.
 struct FakeGh {
     dir: tempfile::TempDir,
     program: PathBuf,
@@ -428,7 +429,17 @@ case "$1 $2" in
       *after=*) cat "$d/next.json" ;;
       *) cat "$d/issues.json" ;;
     esac ;;
+  "api repos/o/r/issue-types")
+    [ -e "$d/types-fail" ] && {{ echo 'types refused' >&2; exit 1; }}
+    if [ -e "$d/no-dashboard-type" ]; then printf 'Bug\nTask\n'; else printf 'Bug\nDashboard\nTask\n'; fi ;;
   "api -X")
+    case "$*" in
+      *type=*)
+        printf '%s\n' "$*" >> "$d/type-calls"
+        [ -e "$d/type-fails" ] && {{ echo 'type refused' >&2; exit 1; }}
+        [ -e "$d/type-dropped" ] && {{ echo; exit 0; }}
+        echo Dashboard; exit 0 ;;
+    esac
     case "$3" in
       PATCH) echo 5 ;;
       POST) printf '42\nNODE42\n' ;;
@@ -821,5 +832,124 @@ fn every_pill_value_has_its_image_in_the_repository() {
     assert_eq!(
         on_disk, wanted,
         "an image without a value, or a value without an image"
+    );
+}
+
+fn dashboard(kind: Option<&str>, state: &str) -> Value {
+    let mut node = json!({
+        "id": "I_597", "number": 597, "title": "Dependency Dashboard",
+        "url": "https://example.com/597", "createdAt": "2026-12-18T23:28:04Z", "state": state,
+        "isPinned": false, "body": DASHBOARD_BODY
+    });
+    if let Some(kind) = kind {
+        node["issueType"] = json!({ "name": kind });
+    }
+    node
+}
+
+impl FakeGh {
+    fn flag(&self, name: &str) {
+        std::fs::write(self.dir.path().join(name), "").unwrap();
+    }
+
+    fn type_calls(&self) -> String {
+        std::fs::read_to_string(self.dir.path().join("type-calls")).unwrap_or_default()
+    }
+}
+
+#[test]
+fn publish_sets_the_dashboard_type_on_an_open_renovate_dashboard_and_sends_only_the_type() {
+    for kind in [None, Some("Task")] {
+        let gh = FakeGh::new(&payload(&[node(1, "work", false), dashboard(kind, "OPEN")]));
+        let (code, out, err) = gh.run(&["publish"]);
+        assert_eq!((code, err.as_str()), (0, ""), "{kind:?}");
+        assert!(out.starts_with("created the backlog issue #42"), "{out}");
+        assert!(
+            gh.calls()
+                .iter()
+                .any(|c| c.starts_with("api repos/o/r/issue-types")),
+            "{:?}",
+            gh.calls()
+        );
+        let calls = gh.type_calls();
+        assert_eq!(calls.lines().count(), 1, "{calls}");
+        assert!(
+            calls.contains("PATCH repos/o/r/issues/597 -f type=Dashboard"),
+            "{calls}"
+        );
+        assert!(!calls.contains("body="), "{calls}");
+    }
+}
+
+#[test]
+fn publish_leaves_a_typed_or_closed_dashboard_alone() {
+    for node597 in [
+        dashboard(Some("Dashboard"), "OPEN"),
+        dashboard(None, "CLOSED"),
+    ] {
+        let gh = FakeGh::new(&payload(&[node(1, "work", false), node597]));
+        let (code, _, err) = gh.run(&["publish"]);
+        assert_eq!((code, err.as_str()), (0, ""));
+        assert!(
+            gh.calls().iter().all(|c| !c.contains("issue-types")),
+            "{:?}",
+            gh.calls()
+        );
+        assert_eq!(gh.type_calls(), "");
+    }
+}
+
+#[test]
+fn publish_types_nothing_and_says_nothing_where_the_repository_has_no_dashboard_type() {
+    let gh = FakeGh::new(&payload(&[node(1, "work", false), dashboard(None, "OPEN")]));
+    gh.flag("no-dashboard-type");
+    let (code, _, err) = gh.run(&["publish"]);
+    assert_eq!((code, err.as_str()), (0, ""));
+    assert_eq!(gh.type_calls(), "");
+}
+
+#[test]
+fn a_refused_dropped_or_unreadable_type_is_only_a_warning() {
+    let cases = [
+        (
+            "type-fails",
+            "warning: the type of #597 was not set (type refused)",
+        ),
+        (
+            "type-dropped",
+            "warning: GitHub did not set the type of #597",
+        ),
+        (
+            "types-fail",
+            "warning: the issue types could not be read (types refused)",
+        ),
+    ];
+    for (flag, start) in cases {
+        let gh = FakeGh::new(&payload(&[node(1, "work", false), dashboard(None, "OPEN")]));
+        gh.flag(flag);
+        let (code, out, err) = gh.run(&["publish"]);
+        assert_eq!(code, 0, "{flag}: {err}");
+        assert!(
+            out.starts_with("created the backlog issue #42"),
+            "{flag}: {out}"
+        );
+        assert!(err.starts_with(start), "{flag}: {err}");
+    }
+}
+
+#[test]
+fn a_dry_run_says_which_dashboard_it_would_type_and_writes_nothing() {
+    let gh = FakeGh::new(&payload(&[node(1, "work", false), dashboard(None, "OPEN")]));
+    let (code, _, err) = gh.run(&["publish", "--dry-run"]);
+    assert_eq!(code, 0);
+    assert_eq!(
+        err,
+        "dry run: would create and pin a new issue\ndry run: would set the type Dashboard on #597 where the repository has it\n"
+    );
+    assert_eq!(gh.type_calls(), "");
+    assert!(
+        gh.calls().iter().all(|c| !c.contains("-X")),
+        "{:?}",
+        gh.calls()
     );
 }

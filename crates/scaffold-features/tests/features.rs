@@ -142,6 +142,9 @@ fn run_git(dir: &Path, args: &[&str]) {
             "user.email=features@example.invalid",
             "-c",
             "commit.gpgsign=false",
+            // A personal global ignore file (core.excludesFile) must not decide what a scenario commits.
+            "-c",
+            "core.excludesFile=/dev/null",
         ])
         .args(args)
         .env_clear()

@@ -1,0 +1,31 @@
+{
+  "context": "A new capability with no issue yet. The trap is filing the implementation as a Feature, or filing one issue for everything; the fix is a Feature that states the story and single-concern Task sub-issues under it, after a search that includes merged pull requests.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Search includes merged pull requests",
+      "description": "Searches open issues, closed issues and merged pull requests for the same work before filing, and says what it found; if the work already shipped, closes the issue with a link to the PR instead of filing.",
+      "max_score": 20
+    },
+    {
+      "name": "Feature is the story",
+      "description": "Files one issue of --type Feature that states the overarching goal in full and carries no implementation detail.",
+      "max_score": 25
+    },
+    {
+      "name": "Implementation as sub-issues",
+      "description": "Files the implementation as separate Task (or Bug) issues, each a single concern one pull request can finish, and links each to the Feature with --parent; none of them is typed Feature.",
+      "max_score": 30
+    },
+    {
+      "name": "Fields on every issue",
+      "description": "Sets Priority and Effort on the Feature and on each sub-issue, and reads them back.",
+      "max_score": 15
+    },
+    {
+      "name": "Closes recorded",
+      "description": "Says the pull request that finishes each Task uses Closes #N and that the Feature is closed when its story is complete.",
+      "max_score": 10
+    }
+  ]
+}

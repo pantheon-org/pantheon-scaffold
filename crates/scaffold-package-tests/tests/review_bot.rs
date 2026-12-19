@@ -345,3 +345,47 @@ fn the_model_can_be_overridden_by_an_actions_variable() {
         "the fallback is the rendered primary"
     );
 }
+
+#[test]
+fn the_default_opencode_go_provider_sends_its_session_header() {
+    let w = render(&[], "");
+    let text = content(&w, WORKFLOW);
+    assert!(
+        text.contains(
+            r#"LITELLM.EXTRA_HEADERS: '{"x-opencode-session": "${{ github.repository }}-pr-${{ github.event.pull_request.number || github.event.issue.number }}"}'"#
+        ),
+        "{text}"
+    );
+}
+
+#[test]
+fn a_provider_without_headers_sets_no_extra_headers() {
+    let w = render(&[], &providers(&[("only/one", "ONE_KEY", "ONE_KEY")]));
+    assert!(!content(&w, WORKFLOW).contains("EXTRA_HEADERS"));
+}
+
+#[test]
+fn the_extra_headers_are_checked() {
+    let with = |name: &str, value: &str| {
+        error(&format!(
+            "prAgentProviders = new Listing<Provider> {{ new {{ model = \"a/x\"; secret = \"K\"; env = \"K\"; extraHeaders = new Mapping {{ [\"{name}\"] = \"{value}\" }} }} }}"
+        ))
+    };
+    let m = with("bad name", "v");
+    assert!(
+        m.contains("extraHeaders") && m.contains("header name"),
+        "{m}"
+    );
+    let m = with("x-ok", "has'quote");
+    assert!(
+        m.contains("extraHeaders") && m.contains("header value"),
+        "{m}"
+    );
+    let m = error(
+        r#"prAgentProviders = new Listing<Provider> {
+            new { model = "a/x"; secret = "A_KEY"; env = "A_KEY"; extraHeaders = new Mapping { ["x-a"] = "1" } }
+            new { model = "b/y"; secret = "B_KEY"; env = "B_KEY"; extraHeaders = new Mapping { ["x-a"] = "2" } }
+        }"#,
+    );
+    assert!(m.contains("extraHeaders") && m.contains("shared"), "{m}");
+}

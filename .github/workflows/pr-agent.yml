@@ -64,6 +64,7 @@ jobs:
         GOOGLE_AI_STUDIO.GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         MISTRAL.KEY: ${{ secrets.MISTRAL_API_KEY }}
         CEREBRAS_API_KEY: ${{ secrets.CEREBRAS_API_KEY }}
+        LITELLM.EXTRA_HEADERS: '{"x-opencode-session": "${{ github.repository }}-pr-${{ github.event.pull_request.number || github.event.issue.number }}"}'
         OPENAI.API_BASE: https://opencode.ai/zen/go/v1
         github_action_config.auto_describe: 'true'
         github_action_config.auto_review: 'true'

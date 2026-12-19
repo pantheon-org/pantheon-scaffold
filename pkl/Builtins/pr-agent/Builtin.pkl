@@ -17,6 +17,10 @@ local function bySecret(providers: List<Config.Provider>): List<Config.Provider>
 local function byEnv(providers: List<Config.Provider>): List<Config.Provider> =
   providers.distinctBy((p) -> p.env)
 
+/// The headers as the JSON object `LITELLM.EXTRA_HEADERS` takes. The names and values are validated to a plain set of characters, so they need no escaping.
+local function headersJson(headers: Mapping<String, String>): String =
+  "{" + headers.toMap().entries.map((e) -> "\"\(e.first)\": \"\(e.second)\"").join(", ") + "}"
+
 /// The models after the first, as the JSON list `config.fallback_models` takes. One provider gives `[]`.
 local function fallbackModels(models: List<String>): String =
   "[" + models.drop(1).map((m) -> "\"\(m)\"").join(", ") + "]"
@@ -96,6 +100,10 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
             ["config.custom_model_max_tokens"] = "128000"
             for (p in byEnv(providers)) { [p.env] = "${{ secrets.\(p.secret) }}" }
             // pr-agent has one shared `[openai]` endpoint, so the validation allows one apiBase and the first is the one.
+            // The headers are one host-level setting, so the validation allows one distinct set and the first is the one.
+            when (providers.any((p) -> p.extraHeaders != null)) {
+              ["LITELLM.EXTRA_HEADERS"] = headersJson(providers.find((p) -> p.extraHeaders != null).extraHeaders!!)
+            }
             when (providers.any((p) -> p.apiBase != null)) {
               ["OPENAI.API_BASE"] = providers.find((p) -> p.apiBase != null).apiBase
             }

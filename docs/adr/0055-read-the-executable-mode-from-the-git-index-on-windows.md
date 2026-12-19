@@ -13,7 +13,7 @@ The contract gives every file a mode, `Mode::Regular` or `Mode::Executable`. The
 - On Linux and macOS the filesystem bit stays the source of truth. Nothing changes there.
 - On Windows, and wherever git's `core.fileMode` is false, the mode is the one the git index records, read with `git ls-files --stage -z -- <paths>` (`100755` against `100644`). The runner already runs git (`guard.rs`, `cache_folders.rs`).
 - `check` reports `Reason::Mode` for a tracked file whose index mode differs from the contract, with the fix `git update-index --chmod=+x <path>` (or `-x`). An untracked file has no recorded mode, so only its content is checked.
-- `render` on that path writes content only and never stages. For a new file whose contract mode is executable it warns, naming the file and giving `git add --chmod=+x <path>`; `--strict` turns the warning into a failure.
+- `render` on that path writes content only and never stages. For a new file whose contract mode is executable, and for any tracked file whose index mode differs from the contract mode (in either direction), it warns, naming the file and giving `git add --chmod=+x <path>` for a new file or `git update-index --chmod=+x <path>` (or `-x`) for a tracked one; `--strict` turns the warning into a failure. `check` reports the same tracked-file case as `Reason::Mode`.
 - The rule is the same for every file class. The rendered `.sh` scripts do not need to run on Windows; the runner only keeps their recorded mode right.
 - One function chooses the mode source (`Filesystem` or `Index`), so both are testable on Linux.
 

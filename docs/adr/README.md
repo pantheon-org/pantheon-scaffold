@@ -73,3 +73,4 @@ Where the other kinds of record live:
 | [0052](0052-mutate-the-pushed-diff-on-main-and-the-full-set-nightly-in-shards.md) | Mutate the pushed diff on main and the full set nightly in shards | Accepted | 2026-12-18 |
 | [0053](0053-run-renovate-in-full-mode-and-pin-its-dashboard.md) | Run Renovate in full mode and pin its Dependency Dashboard | Accepted | 2026-12-19 |
 | [0054](0054-re-run-a-cancelled-bump-check-once-with-the-workflow-token.md) | Re-run a cancelled bump check once, with the workflow token | Accepted | 2026-12-19 |
+| [0055](0055-read-the-executable-mode-from-the-git-index-on-windows.md) | Read the executable mode from the git index on Windows | Proposed | 2026-12-19 |

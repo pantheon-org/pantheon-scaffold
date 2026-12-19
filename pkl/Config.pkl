@@ -54,6 +54,9 @@ class Provider {
   secret: String
   /// The variable the key is passed in. It is the name pr-agent or litellm reads (a pr-agent setting has dots in it), and a provider whose variable they do not read silently does not work.
   env: String
+  /// The base URL of an OpenAI-compatible endpoint, for a provider that is not served by a litellm provider of its own (OpenCode Go, for example). The model
+  /// is then `openai/<model>` and `env` is `OPENAI.KEY`. pr-agent has one shared `[openai]` endpoint, so at most one endpoint is valid across the list.
+  apiBase: String?
 }
 
 class Options {
@@ -286,6 +289,9 @@ class Options {
   /// The LLM providers of the pr-agent workflow, in order: the first is the primary model, the others are fallbacks. One provider is valid. Each key is a
   /// repository secret, and the workflow skips cleanly when none of them is set.
   prAgentProviders: Listing<Provider> = new {
+    // OpenCode Go (a subscription, OpenAI-compatible). The model id and the endpoint are unverified until the first run with the key set: check them
+    // against `<apiBase>/models`.
+    new { model = "openai/glm-5.3"; secret = "OPENCODE_API_KEY"; env = "OPENAI.KEY"; apiBase = "https://opencode.ai/zen/go/v1" }
     new { model = "gemini/gemini-3.5-flash"; secret = "GEMINI_API_KEY"; env = "GOOGLE_AI_STUDIO.GEMINI_API_KEY" }
     new { model = "mistral/mistral-small-2603"; secret = "MISTRAL_API_KEY"; env = "MISTRAL.KEY" }
     new { model = "cerebras/gpt-oss-120b"; secret = "CEREBRAS_API_KEY"; env = "CEREBRAS_API_KEY" }

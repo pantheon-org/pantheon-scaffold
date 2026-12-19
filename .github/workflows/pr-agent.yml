@@ -36,14 +36,18 @@ jobs:
       id: key
       run: |
         present=false
-        for name in GEMINI_API_KEY MISTRAL_API_KEY CEREBRAS_API_KEY; do
+        primary=OPENCODE_API_KEY
+        for name in OPENCODE_API_KEY GEMINI_API_KEY MISTRAL_API_KEY CEREBRAS_API_KEY; do
           if [ -n "${!name}" ]; then present=true; fi
         done
         echo "present=$present" >> "$GITHUB_OUTPUT"
         if [ "$present" = false ]; then
           echo "::notice::PR Agent skipped: no provider key is set as a repository secret."
+        elif [ -z "${!primary}" ]; then
+          echo "::warning::PR Agent: the primary model's secret $primary is not set, so the review falls back to the next provider. Set it with: gh secret set $primary"
         fi
       env:
+        OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
         GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
         CEREBRAS_API_KEY: ${{ secrets.CEREBRAS_API_KEY }}
@@ -53,12 +57,14 @@ jobs:
       continue-on-error: true
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        config.model: gemini/gemini-3.5-flash
-        config.fallback_models: '["mistral/mistral-small-2603", "cerebras/gpt-oss-120b"]'
+        config.model: openai/glm-5.3
+        config.fallback_models: '["gemini/gemini-3.5-flash", "mistral/mistral-small-2603", "cerebras/gpt-oss-120b"]'
         config.custom_model_max_tokens: '128000'
+        OPENAI.KEY: ${{ secrets.OPENCODE_API_KEY }}
         GOOGLE_AI_STUDIO.GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         MISTRAL.KEY: ${{ secrets.MISTRAL_API_KEY }}
         CEREBRAS_API_KEY: ${{ secrets.CEREBRAS_API_KEY }}
+        OPENAI.API_BASE: https://opencode.ai/zen/go/v1
         github_action_config.auto_describe: 'true'
         github_action_config.auto_review: 'true'
         github_action_config.auto_improve: 'false'

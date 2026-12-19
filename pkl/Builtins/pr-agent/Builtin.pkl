@@ -67,12 +67,15 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
           }
           run = """
             present=false
+            primary=\(providers.first.secret)
             for name in \(bySecret(providers).map((p) -> p.secret).join(" ")); do
               if [ -n "${!name}" ]; then present=true; fi
             done
             echo "present=$present" >> "$GITHUB_OUTPUT"
             if [ "$present" = false ]; then
               echo "::notice::PR Agent skipped: no provider key is set as a repository secret."
+            elif [ -z "${!primary}" ]; then
+              echo "::warning::PR Agent: the primary model's secret $primary is not set, so the review falls back to the next provider. Set it with: gh secret set $primary"
             fi
 
             """
@@ -90,6 +93,10 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
             // The fallback models are not in pr-agent's table of context sizes, so without this they fail the moment the primary is unavailable.
             ["config.custom_model_max_tokens"] = "128000"
             for (p in byEnv(providers)) { [p.env] = "${{ secrets.\(p.secret) }}" }
+            // pr-agent has one shared `[openai]` endpoint, so the validation allows one apiBase and the first is the one.
+            when (providers.any((p) -> p.apiBase != null)) {
+              ["OPENAI.API_BASE"] = providers.find((p) -> p.apiBase != null).apiBase
+            }
             ["github_action_config.auto_describe"] = "true"
             ["github_action_config.auto_review"] = "true"
             ["github_action_config.auto_improve"] = "false"

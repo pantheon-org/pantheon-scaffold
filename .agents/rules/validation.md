@@ -44,6 +44,8 @@ cargo mutants --package scaffold-core --features schema --jobs 2 --in-diff /tmp/
 cargo mutants --package scaffold-cli --package scaffold-release --jobs 2 --in-diff /tmp/pr.diff
 ```
 
+No local command runs the whole mutant set, and neither does a push to `main`: the `mutation` workflow (`.github/workflows/mutation.yml`) runs it nightly in eight shards (`--shard k/8 --sharding round-robin`), and on any pull request that changes that workflow ([ADR-0052](../../docs/adr/0052-mutate-the-pushed-diff-on-main-and-the-full-set-nightly-in-shards.md)). To reproduce one shard, run its two commands with `--shard <k>/8 --sharding round-robin` in place of `--in-diff`.
+
 A survivor is a missing test: add one that kills it, or exclude it by name in `.cargo/mutants.toml` with the reason beside it as [failures.md](failures.md) says. The `mutation` step of the `hk` pre-push hook runs the same package commands against the branch diff through `.github/scripts/run-mutation-tests.sh`, only for the package sets the diff touches, under `nice` and `taskpolicy` with `--jobs 1` and `--jobserver-tasks` at half the logical CPUs, and skips locally while another worktree holds the mutation lock; its `test` step runs `cargo test --workspace --exclude scaffold-features --locked`, so a Rust change is tested before the push ([git-hooks.md](git-hooks.md)).
 
 The contract guard runs inside the workspace tests. `contract.schema.json` is generated from the types in `crates/scaffold-core/src/contract.rs`: change a type, run the generator, and commit what it writes. When the change touches the contract, run the guard alone for a fast loop:

@@ -2,24 +2,28 @@
 #
 # retry-runnerless-jobs.sh
 #
-# Re-runs the failed jobs of a finished `ci` run when every one of them is a macOS job that never got a runner: GitHub sometimes cancels
-# the `macos-latest` job of a pull request after it waited for a machine that never came, and the red check says nothing about the
-# change. Run by .github/workflows/retry-runnerless.yml when a `ci` run completes without success.
+# Re-runs the failed jobs of a finished `ci` or `mutation` run when every one of them is a macOS job that never got a runner: GitHub
+# sometimes cancels the `macos-latest` job of a pull request after it waited for a machine that never came, and the red check says nothing
+# about the change. Run by .github/workflows/retry-runnerless.yml when a run of a workflow it watches completes without success.
 #
-# When a `ci` run on `main` ends red after retries (or with a real failure that cannot be retried), one Bug issue is filed, naming the run and
+# When a run on `main` ends red after retries (or with a real failure that cannot be retried), one Bug issue is filed, naming the run and
 # every failed job (#523). Open and closed issues are listed for the marker `<!-- ci-failure: RUN_ID -->`, so a retry, a manual re-run or a
-# repeated workflow_run never files the same run twice.
+# repeated workflow_run never files the same run twice. A `ci` run gets an issue of its own. Any other workflow (the nightly `mutation`
+# run, #591) adds a comment to its open `<workflow>: main run ... is red` issue when there is one, so a run that stays red night after night
+# keeps one issue rather than filing one a night.
 #
 # Env: GH_TOKEN (a token that may re-run workflows and read the runs), GH_REPO (owner/name), RUN_ID, RUN_ATTEMPT (the run that finished),
 #      HEAD_BRANCH (its branch), RUN_URL (the run's link, for the issue), MAX_ATTEMPTS (default 3, so at most two retries),
-#      ISSUES_TOKEN (optional token that may read and write issues; defaults to GH_TOKEN).
+#      ISSUES_TOKEN (optional token that may read and write issues; defaults to GH_TOKEN),
+#      WORKFLOW_NAME (the workflow's name; default `ci`), WORKFLOW_ID (its id or file name; default `ci.yml`).
 #
 #   - no failed job: say so and stop.
-#   - a newer `ci` run on the same branch: the run was replaced (a new push), so it is left alone.
+#   - a newer run of the same workflow on the same branch: the run was replaced (a new push), so it is left alone.
 #   - any failed job that ran on a runner, or that is not a macOS job: a real failure, never retried.
 #   - the run is at its last attempt: a warning, and the run stays red.
 #   - otherwise: POST rerun-failed-jobs, which re-runs the failed jobs and the jobs that depend on them.
-#   - on `main`, when the run ends red (a real failure, or the last attempt still runnerless): file one issue for the run.
+#   - on `main`, when the run ends red (a real failure, or the last attempt still runnerless): file one issue for the run, or for a
+#     workflow other than `ci`, comment on its open issue.
 
 set -euo pipefail
 
@@ -29,6 +33,8 @@ set -euo pipefail
 : "${HEAD_BRANCH:?HEAD_BRANCH is needed}"
 max="${MAX_ATTEMPTS:-3}"
 issues_token="${ISSUES_TOKEN:-$GH_TOKEN}"
+workflow="${WORKFLOW_NAME:-ci}"
+workflow_id="${WORKFLOW_ID:-ci.yml}"
 
 # One line per failed job: name, runner name (empty when no runner took it), runner labels, number of steps. The fields are joined
 # with the unit separator, not a tab: read collapses a run of tabs, so an empty runner name would vanish.
@@ -41,7 +47,7 @@ if [ -z "$failed" ]; then
   exit 0
 fi
 
-latest="$(gh api "repos/$GH_REPO/actions/workflows/ci.yml/runs?branch=$HEAD_BRANCH&per_page=1" --jq '.workflow_runs[0].id')"
+latest="$(gh api "repos/$GH_REPO/actions/workflows/$workflow_id/runs?branch=$HEAD_BRANCH&per_page=1" --jq '.workflow_runs[0].id')"
 if [ "$latest" != "$RUN_ID" ]; then
   echo "Not retrying: run $latest replaced run $RUN_ID on $HEAD_BRANCH."
   exit 0
@@ -64,7 +70,57 @@ while IFS=$'\x1f' read -r name runner labels steps; do
   fi
 done < <(printf '%s\n' "$failed")
 
-# file_main_failure_issue: files one Bug issue for the red run on main, unless an issue with its marker already exists.
+# run_summary: the run's link and its failed jobs, as Markdown lines for an issue body or a comment.
+run_summary() {
+  echo "[$workflow run $RUN_ID](${RUN_URL:-https://github.com/$GH_REPO/actions/runs/$RUN_ID}) on \`main\` finished red at attempt $RUN_ATTEMPT."
+  echo ""
+  echo "Failed jobs:"
+  echo ""
+  for name in "${names[@]}"; do
+    echo "- \`$name\`"
+  done
+}
+
+# open_workflow_issue: prints the number of the oldest open "<workflow>: main run ... is red" issue, or nothing when none is open.
+open_workflow_issue() {
+  local open
+  if ! open="$(GH_TOKEN="$issues_token" gh issue list --repo "$GH_REPO" --state open --limit 500 \
+    --json number,title 2> /dev/null)"; then
+    echo "::warning::Could not list the open issues; nothing filed for run $RUN_ID." >&2
+    return 1
+  fi
+  jq -r --arg p "$workflow: main run " '[ .[] | select(.title | startswith($p)) | .number ] | min // empty' <<< "$open"
+}
+
+# comment_on_open_issue <number> <marker>: adds the run to the open issue, unless one of its comments already carries the run's marker.
+comment_on_open_issue() {
+  local number="$1" marker="$2" comments body
+  if ! comments="$(GH_TOKEN="$issues_token" gh api "repos/$GH_REPO/issues/$number/comments?per_page=100" --jq '.[].body' 2> /dev/null)"; then
+    echo "::warning::Could not read the comments of issue #$number; nothing added for run $RUN_ID."
+    return 1
+  fi
+  if [[ "$comments" == *"$marker"* ]]; then
+    echo "Issue #$number already tracks run $RUN_ID."
+    return 0
+  fi
+  body="$(mktemp)"
+  {
+    run_summary
+    echo ""
+    echo "$marker"
+  } > "$body"
+  if GH_TOKEN="$issues_token" gh issue comment "$number" --repo "$GH_REPO" --body-file "$body" < /dev/null > /dev/null; then
+    echo "Added run $RUN_ID to issue #$number."
+  else
+    rm -f "$body"
+    echo "::warning::Could not add run $RUN_ID to issue #$number."
+    return 1
+  fi
+  rm -f "$body"
+}
+
+# file_main_failure_issue: files one Bug issue for the red run on main, unless an issue with its marker already exists. For a workflow
+# other than ci, an open issue of that workflow gets a comment instead.
 file_main_failure_issue() {
   local marker="<!-- ci-failure: $RUN_ID -->" issues existing body url
   if ! issues="$(GH_TOKEN="$issues_token" gh issue list --repo "$GH_REPO" --state all --limit 500 \
@@ -79,18 +135,19 @@ file_main_failure_issue() {
     echo "Issue #$existing already tracks run $RUN_ID."
     return 0
   fi
+  if [ "$workflow" != "ci" ]; then
+    open="$(open_workflow_issue)" || return 1
+    if [ -n "$open" ]; then
+      comment_on_open_issue "$open" "$marker"
+      return
+    fi
+  fi
 
   body="$(mktemp)"
   {
     echo "## What happened"
     echo ""
-    echo "[ci run $RUN_ID](${RUN_URL:-https://github.com/$GH_REPO/actions/runs/$RUN_ID}) on \`main\` finished red at attempt $RUN_ATTEMPT."
-    echo ""
-    echo "Failed jobs:"
-    echo ""
-    for name in "${names[@]}"; do
-      echo "- \`$name\`"
-    done
+    run_summary
     echo ""
     echo "## Consumer impact"
     echo ""
@@ -98,18 +155,22 @@ file_main_failure_issue() {
     echo ""
     echo "## Acceptance criteria"
     echo ""
-    echo "- [ ] \`ci\` on \`main\` has no failing job for this commit"
-    echo "- [ ] the next \`ci\` run on \`main\` is green"
+    echo "- [ ] \`$workflow\` on \`main\` has no failing job for this commit"
+    echo "- [ ] the next \`$workflow\` run on \`main\` is green"
     echo ""
     echo "## Conditions of satisfaction"
     echo ""
-    echo "\`ci\` on \`main\` is green again and run $RUN_ID no longer blocks a release."
+    if [ "$workflow" = "ci" ]; then
+      echo "\`ci\` on \`main\` is green again and run $RUN_ID no longer blocks a release."
+    else
+      echo "\`$workflow\` on \`main\` is green again."
+    fi
     echo ""
     echo "$marker"
   } > "$body"
 
   if url="$(GH_TOKEN="$issues_token" gh issue create --repo "$GH_REPO" --type Bug \
-    --title "ci: main run $RUN_ID is red" --body-file "$body" < /dev/null)"; then
+    --title "$workflow: main run $RUN_ID is red" --body-file "$body" < /dev/null)"; then
     echo "Filed issue ${url}."
   else
     rm -f "$body"

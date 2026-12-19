@@ -274,8 +274,8 @@ jobs:
       - name: Lint the consumer check sample
         run: mise x -- actionlint crates/scaffold-package-tests/fixtures/consumer-check.yml
 
-  # Mutation testing takes about ten minutes in full, so it runs beside the other checks and not inside them. A pull request
-  # mutates only the code its diff touches; every push to main runs the full set, so a survivor elsewhere cannot hide.
+  # Mutation testing runs beside the other checks and not inside them. A pull request and a push to main both mutate only the code
+  # their diff touches; the whole set no longer fits in one job, so it runs nightly in shards in mutation.yml (ADR-0052, #591).
   # cargo-mutants fails on any surviving mutant (stricter than the 90 percent of the plan); a justified survivor is excluded
   # by name in .cargo/mutants.toml, with the reason beside it.
   # A diff that touches no mutated Rust source adds no mutant, so the job skips everything after checkout: a pkl, docs or test
@@ -291,7 +291,7 @@ jobs:
       contents: read
     env:
       GITHUB_TOKEN: ${{ github.token }}
-      # On a push, `before` is the previous head; on a new branch it is all zeros, and the step below runs the full set.
+      # On a push, `before` is the previous head; on a new branch it is all zeros, and the job skips: mutation.yml runs the full set.
       BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -301,8 +301,9 @@ jobs:
       - name: Decide whether the diff can add a mutant
         id: diff
         run: |
-          if [ -z "$BASE_SHA" ] || [ "$BASE_SHA" = 0000000000000000000000000000000000000000 ]; then
-            echo "run=true" >> "$GITHUB_OUTPUT"
+          if [ -z "$BASE_SHA" ] || ! git cat-file -e "$BASE_SHA^{commit}" 2> /dev/null; then
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "No base commit to compare with: mutation testing is skipped here; the mutation workflow runs the full set nightly." >> "$GITHUB_STEP_SUMMARY"
           elif git diff --name-only "$BASE_SHA"...HEAD -- crates/scaffold-core/src crates/scaffold-cli/src crates/scaffold-release/src .cargo/mutants.toml | grep -q .; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
@@ -335,19 +336,14 @@ jobs:
       - name: Install cargo-mutants
         if: steps.diff.outputs.run == 'true' && steps.cache.outputs.cache-hit != 'true'
         run: cargo install cargo-mutants --version 27.1.0 --locked
-      - name: Mutation-test the code this pull request changes
-        if: github.event_name == 'pull_request' && steps.diff.outputs.run == 'true'
+      - name: Mutation-test the changed code
+        if: steps.diff.outputs.run == 'true'
         run: |
           git diff "$BASE_SHA"...HEAD > "$RUNNER_TEMP/pr.diff"
           # `scaffold-core` with the `schema` feature: the generator in contract_schema.rs is behind it, and without the feature
           # cargo-mutants cannot see it (every mutant there is missed).
           mise x -- cargo mutants --package scaffold-core --features schema --jobs 2 --in-diff "$RUNNER_TEMP/pr.diff"
           mise x -- cargo mutants --package scaffold-cli --package scaffold-release --jobs 2 --in-diff "$RUNNER_TEMP/pr.diff"
-      - name: Mutation-test the whole Rust core
-        if: github.event_name != 'pull_request' && steps.diff.outputs.run == 'true'
-        run: |
-          mise x -- cargo mutants --package scaffold-core --features schema --jobs 2
-          mise x -- cargo mutants --package scaffold-cli --package scaffold-release --jobs 2
 
   # The features (features/*.feature), run against the Rust build: every scenario, nothing skipped. One definition lives in
   # features-rust.yml, because the matrix is not the same on every event. On a pull request they run on the two Linux targets only: they test

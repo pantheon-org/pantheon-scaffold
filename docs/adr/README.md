@@ -27,7 +27,7 @@ Where the other kinds of record live:
 | [0006](0006-customise-builtins-with-presets.md) | Customise Builtins with Presets | Accepted | 2026-11-11 |
 | [0007](0007-render-builtin-templates-with-minijinja.md) | Render Builtin templates with minijinja in the runner | Superseded | 2026-11-14 |
 | [0008](0008-classify-files-and-guard-writes-and-deletes.md) | Classify rendered files as owned, seed or external, and guard writes and deletes | Accepted | 2026-11-07 |
-| [0009](0009-release-as-a-pre-release-and-promote-separately.md) | Release the package and the runner together as a pre-release, and promote separately | Accepted | 2026-11-07 |
+| [0009](0009-release-as-a-pre-release-and-promote-separately.md) | Release the package and the runner together as a pre-release, and promote separately | Superseded | 2026-11-07 |
 | [0010](0010-let-release-please-own-versions-and-do-not-adopt-git-cliff.md) | Let release-please own versions and changelog, and do not adopt git-cliff | Accepted | 2026-11-15 |
 | [0011](0011-ship-the-runner-as-native-static-binaries-for-three-targets.md) | Ship the runner as native binaries for three targets, static on Linux | Accepted | 2026-11-11 |
 | [0012](0012-verify-release-provenance-before-upgrade-writes.md) | Verify release provenance before `upgrade` writes anything | Accepted | 2026-11-07 |
@@ -64,9 +64,10 @@ Where the other kinds of record live:
 | [0043](0043-generate-builtin-configs-from-pkl-code.md) | Generate Builtin config files from Pkl code | Accepted | 2026-12-16 |
 | [0044](0044-report-consumer-adoption-through-a-dedicated-github-app.md) | Report consumer adoption through a dedicated GitHub App | Superseded | 2026-12-17 |
 | [0045](0045-verify-adoption-reports-with-github-oidc-in-a-worker.md) | Verify adoption reports with GitHub OIDC in a Cloudflare Worker | Accepted | 2026-12-18 |
-| [0046](0046-promote-a-release-automatically-after-its-verify-jobs-pass.md) | Promote a release automatically after its verify jobs pass | Proposed | 2026-12-18 |
+| [0046](0046-promote-a-release-automatically-after-its-verify-jobs-pass.md) | Promote a release automatically after its verify jobs pass | Accepted | 2026-12-18 |
 | [0047](0047-gate-required-checks-at-the-job-level-on-changed-paths.md) | Gate required checks at the job level on changed paths | Proposed | 2026-12-17 |
 | [0048](0048-render-the-analysis-and-testing-recipes-by-default.md) | Render the analysis and testing recipes by default | Proposed | 2026-12-18 |
 | [0049](0049-detect-per-repo-files-that-duplicate-a-builtin.md) | Detect per-repo files that duplicate a Builtin | Proposed | 2026-12-18 |
 | [0050](0050-build-release-binaries-on-the-release-pull-request-not-on-every-pull-request.md) | Build the release binaries on the release pull request, not on every pull request | Proposed | 2026-12-18 |
 | [0051](0051-record-the-builtin-behind-each-file-in-the-manifest.md) | Record the Builtin behind each file in the manifest | Proposed | 2026-12-18 |
+| [0052](0052-mutate-the-pushed-diff-on-main-and-the-full-set-nightly-in-shards.md) | Mutate the pushed diff on main and the full set nightly in shards | Accepted | 2026-12-18 |

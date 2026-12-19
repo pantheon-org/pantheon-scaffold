@@ -1,6 +1,6 @@
 # ADR-0009: Release the package and the runner together as a pre-release, and promote separately
 
-- **Status:** Accepted
+- **Status:** Superseded by [ADR-0046](0046-promote-a-release-automatically-after-its-verify-jobs-pass.md) (the manual dispatch; the pre-release gate, the guards and never re-publishing stand)
 - **Date:** 2026-11-07
 - **Provenance:** Inferred on 2026-12-06 from [release-process.md](../release-process.md). The release pipeline landed in #12; the promotion workflow came later (its "Phase 8").
 - **Legacy refs:** decisions 46, 78, 81, 90, 91

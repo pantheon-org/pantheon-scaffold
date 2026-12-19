@@ -1,7 +1,8 @@
-# When a `ci` run finishes without success, re-runs its failed jobs if every one of them is a macOS job that never got a runner
-# (GitHub sometimes cancels a queued `macos-latest` job after waiting for a machine that never came). A job that ran and failed is
+# When a `ci` or `mutation` run finishes without success, re-runs its failed jobs if every one of them is a macOS job that never got a
+# runner (GitHub sometimes cancels a queued `macos-latest` job after waiting for a machine that never came). A job that ran and failed is
 # never retried, and the run is retried at most twice (attempt 3 is the last). The rules are in .github/scripts/retry-runnerless-jobs.sh.
-# When a `ci` run on `main` ends red after retries, the same script files one Bug issue for the run, deduplicated by a marker in its body.
+# When a run on `main` ends red after retries, the same script files one Bug issue for the run, deduplicated by a marker in its body; a red
+# nightly `mutation` run adds a comment to that workflow's open issue instead of filing another (#591).
 #
 # It uses the pantheon-ai-bot App token, not GITHUB_TOKEN, to re-run a workflow: a re-run that GITHUB_TOKEN starts would not trigger
 # this workflow again when it finishes, so the second retry would never happen. Needs the secret GH_APP_PRIVATE_KEY, and the App
@@ -12,6 +13,7 @@ name: retry-runnerless
   workflow_run:
     workflows:
     - ci
+    - mutation
     types:
     - completed
 permissions: {}
@@ -20,7 +22,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   retry:
-    name: Retry macOS jobs that got no runner
+    name: Retry macOS jobs that got no runner, report red runs on main
     runs-on: ubuntu-latest
     if: github.event.workflow_run.conclusion == 'failure' || github.event.workflow_run.conclusion == 'cancelled'
     permissions:
@@ -50,4 +52,6 @@ jobs:
         RUN_ID: ${{ github.event.workflow_run.id }}
         RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
         HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+        WORKFLOW_NAME: ${{ github.event.workflow_run.name }}
+        WORKFLOW_ID: ${{ github.event.workflow_run.workflow_id }}
         RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.event.workflow_run.id }}

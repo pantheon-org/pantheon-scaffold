@@ -88,7 +88,9 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
           uses = Tools.prAgentImage
           env = new Mapping {
             ["GITHUB_TOKEN"] = "${{ secrets.GITHUB_TOKEN }}"
-            ["config.model"] = providers.first.model
+            // A repository or organisation Actions variable overrides the primary model without a render; unset or empty keeps the rendered one. The model id
+            // is validated to a plain id, so it is safe inside the quotes.
+            ["config.model"] = "${{ vars.PR_AGENT_MODEL || '\(providers.first.model)' }}"
             ["config.fallback_models"] = fallbackModels(providers.map((p) -> p.model))
             // The fallback models are not in pr-agent's table of context sizes, so without this they fail the moment the primary is unavailable.
             ["config.custom_model_max_tokens"] = "128000"

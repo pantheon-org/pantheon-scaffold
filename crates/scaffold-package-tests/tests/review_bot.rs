@@ -94,7 +94,10 @@ fn an_unknown_reviewbot_is_refused() {
 fn the_default_providers_are_opencode_go_first_and_three_fallbacks_in_order() {
     let w = render(&[], "");
     let text = content(&w, WORKFLOW);
-    assert!(text.contains("config.model: openai/glm-5.3"), "{text}");
+    assert!(
+        text.contains("vars.PR_AGENT_MODEL || 'openai/glm-5.3'"),
+        "{text}"
+    );
     assert!(
         text.contains(
             r#"config.fallback_models: '["gemini/gemini-3.5-flash", "mistral/mistral-small-2603", "cerebras/gpt-oss-120b"]'"#
@@ -162,7 +165,7 @@ fn the_order_of_the_providers_is_the_order_of_fallback() {
         ]),
     );
     let text = content(&w, WORKFLOW);
-    assert!(text.contains("config.model: b/second"), "{text}");
+    assert!(text.contains("vars.PR_AGENT_MODEL || 'b/second'"), "{text}");
     assert!(
         text.contains(r#"config.fallback_models: '["a/first"]'"#),
         "{text}"
@@ -173,7 +176,7 @@ fn the_order_of_the_providers_is_the_order_of_fallback() {
 fn one_provider_has_no_fallbacks() {
     let w = render(&[], &providers(&[("only/one", "ONE_KEY", "ONE_KEY")]));
     let text = content(&w, WORKFLOW);
-    assert!(text.contains("config.model: only/one"), "{text}");
+    assert!(text.contains("vars.PR_AGENT_MODEL || 'only/one'"), "{text}");
     assert!(text.contains("config.fallback_models: '[]'"), "{text}");
     assert!(text.contains("ONE_KEY: ${{ secrets.ONE_KEY }}"), "{text}");
 }
@@ -326,4 +329,19 @@ fn the_key_check_warns_when_the_primary_secret_is_missing() {
         "{text}"
     );
     assert!(!text.contains("echo \"${!primary}\""), "{text}");
+}
+
+#[test]
+fn the_model_can_be_overridden_by_an_actions_variable() {
+    let w = render(&[], "");
+    let text = content(&w, WORKFLOW);
+    assert!(
+        text.contains("config.model: ${{ vars.PR_AGENT_MODEL || 'openai/glm-5.3' }}"),
+        "{text}"
+    );
+    let w = render(&[], &providers(&[("only/one", "ONE_KEY", "ONE_KEY")]));
+    assert!(
+        content(&w, WORKFLOW).contains("config.model: ${{ vars.PR_AGENT_MODEL || 'only/one' }}"),
+        "the fallback is the rendered primary"
+    );
 }

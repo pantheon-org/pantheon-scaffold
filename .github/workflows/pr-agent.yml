@@ -57,7 +57,7 @@ jobs:
       continue-on-error: true
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        config.model: openai/glm-5.3
+        config.model: ${{ vars.PR_AGENT_MODEL || 'openai/glm-5.3' }}
         config.fallback_models: '["gemini/gemini-3.5-flash", "mistral/mistral-small-2603", "cerebras/gpt-oss-120b"]'
         config.custom_model_max_tokens: '128000'
         OPENAI.KEY: ${{ secrets.OPENCODE_API_KEY }}

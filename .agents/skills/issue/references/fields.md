@@ -24,8 +24,8 @@ the web UI forms set the same value. One value per issue, from the account's lis
 | Type | Form | For |
 |---|---|---|
 | `Bug` | Bug report | Something that should work does not |
-| `Feature` | Enhancement or gap | A missing capability or a gap |
-| `Task` | — | A specific piece of work that is neither |
+| `Feature` | Enhancement or gap | The full story of a missing capability; its implementation is `Task` or `Bug` sub-issues |
+| `Task` | — | A single-concern piece of work, one pull request; usually a sub-issue of a `Feature` |
 | `Spike` | Spike or investigation | A question that needs evidence before a decision |
 | `Documentation` | Documentation | A page that is wrong, stale or missing |
 | `Question` | Question | How something works, when it is not a bug or a change |

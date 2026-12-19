@@ -125,6 +125,12 @@ are separate from the labels and from the fields. The
 [issue skill](../.agents/skills/issue/SKILL.md) is the agent-facing procedure for filing, and
 it says which fields to fill and what each one is for.
 
+Before filing, search open issues, closed issues and merged pull requests; an issue whose work
+already shipped is closed as completed with a link to the pull request. A `Feature` is the full
+story of a capability, and its implementation is filed as `Task` or `Bug` sub-issues
+(`--parent`), each one a single concern that one pull request finishes with `Closes #N`. The
+`Feature` is closed once its story is complete.
+
 ## Working an issue
 
 The [work-issue skill](../.agents/skills/work-issue/SKILL.md) is the agent-facing flow for an

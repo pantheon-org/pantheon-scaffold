@@ -368,6 +368,16 @@ local function providerProblem(providers: List<Config.Provider>): String? =
   let (badSecret = providers.findOrNull((p) -> !p.secret.matches(secretShape)))
   let (badEnv = providers.findOrNull((p) -> !p.env.matches(envShape)))
   let (badModel = providers.findOrNull((p) -> !p.model.matches(modelShape)))
+  let (baseShape = Regex(#"https://[A-Za-z0-9.-]+(:[0-9]+)?(/[A-Za-z0-9._~/-]*)?"#))
+  let (withBase = providers.filter((p) -> p.apiBase != null))
+  let (badBase = withBase.findOrNull((p) -> !p.apiBase!!.startsWith("https://")))
+  let (oddBase = withBase.findOrNull((p) -> !p.apiBase!!.matches(baseShape)))
+  let (withHeaders = providers.filter((p) -> p.extraHeaders != null))
+  let (headerNameShape = Regex(#"[A-Za-z0-9-]+"#))
+  let (headerValueShape = Regex(#"[A-Za-z0-9 ._:/${}|#-]*"#))
+  let (badHeaderName = withHeaders.flatMap((p) -> p.extraHeaders!!.toMap().keys.toList()).findOrNull((k) -> !k.matches(headerNameShape)))
+  let (badHeaderValue = withHeaders.flatMap((p) -> p.extraHeaders!!.toMap().values.toList()).findOrNull((v) -> !v.matches(headerValueShape)))
+  let (wrongModel = withBase.findOrNull((p) -> !p.model.startsWith("openai/")))
   if (providers.isEmpty)
     "options.prAgentProviders is empty: list at least one provider (model, secret, env), or choose reviewBot = \"coderabbit\"."
   else if (badModel != null)
@@ -376,6 +386,20 @@ local function providerProblem(providers: List<Config.Provider>): String? =
     "options.prAgentProviders has the secret \"\(badSecret.secret)\", which is not a secret name: use capital letters, digits and _, starting with a letter, because it is written into a `${{ secrets.NAME }}` expression."
   else if (badEnv != null)
     "options.prAgentProviders has the env \"\(badEnv.env)\", which is not a variable name: use letters, digits and _, with dots only between parts for a pr-agent setting such as `SECTION.KEY`."
+  else if (badBase != null)
+    "options.prAgentProviders has the apiBase \"\(badBase.apiBase)\", which is not https: pr-agent sends the key to it."
+  else if (oddBase != null)
+    "options.prAgentProviders has the apiBase \"\(oddBase.apiBase)\", which is not a plain https URL: use letters, digits and . - _ ~ / only, because it is written into the workflow."
+  else if (wrongModel != null)
+    "options.prAgentProviders sets an apiBase on the model \"\(wrongModel.model)\", which does not start with openai/: pr-agent reads the endpoint only for an openai/ model, so the setting would be ignored."
+  else if (withBase.map((p) -> p.apiBase).distinct.length > 1)
+    "options.prAgentProviders has more than one apiBase: pr-agent has one shared OpenAI endpoint, so every provider that sets an apiBase must set the same one."
+  else if (badHeaderName != null)
+    "options.prAgentProviders has the extraHeaders name \"\(badHeaderName)\", which is not a header name: use letters, digits and - only."
+  else if (badHeaderValue != null)
+    "options.prAgentProviders has the extraHeaders value \"\(badHeaderValue)\", which is not a plain header value: use letters, digits, spaces and . _ : / $ { } | # - only, because it is written into a JSON string in the workflow (a `${{ }}` expression is fine)."
+  else if (withHeaders.map((p) -> p.extraHeaders!!.toMap()).distinct.length > 1)
+    "options.prAgentProviders has different extraHeaders: pr-agent reads them as one shared setting, so every provider that sets extraHeaders must set the same ones."
   else if (providers.map((p) -> p.model).distinct.length != providers.length)
     "options.prAgentProviders lists the same model twice: each provider needs its own model, and the order is the order of fallback."
   else if (providers.any((a) -> providers.any((b) -> a.env == b.env && a.secret != b.secret)))

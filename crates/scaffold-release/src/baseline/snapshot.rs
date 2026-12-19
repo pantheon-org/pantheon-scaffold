@@ -1,7 +1,7 @@
 //! Renders a pantheon-scaffold tree with one binary and writes what came out, one JSON file per configuration. Ported from
 //! `runner/scripts/builtins-baseline/snapshot.ts`: the folder it writes was byte for byte the one the TypeScript wrote, until the pins of the files under `.github/` and of the manifest were masked in the hashes.
 //!
-//! Configurations: the tree's own `scaffold.pkl`, every `crates/scaffold-package-tests/fixtures/*/scaffold.pkl` (or `runner/test/fixtures/*/scaffold.pkl` in a tree from before they moved), and an option matrix written into
+//! Configurations: the tree's own `scaffold.pkl`, every `crates/scaffold-package-tests/fixtures/*/scaffold.pkl`, and an option matrix written into
 //! `<out dir>/_matrix` (skills, binary, compositeAction, features, plus error paths), all built on the tree's `pkl/` folder. Per
 //! configuration: the exit code, stdout and stderr of `contract`, `render` and `check`, every file written (path, mode, sha256) and the
 //! manifest as text. The tree path and the render directory are replaced by placeholders.
@@ -329,17 +329,12 @@ pub(super) fn placeholders_for_test(text: &str) -> String {
     .apply(text)
 }
 
-/// Renders every configuration and writes the snapshot. Returns the exit code.
-/// The folder of fixture configurations in a tree: the crate that holds them, or, in a tree from before they moved, `runner/test/fixtures`.
+/// The folder of fixture configurations in a tree: the one the package tests keep them in.
 fn fixtures_dir(tree: &Path) -> PathBuf {
-    let moved = tree.join("crates/scaffold-package-tests/fixtures");
-    if moved.is_dir() {
-        moved
-    } else {
-        tree.join("runner/test/fixtures")
-    }
+    tree.join("crates/scaffold-package-tests/fixtures")
 }
 
+/// Renders every configuration and writes the snapshot. Returns the exit code.
 pub fn snapshot(args: &Args, out: &mut dyn Write, err: &mut dyn Write) -> i32 {
     match snapshot_inner(args, out) {
         Ok(()) => 0,

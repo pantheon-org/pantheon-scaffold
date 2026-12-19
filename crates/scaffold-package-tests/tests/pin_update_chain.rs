@@ -11,7 +11,9 @@ use regex::Regex;
 use scaffold_package_tests::cli::run;
 use scaffold_package_tests::pinupdate::apply;
 use scaffold_package_tests::pkg::root;
-use scaffold_package_tests::repo::{clone_of, commit_all, git, temp_dir, tracked_files};
+use scaffold_package_tests::repo::{
+    clone_of, commit_all, git, isolate_git, temp_dir, tracked_files,
+};
 use scaffold_package_tests::serve::serve_routes;
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
@@ -218,14 +220,14 @@ fn run_pins_job(real: &[Pin], lowered: &Path) -> tempfile::TempDir {
     );
     assert!(record.exists() && summary.exists());
     render_and_check(lowered);
-    let collected = Command::new("bash")
+    let mut collect = Command::new("bash");
+    collect
         .arg(root().join(".github/scripts/collect-pin-update.sh"))
         .arg(work.path().join("out"))
         .arg(&record)
         .arg(&summary)
-        .current_dir(lowered)
-        .output()
-        .unwrap();
+        .current_dir(lowered);
+    let collected = isolate_git(&mut collect).output().unwrap();
     assert!(
         collected.status.success(),
         "collect: {}{}",

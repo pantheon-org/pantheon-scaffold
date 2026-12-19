@@ -124,10 +124,22 @@ impl ScaffoldWorld {
 }
 
 /// The environment the binary sees: the current one, without anything git reads from it and without `CI`, which changes how
-/// the runner judges a stale lock. A scenario that needs it sets it with a step.
+/// the runner judges a stale lock. A scenario that needs it sets it with a step. Git, and every script or hook the binary runs,
+/// reads neither the developer's global and system configuration nor their default ignore file, as in the bats tests'
+/// `tests/shell/test_helper.bash`: a personal setting such as `core.excludesFile` must not decide what a scenario commits or sees.
 fn clean_env() -> Vec<(String, String)> {
+    let isolation = [
+        ("GIT_CONFIG_GLOBAL", "/dev/null"),
+        ("GIT_CONFIG_SYSTEM", "/dev/null"),
+        ("GIT_CONFIG_NOSYSTEM", "1"),
+        ("GIT_CONFIG_COUNT", "1"),
+        ("GIT_CONFIG_KEY_0", "core.excludesFile"),
+        ("GIT_CONFIG_VALUE_0", "/dev/null"),
+    ]
+    .map(|(k, v)| (k.to_owned(), v.to_owned()));
     std::env::vars()
         .filter(|(k, _)| !k.starts_with("GIT_") && k != "CI")
+        .chain(isolation)
         .collect()
 }
 
@@ -142,9 +154,6 @@ fn run_git(dir: &Path, args: &[&str]) {
             "user.email=features@example.invalid",
             "-c",
             "commit.gpgsign=false",
-            // A personal global ignore file (core.excludesFile) must not decide what a scenario commits.
-            "-c",
-            "core.excludesFile=/dev/null",
         ])
         .args(args)
         .env_clear()

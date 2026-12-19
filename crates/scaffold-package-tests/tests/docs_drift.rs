@@ -3,7 +3,7 @@
 //! on `main` never blocks a pull request. The map it reads is `.github/docs-map.txt`.
 
 use scaffold_package_tests::pkg::root;
-use scaffold_package_tests::repo::{commit_all, git, git_repo, put};
+use scaffold_package_tests::repo::{commit_all, git, git_repo, isolate_git, put};
 use std::path::Path;
 use std::process::Command;
 
@@ -31,6 +31,7 @@ fn run_by(repo: &Path, base: &str, label: bool, author: Option<&str>) -> Run {
     if let Some(author) = author {
         cmd.env("PR_AUTHOR", author);
     }
+    isolate_git(&mut cmd);
     let out = cmd.output().unwrap();
     Run {
         code: out.status.code().unwrap_or(-1),

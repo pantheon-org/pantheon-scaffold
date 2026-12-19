@@ -6,7 +6,7 @@ use scaffold_package_tests::pinupdate::{
     workflow,
 };
 use scaffold_package_tests::pkg::root;
-use scaffold_package_tests::repo::{commit_all, git, put, temp_dir};
+use scaffold_package_tests::repo::{commit_all, git, isolate_git, put, temp_dir};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -52,6 +52,7 @@ fn collect(repo: &Path, freshness: Option<&str>, summary: Option<&str>) -> Colle
         std::fs::write(&path, text).unwrap();
         cmd.arg(path);
     }
+    isolate_git(&mut cmd);
     let output = cmd.output().expect("bash runs");
     Collected {
         code: output.status.code().unwrap_or(-1),

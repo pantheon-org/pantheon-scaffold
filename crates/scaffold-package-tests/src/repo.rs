@@ -16,7 +16,27 @@ pub fn temp_dir() -> tempfile::TempDir {
         .expect("a temporary directory")
 }
 
-/// Runs git in a directory with the `GIT_*` variables removed, so a hook or a worktree environment cannot redirect it. Returns stdout.
+/// Prepares a command that runs git, or a script that does, so that git sees only the test's own repository and configuration.
+/// The `GIT_*` variables are removed, so a hook or a worktree environment cannot redirect it. The global and system configuration
+/// files are not read, so a developer's settings cannot change what a test sees, as `tests/shell/test_helper.bash` does for the bats
+/// tests. `core.excludesFile` is set to `/dev/null` through the environment, so the default ignore file
+/// (`$XDG_CONFIG_HOME/git/ignore`) cannot hide a file from git or from a script that runs it.
+pub fn isolate_git(command: &mut Command) -> &mut Command {
+    for (key, _) in std::env::vars() {
+        if key.starts_with("GIT_") {
+            command.env_remove(key);
+        }
+    }
+    command
+        .env("GIT_CONFIG_GLOBAL", "/dev/null")
+        .env("GIT_CONFIG_SYSTEM", "/dev/null")
+        .env("GIT_CONFIG_NOSYSTEM", "1")
+        .env("GIT_CONFIG_COUNT", "1")
+        .env("GIT_CONFIG_KEY_0", "core.excludesFile")
+        .env("GIT_CONFIG_VALUE_0", "/dev/null")
+}
+
+/// Runs git in a directory isolated by [`isolate_git`]. Returns stdout.
 ///
 /// # Panics
 ///
@@ -33,16 +53,9 @@ pub fn git(dir: &Path, args: &[&str]) -> String {
             "user.email=test@example.invalid",
             "-c",
             "commit.gpgsign=false",
-            // A personal global ignore file (core.excludesFile) must not decide what a test repository commits.
-            "-c",
-            "core.excludesFile=/dev/null",
         ])
         .args(args);
-    for (key, _) in std::env::vars() {
-        if key.starts_with("GIT_") {
-            command.env_remove(key);
-        }
-    }
+    isolate_git(&mut command);
     let output = command.output().expect("git runs");
     assert!(
         output.status.success(),
@@ -177,4 +190,66 @@ pub fn write_script(path: &Path, body: &str) {
         }
     }
     panic!("{} stayed busy for five seconds", path.display());
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{git_init, isolate_git, put, temp_dir};
+    use std::path::Path;
+    use std::process::{Command, Output};
+
+    /// A home folder whose global git configuration ignores `.agents/` and names a user, and whose default ignore file
+    /// (`$XDG_CONFIG_HOME/git/ignore`) ignores `notes/`: what a developer's machine can hold.
+    fn hostile_home() -> tempfile::TempDir {
+        let home = temp_dir();
+        let ignore = home.path().join("global-ignore");
+        put(home.path(), "global-ignore", ".agents/\n");
+        put(
+            home.path(),
+            ".gitconfig",
+            &format!(
+                "[core]\n\texcludesFile = {}\n[user]\n\tname = leaked\n",
+                ignore.display()
+            ),
+        );
+        put(home.path(), ".config/git/ignore", "notes/\n");
+        home
+    }
+
+    fn isolated_git(repo: &Path, home: &Path, args: &[&str]) -> Output {
+        let mut command = Command::new("git");
+        command
+            .arg("-C")
+            .arg(repo)
+            .args(args)
+            .env("HOME", home)
+            .env("XDG_CONFIG_HOME", home.join(".config"));
+        isolate_git(&mut command).output().expect("git runs")
+    }
+
+    #[test]
+    fn an_isolated_git_sees_files_the_global_and_the_default_ignore_files_would_hide() {
+        let repo = git_init();
+        put(repo.path(), ".agents/README.md", "kept\n");
+        put(repo.path(), "notes/todo.md", "kept\n");
+        let home = hostile_home();
+        let status = isolated_git(
+            repo.path(),
+            home.path(),
+            &["status", "--porcelain", "--untracked-files=all"],
+        );
+        assert_eq!(
+            String::from_utf8_lossy(&status.stdout),
+            "?? .agents/README.md\n?? notes/todo.md\n"
+        );
+    }
+
+    #[test]
+    fn an_isolated_git_reads_no_global_configuration() {
+        let repo = git_init();
+        let home = hostile_home();
+        let name = isolated_git(repo.path(), home.path(), &["config", "user.name"]);
+        assert_eq!(String::from_utf8_lossy(&name.stdout), "");
+        assert_eq!(name.status.code(), Some(1));
+    }
 }

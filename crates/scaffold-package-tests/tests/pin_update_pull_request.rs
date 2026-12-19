@@ -2,7 +2,7 @@
 //! and opens the pull request. The remote is a local bare repository and `gh` is a stand-in that records its calls.
 
 use scaffold_package_tests::pkg::root;
-use scaffold_package_tests::repo::{git, put, temp_dir, write_script};
+use scaffold_package_tests::repo::{git, isolate_git, put, temp_dir, write_script};
 use std::path::PathBuf;
 use std::process::Command;
 
@@ -109,11 +109,7 @@ fn run(world: &World) -> (i32, String, String) {
         .env("REPO", "owner/name")
         .env("SUMMARY", &summary)
         .env("REMOTE", world.remote.path());
-    for (key, _) in std::env::vars() {
-        if key.starts_with("GIT_") {
-            cmd.env_remove(key);
-        }
-    }
+    isolate_git(&mut cmd);
     let out = cmd.output().expect("bash runs");
     (
         out.status.code().unwrap_or(-1),

@@ -109,9 +109,12 @@ fn a_build_runs_rustup_and_cargo_for_the_target_and_puts_the_binary_where_the_re
     };
     let s = setup(true);
     let result = build(&s, target, &["--out", "dist"], &[]);
+    // The tool prints the canonical path, and a temporary directory can sit behind a symlink (`/var` is `/private/var` on macOS).
     let asset = s
         .root
         .path()
+        .canonicalize()
+        .expect("the temporary directory exists")
         .join("dist")
         .join(format!("pantheon-scaffold-{target}"));
     assert_eq!(result.err, "");

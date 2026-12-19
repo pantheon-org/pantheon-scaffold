@@ -24,6 +24,8 @@ options {
   reviewBot = "pr-agent"
   // Renovate keeps the dependencies current here, in place of Dependabot: this repository dogfoods the renovate Builtin (ADR-0030).
   updater = "renovate"
+  // Renovate keeps its Dependency Dashboard pinned and labelled here (#435). Set explicitly so `upgrade` does not turn it off.
+  dependencyDashboard = true
   // The rulesets are kept as importable files under .github/rulesets/ (applied by hand); this workflow compares them with the live ones.
   // Needs the RULESET_READ_TOKEN secret (a fine-grained PAT with Administration: read) to compare; without it, it validates the files only.
   rulesets = true

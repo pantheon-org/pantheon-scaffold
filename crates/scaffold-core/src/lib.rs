@@ -22,6 +22,7 @@ pub mod backlog;
 pub mod cache_folders;
 pub mod check;
 pub mod checksums;
+pub mod dependency_dashboard;
 pub mod detach;
 pub mod doctor;
 pub mod drift_summary;

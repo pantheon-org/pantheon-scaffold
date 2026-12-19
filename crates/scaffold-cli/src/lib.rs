@@ -1328,17 +1328,22 @@ fn command_inner(
         Gate::Stop(code) => return Ok(code),
         Gate::Go(version) => version,
     };
-    if cmd == "render"
-        && let Some(notice) =
-            scaffold_core::release_automerge::notice_for_file(&resolve(cwd, config))?
-    {
-        if flags.strict {
+    if cmd == "render" {
+        let notices = changed_default_notices(&contract, &resolve(cwd, config))?;
+        if flags.strict && !notices.is_empty() {
+            let lines: Vec<String> = notices
+                .iter()
+                .map(|notice| format!("  {notice} (--strict)"))
+                .collect();
             io.complain(&format!(
-                "refused, nothing was written:\n  {notice} (--strict)"
+                "refused, nothing was written:\n{}",
+                lines.join("\n")
             ));
             return Ok(EXIT_REFUSED);
         }
-        io.complain(&format!("warning: {notice}"));
+        for notice in notices {
+            io.complain(&format!("warning: {notice}"));
+        }
     }
     for warning in scaffold_core::tools::warnings(&contract, &flags.root)
         .into_iter()
@@ -1426,6 +1431,26 @@ fn read_presets(
         hashes,
         unused,
     })
+}
+
+/// The notices for options whose default changed and that the config leaves unset: `releaseAutomerge` always, and
+/// `dependencyDashboard` when the render includes Renovate's file.
+fn changed_default_notices(
+    contract: &scaffold_core::contract::Contract,
+    config: &Path,
+) -> Result<Vec<&'static str>, String> {
+    let text = std::fs::read_to_string(config).map_err(|e| format!("{}: {e}", config.display()))?;
+    let renovate = contract
+        .files
+        .iter()
+        .any(|f| f.path == scaffold_core::renovate_move::RENDERED);
+    Ok([
+        scaffold_core::release_automerge::notice_if_unset(&text),
+        scaffold_core::dependency_dashboard::notice_if_unset(&text, renovate),
+    ]
+    .into_iter()
+    .flatten()
+    .collect())
 }
 
 fn load_contract(
@@ -2660,6 +2685,65 @@ mod tests {
                 "check ok: 3 owned file(s) match the render\n".to_owned(),
                 String::new()
             )
+        );
+    }
+
+    #[test]
+    fn render_warns_when_renovate_renders_and_dependency_dashboard_is_unset() {
+        let package = package();
+        let make = |dir: &Path, extra: &str| {
+            let config = dir.join("scaffold.pkl");
+            std::fs::write(
+                &config,
+                format!(
+                    "amends \"{package}/Config.pkl\"\n\noptions {{ ecosystem = \"rust\"; toolchain = \"1.96.1\"; releaseAutomerge = \"variable\"{extra} }}\n\nfiles {{ [\".github/renovate.json5\"] = new {{ content = \"{{}}\\n\" }} }}\n"
+                ),
+            )
+            .unwrap();
+            config.display().to_string()
+        };
+        let render = |extra: &str, strict: bool| {
+            let repo = tempfile::tempdir().unwrap();
+            let config = make(repo.path(), extra);
+            let root = repo.path().display().to_string();
+            let mut args = vec![
+                "render".to_owned(),
+                config,
+                "--root".to_owned(),
+                root,
+                "--allow-local-package".to_owned(),
+                package.clone(),
+            ];
+            if strict {
+                args.push("--strict".to_owned());
+            }
+            let args: Vec<&str> = args.iter().map(String::as_str).collect();
+            let (code, _, err) = go(&args, &here());
+            let written = repo.path().join(".github/renovate.json5").exists();
+            (code, err, written)
+        };
+        assert_eq!(
+            render("", false),
+            (
+                EXIT_OK,
+                format!("warning: {}\n", scaffold_core::dependency_dashboard::NOTICE),
+                true
+            )
+        );
+        assert_eq!(
+            render("", true),
+            (
+                EXIT_REFUSED,
+                format!(
+                    "refused, nothing was written:\n  {} (--strict)\n",
+                    scaffold_core::dependency_dashboard::NOTICE
+                ),
+                false
+            )
+        );
+        assert_eq!(
+            render("; dependencyDashboard = false", true),
+            (EXIT_OK, String::new(), true)
         );
     }
 

@@ -26,6 +26,12 @@ function file(opts: Config.Options, ownedPins: List<String>, cargo: Boolean, git
       content = commentBlock(header(opts, cargo)) + json.renderValue(new Dynamic {
         `$schema` = "https://docs.renovatebot.com/renovate-schema.json"
         `extends` = new Listing { "config:recommended" }
+        mode = "full"
+        dependencyDashboard =
+          if (opts.dependencyDashboard ?? true)
+            new Dynamic { pinned = true; labels = new Listing { "dependencies" } }
+          else
+            new Dynamic { enabled = false }
         semanticCommits = "enabled"
         schedule = new Listing { "* 0-8 * * 1" }
         minimumReleaseAge = "7 days"
@@ -107,7 +113,9 @@ local function header(opts: Config.Options, cargo: Boolean): String =
     Minor and patch bumps are grouped into one pull request per ecosystem; major
     bumps are raised individually so breaking changes are reviewed alone. Renovate
     is off for the files the scaffold renders, whose pins move with the scaffold.
-    Needs the Renovate GitHub App on the repository.
+    Needs the Renovate GitHub App on the repository. Full mode overrides the
+    silent mode the hosted app can run in, and the dependencyDashboard setting
+    keeps its Dependency Dashboard issue pinned (Renovate 45 or later).
 
     Rendered by pantheon-scaffold (options.updater). Do not edit it: change it with
     a preset (Presets.amendFile) in scaffold.pkl.

@@ -65,3 +65,4 @@ Refresh history:
 
 - 2026-12-18, #586: 41 of the 61 configurations changed, in `.pkl-gen/manifest.json` only. Each entry gained a `builtins` list naming the Builtin that renders the file; no other file moved.
 - 2026-12-18, #435: 1 of the 61 configurations changed (the root render), only in `.github/renovate.json5` (`"mode": "full"` from `presets/renovate.pkl`) and the manifest hash. No other configuration changed.
+- 2026-12-19, #435: 1 of the 61 configurations changed (the root render, the only one that sets `updater = "renovate"`), only in `.github/renovate.json5` (the pinned and labelled `dependencyDashboard` object; `"mode": "full"` now comes from the renovate Builtin, not `presets/renovate.pkl`) and the manifest hash. No other configuration changed.

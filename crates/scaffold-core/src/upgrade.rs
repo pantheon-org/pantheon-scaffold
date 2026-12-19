@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 use crate::checksums::{checksum_asset_url, find_checksum};
 use crate::config_name::{CONFIG_NAME, refuse_old_name, refuse_old_name_in_root};
 use crate::contract::FileClass;
+use crate::dependency_dashboard;
 use crate::lock::{LockError, LockOptions, acquire_lock};
 use crate::lockcheck::check_runner_lock;
 use crate::manifest::{
@@ -343,9 +344,9 @@ pub fn upgrade(
 
     let config_text = std::fs::read_to_string(root.join(config))
         .map_err(|e| UpgradeError(format!("{config}: {e}")))?;
-    let automerge_unset = release_automerge::notice_if_unset(&config_text);
-    let pin_automerge = automerge_unset.is_some();
-    if pin_automerge && opts.strict {
+    let unset = unset_options(root, &config_text);
+    let warnings: Vec<String> = unset.iter().map(|u| u.notice.to_owned()).collect();
+    if !warnings.is_empty() && opts.strict {
         return Ok(UpgradeReport {
             from,
             to: to.to_owned(),
@@ -353,12 +354,9 @@ pub fn upgrade(
             dry_run: opts.dry_run,
             render_exit: None,
             warnings: Vec::new(),
-            refusal: Some(release_automerge::NOTICE.to_owned()),
+            refusal: Some(warnings.join("\n")),
         });
     }
-    let warnings: Vec<String> = automerge_unset
-        .map(|notice| vec![notice.to_owned()])
-        .unwrap_or_default();
     let checksum = verified_checksum(to, opts.base_url.as_deref().unwrap_or(RELEASE_BASE), deps)?;
     let imports = count_package_imports(root, config)?;
     let imports_note = match imports {
@@ -371,8 +369,8 @@ pub fn upgrade(
         "{config}: {from} -> {to}, checksum {}...{imports_note}",
         &checksum[..12]
     )];
-    if pin_automerge {
-        changes.push(format!("{config}: added {}", release_automerge::OLD_LINE));
+    for u in &unset {
+        changes.push(format!("{config}: added {}", u.line));
     }
     changes.push(format!(
         "{MISE_CONFIG}: {RUNNER_TOOL} {} -> {to}",
@@ -406,8 +404,7 @@ pub fn upgrade(
         backup(root.join(MANIFEST_PATH)),
     ];
     saved.extend(moves.iter().map(|m| backup(m.path.clone())));
-    let outcome =
-        move_pins_and_refresh_mise(root, config, to, &checksum, &moves, pin_automerge, deps);
+    let outcome = move_pins_and_refresh_mise(root, config, to, &checksum, &moves, &unset, deps);
     if let Err(mut error) = outcome {
         // Whatever went wrong, the files are put back, and a file that cannot be put back is named.
         for failure in restore(&saved) {
@@ -465,6 +462,35 @@ fn render_with_new_runner(root: &Path, config: &str, deps: &dyn Deps) -> Result<
     })
 }
 
+/// An option whose default changed and that the config leaves unset: the notice to show and the line that keeps the old
+/// behaviour, with the function that writes it into the config text.
+#[derive(Debug, Clone, Copy)]
+struct UnsetOption {
+    notice: &'static str,
+    line: &'static str,
+    pin: fn(&str) -> Option<String>,
+}
+
+/// The options with a changed default that `config_text` leaves unset, in the order their lines are written:
+/// `releaseAutomerge` always, `dependencyDashboard` where the repository renders Renovate.
+fn unset_options(root: &Path, config_text: &str) -> Vec<UnsetOption> {
+    let automerge = release_automerge::notice_if_unset(config_text).map(|notice| UnsetOption {
+        notice,
+        line: release_automerge::OLD_LINE,
+        pin: release_automerge::pinned,
+    });
+    let dashboard = dependency_dashboard::notice_if_unset(
+        config_text,
+        dependency_dashboard::renders_renovate(root),
+    )
+    .map(|notice| UnsetOption {
+        notice,
+        line: dependency_dashboard::OLD_LINE,
+        pin: dependency_dashboard::pinned,
+    });
+    [automerge, dashboard].into_iter().flatten().collect()
+}
+
 /// Writes the pins, runs `mise install` and `mise lock`, checks what the lock recorded, and records the new `.mise.toml` in
 /// the manifest. Any failure is an error for the caller to undo.
 fn move_pins_and_refresh_mise(
@@ -473,19 +499,22 @@ fn move_pins_and_refresh_mise(
     version: &str,
     checksum: &str,
     presets: &[PresetMove],
-    pin_automerge: bool,
+    unset: &[UnsetOption],
     deps: &dyn Deps,
 ) -> Result<(), UpgradeError> {
     // The package owns .mise.toml when it renders it, so the pin edit below must not look like a hand edit to the render that follows.
     let seal = sealed_mise(root)?;
     write_pins(root, config, &NewPins { version, checksum })?;
-    if pin_automerge {
+    if !unset.is_empty() {
         let path = root.join(config);
-        let text =
+        let mut text =
             std::fs::read_to_string(&path).map_err(|e| UpgradeError(format!("{config}: {e}")))?;
-        if let Some(pinned) = release_automerge::pinned(&text) {
-            std::fs::write(&path, pinned).map_err(|e| UpgradeError(format!("{config}: {e}")))?;
+        for u in unset {
+            if let Some(pinned) = (u.pin)(&text) {
+                text = pinned;
+            }
         }
+        std::fs::write(&path, text).map_err(|e| UpgradeError(format!("{config}: {e}")))?;
     }
     for m in presets {
         std::fs::write(&m.path, &m.text).map_err(|e| UpgradeError(format!("{}: {e}", m.shown)))?;
@@ -816,6 +845,97 @@ mod tests {
         assert_eq!(r.render_exit, Some(0));
         assert_eq!(r.changes.len(), 2, "{:?}", r.changes);
         assert_eq!(get(dir.path(), "scaffold.pkl"), amends("0.2.0", &h('c')));
+    }
+
+    fn with_renovate(dir: &tempfile::TempDir) {
+        put(dir.path(), crate::renovate_move::RENDERED, "{}\n");
+    }
+
+    #[test]
+    fn upgrade_adds_dependency_dashboard_false_where_renovate_renders_and_reports_it() {
+        let dir = repo("0.1.0");
+        with_renovate(&dir);
+        let r = run(dir.path(), &fake(), "0.2.0").unwrap();
+        assert_eq!(
+            get(dir.path(), "scaffold.pkl"),
+            amends("0.2.0", &h('c')).replace(
+                "releaseAutomerge = \"variable\" }",
+                "releaseAutomerge = \"variable\"; dependencyDashboard = false }"
+            )
+        );
+        assert!(
+            r.changes
+                .contains(&"scaffold.pkl: added dependencyDashboard = false".to_owned()),
+            "{:?}",
+            r.changes
+        );
+        assert_eq!(r.warnings, [crate::dependency_dashboard::NOTICE.to_owned()]);
+        assert_eq!(r.refusal, None);
+    }
+
+    #[test]
+    fn both_unset_options_are_added_and_both_notices_are_shown() {
+        let dir = repo("0.1.0");
+        with_renovate(&dir);
+        put(
+            dir.path(),
+            "scaffold.pkl",
+            &amends_without_automerge("0.1.0", &h('a')),
+        );
+        let r = run(dir.path(), &fake(), "0.2.0").unwrap();
+        let config = get(dir.path(), "scaffold.pkl");
+        assert!(
+            config.contains("releaseAutomerge = \"variable\"; dependencyDashboard = false }"),
+            "{config}"
+        );
+        assert_eq!(
+            r.warnings,
+            [
+                crate::release_automerge::NOTICE.to_owned(),
+                crate::dependency_dashboard::NOTICE.to_owned()
+            ]
+        );
+    }
+
+    #[test]
+    fn a_repository_that_does_not_render_renovate_gets_no_dashboard_line_or_notice() {
+        let dir = repo("0.1.0");
+        let r = run(dir.path(), &fake(), "0.2.0").unwrap();
+        assert!(!get(dir.path(), "scaffold.pkl").contains("dependencyDashboard"));
+        assert!(r.warnings.is_empty(), "{:?}", r.warnings);
+    }
+
+    #[test]
+    fn an_explicit_dependency_dashboard_is_left_alone() {
+        let dir = repo("0.1.0");
+        with_renovate(&dir);
+        let set =
+            |v: &str, sum: &str| amends(v, sum).replace("\" }", "\"; dependencyDashboard = true }");
+        put(dir.path(), "scaffold.pkl", &set("0.1.0", &h('a')));
+        let r = run(dir.path(), &fake(), "0.2.0").unwrap();
+        assert_eq!(get(dir.path(), "scaffold.pkl"), set("0.2.0", &h('c')));
+        assert!(r.warnings.is_empty(), "{:?}", r.warnings);
+        assert_eq!(r.changes.len(), 2, "{:?}", r.changes);
+    }
+
+    #[test]
+    fn a_strict_upgrade_refuses_an_unset_dependency_dashboard_where_renovate_renders() {
+        let dir = repo("0.1.0");
+        with_renovate(&dir);
+        let before = snapshot(dir.path());
+        let f = fake();
+        let o = UpgradeOptions {
+            strict: true,
+            ..opts()
+        };
+        let r = run_with(dir.path(), &f, "0.2.0", o).unwrap();
+        assert_eq!(
+            r.refusal.as_deref(),
+            Some(crate::dependency_dashboard::NOTICE)
+        );
+        assert!(r.changes.is_empty());
+        assert!(calls(&f).is_empty(), "{:?}", calls(&f));
+        assert_eq!(snapshot(dir.path()), before);
     }
 
     #[test]

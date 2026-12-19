@@ -3,7 +3,9 @@
 // Minor and patch bumps are grouped into one pull request per ecosystem; major
 // bumps are raised individually so breaking changes are reviewed alone. Renovate
 // is off for the files the scaffold renders, whose pins move with the scaffold.
-// Needs the Renovate GitHub App on the repository.
+// Needs the Renovate GitHub App on the repository. Full mode overrides the
+// silent mode the hosted app can run in, and the dependencyDashboard setting
+// keeps its Dependency Dashboard issue pinned (Renovate 45 or later).
 //
 // Rendered by pantheon-scaffold (options.updater). Do not edit it: change it with
 // a preset (Presets.amendFile) in scaffold.pkl.
@@ -16,6 +18,12 @@
     "config:recommended"
   ],
   "mode": "full",
+  "dependencyDashboard": {
+    "pinned": true,
+    "labels": [
+      "dependencies"
+    ]
+  },
   "semanticCommits": "enabled",
   "schedule": [
     "* 0-8 * * 1"

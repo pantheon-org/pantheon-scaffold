@@ -1,6 +1,6 @@
 # ADR-0004: Port the remaining TypeScript tooling to Rust and remove bun
 
-- **Status:** Accepted (Phases 0 to 7 done; Phase 8, the bun pin and `runner/package.json`, is not)
+- **Status:** Accepted (Phases 0 to 8 done; the bun pin stays for the handover plugin, [ADR-0027](0027-write-the-handover-plugin-in-typescript-outside-the-rust-workspace.md))
 - **Date:** 2026-11-15
 - **Provenance:** Inferred on 2026-12-06 from [ts-tooling-rust-port.md](../ts-tooling-rust-port.md), which records the owner's answers of 2026-11-15.
 - **Legacy refs:** D0 to D5 of the port plan
@@ -23,7 +23,7 @@ Port everything (D0) and the package tests too, so no TypeScript and no bun is l
 
 - bun leaves the release job, which removes a pinned supply-chain input and the `--no-write` workaround for bun consuming `--dry-run`.
 - Release code is tested in Rust beside the runner's.
-- Open: `runner/` still holds `package.json` and `mise.toml` still pins bun, until Phase 8.
+- Phase 8 deleted `runner/package.json` (#427). `mise.toml` still pins bun, because the handover plugin of ADR-0027 is TypeScript; the goal of removing bun from the release job holds.
 
 ## Evidence
 

@@ -2,7 +2,7 @@
 # gitignored folder, a file of another repository. One name per line, exactly as it appears between backticks in the doc; # starts a comment.
 # Read by the agent-docs workflow (.github/scripts/ctxharness-report.sh). Seeded once by pantheon-scaffold: this file belongs to the repository.
 
-# This repository's AGENTS.md: file extensions, generic file names and globs, a gitignored folder, and runner/package.json named by its
+# This repository's AGENTS.md: file extensions, generic file names and globs, a gitignored folder, and package.json named by its
 # bare file name.
 .bats
 .feature

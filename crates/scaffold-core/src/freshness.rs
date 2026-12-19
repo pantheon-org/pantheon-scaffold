@@ -436,12 +436,14 @@ mod tests {
             now: NOW,
             max_age_days: 30,
             attempts: 3,
-            delay: Duration::from_millis(150),
+            delay: Duration::from_millis(300),
         };
         let _ = check_freshness(&options);
         let took = started.elapsed();
-        assert!(took >= Duration::from_millis(300), "{took:?}");
-        assert!(took < Duration::from_millis(440), "{took:?}");
+        // Two waits take 600 ms and a third would take 900 ms. The margin between them absorbs the overrun of a sleep on a busy
+        // machine, where the pre-push hook runs this test at background priority.
+        assert!(took >= Duration::from_millis(600), "{took:?}");
+        assert!(took < Duration::from_millis(880), "{took:?}");
     }
 
     #[test]

@@ -290,3 +290,83 @@ fn the_file_ends_with_a_newline_and_says_how_to_change_it() {
     assert!(text.ends_with("}\n"), "{text}");
     assert!(text.contains("Presets.amendFile"), "{text}");
 }
+
+#[test]
+fn renovate_runs_in_full_mode_so_a_silent_hosted_app_delivers() {
+    let c = render(&[], "updater = \"renovate\"");
+    assert_eq!(config(&c)["mode"], "full");
+}
+
+#[test]
+fn the_dependency_dashboard_is_pinned_and_labelled_by_default() {
+    let c = render(&[], "updater = \"renovate\"");
+    let v = config(&c);
+    assert_eq!(
+        v["dependencyDashboard"],
+        serde_json::json!({ "pinned": true, "labels": ["dependencies"] })
+    );
+    assert!(v.get("dependencyDashboardApproval").is_none(), "{v}");
+}
+
+#[test]
+fn turning_the_dependency_dashboard_off_disables_it_and_keeps_full_mode() {
+    let c = render(&[], "updater = \"renovate\"\n  dependencyDashboard = false");
+    let v = config(&c);
+    assert_eq!(
+        v["dependencyDashboard"],
+        serde_json::json!({ "enabled": false })
+    );
+    assert_eq!(v["mode"], "full");
+    assert!(v.get("dependencyDashboardApproval").is_none(), "{v}");
+}
+
+#[test]
+fn the_dependency_dashboard_option_on_without_renovate_is_refused() {
+    let e = detecting("", "dependencyDashboard = true").expect_err("auto resolves to dependabot");
+    assert!(
+        e.contains("dependencyDashboard") && e.contains("updater"),
+        "{e}"
+    );
+    let e = eval_config(
+        &[],
+        "updater = \"dependabot\"\n  dependencyDashboard = true",
+        COMPOSITION,
+        "",
+    )
+    .expect_err("dependabot");
+    assert!(
+        e.contains("dependencyDashboard") && e.contains("updater"),
+        "{e}"
+    );
+    let e = eval_config(
+        &["renovate"],
+        "updater = \"renovate\"\n  dependencyDashboard = true",
+        COMPOSITION,
+        "",
+    )
+    .expect_err("renovate left out");
+    assert!(
+        e.contains("dependencyDashboard") && e.contains("without"),
+        "{e}"
+    );
+}
+
+#[test]
+fn leaving_the_dependency_dashboard_option_unset_never_refuses() {
+    assert!(detecting("", "").is_ok());
+    render(&["renovate"], "updater = \"renovate\"");
+    render(
+        &[],
+        "updater = \"dependabot\"\n  dependencyDashboard = false",
+    );
+}
+
+#[test]
+fn this_repository_has_one_mode_key_and_the_pinned_dashboard() {
+    let c = eval(&root().join("scaffold.pkl")).unwrap_or_else(|e| panic!("{e}"));
+    let text = content(&c, RENOVATE);
+    assert_eq!(text.matches("\"mode\"").count(), 1, "{text}");
+    let v = config(&c);
+    assert_eq!(v["mode"], "full");
+    assert_eq!(v["dependencyDashboard"]["pinned"], true);
+}

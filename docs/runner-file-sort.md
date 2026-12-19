@@ -1,6 +1,6 @@
 # Runner files: what happens to each in the Rust rewrite
 
-> **Update (16-11-2026):** Phase 6b of [ts-tooling-rust-port.md](ts-tooling-rust-port.md) deleted what stayed in TypeScript (the update-pins tool, `freshness`, `semver` and their tests). `runner/` holds only `package.json`, which Phase 8 deletes. Read this page as history.
+> **Update (16-11-2026):** Phase 6b of [ts-tooling-rust-port.md](ts-tooling-rust-port.md) deleted what stayed in TypeScript (the update-pins tool, `freshness`, `semver` and their tests). `runner/` held only `package.json`, which Phase 8 deleted (#427): the folder is gone. Read this page as history.
 
 **Status (13-11-2026): done.** The TypeScript rendering runner is retired: its modules, their tests and the scripts that built and compared it are deleted, and what stays in TypeScript is the release tooling and its modules (`release`, `semver`, `checksums`, `promote`, `knownbad`, `preflight`, `manifest`, `contract`, `schema`, `pinupdate`, `freshness`), the baseline scripts, the fixtures and `runner/test/support`. The gate of the refocus plan (N1) was met: releases 0.1.8 and 0.1.9 were built and published with the Rust runner (`build-rust.ts`). The evidence for each deleted test is in [ts-runner-test-mapping.md](ts-runner-test-mapping.md). The tables below are the plan as it was written.
 

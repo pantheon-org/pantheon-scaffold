@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.8.0](https://github.com/pantheon-org/pantheon-scaffold/compare/v0.7.0...v0.8.0) (2026-12-19)
+
+
+### ⚠ BREAKING CHANGES
+
+* **renovate:** run renovate in full mode and pin its dependency dashboard ([#601](https://github.com/pantheon-org/pantheon-scaffold/issues/601))
+
+### Features
+
+* **renovate:** run renovate in full mode and pin its dependency dashboard ([#601](https://github.com/pantheon-org/pantheon-scaffold/issues/601)) ([9cb2ec3](https://github.com/pantheon-org/pantheon-scaffold/commit/9cb2ec31f0537b0564cf93ca1926e6066defab02)), refs [#435](https://github.com/pantheon-org/pantheon-scaffold/issues/435)
+
 ## [0.7.0](https://github.com/pantheon-org/pantheon-scaffold/compare/v0.6.1...v0.7.0) (2026-12-18)
 
 

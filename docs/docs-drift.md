@@ -37,3 +37,11 @@ The job prints the pages it skipped and the reason, so an opt-out is visible in 
 - Any touch of the page, even a typo, satisfies the check, so a map with too many entries teaches people to make trivial edits. Keep the map small.
 - It proves a page was touched, not that it is true. `README.md` is not in the map at all, and the claims its Status section makes about the repositories that use the scaffold — which ones, and which release each is on — are checked by the `README adoption` workflow on a push to `main`, every Monday and by hand ([`.github/scripts/check-readme-adoption.sh`](../.github/scripts/check-readme-adoption.sh)). That check warns and never fails, because a release and another repository's commit are not a pull request's to fix.
 - It is not a required check of `.github/rulesets/protect-main.json` yet. It becomes one after it has reported cleanly on a few pull requests ([.github/rulesets/README.md](../.github/rulesets/README.md) says how to update an applied ruleset).
+
+## Running it before the push
+
+The `hk` pre-push step `docs-drift` runs `check-docs-drift.sh` against `git merge-base origin/main HEAD`, so the verdict is the one CI gives. The script reads the committed diff, so commit first: a page edited but not yet committed does not count, and a mapped change not yet committed is not seen. A `Docs-Not-Needed: <reason>` line in a commit message opts out. The step passes silently on `main` (the merge base is `HEAD`) and when there is no `origin/main` to compare with. To run it by hand:
+
+```bash
+bash .github/scripts/check-docs-drift.sh "$(git merge-base origin/main HEAD)"
+```

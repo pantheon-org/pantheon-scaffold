@@ -123,7 +123,9 @@ fn each_open_issue_sits_in_the_first_section_that_applies() {
         "{page}"
     );
     assert!(
-        page.contains("4 open: 0 missing a field, 1 waiting on a person, 1 blocked, 1 with an open pull request."),
+        page.contains(
+            "4 open: 0 missing a field, 1 waiting on a person, 1 blocked, 1 in progress."
+        ),
         "{page}"
     );
     assert_eq!(rows(&page).len(), 4);
@@ -425,6 +427,9 @@ case "$1 $2" in
   "repo view") echo o/r ;;
   "api graphql")
     case "$*" in
+      *"refs("*) if [ -e "$d/branches.json" ]; then
+        case "$*" in *after=*) cat "$d/next-branches.json" ;; *) cat "$d/branches.json" ;; esac
+      else echo '{{"data":{{"repository":{{"refs":{{"pageInfo":{{"hasNextPage":false}},"nodes":[]}}}}}}}}'; fi ;;
       *pinIssue*) [ -e "$d/pin-fails" ] && {{ echo 'pin refused' >&2; exit 1; }}; echo '{{}}' ;;
       *after=*) cat "$d/next.json" ;;
       *) cat "$d/issues.json" ;;
@@ -527,6 +532,7 @@ fn render_prints_the_page_read_from_gh_and_writes_nothing() {
         gh.calls(),
         [
             "repo view --json nameWithOwner",
+            "api graphql -f query=query($owner:",
             "api graphql -f query=query($owner:"
         ]
     );
@@ -539,9 +545,9 @@ fn publish_creates_and_pins_the_page_issue_when_there_is_none() {
     assert_eq!((code, err.as_str()), (0, ""));
     assert_eq!(out, "created the backlog issue #42\n");
     let calls = gh.calls();
-    assert_eq!(calls[2], "api -X POST repos/o/r/issues");
+    assert_eq!(calls[3], "api -X POST repos/o/r/issues");
     assert!(
-        calls[3].starts_with("api graphql -f query=mutation"),
+        calls[4].starts_with("api graphql -f query=mutation"),
         "{calls:?}"
     );
     assert!(gh.body().starts_with(MARKER), "{}", gh.body());
@@ -582,11 +588,11 @@ fn publish_edits_the_page_issue_when_the_order_changed() {
     assert_eq!(out, "updated the backlog in #5\n");
     assert_eq!(
         gh.calls().len(),
-        3,
+        4,
         "a pinned issue is not pinned again: {:?}",
         gh.calls()
     );
-    assert_eq!(gh.calls()[2], "api -X PATCH repos/o/r/issues/5");
+    assert_eq!(gh.calls()[3], "api -X PATCH repos/o/r/issues/5");
     assert!(
         !gh.body().contains("issues/5)"),
         "the page lists itself: {}",
@@ -601,7 +607,7 @@ fn publish_writes_nothing_when_the_page_is_current() {
     let (code, out, err) = gh.run(&["publish"]);
     assert_eq!((code, err.as_str()), (0, ""));
     assert_eq!(out, "#5 already shows the backlog; nothing written\n");
-    assert_eq!(gh.calls().len(), 2, "{:?}", gh.calls());
+    assert_eq!(gh.calls().len(), 3, "{:?}", gh.calls());
 }
 
 #[test]
@@ -780,7 +786,7 @@ fn every_page_is_read_until_the_last() {
     let issues = from_gh(gh.dir.path(), &gh.program.display().to_string(), "o", "r").unwrap();
     let numbers: Vec<u64> = issues.iter().map(|issue| issue.number).collect();
     assert_eq!(numbers, [1, 2]);
-    assert_eq!(gh.calls().len(), 2);
+    assert_eq!(gh.calls().len(), 3);
 }
 
 #[test]
@@ -952,4 +958,130 @@ fn a_dry_run_says_which_dashboard_it_would_type_and_writes_nothing() {
         "{:?}",
         gh.calls()
     );
+}
+
+const COMMIT_TYPES: &str = include_str!("../../../../.github/commit-types.txt");
+
+#[test]
+fn the_branch_types_are_the_commit_types() {
+    let listed: Vec<&str> = COMMIT_TYPES
+        .lines()
+        .map(str::trim)
+        .filter(|line| !line.is_empty() && !line.starts_with('#'))
+        .collect();
+    assert_eq!(listed, BRANCH_TYPES);
+}
+
+#[test]
+fn a_branch_names_its_issue_only_in_the_convention() {
+    assert_eq!(branch_issue("feat/545-list-branches"), Some(545));
+    assert_eq!(branch_issue("fix/7-a.b_c"), Some(7));
+    for ignored in [
+        "main",
+        "dependabot/cargo/serde-1",
+        "renovate/serde-1.x",
+        "release-please--branches--main",
+        "claude/project-thread-yko6pv",
+        "feat/545",
+        "feat/x-545-slug",
+        "wip/545-slug",
+        "feat/545-slug/extra",
+        "feat/99999999999999999999999-slug",
+    ] {
+        assert_eq!(branch_issue(ignored), None, "{ignored}");
+    }
+}
+
+fn with_branches(payload: &str, branches: &[&str]) -> Vec<Issue> {
+    let mut value: Value = serde_json::from_str(payload).unwrap();
+    let nodes: Vec<Value> = branches
+        .iter()
+        .map(|name| json!({ "name": name }))
+        .collect();
+    value["data"]["repository"]["refs"] =
+        json!({ "pageInfo": {"hasNextPage": false}, "nodes": nodes });
+    parse_issues(&value.to_string()).unwrap()
+}
+
+#[test]
+fn a_branch_moves_only_the_open_issue_it_names_into_progress() {
+    let nodes = [
+        node(545, "", false),
+        node(546, "", false),
+        node(7, "", false),
+    ];
+    let issues = with_branches(
+        &payload(&nodes),
+        &[
+            "main",
+            "feat/545-slug",
+            "dependabot/x",
+            "claude/project-thread-1",
+            "fix/999-gone",
+        ],
+    );
+    let branches: Vec<(u64, Vec<String>)> = issues
+        .iter()
+        .map(|i| (i.number, i.branches.clone()))
+        .collect();
+    assert_eq!(
+        branches,
+        [
+            (545, vec!["feat/545-slug".to_owned()]),
+            (546, vec![]),
+            (7, vec![])
+        ]
+    );
+    let page = render_page(&issues).unwrap();
+    assert_eq!(
+        headings(&page),
+        ["## High (2)", "## In progress (1)"],
+        "{page}"
+    );
+    assert!(page.contains("| `feat/545-slug` |"), "{page}");
+    assert!(
+        page.contains(
+            "3 open: 0 missing a field, 0 waiting on a person, 0 blocked, 1 in progress."
+        ),
+        "{page}"
+    );
+}
+
+#[test]
+fn an_issue_with_a_branch_and_a_pull_request_is_listed_once_with_both() {
+    let mut both = rated(545);
+    both.pull_requests = vec![600];
+    both.branches = vec!["feat/545-slug".to_owned()];
+    let page = render_page(&[both]).unwrap();
+    assert_eq!(headings(&page), ["## In progress (1)"]);
+    assert!(page.contains("| #600, `feat/545-slug` |"), "{page}");
+}
+
+#[test]
+fn a_branch_does_not_override_a_section_that_comes_first() {
+    let mut blocked = rated(3);
+    blocked.blocked_by = vec![1];
+    blocked.branches = vec!["feat/3-slug".to_owned()];
+    let page = render_page(&[blocked]).unwrap();
+    assert_eq!(headings(&page), ["## Blocked (1)"]);
+}
+
+#[test]
+fn every_page_of_branches_is_read() {
+    let gh = FakeGh::new(&payload(&[node(545, "", false)]));
+    std::fs::write(
+        gh.dir.path().join("branches.json"),
+        r#"{"data":{"repository":{"refs":{"pageInfo":{"hasNextPage":true,"endCursor":"B1"},"nodes":[{"name":"main"}]}}}}"#,
+    )
+    .unwrap();
+    std::fs::write(
+        gh.dir.path().join("next-branches.json"),
+        r#"{"data":{"repository":{"refs":{"pageInfo":{"hasNextPage":false},"nodes":[{"name":"feat/545-slug"}]}}}}"#,
+    )
+    .unwrap();
+    let issues = from_gh(gh.dir.path(), &gh.program.display().to_string(), "o", "r").unwrap();
+    assert_eq!(issues[0].branches, ["feat/545-slug"]);
+    let (code, out, _) = gh.run(&["render"]);
+    assert_eq!(code, 0);
+    assert!(out.contains("## In progress (1)"), "{out}");
 }

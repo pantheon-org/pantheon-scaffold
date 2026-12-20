@@ -276,6 +276,7 @@ fn with_excluded(upstream: &str, skills: bool, binary: bool) -> String {
     names.push("scaffold-check");
     if binary {
         names.push("dist-check");
+        names.push("release-dry-run");
     }
     let at = upstream
         .find("package-ecosystem: \"github-actions\"")

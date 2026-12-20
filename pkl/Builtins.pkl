@@ -367,6 +367,7 @@ function standardWorkflows(opts: Config.Options): Mapping<String, Workflows.Work
     when (opts.skills && p.has("audit-skill")) { ["audit-skill"] = workflowOf(List("audit-skill"), auditSkill(opts)) }
     when (!testingMerged && p.has("scaffold-check")) { ["scaffold-check"] = workflowOf(List("scaffold-check"), scaffoldCheck(opts)) }
     when (opts.binary && p.has("release")) { ["dist-check"] = workflowOf(List("release"), distCheck(opts)) }
+    when (opts.binary && opts.releaseDryRun && p.has("release")) { ["release-dry-run"] = workflowOf(List("release"), releaseDryRun(opts)) }
   }
 
 /// Every file of the workflow layer for a repository with these options: the config files the workflows read, the verbatim files and the
@@ -381,6 +382,10 @@ function standardFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> 
 /// The drift check of the generated release.yml (`binary`). `dist generate --check` fails when release.yml is not what cargo-dist would write
 /// from dist-workspace.toml, which catches a hand edit and a Dependabot bump of an action inside the generated file (decision 85).
 function distCheck(opts: Config.Options): Workflows.Workflow = releaseBuiltin.workflow(opts)
+
+/// The dry run of the release build (`binary` and `options.releaseDryRun`): the release-please pull request builds every cargo-dist target with
+/// `dist build --artifacts=local` and publishes nothing, so a target that does not build is found before the tag (ADR-0056).
+function releaseDryRun(opts: Config.Options): Workflows.Workflow = releaseBuiltin.dryRunWorkflow(opts)
 
 /// `check` in consumer CI (every repository): the sample job of docs/check-in-ci.md. It evaluates a scaffold.pkl, so it runs on
 /// `pull_request` only, with no secrets, and reads the tools from the lock file.

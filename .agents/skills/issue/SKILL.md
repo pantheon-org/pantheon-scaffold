@@ -54,8 +54,8 @@ from a terminal writes its own body.
    `Spike`, `Documentation`, `Question`. The body sections are in
    [references/bodies.md](references/bodies.md); an issue filed with `gh` does not get them
    from the form. A `Spike` produces evidence rather than a change, so do not type it `Feature`;
-   it ends in an ADR, the new issues its decision calls for, or both, and each of those new
-   issues carries `Refs #<spike>`.
+   it ends in an ADR, the new issues its decision calls for, both, or a `docs/not-doing.yaml`
+   entry, and each of those new issues carries `Refs #<spike>`.
    Every `Bug`, `Feature` and `Task` body carries `## Acceptance criteria` (a checkbox list of
    binary, testable criteria that decide when it can be closed) and `## Conditions of
    satisfaction` (one sentence naming the observable outcome, plus only the issue-specific

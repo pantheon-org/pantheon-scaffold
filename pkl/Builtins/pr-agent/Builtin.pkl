@@ -25,6 +25,18 @@ local function headersJson(headers: Mapping<String, String>): String =
 local function fallbackModels(models: List<String>): String =
   "[" + models.drop(1).map((m) -> "\"\(m)\"").join(", ") + "]"
 
+/// The provider of a model for the run-details line: the host of its `apiBase` where it has one (`openai/<model>` says nothing about OpenCode Go),
+/// else the litellm prefix of its id.
+local function providerName(p: Config.Provider): String =
+  if (p.apiBase != null) p.apiBase.split("/")[2] else p.model.split("/").first
+
+/// The pairs `<model>=<provider>` the script reads, space separated. The model ids and hosts are validated to a plain set of characters.
+local function providerPairs(providers: List<Config.Provider>): String =
+  providers.map((p) -> "\(p.model)=\(providerName(p))").join(" ")
+
+/// The path of the script that reports the model and the provider that answered.
+const scriptPath: String = ".github/scripts/pr-agent-served-by.sh"
+
 /// The advisory review. Skipped for bots, forks, drafts and comments from outside the team, and with no key set it posts a notice and stops.
 function workflow(opts: Config.Options): Workflows.Workflow = new {
   local providers = opts.prAgentProviders.toList()
@@ -98,6 +110,9 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
             ["config.fallback_models"] = fallbackModels(providers.map((p) -> p.model))
             // The fallback models are not in pr-agent's table of context sizes, so without this they fail the moment the primary is unavailable.
             ["config.custom_model_max_tokens"] = "128000"
+            // The "Agent run details" block of every comment names the model that answered and says "(fallback)" when a fallback did; the step after
+            // this one adds the provider and warns on a fallback.
+            ["config.output_run_details"] = "true"
             for (p in byEnv(providers)) { [p.env] = "${{ secrets.\(p.secret) }}" }
             // pr-agent has one shared `[openai]` endpoint, so the validation allows one apiBase and the first is the one.
             // The headers are one host-level setting, so the validation allows one distinct set and the first is the one.
@@ -111,6 +126,21 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
             ["github_action_config.auto_review"] = "true"
             ["github_action_config.auto_improve"] = "false"
           }
+        }
+        // Runs after the review, whether it succeeded or not: with no comment to read it only says so. Advisory, it always exits 0.
+        (Shared.checkoutScripts) { `if` = "always() && steps.key.outputs.present == 'true'" }
+        new {
+          name = "Report the model and provider that answered"
+          `if` = "always() && steps.key.outputs.present == 'true'"
+          `continue-on-error` = true
+          env = new Mapping {
+            ["GH_TOKEN"] = "${{ secrets.GITHUB_TOKEN }}"
+            ["GH_REPO"] = "${{ github.repository }}"
+            ["PR_NUMBER"] = "${{ github.event.pull_request.number || github.event.issue.number }}"
+            ["PR_AGENT_PRIMARY"] = "${{ vars.PR_AGENT_MODEL || '\(providers.first.model)' }}"
+            ["PR_AGENT_PROVIDERS"] = providerPairs(providers)
+          }
+          run = "bash \(scriptPath)"
         }
       }
     }
@@ -152,3 +182,11 @@ function parameterisedFiles(opts: Config.Options): Mapping<String, GenFiles.GenF
 local function ignoreGlobs(opts: Config.Options): String =
   let (globs = if (opts.ecosystem == "rust") List("target/**", "**/*.lock", "Cargo.lock") else List("**/*.lock"))
   (if (opts.skills) List("skills/\(opts.requireSkillName())/**") + globs else globs).map((g) -> "\"\(g)\"").join(", ")
+
+/// The script that reports the model and the provider that answered, verbatim.
+function toolingFiles(): Mapping<String, GenFiles.GenFile> = new {
+  [scriptPath] = new GenFiles.GenFile {
+    content = read("assets/pr-agent-served-by.sh").text
+    executable = true
+  }
+}

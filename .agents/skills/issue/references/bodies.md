@@ -19,6 +19,11 @@ answer, all of which `backlog check` requires: see [Acceptance criteria](#accept
 [Conditions of satisfaction](#conditions-of-satisfaction). `Spike`, `Documentation` and `Question` carry none of the
 three. Every shape ends with the blocking fact, in one line: what would make this not worth doing.
 
+A `Spike`'s Scope names its deliverable: an ADR for a decision taken, a new `Bug`, `Feature` or `Task` issue for the
+work the decision calls for, both, or a `docs/not-doing.yaml` entry when the answer is no. The Spike never ships the
+change. When it concludes, file each new issue with this skill and give it `Refs #<spike>`; it is not a sub-issue of
+the Spike.
+
 A tech-debt issue — work that makes the project easier to maintain with no change in
 behaviour — uses the shape of its native type and is filed with the `tech-debt` label and the
 umbrella issue as its parent:

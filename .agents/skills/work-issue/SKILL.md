@@ -210,17 +210,31 @@ review comments until the pull request merges, then read the issue back to confi
 `completed`. If a merged pull request did not close the issue, close it as completed with a
 comment naming the pull request.
 
+A concluded `Spike` closes here when its deliverable is a committed file: an ADR, a
+`docs/not-doing.yaml` entry, or both. The pull request that adds it carries `Closes #<spike>`,
+and an ADR in it is set to `Accepted`, because the owner's merge is the decision; a `Proposed`
+ADR does not close a Spike. File every `Bug`, `Feature` or `Task` the decision calls for with
+the `issue` skill before that pull request merges, give each one `Refs #<spike>`, and list them
+in the pull request's Notes. They are not sub-issues of the Spike.
+
 ## 7. Resolve without a pull request
 
 Some issues end without code. The outcome decides the close, and the tracker requires the
 marker for a refusal:
 
-- **Answered or concluded** (a `Question`, or a `Spike` whose deliverable is evidence): post a
-  comment with the answer and its evidence, then close as completed:
+- **Answered** (a `Question`): post a comment with the answer and its evidence, then close as
+  completed:
 
   ```bash
   gh issue close 123 --reason completed --comment "Answered with evidence in the comment above."
   ```
+
+- **Concluded with new issues only** (a `Spike` whose decision needs no ADR and no not-doing
+  entry): file each `Bug`, `Feature` or `Task` the decision calls for with the `issue` skill,
+  with `Refs #<spike>`, post a comment with the evidence that lists them, then close as
+  completed. A Spike whose deliverable includes an ADR or a not-doing entry closes through its
+  pull request (step 6). A Spike that concludes "no" also closes as completed, linking its
+  not-doing entry; `not planned` is for refusing the Spike itself.
 
 - **Duplicate or superseded:** add `Superseded-by: #456` to the issue body, then close as not
   planned.

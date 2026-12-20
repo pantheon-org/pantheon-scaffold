@@ -80,7 +80,7 @@
     },
     ".github/ISSUE_TEMPLATE/spike.yml": {
       "class": "owned",
-      "hash": "65f5b8ab83a32e9ea3f10cf6aebae6eceea39f5ab62001e56d3e2892225e6e99",
+      "hash": "237bdd6cb4b87bd53f304defefb04f507a56b739259d82e12513218f21be1558",
       "builtins": [
         "issue-forms"
       ]

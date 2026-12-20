@@ -69,13 +69,16 @@ The enhancement form is the house shape, and the other forms keep its discipline
 
 `Acceptance criteria` and `Conditions of satisfaction` are required on `Bug`, `Feature` and
 `Task` issues, both in the forms and in `gh`-filed bodies. `Spike`, `Documentation` and
-`Question` do not carry them: a spike's questions are its done condition, and the other two
-are prose. In this repository `backlog check` fails an open `Bug`, `Feature` or `Task` without
-an acceptance checkbox list or a conditions-of-satisfaction answer.
+`Question` do not carry them: a spike is done when its questions are answered and its
+deliverables exist, and the other two are prose. In this repository `backlog check` fails an
+open `Bug`, `Feature` or `Task` without an acceptance checkbox list or a
+conditions-of-satisfaction answer.
 
 A bug report adds the steps that reproduce it and the expected and actual behaviour. A
-spike adds the questions to answer and its scope. A documentation issue names the page and
-quotes the sentence that is wrong.
+spike adds the questions to answer and its scope, and the scope names its deliverable: an ADR
+for a decision taken, a new `Bug`, `Feature` or `Task` issue for the work the decision calls
+for, both, or a `docs/not-doing.yaml` entry when the answer is no. A spike never ships the
+change itself. A documentation issue names the page and quotes the sentence that is wrong.
 
 ## Filing an issue with `gh`
 
@@ -139,8 +142,12 @@ open issue, from pick-up to resolution. It validates the issue against the curre
 goes back to the user with its findings and the `needs-human` label, and no branch or pull
 request is opened. A validated issue is recorded and marked ready, then implemented on a branch
 named after the issue and closed by a pull request saying `Closes #N`, or closed without a pull
-request as completed for an answered question or concluded spike, or as not planned with a
-`Not-doing:` or `Superseded-by:` marker.
+request as completed for an answered question or a spike concluded with new issues only, or as
+not planned with a `Not-doing:` or `Superseded-by:` marker. A spike whose deliverable is an ADR
+or a not-doing entry is closed by the pull request that adds it, with the ADR set to `Accepted`
+there. The new issues a spike's decision calls for are filed before it closes, each with
+`Refs #<spike>`, and listed in that pull request's Notes or the closing comment; they are not
+sub-issues of the spike.
 
 Status is read from those native signals — the label, `blockedBy`, the linked pull request and
 the close reason — not from a separate status field or board column. Use `Refs #N` or `Closes

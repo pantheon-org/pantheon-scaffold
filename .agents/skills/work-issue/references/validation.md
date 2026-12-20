@@ -66,7 +66,8 @@ serves it, do not duplicate the branch or pull request.
 ### Spike
 
 - Confirm the questions are answerable with the tools and access available, and the deliverable
-  is named: a recommendation, an ADR, or the change the decision calls for.
+  is named: an ADR, a new `Bug`, `Feature` or `Task` issue for the work the decision calls
+  for, both, or a `docs/not-doing.yaml` entry when the answer is no.
 - Confirm the scope is bounded. A spike whose scope is "investigate everything" returns to the
   user for a smaller question set.
 

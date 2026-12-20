@@ -164,6 +164,10 @@ Verdict: <accept | accept with conditions | return for evidence | reject | decis
 The report includes the lead's evidence table, not four pasted essays. Keep the full reviewer
 reports in the session transcript or link them if the user asked to post them.
 
+The Next action names the Spike's deliverable: an ADR, the new `Bug`, `Feature` or `Task`
+issues the decision calls for, both, or a not-doing entry. The review writes none of them;
+`work-issue` closes the Spike once they exist and are linked.
+
 ## 6. Stop without side effects
 
 A review closes no issue, posts no comment, opens no pull request, writes no ADR and changes

@@ -278,6 +278,20 @@ pub fn without_no_cache_files_step(text: &str) -> String {
         .into_owned()
 }
 
+/// The `betterleaks` pre-commit step of issue #240 in `hk.shared.pkl`, which the frozen pantheon-adr and library copies of `hk.pkl` do not
+/// have: its comment and its `["betterleaks"]` entry. A comparison with a pinned copy takes it out first;
+/// `the_betterleaks_hook_step_*` (tests/secrets.rs) pins what it is. A text without it is returned unchanged.
+///
+/// # Panics
+///
+/// Never panics; the regular expression is a fixed valid pattern.
+pub fn without_betterleaks_step(text: &str) -> String {
+    Regex::new(r#"(?m)^(?:[ ]*//.*\n)*[ ]*\["betterleaks"\] \{\n(?:.*\n)*?[ ]*\}\n"#)
+        .expect("valid")
+        .replace(text, "")
+        .into_owned()
+}
+
 /// The `branch-skew` pre-push step of issue #344 in `hk.shared.pkl`, which the frozen pantheon-adr and library copies of `hk.pkl` do not have:
 /// its comment and its `["branch-skew"]` entry. A comparison with a pinned copy takes it out first;
 /// `every_consumer_gets_the_script_and_the_pre_push_step_by_default` (tests/branch_skew.rs) pins what it is. A text without it is returned

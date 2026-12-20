@@ -128,6 +128,10 @@ local function misePins(present: Mapping<String, Boolean>, tools: Mapping<String
     "# Checks and formats JavaScript, TypeScript and JSON; the repository owns biome.json. Pinned in the scaffold package (Tools.pkl).",
     "biome = \"\(Tools.biome)\""
   ) else List())
+  let (betterleaks = if (tools["betterleaks"]) List(
+    "# Scans the staged diff for committed secrets (the pre-commit step of hk.shared.pkl) and the commits a pull request adds. Pinned in the scaffold package (Tools.pkl).",
+    "betterleaks = \"\(Tools.betterleaks)\""
+  ) else List())
   let (agnix = if (tools["agnix"]) List(
     "# Lints skill frontmatter and agent files. Pinned in the scaffold package (Tools.pkl).",
     "\"github:agent-sh/agnix\" = \"\(Tools.agnix)\""
@@ -156,7 +160,7 @@ local function misePins(present: Mapping<String, Boolean>, tools: Mapping<String
     "[tools]"
   ) + rust + actionlint + zizmor + hk + List(
     "pkl = \"latest\""
-  ) + yq + jq + shellcheck + rumdl + markdownlint + biome + agnix + List(
+  ) + yq + jq + shellcheck + betterleaks + rumdl + markdownlint + biome + agnix + List(
     "# The scaffold runner, released together with the package that rendered this file.",
     "\"github:pantheon-org/pantheon-scaffold\" = \"\(runner)\"",
     "",

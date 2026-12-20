@@ -3,8 +3,8 @@
 
 use regex::Regex;
 use scaffold_package_tests::pkg::{
-    content, git_blob_sha, line_diff, paths, read, render, without_branch_skew_step,
-    without_no_cache_files_step,
+    content, git_blob_sha, line_diff, paths, read, render, without_betterleaks_step,
+    without_branch_skew_step, without_no_cache_files_step,
 };
 use scaffold_package_tests::repo::{git, git_init};
 use serde_json::Value;
@@ -44,9 +44,12 @@ fn up_pre(t: &str) -> String {
 fn up_push(t: &str) -> String {
     mapping_body(t, "local prePush")
 }
-/// The shared pre-commit steps, without the `no-cache-files` step the pinned copies predate.
+/// The shared pre-commit steps, without the `no-cache-files` and `betterleaks` steps the pinned copies predate.
 fn sh_pre(t: &str) -> String {
-    without_no_cache_files_step(&mapping_body(t, "function preCommit()"))
+    without_betterleaks_step(&without_no_cache_files_step(&mapping_body(
+        t,
+        "function preCommit()",
+    )))
 }
 /// The shared pre-push steps, without the `branch-skew` step the pinned copies predate.
 fn sh_push(t: &str) -> String {
@@ -239,6 +242,7 @@ fn real_hk_plans_the_five_shared_steps_and_a_step_a_repository_adds_to_the_seede
         "rumdl",
         "yamllint",
         "shellcheck",
+        "betterleaks",
         "actionlint",
         "my-local-step",
     ] {

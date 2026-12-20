@@ -342,9 +342,11 @@ Neither scanner runs through a third-party action: each pinned release is downlo
 
 `Builtins.toolingFiles(options)` renders the two scripts the `betterleaks` job runs, because the `run:` limit is 15 lines ([ci-scripts.md](../.agents/rules/ci-scripts.md)): `.github/scripts/betterleaks-scan.sh` (the range, the run, and `outcome` as `clean`, `leaks` or `error`) and `.github/scripts/betterleaks-assemble-comment.sh`. `Builtins.standardFiles(options)` seeds `.betterleaks.toml`, which extends betterleaks' built-in rules and holds the repository's allow-list; the scan passes it with `--config`, since betterleaks does not load it from the target on its own. The workflow key is `secret-scan`, and `options.without` leaves the builtin out.
 
-Not done yet, from the issue: a betterleaks pre-commit step in the `hk` Builtin, which needs betterleaks pinned in `.mise.toml` and `mise.lock`. Until then the scan runs in CI only.
+`options.secretScanners` (both by default) says which scanners are on. Leaving `betterleaks` out removes its job, its two scripts, the `.betterleaks.toml` seed, the hook step and the pin; leaving `kingfisher` out removes only its job. An empty list, a repeat, or a list while `without` leaves out `secrets` is a render error ([adopting.md](adopting.md#the-options)).
 
-Checked by `crates/scaffold-package-tests/tests/secrets.rs` (the files, triggers, permissions, pins, comment guards, the kingfisher conditions and `actionlint`) and `pkl/Builtins/secrets/tests/betterleaks-scan.bats` and `pkl/Builtins/secrets/tests/betterleaks-assemble-comment.bats` (the scripts, with betterleaks stubbed).
+The gate also runs locally. While `betterleaks` is on, the owned `hk.shared.pkl` has a `betterleaks` pre-commit step (`betterleaks git --pre-commit --staged --redact --no-banner`, with `--config .betterleaks.toml` when the seed exists) and `.mise.toml` pins the same `Tools.betterleaks` the workflow downloads. The step checks `command -v betterleaks` first: on a machine without it the commit passes, after saying the scan was skipped and that `mise install` installs it, so the hook warns and does not block. The CI job is the backstop for a commit made with `--no-verify`, in the web editor or by a bot.
+
+Checked by `crates/scaffold-package-tests/tests/secrets.rs` (the files, the hook step, the pin, the scanner option, triggers, permissions, pins, comment guards, the kingfisher conditions and `actionlint`) and `pkl/Builtins/secrets/tests/betterleaks-scan.bats` and `pkl/Builtins/secrets/tests/betterleaks-assemble-comment.bats` (the scripts, with betterleaks stubbed).
 
 ## The ctxharness Builtin
 

@@ -128,6 +128,12 @@ class Options {
   /// passes, for a repository that is bringing its open pull requests into line; `off` renders neither the step nor the script. A repository
   /// with no template is warned, not failed. Any value but the default with `prIssue` false is an error.
   prTemplate: ("enforce"|"warn"|"off") = "enforce"
+  /// Which scanners of the `secrets` builtin are on: `betterleaks`, the gate (the `betterleaks` job of `secret-scan.yml`, the pre-commit step of
+  /// `hk.shared.pkl` and the `betterleaks` pin of `.mise.toml`), and `kingfisher`, the audit (the `kingfisher` job: a full-history scan on a push to
+  /// `main`, weekly and by hand, which sends each candidate credential to its provider to see whether it is live). Unset (the default) means both, which is
+  /// what the builtin renders without the option; set it with `secretScanners = new Listing { "kingfisher" }`, because a bare `secretScanners { ... }` block amends nothing. A scanner left out renders none of its parts; an empty list is an error (leave the builtin out
+  /// with `options.without` instead), and so is a list while `options.without` leaves out `secrets`.
+  secretScanners: Listing<"betterleaks"|"kingfisher">? = null
   /// Whether the repository locks its actions with `gh actions-lock` (the `actions-lock` toggle). Renders `.github/workflows/actions-lock.yml`,
   /// whose `Verify actions.lock` job fails when `.github/workflows/actions.lock` is out of step with the workflows or a locked commit no
   /// longer verifies upstream, and adds a step to the consumer upgrade workflow that regenerates the lock with `--no-narrow` in the upgrade
@@ -346,6 +352,10 @@ class Options {
   function resolvedReviewBot(): "pr-agent"|"coderabbit" =
     if (reviewBot == "auto") (if (read?("prop:scaffold.coderabbitYaml") == "true") "coderabbit" else "pr-agent")
     else reviewBot as "pr-agent"|"coderabbit"
+
+  /// The scanners of the `secrets` builtin that are on: `options.secretScanners`, or both when it is unset.
+  function resolvedSecretScanners(): List<String> =
+    if (secretScanners == null) List("betterleaks", "kingfisher") else secretScanners.toList()
 
   /// `releaseShape`, or the shape that follows from `binary`.
   function resolvedReleaseShape(): String = releaseShape ?? (if (binary) "cargo-dist" else "published")

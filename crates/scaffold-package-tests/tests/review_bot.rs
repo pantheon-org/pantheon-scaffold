@@ -421,6 +421,10 @@ fn every_comment_says_which_model_and_provider_answered() {
         text.contains("if: always() && steps.key.outputs.present == 'true'"),
         "{text}"
     );
+    assert!(
+        text.contains("if: always() && steps.key.outputs.present == 'true'\n      with:"),
+        "the checkout must run after a cancelled review, or the report step has no script: {text}"
+    );
     let script = content(&w, ".github/scripts/pr-agent-served-by.sh");
     assert!(
         script.contains("::warning::PR Agent: the primary model"),

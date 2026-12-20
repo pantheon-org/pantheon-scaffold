@@ -128,7 +128,7 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
           }
         }
         // Runs after the review, whether it succeeded or not: with no comment to read it only says so. Advisory, it always exits 0.
-        (Shared.checkoutScripts) { `if` = "steps.key.outputs.present == 'true'" }
+        (Shared.checkoutScripts) { `if` = "always() && steps.key.outputs.present == 'true'" }
         new {
           name = "Report the model and provider that answered"
           `if` = "always() && steps.key.outputs.present == 'true'"

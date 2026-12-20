@@ -72,7 +72,7 @@ jobs:
         github_action_config.auto_improve: 'false'
     - name: Checkout scripts
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      if: steps.key.outputs.present == 'true'
+      if: always() && steps.key.outputs.present == 'true'
       with:
         persist-credentials: false
         sparse-checkout: .github/scripts

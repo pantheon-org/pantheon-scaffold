@@ -22,7 +22,7 @@ Then run `mise lock` and `mise install --locked`, still in the repository root, 
 
 ## Supported platforms
 
-The runner is built for `linux-x64`, `linux-arm64` and `macos-arm64` (glibc Linux). There is no binary for Intel Macs, Windows or musl Linux such as Alpine.
+The runner is built for `linux-x64`, `linux-arm64` and `macos-arm64` (glibc Linux). Releases also carry a `windows-x64` build (`pantheon-scaffold-windows-x64.exe`), which the lock below does not name: a repository opts in to it separately. There is no binary for Intel Macs or musl Linux such as Alpine.
 
 **Always set `lockfile_platforms` as above.** Without it mise locks every platform it knows. For a platform the release has no runner for it picks whatever asset it can, and for this release that is the package zip, so an Intel Mac or Windows machine would be handed a file that is not a runner. For musl Linux it picks the glibc binary. Found on the published v0.1.1: the lock for `macos-x64` and `windows-x64` named `pantheon-scaffold@0.1.1.zip`, and the `linux-*-musl` entries named the glibc builds.
 

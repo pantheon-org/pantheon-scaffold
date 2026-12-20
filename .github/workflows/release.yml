@@ -152,16 +152,22 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: ubuntu-latest, target: linux-x64 }
-          - { os: ubuntu-24.04-arm, target: linux-arm64 }
-          - { os: macos-latest, target: darwin-arm64 }
+          - { os: ubuntu-latest, target: linux-x64, mise_env: rust-build }
+          - { os: ubuntu-24.04-arm, target: linux-arm64, mise_env: rust-build }
+          - { os: macos-latest, target: darwin-arm64, mise_env: rust-build }
+          - { os: windows-latest, target: windows-x64, exe: .exe, mise_tools: pkl }
+    # bash on every machine, the Windows one included, so a step is written once.
+    defaults:
+      run:
+        shell: bash
     permissions:
       contents: read
     env:
       GITHUB_TOKEN: ${{ github.token }}
       VERSION: ${{ needs.prepare.outputs.version }}
-      # Adds zig (mise.rust-build.toml), which compiles the C code of ring for the static Linux builds.
-      MISE_ENV: rust-build
+      # Adds zig (mise.rust-build.toml), which compiles the C code of ring for the static Linux builds. Windows builds natively with MSVC and needs
+      # no zig, so its matrix entry names no environment.
+      MISE_ENV: ${{ matrix.mise_env }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -171,6 +177,10 @@ jobs:
           version: 2026.10.25
           install: false
           cache: false
+      # Windows has fewer entries in mise.lock than Linux and macOS: mise installs, and `mise x` loads, only the tools named here.
+      - name: Limit mise to the tools this machine has locked
+        if: matrix.mise_tools
+        run: echo "MISE_ENABLE_TOOLS=${{ matrix.mise_tools }}" >> "$GITHUB_ENV"
       - name: Install the pinned tools from the lock file
         run: mise install --locked
       # rustup is preinstalled on GitHub-hosted runners. The version must match rust-toolchain.toml.
@@ -184,17 +194,17 @@ jobs:
       - name: Build the release tool
         run: cargo build --release --locked -p scaffold-release
       - name: Build the runner
-        run: mise x -- target/release/scaffold-release build-rust --target "${{ matrix.target }}" --version "$VERSION" --out dist
+        run: mise x -- target/release/scaffold-release${{ matrix.exe }} build-rust --target "${{ matrix.target }}" --version "$VERSION" --out dist
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: binary-${{ matrix.target }}
-          path: dist/pantheon-scaffold-${{ matrix.target }}
+          path: dist/pantheon-scaffold-${{ matrix.target }}${{ matrix.exe }}
           retention-days: 1
           if-no-files-found: error
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-tool-${{ matrix.target }}
-          path: target/release/scaffold-release
+          path: target/release/scaffold-release${{ matrix.exe }}
           retention-days: 1
           if-no-files-found: error
 
@@ -207,9 +217,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: ubuntu-latest, target: linux-x64 }
-          - { os: ubuntu-24.04-arm, target: linux-arm64 }
-          - { os: macos-latest, target: darwin-arm64 }
+          - { os: ubuntu-latest, target: linux-x64, mise_env: rust-build }
+          - { os: ubuntu-24.04-arm, target: linux-arm64, mise_env: rust-build }
+          - { os: macos-latest, target: darwin-arm64, mise_env: rust-build }
+          - { os: windows-latest, target: windows-x64, exe: .exe, mise_tools: pkl }
+    # bash on every machine, the Windows one included, so a step is written once.
+    defaults:
+      run:
+        shell: bash
     permissions:
       contents: read
     env:
@@ -224,6 +239,10 @@ jobs:
           version: 2026.10.25
           install: false
           cache: false
+      # Windows has fewer entries in mise.lock than Linux and macOS: mise installs, and `mise x` loads, only the tools named here.
+      - name: Limit mise to the tools this machine has locked
+        if: matrix.mise_tools
+        run: echo "MISE_ENABLE_TOOLS=${{ matrix.mise_tools }}" >> "$GITHUB_ENV"
       - name: Install the pinned tools from the lock file
         run: mise install --locked
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -235,9 +254,9 @@ jobs:
           name: release-tool-${{ matrix.target }}
           path: tool/
       - name: Make the binary and the tool executable
-        run: chmod +x "dist/pantheon-scaffold-${{ matrix.target }}" tool/scaffold-release
+        run: chmod +x "dist/pantheon-scaffold-${{ matrix.target }}${{ matrix.exe }}" "tool/scaffold-release${{ matrix.exe }}"
       - name: Run the smoke suite against the built binary
-        run: mise x -- tool/scaffold-release smoke "dist/pantheon-scaffold-${{ matrix.target }}" --version "$VERSION"
+        run: mise x -- "tool/scaffold-release${{ matrix.exe }}" smoke "dist/pantheon-scaffold-${{ matrix.target }}${{ matrix.exe }}" --version "$VERSION"
 
   release:
     name: Attest and publish

@@ -384,8 +384,8 @@ jobs:
       fail-fast: true
       matrix:
         include:
-          - { os: ubuntu-latest, target: linux-x64 }
-          - { os: ubuntu-24.04-arm, target: linux-arm64 }
+          - { os: ubuntu-latest, target: linux-x64, mise_env: rust-build }
+          - { os: ubuntu-24.04-arm, target: linux-arm64, mise_env: rust-build }
     permissions:
       contents: read
     uses: ./.github/workflows/features-rust.yml
@@ -458,16 +458,22 @@ jobs:
       matrix:
         # One matrix for every target, the same as `build` in release.yml. A new target is one more entry here and there (issue #583).
         include:
-          - { os: ubuntu-latest, target: linux-x64 }
-          - { os: ubuntu-24.04-arm, target: linux-arm64 }
-          - { os: macos-latest, target: darwin-arm64 }
+          - { os: ubuntu-latest, target: linux-x64, mise_env: rust-build }
+          - { os: ubuntu-24.04-arm, target: linux-arm64, mise_env: rust-build }
+          - { os: macos-latest, target: darwin-arm64, mise_env: rust-build }
+          - { os: windows-latest, target: windows-x64, exe: .exe, mise_tools: pkl }
+    # bash on every machine, the Windows one included, so a step is written once.
+    defaults:
+      run:
+        shell: bash
     permissions:
       contents: read
     env:
       GITHUB_TOKEN: ${{ github.token }}
       BUILD_VERSION: 0.0.1-ci.${{ github.run_number }}
-      # Adds zig (mise.rust-build.toml), which compiles the C code of ring for the static Linux builds.
-      MISE_ENV: rust-build
+      # Adds zig (mise.rust-build.toml), which compiles the C code of ring for the static Linux builds. Windows builds natively with MSVC and needs
+      # no zig, so its matrix entry names no environment.
+      MISE_ENV: ${{ matrix.mise_env }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -477,6 +483,10 @@ jobs:
           version: 2026.10.25
           install: false
           cache: false
+      # Windows has fewer entries in mise.lock than Linux and macOS: mise installs, and `mise x` loads, only the tools named here.
+      - name: Limit mise to the tools this machine has locked
+        if: matrix.mise_tools
+        run: echo "MISE_ENABLE_TOOLS=${{ matrix.mise_tools }}" >> "$GITHUB_ENV"
       - name: Install the pinned tools from the lock file
         run: mise install --locked
       # rustup is preinstalled on GitHub-hosted runners. The version must match rust-toolchain.toml.
@@ -487,9 +497,9 @@ jobs:
       - name: Build the Rust release tool
         run: cargo build --release --locked -p scaffold-release
       - name: Build the release binary
-        run: mise x -- target/release/scaffold-release build-rust --target "${{ matrix.target }}" --version "$BUILD_VERSION" --out dist
+        run: mise x -- target/release/scaffold-release${{ matrix.exe }} build-rust --target "${{ matrix.target }}" --version "$BUILD_VERSION" --out dist
       - name: Run the smoke suite against it
-        run: mise x -- target/release/scaffold-release smoke "dist/pantheon-scaffold-${{ matrix.target }}" --version "$BUILD_VERSION"
+        run: mise x -- target/release/scaffold-release${{ matrix.exe }} smoke "dist/pantheon-scaffold-${{ matrix.target }}${{ matrix.exe }}" --version "$BUILD_VERSION"
 
   # One watcher per job (issue #413, ADR-0037): GitHub Actions has no workflow-level fail-fast, so when a job fails its watcher cancels the rest of the
   # run instead of letting the jobs beside it run to a verdict that cannot change. A watcher needs only its own job, so it starts the moment that job

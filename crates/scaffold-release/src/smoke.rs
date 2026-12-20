@@ -209,10 +209,17 @@ fn commit_all(dir: &Path) -> Result<(), String> {
     git(dir, &["commit", "-q", "-m", "snapshot"])
 }
 
-fn mode(path: &Path) -> Result<String, String> {
+/// The permission bits of a file, in octal. Windows has none: there the mode is the one in git's index (ADR-0055).
+#[cfg(unix)]
+fn mode(path: &Path) -> Result<Option<String>, String> {
     use std::os::unix::fs::PermissionsExt;
     let meta = std::fs::metadata(path).map_err(|e| format!("{}: {e}", path.display()))?;
-    Ok(octal_mode(meta.permissions().mode()))
+    Ok(Some(octal_mode(meta.permissions().mode())))
+}
+
+#[cfg(not(unix))]
+fn mode(_path: &Path) -> Result<Option<String>, String> {
+    Ok(None)
 }
 
 fn read(path: &Path) -> String {
@@ -319,12 +326,12 @@ fn render_flow(s: &mut Smoke) -> Result<(), String> {
     let hello_mode = if hello.exists() {
         mode(&hello)?
     } else {
-        "file missing".to_owned()
+        Some("file missing".to_owned())
     };
     s.ok(
         "the executable bit is set from the contract",
-        hello.exists() && hello_mode == "755",
-        &hello_mode,
+        hello.exists() && hello_mode.as_deref().is_none_or(|m| m == "755"),
+        hello_mode.as_deref().unwrap_or("no permission bits here"),
     );
     let again = s.render("minimal", &repo, &[])?;
     s.ok(
@@ -444,11 +451,31 @@ pub(crate) fn command(args: &Args, out: &mut dyn Write, err: &mut dyn Write) -> 
 mod tests {
     use super::*;
 
+    #[cfg(unix)]
+    #[test]
+    fn the_mode_of_a_file_is_its_permission_bits_in_octal_and_a_missing_file_is_an_error() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("hello.sh");
+        std::fs::write(&file, "x").unwrap();
+        scaffold_core::mode::set_executable(&file, true).unwrap();
+        assert_eq!(mode(&file).unwrap(), Some("755".to_owned()));
+        scaffold_core::mode::set_executable(&file, false).unwrap();
+        assert_eq!(mode(&file).unwrap(), Some("644".to_owned()));
+        assert!(mode(&dir.path().join("missing")).is_err());
+    }
+
     #[test]
     fn the_platform_is_named_the_way_bun_names_it() {
         let name = platform();
         assert!(
-            ["linux-x64", "linux-arm64", "darwin-arm64", "darwin-x64"].contains(&name.as_str()),
+            [
+                "linux-x64",
+                "linux-arm64",
+                "darwin-arm64",
+                "darwin-x64",
+                "windows-x64"
+            ]
+            .contains(&name.as_str()),
             "{name}"
         );
     }

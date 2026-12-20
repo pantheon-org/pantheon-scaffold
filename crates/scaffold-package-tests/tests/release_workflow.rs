@@ -275,9 +275,11 @@ fn a_dry_run_also_checks_the_tag_this_version_would_get_so_check_tag_is_exercise
 // Task 2.5: the runner is the Rust one, built natively on each target by the same script ci.yml runs.
 fn targets() -> Value {
     json!([
-        { "os": "ubuntu-latest", "target": "linux-x64" },
-        { "os": "ubuntu-24.04-arm", "target": "linux-arm64" },
-        { "os": "macos-latest", "target": "darwin-arm64" },
+        { "os": "ubuntu-latest", "target": "linux-x64", "mise_env": "rust-build" },
+        { "os": "ubuntu-24.04-arm", "target": "linux-arm64", "mise_env": "rust-build" },
+        { "os": "macos-latest", "target": "darwin-arm64", "mise_env": "rust-build" },
+        // Windows builds natively with MSVC (no zig), and its lock holds only some tools, so it installs the ones it names.
+        { "os": "windows-latest", "target": "windows-x64", "exe": ".exe", "mise_tools": "pkl" },
     ])
 }
 
@@ -313,7 +315,7 @@ fn each_build_installs_the_pinned_rust_toolchain_builds_with_the_release_tool_an
     assert_eq!(versions, [channel.as_str(), channel.as_str()]);
     let build = steps
         .iter()
-        .find(|s| run_of(s).contains("scaffold-release build-rust"))
+        .find(|s| run_of(s).contains("scaffold-release${{ matrix.exe }} build-rust"))
         .expect("the build step");
     assert!(run_of(build).contains("--target \"${{ matrix.target }}\""));
     assert!(run_of(build).contains("--version \"$VERSION\""));
@@ -324,7 +326,7 @@ fn each_build_installs_the_pinned_rust_toolchain_builds_with_the_release_tool_an
     assert_eq!(upload["with"]["name"], "binary-${{ matrix.target }}");
     assert_eq!(
         upload["with"]["path"],
-        "dist/pantheon-scaffold-${{ matrix.target }}"
+        "dist/pantheon-scaffold-${{ matrix.target }}${{ matrix.exe }}"
     );
     assert_eq!(upload["with"]["if-no-files-found"], "error");
 }
@@ -339,7 +341,15 @@ fn nothing_cross_compiles_and_the_type_script_build_script_is_gone_from_the_rele
 // the jobs that build a release binary download it. Nothing reads the Ubuntu archive: when its DNS failed on the runners, every release build
 // failed with it.
 fn installs_zig_through_mise_and_reads_no_archive(job: &Value) {
-    assert_eq!(job["env"]["MISE_ENV"], "rust-build");
+    // The matrix names the environment: rust-build (zig) on the Linux and macOS machines, none on Windows (see `targets`).
+    assert_eq!(job["env"]["MISE_ENV"], "${{ matrix.mise_env }}");
+    let with_zig = job["strategy"]["matrix"]["include"]
+        .as_array()
+        .expect("a matrix")
+        .iter()
+        .filter(|entry| entry["mise_env"] == "rust-build")
+        .count();
+    assert_eq!(with_zig, 3);
     assert!(
         steps_of(job)
             .iter()
@@ -452,8 +462,8 @@ fn smoke_tests_the_binary_built_for_its_own_target_and_the_release_gets_the_pack
 
 #[test]
 fn the_release_workflow_and_the_pull_request_checks_build_the_binary_with_the_same_script() {
-    assert!(CI.text.contains("scaffold-release build-rust --target"));
-    assert!(CI.text.contains("scaffold-release smoke"));
+    assert!(CI.text.contains("build-rust --target"));
+    assert!(CI.text.contains("smoke \"dist/pantheon-scaffold-"));
 }
 
 // Phase 4 of docs/ts-tooling-rust-port.md: smoke runs from the Rust release tool, built per target in the unprivileged build job.
@@ -470,7 +480,7 @@ fn the_smoke_job_runs_the_rust_release_tool_built_for_its_own_target_and_the_typ
         .expect("the tool download");
     assert_eq!(tool["with"]["path"], "tool/");
     let run = steps.iter().map(run_of).collect::<Vec<_>>().join("\n");
-    assert!(run.contains("tool/scaffold-release smoke \"dist/pantheon-scaffold-${{ matrix.target }}\" --version \"$VERSION\""));
+    assert!(run.contains("\"tool/scaffold-release${{ matrix.exe }}\" smoke \"dist/pantheon-scaffold-${{ matrix.target }}${{ matrix.exe }}\" --version \"$VERSION\""));
     assert!(!run.contains("smoke.ts"));
     assert!(!WF.text.contains("smoke.ts"));
 }
@@ -484,10 +494,15 @@ fn the_build_job_builds_the_release_tool_before_it_builds_the_runner_with_it_and
         run_of(s).contains("cargo build --release --locked -p scaffold-release")
     })
     .expect("the tool build");
-    let runner = index_of(steps, |s| run_of(s).contains("scaffold-release build-rust"))
-        .expect("the runner build");
+    let runner = index_of(steps, |s| {
+        run_of(s).contains("scaffold-release${{ matrix.exe }} build-rust")
+    })
+    .expect("the runner build");
     assert!(runner > tool);
-    assert!(run_of(&steps[runner]).contains("target/release/scaffold-release build-rust"));
+    assert!(
+        run_of(&steps[runner])
+            .contains("target/release/scaffold-release${{ matrix.exe }} build-rust")
+    );
     assert!(
         !Regex::new(r"\bbun\b|build-rust\.ts")
             .unwrap()
@@ -504,11 +519,15 @@ fn the_pull_request_checks_build_the_tool_before_the_runner_and_build_and_smoke_
         run_of(s).contains("cargo build --release --locked -p scaffold-release")
     })
     .expect("the tool build");
-    let runner = index_of(steps, |s| run_of(s).contains("scaffold-release build-rust"))
-        .expect("the runner build");
+    let runner = index_of(steps, |s| {
+        run_of(s).contains("scaffold-release${{ matrix.exe }} build-rust")
+    })
+    .expect("the runner build");
     assert!(runner > tool);
-    let smoke =
-        index_of(steps, |s| run_of(s).contains("scaffold-release smoke")).expect("the smoke step");
+    let smoke = index_of(steps, |s| {
+        run_of(s).contains("scaffold-release${{ matrix.exe }} smoke")
+    })
+    .expect("the smoke step");
     assert!(smoke > runner);
     assert!(
         CI.job("rust-binary")["strategy"]["matrix"]
@@ -537,7 +556,10 @@ fn the_release_tool_for_the_smoke_job_is_built_where_nothing_can_write_and_its_a
         })
         .expect("the tool upload");
     assert_eq!(upload["with"]["name"], "release-tool-${{ matrix.target }}");
-    assert_eq!(upload["with"]["path"], "target/release/scaffold-release");
+    assert_eq!(
+        upload["with"]["path"],
+        "target/release/scaffold-release${{ matrix.exe }}"
+    );
     // The release job downloads by the pattern binary-*; a name that matches it would be attested and published.
     let published = WF
         .steps("release")
@@ -565,7 +587,7 @@ fn the_pull_request_checks_run_the_rust_smoke_and_baseline_scripts_and_no_differ
     ] {
         assert!(!CI.text.contains(gone), "{gone}");
     }
-    assert!(CI.text.contains("scaffold-release smoke"));
+    assert!(CI.text.contains("smoke \"dist/pantheon-scaffold-"));
     // The runner needs pkl, which only mise puts on the PATH: without it every render exits 1.
     assert!(
         CI.text

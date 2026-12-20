@@ -112,6 +112,7 @@ const toolOwners: Map<String, List<String>> = Map(
   "hk", List("hk"),
   "yq", List("hk", "inline-scripts"),
   "shellcheck", List("actionlint", "hk"),
+  "betterleaks", List("secrets"),
   "jq", List("agnix", "inline-scripts", "plumber", "release-automerge", "release-bump", "release-please", "rulesets", "secrets", "telemetry")
 )
 
@@ -157,9 +158,8 @@ class Present {
   /// Every tool `.mise.toml` can pin to whether it is present, for a template to read as `tools["jq"]`.
   fixed toolFlags: Mapping<String, Boolean> = new Mapping<String, Boolean> {
     for (tool in alwaysTools) { [tool] = true }
-    for (tool, owners in toolOwners) { [tool] = owners.any((o) -> has(o)) }
-    // betterleaks is pinned and run as a hook step only while the secrets builtin is present and its gate is on.
-    ["betterleaks"] = has("secrets") && scanners.contains("betterleaks")
+    // betterleaks is pinned and run as a hook step only while the secrets builtin is present and its gate is on (`options.secretScanners`).
+    for (tool, owners in toolOwners) { [tool] = owners.any((o) -> has(o)) && (tool != "betterleaks" || scanners.contains("betterleaks")) }
   }
 }
 

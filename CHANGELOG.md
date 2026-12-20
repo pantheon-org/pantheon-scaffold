@@ -1,5 +1,34 @@
 # Changelog
 
+## [0.8.0](https://github.com/pantheon-org/pantheon-scaffold/compare/v0.7.0...v0.8.0) (2026-12-20)
+
+
+### ⚠ BREAKING CHANGES
+
+* **release:** dry-run the release build on the release pull request in a repository with a binary ([#647](https://github.com/pantheon-org/pantheon-scaffold/issues/647))
+* **renovate:** run renovate in full mode and pin its dependency dashboard ([#601](https://github.com/pantheon-org/pantheon-scaffold/issues/601))
+
+### Features
+
+* **ci:** comment the audit grade and eval state of each skill a pull request changes ([#642](https://github.com/pantheon-org/pantheon-scaffold/issues/642)) ([6154dbe](https://github.com/pantheon-org/pantheon-scaffold/commit/6154dbe550a7c1a2d9db97115cf663c9e917985c))
+* **hooks:** run the docs drift check before the push ([#654](https://github.com/pantheon-org/pantheon-scaffold/issues/654)) ([0e14eb7](https://github.com/pantheon-org/pantheon-scaffold/commit/0e14eb73c4964883ea4da8d61b75f7ecfe9f53b5))
+* **issue-forms:** say that a spike concludes in an ADR, a follow-up issue, or both ([#633](https://github.com/pantheon-org/pantheon-scaffold/issues/633)) ([2855221](https://github.com/pantheon-org/pantheon-scaffold/commit/2855221e1347368e777b9fa43ac51cc3ef4ceadd)), refs [#632](https://github.com/pantheon-org/pantheon-scaffold/issues/632)
+* **mise:** lock windows-x64 when options.windows is on ([#653](https://github.com/pantheon-org/pantheon-scaffold/issues/653)) ([4a2d9ae](https://github.com/pantheon-org/pantheon-scaffold/commit/4a2d9ae064d55bd5d341149323eaa1a9bf359e04))
+* **pr-agent:** add OpenCode Go as the primary LLM provider ([#600](https://github.com/pantheon-org/pantheon-scaffold/issues/600)) ([88d3bd5](https://github.com/pantheon-org/pantheon-scaffold/commit/88d3bd5b9c93c9beee83d300fbd865042ccdcc84)), refs [#588](https://github.com/pantheon-org/pantheon-scaffold/issues/588)
+* **pr-agent:** print the model and provider that wrote each comment ([#652](https://github.com/pantheon-org/pantheon-scaffold/issues/652)) ([70fbb0e](https://github.com/pantheon-org/pantheon-scaffold/commit/70fbb0ebef32ea83669f16a6fbef38a1cc2d48ae))
+* **pr-agent:** set the model from the PR_AGENT_MODEL variable ([#608](https://github.com/pantheon-org/pantheon-scaffold/issues/608)) ([6dc214e](https://github.com/pantheon-org/pantheon-scaffold/commit/6dc214e9c3ca756eae4d901b0b1882205de20e25))
+* **release-bump:** re-run a cancelled check once before leaving the bump pull request open ([#603](https://github.com/pantheon-org/pantheon-scaffold/issues/603)) ([e91307b](https://github.com/pantheon-org/pantheon-scaffold/commit/e91307b85340543eba7e0efe48381898019dfe8d)), refs [#602](https://github.com/pantheon-org/pantheon-scaffold/issues/602)
+* **release:** build a Windows binary in the release when options.windowsBinary is on ([#655](https://github.com/pantheon-org/pantheon-scaffold/issues/655)) ([7ea5064](https://github.com/pantheon-org/pantheon-scaffold/commit/7ea5064aa4b526f2abc33dbed1e9fc710d59feb0))
+* **release:** build and smoke-test windows-x64 in the release matrix ([#651](https://github.com/pantheon-org/pantheon-scaffold/issues/651)) ([a9d47c5](https://github.com/pantheon-org/pantheon-scaffold/commit/a9d47c5eeaeabde25e8ff16b4d2993bec48cbfa6))
+* **release:** dry-run the release build on the release pull request in a repository with a binary ([#647](https://github.com/pantheon-org/pantheon-scaffold/issues/647)) ([04a0cf8](https://github.com/pantheon-org/pantheon-scaffold/commit/04a0cf8788bef14e15e195b5a0e02a7c09527645))
+* **render:** warn about a file with the wrong index mode ([#648](https://github.com/pantheon-org/pantheon-scaffold/issues/648)) ([001e1b2](https://github.com/pantheon-org/pantheon-scaffold/commit/001e1b2676e84ab33364b3718639b94f243d3c77))
+* **renovate:** run renovate in full mode and pin its dependency dashboard ([#601](https://github.com/pantheon-org/pantheon-scaffold/issues/601)) ([9cb2ec3](https://github.com/pantheon-org/pantheon-scaffold/commit/9cb2ec31f0537b0564cf93ca1926e6066defab02)), refs [#435](https://github.com/pantheon-org/pantheon-scaffold/issues/435)
+
+
+### Bug Fixes
+
+* **check:** read CRLF as LF when comparing owned files on Windows ([#650](https://github.com/pantheon-org/pantheon-scaffold/issues/650)) ([b9dd173](https://github.com/pantheon-org/pantheon-scaffold/commit/b9dd17380c4f69633558ad51366f4a841569d24b))
+
 ## [0.7.0](https://github.com/pantheon-org/pantheon-scaffold/compare/v0.6.1...v0.7.0) (2026-12-18)
 
 

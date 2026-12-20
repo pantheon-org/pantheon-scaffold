@@ -42,6 +42,15 @@ impl std::error::Error for CheckError {}
 /// # Errors
 /// Returns an error when a contract path escapes the repository, a file's content cannot be rendered, or an owned file or its metadata cannot be read.
 pub fn check(contract: &Contract, root: &Path) -> Result<Checked, CheckError> {
+    check_with(contract, root, cfg!(windows))
+}
+
+/// [`check`], with the Windows line-ending rule chosen by the caller so Linux can test it.
+fn check_with(
+    contract: &Contract,
+    root: &Path,
+    tolerate_crlf: bool,
+) -> Result<Checked, CheckError> {
     let source = ModeSource::of(root);
     let mut drift = Vec::new();
     let mut checked = 0;
@@ -62,12 +71,22 @@ pub fn check(contract: &Contract, root: &Path) -> Result<Checked, CheckError> {
             continue;
         }
         let bytes = std::fs::read(&abs).map_err(|e| CheckError(format!("{}: {e}", f.path)))?;
-        let actual = String::from_utf8_lossy(&bytes);
+        let raw = String::from_utf8_lossy(&bytes);
+        let actual = if tolerate_crlf {
+            raw.replace("\r\n", "\n")
+        } else {
+            raw.to_string()
+        };
         if actual != expected {
+            let note = if actual != raw {
+                "    (CRLF line endings read as LF)\n"
+            } else {
+                ""
+            };
             drift.push(Drift {
                 path: f.path.clone(),
                 reason: Reason::Different,
-                diff: short_diff(&actual, &expected, 6),
+                diff: format!("{note}{}", short_diff(&actual, &expected, 6)),
             });
             continue;
         }
@@ -131,6 +150,33 @@ mod tests {
                 checked: 1
             }
         );
+    }
+
+    #[test]
+    fn crlf_files_are_clean_where_tolerated_and_drift_where_not() {
+        let dir = tmp();
+        let c = contract_of(vec![owned("a.txt", "one\ntwo\n", Mode::Regular)]);
+        rendered(dir.path(), &c);
+        put(dir.path(), "a.txt", "one\r\ntwo\r\n");
+        assert!(check_with(&c, dir.path(), true).unwrap().drift.is_empty());
+        let strict = check_with(&c, dir.path(), false).unwrap();
+        assert_eq!(strict.drift.len(), 1);
+        assert_eq!(strict.drift[0].reason, Reason::Different);
+    }
+
+    #[test]
+    fn a_real_edit_in_a_crlf_file_is_drift_with_a_plain_diff_and_a_note() {
+        let dir = tmp();
+        let c = contract_of(vec![owned("a.txt", "one\ntwo\nthree\n", Mode::Regular)]);
+        rendered(dir.path(), &c);
+        put(dir.path(), "a.txt", "one\r\nTWO\r\nthree\r\n");
+        let d = &check_with(&c, dir.path(), true).unwrap().drift[0];
+        assert!(d.diff.starts_with("    (CRLF line endings read as LF)\n"));
+        assert_eq!(d.diff.matches("two").count(), 1);
+        assert_eq!(d.diff.matches("TWO").count(), 1);
+        assert!(!d.diff.contains("one"));
+        let lf = check_with(&c, dir.path(), false).unwrap();
+        assert!(!lf.drift[0].diff.contains("CRLF line endings"));
     }
 
     #[test]

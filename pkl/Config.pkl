@@ -151,6 +151,11 @@ class Options {
   /// each tool that has one; `upgrade` then names every tool the lock has no Windows asset for. Off by default: the CI of a consumer runs
   /// on Linux, and only a developer's own machine is Windows, so a consumer that does not opt in keeps today's three platforms.
   windows: Boolean = false
+  /// Whether the repository's own release builds a Windows binary (#235). Adds `x86_64-pc-windows-msvc` to the `targets` of the owned
+  /// `dist-workspace.toml`, with a `windows-latest` runner, so cargo-dist also builds a Windows `.zip` and the shell installer stays as it is.
+  /// `release.yml` is generated: after the next render, run `dist generate`, or `dist-check` fails. Needs `binary`. Off by default: a
+  /// consumer that does not opt in keeps today's four targets.
+  windowsBinary: Boolean = false
   /// Whether the repository bounds function size and nesting with clippy's complexity lints (the `rust-complexity` toggle, #291).
   /// Renders `clippy.toml` as an owned file with the thresholds (cognitive complexity 15, 100 lines, 7 arguments, type complexity 250)
   /// and adds `clippy::cognitive_complexity`, `clippy::too_many_lines`, `clippy::too_many_arguments` and `clippy::type_complexity`

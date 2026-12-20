@@ -6,7 +6,7 @@ use std::path::Path;
 
 /// Runs git in `root` with every GIT_* variable removed, so a hook or a linked worktree cannot redirect it. `None` when
 /// git fails or cannot be started.
-fn git(root: &Path, args: &[&str]) -> Option<String> {
+pub(crate) fn git(root: &Path, args: &[&str]) -> Option<String> {
     let mut command = std::process::Command::new("git");
     command.arg("-C").arg(root).args(args);
     for (key, _) in std::env::vars_os() {

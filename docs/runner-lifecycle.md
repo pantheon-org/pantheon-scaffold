@@ -50,4 +50,4 @@ A failed fetch never stops a run. The list can only produce a warning, or a refu
 
 ## The executable mode
 
-`check` and `render` compare and write the contract's `Mode` from the filesystem bit on Linux and macOS. The planned Windows runner reads the git index instead, and so does a checkout whose `core.fileMode` is false, such as WSL on a Windows drive ([ADR-0055](adr/0055-read-the-executable-mode-from-the-git-index-on-windows.md), Proposed; not implemented yet, see #236).
+`check` and `apply` take the contract's `Mode` from the filesystem bit on Linux and macOS. On Windows, and in a checkout whose `core.fileMode` is false (such as WSL on a Windows drive), they take it from the mode the git index records, through `scaffold_core::mode` ([ADR-0055](adr/0055-read-the-executable-mode-from-the-git-index-on-windows.md), Proposed). On that path `check` compares the index mode and skips an untracked file, which has none, and `apply` does not change the mode. The `render` warning for a file with the wrong index mode is not written yet (#612).

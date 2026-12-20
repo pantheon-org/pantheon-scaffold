@@ -171,7 +171,7 @@ function forOptions(opts: Config.Options): Present =
   let (leftOut = ecosystemLeftOut + optInBuiltins(opts).filter((n) -> !ecosystemLeftOut.contains(n)))
   let (checked = (new Present { without = leftOut }).checked)
   let (problem = optionProblem(opts, checked))
-  if (problem != null) throw(problem) else new Present { without = checked; scanners = opts.secretScanners.toList() }
+  if (problem != null) throw(problem) else new Present { without = checked; scanners = opts.resolvedSecretScanners() }
 
 /// The builtins an option switches: `markdownlint` and `biome` render nothing until their option is on, so while it is off they are left out, like the
 /// Rust builtins of a repository that is not Rust, and a template reads `present["biome"]`. `options.markdownlint` also leaves `rumdl` out, because it
@@ -226,12 +226,12 @@ local function issueProblem(opts: Config.Options, without: List<String>): String
 /// What is wrong with the `secretScanners` option, or null. An empty list, a repeat and a list while the builtin is left out are errors rather
 /// than a scan that silently never runs.
 local function secretScannersProblem(opts: Config.Options, without: List<String>): String? =
-  let (scanners = opts.secretScanners.toList())
+  let (scanners = opts.resolvedSecretScanners())
   if (scanners.isEmpty)
     "options.secretScanners is empty: name `betterleaks`, `kingfisher` or both, or leave the builtin out with options.without = \"secrets\"."
   else if (scanners.toSet().length != scanners.length)
     "options.secretScanners lists a scanner more than once: each of `betterleaks` and `kingfisher` is named once."
-  else if (scanners != List("betterleaks", "kingfisher") && without.contains("secrets"))
+  else if (opts.secretScanners != null && without.contains("secrets"))
     "options.secretScanners is set but options.without leaves out \"secrets\", which is the builtin that uses it. Remove one of the two."
   else
     prIssueProblem(opts, without)

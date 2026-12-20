@@ -14,7 +14,7 @@ fn render(options: &str) -> Value {
         "amends \"file://{root}/pkl/Config.pkl\"\nimport \"file://{root}/pkl/Builtins.pkl\"\n\
          options {{ ecosystem = \"typescript\"; runnerVersion = \"0.4.0\"; {options} }}\n\
          workflows {{ ...Builtins.standardWorkflows(options) }}\n\
-         files {{ ...Builtins.standardFiles(options); ...Builtins.toolingFiles(options) }}\n",
+         files {{ ...Builtins.standardFiles(options); ...Builtins.toolingFiles(options); ...Builtins.hkFiles(options); ...Builtins.miseFiles(options) }}\n",
         root = root().to_string_lossy()
     );
     let dir = temp_dir();
@@ -243,7 +243,7 @@ fn the_betterleaks_hook_step_scans_the_staged_diff_and_says_so_when_the_tool_is_
 
 #[test]
 fn leaving_betterleaks_out_of_the_scanners_removes_its_job_scripts_seed_hook_step_and_pin() {
-    let contract = render(r#"secretScanners { "kingfisher" }"#);
+    let contract = render(r#"secretScanners = new Listing { "kingfisher" }"#);
     let got = paths(&contract);
     assert!(got.iter().any(|p| p == WORKFLOW));
     assert!(
@@ -259,7 +259,7 @@ fn leaving_betterleaks_out_of_the_scanners_removes_its_job_scripts_seed_hook_ste
 
 #[test]
 fn leaving_kingfisher_out_of_the_scanners_removes_only_its_job() {
-    let contract = render(r#"secretScanners { "betterleaks" }"#);
+    let contract = render(r#"secretScanners = new Listing { "betterleaks" }"#);
     let jobs = workflow(&contract)["jobs"].clone();
     assert!(!jobs["betterleaks"].is_null());
     assert!(jobs["kingfisher"].is_null());
@@ -269,14 +269,14 @@ fn leaving_kingfisher_out_of_the_scanners_removes_only_its_job() {
 #[test]
 fn the_default_scanners_are_both() {
     let jobs = workflow(&render(
-        "secretScanners { \"betterleaks\"; \"kingfisher\" }",
+        "secretScanners = new Listing { \"betterleaks\"; \"kingfisher\" }",
     ))["jobs"]
         .clone();
     assert!(!jobs["betterleaks"].is_null() && !jobs["kingfisher"].is_null());
     assert_eq!(
         paths(&render("")),
         paths(&render(
-            "secretScanners { \"betterleaks\"; \"kingfisher\" }"
+            "secretScanners = new Listing { \"betterleaks\"; \"kingfisher\" }"
         ))
     );
 }
@@ -296,12 +296,15 @@ fn render_error(options: &str) -> String {
 
 #[test]
 fn an_empty_repeated_or_orphaned_scanner_list_is_an_error() {
-    assert!(render_error("secretScanners {}").contains("options.secretScanners is empty"));
     assert!(
-        render_error(r#"secretScanners { "kingfisher"; "kingfisher" }"#).contains("more than once")
+        render_error("secretScanners = new Listing {}").contains("options.secretScanners is empty")
     );
     assert!(
-        render_error(r#"secretScanners { "kingfisher" }; without { "secrets" }"#)
+        render_error(r#"secretScanners = new Listing { "kingfisher"; "kingfisher" }"#)
+            .contains("more than once")
+    );
+    assert!(
+        render_error(r#"secretScanners = new Listing { "kingfisher" }; without { "secrets" }"#)
             .contains("options.without leaves out \"secrets\"")
     );
 }

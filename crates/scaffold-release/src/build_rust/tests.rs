@@ -15,6 +15,7 @@ fn every_release_target_has_a_rust_target_and_the_linux_ones_are_static_musl_bui
             ("linux-x64", "x86_64-unknown-linux-musl"),
             ("linux-arm64", "aarch64-unknown-linux-musl"),
             ("darwin-arm64", "aarch64-apple-darwin"),
+            ("windows-x64", "x86_64-pc-windows-msvc"),
         ]
     );
 }
@@ -51,12 +52,32 @@ fn the_plan_builds_the_command_line_crate_release_locked_for_the_target_with_the
 
 #[test]
 fn the_asset_names_are_the_ones_the_release_has_always_used_so_mise_picks_the_same_files() {
-    for target in TARGETS {
+    for target in ["linux-x64", "linux-arm64", "darwin-arm64"] {
         assert_eq!(
             p(target).asset,
             PathBuf::from(format!("/o/pantheon-scaffold-{target}"))
         );
     }
+}
+
+#[test]
+fn the_windows_target_is_a_native_msvc_build_of_an_exe_with_no_c_wrapper_and_no_static_check() {
+    let plan = p("windows-x64");
+    assert_eq!(plan.triple, "x86_64-pc-windows-msvc");
+    assert_eq!(
+        plan.built,
+        PathBuf::from("/r/target/x86_64-pc-windows-msvc/release/pantheon-scaffold.exe")
+    );
+    assert_eq!(
+        plan.asset,
+        PathBuf::from("/o/pantheon-scaffold-windows-x64.exe")
+    );
+    assert_eq!(plan.wrapper, None);
+    assert!(!plan.must_be_static);
+    assert_eq!(
+        plan.env,
+        [("SCAFFOLD_VERSION".to_owned(), "0.2.0".to_owned())]
+    );
 }
 
 #[test]
@@ -189,8 +210,8 @@ fn an_unknown_target_or_a_version_that_is_not_one_is_refused() {
     let o = Path::new("/o");
     let r = Path::new("/r");
     assert_eq!(
-        plan("windows-x64", "0.2.0", o, r).unwrap_err(),
-        "unknown target windows-x64, expected one of linux-x64, linux-arm64, darwin-arm64"
+        plan("windows-arm64", "0.2.0", o, r).unwrap_err(),
+        "unknown target windows-arm64, expected one of linux-x64, linux-arm64, darwin-arm64, windows-x64"
     );
     assert_eq!(
         plan("linux-x64", "latest", o, r).unwrap_err(),
@@ -214,7 +235,8 @@ fn the_host_decides_which_target_can_be_built_here() {
     assert_eq!(host_target("linux", "aarch64"), Some("linux-arm64"));
     assert_eq!(host_target("macos", "aarch64"), Some("darwin-arm64"));
     assert_eq!(host_target("macos", "x86_64"), None);
-    assert_eq!(host_target("windows", "x86_64"), None);
+    assert_eq!(host_target("windows", "x86_64"), Some("windows-x64"));
+    assert_eq!(host_target("windows", "aarch64"), None);
     assert_eq!(host_target("linux", "riscv64"), None);
 }
 
@@ -339,7 +361,7 @@ fn a_target_this_machine_cannot_build_is_refused_and_so_are_bad_arguments() {
     assert!(err.contains("--target"), "{err}");
     assert_eq!(
         run_command(&["--target", "nope"]).2,
-        "unknown target nope, expected one of linux-x64, linux-arm64, darwin-arm64\n"
+        "unknown target nope, expected one of linux-x64, linux-arm64, darwin-arm64, windows-x64\n"
     );
     assert_eq!(
         run_command(&["--target", "linux-x64", "--version", "x"]).2,

@@ -28,6 +28,10 @@ exclude_globs = ["crates/scaffold-features/**", "crates/scaffold-package-tests/*
 # `#[cfg(not(unix))]` that returns false and is never called, because off Unix the index is the mode source. A Linux or macOS run does not
 # compile the placeholder, so its mutant cannot fail any test. A Windows run compiles it and calls nothing.
 exclude_re = [
+    # The `cfg(not(unix))` placeholder of `file_mode` in baseline/snapshot.rs (Windows has no permission bits) always fails and no Linux test reaches it.
+    "snapshot\\.rs:\\d+:\\d+: replace file_mode -> Result<u32, String> with Ok\\([01]\\)",
+    # The `cfg(not(unix))` placeholder of `mode` in smoke.rs (Windows has no permission bits): no Linux test reaches it.
+    "smoke\\.rs:\\d+:\\d+: replace mode -> Result<Option<String>, String> with Ok\\(Some\\((String::new\\(\\)|\"xyzzy\".into\\(\\))\\)\\)",
     "mode\\.rs:\\d+:\\d+: replace filesystem_executable -> std::io::Result<bool> with Ok\\(true\\)",
     "renovate_move\\.rs:\\d+:\\d+: replace Scanner<'a>::advance with \\(\\)",
     "renovate_move\\.rs:\\d+:\\d+: replace \\+= with \\*= in Scanner<'a>::(advance|comment)",

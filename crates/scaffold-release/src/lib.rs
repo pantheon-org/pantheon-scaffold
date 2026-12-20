@@ -27,10 +27,16 @@ use scaffold_core::semver::parse_semver;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 
-pub const TARGETS: [&str; 3] = ["linux-x64", "linux-arm64", "darwin-arm64"];
+pub const TARGETS: [&str; 4] = ["linux-x64", "linux-arm64", "darwin-arm64", "windows-x64"];
 
+/// The release asset of a target: `pantheon-scaffold-<target>`, with `.exe` on Windows, where a program must carry it to run.
 pub fn binary_name(target: &str) -> String {
-    format!("pantheon-scaffold-{target}")
+    let suffix = if target.starts_with("windows-") {
+        ".exe"
+    } else {
+        ""
+    };
+    format!("pantheon-scaffold-{target}{suffix}")
 }
 
 fn package_file(version: &str) -> String {
@@ -417,6 +423,7 @@ mod tests {
                 "pantheon-scaffold-darwin-arm64",
                 "pantheon-scaffold-linux-arm64",
                 "pantheon-scaffold-linux-x64",
+                "pantheon-scaffold-windows-x64.exe",
                 "pantheon-scaffold@0.1.0",
                 "pantheon-scaffold@0.1.0.sha256",
                 "pantheon-scaffold@0.1.0.zip",
@@ -437,12 +444,13 @@ mod tests {
                 "pantheon-scaffold-darwin-arm64",
                 "pantheon-scaffold-linux-arm64",
                 "pantheon-scaffold-linux-x64",
+                "pantheon-scaffold-windows-x64.exe",
                 "pantheon-scaffold@0.2.0",
                 "pantheon-scaffold@0.2.0.zip",
             ]
         );
         let meta = std::fs::read(dir.path().join("pantheon-scaffold@0.2.0")).unwrap();
-        assert_eq!(parsed[3].sha256, sha256(&meta));
+        assert_eq!(parsed[4].sha256, sha256(&meta));
         assert_eq!(parsed[2].sha256, sha256(b"binary for linux-x64\n"));
     }
 
@@ -605,7 +613,7 @@ mod tests {
         assert_eq!((code, err.as_str()), (0, ""));
         let written = std::fs::read_to_string(dir.path().join("checksums.txt")).unwrap();
         assert_eq!(out, written.trim_end().to_owned() + "\n");
-        assert_eq!(written.lines().count(), 5);
+        assert_eq!(written.lines().count(), 6);
     }
 
     #[test]

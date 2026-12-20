@@ -24,7 +24,7 @@ What the package does **not** touch: your source, your `Cargo.toml`, and anythin
 - **Every command below runs from the repository root**, in a terminal.
 - `mise` and the `gh` (GitHub CLI) tools installed and on the `PATH`. If `mise --version` prints nothing, follow [mise's install guide](https://mise.jdx.dev/getting-started.html). If `gh --version` prints nothing, install the GitHub CLI from [cli.github.com](https://cli.github.com/). Then sign in with `gh auth login` (choose **GitHub.com**, **HTTPS**, and **Login with a web browser**), and check it with `gh auth status`, which must name the account and say `Logged in`.
 - Write access to the repository. Importing the rulesets also needs **admin** access to the repository ([.github/rulesets/README.md](../.github/rulesets/README.md)).
-- A runner exists for `linux-x64`, `linux-arm64` and `macos-arm64` only. There is none for Intel Macs, Windows or musl Linux.
+- A runner exists for `linux-x64`, `linux-arm64` and `macos-arm64` only. There is none for Intel Macs or musl Linux, and a `windows-x64` build is released but not locked unless the repository opts in.
 
 ## Choosing a version
 

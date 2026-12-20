@@ -3,7 +3,7 @@
 //! `docs/ts-tooling-rust-port.md`). The release workflow and the pull request checks both run it, so a pull request builds the release
 //! binary exactly as a tag will.
 //!
-//! The Linux builds are static musl binaries, which run on any Linux distribution whatever its glibc; the macOS build is a normal one.
+//! The Linux builds are static musl binaries, which run on any Linux distribution whatever its glibc; the macOS build is a normal one, and the Windows build is a native MSVC one (`windows-x64`, a `.exe`).
 //! `ring`, which rustls uses, has C code. `zig cc` compiles it against musl, so the build needs neither musl-gcc nor the Ubuntu archive.
 //! zig comes from mise (`mise.rust-build.toml`, `MISE_ENV=rust-build`), pinned and checksummed in `mise.rust-build.lock`. After the
 //! build the tool checks what it made: the binary reports the version it was built for, and a Linux binary is static.
@@ -19,10 +19,11 @@ use crate::json::{quote, stringify_indent_1};
 use crate::{TARGETS, binary_name};
 
 /// The Rust target triple of each release target, in the order of `TARGETS`.
-pub const TRIPLES: [(&str, &str); 3] = [
+pub const TRIPLES: [(&str, &str); 4] = [
     ("linux-x64", "x86_64-unknown-linux-musl"),
     ("linux-arm64", "aarch64-unknown-linux-musl"),
     ("darwin-arm64", "aarch64-apple-darwin"),
+    ("windows-x64", "x86_64-pc-windows-msvc"),
 ];
 
 /// zig's name for a musl triple.
@@ -112,11 +113,13 @@ pub fn plan(target: &str, version: &str, out: &Path, root: &Path) -> Result<Plan
         .map(str::to_owned)
         .to_vec(),
         env,
-        built: root
-            .join("target")
-            .join(triple)
-            .join("release")
-            .join("pantheon-scaffold"),
+        built: root.join("target").join(triple).join("release").join(
+            if triple.contains("-windows-") {
+                "pantheon-scaffold.exe"
+            } else {
+                "pantheon-scaffold"
+            },
+        ),
         asset: out.join(binary_name(target)),
         must_be_static: wrapper.is_some(),
         wrapper,
@@ -157,6 +160,7 @@ pub fn host_target(os: &str, arch: &str) -> Option<&'static str> {
         ("linux", "x86_64") => Some("linux-x64"),
         ("linux", "aarch64") => Some("linux-arm64"),
         ("macos", "aarch64") => Some("darwin-arm64"),
+        ("windows", "x86_64") => Some("windows-x64"),
         _ => None,
     }
 }
@@ -189,7 +193,6 @@ fn run(program: &str, args: &[String], env: &[(String, String)]) -> Result<(), S
 
 /// Writes the C compiler wrapper of a musl build, after checking that zig is there to be run by it.
 fn make_wrapper(wrapper: &Wrapper) -> Result<(), String> {
-    use std::os::unix::fs::PermissionsExt;
     let zig = Command::new("zig").arg("version").output();
     if !zig.is_ok_and(|o| o.status.success()) {
         return Err("zig is not installed: run with MISE_ENV=rust-build so mise installs it (mise.rust-build.toml)".to_owned());
@@ -199,12 +202,11 @@ fn make_wrapper(wrapper: &Wrapper) -> Result<(), String> {
         std::fs::create_dir_all(folder).map_err(io)?;
     }
     std::fs::write(&wrapper.path, &wrapper.content).map_err(io)?;
-    std::fs::set_permissions(&wrapper.path, std::fs::Permissions::from_mode(0o755)).map_err(io)
+    scaffold_core::mode::set_executable(&wrapper.path, true).map_err(io)
 }
 
 /// Builds the binary for the plan, copies it to its asset path and checks it. Returns the version the binary reports.
 fn build(plan: &Plan, version: &str, out: &Path) -> Result<String, String> {
-    use std::os::unix::fs::PermissionsExt;
     if let Some(wrapper) = &plan.wrapper {
         make_wrapper(wrapper)?;
     }
@@ -220,8 +222,7 @@ fn build(plan: &Plan, version: &str, out: &Path) -> Result<String, String> {
     };
     std::fs::create_dir_all(out).map_err(io(out))?;
     std::fs::copy(&plan.built, &plan.asset).map_err(io(&plan.built))?;
-    std::fs::set_permissions(&plan.asset, std::fs::Permissions::from_mode(0o755))
-        .map_err(io(&plan.asset))?;
+    scaffold_core::mode::set_executable(&plan.asset, true).map_err(io(&plan.asset))?;
 
     let expected = version.strip_prefix('v').unwrap_or(version);
     let output = Command::new(&plan.asset)

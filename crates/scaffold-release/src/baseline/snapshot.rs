@@ -133,6 +133,23 @@ fn mask_manifest(root: &Path, text: &str) -> String {
         .into_owned()
 }
 
+/// The permission bits of a file.
+#[cfg(unix)]
+fn file_mode(path: &Path) -> Result<u32, String> {
+    use std::os::unix::fs::PermissionsExt;
+    let meta = std::fs::metadata(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    Ok(meta.permissions().mode())
+}
+
+/// A baseline records permission bits, which this platform does not have.
+#[cfg(not(unix))]
+fn file_mode(path: &Path) -> Result<u32, String> {
+    Err(format!(
+        "{}: a baseline records permission bits, which Windows does not have; take it on Linux or macOS",
+        path.display()
+    ))
+}
+
 /// Every file under `dir` as `<path> <mode> <sha256>`, sorted, leaving out the scratch folders of the runner.
 fn files(dir: &Path) -> Result<Vec<String>, String> {
     fn walk(root: &Path, current: &Path, found: &mut Vec<String>) -> Result<(), String> {
@@ -151,8 +168,7 @@ fn files(dir: &Path) -> Result<Vec<String>, String> {
             if entry.file_type().map_err(read)?.is_dir() {
                 walk(root, &full, found)?;
             } else {
-                use std::os::unix::fs::PermissionsExt;
-                let mode = std::fs::metadata(&full).map_err(read)?.permissions().mode();
+                let mode = file_mode(&full)?;
                 let bytes = std::fs::read(&full).map_err(|e| format!("{}: {e}", full.display()))?;
                 let sha = sha256_hex(&masked_bytes(root, &relative, &bytes));
                 found.push(format!("{relative} {} {sha}", octal_mode(mode)));
@@ -488,6 +504,22 @@ fn snapshot_inner(args: &Args, out: &mut dyn Write) -> Result<(), String> {
 #[cfg(test)]
 mod run_tests {
     use super::*;
+
+    #[test]
+    fn a_file_mode_is_the_permission_bits_of_the_file_and_a_missing_file_is_an_error() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("run.sh");
+        std::fs::write(&file, "x").unwrap();
+        scaffold_core::mode::set_executable(&file, true).unwrap();
+        assert_eq!(file_mode(&file).unwrap() & 0o777, 0o755);
+        scaffold_core::mode::set_executable(&file, false).unwrap();
+        assert_eq!(file_mode(&file).unwrap() & 0o777, 0o644);
+        assert!(
+            file_mode(&dir.path().join("missing"))
+                .unwrap_err()
+                .contains("missing")
+        );
+    }
 
     #[test]
     fn the_placeholder_for_the_working_directory_matches_the_resolved_path_a_shell_reports() {

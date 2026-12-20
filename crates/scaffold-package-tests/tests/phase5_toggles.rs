@@ -127,6 +127,7 @@ fn binary_off_removes_and_changes_exactly_the_files_that_toggle_owns_and_adds_no
             ".github/actionlint.yaml",
             ".github/scripts/tag-release.sh",
             ".github/workflows/dist-check.yml",
+            ".github/workflows/release-dry-run.yml",
             ".github/workflows/release.yml",
             ".github/zizmor.yml",
             "dist-workspace.toml",
@@ -306,6 +307,7 @@ fn turning_skills_and_binary_off_deletes_only_the_files_they_owned_and_never_tou
             ".github/scripts/tag-release.sh",
             ".github/workflows/audit-skill.yml",
             ".github/workflows/dist-check.yml",
+            ".github/workflows/release-dry-run.yml",
             ".github/zizmor.yml",
             "dist-workspace.toml",
         ])

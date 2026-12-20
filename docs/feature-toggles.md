@@ -42,7 +42,7 @@ The four toggles are options of `scaffold.pkl`: `skills`, `binary`, `features` a
 | Toggle | Needs | On | What flipping it changes |
 |---|---|---|---|
 | `skills` | `skillName` | on with `ecosystem = "rust"`, off otherwise | Removes `audit-skill.yml`. Changes `.coderabbit.yaml` or `.pr_agent.toml` (the skill lines), `SECURITY.md` (the skill line), `.agnix.toml` and `agnix.yml` (comment wording, decision 74) |
-| `binary` | `crateName` | on with `ecosystem = "rust"`, off otherwise | Removes `dist-workspace.toml`, `.github/actionlint.yaml`, `.github/scripts/tag-release.sh`, `.github/workflows/dist-check.yml`, `.github/zizmor.yml` and the external `release.yml`. Changes `dependabot.yml` (no ignore of the artifact actions), `release-please.yml` (no tag step), `zizmor.yml` (no config) and `SECURITY.md` (the library text) |
+| `binary` | `crateName` | on with `ecosystem = "rust"`, off otherwise | Removes `dist-workspace.toml`, `.github/actionlint.yaml`, `.github/scripts/tag-release.sh`, `.github/workflows/dist-check.yml`, `.github/workflows/release-dry-run.yml`, `.github/zizmor.yml` and the external `release.yml`. Changes `dependabot.yml` (no ignore of the artifact actions), `release-please.yml` (no tag step), `zizmor.yml` (no config) and `SECURITY.md` (the library text) |
 | `features` | none | `default` | `all` changes `rust-ci.yml` only (and the hook steps, which are not part of the standard files) |
 | `compositeAction` | none | `false` | `true` changes `audit-skill.yml` (the repository's own action), `zizmor.yml` and `.github/zizmor.yml` (which also scan `action.yml`) |
 
@@ -112,6 +112,7 @@ Renovate needs the Renovate GitHub App installed on the repository; without it t
 | Workflow | When | What it does |
 |---|---|---|
 | `dist-check.yml` (`Builtins.distCheck(options)`) | `binary` | Runs `dist generate --check` with the cargo-dist version from `Tools.pkl` (`0.32.0`, which a test ties to the `cargo-dist-version` in `dist-workspace.toml`). Fails when `release.yml` is not what cargo-dist would write from `dist-workspace.toml`. Runs on a pull request or push that changes `dist-workspace.toml`, `release.yml` or `Cargo.toml`, and by hand. Reads contents only, no secrets. `options.alwaysRun` drops the path filter |
+| `release-dry-run.yml` (`Builtins.releaseDryRun(options)`) | `binary` and `releaseDryRun` | A `plan` job runs `dist plan` with the cargo-dist version from `Tools.pkl`, and a build job runs `dist build --artifacts=local` for each artifact it lists, on the release runner, so every target of `dist-workspace.toml` is built. Both jobs run only when the head branch starts `release-please--`; any other pull request skips them. Reads contents only, no secrets, publishes nothing. Needs the `dist` profile in `Cargo.toml`. `releaseDryRun = false` leaves it out |
 | `scaffold-check.yml` (`Builtins.scaffoldCheck(options)`) | always | `pantheon-scaffold check scaffold.pkl` on every pull request, the sample job of [check-in-ci.md](check-in-ci.md). Its job is gated at the job level on non-documentation changes, so the required check still reports. A test compares it with that sample under P.1 |
 
 Both are new files: no repository has them yet, so the real-repository report lists them as "new". `actions/cache` is now a pin in `pkl/Pins.pkl` (v6.1.0), so the pin update workflow keeps it current.

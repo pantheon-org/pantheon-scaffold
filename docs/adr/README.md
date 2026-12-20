@@ -74,3 +74,4 @@ Where the other kinds of record live:
 | [0053](0053-run-renovate-in-full-mode-and-pin-its-dashboard.md) | Run Renovate in full mode and pin its Dependency Dashboard | Accepted | 2026-12-19 |
 | [0054](0054-re-run-a-cancelled-bump-check-once-with-the-workflow-token.md) | Re-run a cancelled bump check once, with the workflow token | Accepted | 2026-12-19 |
 | [0055](0055-read-the-executable-mode-from-the-git-index-on-windows.md) | Read the executable mode from the git index on Windows | Proposed | 2026-12-19 |
+| [0056](0056-dry-run-the-release-build-on-the-release-pull-request-in-every-repository-with-a-binary.md) | Dry-run the release build on the release pull request in every repository with a binary | Proposed | 2026-12-20 |

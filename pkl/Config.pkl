@@ -205,6 +205,11 @@ class Options {
   /// generated release.yml, so release-please does not tag the crate itself and zizmor has no config file to read. It defaults on for
   /// `ecosystem = "rust"` and off otherwise, because cargo-dist releases a Rust binary; setting it on outside `rust` is an error.
   binary: Boolean = ecosystem == "rust"
+  /// Whether the release pull request builds every cargo-dist target as a dry run (ADR-0056). Renders `.github/workflows/release-dry-run.yml`,
+  /// whose matrix runs `dist build --artifacts=local` for each target of `dist-workspace.toml` on the release-please pull request only, so a
+  /// target that does not build turns that pull request red before the tag exists. It publishes, attests and tags nothing, and an ordinary
+  /// pull request builds no binary. It follows `binary` (on with a binary, off without), and has an effect only while `binary` is on.
+  releaseDryRun: Boolean = binary
   /// Whether the repository carries a skill (the `skills` toggle). Needs `skillName`. Owns audit-skill.yml, the skill lines of .coderabbit.yaml
   /// and SECURITY.md, and the wording of the agnix files. It defaults on for `ecosystem = "rust"` and off otherwise; a repository that is
   /// not Rust and carries a skill sets `skills = true` and `skillName`.

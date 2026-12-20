@@ -63,6 +63,7 @@ Refresh `baseline.json` only when a change is meant to alter what a repository r
 
 Refresh history:
 
+- 2026-12-20, #584: 20 of the 61 configurations changed (every one with `binary` on). 18 gained `.github/workflows/release-dry-run.yml`, and all 20 changed in `.github/dependabot.yml` (the workflow joins the `exclude-paths` list) and the manifest hash; the two `fixture-workflows-b` configurations, which list their workflows by hand, changed only in those two. No other file moved.
 - 2026-12-19, #602: 1 of the 61 configurations changed (the root render, the only one that sets `versionFile`), only in `.github/workflows/release-bump.yml` (`actions: write` on the job, `RERUN_TOKEN` and a header sentence), `.github/scripts/release-bump.sh` (the re-run of a cancelled check) and the manifest hash. No other configuration changed.
 - 2026-12-18, #586: 41 of the 61 configurations changed, in `.pkl-gen/manifest.json` only. Each entry gained a `builtins` list naming the Builtin that renders the file; no other file moved.
 - 2026-12-18, #435: 1 of the 61 configurations changed (the root render), only in `.github/renovate.json5` (`"mode": "full"` from `presets/renovate.pkl`) and the manifest hash. No other configuration changed.

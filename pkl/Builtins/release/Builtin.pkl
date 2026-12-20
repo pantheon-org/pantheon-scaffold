@@ -56,6 +56,87 @@ function workflow(opts: Config.Options): Workflows.Workflow =
   }
 }
 
+/// The dry run of the release build (`options.releaseDryRun`, ADR-0056). On the release-please pull request, and on no other, every artifact that
+/// `dist plan` lists for `dist-workspace.toml` is built with `dist build`, so a target that does not build turns the release pull request red
+/// before the tag exists. The matrix is the one the generated release.yml builds from (`ci.github.artifacts_matrix`: the runner, the packages a
+/// cross build installs and the arguments of each artifact), so a target added to dist-workspace.toml is built here with no change to this file.
+/// It publishes, attests and tags nothing: `dist build --artifacts=local` writes the archives under `target/distrib/` and stops. An ordinary
+/// pull request starts the workflow and skips both jobs, so the run reports neutral and waits for no runner.
+function dryRunWorkflow(opts: Config.Options): Workflows.Workflow = new {
+  header = #"""
+    Rule: the release pull request builds every cargo-dist target before it can be merged, so a build that
+    breaks is found before the tag is pushed and a version is burned. It builds with
+    `dist build --artifacts=local` and nothing else: no upload, no attestation, no tag, no release.
+
+    Runs on the release-please pull request only (head branch `release-please--*`); any other pull request
+    starts the workflow and skips its jobs, which report neutral and wait for no runner. The matrix is the one
+    that `dist plan` computes for the generated release.yml, so every target of dist-workspace.toml is built
+    on the runner it releases on, and a new target needs no change here. It needs the `dist` profile that
+    `dist init` adds to Cargo.toml. Leave it out with options.releaseDryRun = false in scaffold.pkl.
+    Not meant to be a required status check.
+    """#
+  name = "Release dry run"
+  on = new Mapping<String, Any?> {
+    ["pull_request"] = new Mapping {
+      ["types"] = new Listing { "opened"; "synchronize"; "reopened" }
+      ["branches"] = new Listing { "main" }
+    }
+  }
+  permissions = Shared.readOnly
+  concurrency = Shared.concurrencyPerRef
+  jobs {
+    ["plan"] {
+      name = "Plan the targets"
+      `if` = "startsWith(github.head_ref, 'release-please--')"
+      `timeout-minutes` = 10
+      env = new Mapping { ["DIST_VERSION"] = Tools.dist }
+      outputs = new Mapping<String, String> { ["matrix"] = "${{ steps.plan.outputs.matrix }}" }
+      steps {
+        ...Shared.miseSetup()
+        new {
+          id = "plan"
+          name = "List the artifacts to build"
+          run = """
+            matrix="$(mise x "aqua:axodotdev/cargo-dist@${DIST_VERSION}" -- dist plan --output-format=json | jq -c '.ci.github.artifacts_matrix // empty')"
+            echo "matrix=${matrix}" >> "$GITHUB_OUTPUT"
+            """
+        }
+      }
+    }
+    ["release-dry-run"] {
+      name = "Build ${{ join(matrix.targets, ', ') }}"
+      needs = new Listing { "plan" }
+      `if` = "needs.plan.outputs.matrix != ''"
+      `runs-on` = "${{ matrix.runner }}"
+      `timeout-minutes` = 30
+      strategy = new Mapping<String, Any> {
+        ["fail-fast"] = true
+        ["matrix"] = "${{ fromJson(needs.plan.outputs.matrix) }}"
+      }
+      env = new Mapping {
+        ["DIST_VERSION"] = Tools.dist
+        ["DIST_ARGS"] = "${{ matrix.dist_args }}"
+        ["PACKAGES_INSTALL"] = "${{ matrix.packages_install }}"
+      }
+      steps {
+        ...Shared.miseSetup()
+        Shared.installToolchain(opts.requireToolchain(), null)
+        new {
+          name = "Install what a cross build needs"
+          run = "if [ -n \"$PACKAGES_INSTALL\" ]; then bash -ec \"$PACKAGES_INSTALL\"; fi"
+        }
+        new {
+          name = "Build the artifacts without publishing anything"
+          run = """
+            read -r -a args <<< "$DIST_ARGS"
+            mise x "aqua:axodotdev/cargo-dist@${DIST_VERSION}" -- dist build "${args[@]}"
+            """
+        }
+      }
+    }
+  }
+}
+
 local distPaths: List<String> = List(
   "dist-workspace.toml",
   ".github/workflows/release.yml",

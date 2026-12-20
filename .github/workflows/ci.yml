@@ -472,9 +472,8 @@ jobs:
       GITHUB_TOKEN: ${{ github.token }}
       BUILD_VERSION: 0.0.1-ci.${{ github.run_number }}
       # Adds zig (mise.rust-build.toml), which compiles the C code of ring for the static Linux builds. Windows builds natively with MSVC and needs
-      # no zig, and its lock (mise.lock) has only some tools: it installs the ones named in mise_tools.
+      # no zig, so its matrix entry names no environment.
       MISE_ENV: ${{ matrix.mise_env }}
-      MISE_ENABLE_TOOLS: ${{ matrix.mise_tools }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -484,6 +483,10 @@ jobs:
           version: 2026.10.25
           install: false
           cache: false
+      # Windows has fewer entries in mise.lock than Linux and macOS: mise installs, and `mise x` loads, only the tools named here.
+      - name: Limit mise to the tools this machine has locked
+        if: matrix.mise_tools
+        run: echo "MISE_ENABLE_TOOLS=${{ matrix.mise_tools }}" >> "$GITHUB_ENV"
       - name: Install the pinned tools from the lock file
         run: mise install --locked
       # rustup is preinstalled on GitHub-hosted runners. The version must match rust-toolchain.toml.

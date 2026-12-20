@@ -11,12 +11,13 @@ transition below is one of the real states the tracker can show.
 | Needs information or a person | Open issue with the `needs-human` label | Needs a person |
 | Blocked | Open issue with an open issue in `blockedBy` | Blocked |
 | Ready | Open, no `needs-human`, no open blocker | Under its `Priority` |
-| In progress / in review | Open issue with an open pull request that says `Closes #N` | In progress |
+| In progress | Open issue with a pushed remote branch named `<type>/<issue>-<slug>` | In progress |
+| In review | Open issue with an open pull request that says `Closes #N` | In progress |
 | Done through a pull request | Closed with reason `completed` | Leaves the page |
 | Done without a pull request | Closed with reason `completed` | Leaves the page |
 | Not planned / superseded | Closed with reason `not planned` and a marker in the body | Leaves the page |
 
-There is no signal for "someone is editing a local branch". Do not add a label, project item
+There is no signal for "someone is editing a local branch" that has not been pushed. Do not add a label, project item
 or milestone to stand in for one: it would not be read by the backlog page and would disagree
 with it.
 

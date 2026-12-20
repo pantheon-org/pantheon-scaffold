@@ -7,7 +7,7 @@ keeps it in the one issue whose body starts with the marker line above, and over
 on its next run. The `Priority` and `Effort` fields on the issues are the source of truth: change
 an issue, not this page.
 
-{{ total }} open: {{ missing | length }} missing a field, {{ human | length }} waiting on a person, {{ blocked | length }} blocked, {{ progress | length }} with an open pull request.
+{{ total }} open: {{ missing | length }} missing a field, {{ human | length }} waiting on a person, {{ blocked | length }} blocked, {{ progress | length }} in progress.
 
 {% if missing %}## Missing a field ({{ missing | length }})
 
@@ -50,9 +50,9 @@ Waiting on another open issue.
 {% endif %}
 {% if progress %}## In progress ({{ progress | length }})
 
-An open pull request says it closes the issue.
+An open pull request says it closes the issue, or a remote branch named `<type>/<issue>-<slug>` names it.
 
-| Issue | Pull request | Priority | Effort | Opened | Title |
+| Issue | Pull request or branch | Priority | Effort | Opened | Title |
 |---|---|---|---|---|---|
 {% for i in progress %}| {{ i.link }} | {{ i.pulls }} | {{ i.priority }} | {{ i.effort }} | {{ i.opened }} | {{ i.title }} |
 {% endfor %}

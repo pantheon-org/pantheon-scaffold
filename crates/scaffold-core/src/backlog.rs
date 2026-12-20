@@ -8,7 +8,7 @@
 //! (ADR-0035). This repository's own `scaffold-release backlog` uses the same reading and rendering, and adds the checks.
 //!
 //! Each open work issue sits in exactly one section of the page: missing a field, then needs a person (the [`HUMAN_LABEL`]
-//! label), then blocked (an open issue in its `blockedBy`), then in progress (an open pull request that closes it), and
+//! label), then blocked (an open issue in its `blockedBy`), then in progress (an open pull request that closes it, or a remote branch named `<type>/<issue>-<slug>` for it), and
 //! otherwise under its priority. Issues of type [`DASHBOARD_TYPE`], the published page and Renovate's Dependency Dashboard
 //! are not work and are left out.
 //! Within a section the order is priority, then effort, then the oldest first. Nothing here reads the clock, so the same
@@ -74,6 +74,22 @@ pub const QUERY: &str = r#"query($owner: String!, $name: String!, $after: String
     }
   }
 }"#;
+
+/// One page of the repository's branch names. `$after` is the cursor of the next page.
+pub const BRANCHES_QUERY: &str = r#"query($owner: String!, $name: String!, $after: String) {
+  repository(owner: $owner, name: $name) {
+    refs(refPrefix: "refs/heads/", first: 100, after: $after) {
+      pageInfo { hasNextPage endCursor }
+      nodes { name }
+    }
+  }
+}"#;
+
+/// The commit types a branch `<type>/<issue>-<slug>` may start with. They are `.github/commit-types.txt`, which a test
+/// compares them with, and the pattern of `.github/scripts/check-branch-issue.sh`.
+pub const BRANCH_TYPES: [&str; 11] = [
+    "build", "chore", "ci", "docs", "feat", "fix", "perf", "refactor", "revert", "style", "test",
+];
 
 /// Pins the issue `publish` created, so it is the first thing on the issues page.
 const PIN: &str = "mutation($id: ID!) { pinIssue(input: {issueId: $id}) { issue { number } } }";
@@ -142,6 +158,8 @@ pub struct Issue {
     pub blocked_by: Vec<u64>,
     /// The open pull requests that close it.
     pub pull_requests: Vec<u64>,
+    /// The remote branches named `<type>/<issue>-<slug>` for it.
+    pub branches: Vec<String>,
     /// Whether it is pinned on the issues page.
     pub pinned: bool,
     /// The body, when it starts with [`MARKER`]: this issue is the published page, not work, so the order and the checks
@@ -224,6 +242,55 @@ pub fn load(root: &Path, file: &str) -> Result<Vec<Issue>, String> {
 /// # Errors
 /// Returns an error when `gh api graphql` fails, a page cannot be parsed, or the read exceeds [`MAX_PAGES`] pages.
 pub fn from_gh(root: &Path, program: &str, owner: &str, name: &str) -> Result<Vec<Issue>, String> {
+    let mut issues = issue_pages(root, program, owner, name)?;
+    let branches = branch_pages(root, program, owner, name)?;
+    attach_branches(&mut issues, &branches);
+    Ok(issues)
+}
+
+/// Every branch name of `owner/name`, one page at a time.
+fn branch_pages(
+    root: &Path,
+    program: &str,
+    owner: &str,
+    name: &str,
+) -> Result<Vec<String>, String> {
+    let mut names = Vec::new();
+    let mut after: Option<String> = None;
+    for _ in 0..MAX_PAGES {
+        let mut args = vec![
+            "api".to_owned(),
+            "graphql".to_owned(),
+            "-f".to_owned(),
+            format!("query={BRANCHES_QUERY}"),
+            "-f".to_owned(),
+            format!("owner={owner}"),
+            "-f".to_owned(),
+            format!("name={name}"),
+        ];
+        if let Some(cursor) = &after {
+            args.push("-f".to_owned());
+            args.push(format!("after={cursor}"));
+        }
+        let borrowed: Vec<&str> = args.iter().map(String::as_str).collect();
+        let text =
+            run(program, root, &borrowed).map_err(|e| format!("gh api graphql (branches): {e}"))?;
+        let value: Value =
+            serde_json::from_str(&text).map_err(|e| format!("branches: not JSON: {e}"))?;
+        let (page, next) = parse_branches(&value);
+        names.extend(page);
+        match next {
+            Some(cursor) => after = Some(cursor),
+            None => return Ok(names),
+        }
+    }
+    Err(format!(
+        "gh api graphql: more than {MAX_PAGES} pages of branches, so the read was stopped rather than left to run on"
+    ))
+}
+
+/// Every issue of `owner/name`, one page at a time.
+fn issue_pages(root: &Path, program: &str, owner: &str, name: &str) -> Result<Vec<Issue>, String> {
     let mut issues = Vec::new();
     let mut after: Option<String> = None;
     for _ in 0..MAX_PAGES {
@@ -295,7 +362,9 @@ pub fn parse_issues(text: &str) -> Result<Vec<Issue>, String> {
     if let Some(nodes) = value.as_array() {
         return parse_nodes(&Value::Array(nodes.clone()));
     }
-    parse_page(text).map(|(issues, _)| issues)
+    let (mut issues, _) = parse_page(text)?;
+    attach_branches(&mut issues, &parse_branches(&value).0);
+    Ok(issues)
 }
 
 fn text(entry: &Value, key: &str) -> String {
@@ -508,6 +577,59 @@ fn rank(axis: &[&str], value: Option<&str>) -> usize {
         .unwrap_or(axis.len())
 }
 
+/// The issue number a branch name `<type>/<issue>-<slug>` serves, or `None` for any other name (`main`, a bot's branch, a
+/// branch that does not follow the convention). It is the pattern of `.github/scripts/check-branch-issue.sh`.
+pub fn branch_issue(branch: &str) -> Option<u64> {
+    let (kind, rest) = branch.split_once('/')?;
+    if !BRANCH_TYPES.contains(&kind) {
+        return None;
+    }
+    let (number, slug) = rest.split_once('-')?;
+    let mut chars = slug.chars();
+    let slug_ok = chars.next().is_some_and(|c| c.is_ascii_alphanumeric())
+        && chars.all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'));
+    if !slug_ok || !number.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    number.parse().ok()
+}
+
+/// Gives each issue the branches that name it.
+fn attach_branches(issues: &mut [Issue], names: &[String]) {
+    for name in names {
+        let Some(number) = branch_issue(name) else {
+            continue;
+        };
+        if let Some(issue) = issues.iter_mut().find(|issue| issue.number == number) {
+            issue.branches.push(name.clone());
+        }
+    }
+}
+
+/// The branch names in a GraphQL payload's `refs` page, and the cursor of the next page when there is one.
+fn parse_branches(value: &Value) -> (Vec<String>, Option<String>) {
+    let page = value
+        .pointer("/data/repository/refs")
+        .or_else(|| value.pointer("/repository/refs"));
+    let names = page
+        .and_then(|page| page.get("nodes"))
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|node| node.get("name").and_then(Value::as_str))
+        .map(str::to_owned)
+        .collect();
+    let next = page
+        .filter(|page| {
+            page.pointer("/pageInfo/hasNextPage")
+                .and_then(Value::as_bool)
+                == Some(true)
+        })
+        .and_then(|page| page.pointer("/pageInfo/endCursor").and_then(Value::as_str))
+        .map(str::to_owned);
+    (names, next)
+}
+
 /// The section of the page an open issue sits in. The first that applies wins, so an issue is listed once.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Section {
@@ -526,7 +648,7 @@ pub fn section(issue: &Issue) -> Section {
         Section::Human
     } else if !issue.blocked_by.is_empty() {
         Section::Blocked
-    } else if !issue.pull_requests.is_empty() {
+    } else if !issue.pull_requests.is_empty() || !issue.branches.is_empty() {
         Section::Progress
     } else {
         Section::Ranked
@@ -610,8 +732,19 @@ fn row(issue: &Issue) -> Value {
         "priority": or_dash(issue.priority.as_deref()),
         "effort": pill("effort", issue.effort.as_deref()),
         "blockers": numbers(&issue.blocked_by),
-        "pulls": numbers(&issue.pull_requests),
+        "pulls": started(issue),
     })
+}
+
+/// The cell that says why an issue is in progress: its open pull requests, then its branches.
+fn started(issue: &Issue) -> String {
+    issue
+        .pull_requests
+        .iter()
+        .map(|n| format!("#{n}"))
+        .chain(issue.branches.iter().map(|b| format!("`{b}`")))
+        .collect::<Vec<_>>()
+        .join(", ")
 }
 
 /// Where the pill images are served from: `docs/assets/pills/` on the default branch of this repository, so a consumer's

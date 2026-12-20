@@ -665,6 +665,36 @@ fn accept_builtins_cannot_be_combined_with_as_presets_and_is_refused_before_anyt
 }
 
 #[test]
+fn the_release_history_is_reported_and_written_as_the_seed_options() {
+    let s = setup(&[("a.toml", "owned", "x = 1\n")]);
+    s.put("a.toml", "x = 1\n");
+    s.put("package.json", "{\"version\": \"2.0.1\"}\n");
+    s.put(
+        ".github/workflows/release.yml",
+        "jobs:\n  r:\n    steps:\n      - uses: googleapis/release-please-action@v4\n        with:\n          release-type: node\n",
+    );
+    let r = s.run(&["--toolchain", "1.96.1", "--write"]);
+    assert_eq!(r.code, 0, "{} {}", r.out, r.err);
+    assert!(
+        r.out.contains(
+            "release    .release-please-manifest.json starts at 2.0.1: there is no release tag, and package.json holds 2.0.1"
+        ),
+        "{}",
+        r.out
+    );
+    assert!(
+        r.out.contains("release    release-please-config.json gets release-type node: it is set in .github/workflows/release.yml"),
+        "{}",
+        r.out
+    );
+    let config = s.get("scaffold.pkl");
+    assert!(
+        config.contains("  seedReleaseVersion = \"2.0.1\"\n  seedReleaseType = \"node\"\n"),
+        "{config}"
+    );
+}
+
+#[test]
 fn features_all_is_written_to_the_config_by_migrate_and_default_writes_nothing() {
     let s = setup(&[("a.toml", "owned", "x = 1\n")]);
     s.put("a.toml", "x = 1\n");

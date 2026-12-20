@@ -10,6 +10,7 @@ use crate::manifest::{
     MANIFEST_PATH, Manifest, ManifestEntry, ManifestError, TOOL_DIR, read_manifest,
     serialise_manifest, sha256,
 };
+use crate::mode::{ModeSource, set_executable};
 use crate::paths::{PathError, find_case_collisions, resolve_inside};
 use crate::render::{final_content, short_diff};
 
@@ -145,10 +146,21 @@ fn wants_exec(f: &ContractFile) -> bool {
     f.mode == Mode::Executable
 }
 
-fn has_exec(abs: &Path) -> Result<bool, ApplyError> {
-    use std::os::unix::fs::PermissionsExt;
-    let meta = std::fs::metadata(abs).map_err(|e| io_error(&abs.display().to_string(), &e))?;
-    Ok(meta.permissions().mode() & 0o111 != 0)
+/// A file to plan for: where the repository is and where the file sits in it.
+#[derive(Clone, Copy)]
+struct Place<'a> {
+    root: &'a Path,
+    abs: &'a Path,
+}
+
+/// Whether the executable mode of `f` differs from the contract. A file whose mode the source cannot read (untracked, on
+/// the index path) never differs; on the index path the runner cannot change the mode, so it is left to `check` (ADR-0055).
+fn mode_drift(place: Place<'_>, f: &ContractFile) -> Result<bool, ApplyError> {
+    let source = ModeSource::of(place.root);
+    let found = source
+        .is_executable(place.root, &f.path, place.abs)
+        .map_err(|e| io_error(&f.path, &e))?;
+    Ok(source == ModeSource::Filesystem && found.is_some_and(|exec| exec != wants_exec(f)))
 }
 
 /// The text of a file, or `None` when it does not exist.
@@ -175,8 +187,13 @@ fn entry(
 }
 
 /// The content is already right: only the executable bit may still differ (set and cleared as the contract says).
-fn settle(plan: &mut Plan, f: &ContractFile, abs: &Path, adopt: bool) -> Result<(), ApplyError> {
-    let drift = has_exec(abs)? != wants_exec(f);
+fn settle(
+    plan: &mut Plan,
+    f: &ContractFile,
+    place: Place<'_>,
+    adopt: bool,
+) -> Result<(), ApplyError> {
+    let drift = mode_drift(place, f)?;
     if drift {
         plan.chmods.push(f.clone());
     }
@@ -244,7 +261,7 @@ fn plan_owned(
     current: Option<String>,
     prev: Option<&ManifestEntry>,
     opts: &Options,
-    abs: &Path,
+    place: Place<'_>,
     plan: &mut Plan,
 ) -> Result<(), ApplyError> {
     let hash = sha256(content);
@@ -286,7 +303,7 @@ fn plan_owned(
                 short_diff(&text, content, 6)
             ));
         } else if text == content {
-            settle(plan, f, abs, false)?;
+            settle(plan, f, place, false)?;
         } else {
             plan.writes.push(rendered_file(f, content));
             plan.actions.push(action(f, Kind::Update));
@@ -294,13 +311,13 @@ fn plan_owned(
     } else if prev_seed_hash.is_some_and(|seeded| sha256(&text) == seeded) {
         // An untouched seed becomes owned: it is still exactly what was seeded, so overwriting loses nothing.
         if text == content {
-            settle(plan, f, abs, false)?;
+            settle(plan, f, place, false)?;
         } else {
             plan.writes.push(rendered_file(f, content));
             plan.actions.push(action(f, Kind::Update));
         }
     } else if text == content {
-        settle(plan, f, abs, true)?;
+        settle(plan, f, place, true)?;
     } else if opts.force || opts.adopt.contains(&f.path) {
         plan.writes.push(rendered_file(f, content));
         plan.actions.push(action(f, Kind::Update));
@@ -360,7 +377,15 @@ pub fn plan(
         if f.class == FileClass::Seed {
             plan_seed(f, &content, current, prev, &mut plan);
         } else {
-            plan_owned(f, &content, current, prev, opts, &abs, &mut plan)?;
+            plan_owned(
+                f,
+                &content,
+                current,
+                prev,
+                opts,
+                Place { root, abs: &abs },
+                &mut plan,
+            )?;
         }
     }
 
@@ -410,7 +435,6 @@ fn plan_orphans(
 
 /// Atomic write: the file is written inside the tool folder, on the same filesystem, then renamed into place.
 fn write_atomic(root: &Path, f: &ContractFile) -> Result<(), ApplyError> {
-    use std::os::unix::fs::PermissionsExt;
     static COUNTER: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     let abs = resolve_inside(root, &f.path)?;
     if let Some(parent) = abs.parent() {
@@ -421,11 +445,7 @@ fn write_atomic(root: &Path, f: &ContractFile) -> Result<(), ApplyError> {
     let unique = COUNTER.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let tmp = stage.join(format!("{}-{unique}", std::process::id()));
     std::fs::write(&tmp, f.content.as_deref().unwrap_or("")).map_err(|e| io_error(&f.path, &e))?;
-    std::fs::set_permissions(
-        &tmp,
-        std::fs::Permissions::from_mode(if wants_exec(f) { 0o755 } else { 0o644 }),
-    )
-    .map_err(|e| io_error(&f.path, &e))?;
+    set_executable(&tmp, wants_exec(f)).map_err(|e| io_error(&f.path, &e))?;
     std::fs::rename(&tmp, &abs).map_err(|e| io_error(&f.path, &e))
 }
 
@@ -488,17 +508,12 @@ fn run(contract: &Contract, root: &Path, opts: &Options) -> Result<Report, Apply
         });
     }
 
-    use std::os::unix::fs::PermissionsExt;
     for f in &writes {
         write_atomic(root, f)?;
     }
     for f in &chmods {
         let abs = resolve_inside(root, &f.path)?;
-        std::fs::set_permissions(
-            &abs,
-            std::fs::Permissions::from_mode(if wants_exec(f) { 0o755 } else { 0o644 }),
-        )
-        .map_err(|e| io_error(&f.path, &e))?;
+        set_executable(&abs, wants_exec(f)).map_err(|e| io_error(&f.path, &e))?;
     }
     for path in &deletes {
         std::fs::remove_file(resolve_inside(root, path)?).map_err(|e| io_error(path, &e))?;

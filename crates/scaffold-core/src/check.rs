@@ -3,6 +3,7 @@
 use std::path::Path;
 
 use crate::contract::{Contract, FileClass, Mode};
+use crate::mode::ModeSource;
 use crate::paths::resolve_inside;
 use crate::render::{final_content, short_diff};
 
@@ -41,7 +42,7 @@ impl std::error::Error for CheckError {}
 /// # Errors
 /// Returns an error when a contract path escapes the repository, a file's content cannot be rendered, or an owned file or its metadata cannot be read.
 pub fn check(contract: &Contract, root: &Path) -> Result<Checked, CheckError> {
-    use std::os::unix::fs::PermissionsExt;
+    let source = ModeSource::of(root);
     let mut drift = Vec::new();
     let mut checked = 0;
     for f in contract
@@ -71,12 +72,11 @@ pub fn check(contract: &Contract, root: &Path) -> Result<Checked, CheckError> {
             continue;
         }
         let wants_exec = f.mode == Mode::Executable;
-        let mode = std::fs::metadata(&abs)
-            .map_err(|e| CheckError(format!("{}: {e}", f.path)))?
-            .permissions()
-            .mode();
-        let is_exec = mode & 0o111 != 0;
-        if wants_exec != is_exec {
+        // An untracked file has no mode in the index, so only its content is checked (ADR-0055).
+        let is_exec = source
+            .is_executable(root, &f.path, &abs)
+            .map_err(|e| CheckError(format!("{}: {e}", f.path)))?;
+        if let Some(is_exec) = is_exec.filter(|is_exec| *is_exec != wants_exec) {
             let name = |exec: bool| if exec { "executable" } else { "not executable" };
             drift.push(Drift {
                 path: f.path.clone(),

@@ -24,7 +24,11 @@ exclude_globs = ["crates/scaffold-features/**", "crates/scaffold-package-tests/*
 # `string` that returns without skipping) turns that loop into one that never ends, so the only way a test can see it is a timeout, which
 # cargo-mutants reports as a failure of the run, not as a kill. Every other mutant of the scanner is killed by a test. The loops are not
 # given a progress guard to catch these: the guard's own comparison would be a mutant that hangs the same way.
+# `filesystem_executable` has two versions (crates/scaffold-core/src/mode.rs): the Unix one, which the tests kill, and a placeholder behind
+# `#[cfg(not(unix))]` that returns false and is never called, because off Unix the index is the mode source. A Linux or macOS run does not
+# compile the placeholder, so its mutant cannot fail any test. A Windows run compiles it and calls nothing.
 exclude_re = [
+    "mode\\.rs:\\d+:\\d+: replace filesystem_executable -> std::io::Result<bool> with Ok\\(true\\)",
     "renovate_move\\.rs:\\d+:\\d+: replace Scanner<'a>::advance with \\(\\)",
     "renovate_move\\.rs:\\d+:\\d+: replace \\+= with \\*= in Scanner<'a>::(advance|comment)",
     "renovate_move\\.rs:\\d+:\\d+: replace Scanner<'a>::string -> .* with Ok\\(\\(\\)\\)",

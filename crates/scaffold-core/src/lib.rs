@@ -12,6 +12,7 @@ pub mod contract_schema;
 pub mod guard;
 pub mod lock;
 pub mod manifest;
+pub mod mode;
 pub mod paths;
 pub mod pkl;
 pub mod schema;

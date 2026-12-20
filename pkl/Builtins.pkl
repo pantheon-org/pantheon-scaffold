@@ -306,7 +306,7 @@ function verbatimFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> 
     when (p.has("gitignore")) { ...ownedBy("gitignore", gitignoreBuiltin.verbatimFiles(opts)) }
     when (opts.binary) {
       when (p.has("actionlint")) { ...ownedBy("actionlint", actionlintBuiltin.verbatimFiles()) }
-      when (p.has("release")) { ...ownedBy("release", releaseBuiltin.verbatimFiles()) }
+      when (p.has("release")) { ...ownedBy("release", releaseBuiltin.verbatimFiles(opts)) }
     }
   }
 

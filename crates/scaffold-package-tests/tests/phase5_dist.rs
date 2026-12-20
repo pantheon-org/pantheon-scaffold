@@ -129,3 +129,45 @@ fn the_pins_the_two_workflows_use_are_the_cache_checkout_mise_and_nothing_unlist
         .collect();
     expect_pins(&Value::Array(used), &wanted);
 }
+
+#[test]
+fn the_windows_binary_option_adds_the_windows_target_and_runner_and_nothing_else_moves() {
+    use scaffold_package_tests::pkg::eval;
+    use scaffold_package_tests::repo::temp_dir;
+    let holder = temp_dir();
+    let config = holder.path().join("scaffold.pkl");
+    let source = |windows: &str| {
+        format!(
+            "amends \"{root}/pkl/Config.pkl\"\n\nimport \"{root}/pkl/Builtins.pkl\"\n\noptions {{ ecosystem = \"rust\"; crateName = \"x\"; toolchain = \"1.96.1\"; {windows} }}\n\nfiles {{\n  ...Builtins.verbatimFiles(options)\n}}\n",
+            root = scaffold_package_tests::pkg::root().display()
+        )
+    };
+    std::fs::write(&config, source("windowsBinary = true")).unwrap();
+    let on = eval(&config).expect("renders with the Windows binary on");
+    std::fs::write(&config, source("windowsBinary = false")).unwrap();
+    let off = eval(&config).expect("renders with the Windows binary off");
+    let (on, off) = (
+        content(&on, "dist-workspace.toml").to_owned(),
+        content(&off, "dist-workspace.toml").to_owned(),
+    );
+    assert!(
+        on.contains("\"x86_64-unknown-linux-gnu\", \"x86_64-pc-windows-msvc\"]"),
+        "{on}"
+    );
+    assert!(
+        on.contains("x86_64-pc-windows-msvc = \"windows-latest\""),
+        "{on}"
+    );
+    assert!(!off.contains("windows-msvc = \"windows-latest\""), "{off}");
+    assert!(off.contains("Windows is deferred"), "{off}");
+    assert!(!on.contains("Windows is deferred"), "{on}");
+    // Off is today's render, and the opt-in changes only the comment, the target list and the runner list.
+    let restored = on
+        .replace(", \"x86_64-pc-windows-msvc\"]", "]")
+        .replace("\nx86_64-pc-windows-msvc = \"windows-latest\"", "")
+        .replace(
+            "Windows is built (`windowsBinary` in `options` of\n# scaffold.pkl), with a .zip next to the installer.",
+            "Windows is deferred (add \"x86_64-pc-windows-msvc\" to\n# `targets` later).",
+        );
+    assert_eq!(restored, off);
+}

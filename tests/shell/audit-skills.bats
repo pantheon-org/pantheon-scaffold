@@ -85,3 +85,56 @@ esac'
   [ "$status" -eq 0 ]
   assert_called "./.agents/skills/gamma"
 }
+
+# The pull request report: a git repository whose base commit has both skills, and a head commit that changes alpha only.
+make_pull_request() {
+  git init -q .
+  git add -A
+  git commit -q -m base
+  BASE="$(git rev-parse HEAD)"
+  write_file skills/alpha/evals/scenario-01/prompt.md 'one'
+  write_file skills/alpha/evals/scenario-02/prompt.md 'two'
+  write_file skills/alpha/evals/summary.json '{"instructions_coverage":{"coverage_percentage":"87"}}'
+  git add -A
+  git commit -q -m head
+}
+
+@test "audit-skills: a pull request gets a report with a row for each skill it changed, and only those" {
+  stub_auditor
+  make_pull_request
+  AUDIT_BASE="$BASE" AUDIT_COMMENT_FILE="$WORK/comment.md" run bash "$SCRIPTS/audit-skills.sh" skills
+  [ "$status" -eq 0 ]
+  assert_file_has "$WORK/comment.md" "<!-- skill-audit-report -->"
+  assert_file_has "$WORK/comment.md" '| `alpha` | pass | A |'
+  assert_file_has "$WORK/comment.md" "| 2 | 87% |"
+  ! grep -qF 'beta' "$WORK/comment.md"
+}
+
+@test "audit-skills: the report names a skill below B and the job still fails" {
+  stub_auditor
+  make_pull_request
+  GRADE_ALPHA=C AUDIT_BASE="$BASE" AUDIT_COMMENT_FILE="$WORK/comment.md" run bash "$SCRIPTS/audit-skills.sh" skills
+  [ "$status" -eq 1 ]
+  assert_file_has "$WORK/comment.md" '| `alpha` | fail: below B | C |'
+}
+
+@test "audit-skills: a pull request that changes no skill writes no report" {
+  stub_auditor
+  git init -q .
+  git add -A
+  git commit -q -m base
+  write_file unrelated.txt 'x'
+  git add -A
+  git commit -q -m head
+  AUDIT_BASE="$(git rev-parse HEAD~1)" AUDIT_COMMENT_FILE="$WORK/comment.md" run bash "$SCRIPTS/audit-skills.sh" skills
+  [ "$status" -eq 0 ]
+  [ ! -e "$WORK/comment.md" ]
+}
+
+@test "audit-skills: without AUDIT_COMMENT_FILE no report is written" {
+  stub_auditor
+  make_pull_request
+  AUDIT_BASE="$BASE" run bash "$SCRIPTS/audit-skills.sh" skills
+  [ "$status" -eq 0 ]
+  [ ! -e "$WORK/comment.md" ]
+}

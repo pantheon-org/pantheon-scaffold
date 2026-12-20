@@ -220,7 +220,9 @@ jobs:
         run: mise x -- bash .github/scripts/check-links.sh offline
 
   # Every skill under .agents/skills is validated and graded, with the bar docs/agent-skills.md sets: a structure error or a grade
-  # below B fails, and a grade below A warns. The loop is a script so this block stays short (.agents/rules/ci-scripts.md).
+  # below B fails, and a grade below A warns. The loop is a script so this block stays short (.agents/rules/ci-scripts.md). On a
+  # pull request from this repository that changes a skill, the script also writes a report, posted as one comment updated in place;
+  # a pull request from a fork or from Dependabot has a read-only token, so it keeps the annotations and the job summary (issue #626).
   audit-skills:
     name: Audit skills
     needs: changes
@@ -229,6 +231,7 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
+      pull-requests: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -240,6 +243,27 @@ jobs:
           sha256: 538863c9929331cd3ff0af6a0f8780fb409592d55757335d91e4627808656799
       - name: Validate and grade every skill
         run: bash .github/scripts/audit-skills.sh
+        env:
+          AUDIT_BASE: ${{ github.event.pull_request.base.sha }}
+          AUDIT_COMMENT_FILE: skill-audit-comment.md
+      - name: Find the skill audit comment
+        id: find-skill-comment
+        uses: peter-evans/find-comment@b30e6a3c0ed37e7c023ccd3f1db5c6c0b0c23aad # v4.0.0
+        if: ${{ !cancelled() && hashFiles('skill-audit-comment.md') != '' && github.event.pull_request.head.repo.fork == false && github.actor != 'dependabot[bot]' }}
+        continue-on-error: true
+        with:
+          issue-number: ${{ github.event.pull_request.number }}
+          comment-author: github-actions[bot]
+          body-includes: <!-- skill-audit-report -->
+      - name: Post or update the skill audit comment
+        uses: peter-evans/create-or-update-comment@e8674b075228eee787fea43ef493e45ece1004c9 # v5.0.0
+        if: ${{ !cancelled() && hashFiles('skill-audit-comment.md') != '' && github.event.pull_request.head.repo.fork == false && github.actor != 'dependabot[bot]' }}
+        continue-on-error: true
+        with:
+          comment-id: ${{ steps.find-skill-comment.outputs.comment-id }}
+          issue-number: ${{ github.event.pull_request.number }}
+          edit-mode: replace
+          body-path: skill-audit-comment.md
 
   checks:
     name: Checks

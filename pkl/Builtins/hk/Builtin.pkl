@@ -61,6 +61,17 @@ local function preCommitStep(
         }
 
     """
+  else if (name == "betterleaks" && tools["betterleaks"])
+    """
+        // The gate of the secrets builtin on the staged diff: a credential is caught before it is committed. The secret-scan workflow runs the
+        // same scanner over the commits a pull request adds. A machine without betterleaks says so and installs nothing: `mise install` does.
+        // A finding fails the commit; allow-list a false positive in .betterleaks.toml, which betterleaks reads only when passed with --config.
+        ["betterleaks"] {
+            shell = "sh -c"
+            check = "if command -v betterleaks >/dev/null 2>&1; then if [ -f .betterleaks.toml ]; then betterleaks git --pre-commit --staged --redact --no-banner --config .betterleaks.toml; else betterleaks git --pre-commit --staged --redact --no-banner; fi; else echo 'betterleaks is not installed, so the secret scan was skipped. Install it with: mise install' >&2; fi"
+        }
+
+    """
   else if (name == "actionlint" && present["actionlint"])
     """
         // Catches workflow mistakes yamllint cannot: unknown keys, bad expressions,
@@ -151,7 +162,7 @@ local function sharedPkl(
               check = "command -v shellcheck >/dev/null 2>&1 && shellcheck {{files}}"
           }
 
-      """ + preCommitStep("no-cache-files", present, tools) + preCommitStep("actionlint", present, tools) + """
+      """ + preCommitStep("no-cache-files", present, tools) + preCommitStep("betterleaks", present, tools) + preCommitStep("actionlint", present, tools) + """
       }
 
 

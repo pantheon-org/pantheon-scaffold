@@ -220,3 +220,88 @@ fn the_rendered_workflow_passes_actionlint() {
     let contract = render("");
     assert_eq!(actionlint(&[(WORKFLOW, content(&contract, WORKFLOW))]), "");
 }
+
+fn shared_hooks(contract: &Value) -> &str {
+    content(contract, "hk.shared.pkl")
+}
+
+#[test]
+fn the_betterleaks_hook_step_scans_the_staged_diff_and_says_so_when_the_tool_is_missing() {
+    let contract = render("");
+    let hooks = shared_hooks(&contract);
+    assert!(hooks.contains(r#"["betterleaks"] {"#), "{hooks}");
+    assert!(hooks.contains("betterleaks git --pre-commit --staged --redact --no-banner"));
+    assert!(hooks.contains("--config .betterleaks.toml"));
+    assert!(hooks.contains("command -v betterleaks"));
+    assert!(hooks.contains("betterleaks is not installed, so the secret scan was skipped. Install it with: mise install"));
+    let mise = content(&contract, ".mise.toml");
+    assert!(
+        mise.contains(&format!("betterleaks = \"{}\"", tool("betterleaks"))),
+        "{mise}"
+    );
+}
+
+#[test]
+fn leaving_betterleaks_out_of_the_scanners_removes_its_job_scripts_seed_hook_step_and_pin() {
+    let contract = render(r#"secretScanners { "kingfisher" }"#);
+    let got = paths(&contract);
+    assert!(got.iter().any(|p| p == WORKFLOW));
+    assert!(
+        !got.iter().any(|p| p.contains("betterleaks")),
+        "no betterleaks file: {got:?}"
+    );
+    let jobs = workflow(&contract)["jobs"].clone();
+    assert!(jobs["betterleaks"].is_null());
+    assert!(!jobs["kingfisher"].is_null());
+    assert!(!shared_hooks(&contract).contains("betterleaks"));
+    assert!(!content(&contract, ".mise.toml").contains("betterleaks"));
+}
+
+#[test]
+fn leaving_kingfisher_out_of_the_scanners_removes_only_its_job() {
+    let contract = render(r#"secretScanners { "betterleaks" }"#);
+    let jobs = workflow(&contract)["jobs"].clone();
+    assert!(!jobs["betterleaks"].is_null());
+    assert!(jobs["kingfisher"].is_null());
+    assert!(shared_hooks(&contract).contains(r#"["betterleaks"] {"#));
+}
+
+#[test]
+fn the_default_scanners_are_both() {
+    let jobs = workflow(&render(
+        "secretScanners { \"betterleaks\"; \"kingfisher\" }",
+    ))["jobs"]
+        .clone();
+    assert!(!jobs["betterleaks"].is_null() && !jobs["kingfisher"].is_null());
+    assert_eq!(
+        paths(&render("")),
+        paths(&render(
+            "secretScanners { \"betterleaks\"; \"kingfisher\" }"
+        ))
+    );
+}
+
+fn render_error(options: &str) -> String {
+    let text = format!(
+        "amends \"file://{root}/pkl/Config.pkl\"\nimport \"file://{root}/pkl/Builtins.pkl\"\n\
+         options {{ ecosystem = \"typescript\"; runnerVersion = \"0.4.0\"; {options} }}\n\
+         files {{ ...Builtins.standardFiles(options) }}\n",
+        root = root().to_string_lossy()
+    );
+    let dir = temp_dir();
+    let config = dir.path().join("secrets.pkl");
+    std::fs::write(&config, text).unwrap();
+    eval(&config).expect_err("an invalid option fails the render")
+}
+
+#[test]
+fn an_empty_repeated_or_orphaned_scanner_list_is_an_error() {
+    assert!(render_error("secretScanners {}").contains("options.secretScanners is empty"));
+    assert!(
+        render_error(r#"secretScanners { "kingfisher"; "kingfisher" }"#).contains("more than once")
+    );
+    assert!(
+        render_error(r#"secretScanners { "kingfisher" }; without { "secrets" }"#)
+            .contains("options.without leaves out \"secrets\"")
+    );
+}

@@ -63,7 +63,7 @@ pub fn check(contract: &Contract, root: &Path) -> Result<Checked, CheckError> {
         }
         let bytes = std::fs::read(&abs).map_err(|e| CheckError(format!("{}: {e}", f.path)))?;
         let actual = String::from_utf8_lossy(&bytes);
-        if actual != expected {
+        if !same_text(&actual, &expected, cfg!(windows)) {
             drift.push(Drift {
                 path: f.path.clone(),
                 reason: Reason::Different,
@@ -86,6 +86,16 @@ pub fn check(contract: &Contract, root: &Path) -> Result<Checked, CheckError> {
         }
     }
     Ok(Checked { drift, checked })
+}
+
+/// Whether a file's text is the rendered text. With `tolerate_crlf` (on Windows, where Git's
+/// `core.autocrlf` turns every LF into CRLF in the working tree) a line ending is not a difference.
+fn same_text(actual: &str, expected: &str, tolerate_crlf: bool) -> bool {
+    if tolerate_crlf {
+        actual.replace("\r\n", "\n") == expected.replace("\r\n", "\n")
+    } else {
+        actual == expected
+    }
 }
 
 #[cfg(test)]
@@ -131,6 +141,14 @@ mod tests {
                 checked: 1
             }
         );
+    }
+
+    #[test]
+    fn crlf_is_the_same_text_only_where_it_is_tolerated() {
+        assert!(same_text("a\r\nb\r\n", "a\nb\n", true));
+        assert!(!same_text("a\r\nb\r\n", "a\nb\n", false));
+        assert!(!same_text("a\r\nc\r\n", "a\nb\n", true));
+        assert!(same_text("a\nb\n", "a\nb\n", false));
     }
 
     #[test]

@@ -278,6 +278,13 @@
         "plumber"
       ]
     },
+    ".github/scripts/pr-agent-served-by.sh": {
+      "class": "owned",
+      "hash": "8d1d68f34254637735e66c66f275d2c86661f1ddf4597dab7b9d7cbee1117fa6",
+      "builtins": [
+        "pr-agent"
+      ]
+    },
     ".github/scripts/publish-release.sh": {
       "class": "owned",
       "hash": "07501b39efac842a00bebe3241c1b1453c6033c3633b5c4563dd3d49bb3931a5",
@@ -382,7 +389,7 @@
     },
     ".github/workflows/pr-agent.yml": {
       "class": "owned",
-      "hash": "bad29f2499604e04ebbad8cea2f15c1e83b2d2357ffb986dd01f9cf8f6a06bd5",
+      "hash": "ebe031df656c239b048f0932c99cd25265c2324e08b0292a237c654fdd2e85aa",
       "builtins": [
         "pr-agent"
       ]

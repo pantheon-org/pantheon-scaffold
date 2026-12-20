@@ -42,6 +42,7 @@ fn the_phase_3_fixtures_render_the_same_25_files_with_the_default_and_with_all_f
         ".github/scripts/check-toolchain-version.sh",
         ".github/scripts/ctxharness-report.sh",
         ".github/scripts/label-conflicts.sh",
+        ".github/scripts/pr-agent-served-by.sh",
         ".github/scripts/release-automerge.sh",
         ".github/scripts/sync-labels.sh",
         ".mise.toml",

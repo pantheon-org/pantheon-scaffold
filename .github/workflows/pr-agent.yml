@@ -60,6 +60,7 @@ jobs:
         config.model: ${{ vars.PR_AGENT_MODEL || 'openai/deepseek-v4.1-flash' }}
         config.fallback_models: '["openai/glm-5.4", "gemini/gemini-3.5-flash", "mistral/mistral-small-2603", "cerebras/gpt-oss-120b"]'
         config.custom_model_max_tokens: '128000'
+        config.output_run_details: 'true'
         OPENAI.KEY: ${{ secrets.OPENCODE_API_KEY }}
         GOOGLE_AI_STUDIO.GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         MISTRAL.KEY: ${{ secrets.MISTRAL_API_KEY }}
@@ -69,3 +70,19 @@ jobs:
         github_action_config.auto_describe: 'true'
         github_action_config.auto_review: 'true'
         github_action_config.auto_improve: 'false'
+    - name: Checkout scripts
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      if: steps.key.outputs.present == 'true'
+      with:
+        persist-credentials: false
+        sparse-checkout: .github/scripts
+    - name: Report the model and provider that answered
+      if: always() && steps.key.outputs.present == 'true'
+      continue-on-error: true
+      run: bash .github/scripts/pr-agent-served-by.sh
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        GH_REPO: ${{ github.repository }}
+        PR_NUMBER: ${{ github.event.pull_request.number || github.event.issue.number }}
+        PR_AGENT_PRIMARY: ${{ vars.PR_AGENT_MODEL || 'openai/deepseek-v4.1-flash' }}
+        PR_AGENT_PROVIDERS: openai/deepseek-v4.1-flash=opencode.ai openai/glm-5.4=opencode.ai gemini/gemini-3.5-flash=gemini mistral/mistral-small-2603=mistral cerebras/gpt-oss-120b=cerebras

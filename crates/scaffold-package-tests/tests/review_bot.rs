@@ -389,3 +389,49 @@ fn the_extra_headers_are_checked() {
     );
     assert!(m.contains("extraHeaders") && m.contains("shared"), "{m}");
 }
+
+#[test]
+fn every_comment_says_which_model_and_provider_answered() {
+    let w = render(&[], "");
+    let text = content(&w, WORKFLOW);
+    assert!(text.contains("config.output_run_details: 'true'"), "{text}");
+    assert!(
+        text.contains("name: Report the model and provider that answered"),
+        "{text}"
+    );
+    assert!(
+        text.contains("run: bash .github/scripts/pr-agent-served-by.sh"),
+        "{text}"
+    );
+    assert!(
+        text.contains(
+            "PR_AGENT_PRIMARY: ${{ vars.PR_AGENT_MODEL || 'openai/deepseek-v4.1-flash' }}"
+        ),
+        "the script compares the answer with the primary that was configured, variable included: {text}"
+    );
+    assert!(
+        text.contains("openai/deepseek-v4.1-flash=opencode.ai"),
+        "an openai/ model on an apiBase is named by the host of the endpoint: {text}"
+    );
+    assert!(
+        text.contains("gemini/gemini-3.5-flash=gemini"),
+        "else by the litellm prefix: {text}"
+    );
+    assert!(
+        text.contains("if: always() && steps.key.outputs.present == 'true'"),
+        "{text}"
+    );
+    let script = content(&w, ".github/scripts/pr-agent-served-by.sh");
+    assert!(
+        script.contains("::warning::PR Agent: the primary model"),
+        "{script}"
+    );
+}
+
+#[test]
+fn the_report_script_is_left_out_with_the_workflow() {
+    let w = render(&["pr-agent"], "");
+    assert!(!has(&w, ".github/scripts/pr-agent-served-by.sh"));
+    let w = render(&[], "reviewBot = \"coderabbit\"");
+    assert!(!has(&w, ".github/scripts/pr-agent-served-by.sh"));
+}

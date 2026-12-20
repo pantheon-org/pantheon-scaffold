@@ -226,7 +226,11 @@ fn expected_c() -> Vec<Expected> {
         e(
             "pr-agent",
             &[],
-            vec![".pr_agent.toml".into(), wf("pr-agent.yml")],
+            vec![
+                ".pr_agent.toml".into(),
+                sc("pr-agent-served-by.sh"),
+                wf("pr-agent.yml"),
+            ],
             true,
         ),
         e(
@@ -385,7 +389,7 @@ const READ_PRESENCE: [&str; 6] = [
 fn leaving_a_builtin_out_removes_what_it_owns_changes_only_dependabot_yml_and_the_files_that_read_presence_and_adds_nothing()
  {
     let full = render(&[], "");
-    assert_eq!(full.len(), 77);
+    assert_eq!(full.len(), 78);
     for entry in expected() {
         let mut without = vec![entry.name];
         without.extend(entry.also);

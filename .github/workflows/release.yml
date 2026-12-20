@@ -152,10 +152,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: ubuntu-latest, target: linux-x64 }
-          - { os: ubuntu-24.04-arm, target: linux-arm64 }
-          - { os: macos-latest, target: darwin-arm64 }
-          - { os: windows-latest, target: windows-x64, exe: .exe }
+          - { os: ubuntu-latest, target: linux-x64, mise_env: rust-build }
+          - { os: ubuntu-24.04-arm, target: linux-arm64, mise_env: rust-build }
+          - { os: macos-latest, target: darwin-arm64, mise_env: rust-build }
+          - { os: windows-latest, target: windows-x64, exe: .exe, mise_tools: pkl }
     # bash on every machine, the Windows one included, so a step is written once.
     defaults:
       run:
@@ -165,8 +165,10 @@ jobs:
     env:
       GITHUB_TOKEN: ${{ github.token }}
       VERSION: ${{ needs.prepare.outputs.version }}
-      # Adds zig (mise.rust-build.toml), which compiles the C code of ring for the static Linux builds.
-      MISE_ENV: rust-build
+      # Adds zig (mise.rust-build.toml), which compiles the C code of ring for the static Linux builds. Windows builds natively with MSVC and needs
+      # no zig, and its lock (mise.lock) has only some tools: it installs the ones named in mise_tools.
+      MISE_ENV: ${{ matrix.mise_env }}
+      MISE_ENABLE_TOOLS: ${{ matrix.mise_tools }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -212,10 +214,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: ubuntu-latest, target: linux-x64 }
-          - { os: ubuntu-24.04-arm, target: linux-arm64 }
-          - { os: macos-latest, target: darwin-arm64 }
-          - { os: windows-latest, target: windows-x64, exe: .exe }
+          - { os: ubuntu-latest, target: linux-x64, mise_env: rust-build }
+          - { os: ubuntu-24.04-arm, target: linux-arm64, mise_env: rust-build }
+          - { os: macos-latest, target: darwin-arm64, mise_env: rust-build }
+          - { os: windows-latest, target: windows-x64, exe: .exe, mise_tools: pkl }
     # bash on every machine, the Windows one included, so a step is written once.
     defaults:
       run:
@@ -224,6 +226,7 @@ jobs:
       contents: read
     env:
       GITHUB_TOKEN: ${{ github.token }}
+      MISE_ENABLE_TOOLS: ${{ matrix.mise_tools }}
       VERSION: ${{ needs.prepare.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

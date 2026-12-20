@@ -278,6 +278,11 @@ fn given_commit_everything(world: &mut ScaffoldWorld) {
     commit_everything(world);
 }
 
+#[given(expr = "I tag the last commit {string}")]
+fn tag_last_commit(world: &mut ScaffoldWorld, tag: String) {
+    run_git(&world.repo(), &["tag", &tag]);
+}
+
 #[then(expr = "the exit code is {int}")]
 fn exit_code(world: &mut ScaffoldWorld, code: i32) {
     let last = world.last();

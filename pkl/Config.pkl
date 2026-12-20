@@ -302,6 +302,15 @@ class Options {
   /// Whether release-please-config.json and .release-please-manifest.json are seeded (written once, never overwritten). Set it to false when the
   /// repository keeps its release-please configuration somewhere else.
   seedReleaseConfig: Boolean = true
+  /// The version .release-please-manifest.json is seeded with, as x.y.z without a `v`. Unset, the manifest starts at `0.0.0`. `migrate` sets it
+  /// from the repository's latest release tag, or from the version in package.json, Cargo.toml or pyproject.toml when there is no tag, so
+  /// release-please continues the version line the repository already has (docs/migrate.md#the-release-history). Like the seed itself, it
+  /// only matters the first time the file is written.
+  seedReleaseVersion: String(matches(Regex(#"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$"#)))?
+  /// The release-please `release-type` seeded into release-please-config.json, such as `node`, `python` or `rust`. Unset, the seed uses the
+  /// type of its shape: `rust` for `cargo-dist`, `simple` otherwise. `migrate` sets it when an existing release-please workflow or
+  /// release-please-config.json names one, so release-please keeps bumping the file it bumped before.
+  seedReleaseType: String(matches(Regex(#"^[a-z][a-z0-9-]*$"#)))?
   /// The event that starts the "Conventional Commit Title" workflow. `pull_request` (the default) needs no token and no checkout, because the workflow only reads
   /// the pull request title. `pull_request_target` is the trigger the workflow was first written with; GitHub blocks it on public repositories by default
   /// (brownouts from November 2026, enforced from 2 December 2026) unless an Actions event policy allows it. With `pull_request_target` the workflow is

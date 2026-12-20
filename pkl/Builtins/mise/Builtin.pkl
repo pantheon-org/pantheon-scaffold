@@ -25,7 +25,7 @@ function files(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
       content = miseSeed(present, tools)
     }
     [".mise.toml"] = new GenFiles.GenFile {
-      content = misePins(present, tools, toolchain, runner)
+      content = misePins(present, tools, toolchain, runner, opts.windows)
     }
     ["mise.lock"] = new GenFiles.GenFile { `class` = "external" }
   }
@@ -80,7 +80,7 @@ local function miseSeed(present: Mapping<String, Boolean>, tools: Mapping<String
   ) + setup + rumdl + markdownlint + fmt + check).join("\n") + "\n"
 
 /// `.mise.toml`, the owned pins, lockfile policy, env and hooks, from Tools.pkl and the package version.
-local function misePins(present: Mapping<String, Boolean>, tools: Mapping<String, Boolean>, toolchain: String, runner: String): String =
+local function misePins(present: Mapping<String, Boolean>, tools: Mapping<String, Boolean>, toolchain: String, runner: String, windows: Boolean): String =
   let (rust = if (tools["rust"])
     (if (present["rust-ci"]) List(
       "# Same toolchain as rust-toolchain.toml; .github/scripts/check-toolchain-version.sh",
@@ -168,13 +168,17 @@ local function misePins(present: Mapping<String, Boolean>, tools: Mapping<String
     "# list mise locks every platform and names the package zip for the ones with no runner.",
     "lockfile = true",
     "locked_verify_provenance = true",
-    "lockfile_platforms = [\(Tools.lockfilePlatforms.map((p) -> "\"\(p)\"").join(", "))]"
+    "lockfile_platforms = [\(platforms(windows).map((p) -> "\"\(p)\"").join(", "))]"
   ) + env + List(
     "",
     "[hooks]"
   ) + hooks + List(
     "enter = \"mise install -q\""
   )).join("\n") + "\n"
+
+/// The platforms mise locks: the ones the runner is built for, and `windows-x64` for a repository that opts in with `options.windows`.
+local function platforms(windows: Boolean): List<String> =
+  if (windows) Tools.lockfilePlatforms + List("windows-x64") else Tools.lockfilePlatforms
 
 /// The version of the package this module was loaded from, read from its package URI, or null for a package loaded from a folder.
 local packageVersion: String? =

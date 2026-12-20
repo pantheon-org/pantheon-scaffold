@@ -11,7 +11,7 @@ use crate::config_name::{CONFIG_NAME, refuse_old_name, refuse_old_name_in_root};
 use crate::contract::FileClass;
 use crate::dependency_dashboard;
 use crate::lock::{LockError, LockOptions, acquire_lock};
-use crate::lockcheck::check_runner_lock;
+use crate::lockcheck::{WINDOWS_PLATFORM, check_runner_lock, tools_without_platform};
 use crate::manifest::{
     MANIFEST_PATH, Manifest, ManifestEntry, ManifestError, read_manifest, serialise_manifest,
     sha256,
@@ -383,17 +383,17 @@ pub fn upgrade(
         };
         changes.push(format!("{}: {imports} of the package", m.shown));
     }
-    let report = |render_exit: Option<i32>, dry_run: bool| UpgradeReport {
+    let report = |render_exit: Option<i32>, dry_run: bool, locked: &[String]| UpgradeReport {
         from: from.clone(),
         to: to.to_owned(),
         changes: changes.clone(),
         dry_run,
         render_exit,
-        warnings: warnings.clone(),
+        warnings: warnings.iter().chain(locked).cloned().collect(),
         refusal: None,
     };
     if opts.dry_run {
-        return Ok(report(None, true));
+        return Ok(report(None, true, &[]));
     }
 
     let lock = acquire_lock(root, &opts.lock)?;
@@ -405,20 +405,23 @@ pub fn upgrade(
     ];
     saved.extend(moves.iter().map(|m| backup(m.path.clone())));
     let outcome = move_pins_and_refresh_mise(root, config, to, &checksum, &moves, &unset, deps);
-    if let Err(mut error) = outcome {
-        // Whatever went wrong, the files are put back, and a file that cannot be put back is named.
-        for failure in restore(&saved) {
-            error.0.push_str(&format!("; {failure}"));
+    let locked = match outcome {
+        Ok(locked) => locked,
+        Err(mut error) => {
+            // Whatever went wrong, the files are put back, and a file that cannot be put back is named.
+            for failure in restore(&saved) {
+                error.0.push_str(&format!("; {failure}"));
+            }
+            return Err(error);
         }
-        return Err(error);
-    }
+    };
     // The lock is let go before the new runner renders, so its own render can take it.
     drop(lock);
     if opts.no_render {
-        return Ok(report(None, false));
+        return Ok(report(None, false, &locked));
     }
     let code = render_with_new_runner(root, config, deps)?;
-    Ok(report(Some(code), false))
+    Ok(report(Some(code), false, &locked))
 }
 
 /// The config file `upgrade` works on: the one `--config` names, or `scaffold.pkl`, after refusing the pre-0.2.0 name.
@@ -492,7 +495,8 @@ fn unset_options(root: &Path, config_text: &str) -> Vec<UnsetOption> {
 }
 
 /// Writes the pins, runs `mise install` and `mise lock`, checks what the lock recorded, and records the new `.mise.toml` in
-/// the manifest. Any failure is an error for the caller to undo.
+/// the manifest. Any failure is an error for the caller to undo. Returns the warnings the lock gives: for a repository that locks
+/// `windows-x64`, one for each tool the lock has no Windows asset for.
 fn move_pins_and_refresh_mise(
     root: &Path,
     config: &str,
@@ -501,7 +505,7 @@ fn move_pins_and_refresh_mise(
     presets: &[PresetMove],
     unset: &[UnsetOption],
     deps: &dyn Deps,
-) -> Result<(), UpgradeError> {
+) -> Result<Vec<String>, UpgradeError> {
     // The package owns .mise.toml when it renders it, so the pin edit below must not look like a hand edit to the render that follows.
     let seal = sealed_mise(root)?;
     write_pins(root, config, &NewPins { version, checksum })?;
@@ -544,23 +548,40 @@ fn move_pins_and_refresh_mise(
     }
     // mise locks every platform it knows unless told which, and for one with no runner it picks whatever asset it can.
     let lock_path = root.join("mise.lock");
-    let problems = if lock_path.exists() {
+    let lock_text = if lock_path.exists() {
         let text =
             std::fs::read(&lock_path).map_err(|e| UpgradeError(format!("mise.lock: {e}")))?;
-        check_runner_lock(&String::from_utf8_lossy(&text))
+        String::from_utf8_lossy(&text).into_owned()
     } else {
-        Vec::new()
+        String::new()
     };
+    let problems = check_runner_lock(&lock_text);
     if !problems.is_empty() {
         return Err(UpgradeError(format!(
-            "mise lock recorded the wrong runner for some platforms, so the pins and the lock file were put back:\n  {}\nLimit the platforms in .mise.toml: [settings] lockfile_platforms = [\"linux-x64\", \"linux-arm64\", \"macos-arm64\"]",
+            "mise lock recorded the wrong runner for some platforms, so the pins and the lock file were put back:\n  {}\nLimit the platforms in .mise.toml: [settings] lockfile_platforms = [\"linux-x64\", \"linux-arm64\", \"macos-arm64\"] (and \"windows-x64\" with options.windows)",
             problems.join("\n  ")
         )));
     }
     if let Some(seal) = seal {
         record_seal(root, seal)?;
     }
-    Ok(())
+    Ok(windows_warnings(&lock_text))
+}
+
+/// A repository that locks `windows-x64` (`options.windows`) can install on Windows only the tools the lock has a Windows asset for, so
+/// each of the others is named, with the way out.
+fn windows_warnings(lock_text: &str) -> Vec<String> {
+    if !lock_text.contains(&format!("\"platforms.{WINDOWS_PLATFORM}\"")) {
+        return Vec::new();
+    }
+    tools_without_platform(lock_text, WINDOWS_PLATFORM)
+        .into_iter()
+        .map(|tool| {
+            format!(
+                "mise.lock has no {WINDOWS_PLATFORM} asset for {tool}, so a Windows machine cannot install it through this lock: install {tool} there by hand, or remove options.windows to lock the other three platforms only"
+            )
+        })
+        .collect()
 }
 
 #[cfg(test)]
@@ -1730,7 +1751,7 @@ mod tests {
         }
         assert!(
             message.ends_with(
-                "lockfile_platforms = [\"linux-x64\", \"linux-arm64\", \"macos-arm64\"]"
+                "lockfile_platforms = [\"linux-x64\", \"linux-arm64\", \"macos-arm64\"] (and \"windows-x64\" with options.windows)"
             ),
             "{message}"
         );
@@ -1748,6 +1769,36 @@ mod tests {
         let r = run(dir.path(), &f, "0.2.0").unwrap();
         assert_eq!(r.render_exit, Some(0));
         assert_eq!(get(dir.path(), "mise.lock"), THREE);
+    }
+
+    const WINDOWS_LOCK: &str = "[[tools.\"github:pantheon-org/pantheon-scaffold\"]]\nversion = \"0.2.0\"\n\n[tools.\"github:pantheon-org/pantheon-scaffold\".\"platforms.linux-x64\"]\nurl = \"https://x/pantheon-scaffold-linux-x64\"\n\n[tools.\"github:pantheon-org/pantheon-scaffold\".\"platforms.windows-x64\"]\nurl = \"https://x/pantheon-scaffold-windows-x64.exe\"\n\n[[tools.rumdl]]\nversion = \"0.3.10\"\n\n[tools.rumdl.\"platforms.linux-x64\"]\nurl = \"https://x/rumdl\"\n";
+
+    #[test]
+    fn a_lock_that_names_windows_passes_and_warns_for_each_tool_with_no_windows_asset() {
+        let dir = repo("0.1.0");
+        let f = Fake {
+            on_exec: lock_writes(dir.path(), WINDOWS_LOCK),
+            ..fake()
+        };
+        let r = run(dir.path(), &f, "0.2.0").unwrap();
+        assert_eq!(r.render_exit, Some(0));
+        assert_eq!(get(dir.path(), "mise.lock"), WINDOWS_LOCK);
+        assert_eq!(
+            r.warnings,
+            [
+                "mise.lock has no windows-x64 asset for rumdl, so a Windows machine cannot install it through this lock: install rumdl there by hand, or remove options.windows to lock the other three platforms only"
+            ]
+        );
+    }
+
+    #[test]
+    fn a_lock_for_the_default_platforms_gives_no_windows_warning() {
+        let dir = repo("0.1.0");
+        let f = Fake {
+            on_exec: lock_writes(dir.path(), THREE),
+            ..fake()
+        };
+        assert!(run(dir.path(), &f, "0.2.0").unwrap().warnings.is_empty());
     }
 
     #[test]

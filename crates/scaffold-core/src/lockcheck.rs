@@ -1,10 +1,42 @@
 //! Checks what `mise lock` recorded for the runner. Ported from `runner/src/lockcheck.ts`.
 
-pub const SUPPORTED_PLATFORMS: [(&str, &str); 3] = [
+/// Every platform a runner is released for, with its asset. A consumer locks the first three by default and `windows-x64` only when
+/// `options.windows` is on (a lock that names it is checked against its `.exe` asset all the same).
+pub const SUPPORTED_PLATFORMS: [(&str, &str); 4] = [
     ("linux-x64", "pantheon-scaffold-linux-x64"),
     ("linux-arm64", "pantheon-scaffold-linux-arm64"),
     ("macos-arm64", "pantheon-scaffold-darwin-arm64"),
+    ("windows-x64", "pantheon-scaffold-windows-x64.exe"),
 ];
+
+/// The platform `options.windows` adds to `lockfile_platforms`.
+pub const WINDOWS_PLATFORM: &str = "windows-x64";
+
+/// The tools of a lock that are locked for other platforms but have no entry for `platform`: there is no release asset for it, so
+/// `mise install --locked` on that platform fails for them. A tool with no platform entry at all (a package-manager tool that runs
+/// anywhere) is not listed. Sorted, without repeats.
+///
+/// # Panics
+/// Panics if a fixed regular expression fails to compile, which cannot happen.
+pub fn tools_without_platform(lock_text: &str, platform: &str) -> Vec<String> {
+    let entry =
+        regex::Regex::new(r#"^\[tools\.("[^"]+"|[A-Za-z0-9_.-]+?)\."platforms\.([^"]+)"\]"#)
+            .expect("valid");
+    let mut locked: std::collections::BTreeMap<String, bool> = std::collections::BTreeMap::new();
+    for line in lock_text.lines() {
+        if let Some(m) = entry.captures(line) {
+            let has = locked
+                .entry(m[1].trim_matches('"').to_owned())
+                .or_insert(false);
+            // `windows-x64-baseline` and the like are variants of the platform, not the platform.
+            *has |= &m[2] == platform;
+        }
+    }
+    locked
+        .into_iter()
+        .filter_map(|(tool, has)| (!has).then_some(tool))
+        .collect()
+}
 
 /// With no platform list mise locks every platform it knows, and for one the release has no binary for it picks whatever
 /// asset it can, which for this release is the package zip. A lock that names a platform we do not build for, or the wrong
@@ -90,13 +122,14 @@ mod tests {
     const TOOL: &str = "github:pantheon-org/pantheon-scaffold";
 
     #[test]
-    fn the_supported_platforms_are_the_three_the_runner_is_built_for() {
+    fn the_supported_platforms_are_the_four_the_runner_is_released_for() {
         assert_eq!(
             SUPPORTED_PLATFORMS,
             [
                 ("linux-x64", "pantheon-scaffold-linux-x64"),
                 ("linux-arm64", "pantheon-scaffold-linux-arm64"),
-                ("macos-arm64", "pantheon-scaffold-darwin-arm64")
+                ("macos-arm64", "pantheon-scaffold-darwin-arm64"),
+                ("windows-x64", "pantheon-scaffold-windows-x64.exe")
             ]
         );
     }
@@ -126,7 +159,8 @@ mod tests {
             .collect();
         musl.sort();
         assert_eq!(musl, ["linux-arm64-musl", "linux-x64-musl"]);
-        for p in &problems {
+        // Windows is a supported platform now, so the zip it got is the wrong asset rather than an unknown platform.
+        for p in problems.iter().filter(|p| !p.starts_with("windows-x64")) {
             assert!(p.contains("not a supported platform"), "{p}");
         }
     }
@@ -136,7 +170,7 @@ mod tests {
         let problems = check_runner_lock(ALL);
         assert!(
             problems.contains(
-                &"windows-x64: not a supported platform, mise chose pantheon-scaffold@0.1.1.zip"
+                &"windows-x64: mise chose pantheon-scaffold@0.1.1.zip, expected pantheon-scaffold-windows-x64.exe"
                     .to_owned()
             ),
             "{problems:?}"
@@ -230,7 +264,7 @@ mod tests {
     #[test]
     fn a_stray_percent_sign_and_half_escapes_are_kept_as_they_are() {
         let name = |asset: &str| {
-            format!("[tools.\"{TOOL}\".\"platforms.windows-x64\"]\nurl = \"https://h/{asset}\"\n")
+            format!("[tools.\"{TOOL}\".\"platforms.macos-x64\"]\nurl = \"https://h/{asset}\"\n")
         };
         for (asset, shown) in [
             ("100%.zip", "100%.zip"),
@@ -243,7 +277,7 @@ mod tests {
             assert_eq!(
                 check_runner_lock(&name(asset)),
                 [format!(
-                    "windows-x64: not a supported platform, mise chose {shown}"
+                    "macos-x64: not a supported platform, mise chose {shown}"
                 )],
                 "{asset}"
             );
@@ -266,6 +300,66 @@ mod tests {
         assert_eq!(
             check_runner_lock(&odd),
             ["linux-x64: mise chose \u{20AC}.zip, expected pantheon-scaffold-linux-x64"]
+        );
+    }
+}
+
+#[cfg(test)]
+mod windows_tests {
+    use super::*;
+
+    const LOCK: &str = r#"[[tools.pkl]]
+version = "0.32.2"
+
+[tools.pkl."platforms.linux-x64"]
+url = "u"
+
+[tools.pkl."platforms.windows-x64"]
+url = "u"
+
+[[tools."aqua:rvben/rumdl"]]
+version = "0.3.10"
+
+[tools."aqua:rvben/rumdl"."platforms.linux-x64"]
+url = "u"
+
+[tools."aqua:rvben/rumdl"."platforms.windows-x64-baseline"]
+url = "u"
+
+[[tools.bats]]
+version = "1.13.0"
+"#;
+
+    #[test]
+    fn a_tool_locked_elsewhere_but_not_for_the_platform_is_listed_and_one_with_no_platform_entry_is_not()
+     {
+        assert_eq!(
+            tools_without_platform(LOCK, "windows-x64"),
+            ["aqua:rvben/rumdl"]
+        );
+        assert_eq!(
+            tools_without_platform(LOCK, "linux-x64"),
+            Vec::<String>::new()
+        );
+        assert_eq!(
+            tools_without_platform(LOCK, "macos-arm64"),
+            ["aqua:rvben/rumdl", "pkl"]
+        );
+    }
+
+    #[test]
+    fn the_windows_runner_is_checked_against_its_exe_asset() {
+        let lock = |asset: &str| {
+            format!(
+                "[tools.\"github:pantheon-org/pantheon-scaffold\".\"platforms.windows-x64\"]\nurl = \"https://x/{asset}\"\n"
+            )
+        };
+        assert!(check_runner_lock(&lock("pantheon-scaffold-windows-x64.exe")).is_empty());
+        assert_eq!(
+            check_runner_lock(&lock("pantheon-scaffold@1.zip")),
+            [
+                "windows-x64: mise chose pantheon-scaffold@1.zip, expected pantheon-scaffold-windows-x64.exe"
+            ]
         );
     }
 }

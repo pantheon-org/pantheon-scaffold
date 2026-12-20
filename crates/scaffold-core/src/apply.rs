@@ -27,6 +27,8 @@ pub struct Options {
     /// Existing files that differ from the render and may be overwritten on first adoption, by path. `migrate` names the YAML
     /// files that are equal to the render and differ only in their text. Any other differing file is still refused.
     pub adopt: std::collections::BTreeSet<String>,
+    /// Turns a warning of the plan into a refusal, so nothing is written (`--strict`).
+    pub strict: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -78,6 +80,8 @@ impl std::fmt::Display for Action {
 pub struct Report {
     pub actions: Vec<Action>,
     pub refusals: Vec<String>,
+    /// Things a render did not do and the person must: a file whose index mode needs a git command (ADR-0055).
+    pub warnings: Vec<String>,
     pub written: usize,
     pub deleted: usize,
     pub dry_run: bool,
@@ -132,6 +136,7 @@ impl From<ManifestError> for ApplyError {
 pub struct Plan {
     pub actions: Vec<Action>,
     pub refusals: Vec<String>,
+    pub warnings: Vec<String>,
     pub next: Manifest,
     pub writes: Vec<ContractFile>,
     pub chmods: Vec<ContractFile>,
@@ -151,16 +156,55 @@ fn wants_exec(f: &ContractFile) -> bool {
 struct Place<'a> {
     root: &'a Path,
     abs: &'a Path,
+    source: ModeSource,
 }
 
-/// Whether the executable mode of `f` differs from the contract. A file whose mode the source cannot read (untracked, on
-/// the index path) never differs; on the index path the runner cannot change the mode, so it is left to `check` (ADR-0055).
+/// Whether the executable mode of `f` differs from the contract, so that a chmod is due. Only the filesystem path can chmod: on the
+/// index path the runner never changes the mode, so a difference is a warning ([`index_mode_warning`]) and `check` reports it.
 fn mode_drift(place: Place<'_>, f: &ContractFile) -> Result<bool, ApplyError> {
-    let source = ModeSource::of(place.root);
-    let found = source
+    if place.source != ModeSource::Filesystem {
+        return Ok(false);
+    }
+    let found = place
+        .source
         .is_executable(place.root, &f.path, place.abs)
         .map_err(|e| io_error(&f.path, &e))?;
-    Ok(source == ModeSource::Filesystem && found.is_some_and(|exec| exec != wants_exec(f)))
+    Ok(found.is_some_and(|exec| exec != wants_exec(f)))
+}
+
+/// What a render cannot do on the index path (ADR-0055): git holds the mode, and the runner never stages. A tracked file whose index
+/// mode differs from the contract, or a file the contract wants executable that git does not track yet, gets the git command that fixes it.
+fn index_mode_warning(place: Place<'_>, f: &ContractFile) -> Result<Option<String>, ApplyError> {
+    if place.source != ModeSource::Index {
+        return Ok(None);
+    }
+    let wants = wants_exec(f);
+    let found = place
+        .source
+        .is_executable(place.root, &f.path, place.abs)
+        .map_err(|e| io_error(&f.path, &e))?;
+    let path = &f.path;
+    Ok(match found {
+        Some(exec) if exec != wants => {
+            let (is, sign) = if wants {
+                ("not executable", "+x")
+            } else {
+                ("executable", "-x")
+            };
+            Some(format!(
+                "{path}: git records it as {is}, but the render wants it {}: run `git update-index --chmod={sign} {path}`",
+                if wants {
+                    "executable"
+                } else {
+                    "not executable"
+                }
+            ))
+        }
+        None if wants => Some(format!(
+            "{path}: the render wants it executable and git does not track it yet: after the render, run `git add --chmod=+x {path}`"
+        )),
+        _ => None,
+    })
 }
 
 /// The text of a file, or `None` when it does not exist.
@@ -347,9 +391,11 @@ pub fn plan(
         .clone()
         .or_else(|| manifest.package_version.clone());
     next.presets = opts.presets.clone();
+    let source = ModeSource::of(root);
     let mut plan = Plan {
         actions: Vec::new(),
         refusals: Vec::new(),
+        warnings: Vec::new(),
         next,
         writes: Vec::new(),
         chmods: Vec::new(),
@@ -374,18 +420,16 @@ pub fn plan(
             continue;
         }
         let content = final_content(f, &contract.pins)?;
+        let place = Place {
+            root,
+            abs: &abs,
+            source,
+        };
+        plan.warnings.extend(index_mode_warning(place, f)?);
         if f.class == FileClass::Seed {
             plan_seed(f, &content, current, prev, &mut plan);
         } else {
-            plan_owned(
-                f,
-                &content,
-                current,
-                prev,
-                opts,
-                Place { root, abs: &abs },
-                &mut plan,
-            )?;
+            plan_owned(f, &content, current, prev, opts, place, &mut plan)?;
         }
     }
 
@@ -488,6 +532,7 @@ fn run(contract: &Contract, root: &Path, opts: &Options) -> Result<Report, Apply
     let Plan {
         actions,
         mut refusals,
+        warnings,
         next,
         writes,
         chmods,
@@ -498,10 +543,14 @@ fn run(contract: &Contract, root: &Path, opts: &Options) -> Result<Report, Apply
         let paths: Vec<&str> = deletes.iter().map(String::as_str).collect();
         refusals.extend(delete_guard(root, &paths));
     }
+    if opts.strict {
+        refusals.extend(warnings.iter().map(|w| format!("{w} (--strict)")));
+    }
     if !refusals.is_empty() || opts.dry_run {
         return Ok(Report {
             actions,
             refusals,
+            warnings,
             written: 0,
             deleted: 0,
             dry_run: opts.dry_run,
@@ -526,6 +575,7 @@ fn run(contract: &Contract, root: &Path, opts: &Options) -> Result<Report, Apply
     Ok(Report {
         actions,
         refusals,
+        warnings,
         written: writes.len(),
         deleted: deletes.len(),
         dry_run: false,
@@ -574,6 +624,7 @@ fn repair(contract: &Contract, root: &Path, opts: &Options) -> Result<Report, Ap
     Ok(Report {
         actions: Vec::new(),
         refusals,
+        warnings: Vec::new(),
         written: 0,
         deleted: 0,
         dry_run: opts.dry_run,
@@ -1622,5 +1673,100 @@ mod tests {
                 format!("{name}:p")
             );
         }
+    }
+
+    /// A repository whose `core.fileMode` is false, so the render reads each file's mode from git's index (ADR-0055).
+    fn index_repo(files: &[(&str, &str)]) -> crate::testutil::Repo {
+        let repo = git_repo(files);
+        git(&repo.root, &["config", "core.fileMode", "false"]);
+        repo
+    }
+
+    fn exec(path: &str, content: &str) -> ContractFile {
+        owned(path, content, Mode::Executable)
+    }
+
+    #[test]
+    fn on_the_index_path_a_tracked_file_that_should_be_executable_warns_with_the_git_command() {
+        let repo = index_repo(&[("run.sh", "#!/bin/sh\n")]);
+        let r = run(
+            &contract_of(vec![exec("run.sh", "#!/bin/sh\n")]),
+            &repo.root,
+        );
+        assert_eq!(kinds(&r), ["adopt:run.sh"]);
+        assert_eq!(
+            r.warnings,
+            [
+                "run.sh: git records it as not executable, but the render wants it executable: run `git update-index --chmod=+x run.sh`"
+            ]
+        );
+        assert!(r.refusals.is_empty());
+    }
+
+    #[test]
+    fn on_the_index_path_a_tracked_executable_that_should_not_be_warns_with_minus_x() {
+        let repo = index_repo(&[("run.sh", "#!/bin/sh\n")]);
+        git(&repo.root, &["update-index", "--chmod=+x", "run.sh"]);
+        let r = run(&one("run.sh", "#!/bin/sh\n"), &repo.root);
+        assert_eq!(
+            r.warnings,
+            [
+                "run.sh: git records it as executable, but the render wants it not executable: run `git update-index --chmod=-x run.sh`"
+            ]
+        );
+    }
+
+    #[test]
+    fn on_the_index_path_an_untracked_file_that_should_be_executable_warns_to_add_it() {
+        let repo = index_repo(&[("a.txt", "a\n")]);
+        let r = run(
+            &contract_of(vec![exec("new.sh", "#!/bin/sh\n")]),
+            &repo.root,
+        );
+        assert_eq!(
+            r.warnings,
+            [
+                "new.sh: the render wants it executable and git does not track it yet: after the render, run `git add --chmod=+x new.sh`"
+            ]
+        );
+        assert!(has(&repo.root, "new.sh"));
+    }
+
+    #[test]
+    fn on_the_index_path_a_file_with_the_right_mode_or_untracked_and_regular_is_silent() {
+        let repo = index_repo(&[("a.txt", "a\n")]);
+        git(&repo.root, &["update-index", "--chmod=+x", "a.txt"]);
+        let r = run(
+            &contract_of(vec![exec("a.txt", "a\n"), file("b.txt", "b\n")]),
+            &repo.root,
+        );
+        assert!(r.warnings.is_empty(), "{:?}", r.warnings);
+    }
+
+    #[test]
+    fn strict_turns_an_index_mode_warning_into_a_refusal_before_anything_is_written() {
+        let repo = index_repo(&[("a.txt", "a\n")]);
+        let r = run_with(
+            &contract_of(vec![exec("new.sh", "#!/bin/sh\n")]),
+            &repo.root,
+            Options {
+                strict: true,
+                ..Options::default()
+            },
+        );
+        assert_eq!(r.refusals.len(), 1);
+        assert!(r.refusals[0].ends_with("(--strict)"), "{:?}", r.refusals);
+        assert!(!has(&repo.root, "new.sh"));
+    }
+
+    #[test]
+    fn on_the_filesystem_path_a_mode_difference_is_a_chmod_and_never_a_warning() {
+        let repo = git_repo(&[("run.sh", "#!/bin/sh\n")]);
+        let r = run(
+            &contract_of(vec![exec("run.sh", "#!/bin/sh\n")]),
+            &repo.root,
+        );
+        assert!(r.warnings.is_empty());
+        assert_eq!(mode_of(&repo.root, "run.sh"), "0755");
     }
 }

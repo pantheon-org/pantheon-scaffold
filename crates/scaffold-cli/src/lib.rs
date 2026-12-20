@@ -1397,6 +1397,7 @@ fn render_options(
         force: flags.force,
         dry_run: flags.dry_run,
         repair: flags.repair,
+        strict: flags.strict,
         package_version,
         presets: presets.hashes.clone(),
         ..scaffold_core::apply::Options::default()
@@ -1605,6 +1606,9 @@ fn run_render(
     let report = apply(contract, &flags.root, &options).map_err(|e| e.to_string())?;
     for action in &report.actions {
         io.say(&format!("{:<9} {}", action.kind.name(), action.path));
+    }
+    for warning in &report.warnings {
+        io.complain(&format!("warning: {warning}"));
     }
     if !report.refusals.is_empty() {
         let lines: Vec<String> = report.refusals.iter().map(|r| format!("  {r}")).collect();
@@ -2804,6 +2808,58 @@ mod tests {
         );
         assert!(!strict_repo.path().join("a.txt").exists());
         assert!(!strict_repo.path().join(".pkl-gen").exists());
+    }
+
+    #[test]
+    fn render_on_the_index_path_warns_about_a_new_executable_and_strict_refuses_before_writing() {
+        let package = package();
+        let git = |dir: &Path, args: &[&str]| {
+            let status = std::process::Command::new("git")
+                .arg("-C")
+                .arg(dir)
+                .args(args)
+                .env_remove("GIT_DIR")
+                .status()
+                .expect("git runs");
+            assert!(status.success(), "git {args:?}");
+        };
+        let run = |extra: &[&str]| {
+            let repo = tempfile::tempdir().unwrap();
+            git(repo.path(), &["init", "-q"]);
+            git(repo.path(), &["config", "core.fileMode", "false"]);
+            let config = repo.path().join("scaffold.pkl");
+            std::fs::write(
+                &config,
+                format!(
+                    "amends \"{package}/Config.pkl\"\n\noptions {{ ecosystem = \"rust\"; toolchain = \"1.96.1\"; releaseAutomerge = \"always\" }}\n\nfiles {{ [\"run.sh\"] = new {{ content = \"#!/bin/sh\\n\"; executable = true }} }}\n"
+                ),
+            )
+            .unwrap();
+            let (config, root) = (
+                config.display().to_string(),
+                repo.path().display().to_string(),
+            );
+            let mut items = vec![
+                "render",
+                config.as_str(),
+                "--root",
+                root.as_str(),
+                "--allow-local-package",
+                package.as_str(),
+            ];
+            items.extend_from_slice(extra);
+            let (code, _out, err) = go(&items, &here());
+            (code, err, repo.path().join("run.sh").exists())
+        };
+        let expected = "warning: run.sh: the render wants it executable and git does not track it yet: after the render, run `git add --chmod=+x run.sh`";
+        let (code, err, written) = run(&[]);
+        assert_eq!(code, EXIT_OK, "{err}");
+        assert!(err.contains(expected), "{err}");
+        assert!(written);
+        let (code, err, written) = run(&["--strict"]);
+        assert_eq!(code, EXIT_REFUSED, "{err}");
+        assert!(err.contains("run.sh: the render wants it executable and git does not track it yet: after the render, run `git add --chmod=+x run.sh` (--strict)"), "{err}");
+        assert!(!written);
     }
 
     #[test]

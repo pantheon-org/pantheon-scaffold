@@ -52,6 +52,8 @@ The release options are not toggles, and they remove nothing: `releaseShape` (`c
 
 `options.codeql` (`false` by default) is the same shape: `true` renders `codeql.yml`, CodeQL code scanning of the language of `ecosystem` (TypeScript, Python or Go; Rust is an error), and needs code scanning on the repository ([workflow-layer.md](workflow-layer.md#the-codeql-builtin)).
 
+`options.secretScanners` belongs to the `secrets` builtin: `betterleaks` (the gate: its job, scripts, seed, `hk` pre-commit step and `.mise.toml` pin) and `kingfisher` (the audit job) are both on by default, and naming one leaves the other's parts out ([workflow-layer.md](workflow-layer.md#the-secrets-builtin)).
+
 `options.prTemplate` belongs to the `pr-issue` builtin in the same way: with `prIssue` on, `enforce` (the default) and `warn` add the template step and `check-pr-template.sh`, and `off` leaves both out. See [workflow-layer.md](workflow-layer.md#the-template-check-enforce-warn-off).
 
 `options.issueComponents` and `options.blankIssues` belong to the `issue-forms` builtin in the same way: the first names the parts in the forms' dropdown, the second turns the blank issue on, and neither is a toggle. An empty `issueComponents` (the default) renders no dropdown. See [workflow-layer.md](workflow-layer.md#the-issue-forms-builtin).

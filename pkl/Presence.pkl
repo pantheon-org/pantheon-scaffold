@@ -113,6 +113,7 @@ const toolOwners: Map<String, List<String>> = Map(
   "hk", List("hk"),
   "yq", List("hk", "inline-scripts"),
   "shellcheck", List("actionlint", "hk"),
+  "betterleaks", List("secrets"),
   "jq", List("agnix", "inline-scripts", "plumber", "release-automerge", "release-bump", "release-please", "rulesets", "secrets", "telemetry")
 )
 
@@ -121,6 +122,9 @@ const alwaysTools: List<String> = List("pkl", "runner")
 class Present {
   /// The builtins that are left out, as the repository wrote them.
   without: List<String>
+
+  /// The scanners of the `secrets` builtin that are on (`options.secretScanners`), for the `betterleaks` tool flag.
+  scanners: List<String> = List("betterleaks", "kingfisher")
 
   /// `without`, validated. Fails, naming the builtins there are, when it has a name that is not a builtin (an empty name included) or names one twice,
   /// and fails, naming both builtins and the way out, when it leaves out a builtin that a builtin that is still present needs (`requirements`).
@@ -155,7 +159,8 @@ class Present {
   /// Every tool `.mise.toml` can pin to whether it is present, for a template to read as `tools["jq"]`.
   fixed toolFlags: Mapping<String, Boolean> = new Mapping<String, Boolean> {
     for (tool in alwaysTools) { [tool] = true }
-    for (tool, owners in toolOwners) { [tool] = owners.any((o) -> has(o)) }
+    // betterleaks is pinned and run as a hook step only while the secrets builtin is present and its gate is on (`options.secretScanners`).
+    for (tool, owners in toolOwners) { [tool] = owners.any((o) -> has(o)) && (tool != "betterleaks" || scanners.contains("betterleaks")) }
   }
 }
 
@@ -167,7 +172,7 @@ function forOptions(opts: Config.Options): Present =
   let (leftOut = ecosystemLeftOut + optInBuiltins(opts).filter((n) -> !ecosystemLeftOut.contains(n)))
   let (checked = (new Present { without = leftOut }).checked)
   let (problem = optionProblem(opts, checked))
-  if (problem != null) throw(problem) else new Present { without = checked }
+  if (problem != null) throw(problem) else new Present { without = checked; scanners = opts.resolvedSecretScanners() }
 
 /// The builtins an option switches: `markdownlint` and `biome` render nothing until their option is on, so while it is off they are left out, like the
 /// Rust builtins of a repository that is not Rust, and a template reads `present["biome"]`. `options.markdownlint` also leaves `rumdl` out, because it
@@ -216,6 +221,19 @@ local function issueProblem(opts: Config.Options, without: List<String>): String
     "options.issueComponents has a double quote, a backslash or a newline in an entry: the forms quote each name in YAML. Use a plain name."
   else if (components.toSet().length != components.length)
     "options.issueComponents lists a part more than once: \(components.filter((c) -> components.count((m) -> m == c) > 1).toSet().toList().join(", ")). Each entry is one part."
+  else
+    secretScannersProblem(opts, without)
+
+/// What is wrong with the `secretScanners` option, or null. An empty list, a repeat and a list while the builtin is left out are errors rather
+/// than a scan that silently never runs.
+local function secretScannersProblem(opts: Config.Options, without: List<String>): String? =
+  let (scanners = opts.resolvedSecretScanners())
+  if (scanners.isEmpty)
+    "options.secretScanners is empty: name `betterleaks`, `kingfisher` or both, or leave the builtin out with options.without = \"secrets\"."
+  else if (scanners.toSet().length != scanners.length)
+    "options.secretScanners lists a scanner more than once: each of `betterleaks` and `kingfisher` is named once."
+  else if (opts.secretScanners != null && without.contains("secrets"))
+    "options.secretScanners is set but options.without leaves out \"secrets\", which is the builtin that uses it. Remove one of the two."
   else
     prIssueProblem(opts, without)
 

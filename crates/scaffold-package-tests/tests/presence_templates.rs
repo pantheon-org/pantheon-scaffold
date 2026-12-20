@@ -328,7 +328,7 @@ fn expect_tidy(t: &str, label: &str) {
     );
 }
 
-const ALL_TOOLS: [&str; 11] = [
+const ALL_TOOLS: [&str; 12] = [
     "rust",
     "actionlint",
     "zizmor",
@@ -337,6 +337,7 @@ const ALL_TOOLS: [&str; 11] = [
     "yq",
     "jq",
     "shellcheck",
+    "betterleaks",
     "rumdl",
     "github:agent-sh/agnix",
     "github:pantheon-org/pantheon-scaffold",
@@ -570,6 +571,7 @@ fn real_mise_reads_a_reduced_mise_file_and_lists_the_tools_that_are_left() {
         listed,
         sorted(strings(&[
             "actionlint",
+            "betterleaks",
             "github:pantheon-org/pantheon-scaffold",
             "jq",
             "pkl",

@@ -116,7 +116,7 @@ function toolingFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
   new {
     when (p.has("agnix")) { ...ownedBy("agnix", agnixBuiltin.toolingFiles()) }
     when (p.has("plumber") && opts.plumberComments) { ...ownedBy("plumber", plumberBuiltin.toolingFiles()) }
-    when (p.has("secrets")) { ...ownedBy("secrets", secretsBuiltin.toolingFiles()) }
+    when (p.has("secrets")) { ...ownedBy("secrets", secretsBuiltin.toolingFiles(opts)) }
     when (p.has("ctxharness")) { ...ownedBy("ctxharness", ctxharnessBuiltin.toolingFiles()) }
     when (p.has("pr-agent") && opts.resolvedReviewBot() == "pr-agent") { ...ownedBy("pr-agent", prAgentBuiltin.toolingFiles()) }
     when (p.has("pr-auto-rebase")) { ...ownedBy("pr-auto-rebase", prAutoRebaseBuiltin.toolingFiles()) }
@@ -162,7 +162,7 @@ function codeql(opts: Config.Options): Workflows.Workflow = codeqlBuiltin.workfl
 
 /// The scan for committed secrets: betterleaks gates pull requests and pushes to main on the commits they add and comments on the pull request;
 /// kingfisher scans the whole history on a push to main, weekly and by hand.
-function secretScan(): Workflows.Workflow = secretsBuiltin.workflow()
+function secretScan(opts: Config.Options): Workflows.Workflow = secretsBuiltin.workflow(opts)
 
 /// The advisory agent-doc drift report: ctxharness runs the assertions in .ctxharness.yml and reports in the job summary and one pull request
 /// comment. It never fails the build.
@@ -216,7 +216,7 @@ function workflowFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> 
   new {
     when (p.has("plumber")) { ...ownedBy("plumber", plumberBuiltin.workflowFiles(opts)) }
     when (p.has("sync-labels")) { ...ownedBy("sync-labels", syncLabelsBuiltin.workflowFiles(opts)) }
-    when (p.has("secrets")) { ...ownedBy("secrets", secretsBuiltin.seedFiles()) }
+    when (p.has("secrets")) { ...ownedBy("secrets", secretsBuiltin.seedFiles(opts)) }
     when (p.has("ctxharness")) { ...ownedBy("ctxharness", ctxharnessBuiltin.seedFiles()) }
     when (p.has("commit-types")) { ...ownedBy("commit-types", commitTypesBuiltin.workflowFiles()) }
     when (p.has("issue-forms")) { ...ownedBy("issue-forms", issueFormsBuiltin.workflowFiles(opts)) }
@@ -344,7 +344,7 @@ function standardWorkflows(opts: Config.Options): Mapping<String, Workflows.Work
     when (!analysisMerged && p.has("plumber")) { ["plumber"] = workflowOf(List("plumber"), plumber(opts)) }
     when (p.has("sync-labels")) { ["sync-labels"] = workflowOf(List("sync-labels"), syncLabels(opts)) }
     when (p.has("rulesets") && opts.rulesets) { ["rulesets"] = workflowOf(List("rulesets"), rulesets(opts)) }
-    when (p.has("secrets")) { ["secret-scan"] = workflowOf(List("secrets"), secretScan()) }
+    when (p.has("secrets")) { ["secret-scan"] = workflowOf(List("secrets"), secretScan(opts)) }
     when (p.has("ctxharness")) { ["agent-docs"] = workflowOf(List("ctxharness"), agentDocs()) }
     when (p.has("pr-auto-rebase")) { ["pr-auto-rebase"] = workflowOf(List("pr-auto-rebase"), prAutoRebase(opts)) }
     when (p.has("pr-conflict-label")) { ["pr-conflict-label"] = workflowOf(List("pr-conflict-label"), prConflictLabel()) }

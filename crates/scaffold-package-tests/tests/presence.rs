@@ -36,7 +36,7 @@ fn the_registry_of_builtin_names_in_shared_pkl_is_the_list_of_folders_under_pkl_
         .collect();
     names.sort();
     assert_eq!(names, folders());
-    assert_eq!(folders().len(), 49);
+    assert_eq!(folders().len(), 50);
 }
 
 // What leaving each builtin out removes from the full render (skills and binary on), read from the render and checked against what the builtin
@@ -126,6 +126,9 @@ fn expected_a() -> Vec<Expected> {
             paths(&[".claude/settings.json"]),
             false,
         ),
+        // Rendered only when `options.codeql` is on, like `rust-idioms`: the full render here leaves the option off, so leaving the builtin
+        // out removes nothing. `codeql.rs` covers the option on and its errors.
+        e("codeql", &[], vec![], false),
         // Not rendered under the default `reviewBot = "auto"` (pr-agent), so leaving it out changes nothing; review_bot.rs covers reviewBot = "coderabbit".
         e("coderabbit", &[], vec![], false),
         e(

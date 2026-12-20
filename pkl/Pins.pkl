@@ -40,3 +40,6 @@ uploadSarif: Pin = new { action = "github/codeql-action/upload-sarif"; sha = "53
 deployPages: Pin = new { action = "actions/deploy-pages"; sha = "368f82528645a54fb793d4d04e342629a3f51346"; version = "v5.0.1" }
 /// The verify action of `gh actions-lock`. Its `verify/vX.Y.Z` tag runs CLI release vX.Y.Z; the plain vX.Y.Z tag still runs the one before.
 ghActionsLock: Pin = new { action = "github/gh-actions-lock"; sha = "5fa07d19c267d19e29f4341f10fdf7f516375038"; version = "verify/v0.5.1" }
+codeqlInit: Pin = new { action = "github/codeql-action/init"; sha = "536ab0cf61cdc964bbc218ac93b5274e7c297b2c"; version = "v4.39.7" }
+codeqlAnalyze: Pin = new { action = "github/codeql-action/analyze"; sha = "536ab0cf61cdc964bbc218ac93b5274e7c297b2c"; version = "v4.39.7" }
+setupGo: Pin = new { action = "actions/setup-go"; sha = "d8cbb8045d7f43706b9177cceb36c1f91a6644d5"; version = "v7.1.0" }

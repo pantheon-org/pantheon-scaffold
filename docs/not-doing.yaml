@@ -41,8 +41,9 @@ entries:
     what: CodeQL code scanning for this repository
     why: >-
       CodeQL has no Rust support, so it could only scan the workflows and the
-      actions, which zizmor, plumber and cargo-deny already cover. #212 tracks
-      CodeQL for the TypeScript and Python ecosystems the package can render.
+      actions, which zizmor, plumber and cargo-deny already cover. The
+      opt-in `options.codeql` (#212) renders CodeQL for the TypeScript, Python
+      and Go ecosystems the package can render.
     decided: "2026-12-04"
     status: active
     reopen_if: >-

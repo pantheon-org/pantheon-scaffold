@@ -60,6 +60,7 @@ import "Builtins/plumber/Builtin.pkl" as plumberBuiltin
 import "Builtins/secrets/Builtin.pkl" as secretsBuiltin
 import "Builtins/ctxharness/Builtin.pkl" as ctxharnessBuiltin
 import "Builtins/rulesets/Builtin.pkl" as rulesetsBuiltin
+import "Builtins/codeql/Builtin.pkl" as codeqlBuiltin
 import "Builtins/scorecard/Builtin.pkl" as scorecardBuiltin
 
 /// Checks the dependency tree against deny.toml.
@@ -154,6 +155,10 @@ function plumber(opts: Config.Options): Workflows.Workflow = plumberBuiltin.work
 /// OpenSSF Scorecard on a push to main and weekly, its findings uploaded as SARIF and, with `options.scorecardPublish` (the default), its
 /// results published for the badge. It reports a score and never blocks.
 function scorecard(opts: Config.Options): Workflows.Workflow = scorecardBuiltin.workflow(opts)
+
+/// GitHub CodeQL code scanning of the repository's language (TypeScript, Python or Go; never Rust), on every pull request, every push to main and
+/// weekly. Opt-in through `options.codeql`.
+function codeql(opts: Config.Options): Workflows.Workflow = codeqlBuiltin.workflow(opts)
 
 /// The scan for committed secrets: betterleaks gates pull requests and pushes to main on the commits they add and comments on the pull request;
 /// kingfisher scans the whole history on a push to main, weekly and by hand.
@@ -353,6 +358,7 @@ function standardWorkflows(opts: Config.Options): Mapping<String, Workflows.Work
     when (p.has("backlog-issue") && opts.backlogIssue) { ["backlog-issue"] = workflowOf(List("backlog-issue"), backlogIssue()) }
     when (p.has("release-please")) { ["release-please"] = workflowOf(List("release-please"), releasePlease(opts)) }
     when (!analysisMerged && p.has("zizmor")) { ["zizmor"] = workflowOf(List("zizmor"), zizmor(opts)) }
+    when (p.has("codeql") && opts.codeql) { ["codeql"] = workflowOf(List("codeql"), codeql(opts)) }
     when (p.has("scorecard")) { ["scorecard"] = workflowOf(List("scorecard"), scorecard(opts)) }
     when (!analysisMerged && p.has("agnix")) { ["agnix"] = workflowOf(List("agnix"), agnix(opts)) }
     when (!analysisMerged && p.has("aislop")) { ["aislop"] = workflowOf(List("aislop"), aislop(opts)) }

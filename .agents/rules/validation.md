@@ -16,6 +16,7 @@ mise run test:shell
 mise run test:handover
 rumdl check .
 bash .github/scripts/check-links.sh
+bash .github/scripts/check-docs-drift.sh "$(git merge-base origin/main HEAD)"
 ```
 
 `clippy.toml` holds the function size and nesting thresholds of the `rust-complexity` Builtin (cognitive complexity 15, 100 lines, 7 arguments, type complexity 250), and `[workspace.lints.clippy]` in `Cargo.toml` turns the four lints on, so the clippy command above enforces them.

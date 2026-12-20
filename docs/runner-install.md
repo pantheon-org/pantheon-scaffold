@@ -22,9 +22,19 @@ Then run `mise lock` and `mise install --locked`, still in the repository root, 
 
 ## Supported platforms
 
-The runner is built for `linux-x64`, `linux-arm64` and `macos-arm64` (glibc Linux). Releases also carry a `windows-x64` build (`pantheon-scaffold-windows-x64.exe`), which the lock below does not name: a repository opts in to it separately. There is no binary for Intel Macs or musl Linux such as Alpine.
+The runner is built for `linux-x64`, `linux-arm64` and `macos-arm64` (glibc Linux). Releases also carry a `windows-x64` build (`pantheon-scaffold-windows-x64.exe`), which the lock below does not name unless the repository opts in ("Installing on Windows"). There is no binary for Intel Macs or musl Linux such as Alpine.
 
 **Always set `lockfile_platforms` as above.** Without it mise locks every platform it knows. For a platform the release has no runner for it picks whatever asset it can, and for this release that is the package zip, so an Intel Mac or Windows machine would be handed a file that is not a runner. For musl Linux it picks the glibc binary. Found on the published v0.1.1: the lock for `macos-x64` and `windows-x64` named `pantheon-scaffold@0.1.1.zip`, and the `linux-*-musl` entries named the glibc builds.
+
+## Installing on Windows
+
+Windows is opt-in, because a repository's CI runs on Linux and only a developer's own machine is Windows. Opting in adds `windows-x64` to the locked platforms, so that `mise install --locked` on a Windows machine installs the runner and the tools that have a Windows build.
+
+1. In `scaffold.pkl`, inside `options { ... }`, add the line `windows = true`. The repository must pin a runner release that carries `pantheon-scaffold-windows-x64.exe` (see the release's assets); an older runner fails the lock check below.
+2. Run `mise x -- pantheon-scaffold upgrade NEWVERSION` (or `render scaffold.pkl`, then `mise lock`), as in [adopting.md](adopting.md#upgrading). The owned `.mise.toml` now ends its platform list with `"windows-x64"`, and `mise.lock` gains a `windows-x64` entry for the runner.
+3. Check it worked: `mise x -- pantheon-scaffold check scaffold.pkl` exits 0, and `grep windows-x64 mise.lock` prints the runner's entry, whose `url` ends in `pantheon-scaffold-windows-x64.exe`.
+
+If `upgrade` stops with "mise lock recorded the wrong runner", the lock named something other than the `.exe` for `windows-x64`: the pinned runner predates the Windows build, so move to a release that carries it. If `upgrade` prints "mise.lock has no windows-x64 asset for TOOL", that tool has no Windows build: a Windows machine cannot install it through this lock, so install it there by hand, or remove `windows = true` and run `render` again to go back to the three default platforms.
 
 ## What guards this
 

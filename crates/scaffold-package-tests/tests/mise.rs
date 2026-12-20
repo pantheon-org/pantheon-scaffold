@@ -3,7 +3,7 @@
 //! the PATH.
 
 use regex::Regex;
-use scaffold_core::lockcheck::SUPPORTED_PLATFORMS;
+use scaffold_core::lockcheck::{SUPPORTED_PLATFORMS, WINDOWS_PLATFORM};
 use scaffold_package_tests::pkg::{content, eval, file, fixture, mode, render};
 use scaffold_package_tests::repo::temp_dir;
 use serde_json::Value;
@@ -92,19 +92,49 @@ fn the_seeded_repo_file_holds_the_tasks_and_no_scaffold_pin_or_policy() {
     }
 }
 
-#[test]
-fn lockfile_platforms_is_exactly_the_platforms_the_runner_is_built_for() {
+fn lockfile_platforms(mise_toml: &str) -> Vec<String> {
     let line = Regex::new(r"lockfile_platforms = \[(.*)\]").unwrap();
-    let text = content(&CONTRACT, ".mise.toml");
-    let listed: Vec<String> = line.captures(text).expect("a lockfile_platforms line")[1]
+    line.captures(mise_toml).expect("a lockfile_platforms line")[1]
         .split(',')
         .map(|s| s.trim().replace('"', ""))
-        .collect();
+        .collect()
+}
+
+#[test]
+fn lockfile_platforms_is_the_platforms_the_runner_is_built_for_and_leaves_windows_to_the_opt_in() {
     let supported: Vec<&str> = SUPPORTED_PLATFORMS
         .iter()
         .map(|(platform, _)| *platform)
+        .filter(|platform| *platform != WINDOWS_PLATFORM)
         .collect();
-    assert_eq!(listed, supported);
+    assert_eq!(
+        lockfile_platforms(content(&CONTRACT, ".mise.toml")),
+        supported
+    );
+}
+
+#[test]
+fn the_windows_option_adds_windows_x64_to_the_locked_platforms_and_nothing_else_moves() {
+    let holder = temp_dir();
+    let config = holder.path().join("scaffold.pkl");
+    let source = |windows: &str| {
+        format!(
+            "amends \"{root}/pkl/Config.pkl\"\n\nimport \"{root}/pkl/Builtins.pkl\"\n\noptions {{ ecosystem = \"rust\"; toolchain = \"1.96.1\"; runnerVersion = \"0.1.2\"; {windows} }}\n\nfiles {{\n  ...Builtins.miseFiles(options)\n}}\n",
+            root = scaffold_package_tests::pkg::root().display()
+        )
+    };
+    std::fs::write(&config, source("windows = true")).unwrap();
+    let on = eval(&config).expect("renders with windows on");
+    std::fs::write(&config, source("windows = false")).unwrap();
+    let off = eval(&config).expect("renders with windows off");
+    let mise = |contract: &Value| content(contract, ".mise.toml").to_owned();
+    assert_eq!(
+        lockfile_platforms(&mise(&on)),
+        ["linux-x64", "linux-arm64", "macos-arm64", "windows-x64"]
+    );
+    // Off is today's render, byte for byte, and the opt-in changes only the platform line.
+    assert_eq!(mise(&off), content(&CONTRACT, ".mise.toml"));
+    assert_eq!(mise(&on).replace(", \"windows-x64\"", ""), mise(&off));
 }
 
 #[test]

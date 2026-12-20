@@ -1397,6 +1397,7 @@ fn render_options(
         force: flags.force,
         dry_run: flags.dry_run,
         repair: flags.repair,
+        strict: flags.strict,
         package_version,
         presets: presets.hashes.clone(),
         ..scaffold_core::apply::Options::default()
@@ -1605,6 +1606,9 @@ fn run_render(
     let report = apply(contract, &flags.root, &options).map_err(|e| e.to_string())?;
     for action in &report.actions {
         io.say(&format!("{:<9} {}", action.kind.name(), action.path));
+    }
+    for warning in &report.warnings {
+        io.complain(&format!("warning: {warning}"));
     }
     if !report.refusals.is_empty() {
         let lines: Vec<String> = report.refusals.iter().map(|r| format!("  {r}")).collect();

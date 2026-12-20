@@ -588,7 +588,7 @@ pub fn branch_issue(branch: &str) -> Option<u64> {
     let mut chars = slug.chars();
     let slug_ok = chars.next().is_some_and(|c| c.is_ascii_alphanumeric())
         && chars.all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'));
-    if !slug_ok || number.is_empty() || !number.bytes().all(|b| b.is_ascii_digit()) {
+    if !slug_ok || !number.bytes().all(|b| b.is_ascii_digit()) {
         return None;
     }
     number.parse().ok()

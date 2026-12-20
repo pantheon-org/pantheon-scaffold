@@ -505,6 +505,7 @@ fn snapshot_inner(args: &Args, out: &mut dyn Write) -> Result<(), String> {
 mod run_tests {
     use super::*;
 
+    #[cfg(unix)]
     #[test]
     fn a_file_mode_is_the_permission_bits_of_the_file_and_a_missing_file_is_an_error() {
         let dir = tempfile::tempdir().unwrap();

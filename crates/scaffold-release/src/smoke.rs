@@ -451,6 +451,7 @@ pub(crate) fn command(args: &Args, out: &mut dyn Write, err: &mut dyn Write) -> 
 mod tests {
     use super::*;
 
+    #[cfg(unix)]
     #[test]
     fn the_mode_of_a_file_is_its_permission_bits_in_octal_and_a_missing_file_is_an_error() {
         let dir = tempfile::tempdir().unwrap();

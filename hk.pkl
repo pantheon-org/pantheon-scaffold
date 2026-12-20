@@ -79,11 +79,11 @@ local prePush = new Mapping<String, Step> {
         check = "bash .github/scripts/check-branch-skew.sh"
     }
     // CI's Docs drift job fails a pull request that changes mapped source without its page. Run the same script against the merge base with
-    // origin/main before the push, so the miss is found locally. Silent when there is no origin/main to compare with (offline, a fresh clone) and
+    // origin/main before the push, so the miss is found locally. Silent, and passing, when there is no origin/main to compare with (offline, a fresh clone) and
     // on main itself, where the merge base is HEAD and the diff is empty. A `Docs-Not-Needed: <reason>` commit trailer opts out, as in CI.
     ["docs-drift"] {
         shell = "sh -c"
-        check = "base=$(git merge-base origin/main HEAD 2>/dev/null) && bash .github/scripts/check-docs-drift.sh \"$base\" || { [ -z \"$base\" ] && echo 'docs-drift: no origin/main to compare with, skipping (the Docs drift job of ci.yml still checks)'; }"
+        check = "base=$(git merge-base origin/main HEAD 2>/dev/null) && bash .github/scripts/check-docs-drift.sh \"$base\" || [ -z \"$base\" ]"
     }
     ["clippy"] {
         glob = List("*.rs", "Cargo.toml", "Cargo.lock")

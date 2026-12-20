@@ -40,7 +40,7 @@ The job prints the pages it skipped and the reason, so an opt-out is visible in 
 
 ## Running it before the push
 
-The `hk` pre-push step `docs-drift` runs `check-docs-drift.sh` against `git merge-base origin/main HEAD`, so the verdict is the one CI gives. The script reads the committed diff, so commit first: a page edited but not yet committed does not count, and a mapped change not yet committed is not seen. A `Docs-Not-Needed: <reason>` line in a commit message opts out. The step passes on `main` (the merge base is `HEAD`) and prints that it is skipping when there is no `origin/main` to compare with. To run it by hand:
+The `hk` pre-push step `docs-drift` runs `check-docs-drift.sh` against `git merge-base origin/main HEAD`, so the verdict is the one CI gives. The script reads the committed diff, so commit first: a page edited but not yet committed does not count, and a mapped change not yet committed is not seen. A `Docs-Not-Needed: <reason>` line in a commit message opts out. The step passes silently on `main` (the merge base is `HEAD`) and when there is no `origin/main` to compare with. To run it by hand:
 
 ```bash
 bash .github/scripts/check-docs-drift.sh "$(git merge-base origin/main HEAD)"

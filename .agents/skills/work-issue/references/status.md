@@ -1,7 +1,9 @@
 # Status transitions and commands
 
-This repository records work status in native GitHub signals, not in a dedicated status field
-or a project board. The backlog page and `backlog check` read those signals, so every
+This repository records work status in native GitHub signals and one organisation issue field,
+`Readiness` (`Backlog` or `Ready`, ADR-0059), not in a project board. The issue review sets the
+field when an issue is filed; a person or this flow sets `Ready` after validation. The backlog
+page (published with `--readiness Readiness`) and `backlog check` read those signals, so every
 transition below is one of the real states the tracker can show.
 
 ## The signals
@@ -10,7 +12,8 @@ transition below is one of the real states the tracker can show.
 |---|---|---|
 | Needs information or a person | Open issue with the `needs-human` label | Needs a person |
 | Blocked | Open issue with an open issue in `blockedBy` | Blocked |
-| Ready | Open, no `needs-human`, no open blocker | Under its `Priority` |
+| Waiting on review | Open, `Readiness` unset or `Backlog`, nothing above applies | Needs review |
+| Ready | Open, `Readiness: Ready`, no `needs-human`, no open blocker | Under its `Priority` |
 | In progress | Open issue with a pushed remote branch named `<type>/<issue>-<slug>` | In progress |
 | In review | Open issue with an open pull request that says `Closes #N` | In progress |
 | Done through a pull request | Closed with reason `completed` | Leaves the page |
@@ -78,8 +81,9 @@ the issue back to its priority section, and validation should be run again befor
 
 ## Ready and in progress
 
-Post the confirmed scope, remove `needs-human` if present, and start the branch from
-`origin/main`:
+Post the confirmed scope, remove `needs-human` if present, set `Readiness` to `Ready` (the
+field id is `issueReview.fieldId` in `scaffold.pkl`; the REST call needs the id, not the name),
+and start the branch from `origin/main`:
 
 ```bash
 cat > /tmp/issue-validation.md <<'EOF'
@@ -89,6 +93,8 @@ Checked against `origin/main` at abc1234. Scope: ...
 EOF
 gh issue comment 123 --body-file /tmp/issue-validation.md
 gh issue edit 123 --remove-label needs-human
+printf '{"issue_field_values":[{"field_id":51745934,"value":"Ready"}]}' |
+  gh api -X POST repos/pantheon-org/pantheon-scaffold/issues/123/issue-field-values --input -
 git fetch origin main
 git switch -c feat/123-short-slug origin/main
 ```

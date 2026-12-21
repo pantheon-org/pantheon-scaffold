@@ -18,10 +18,12 @@ changing anything**. While the issue is unclear, incomplete, blocked or contradi
 repository, the only correct output is findings and a question: no branch, no code, no pull
 request.
 
-Status in this repository is derived from native tracker signals, never from a new status
-field, label or board column: an open issue with `needs-human`, an open `blockedBy` issue, an
-open pull request that says `Closes #N`, and a closed issue whose reason is `completed` or
-`not planned`. The backlog page already shows each one, so a second copy would drift.
+Status in this repository is derived from native tracker signals, never from a new label or
+board column: an open issue with `needs-human`, an open `blockedBy` issue, an open pull request
+that says `Closes #N`, and a closed issue whose reason is `completed` or `not planned`. The one
+field is the organisation's `Readiness` (`Backlog` or `Ready`, ADR-0059): the issue review sets
+it when an issue is filed, this flow sets `Ready` once the issue is validated, and the backlog
+page ranks only `Ready` issues. The page already shows each signal, so a second copy would drift.
 
 ## When to use
 
@@ -49,7 +51,7 @@ read-back queries are in [references/status.md](references/status.md).
 | Picked up, validating | Open, unchanged | Read-only. Leave labels and links alone while you validate. |
 | Needs information or a decision | Open + `needs-human` | Post the findings on the issue, add `needs-human`, reply to the user and stop. |
 | Blocked by another issue | Open + open `blockedBy` | Record the dependency if it is missing; report it and stop. |
-| Validated, ready | Open, no `needs-human`, no open blocker | Post the confirmed scope on the issue, remove `needs-human`. |
+| Validated, ready | Open, `Readiness: Ready`, no `needs-human`, no open blocker | Post the confirmed scope on the issue, remove `needs-human`, set `Readiness` to `Ready`. |
 | In progress / in review | Open + open pull request saying `Closes #N` | Open the pull request; the backlog derives "In progress". Do not close the issue by hand. |
 | Done through a pull request | Closed, `completed` | Merge; verify the pull request closed the issue. |
 | Done without a pull request | Closed, `completed` or `not planned` | Post the outcome, then close with the reason that matches it. |
@@ -143,15 +145,22 @@ user has already confirmed that outcome; then go to step 7.
   user gave and the done criteria. Decisions made in chat are invisible to the next reader
   otherwise.
 
-- Transition to **Ready** by removing `needs-human` if it was set, then read the issue back:
+- Transition to **Ready** by removing `needs-human` if it was set and setting `Readiness` to
+  `Ready` (the field id is `issueReview.fieldId` in `scaffold.pkl`), then read the issue back:
 
   ```bash
   gh issue edit 123 --remove-label needs-human
+  printf '{"issue_field_values":[{"field_id":51745934,"value":"Ready"}]}' |
+    gh api -X POST repos/pantheon-org/pantheon-scaffold/issues/123/issue-field-values --input -
+  gh api repos/pantheon-org/pantheon-scaffold/issues/123/issue-field-values \
+    --jq '.[] | select(.issue_field_name == "Readiness") | .single_select_option.name'
   gh issue view 123 --json state,labels,blockedBy \
     --jq '{state, labels: [.labels[].name], blockedBy: [.blockedBy.nodes[].number]}'
   ```
 
-The issue is ready when it is open, has no `needs-human` label and has no open blocker. If the
+The issue is ready when it is open, reads `Readiness: Ready`, has no `needs-human` label and
+has no open blocker. An issue the review left at `Backlog` is validated here like any other:
+the review is decision support, and this validation is the person's call it supports. If the
 issue lacks its type, `Priority` or `Effort` and the issue itself answers them, set them as the
 triage rule says while you are here; otherwise treat the missing fact as a validation gap.
 

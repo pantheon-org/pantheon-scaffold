@@ -55,6 +55,10 @@
     {
       "instruction": "If the session stops mid-work, write a handover and leave the issue open, because a handover is not a resolution.",
       "why_given": "preference"
+    },
+    {
+      "instruction": "Set the Readiness field to Ready, by its numeric field id, once validation passes, and read it back before starting work; an issue the review left at Backlog is validated like any other.",
+      "why_given": "new knowledge"
     }
   ]
 }

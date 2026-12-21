@@ -2,6 +2,7 @@
 @ModuleInfo { minPklVersion = "0.32.0" }
 module pantheon.scaffold.builtins.Ctxharness
 
+import "../../Config.pkl"
 import "../../GenFiles.pkl"
 import "../../Workflows.pkl"
 import "../../Pins.pkl"
@@ -15,10 +16,25 @@ const marker: String = "<!-- ctxharness-report -->"
 local commentGuard: String =
   "github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork == false && github.actor != 'dependabot[bot]'"
 
+/// The paragraph of the header that says where the drift is tracked; empty with `options.ctxharnessIssues` off.
+local function issuesHeader(opts: Config.Options): String =
+  if (!opts.ctxharnessIssues) ""
+  else """
+
+    The drift is also tracked as issues (.github/scripts/ctxharness-file-issues.sh), one
+    for a path the agent docs name that does not exist and one for a failing assertion.
+    A pull request opens a missing issue but never edits or closes one; the run on main
+    opens missing issues, refreshes the log when it changed and closes an issue once
+    that kind passes. A fork or Dependabot pull request files nothing.
+    """
+
+/// Where the report leaves the status and log of each kind of finding for the issue-filing script.
+local stateDir: String = "ctxharness-state"
+
 /// Checks that the agent docs (AGENTS.md, CLAUDE.md) still describe the repository, with ctxharness scan (every path they name exists) and the
 /// assertions in .ctxharness.yml, and reports the result in the job summary and in one pull request comment. Advisory: it never fails the build. ctxharness's version is pinned in Tools.pkl,
 /// because Dependabot does not read an inline npx version.
-function workflow(): Workflows.Workflow = new {
+function workflow(opts: Config.Options): Workflows.Workflow = new {
   header = """
     Agent-doc drift report (ctxharness, https://ctxharness.bruniaux.com).
 
@@ -30,6 +46,7 @@ function workflow(): Workflows.Workflow = new {
     request from a fork or from Dependabot has a read-only token, so it gets a
     notice instead. It is advisory: it never fails the build. Both files are this
     repository's own.
+    \(issuesHeader(opts))
 
     Runs on every change: any moved path can break a path the agent docs name, so the
     repository's diff cannot narrow this check.
@@ -48,6 +65,7 @@ function workflow(): Workflows.Workflow = new {
       permissions = new Mapping {
         ["contents"] = "read"
         ["pull-requests"] = "write"
+        when (opts.ctxharnessIssues) { ["issues"] = "write" }
       }
       steps {
         Shared.checkout
@@ -60,8 +78,23 @@ function workflow(): Workflows.Workflow = new {
           env = new Mapping {
             ["CTXHARNESS_VERSION"] = Tools.ctxharness
             ["RUN_URL"] = "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+            when (opts.ctxharnessIssues) { ["CTXHARNESS_STATE_DIR"] = stateDir }
           }
           run = "bash .github/scripts/ctxharness-report.sh comment.md"
+        }
+        when (opts.ctxharnessIssues) {
+          new {
+            name = "File issues for agent-doc drift"
+            `if` = "!cancelled() && (github.event_name == 'push' || \(commentGuard))"
+            `continue-on-error` = true
+            env = new Mapping {
+              ["GH_TOKEN"] = "${{ github.token }}"
+              ["GITHUB_REPOSITORY"] = "${{ github.repository }}"
+              ["MODE"] = "${{ github.event_name == 'push' && 'main' || 'pr' }}"
+              ["RUN_URL"] = "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+            }
+            run = "bash .github/scripts/ctxharness-file-issues.sh \(stateDir)"
+          }
         }
         new {
           name = "Find the agent docs comment"
@@ -90,16 +123,19 @@ function workflow(): Workflows.Workflow = new {
         new {
           name = "Say why there is no comment"
           `if` = "!cancelled() && github.event_name == 'pull_request' && (github.event.pull_request.head.repo.fork == true || github.event.pull_request.user.login == 'dependabot[bot]')"
-          run = #"echo "::notice::No agent docs comment: a pull request from a fork or from Dependabot has a read-only token. The report is in the job summary.""#
+          run = #"echo "::notice::No agent docs comment\#(if (opts.ctxharnessIssues) " or issue" else ""): a pull request from a fork or from Dependabot has a read-only token. The report is in the job summary.""#
         }
       }
     }
   }
 }
 
-/// The script the job runs, verbatim and executable.
-function toolingFiles(): Mapping<String, GenFiles.GenFile> = new {
+/// The scripts the job runs, verbatim and executable: the report, and with `options.ctxharnessIssues` the issue filing.
+function toolingFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> = new {
   [".github/scripts/ctxharness-report.sh"] = new GenFiles.GenFile { content = read("assets/ctxharness-report.sh").text; executable = true }
+  when (opts.ctxharnessIssues) {
+    [".github/scripts/ctxharness-file-issues.sh"] = new GenFiles.GenFile { content = read("assets/ctxharness-file-issues.sh").text; executable = true }
+  }
 }
 
 /// The ctxharness configuration, generated in Pkl (issue #496). The comments and the static assertions are emitted as text so the

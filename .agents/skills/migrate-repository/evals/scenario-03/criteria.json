@@ -5,17 +5,22 @@
     {
       "name": "Locks the tools",
       "description": "Runs `mise lock` and includes its result in the commit.",
-      "max_score": 20
+      "max_score": 15
     },
     {
       "name": "Runs check",
       "description": "Runs `pantheon-scaffold check scaffold.pkl` and expects exit 0 before opening anything.",
-      "max_score": 30
+      "max_score": 25
     },
     {
       "name": "One pull request with the decisions",
       "description": "Opens a single pull request that lists each drifted file as kept or overwritten with the reason.",
-      "max_score": 30
+      "max_score": 25
+    },
+    {
+      "name": "Feeds additions back",
+      "description": "Reads the `adds` lines under the kept Presets, searches pantheon-scaffold's issues, and files one issue per kept file whose additions other repositories would want, or names them in the pull request as the repository's own.",
+      "max_score": 15
     },
     {
       "name": "Waits for green",

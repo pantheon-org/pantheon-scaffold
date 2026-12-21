@@ -153,6 +153,7 @@ fn expected_a() -> Vec<Expected> {
             vec![
                 ".ctxharness-ignore".into(),
                 ".ctxharness.yml".into(),
+                sc("ctxharness-file-issues.sh"),
                 sc("ctxharness-report.sh"),
                 wf("agent-docs.yml"),
             ],
@@ -398,7 +399,7 @@ const READ_PRESENCE: [&str; 6] = [
 fn leaving_a_builtin_out_removes_what_it_owns_changes_only_dependabot_yml_and_the_files_that_read_presence_and_adds_nothing()
  {
     let full = render(&[], "");
-    assert_eq!(full.len(), 78);
+    assert_eq!(full.len(), 79);
     for entry in expected() {
         let mut without = vec![entry.name];
         without.extend(entry.also);

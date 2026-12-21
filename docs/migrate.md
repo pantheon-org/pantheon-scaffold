@@ -45,7 +45,7 @@ drifted    .github/workflows/plumber.yml
            --overwrite .github/workflows/plumber.yml: the scaffold's file replaces yours; git must hold yours
 ```
 
-A YAML file is compared by value, so quoting, comments and layout never appear. A list or a group is counted, not printed, and a long value is cut at 60 characters. Any other file is compared by line: a line only yours has is one an overwrite removes, and a line only the scaffold's file has is one it adds. At most eight differences are named per file, then a count of the rest. The Preset's header keeps the raw comparison.
+A YAML file is compared by value, so quoting, comments and layout never appear. A list or a group is counted, not printed, and a long value is cut at 60 characters. Any other file is compared by line: a line only yours has is one an overwrite removes, and a line only the scaffold's file has is one it adds. At most eight differences are named per file, then a count of the rest. The header of a Preset written by `--keep` or `--as-presets` keeps the raw comparison, and the report lists what the kept file adds ([below](#what-a-kept-file-adds)).
 
 ## Choosing per file: `--keep` and `--overwrite`
 
@@ -58,7 +58,7 @@ Both flags take one path and repeat. A path must be a file the report lists as `
 
 ## The `migrate-repository` skill
 
-A list of differences does not say whether a difference matters. The runner carries a skill that does the sorting with an agent: it runs the dry run, reads each drifted file against the scaffold's, calls each difference cosmetic, a pin or timeout, or a change of behaviour, recommends `--keep` or `--overwrite` per file, asks you only about the behaviour changes, then writes, checks and opens one pull request.
+A list of differences does not say whether a difference matters. The runner carries a skill that does the sorting with an agent: it runs the dry run, reads each drifted file against the scaffold's, calls each difference cosmetic, a pin or timeout, or a change of behaviour, recommends `--keep` or `--overwrite` per file, asks you only about the behaviour changes, then writes, files an issue here for each kept addition other repositories would want, checks and opens one pull request.
 
 ```sh
 pantheon-scaffold skill --install              # copy it into the skills folder of each agent found on this machine, for this project
@@ -154,6 +154,33 @@ Each drifted file becomes one Preset under `presets/`, named after the file (`pr
 A Preset made this way is a **fork**: the file no longer follows the Builtin when the package changes. That is the price of keeping it as it was. To follow the Builtin again, delete the Preset, take it out of `scaffold.pkl` and render.
 
 Before it writes anything, `migrate` evaluates the new config with the Presets and compares again. If any file still differs it stops with exit 1 and writes nothing. A file that is not UTF-8 text cannot be kept this way and stops the run. It never overwrites a file under `presets/`.
+
+### What a kept file adds
+
+Under each `preset` line, for `--keep` and `--as-presets` alike, with or without `--write`, the report lists what the kept file has beyond the scaffold's file. That is what the Preset carries and what would be lost to every other repository if it stays there. A consumer that kept its own `.plumber.yaml` and `.gitignore` sees:
+
+```text
+preset     presets/plumber.pkl  keeps .plumber.yaml
+           adds beyond the scaffold's file:
+             - `github.controls.branchMustBeProtected.defaultMustBeProtected` = true (inert: enabled is false)
+             - `github.controls.containerImageMustNotUseForbiddenTags` = enabled, tags (6 items), containerImagesMustBePinnedByDigest
+             - `github.controls.pipelineMustNotUseDockerInDocker` = enabled, detectInsecureDaemon
+           an addition other repositories would want belongs in pantheon-scaffold: file an issue (migrate-repository skill, "Findings to feed back")
+preset     presets/gitignore.pkl  keeps .gitignore
+           adds beyond the scaffold's file:
+             - the line `.env`
+             - the line `hk.local.pkl`
+           an addition other repositories would want belongs in pantheon-scaffold: file an issue (migrate-repository skill, "Findings to feed back")
+```
+
+- **A setting only yours has** is one line. A group is named with its settings (`enabled, tags (6 items), ...`), a list of plain values with its values.
+- **A value set differently** shows both: `` `jobs.t.timeout-minutes` = 20 (the scaffold's: 10) ``.
+- **A list both files set** names each plain value only yours lists (`gains "peter-evans/find-comment"`), and counts the groups only yours lists, such as workflow steps, because one changed pin makes a whole step look new.
+- **A setting under a group whose `enabled` is false** is marked `(inert: enabled is false)`: it changes nothing while the group is off. Turning a group off is itself shown, unmarked.
+- **Another file** lists each line only yours has, leaving out blank lines and `#` comments.
+- What only the scaffold's file sets is not listed here; the `drifted` explanation above names it. Every addition is listed, with no cap.
+
+A kept file that adds nothing prints `adds nothing beyond the scaffold's file: --overwrite <path> would lose nothing of yours`. The [skill](#the-migrate-repository-skill) turns the additions other repositories would want into issues in this repository.
 
 ## Replacing drifted files: `--accept-builtins`
 

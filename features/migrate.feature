@@ -154,6 +154,9 @@ Feature: migrate
     When I run "migrate --root <repo> --allow-local-package <package> --toolchain 1.96.1 --as-presets"
     Then the exit code is 0
     And the output contains "preset     presets/aislop.pkl  keeps .github/workflows/aislop.yml"
+    And the output contains "           adds beyond the scaffold's file:"
+    And the output contains "timeout-minutes` = 20 (the scaffold's: "
+    And the output contains "file an issue (migrate-repository skill, "
     And the output contains "Nothing was written. Run again with --write to write scaffold.pkl, 1 Preset(s) and the new files."
     And the file "presets/aislop.pkl" does not exist
     And the file "scaffold.pkl" does not exist

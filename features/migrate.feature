@@ -502,3 +502,24 @@ Feature: migrate
     And the output contains "release    .release-please-manifest.json starts at 0.0.0: there is no release tag and no version in package.json, Cargo.toml or pyproject.toml"
     And the output contains "release    release-please-config.json gets release-type simple: no release-please workflow or config sets one"
     And the file "scaffold.pkl" does not exist
+
+  Scenario: the scripts a replaced workflow ran are reported as orphaned, and --remove-orphans deletes them
+    # #536: claude-code-personalities kept three plumber scripts that the rendered plumber.yml no longer runs.
+    Given a new git repository
+    And I write 'name: Sync labels\non: push\njobs:\n  sync:\n    runs-on: ubuntu-latest\n    steps:\n      - run: bash .github/workflows/scripts/one.sh\n      - run: bash .github/workflows/scripts/two.sh\n      - run: bash .github/workflows/scripts/three.sh\n' to the file ".github/workflows/sync-labels.yml"
+    And I write 'echo one\n' to the file ".github/workflows/scripts/one.sh"
+    And I write 'echo two\n' to the file ".github/workflows/scripts/two.sh"
+    And I write 'echo three\n' to the file ".github/workflows/scripts/three.sh"
+    And I commit everything
+    When I run "migrate --root <repo> --allow-local-package <package> --accept-builtins"
+    Then the exit code is 0
+    And the output contains "orphaned   .github/workflows/scripts/one.sh: named by .github/workflows/sync-labels.yml, which the scaffold's file replaces, and by nothing that stays"
+    And the output contains "orphaned   .github/workflows/scripts/two.sh: named by .github/workflows/sync-labels.yml"
+    And the output contains "orphaned   .github/workflows/scripts/three.sh: named by .github/workflows/sync-labels.yml"
+    And the output contains "--remove-orphans with --write deletes the 3 orphaned file(s); git must hold them"
+    When I run "migrate --root <repo> --allow-local-package <package> --accept-builtins --remove-orphans --write"
+    Then the exit code is 0
+    And the output contains "deleted    .github/workflows/scripts/one.sh: orphaned by .github/workflows/sync-labels.yml"
+    And the file ".github/workflows/scripts/one.sh" does not exist
+    And the file ".github/workflows/scripts/two.sh" does not exist
+    And the file ".github/workflows/scripts/three.sh" does not exist

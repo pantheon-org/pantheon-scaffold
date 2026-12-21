@@ -937,3 +937,176 @@ fn several_skills_are_a_usage_error_that_asks_which_one_and_writes_nothing() {
     assert_eq!(chosen.code, 0, "{} {}", chosen.out, chosen.err);
     assert!(s.get("scaffold.pkl").contains("skillName = \"b\""));
 }
+
+const OLD_PLUMBER: &str = "jobs:\n  gate:\n    steps:\n      - run: bash .github/workflows/scripts/plumber-gate.sh\n      - run: bash .github/workflows/scripts/plumber-file-issues.sh\n      - run: bash .github/workflows/scripts/plumber-pr-comment.sh\n";
+const NEW_PLUMBER: &str =
+    "jobs:\n  gate:\n    steps:\n      - run: bash .github/scripts/plumber-gate.sh\n";
+const PLUMBER_SCRIPTS: [&str; 3] = [
+    ".github/workflows/scripts/plumber-gate.sh",
+    ".github/workflows/scripts/plumber-file-issues.sh",
+    ".github/workflows/scripts/plumber-pr-comment.sh",
+];
+
+/// A repository whose plumber.yml ran three scripts that the scaffold's plumber.yml does not.
+fn replaced_workflow() -> Setup {
+    let s = setup_with_presets(
+        &[(".github/workflows/plumber.yml", "owned", NEW_PLUMBER)],
+        &[(".github/workflows/plumber.yml", "owned", OLD_PLUMBER)],
+    );
+    s.put(".github/workflows/plumber.yml", OLD_PLUMBER);
+    for script in PLUMBER_SCRIPTS {
+        s.put(script, "echo\n");
+    }
+    s
+}
+
+#[test]
+fn the_scripts_a_replaced_workflow_ran_are_reported_as_orphaned_by_name() {
+    let s = replaced_workflow();
+    let r = s.run(&["--toolchain", "1.96.1", "--accept-builtins"]);
+    assert_eq!(r.code, 0, "{} {}", r.out, r.err);
+    for script in PLUMBER_SCRIPTS {
+        let line = format!(
+            "orphaned   {script}: named by .github/workflows/plumber.yml, which the scaffold's file replaces, and by nothing that stays"
+        );
+        assert!(r.out.contains(&line), "{line}\n{}", r.out);
+    }
+    assert!(
+        r.out.contains(
+            "--remove-orphans with --write deletes the 3 orphaned file(s); git must hold them"
+        ),
+        "{}",
+        r.out
+    );
+    for script in PLUMBER_SCRIPTS {
+        assert!(s.exists(script), "{script}");
+    }
+}
+
+#[test]
+fn a_kept_workflow_leaves_no_orphan() {
+    let s = replaced_workflow();
+    let r = s.run(&[
+        "--toolchain",
+        "1.96.1",
+        "--keep",
+        ".github/workflows/plumber.yml",
+    ]);
+    assert_eq!(r.code, 0, "{} {}", r.out, r.err);
+    assert!(!r.out.contains("orphaned"), "{}", r.out);
+}
+
+#[test]
+fn remove_orphans_with_write_deletes_them_and_says_so_and_without_it_they_stay() {
+    let s = replaced_workflow();
+    s.commit_all();
+    let r = s.run(&["--toolchain", "1.96.1", "--accept-builtins", "--write"]);
+    assert_eq!(r.code, 0, "{} {}", r.out, r.err);
+    for script in PLUMBER_SCRIPTS {
+        assert!(s.exists(script), "kept without --remove-orphans: {script}");
+    }
+
+    let s = replaced_workflow();
+    s.commit_all();
+    let r = s.run(&[
+        "--toolchain",
+        "1.96.1",
+        "--accept-builtins",
+        "--remove-orphans",
+        "--write",
+    ]);
+    assert_eq!(r.code, 0, "{} {}", r.out, r.err);
+    for script in PLUMBER_SCRIPTS {
+        assert!(!s.exists(script), "deleted: {script}");
+        let line = format!("deleted    {script}: orphaned by .github/workflows/plumber.yml");
+        assert!(r.out.contains(&line), "{line}\n{}", r.out);
+    }
+}
+
+#[test]
+fn remove_orphans_is_refused_before_anything_is_written_when_git_does_not_hold_an_orphan() {
+    let s = replaced_workflow();
+    std::fs::remove_file(s.repo.path().join(PLUMBER_SCRIPTS[0])).unwrap();
+    s.commit_all();
+    s.put(PLUMBER_SCRIPTS[0], "echo\n");
+    let r = s.run(&[
+        "--toolchain",
+        "1.96.1",
+        "--accept-builtins",
+        "--remove-orphans",
+        "--write",
+    ]);
+    assert_eq!(r.code, 3, "{} {}", r.out, r.err);
+    assert!(
+        r.err.contains(
+            "refused: --remove-orphans needs git to hold what it deletes, nothing was written"
+        ),
+        "{}",
+        r.err
+    );
+    assert!(!s.exists("scaffold.pkl"));
+    assert_eq!(s.get(".github/workflows/plumber.yml"), OLD_PLUMBER);
+}
+
+#[test]
+fn a_rendered_file_keeps_a_script_and_a_kept_seed_counts_with_its_own_text_not_the_scaffolds() {
+    let rendered_mise =
+        "[tasks.issues]\nrun = \"bash .github/workflows/scripts/plumber-file-issues.sh\"\n";
+    let seeded_hk = "// bash .github/workflows/scripts/plumber-pr-comment.sh\n";
+    let s = setup_with_presets(
+        &[
+            (".github/workflows/plumber.yml", "owned", NEW_PLUMBER),
+            ("mise.toml", "owned", rendered_mise),
+            ("hk.pkl", "seed", seeded_hk),
+        ],
+        &[
+            (".github/workflows/plumber.yml", "owned", OLD_PLUMBER),
+            ("mise.toml", "owned", rendered_mise),
+            ("hk.pkl", "seed", seeded_hk),
+        ],
+    );
+    s.put(".github/workflows/plumber.yml", OLD_PLUMBER);
+    s.put("hk.pkl", "// the repository's own hooks\n");
+    for script in PLUMBER_SCRIPTS {
+        s.put(script, "echo\n");
+    }
+    let r = s.run(&["--toolchain", "1.96.1", "--accept-builtins"]);
+    assert_eq!(r.code, 0, "{} {}", r.out, r.err);
+    let orphaned: Vec<&str> = r
+        .out
+        .lines()
+        .filter_map(|line| line.strip_prefix("orphaned   "))
+        .map(|rest| rest.split(':').next().unwrap_or(rest))
+        .collect();
+    assert_eq!(
+        orphaned,
+        vec![
+            ".github/workflows/scripts/plumber-gate.sh",
+            ".github/workflows/scripts/plumber-pr-comment.sh",
+        ],
+        "{}",
+        r.out
+    );
+}
+
+#[test]
+fn remove_orphans_in_a_dry_run_outside_git_reports_and_refuses_nothing() {
+    let s = replaced_workflow();
+    let r = s.run(&[
+        "--toolchain",
+        "1.96.1",
+        "--accept-builtins",
+        "--remove-orphans",
+    ]);
+    assert_eq!(r.code, 0, "{} {}", r.out, r.err);
+    assert!(
+        r.out.contains(
+            "--remove-orphans: --write deletes the 3 orphaned file(s); git must hold them"
+        ),
+        "{}",
+        r.out
+    );
+    for script in PLUMBER_SCRIPTS {
+        assert!(s.exists(script), "{script}");
+    }
+}

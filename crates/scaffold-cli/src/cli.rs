@@ -188,6 +188,10 @@ pub(crate) struct MigrateArgs {
     /// Replace this drifted file with the Builtin's
     #[usage(long, value_name = "PATH")]
     pub(crate) overwrite: Vec<String>,
+
+    /// With --write, delete the files a replaced file named and nothing else does
+    #[usage(long)]
+    pub(crate) remove_orphans: bool,
 }
 
 #[derive(Debug, Args)]
@@ -613,6 +617,7 @@ pub(crate) fn invoke(cli: RunnerCli, cwd: &Path) -> Invocation {
                 accept_builtins: c.accept_builtins,
                 keep: c.keep,
                 overwrite: c.overwrite,
+                remove_orphans: c.remove_orphans,
                 ..with_init(base_flags(cwd), cwd, c.init)
             },
         },

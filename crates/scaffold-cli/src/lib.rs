@@ -57,6 +57,8 @@ pub struct Flags {
     pub keep: Vec<String>,
     /// `--overwrite <path>`: this drifted file is replaced by the Builtin's.
     pub overwrite: Vec<String>,
+    /// `--remove-orphans`: with `--write`, `migrate` deletes the files a replaced file named and nothing else does.
+    pub remove_orphans: bool,
     pub composite_action: bool,
     pub git_dependency_ignore: Vec<String>,
     pub features_all: bool,
@@ -635,6 +637,8 @@ struct Migration {
     accepted: Vec<String>,
     presets: Vec<scaffold_core::migrate::PresetFile>,
     moved: Option<scaffold_core::renovate_move::Move>,
+    /// The files the replaced files named and nothing that stays does (#536), deleted by `--remove-orphans --write`.
+    orphans: Vec<scaffold_core::orphans::Orphan>,
     counts: String,
 }
 
@@ -667,6 +671,30 @@ fn print_migration_report(report: &scaffold_core::migrate::Report, io: &mut Io) 
         report.count(Class::New),
         report.count(Class::PerRepo)
     )
+}
+
+/// One `orphaned` line per file a replaced file leaves behind, and how to delete them.
+fn print_orphans(orphans: &[scaffold_core::orphans::Orphan], remove: bool, io: &mut Io) {
+    for orphan in orphans {
+        io.say(&format!(
+            "orphaned   {}: named by {}, which the scaffold's file replaces, and by nothing that stays",
+            orphan.path, orphan.used_by
+        ));
+    }
+    if orphans.is_empty() {
+        return;
+    }
+    io.say(&if remove {
+        format!(
+            "           --remove-orphans: --write deletes the {} orphaned file(s); git must hold them",
+            orphans.len()
+        )
+    } else {
+        format!(
+            "           --remove-orphans with --write deletes the {} orphaned file(s); git must hold them",
+            orphans.len()
+        )
+    });
 }
 
 fn renovate_preset_path(
@@ -770,11 +798,91 @@ impl Migration {
             ));
             return Ok(Some(EXIT_REFUSED));
         }
+        // A dry run that has not chosen yet shows what replacing the unchosen files would leave behind.
+        let mut replaced: std::collections::BTreeSet<String> =
+            resolved.undecided.iter().cloned().collect();
+        replaced.extend(resolved.overwrite.iter().cloned());
+        let orphans = self.find_orphans(&replaced)?;
+        print_orphans(&orphans, self.flags.remove_orphans, io);
         io.say(&format!(
             "migrate: {}. Nothing was written. --write is refused while a drifted file has no choice; --keep <path> or --overwrite <path> chooses for one file, --as-presets keeps every unchosen one as a Preset and --accept-builtins replaces every unchosen one with the Builtins' file.",
             self.counts
         ));
         Ok(Some(EXIT_OK))
+    }
+
+    /// The files the `replaced` ones name and nothing that stays after the write does (#536). What stays is every rendered file,
+    /// except a seed the repository already has, which keeps its own text, and every file of the repository's own.
+    fn find_orphans(
+        &self,
+        replaced: &std::collections::BTreeSet<String>,
+    ) -> Result<Vec<scaffold_core::orphans::Orphan>, String> {
+        use scaffold_core::contract::FileClass;
+        use scaffold_core::migrate::Class;
+        use scaffold_core::orphans::{Text, find};
+        let read = |path: &str| {
+            std::fs::read(self.flags.root.join(path))
+                .ok()
+                .and_then(|bytes| String::from_utf8(bytes).ok())
+                .map(|text| Text::new(path, &text))
+        };
+        let old: Vec<Text> = replaced.iter().filter_map(|path| read(path)).collect();
+        if old.is_empty() {
+            return Ok(Vec::new());
+        }
+        let theirs: std::collections::BTreeSet<&str> = self
+            .report
+            .entries
+            .iter()
+            .filter(|e| matches!(e.class, Class::PerRepo | Class::SeedKept | Class::External))
+            .map(|e| e.path.as_str())
+            .collect();
+        let rendered = self
+            .contract
+            .files
+            .iter()
+            .filter(|f| f.class != FileClass::External && !theirs.contains(f.path.as_str()))
+            .map(|f| {
+                scaffold_core::render::final_content(f, &self.contract.pins)
+                    .map(|text| Text::new(&f.path, &text))
+                    .map_err(|e| e.to_string())
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        let own: Vec<Text> = theirs.iter().filter_map(|path| read(path)).collect();
+        Ok(find(&self.flags.root, &old, &rendered, &own))
+    }
+
+    /// `--remove-orphans --write`: git must hold every orphan, or nothing is written. Returns the exit code when it refuses.
+    fn guard_orphans(&self, io: &mut Io) -> Option<i32> {
+        if !(self.flags.write && self.flags.remove_orphans) || self.orphans.is_empty() {
+            return None;
+        }
+        let paths: Vec<&str> = self.orphans.iter().map(|o| o.path.as_str()).collect();
+        let reasons = scaffold_core::guard::delete_guard(&self.flags.root, &paths);
+        if reasons.is_empty() {
+            return None;
+        }
+        io.complain(&format!(
+            "refused: --remove-orphans needs git to hold what it deletes, nothing was written:\n  {}",
+            reasons.join("\n  ")
+        ));
+        Some(EXIT_REFUSED)
+    }
+
+    /// Last, after every other write, so a failed write leaves the orphans where they were. Git holds them.
+    fn delete_orphans(&self, io: &mut Io) -> Result<(), String> {
+        if !self.flags.remove_orphans {
+            return Ok(());
+        }
+        for orphan in &self.orphans {
+            std::fs::remove_file(self.flags.root.join(&orphan.path))
+                .map_err(|e| format!("{} could not be deleted: {e}", orphan.path))?;
+            io.say(&format!(
+                "deleted    {}: orphaned by {}",
+                orphan.path, orphan.used_by
+            ));
+        }
+        Ok(())
     }
 
     fn move_renovate(&mut self) -> Result<(), String> {
@@ -978,6 +1086,7 @@ impl Migration {
             }
         };
         self.delete_moved(io)?;
+        self.delete_orphans(io)?;
         let kept = self.kept_suffix();
         io.say(&format!(
             "migrate: {}. Wrote scaffold.pkl{kept} and {written} file(s). Next: run mise lock, then commit.",
@@ -1036,6 +1145,7 @@ fn run_migrate(flags: &Flags, env: &Env, io: &mut Io) -> Result<i32, String> {
         accepted: Vec::new(),
         presets: Vec::new(),
         moved: None,
+        orphans: Vec::new(),
         counts,
     };
     if let Some(code) = migration.resolve(io)? {
@@ -1043,6 +1153,12 @@ fn run_migrate(flags: &Flags, env: &Env, io: &mut Io) -> Result<i32, String> {
     }
     migration.move_renovate()?;
     migration.apply_presets(io)?;
+    let replaced = migration.resolved.overwrite.clone();
+    migration.orphans = migration.find_orphans(&replaced)?;
+    print_orphans(&migration.orphans, migration.flags.remove_orphans, io);
+    if let Some(code) = migration.guard_orphans(io) {
+        return Ok(code);
+    }
     migration.run_apply(io)
 }
 
@@ -1703,6 +1819,14 @@ mod tests {
             error.contains("a value is required for '--keep <PATH>'"),
             "{error}"
         );
+    }
+
+    #[test]
+    fn remove_orphans_belongs_to_migrate_only() {
+        assert!(flags(&["migrate", "--remove-orphans"]).remove_orphans);
+        assert!(!flags(&["migrate"]).remove_orphans);
+        let error = flag_error(&["init", "--remove-orphans"]);
+        assert!(error.contains("--remove-orphans"), "{error}");
     }
 
     #[test]

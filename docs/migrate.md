@@ -155,6 +155,21 @@ It replaces every drifted file you did not name with `--keep`. To keep some and 
 
 It is for first adoption. It does not change files a manifest already records, and it cannot be combined with `--as-presets` or used with `init`; `--keep` and `--overwrite` are `migrate` only too. The decisions behind it are in [migrate-accept-builtins-design.md](migrate-accept-builtins-design.md).
 
+## Files a replaced file leaves behind: `--remove-orphans`
+
+A workflow the scaffold replaces may have run scripts of its own that the scaffold's workflow does not: the old `plumber.yml` ran `.github/workflows/scripts/plumber-gate.sh`, the rendered one runs `.github/scripts/plumber-gate.sh`. After the write nothing runs the old script, and nothing would say so. `migrate` does:
+
+```text
+orphaned   .github/workflows/scripts/plumber-gate.sh: named by .github/workflows/plumber.yml, which the scaffold's file replaces, and by nothing that stays
+           --remove-orphans with --write deletes the 1 orphaned file(s); git must hold them
+```
+
+- **What counts as a reference.** Any path under `.github/` written in the replaced file: a script in a `run:` step, a local action in `uses: ./`, a command in a hook or task file. A folder stands for every file under it. A script that only an orphan calls is an orphan too.
+- **What keeps a file.** Any file that stays after the write naming it: a rendered file, a seed the repository keeps, a workflow or script of the repository's own, or a file kept with `--keep` or `--as-presets`, which still names what it named. A name counts wherever it is written, comments included, so a file a comment still mentions is kept.
+- **Which files are replaced.** The drifted files `--overwrite` or `--accept-builtins` replace. A dry run that has not chosen yet reports what replacing every unchosen file would leave behind.
+- **Only `.github/` is searched.** A workflow also names the repository's own sources (`--manifest-path crates/x/Cargo.toml`), which are never left behind by a migration.
+- **Deleting them.** `--remove-orphans --write` deletes each orphan last, after every other file is written, and names it on a `deleted` line. Like `--accept-builtins`, it needs git to hold what it deletes: the folder must be a git work tree with no uncommitted changes to tracked files, and every orphan must be tracked. Otherwise nothing is written (exit 3). Without `--remove-orphans` the orphans stay, and the report is the record.
+
 ## A Renovate file at the root: moved into a Preset
 
 Renovate reads the first of its configuration files that exists (`renovate.json`, then `renovate.json5`, then the ones under `.github/`), so a root `renovate.json5` is read instead of the `.github/renovate.json5` the Renovate Builtin renders, and the Builtin refuses to render beside it. When the repository has such a file, `migrate` does not stop. It reads the file and writes `presets/renovate.pkl` (`-2`, `-3` when the name is taken), a Preset that adds the file's rules to the rendered `.github/renovate.json5`:
@@ -174,12 +189,12 @@ The Preset follows the Builtin: when the package changes what it renders, the Pr
 |---|---|
 | 0 | A report was produced (even with drift), or `--write` finished. |
 | 2 | `--ecosystem rust` without `--toolchain`, `--toolchain` with a repository that is not Rust, or an option does not fit (for example `--binary` without `--crate-name`, or `--accept-builtins` with `--as-presets`, or `--keep` or `--overwrite` naming a file that has not drifted). |
-| 3 | `scaffold.pkl` already exists, or `--write` was asked while a drifted file has no choice, or `--overwrite` or `--accept-builtins` with `--write` found that git cannot hold what it would replace, or the render would be refused. Nothing is written. |
+| 3 | `scaffold.pkl` already exists, or `--write` was asked while a drifted file has no choice, or `--overwrite` or `--accept-builtins` with `--write` found that git cannot hold what it would replace, or `--remove-orphans` with `--write` found that git cannot hold an orphan, or the render would be refused. Nothing is written. |
 | 1 | An error: the release could not be verified, a file could not be read, or the Presets would not reproduce a file. |
 
 ## What it never does
 
-- It deletes no file, with one exception: with `--write` it deletes a root Renovate configuration file once its rules are in a Preset (above).
+- It deletes no file, with two exceptions: with `--write` it deletes a root Renovate configuration file once its rules are in a Preset (above), and with `--remove-orphans --write` it deletes the files a replaced file leaves behind, when git holds them (above).
 - It never overwrites a file that has drifted, unless you add `--overwrite <path>` or `--accept-builtins` and `--write` in a clean git tree (with `--as-presets` the file is kept by a Preset and is not changed). It overwrites an identical YAML file only to replace it with the same content in the render's text.
 - A failure after `scaffold.pkl` is written takes it back, as `init` does.
 

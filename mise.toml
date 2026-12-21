@@ -10,7 +10,7 @@ age = "1.3.2"
 # Shell test runner: `mise run test:shell` runs the bats suite in tests/shell/ and pkl/Builtins/*/tests/ against the scripts in
 # .github/scripts/. Pinned exactly, like shellcheck and shfmt, so a new release cannot change a verdict.
 bats = "1.13.0"
-bun = "1.4.2"
+bun = "1.4.5"
 cargo-deny = "0.20.2"
 fnox = "1.33.0"
 # hk has no Intel macOS build, and mise resolves every tool before it runs anything, so a hard pin

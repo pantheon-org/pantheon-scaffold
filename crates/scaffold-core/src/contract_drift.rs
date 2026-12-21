@@ -13,7 +13,7 @@ use std::collections::BTreeSet;
 use serde_json::{Map, Value, json};
 
 use crate::contract::{
-    Contract, ContractFile, EscapeHatch, FileClass, Mode, Pin, Requires, SCHEMA,
+    BuiltinTools, Contract, ContractFile, EscapeHatch, FileClass, Mode, Pin, Requires, SCHEMA,
     SUPPORTED_SCHEMA_VERSION, SecurityBuiltin, parse_contract,
 };
 
@@ -142,6 +142,22 @@ fn security_builtin() -> SecurityBuiltin {
     }
 }
 
+fn builtin_tools() -> BuiltinTools {
+    BuiltinTools {
+        name: "zizmor".to_owned(),
+        commands: vec!["zizmor".to_owned()],
+        actions: vec!["zizmorcore/zizmor-action".to_owned()],
+    }
+}
+
+fn bare_builtin_tools() -> BuiltinTools {
+    BuiltinTools {
+        name: "aislop".to_owned(),
+        commands: Vec::new(),
+        actions: Vec::new(),
+    }
+}
+
 /// A contract that sets every optional field, so serializing it shows every key the Rust types can write. It is not a *valid*
 /// contract on purpose (`content` and `template` together): validity is `parse_contract`'s job, and this one measures the shape.
 fn maximal() -> Contract {
@@ -156,6 +172,8 @@ fn maximal() -> Contract {
         package_uri: Some("package://example.invalid/pantheon@1.0.0".to_owned()),
         requires: Some(requires()),
         security_builtins: Some(vec![security_builtin()]),
+        builtin_tools: Some(vec![builtin_tools()]),
+        duplicate_ignore: Some(vec![".github/workflows/ai-hygiene.yml".to_owned()]),
         presets: Some(vec!["presets/ci.pkl".to_owned()]),
     }
 }
@@ -173,6 +191,8 @@ fn minimal() -> Contract {
         package_uri: None,
         requires: None,
         security_builtins: None,
+        builtin_tools: None,
+        duplicate_ignore: None,
         presets: None,
     }
 }
@@ -214,6 +234,13 @@ fn every_nested_object_is_the_rust_type_that_serializes_it() {
         security,
         &to_value(&security_builtin()),
         &to_value(&security_builtin()),
+    );
+    let tools = &s["properties"]["builtinTools"]["items"];
+    assert_object(
+        "builtinTools[]",
+        tools,
+        &to_value(&builtin_tools()),
+        &to_value(&bare_builtin_tools()),
     );
 }
 

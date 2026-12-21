@@ -1,0 +1,43 @@
+/// The tools each Builtin's jobs run, which `Config.pkl` renders into the contract as `builtinTools` for the Builtins a config renders.
+/// The runner reads them to tell when a workflow of the repository's own runs the same tool, and `migrate` and `check` say so (ADR-0049).
+///
+/// A command is a word or words as a step or a task writes them (`aislop`, `cargo deny`); an action is the `owner/repo` prefix of a
+/// `uses:` value. Each Builtin here runs one tool, under each of the spellings listed. A Builtin that runs a general tool every
+/// repository runs anyway (`rust-ci` and cargo, `mise-ci` and mise) is not listed: every hand-written CI workflow would match it.
+/// The package test `builtin_tools` checks that every key is a Builtin of the package.
+@ModuleInfo { minPklVersion = "0.32.0" }
+module pantheon.scaffold.BuiltinTools
+
+class Tools {
+  /// Command names, matched as whole words in `run:` text and in the tasks it calls.
+  commands: Listing<String> = new {}
+  /// Action prefixes, matched at the start of a `uses:` value.
+  actions: Listing<String> = new {}
+}
+
+table: Mapping<String, Tools> = new {
+  ["actionlint"] { commands { "actionlint" } }
+  ["agnix"] { commands { "agnix" } }
+  ["aislop"] { commands { "aislop" } }
+  ["biome"] { commands { "biome" } }
+  ["cargo-deny"] { commands { "cargo deny"; "cargo-deny" }; actions { "EmbarkStudios/cargo-deny-action" } }
+  ["codeql"] { actions { "github/codeql-action/init"; "github/codeql-action/analyze" } }
+  ["ctxharness"] { commands { "ctxharness" } }
+  ["markdownlint"] { commands { "markdownlint-cli2"; "markdownlint" } }
+  ["plumber"] { commands { "plumber" }; actions { "getplumber/plumber" } }
+  ["rumdl"] { commands { "rumdl" } }
+  ["scorecard"] { actions { "ossf/scorecard-action" } }
+  ["secrets"] { commands { "betterleaks" } }
+  ["zizmor"] { commands { "zizmor" }; actions { "zizmorcore/zizmor-action" } }
+}
+
+/// The `builtinTools` entries for the Builtins in `rendered`, in name order. A list that is empty is left out of its entry.
+function entries(rendered: Set<String>): List<Dynamic> =
+  table.keys.toList().sort().filter((builtin) -> rendered.contains(builtin)).map((builtin) ->
+    let (tools = table[builtin])
+      new Dynamic {
+        name = builtin
+        when (!tools.commands.isEmpty) { commands = tools.commands }
+        when (!tools.actions.isEmpty) { actions = tools.actions }
+      }
+  )

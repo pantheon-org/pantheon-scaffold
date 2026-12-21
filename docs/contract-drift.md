@@ -55,12 +55,13 @@ the runner's `parse_contract`, then compares the rendered contract with the sche
 - Every declared property the package does not render is listed in `RUNNER_ONLY` with its reason. Adding a property to the schema
   without rendering it, or rendering one that was listed as runner-only, fails until the list is updated.
 
-`RUNNER_ONLY` has two entries today:
+`RUNNER_ONLY` has three entries today:
 
 | Property | Why the package does not render it | Safe because |
 |---|---|---|
 | `packageUri` | `Config.pkl` sets it from the `package://` URI the package is loaded from, which a local checkout has not got | A released package always renders it; a local render is not a released package |
 | `securityBuiltins` | The package has no list of Security-owned builtins yet | The runner's preflight reads the field when a package emits it; nothing depends on the package emitting it yet |
+| `duplicateIgnore` | `Config.pkl` renders it only when `options.duplicateIgnore` lists a file, and this repository ignores none | The `builtin_tools` package test renders it from a config that sets the option |
 
 `securityBuiltins` is the field for the security tools the scaffold plans to import, such as code quality (SonarCloud, Snyk) and
 secret detection (Kingfisher, Betterleaks). The schema and the runner already accept it; the package does not produce it. The

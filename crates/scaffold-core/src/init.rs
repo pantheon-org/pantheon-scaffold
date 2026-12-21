@@ -73,6 +73,8 @@ pub struct InitOptions {
     /// it (`release_history`). Unset, the package seeds `0.0.0` and the type of its release shape.
     pub seed_release_version: Option<String>,
     pub seed_release_type: Option<String>,
+    /// `duplicateIgnore`: the workflows of the repository's own that `migrate --ignore-duplicate` keeps out of the duplicate check.
+    pub duplicate_ignore: Vec<String>,
 }
 
 /// Which package the config amends.
@@ -315,6 +317,14 @@ pub fn config_text_with(
     }
     if let Some(kind) = &opts.seed_release_type {
         options.push_str(&format!("  seedReleaseType = \"{}\"\n", pkl_escaped(kind)));
+    }
+    if !opts.duplicate_ignore.is_empty() {
+        let paths: Vec<String> = opts
+            .duplicate_ignore
+            .iter()
+            .map(|path| format!("\"{}\"", pkl_escaped(path)))
+            .collect();
+        options.push_str(&format!("  duplicateIgnore {{ {} }}\n", paths.join("; ")));
     }
     Ok(format!(
         "// Written by `pantheon-scaffold init`. From here on `pantheon-scaffold upgrade` edits the amends line and the imports of the package, and everything else is yours.\namends \"{}\"\n\nimport \"{}\"\n{imports}\noptions {{\n{options}}}\n\n{listed}workflows {{ ...Builtins.standardWorkflows(options) }}\n\n{files}",
@@ -586,6 +596,26 @@ mod tests {
         );
         let plain = config_text(&opts(), &release()).unwrap();
         assert!(!plain.contains("seedRelease"), "{plain}");
+    }
+
+    #[test]
+    fn the_duplicates_migrate_was_told_to_ignore_are_written_as_duplicate_ignore() {
+        let o = InitOptions {
+            duplicate_ignore: vec![
+                ".github/workflows/ai-hygiene.yml".into(),
+                ".github/workflows/sec.yml".into(),
+            ],
+            ..opts()
+        };
+        let text = config_text(&o, &release()).unwrap();
+        assert!(
+            text.contains(
+                "  duplicateIgnore { \".github/workflows/ai-hygiene.yml\"; \".github/workflows/sec.yml\" }\n"
+            ),
+            "{text}"
+        );
+        let plain = config_text(&opts(), &release()).unwrap();
+        assert!(!plain.contains("duplicateIgnore"), "{plain}");
     }
 
     #[test]

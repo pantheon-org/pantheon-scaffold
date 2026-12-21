@@ -116,11 +116,11 @@ local prePush = new Mapping<String, Step> {
         check = "bash .github/scripts/run-mutation-tests.sh"
     }
     // Grade the shared skills with the script the `Audit skills` job of ci.yml runs: a structure error or a grade below B fails the push
-    // (docs/agent-skills.md). The auditor is not pinned in mise.toml, so without it (or jq) the step says so and passes: CI is the gate.
+    // (docs/agent-skills.md). The auditor is not pinned in mise.toml, so without a working one (or jq) the step says so and passes: CI is the gate.
     ["skills-audit"] {
         glob = List(".agents/skills/**")
         shell = "sh -c"
-        check = "if command -v pantheon-skill-auditor >/dev/null 2>&1 && command -v jq >/dev/null 2>&1; then bash .github/scripts/audit-skills.sh; else echo 'skills-audit: pantheon-skill-auditor or jq is not on the PATH, skipping (the Audit skills job of ci.yml still grades the skills)'; fi"
+        check = "AUDIT_SKIP_UNAVAILABLE=1 bash .github/scripts/audit-skills.sh"
     }
 }
 

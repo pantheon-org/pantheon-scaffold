@@ -1692,6 +1692,9 @@ fn run_check(
     for path in &presets.listed {
         io.say(&format!("preset {path}"));
     }
+    for line in scaffold_core::presets::replaced_jobs(contract) {
+        io.say(&line);
+    }
     // A broken manifest is the gate's to report; here it only means there is nothing recorded to compare with.
     let recorded = scaffold_core::manifest::read_manifest(&flags.root)
         .map(|m| m.presets)

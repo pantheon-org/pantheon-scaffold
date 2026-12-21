@@ -189,3 +189,26 @@ Feature: Presets
     Then the exit code is 1
     And the error contains 'preset: file "deny.toml" is not a template, so it has no context. Change its content with amendFile, or replace the file.'
     And the file "deny.toml" does not exist
+
+  Scenario: a Preset replaces a whole built-in job, render writes it, and check names the replacement
+    # #576: replaceJob swaps the job for one of the Preset's own; check passes on it and lists it.
+    Given a new git repository
+    And the project "preset-replace-job"
+    When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    Then the exit code is 0
+    And the file ".github/workflows/rust-ci.yml" contains "make build-our-way"
+    And the file ".github/workflows/rust-ci.yml" does not contain "cargo clippy"
+    When I run "check <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    Then the exit code is 0
+    And the output contains "replaced   build-test in .github/workflows/rust-ci.yml by a Preset"
+    When I write 'name: Rust CI\n' to the file ".github/workflows/rust-ci.yml"
+    And I run "check <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    Then the exit code is 4
+
+  Scenario: a Preset that replaces a job the workflow does not have fails and says which jobs exist
+    Given a new empty repository
+    And the project "preset-replace-missing-job"
+    When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    Then the exit code is 1
+    And the error contains 'preset: job "build" does not exist in workflow "Rust CI". Jobs: build-test'
+    And the file ".github/workflows/rust-ci.yml" does not exist

@@ -330,6 +330,7 @@ mod tests {
             context: None,
             remove_on_detach: None,
             builtins: Vec::new(),
+            replaced_jobs: Vec::new(),
         }
     }
 

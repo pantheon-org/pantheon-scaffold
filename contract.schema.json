@@ -60,6 +60,13 @@
             "items": {
               "type": "string"
             }
+          },
+          "replacedJobs": {
+            "description": "The jobs of this workflow that a Preset replaced whole (`Workflow.replaceJob`), by key. `check` names them (#576).",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "additionalProperties": false,

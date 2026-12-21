@@ -307,6 +307,18 @@ pub(crate) struct ToolsArgs {
     pub(crate) action: ToolsAction,
 }
 
+#[derive(Debug, Subcommands)]
+pub(crate) enum DenyAction {
+    /// List the advisory ignores due for review
+    Due,
+}
+
+#[derive(Debug, Args)]
+pub(crate) struct DenyArgs {
+    #[usage(subcommand)]
+    pub(crate) action: DenyAction,
+}
+
 #[derive(Debug, Args)]
 pub(crate) struct IssuesArgs {
     /// Saved issues payload
@@ -415,6 +427,8 @@ pub(crate) enum ReleaseCommand {
     NotDoing(NotDoingArgs),
     /// Check the freshness of the hand-pinned tools
     Tools(ToolsArgs),
+    /// Check the review dates of the deny.toml advisory ignores
+    Deny(DenyArgs),
     /// Render or check the backlog order
     Backlog(ReleaseBacklogArgs),
     /// Send a session notice
@@ -560,6 +574,9 @@ pub(crate) fn dispatch(
         ReleaseCommand::Tools(a) => match a.action {
             ToolsAction::Check => crate::tools::command(root, out, err),
         },
+        ReleaseCommand::Deny(a) => match a.action {
+            DenyAction::Due => crate::deny::command(root, out, err),
+        },
         ReleaseCommand::Backlog(a) => {
             let (action, issues) = match a.action {
                 ReleaseBacklogAction::Render(i) => (crate::backlog::Action::Render, i.issues),
@@ -699,6 +716,21 @@ mod tests {
                 format!("--since needs a positive number of hours, not {bad:?}")
             );
         }
+    }
+
+    #[test]
+    fn dispatch_returns_the_deny_due_exit_code() {
+        let dir = tempfile::tempdir().unwrap();
+        let (code, _, err) = run(&["deny", "due"], dir.path());
+        assert_eq!(code, 2, "a missing deny.toml: {err}");
+        std::fs::write(
+            dir.path().join("deny.toml"),
+            "[advisories]\nignore = [{ id = \"RUSTSEC-0000-0001\", reason = \"Review by 01-01-2000\" }]\n",
+        )
+        .unwrap();
+        let (code, out, _) = run(&["deny", "due"], dir.path());
+        assert_eq!(code, 1);
+        assert!(out.starts_with("RUSTSEC-0000-0001\t"), "{out}");
     }
 
     #[test]

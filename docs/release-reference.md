@@ -267,6 +267,24 @@ Check the verified dates of the pinned values
 ### Flags
 - **`-h --help`** — Print help
 
+## `scaffold-release deny`
+
+- **Usage:** `scaffold-release deny <SUBCOMMAND>`
+
+Check the review dates of the deny.toml advisory ignores
+
+### Flags
+- **`-h --help`** — Print help
+
+## `scaffold-release deny due`
+
+- **Usage:** `scaffold-release deny due`
+
+List the advisory ignores due for review
+
+### Flags
+- **`-h --help`** — Print help
+
 ## `scaffold-release backlog`
 
 - **Usage:** `scaffold-release backlog <SUBCOMMAND>`

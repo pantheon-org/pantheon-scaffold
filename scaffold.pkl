@@ -6,6 +6,7 @@ amends "pkl/Config.pkl"
 import "pkl/Builtins.pkl"
 import "presets/adoption-receiver.pkl" as adoptionReceiver
 import "presets/reporter-worker.pkl" as reporterWorker
+import "presets/reporter-worker-deny.pkl" as reporterWorkerDeny
 import "presets/backlog-issue.pkl" as backlogIssue
 import "presets/gitignore.pkl" as gitignore
 import "presets/labels.pkl" as labels
@@ -39,6 +40,8 @@ options {
   rustIdioms = true
   // Function size and nesting limits: this repository dogfoods the rust-complexity Builtin (#291).
   rustComplexity = true
+  // A committed merge-conflict marker fails the pre-commit hook and the `Conflict Markers` job, a required check of the ruleset (#675).
+  conflictMarkers = true
   // The issue forms list these parts in their "Affected part" dropdown. A repository that names none renders no dropdown.
   issueComponents {
     "crates/scaffold-cli"
@@ -70,12 +73,13 @@ presets {
   "presets/own-deny.pkl"
   "presets/renovate.pkl"
   "presets/reporter-worker.pkl"
+  "presets/reporter-worker-deny.pkl"
   "presets/rust-ci.pkl"
   "presets/scaffold-check.pkl"
 }
 
 // The receiver of the adoption reports is this repository's own workflow (docs/adoption.md), added beside the Builtins' ones.
-workflows = (backlogIssue.apply(scaffoldCheck.apply(rustCi.apply(Builtins.standardWorkflows(options))))) { ["adoption-receiver"] = adoptionReceiver.workflow; ["reporter-worker"] = reporterWorker.workflow }
+workflows = (reporterWorkerDeny.apply(backlogIssue.apply(scaffoldCheck.apply(rustCi.apply(Builtins.standardWorkflows(options)))))) { ["adoption-receiver"] = adoptionReceiver.workflow; ["reporter-worker"] = reporterWorker.workflow }
 
 // standardFiles does not render the scripts that the workflows run: baseFiles has those of rust-ci, cargo-deny and inline-scripts (and
 // deny.toml and rust-toolchain.toml), toolingFiles the others (and .rumdl.toml and the Claude Code settings).

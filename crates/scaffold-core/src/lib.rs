@@ -10,6 +10,7 @@ mod contract_drift;
 #[cfg(feature = "schema")]
 pub mod contract_schema;
 pub mod guard;
+pub mod hk_shared;
 pub mod lock;
 pub mod manifest;
 pub mod mode;
@@ -18,6 +19,7 @@ pub mod pkl;
 pub mod schema;
 
 pub mod apply;
+pub mod attestation;
 pub mod attribution;
 pub mod backlog;
 pub mod cache_folders;

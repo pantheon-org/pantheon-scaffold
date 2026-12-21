@@ -45,7 +45,7 @@ workflow rewrites its body from the tracker when an issue changes and nightly, a
 ([ADR-0035](../../docs/adr/0035-publish-the-backlog-order-to-one-pinned-issue.md)). It is the one
 copy a program keeps; read it, never edit it. Like the check, the page leaves out the published Backlog
 page itself, Renovate's pinned Dependency Dashboard and any issue of type `Dashboard`, which are not work. An issue whose next step only
-a person can take carries the `needs-human` label, which lists it under "Needs a person".
+a person can take carries the `needs-human` label, which lists it under "Needs a person". An open issue that looks finished (a merged `Refs` pull request for a non-Feature with no `Remaining:` line, every acceptance box ticked, or every sub-issue of a Feature closed) is listed under "Possibly shipped": close it, or open the pull request that finishes it. Nothing closes or labels it for you.
 
 Do not keep a rank anywhere else — not in another issue body, not in a milestone, not in a project column, not in a hand-written list. Each is a second copy of the facts that goes stale without anything failing. When the facts change, change the issue and ask again:
 

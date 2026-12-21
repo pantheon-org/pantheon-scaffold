@@ -10,6 +10,10 @@ ignore = [
     # scaffold-features, so it is a dev dependency that is not in any shipped binary. cucumber 0.23.0 is the latest release and no safe
     # upgrade exists. Look at it again by 01-12-2026: if cucumber has a release without humantime, take it and delete this entry.
     { id = "RUSTSEC-2026-0542", reason = "humantime via cucumber, a dev-only test harness; unmaintained, no upgrade exists. Review by 01-12-2026" },
+    # chrono is unmaintained. It reaches only the reporter Worker (crates/scaffold-reporter-worker, its own lockfile), through the worker
+    # crate, which depends on it without a feature to turn it off; worker 0.9.0 is the latest release. The advisory says unmaintained, not
+    # vulnerable. Look at it again by 21-03-2027: if a worker release drops chrono, take it and delete this entry.
+    { id = "RUSTSEC-2026-0543", reason = "chrono via worker 0.9.0 in the reporter Worker only; unmaintained, no release without it. Review by 21-03-2027" },
 ]
 
 [licenses]

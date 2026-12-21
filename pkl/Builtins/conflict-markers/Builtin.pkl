@@ -1,0 +1,54 @@
+/// The conflict-markers builtin. `Builtins.pkl` re-exports it; import `Builtins.pkl`, not this file.
+///
+/// A merge-conflict marker left by a hand-resolved conflict can land with every check green when it sits in a file no other check parses.
+/// The same script runs in two places: the `hk` pre-commit step on the staged text, and this workflow on every tracked file. Off by default
+/// (`options.conflictMarkers`, #675), because a Markdown heading underlined with exactly seven `=` is reported too
+/// (docs/workflow-layer.md#the-conflict-markers-builtin). The pattern is from Nitjsefnie/Overflow (MIT).
+@ModuleInfo { minPklVersion = "0.32.0" }
+module pantheon.scaffold.builtins.ConflictMarkers
+
+import "../../GenFiles.pkl"
+import "../../Workflows.pkl"
+import "../Shared.pkl"
+
+/// The path of the script the workflow and the `hk` step run.
+const scriptPath: String = ".github/scripts/check-conflict-markers.sh"
+
+/// Fails when a tracked file holds a merge-conflict marker. No path filter, so the check always reports a conclusion (a required check that
+/// is skipped blocks every pull request); it also runs on push to main as a post-merge safety net. Offline, with no build.
+function workflow(): Workflows.Workflow = new {
+  header = """
+    Rule: no tracked file may hold a merge-conflict marker: a line that starts with
+    seven < or seven > followed by a space or the end of the line, or a line of
+    exactly seven =. A conflict resolved by hand can leave one in a file no other
+    check parses, and it then lands with every check green. The hk pre-commit step
+    runs the same script on the staged files, so the hook and CI give the same answer.
+
+    Runs on every change: any tracked file can hold a marker, and the check must
+    always report a conclusion for the ruleset to require it. Also runs on push to
+    main as a post-merge safety net. Deterministic and offline. Turned on with
+    options.conflictMarkers = true in scaffold.pkl.
+    """
+  name = "Conflict Markers"
+  on = Shared.mainTriggers()
+  permissions = Shared.readOnly
+  concurrency = Shared.concurrencyPerRef
+  jobs {
+    ["conflict-markers"] {
+      name = "Conflict Markers"
+      `timeout-minutes` = 5
+      steps {
+        Shared.checkout
+        new { name = "Check no tracked file holds a merge-conflict marker"; run = "bash \(scriptPath) --tracked" }
+      }
+    }
+  }
+}
+
+/// The script the workflow and the `hk` pre-commit step run, verbatim: no option changes it.
+function toolingFiles(): Mapping<String, GenFiles.GenFile> = new {
+  [scriptPath] = new GenFiles.GenFile {
+    content = read("assets/check-conflict-markers.sh").text
+    executable = true
+  }
+}

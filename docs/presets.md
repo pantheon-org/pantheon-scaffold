@@ -183,12 +183,13 @@ Editing a Preset is how you change what is rendered: edit it and run `render`. I
 
 ## This repository's own Presets
 
-`pantheon-scaffold` is rendered by its own scaffold: `scaffold.pkl` at the root, with seven Presets in `presets/`. They import the package in this checkout by a relative path, so `upgrade` has nothing to move in them.
+`pantheon-scaffold` is rendered by its own scaffold: `scaffold.pkl` at the root, with ten Presets in `presets/`. They import the package in this checkout by a relative path, so `upgrade` has nothing to move in them.
 
 | Preset | What it does |
 |---|---|
 | `presets/adoption-receiver.pkl` | Not an amendment of a Builtin: it holds this repository's own workflow that receives the adoption reports (`docs/adoption.md`), added beside the Builtins' workflows in `scaffold.pkl`. Its comments come from the verifier, so it keeps them as verified records, and it writes the rendered page into the body of the "Adoption reports" issue after each one. |
 | `presets/reporter-worker.pkl` | Not an amendment of a Builtin either: this repository's workflow that builds and lints the adoption verifier, a Cloudflare Worker that only builds for wasm32 (`docs/guides/deploy-the-adoption-verifier.md`). |
+| `presets/reporter-worker-deny.pkl` | Adds a step to the required Cargo Deny job that checks the reporter Worker's own lockfile against `deny.toml`, because the Worker is its own cargo workspace, which the Builtin's check of the root workspace never reads; the step runs even when the root check failed (`amendJob`). |
 | `presets/backlog-issue.pkl` | Publishes the backlog issue with the runner built in this checkout, instead of a released runner that may not have `backlog` yet (`amendJob`, `insertStepsBefore`, `amendStep`). |
 | `presets/gitignore.pkl` | Adds this repository's own entries to the rendered `.gitignore` (`amendFile`). |
 | `presets/labels.pkl` | Adds this repository's own `tech-debt` label to the rendered `.github/labels.txt`, leaving the Builtin unchanged for consumers (`amendFile`). |

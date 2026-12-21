@@ -115,7 +115,7 @@
     },
     ".github/renovate.json5": {
       "class": "owned",
-      "hash": "8c56474b2a0dbea56d955dea5bfc59778283d863666ad7d2d268ee82e262025f",
+      "hash": "5fe08686fd8812f4649406a09c673382b708d0d98bf1f8338ab8042d36387c3c",
       "builtins": [
         "renovate"
       ]
@@ -206,6 +206,13 @@
       "hash": "867bf1c34c6416da24867145660b5fbe63f9f34563d68c7fc5e9aff7c76184d1",
       "builtins": [
         "commit-types"
+      ]
+    },
+    ".github/scripts/check-conflict-markers.sh": {
+      "class": "owned",
+      "hash": "4e1ee0c77fd8530a3b70c2333b288763ede0bb954a19275d5f53e395932e93b6",
+      "builtins": [
+        "conflict-markers"
       ]
     },
     ".github/scripts/check-inline-scripts.sh": {
@@ -347,7 +354,7 @@
     },
     ".github/workflows/cargo-deny.yml": {
       "class": "owned",
-      "hash": "a4ff791ef6466a50c7da12ea0c036bbf0e671439a221a2db3c64d619b5d8a53c",
+      "hash": "83638a8382e7cfe287a43a8fae2885139022c589efc30451d4a268bb9d05f643",
       "builtins": [
         "cargo-deny"
       ]
@@ -357,6 +364,13 @@
       "hash": "57be802f7bfca19a48ffd87ef4eac63e45d31f8309bb7192d922f15a9b638180",
       "builtins": [
         "commit-types"
+      ]
+    },
+    ".github/workflows/conflict-markers.yml": {
+      "class": "owned",
+      "hash": "10631558d132f5ad7bf805e6eafb0cad7dacd3a3c26616e03003d4465e7a8184",
+      "builtins": [
+        "conflict-markers"
       ]
     },
     ".github/workflows/conventional-commits.yml": {
@@ -560,6 +574,7 @@
     "presets/labels.pkl": "308c3729d9335fadb96ddb2a10334faa3c7dbadd765589020cfa76c3108174ad",
     "presets/own-deny.pkl": "d38d4d58785dc046fb7ebb4a9eb0d8fcf9a7b7b31d584befbd893f65d8f0d2e9",
     "presets/renovate.pkl": "7d97754afd8a84f7fac999e638bcad6f02a74cf6c0387f3331b6497eab53e73c",
+    "presets/reporter-worker-deny.pkl": "98ccbea740244d35a08f6674b511e82173a1e3222f327439efeb299eb8054dee",
     "presets/reporter-worker.pkl": "b376b1b8646fabdeff3be36b338b3ec05de87504e75fc378adae428953a389e1",
     "presets/rust-ci.pkl": "f9de25e532864ffc56cccf6ac11f65b95459ce32b0882e7aeda7b5dbd7dcc8b2",
     "presets/scaffold-check.pkl": "542c0c97a66c87113c388d47067fef6c08502a092d28ff6f86e869ffa4f81aa4"

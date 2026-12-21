@@ -187,7 +187,9 @@ fn init_picks_the_newest_stable_release_that_is_not_known_bad_and_pins_its_verif
     assert_eq!(calls.len(), 1, "{calls:?}");
     assert!(
         calls[0].starts_with("gh attestation verify ")
-            && calls[0].contains("checksums.txt --repo pantheon-org/pantheon-scaffold"),
+            && calls[0].ends_with(
+                "checksums.txt --repo pantheon-org/pantheon-scaffold --signer-workflow pantheon-org/pantheon-scaffold/.github/workflows/release.yml --source-ref refs/tags/v0.2.0 --deny-self-hosted-runners"
+            ),
         "{}",
         calls[0]
     );

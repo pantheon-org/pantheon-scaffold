@@ -87,6 +87,10 @@ The report says what it found, one line each: `tool       markdown lint: markdow
 
 `check` and `render` warn about a repository that still renders `rumdl` while it has a markdownlint config, and give the fix, which is to add `markdownlint = true` to `options` and render. The warning never changes the verdict. A repository adopted before this was written carries both tools until it does that. markdownlint-cli2 is installed from npm, so the repository needs node in its `mise.toml`.
 
+## A kept `hk.pkl`
+
+`hk.pkl` is a seed, so a repository that already has one keeps it (`seed-kept  hk.pkl`). The hk Builtin still renders `hk.shared.pkl`, which holds the hook steps every repository shares, and only an `hk.pkl` that imports it runs them. When the kept `hk.pkl` has no `import "hk.shared.pkl"` line, `migrate` prints a `warning` line under the report, and `check`, `render` and `doctor` keep warning until it does. The two ways out (adopt the shared steps, or leave the hk Builtin out with `without { "hk" }`) are in [adopting.md](adopting.md#one-off-hkpkl).
+
 ## A workflow that duplicates a Builtin
 
 A repository often has its own workflow for a check the scaffold now renders: claude-code-personalities kept `ai-hygiene.yml`, which runs ctxharness and aislop through `mise run ctx` and `mise run slop:check`, beside the rendered `aislop.yml` and `agent-docs.yml`. `migrate` lists such a file as `per-repo` and, on a `duplicate` line, says what it duplicates:

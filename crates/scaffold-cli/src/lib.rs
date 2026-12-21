@@ -1140,6 +1140,9 @@ fn run_migrate(flags: &Flags, env: &Env, io: &mut Io) -> Result<i32, String> {
         .entries
         .retain(|e| Some(&e.path) != shadowing.as_ref());
     let counts = print_migration_report(&report, io);
+    for warning in scaffold_core::hk_shared::warnings(&contract, &flags.root) {
+        io.say(&format!("warning    {warning}"));
+    }
     for warning in scaffold_core::duplicates::warnings(&contract, &flags.root) {
         io.say(&format!("duplicate  {warning}"));
     }
@@ -1410,6 +1413,13 @@ fn run_doctor(
     );
     warnings.extend(scaffold_core::required_checks::warnings(&flags.root));
     warnings.extend(scaffold_core::release_history::warnings(&flags.root));
+    warnings.extend(
+        inputs
+            .contract
+            .as_ref()
+            .map(|c| scaffold_core::hk_shared::warnings(c, &flags.root))
+            .unwrap_or_default(),
+    );
     if let (Ok(contract), Ok(manifest)) = (
         inputs.contract.as_ref(),
         scaffold_core::manifest::read_manifest(&flags.root),
@@ -1492,6 +1502,7 @@ fn command_inner(
     for warning in scaffold_core::tools::warnings(&contract, &flags.root)
         .into_iter()
         .chain(scaffold_core::skills::warnings(&contract, &flags.root))
+        .chain(scaffold_core::hk_shared::warnings(&contract, &flags.root))
     {
         io.complain(&format!("warning: {warning}"));
     }

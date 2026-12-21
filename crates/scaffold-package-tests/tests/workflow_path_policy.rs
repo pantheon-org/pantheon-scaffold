@@ -78,7 +78,9 @@ fn is_gated(doc: &Value) -> bool {
 
 #[test]
 fn every_pull_request_workflow_has_a_path_policy_or_explains_why_it_runs_on_every_change() {
-    let contract = ok("prIssue = true; actionsLock = true; miseTasks { new { name = \"lint\" } }");
+    let contract = ok(
+        "prIssue = true; actionsLock = true; conflictMarkers = true; miseTasks { new { name = \"lint\" } }",
+    );
     for file in contract["files"].as_array().unwrap() {
         let path = file["path"].as_str().unwrap();
         if !path.starts_with(".github/workflows/") || !path.ends_with(".yml") {

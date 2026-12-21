@@ -182,6 +182,11 @@ class Options {
   /// to the `rust-ci` Clippy step and the `hk` pre-push clippy step, before `-D warnings`. Rust only: setting it with another
   /// ecosystem is an error. Off by default: a consumer that does not opt in gets no configuration file and no extra lint.
   rustComplexity: Boolean = false
+  /// Whether the repository refuses a committed merge-conflict marker (the `conflict-markers` toggle, #675). Renders
+  /// `.github/scripts/check-conflict-markers.sh`, the `conflict-markers` workflow, whose `Conflict Markers` job runs it on every tracked
+  /// file, and a `conflict-markers` step in the `hk` pre-commit hook that runs it on the staged text. Off by default, because a Markdown
+  /// heading underlined with exactly seven `=` is reported too: a consumer that does not opt in gets nothing new.
+  conflictMarkers: Boolean = false
   /// Whether the repository lints its Markdown with markdownlint-cli2 instead of rumdl (the `markdownlint` toggle, #491). Pins `markdownlint-cli2`
   /// in `.mise.toml`, adds a `markdownlint` step to the hooks and the `lint` tasks of `mise.toml`. It renders no configuration: the repository owns
   /// its `.markdownlint.yaml` or `.markdownlint-cli2.*`. It replaces `rumdl`, which is left out for it, and leaving `markdownlint` out

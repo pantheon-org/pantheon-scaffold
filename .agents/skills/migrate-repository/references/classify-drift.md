@@ -23,4 +23,4 @@ When the explanation says a list has a different number of items, or two `run:` 
 
 ## What to write in the pull request
 
-One line per drifted file: the path, `kept` or `overwritten`, and the reason in a clause. Name the owner's answer for each behaviour row. The reviewer should be able to approve the decisions without opening the diff.
+One line per drifted file: the path, `kept` or `overwritten`, and the reason in a clause. Name the owner's answer for each behaviour row. Name the issues filed for the kept files' additions (step 6 of the skill), or say the additions are the repository's own. The reviewer should be able to approve the decisions without opening the diff.

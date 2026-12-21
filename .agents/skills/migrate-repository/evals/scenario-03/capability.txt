@@ -1,1 +1,1 @@
-Completes a migration with lock, check and one pull request that records every choice.
+Completes a migration with lock, check, issues for the additions worth sharing and one pull request that records every choice.

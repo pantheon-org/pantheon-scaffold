@@ -11,7 +11,7 @@ age = "1.3.2"
 # .github/scripts/. Pinned exactly, like shellcheck and shfmt, so a new release cannot change a verdict.
 bats = "1.14.0"
 bun = "1.4.5"
-cargo-deny = "0.20.2"
+cargo-deny = "0.22.3"
 fnox = "1.33.0"
 # hk has no Intel macOS build, and mise resolves every tool before it runs anything, so a hard pin
 # here takes the whole toolset with it on that machine. Lazy keeps it out of `mise install`; install

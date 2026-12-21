@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.9.0](https://github.com/pantheon-org/pantheon-scaffold/compare/v0.8.0...v0.9.0) (2026-12-21)
+
+
+### ⚠ BREAKING CHANGES
+
+* **pkl:** run betterleaks as a pre-commit step and add secretScanners ([#666](https://github.com/pantheon-org/pantheon-scaffold/issues/666))
+
+### Features
+
+* **backlog:** list issues with a matching remote branch as in progress ([#662](https://github.com/pantheon-org/pantheon-scaffold/issues/662)) ([0eded4a](https://github.com/pantheon-org/pantheon-scaffold/commit/0eded4a28391412b360feb1d5c941632559051b3))
+* **bdd:** run acceptance criteria as Gherkin scenarios in an opt-in builtin ([#670](https://github.com/pantheon-org/pantheon-scaffold/issues/670)) ([c44715a](https://github.com/pantheon-org/pantheon-scaffold/commit/c44715a7e90d5b6a32b3502c9fc36e8678b6bdee)), refs [#663](https://github.com/pantheon-org/pantheon-scaffold/issues/663)
+* **migrate:** report the files a replaced workflow leaves orphaned ([#673](https://github.com/pantheon-org/pantheon-scaffold/issues/673)) ([5a0e316](https://github.com/pantheon-org/pantheon-scaffold/commit/5a0e316d50c57313761bc41d42ccd32b40395eeb))
+* **migrate:** seed the release files from the repository's release history ([#665](https://github.com/pantheon-org/pantheon-scaffold/issues/665)) ([cb0ce0e](https://github.com/pantheon-org/pantheon-scaffold/commit/cb0ce0e92104f37155e4a5677af2f3cc58e94483))
+* **pkl:** add an opt-in codeql builtin for typescript, python and go ([#667](https://github.com/pantheon-org/pantheon-scaffold/issues/667)) ([a3bd5cf](https://github.com/pantheon-org/pantheon-scaffold/commit/a3bd5cf397978bc1b1ce781fe41211cfc5904628))
+* **pkl:** run betterleaks as a pre-commit step and add secretScanners ([#666](https://github.com/pantheon-org/pantheon-scaffold/issues/666)) ([eb14ed0](https://github.com/pantheon-org/pantheon-scaffold/commit/eb14ed0f486cf372d5d6feb0812fb7988c70771f))
+
 ## [0.8.0](https://github.com/pantheon-org/pantheon-scaffold/compare/v0.7.0...v0.8.0) (2026-12-20)
 
 

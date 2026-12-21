@@ -15,7 +15,7 @@ The first command is the success check for the dry run: it prints the config and
 
 `--toolchain` without `--ecosystem` still names a Rust project, so the older `init --toolchain 1.96.1` command keeps working. `python` and `go` are accepted values that reserve the ecosystem and render the same non-Rust set as `typescript` for now.
 
-`init` needs `mise` and the `gh` CLI, signed in to GitHub, like `upgrade`: it downloads the release's `checksums.txt` and checks its attestation before it pins anything.
+`init` needs `mise` and the `gh` CLI, signed in to GitHub, like `upgrade`: it downloads the release's `checksums.txt` and checks that the release workflow attested it on the release tag, as `upgrade` does ([runner-upgrade.md](runner-upgrade.md)), before it pins anything.
 
 ## Options
 

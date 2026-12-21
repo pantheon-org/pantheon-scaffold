@@ -70,11 +70,13 @@ Run these from the repository root. `gh` must be signed in (see "Before you star
 
 ```sh
 gh release download vVERSION --repo pantheon-org/pantheon-scaffold -p checksums.txt
-gh attestation verify checksums.txt --repo pantheon-org/pantheon-scaffold
+gh attestation verify checksums.txt --repo pantheon-org/pantheon-scaffold \
+  --signer-workflow pantheon-org/pantheon-scaffold/.github/workflows/release.yml \
+  --source-ref refs/tags/vVERSION --deny-self-hosted-runners
 grep ' pantheon-scaffold@VERSION$' checksums.txt      # the checksum to use below
 ```
 
-The `grep` line prints one line; that line, including the checksum at its start, is what the next step needs. If it prints nothing, the version has no package file under that name: check the version in both the download and the `grep`, or pick the newest release again. An `attestation verify` failure means the file did not come from this repository's release workflow; do not use it.
+The `grep` line prints one line; that line, including the checksum at its start, is what the next step needs. If it prints nothing, the version has no package file under that name: check the version in both the download and the `grep`, or pick the newest release again. An `attestation verify` failure means the file was not attested by this repository's release workflow on the tag `vVERSION`; do not use it. `--signer-workflow` and `--source-ref` are what make it that check: with `--repo` alone, an attestation made by any workflow of the repository, on any branch, would pass.
 
 ### 3. Write `scaffold.pkl`
 
@@ -275,6 +277,8 @@ mise x -- pantheon-scaffold upgrade NEWVERSION
 ```
 
 It verifies the new release's attestation first, then rewrites the `amends` line, **every import of the package**, and the runner pin in one step, runs `mise install` and `mise lock`, and renders with the new runner. Success is the second command exiting 0, with the pins, the lock file and the rendered files updated; run `mise x -- pantheon-scaffold check scaffold.pkl` and expect exit 0, then commit. If `mise` fails, everything is put back. If the final render is refused, the pins stay updated: fix what it reports and run `render` again.
+
+**`upgrade` and `init` check who made the release's attestation.** They used to accept a `checksums.txt` attested by any workflow of `pantheon-org/pantheon-scaffold`; now the attestation must come from `.github/workflows/release.yml`, run on GitHub-hosted runners for the tag of the version asked for. Every published release, v0.1.0 to v0.8.0, passes the stricter check, so nothing changes for a repository and there is nothing to do. A failure now reads like `attestation check failed for .../checksums.txt:` followed by what `gh` said, and means the file was not made by the release workflow on that tag: do not use that version. See [runner-upgrade.md](runner-upgrade.md).
 
 **Windows is an opt-in platform of the lock.** A release now carries `pantheon-scaffold-windows-x64.exe`, and `options.windows = true` adds `windows-x64` to the `lockfile_platforms` of the owned `.mise.toml`. It is off by default, so an upgrade changes nothing for a repository that does not opt in, and this is not breaking. To opt in, follow "Installing on Windows" in [runner-install.md](runner-install.md#installing-on-windows). `upgrade` then names every tool in `mise.lock` that has no Windows asset, and `check` keeps the platform list in step with the option.
 

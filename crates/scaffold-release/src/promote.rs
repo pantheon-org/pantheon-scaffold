@@ -11,6 +11,7 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+use scaffold_core::attestation::ReleaseSigner;
 use scaffold_core::checksums::{find_checksum, parse_checksums};
 use scaffold_core::knownbad::parse_known_bad;
 use scaffold_core::preflight::KnownBad;
@@ -35,9 +36,10 @@ pub struct RunJob {
     pub conclusion: String,
 }
 
-/// The conclusion of the release workflow run for the tag push, and of each of its jobs.
+/// The release workflow run for the tag push: the commit it built, its conclusion, and the conclusion of each of its jobs.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ReleaseRun {
+    pub head_sha: String,
     pub conclusion: String,
     pub jobs: Vec<RunJob>,
 }
@@ -58,12 +60,19 @@ pub trait PromoteDeps {
     /// Returns a message when the asset cannot be downloaded or read.
     fn download_asset(&self, tag: &str, name: &str) -> Result<Vec<u8>, String>;
 
-    /// Fails unless the bytes have a valid build provenance attestation from the repository.
+    /// Fails unless the bytes have a valid build provenance attestation made by the release workflow on `tag`, and, when
+    /// `source_digest` is given, for that commit.
     ///
     /// # Errors
     ///
     /// Returns a message when the attestation is missing or invalid, or the check cannot be run.
-    fn verify_attestation(&self, name: &str, bytes: &[u8]) -> Result<(), String>;
+    fn verify_attestation(
+        &self,
+        name: &str,
+        bytes: &[u8],
+        tag: &str,
+        source_digest: Option<&str>,
+    ) -> Result<(), String>;
 
     /// The known-bad list from `known-bad.json`.
     ///
@@ -130,6 +139,8 @@ pub fn stable_wording(info: &ReleaseInfo) -> (String, String) {
 struct Guards<'a> {
     report: PromoteReport,
     deps: &'a dyn PromoteDeps,
+    /// The commit the release run for the tag built, once it is known: every attestation check is pinned to it.
+    release_sha: Option<String>,
 }
 
 impl Guards<'_> {
@@ -173,7 +184,12 @@ impl Guards<'_> {
             .deps
             .download_asset(tag, "checksums.txt")
             .map_err(Failure::Other)?;
-        if let Err(e) = self.deps.verify_attestation("checksums.txt", &checksums) {
+        if let Err(e) = self.deps.verify_attestation(
+            "checksums.txt",
+            &checksums,
+            tag,
+            self.release_sha.as_deref(),
+        ) {
             return Err(self.fail("attestation", format!("checksums.txt: {e}")));
         }
         let text = String::from_utf8_lossy(&checksums).into_owned();
@@ -240,6 +256,10 @@ impl Guards<'_> {
             ));
         }
         self.pass("release state", format!("{tag} is a pre-release"));
+        // The run is looked up here so the attestation can be pinned to the commit it built; it is judged after the known-bad list,
+        // where it always was.
+        let run = self.deps.release_run(tag).map_err(Failure::Other)?;
+        self.release_sha = run.as_ref().map(|r| r.head_sha.clone());
         let attested = self.checks(tag, &version)?;
         self.pass(
             "assets, attestation and digests",
@@ -257,12 +277,12 @@ impl Guards<'_> {
             ));
         }
         self.pass("known bad", format!("{version} is not on the list"));
-        self.check_release_run(tag)?;
+        self.check_release_run(tag, run)?;
         Ok((version, before, attested))
     }
 
-    fn check_release_run(&mut self, tag: &str) -> Result<(), Failure> {
-        let Some(run) = self.deps.release_run(tag).map_err(Failure::Other)? else {
+    fn check_release_run(&mut self, tag: &str, run: Option<ReleaseRun>) -> Result<(), Failure> {
+        let Some(run) = run else {
             return Err(self.fail(
                 "release run",
                 format!("no run of the release workflow found for {tag}"),
@@ -361,6 +381,7 @@ pub fn promote(
             promoted: false,
         },
         deps,
+        release_sha: None,
     };
     let (version, before, attested) = g.check_source(tag, git_ref)?;
     if dry_run {
@@ -504,13 +525,25 @@ impl PromoteDeps for Gh {
         std::fs::read(&file).map_err(|e| format!("{}: {e}", file.display()))
     }
 
-    fn verify_attestation(&self, name: &str, bytes: &[u8]) -> Result<(), String> {
+    fn verify_attestation(
+        &self,
+        name: &str,
+        bytes: &[u8],
+        tag: &str,
+        source_digest: Option<&str>,
+    ) -> Result<(), String> {
         let dir = self.subdir("at")?;
         let file = dir.join(name);
         std::fs::write(&file, bytes).map_err(|e| format!("{}: {e}", file.display()))?;
         let path = file.to_string_lossy().into_owned();
-        self.need(&["attestation", "verify", &path, "--repo", &self.repo])
-            .map(|_| ())
+        let mut signer = ReleaseSigner::new(self.repo.as_str(), tag);
+        if let Some(sha) = source_digest {
+            signer = signer.with_source_digest(sha);
+        }
+        let pinned = signer.gh_args();
+        let mut args = vec!["attestation", "verify", path.as_str()];
+        args.extend(pinned.iter().map(String::as_str));
+        self.need(&args).map(|_| ())
     }
 
     fn known_bad(&self) -> Result<KnownBad, String> {
@@ -538,7 +571,7 @@ impl PromoteDeps for Gh {
             "--limit",
             "10",
             "--json",
-            "databaseId,status,conclusion",
+            "databaseId,status,conclusion,headSha",
         ])?;
         let runs: Value = serde_json::from_str(&listed).map_err(|e| format!("gh run list: {e}"))?;
         let Some(done) = runs
@@ -573,6 +606,7 @@ impl PromoteDeps for Gh {
             })
             .collect::<Result<Vec<_>, String>>()?;
         Ok(Some(ReleaseRun {
+            head_sha: text(done, "headSha")?,
             conclusion: done
                 .get("conclusion")
                 .and_then(Value::as_str)

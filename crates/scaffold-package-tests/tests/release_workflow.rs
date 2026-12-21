@@ -608,7 +608,9 @@ fn the_release_is_verified_from_the_outside_after_it_is_published_on_all_three_p
             .contains("ubuntu-24.04-arm")
     );
     let run = release_runs("verify-release").join("\n");
-    assert!(run.contains("gh attestation verify"));
+    assert!(run.contains(
+        "gh attestation verify checksums.txt --repo \"$REPO\" \\\n  --signer-workflow \"$REPO/.github/workflows/release.yml\" \\\n  --source-ref \"refs/tags/$TAG\" --source-digest \"$GITHUB_SHA\" \\\n  --deny-self-hosted-runners"
+    ), "{run}");
     assert!(run.contains("mise install --locked"));
     assert!(run.contains("upgrade"));
 }
@@ -687,6 +689,12 @@ fn the_release_notes_start_with_the_pre_release_wording_link_the_upgrading_secti
         .replace("${{ github.ref_name }}", "$TAG");
     assert!(notes.starts_with("Pre-release of "));
     assert!(notes.contains("https://github.com/$GH_REPO/blob/$TAG/docs/adopting.md#upgrading"));
+    assert!(
+        notes.contains(
+            "gh attestation verify checksums.txt --repo $GH_REPO --signer-workflow $GH_REPO/.github/workflows/release.yml --source-ref refs/tags/$TAG --deny-self-hosted-runners"
+        ),
+        "{notes}"
+    );
     assert!(!Regex::new(r"[`]|\$\(|\$\{").unwrap().is_match(&notes));
     let promoted = Regex::new(r"^Pre-release of")
         .unwrap()

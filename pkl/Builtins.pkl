@@ -39,6 +39,7 @@ import "Builtins/aislop/Builtin.pkl" as aislopBuiltin
 import "Builtins/zizmor/Builtin.pkl" as zizmorBuiltin
 import "Builtins/release-please/Builtin.pkl" as releasePleaseBuiltin
 import "Builtins/commit-types/Builtin.pkl" as commitTypesBuiltin
+import "Builtins/conflict-markers/Builtin.pkl" as conflictMarkersBuiltin
 import "Builtins/conventional-commits/Builtin.pkl" as conventionalCommitsBuiltin
 import "Builtins/pr-issue/Builtin.pkl" as prIssueBuiltin
 import "Builtins/telemetry/Builtin.pkl" as telemetryBuiltin
@@ -86,6 +87,10 @@ function inlineScripts(opts: Config.Options): Workflows.Workflow = inlineScripts
 /// `options.ecosystem`). `toolingFiles` renders the script it runs, which the `hk` pre-commit step runs on the staged files too.
 function noCacheFiles(): Workflows.Workflow = noCacheFilesBuiltin.workflow()
 
+/// Fails when a tracked file holds a merge-conflict marker (`options.conflictMarkers`, #675). `toolingFiles` renders the script it runs,
+/// which the `hk` pre-commit step runs on the staged text too.
+function conflictMarkers(): Workflows.Workflow = conflictMarkersBuiltin.workflow()
+
 /// The Builtins whose workflows read `changed-paths.sh`, which each of them that is present shares.
 local policyBuiltins: List<String> = List("agnix", "aislop", "audit-skill", "cargo-deny", "commit-types", "inline-scripts", "plumber", "release", "rust-ci", "scaffold-check", "sync-labels", "zizmor")
 
@@ -124,6 +129,7 @@ function toolingFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
     when (p.has("pr-conflict-label")) { ...ownedBy("pr-conflict-label", prConflictLabelBuiltin.toolingFiles()) }
     when (p.has("commit-types")) { ...ownedBy("commit-types", commitTypesBuiltin.toolingFiles()) }
     when (p.has("no-cache-files")) { ...ownedBy("no-cache-files", noCacheFilesBuiltin.toolingFiles(opts)) }
+    when (p.has("conflict-markers")) { ...ownedBy("conflict-markers", conflictMarkersBuiltin.toolingFiles()) }
     when (p.has("branch-skew")) { ...ownedBy("branch-skew", branchSkewBuiltin.toolingFiles()) }
     when (p.has("pr-issue") && opts.prIssue) { ...ownedBy("pr-issue", prIssueBuiltin.toolingFiles(opts)) }
     when (p.has("rust-complexity") && opts.rustComplexity) { ...ownedBy("rust-complexity", rustComplexityBuiltin.toolingFiles()) }
@@ -377,6 +383,7 @@ function standardWorkflows(opts: Config.Options): Mapping<String, Workflows.Work
     when (p.has("cargo-deny")) { ["cargo-deny"] = workflowOf(List("cargo-deny"), cargoDeny(opts)) }
     when (!testingMerged && p.has("inline-scripts")) { ["inline-scripts"] = workflowOf(List("inline-scripts"), inlineScripts(opts)) }
     when (p.has("no-cache-files")) { ["no-cache-files"] = workflowOf(List("no-cache-files"), noCacheFiles()) }
+    when (p.has("conflict-markers")) { ["conflict-markers"] = workflowOf(List("conflict-markers"), conflictMarkers()) }
     when (opts.skills && p.has("audit-skill")) { ["audit-skill"] = workflowOf(List("audit-skill"), auditSkill(opts)) }
     when (!testingMerged && p.has("scaffold-check")) { ["scaffold-check"] = workflowOf(List("scaffold-check"), scaffoldCheck(opts)) }
     when (opts.binary && p.has("release")) { ["dist-check"] = workflowOf(List("release"), distCheck(opts)) }

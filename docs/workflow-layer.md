@@ -25,7 +25,7 @@ Every rendered workflow either has a changed-path policy or says in its header w
 |---|---|---|
 | Job-level classifier | `rust-ci` (`rust`, `deps`), `cargo-deny` (`rust`, `deps`), `zizmor` (`workflows`), `agnix` (`skills`), `aislop` (`code`), `plumber` (`workflows`), `scaffold-check` (`code`), `inline-scripts` (`workflows`) | The workflow keeps its pull-request trigger. Its `changes` job runs `.github/scripts/changed-paths.sh` on the diff, and each tool job has `needs: changes` and an `if:` over its categories; an existing `if:` is kept in brackets. The job still reports when skipped, so it can be a required check |
 | Workflow `paths` filter | `commit-types`, `audit-skill`, `dist-check`, `sync-labels` | The workflow itself runs only for its paths; none of these is meant to be a required check |
-| Every change, stated in the header | `conventional-commits`, `pr-issue`, `no-cache-files`, `actions-lock`, `agent-docs`, `secret-scan`, `pr-agent`, `mise-ci`, `pages` | The header says why the check must see every change (the diff does not narrow it, any file can carry a secret or a cache folder, the description is the check, or the package cannot know the inputs) |
+| Every change, stated in the header | `conventional-commits`, `pr-issue`, `no-cache-files`, `conflict-markers`, `actions-lock`, `agent-docs`, `secret-scan`, `pr-agent`, `mise-ci`, `pages` | The header says why the check must see every change (the diff does not narrow it, any file can carry a secret, a cache folder or a conflict marker, the description is the check, or the package cannot know the inputs) |
 
 The classifier writes the categories `docs`, `code`, `rust`, `pkl`, `workflows`, `skills`, `deps`, `release` and `scripts` to `$GITHUB_OUTPUT`, plus this repository's own outputs (`package`, `features`, `baseline`, `binary`, `consumer`, `not_doing`, `cli_reference`, `mutation`). A documentation-only diff (`**/*.md`, `docs/**` and the files that only describe the project) sets `docs` and leaves `code` and every area category false, so it runs the title check and documentation checks and nothing that compiles, scans or renders. A change to `.github/workflows/` or `.github/scripts/` turns every category on, so the pipeline proves itself. `docs`, `code` and the area categories are computed from the files git reports against the pull request base or push `before`; an empty or all-zero base reads every tracked file.
 
@@ -453,6 +453,26 @@ The list follows `options.ecosystem`, and matches what the `gitignore` builtin i
 A repository that commits one of these on purpose (a JavaScript action that ships `dist/`) leaves the builtin out with `without { "no-cache-files" }`, or replaces the list in a Preset: the script is a template whose one value is `cacheDirs`, the folders separated by spaces, so `Presets.amendContext(files, ".github/scripts/check-no-cache-files.sh", new Mapping { ["cacheDirs"] = "node_modules .cache" })` changes it. The runner's warning reads the rendered script, so it follows the Preset too. The workflow key is `no-cache-files`. `Builtins.toolingFiles(options)` renders the script, so a repository that spreads only `standardFiles` gets a workflow that calls a script it does not have: add the `toolingFiles` spread, or leave the builtin out. Ported from `pantheon-org/tekhne` at c8416e9. [ADR-0032](adr/0032-warn-about-a-tracked-cache-folder-from-the-rendered-script.md) records why the runner reads the list from the script.
 
 Checked by `crates/scaffold-package-tests/tests/no_cache_files.rs` (the files, the folder list of each ecosystem, `without`, the job and its triggers, `actionlint`), `pkl/Builtins/no-cache-files/tests/check-no-cache-files.bats` (the script), the `cache_folders` unit tests of `scaffold-core` (the list, the matching, the warning) and `pkl/Builtins/no-cache-files/tests/no-cache-files.feature` (`render` and `doctor` on a repository that tracks a cache folder).
+
+## The conflict-markers Builtin
+
+A conflict resolved by hand can leave a merge-conflict marker behind in a file that no other check parses (Markdown, a seed file, a comment), and it then lands with every check green ([issue #675](https://github.com/pantheon-org/pantheon-scaffold/issues/675)). `options.conflictMarkers = true` renders one script that runs in two places:
+
+| Where | What it runs |
+|---|---|
+| `.github/workflows/conflict-markers.yml`, job `Conflict Markers` | `bash .github/scripts/check-conflict-markers.sh --tracked` on every pull request to `main` and every push to `main`. No path filter, so it always reports a conclusion and can be required. Offline, no build, five minutes at most |
+| The `conflict-markers` step of the `hk` pre-commit hook (`hk.shared.pkl`) | the same script on the staged files, after `--`. It reads the staged text (`git grep --cached`), not the working tree, so a marker fixed on disk but not staged still fails and a deleted file has nothing to check |
+
+A marker is a line that starts with seven `<` or seven `>` followed by a space or the end of the line, or a line of exactly seven `=`: the regular expression `^(<{7}( |$)|>{7}( |$)|={7}$)`, from `Nitjsefnie/Overflow` (MIT). The script lists each `path:line` and how to fix it. It exits 0 when clean, 1 on a marker, 2 on a usage error and 3 when `git` could not search, so a search that did not run is never read as a clean tree.
+
+It is off by default because of what the expression cannot tell apart:
+
+- a Markdown heading underlined with exactly seven `=` is reported: make the underline longer or shorter;
+- the `|||||||` base marker of the `diff3` conflict style is not matched, and neither is a marker line that ends in a carriage return.
+
+Turning it on reaches nothing else. Setting the option while `options.without` names `conflict-markers` stops the render with an error that names both. Leaving `hk` out keeps the workflow, which a hook bypass (`git commit --no-verify`, a web-editor commit) cannot skip; make `Conflict Markers` a required check of the repository's ruleset for it to refuse a merge. The workflow key is `conflict-markers`. Keeping it on by default is recorded as not doing (`conflict-markers-on-by-default` in [not-doing.yaml](not-doing.yaml)).
+
+Checked by `crates/scaffold-package-tests/tests/conflict_markers.rs` (nothing without the option, the three files with it, the verbatim script, the option error, the job and its triggers, `actionlint`), `pkl/Builtins/conflict-markers/tests/check-conflict-markers.bats` (the script, including `git` failing with 2 and 128) and `pkl/Builtins/conflict-markers/tests/conflict-markers.feature` (`render` with the option on, off and left out).
 
 ## The telemetry Builtin
 

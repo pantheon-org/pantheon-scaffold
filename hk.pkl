@@ -22,6 +22,11 @@ local preCommit = new Mapping<String, Step> {
     ["no-cache-files"] {
         check = "bash .github/scripts/check-no-cache-files.sh {{files}}"
     }
+    // A staged file that holds a merge-conflict marker fails the commit, as the hk builtin gives a consumer with
+    // options.conflictMarkers. The script reads the staged text; conflict-markers.yml runs it on every tracked file.
+    ["conflict-markers"] {
+        check = "bash .github/scripts/check-conflict-markers.sh -- {{files}}"
+    }
     // Workflow mistakes: unknown keys, bad expressions, `needs:` references, shell problems in `run:`.
     ["actionlint"] {
         glob = List(".github/workflows/*.yml", ".github/workflows/*.yaml")

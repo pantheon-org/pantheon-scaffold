@@ -1568,6 +1568,7 @@ mod tests {
         let flagged = ContractFile {
             remove_on_detach: Some(true),
             builtins: Vec::new(),
+            replaced_jobs: Vec::new(),
             ..file("up.yml", "x\n")
         };
         run(
@@ -1592,6 +1593,7 @@ mod tests {
         let c = contract_of(vec![ContractFile {
             remove_on_detach: Some(true),
             builtins: Vec::new(),
+            replaced_jobs: Vec::new(),
             ..file("up.yml", "x\n")
         }]);
         let opts = || Options {

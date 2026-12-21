@@ -1,0 +1,11 @@
+// Replaces the whole build-test job of the Rust CI workflow with a job of its own (#576).
+import "@PACKAGE@/Workflows.pkl"
+import "@PACKAGE@/Jobs.pkl"
+import "@PACKAGE@/Presets.pkl"
+
+function apply(workflows: Mapping<String, Workflows.Workflow>): Mapping<String, Workflows.Workflow> =
+  Presets.amendWorkflow(workflows, "rust-ci", (w) -> w.replaceJob("build-test", new Jobs.Job {
+    name = "Our own build"
+    `timeout-minutes` = 5
+    steps { new { name = "Build"; run = "make build-our-way" } }
+  }))

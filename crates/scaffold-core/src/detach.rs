@@ -154,6 +154,7 @@ mod tests {
         ContractFile {
             remove_on_detach: Some(true),
             builtins: Vec::new(),
+            replaced_jobs: Vec::new(),
             ..owned(
                 ".github/workflows/upgrade.yml",
                 "name: upgrade\n",
@@ -329,6 +330,7 @@ mod tests {
         let flag = |p: &str| ContractFile {
             remove_on_detach: Some(true),
             builtins: Vec::new(),
+            replaced_jobs: Vec::new(),
             ..owned(p, "x\n", Mode::Regular)
         };
         render(

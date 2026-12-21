@@ -79,6 +79,7 @@
         ".github/workflows/cargo-deny.yml",
         ".github/workflows/inline-scripts.yml",
         ".github/workflows/no-cache-files.yml",
+        ".github/workflows/conflict-markers.yml",
         ".github/workflows/scaffold-check.yml",
         ".github/workflows/upgrade-scaffold.yml",
         ".mise.toml",

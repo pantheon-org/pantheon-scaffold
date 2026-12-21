@@ -115,7 +115,7 @@
     },
     ".github/renovate.json5": {
       "class": "owned",
-      "hash": "8c56474b2a0dbea56d955dea5bfc59778283d863666ad7d2d268ee82e262025f",
+      "hash": "5fe08686fd8812f4649406a09c673382b708d0d98bf1f8338ab8042d36387c3c",
       "builtins": [
         "renovate"
       ]
@@ -206,6 +206,13 @@
       "hash": "867bf1c34c6416da24867145660b5fbe63f9f34563d68c7fc5e9aff7c76184d1",
       "builtins": [
         "commit-types"
+      ]
+    },
+    ".github/scripts/check-conflict-markers.sh": {
+      "class": "owned",
+      "hash": "4e1ee0c77fd8530a3b70c2333b288763ede0bb954a19275d5f53e395932e93b6",
+      "builtins": [
+        "conflict-markers"
       ]
     },
     ".github/scripts/check-inline-scripts.sh": {
@@ -357,6 +364,13 @@
       "hash": "57be802f7bfca19a48ffd87ef4eac63e45d31f8309bb7192d922f15a9b638180",
       "builtins": [
         "commit-types"
+      ]
+    },
+    ".github/workflows/conflict-markers.yml": {
+      "class": "owned",
+      "hash": "10631558d132f5ad7bf805e6eafb0cad7dacd3a3c26616e03003d4465e7a8184",
+      "builtins": [
+        "conflict-markers"
       ]
     },
     ".github/workflows/conventional-commits.yml": {

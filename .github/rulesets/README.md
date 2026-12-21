@@ -13,8 +13,9 @@ token with Administration: read); without it, the workflow validates the files a
 |---|---|---|
 | `protect-main.json` | `main`: changes only through a pull request whose required checks pass, with the branch up to date; no force push, no deletion, squash merges only | Nothing reaches `main` without the gates, and a merged commit is one `main` has actually tested |
 | `protect-all-tags.json` | Every tag: only the release App can create, move or delete one | Every tag is a release made from a merged release pull request (see [release-process.md](../../docs/release-process.md)) |
+| `protect-adoption-data.json` | The `adoption-data` branch: no deletion, no force push | It holds the only copy of the adoption history ([adoption.md](../../docs/adoption.md)); the receiver may still add commits and create the branch |
 
-`crates/scaffold-package-tests/tests/rulesets.rs` keeps both files parseable and keeps the required checks in step with the job names in
+`crates/scaffold-package-tests/tests/rulesets.rs` keeps every file parseable and keeps the required checks in step with the job names in
 `.github/workflows/`: renaming a job without renaming its entry here fails that test, which is cheaper than a pull request that waits for a check
 that never reports.
 
@@ -179,6 +180,40 @@ sidebar, click **Run workflow**, and it finishes it.
 
 On the **Rulesets** page, open "Protect all tags", then either set **Enforcement status** to **Disabled** and **Save changes**, or use the menu
 beside its name and **Delete ruleset**.
+
+## Protect adoption data
+
+The ruleset targets the branch `adoption-data`, where `adoption-receiver.yml` keeps one JSON file per consumer per day. It forbids deleting the
+branch and force-pushing to it, and nothing else: the receiver still creates the branch when it does not exist and adds commits to it with the
+workflow token, because both are fast-forward pushes. The branch was deleted once by hand (20 December 2026), and the receiver started again from
+nothing, so the earlier history was lost.
+
+### Import it
+
+1. Open `https://github.com/pantheon-org/pantheon-scaffold` in a browser. You need the admin access and the local clone described under
+   [Before you import either ruleset](#before-you-import-either-ruleset).
+2. Click **Settings** in the repository's own toolbar, under the repository name.
+3. In the left sidebar, under "Code, planning, and automation", open **Rules**, then click **Rulesets**.
+4. Open the **New ruleset** dropdown and click **Import a ruleset**.
+5. In the file picker, choose `.github/rulesets/protect-adoption-data.json` from your local clone.
+6. Check the form GitHub shows:
+   - **Ruleset name** is "Protect adoption data" and **Enforcement status** is **Active**.
+   - **Target branches** lists `refs/heads/adoption-data`.
+   - **Bypass list** is empty.
+   - **Branch rules** has **Restrict deletions** and **Block force pushes** ticked and nothing else.
+7. Click **Create**. Success is the **Rulesets** page listing "Protect adoption data" as **Active**.
+
+If the branch does not exist yet, the ruleset is still created; it applies once the receiver creates the branch.
+
+### Check it worked
+
+1. Open **Settings**, then **Rules**, then **Rulesets**: "Protect adoption data" is listed as **Active**.
+2. On the repository's **Branches** page, the delete icon beside `adoption-data` is greyed out or refused with a message naming the ruleset.
+3. The next adoption report is still kept: the **Adoption receiver** run is green and a new commit appears on the branch. If the run is red with a message that the push was rejected, the ruleset is blocking the receiver: disable it and tell the maintainers.
+
+### Undo it
+
+On the **Rulesets** page, open "Protect adoption data", then either set **Enforcement status** to **Disabled** and **Save changes**, or use the menu beside its name and **Delete ruleset**.
 
 ## What this repository needs
 

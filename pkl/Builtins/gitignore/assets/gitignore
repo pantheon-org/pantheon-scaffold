@@ -2,3 +2,7 @@ target/
 .context/
 .pkl-gen/cache/
 .rumdl_cache/
+.env
+.env.keys
+*.local
+hk.local.pkl

@@ -223,11 +223,17 @@ fn the_pre_push_hook_grades_the_shared_skills_with_the_ci_script() {
 }
 
 #[test]
-fn the_skills_audit_step_skips_with_a_message_when_the_auditor_is_missing() {
-    // The auditor is not pinned in mise.toml (docs/agent-skills.md), so a missing binary must not block a push: CI is the gate.
+fn the_skills_audit_step_skips_with_a_message_when_the_auditor_cannot_run() {
+    // The auditor is not pinned in mise.toml (docs/agent-skills.md), so a missing binary, or a mise shim with no version, must not
+    // block a push: CI is the gate. The probe lives in audit-skills.sh behind AUDIT_SKIP_UNAVAILABLE=1 (#658).
     let push = mapping(&own(), "prePush");
-    assert!(push.contains("command -v pantheon-skill-auditor"), "{push}");
-    assert!(push.contains("skipping"), "the skip must say so: {push}");
+    assert!(
+        push.contains("AUDIT_SKIP_UNAVAILABLE=1 bash .github/scripts/audit-skills.sh"),
+        "{push}"
+    );
+    let script = read(".github/scripts/audit-skills.sh");
+    assert!(script.contains("pantheon-skill-auditor --version"), "{script}");
+    assert!(script.contains("skipping"), "the skip must say so: {script}");
 }
 
 #[test]

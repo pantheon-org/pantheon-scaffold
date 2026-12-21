@@ -9,6 +9,10 @@
 # Usage: audit-skills.sh [skills dir]   (default: .agents/skills)
 # Needs pantheon-skill-auditor and jq on the PATH; the workflow installs the auditor through its pinned action.
 #
+# AUDIT_SKIP_UNAVAILABLE=1 (the pre-push hook sets it) turns "the auditor or jq cannot run" into one message and exit 0, so a push
+# is never refused for a tool that is absent or whose mise shim has no version set. A command on the PATH is not proof it runs,
+# so the probe is `pantheon-skill-auditor --version`. Without the variable, an unusable tool fails as before: CI is the gate.
+#
 # On a pull request the workflow also sets AUDIT_BASE (the base commit) and AUDIT_COMMENT_FILE. The script then writes one Markdown
 # report to that file, with a row per skill the pull request changed: its grade, its dimension scores and its eval state. It writes
 # nothing when the pull request changes no skill, and the report never changes the pass and fail rules above.
@@ -19,6 +23,18 @@ root="${1:-.agents/skills}"
 if [ ! -d "$root" ]; then
 	echo "no skills folder at $root" >&2
 	exit 1
+fi
+
+if [ "${AUDIT_SKIP_UNAVAILABLE:-}" = "1" ]; then
+	if ! command -v jq >/dev/null 2>&1; then
+		echo "audit-skills: jq is not on the PATH, skipping (the Audit skills job of ci.yml still grades the skills)"
+		exit 0
+	fi
+	if ! probe="$(pantheon-skill-auditor --version 2>&1)"; then
+		echo "audit-skills: pantheon-skill-auditor cannot run here, skipping (the Audit skills job of ci.yml still grades the skills). If it is a mise shim with no version set, run: mise use -g github:pantheon-org/pantheon-skill-auditor"
+		echo "audit-skills: the auditor said: $(printf '%s' "$probe" | head -n 1)"
+		exit 0
+	fi
 fi
 
 comment="${AUDIT_COMMENT_FILE:-}"

@@ -138,3 +138,26 @@ make_pull_request() {
   [ "$status" -eq 0 ]
   [ ! -e "$WORK/comment.md" ]
 }
+
+@test "audit-skills: with AUDIT_SKIP_UNAVAILABLE a shim that cannot run skips once and grades nothing" {
+  stub pantheon-skill-auditor 'case "$1" in --version) echo "No version is set for shim: pantheon-skill-auditor" >&2; exit 1 ;; esac; exit 0'
+  AUDIT_SKIP_UNAVAILABLE=1 run bash "$SCRIPTS/audit-skills.sh" skills
+  [ "$status" -eq 0 ]
+  assert_output_has "cannot run here, skipping"
+  assert_output_has "mise use"
+  refute_called "validate"
+}
+
+@test "audit-skills: with AUDIT_SKIP_UNAVAILABLE an auditor that runs is still graded" {
+  stub_auditor
+  AUDIT_SKIP_UNAVAILABLE=1 run bash "$SCRIPTS/audit-skills.sh" skills
+  [ "$status" -eq 0 ]
+  assert_output_has "audit-skills: 2 skill(s) validated, none below B"
+  assert_called "./skills/alpha"
+}
+
+@test "audit-skills: without AUDIT_SKIP_UNAVAILABLE a shim that cannot run fails the skills, as CI must" {
+  stub pantheon-skill-auditor 'exit 1'
+  run bash "$SCRIPTS/audit-skills.sh" skills
+  [ "$status" -eq 1 ]
+}

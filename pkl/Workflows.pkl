@@ -130,4 +130,21 @@ class Workflow {
     else
       let (current = jobs[jobKey])
         (this) { jobs { [jobKey] = change.apply(current) } }
+
+  /// The jobs a Preset replaced whole with `replaceJob`, by key, in the order it replaced them. The contract records them on the
+  /// workflow's file, and `check` names them, so a replaced job reads as intended rather than as drift (#576).
+  replacedJobs: List<String> = List()
+
+  /// Replaces the job `jobKey` with `job` and returns the workflow. Nothing of the built-in job is kept: not its steps, its `if:` or its
+  /// timeout. Fails, naming the jobs there are, when it has no such job, so a Preset cannot add a job by mistake under a name a newer
+  /// package renamed. To change a few fields of a job instead, use `amendJob`.
+  function replaceJob(jobKey: String, job: Jobs.Job): Workflow =
+    if (!jobs.containsKey(jobKey))
+      throw("preset: job \"\(jobKey)\" does not exist in workflow \"\(name)\". Jobs: \(jobs.keys.toList().sort().join(", "))")
+    else
+      let (before = replacedJobs)
+        (this) {
+          jobs { [jobKey] = job }
+          replacedJobs = before.add(jobKey)
+        }
 }

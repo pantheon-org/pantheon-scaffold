@@ -105,6 +105,7 @@ fn full_file() -> ContractFile {
         context: Some(Map::new()),
         remove_on_detach: Some(true),
         builtins: vec!["hk".to_owned()],
+        replaced_jobs: vec!["build-test".to_owned()],
     }
 }
 
@@ -118,6 +119,7 @@ fn minimal_file() -> ContractFile {
         context: None,
         remove_on_detach: None,
         builtins: Vec::new(),
+        replaced_jobs: Vec::new(),
     }
 }
 

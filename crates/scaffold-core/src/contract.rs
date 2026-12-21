@@ -48,6 +48,9 @@ pub struct ContractFile {
     /// The runner records it in the manifest (#586).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub builtins: Vec<String>,
+    /// The jobs of this workflow that a Preset replaced whole (`Workflow.replaceJob`), by key. `check` names them (#576).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub replaced_jobs: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

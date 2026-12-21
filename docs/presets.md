@@ -53,12 +53,13 @@ Paths in `presets { }` are relative to the directory of `scaffold.pkl`, and must
 
 ## The helpers
 
-`Presets.pkl` has three helpers for a whole mapping, and the `Workflow` class in `Workflows.pkl` and the `Job` class in `Jobs.pkl` have three methods for one object. Each one fails, naming what exists, when what you ask for is not there. Plain pkl does not: amending a workflow or job the package no longer has silently creates an empty one, and your change would stop working without a word.
+`Presets.pkl` has three helpers for a whole mapping, and the `Workflow` class in `Workflows.pkl` and the `Job` class in `Jobs.pkl` have four methods for one object. Each one fails, naming what exists, when what you ask for is not there. Plain pkl does not: amending a workflow or job the package no longer has silently creates an empty one, and your change would stop working without a word.
 
 | Helper | Changes | Fails when |
 |---|---|---|
 | `amendWorkflow(workflows, key, change)` | one workflow of a mapping | there is no workflow `key`. The message lists the builtins. |
 | `workflow.amendJob(job, change)` (`Workflows.pkl`) | one job of a workflow | there is no such job. The message lists the jobs. |
+| `workflow.replaceJob(job, newJob)` (`Workflows.pkl`) | a whole job of a workflow, replaced by `newJob`: nothing of the built-in job is kept | there is no such job. The message lists the jobs. |
 | `job.amendStep(name, change)` (`Jobs.pkl`) | the step with that `name` | no step has that name. The message lists the names. |
 | `job.insertStepsBefore(name, steps)` (`Jobs.pkl`) | adds steps before the step with that `name` | no step has that name |
 | `amendFile(files, path, change)` | one file of a mapping | there is no such file. The message lists the files. |
@@ -80,6 +81,18 @@ Presets.amendFile(files, ".github/ISSUE_TEMPLATE/config.yml", (f) -> (f) { conte
 ```
 
 ## Recipes
+
+**Replace a whole built-in job.** `replaceJob` swaps the job for one of your own under the same key, so anything that `needs` it, and a required status check on its name, still find it. Nothing of the built-in job is kept: give the new job its name, steps, timeout and `if:` yourself. Use `amendJob` instead to change a few fields.
+
+```pkl
+Presets.amendWorkflow(workflows, "rust-ci", (w) -> w.replaceJob("build-test", new Jobs.Job {
+  name = "Our own build"
+  `timeout-minutes` = 5
+  steps { new { name = "Build"; run = "make build" } }
+}))
+```
+
+`render` writes the new job, and `check` passes on it like any rendered file, fails with exit 4 when the file is edited by hand, and names the replacement on a line of its own: `replaced   build-test in .github/workflows/rust-ci.yml by a Preset`.
 
 **Append steps to a job.** Amending `steps { ... }` appends:
 
@@ -152,7 +165,7 @@ files.toMap().filter((path, _) -> path != "deny.toml").toMapping()
 | Command | What it does |
 |---|---|
 | `render` | Records `presets` in `.pkl-gen/manifest.json` (path and hash of each listed Preset). Never writes or deletes a Preset. A listed file that is missing is an error, before anything is written. |
-| `check` | Prints `preset <path>` for each Preset in order. Warns, without changing the exit code, about a file under `presets/` that your config does not list (`presets/x.pkl is not applied by scaffold.pkl`) and about a Preset that changed since the last render (`presets/x.pkl changed since the last render`). Drift in a rendered file is still exit 4. |
+| `check` | Prints `preset <path>` for each Preset in order. Names each built-in job a Preset replaced with `replaceJob`, one `replaced   <job> in <file> by a Preset` line each. Warns, without changing the exit code, about a file under `presets/` that your config does not list (`presets/x.pkl is not applied by scaffold.pkl`) and about a Preset that changed since the last render (`presets/x.pkl changed since the last render`). Drift in a rendered file is still exit 4. |
 | `upgrade` | Moves the package imports in `presets/` with the config, then evaluates the config as it now reads, before `mise` runs. If a Preset no longer fits (a workflow or job it names was renamed or removed), it stops with exit 1 and puts every file back. `--dry-run` lists the Presets it would move and does not evaluate. |
 | `detach` | Leaves `presets/` alone, like any file that is yours. |
 

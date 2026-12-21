@@ -89,6 +89,21 @@ pub fn changed(
         .collect()
 }
 
+/// One line per built-in job a Preset replaced whole (`Workflow.replaceJob`), for `check` to print, so a replaced job reads as
+/// intended rather than as drift (#576). In contract order, then in the order the Preset replaced them.
+#[must_use]
+pub fn replaced_jobs(contract: &crate::contract::Contract) -> Vec<String> {
+    contract
+        .files
+        .iter()
+        .flat_map(|file| {
+            file.replaced_jobs
+                .iter()
+                .map(move |job| format!("replaced   {job} in {} by a Preset", file.path))
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -100,6 +115,27 @@ mod tests {
 
     fn listed(paths: &[&str]) -> Vec<String> {
         paths.iter().map(|p| (*p).to_owned()).collect()
+    }
+
+    #[test]
+    fn check_names_each_job_a_preset_replaced_with_its_file() {
+        let c = crate::contract::parse_contract(&serde_json::json!({
+            "schemaVersion": 2,
+            "files": [
+                {"path": ".github/workflows/rust-ci.yml", "class": "owned", "mode": "0644", "content": "x", "replacedJobs": ["build-test", "lint"]},
+                {"path": ".github/workflows/zizmor.yml", "class": "owned", "mode": "0644", "content": "x"}
+            ],
+            "pins": [],
+            "escapeHatch": {"uses": 0, "constructs": 0}
+        }))
+        .unwrap();
+        assert_eq!(
+            replaced_jobs(&c),
+            vec![
+                "replaced   build-test in .github/workflows/rust-ci.yml by a Preset",
+                "replaced   lint in .github/workflows/rust-ci.yml by a Preset",
+            ]
+        );
     }
 
     #[test]

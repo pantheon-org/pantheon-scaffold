@@ -481,6 +481,7 @@ local generated: Map<String, GenFiles.GenFile> =
       content = (if (options.cancelOnFailure) w else (w) { cancelOnFailure = false }).rendered
       removeOnDetach = w.removeOnDetach
       builtins = w.builtins
+      replacedJobs = w.replacedJobs
     })
   + files.toMap()
 

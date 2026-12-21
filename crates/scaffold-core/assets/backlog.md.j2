@@ -7,7 +7,7 @@ keeps it in the one issue whose body starts with the marker line above, and over
 on its next run. The `Priority` and `Effort` fields on the issues are the source of truth: change
 an issue, not this page.
 
-{{ total }} open: {{ missing | length }} missing a field, {{ human | length }} waiting on a person, {{ blocked | length }} blocked, {{ progress | length }} in progress.
+{{ total }} open: {{ missing | length }} missing a field, {{ human | length }} waiting on a person, {{ blocked | length }} blocked, {{ progress | length }} in progress, {{ shipped | length }} possibly shipped.
 
 {% if missing %}## Missing a field ({{ missing | length }})
 
@@ -27,6 +27,18 @@ Labelled `{{ human_label }}`: the next step is a decision or an action only a pe
 | Issue | Type | Priority | Effort | Opened | Title |
 |---|---|---|---|---|---|
 {% for i in human %}| {{ i.link }} | {{ i.type }} | {{ i.priority }} | {{ i.effort }} | {{ i.opened }} | {{ i.title }} |
+{% endfor %}
+
+{% endif %}
+{% if shipped %}## Possibly shipped ({{ shipped | length }})
+
+Nothing open claims these, and they look finished: a merged pull request said `Refs` for an issue that is not a
+Feature and listed no `Remaining:` work, every acceptance box is ticked, or every sub-issue of a Feature is closed.
+Close the issue, or open the pull request that finishes it; nothing here closes or labels it.
+
+| Issue | Why | Priority | Effort | Opened | Title |
+|---|---|---|---|---|---|
+{% for i in shipped %}| {{ i.link }} | {{ i.why }} | {{ i.priority }} | {{ i.effort }} | {{ i.opened }} | {{ i.title }} |
 {% endfor %}
 
 {% endif %}
@@ -50,7 +62,7 @@ Waiting on another open issue.
 {% endif %}
 {% if progress %}## In progress ({{ progress | length }})
 
-An open pull request says it closes the issue, or a remote branch named `<type>/<issue>-<slug>` names it.
+An open pull request says it closes the issue or says `Refs` for it, or a remote branch named `<type>/<issue>-<slug>` names it.
 
 | Issue | Pull request or branch | Priority | Effort | Opened | Title |
 |---|---|---|---|---|---|

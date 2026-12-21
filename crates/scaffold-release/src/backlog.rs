@@ -8,6 +8,7 @@
 //! that supersedes it, because an outcome recorded nowhere is indistinguishable from work that was done. And it fails when
 //! an open `Bug`, `Feature` or `Task` has no `## Consumer impact` section, because a change that reaches consumer
 //! repositories must say how it is enforced, warned about and migrated (`.agents/rules/consumer-impact.md`).
+//! `check` also prints, without failing, the open issues the page lists as possibly shipped, so a person can close them.
 //! Issues of type `Dashboard`, the issue that holds the published page (its body starts with
 //! `scaffold_core::backlog::MARKER`) and Renovate's pinned Dependency Dashboard are not work, so they are not checked.
 
@@ -17,7 +18,7 @@ use std::path::Path;
 
 use scaffold_core::backlog::{
     ACCEPTANCE, EFFORTS, IMPACT, Issue, NOT_DOING as MARKER, PRIORITIES, SATISFACTION, SUPERSEDED,
-    load, render_page,
+    Section, load, render_page, section, shipped_reason,
 };
 
 use crate::not_doing;
@@ -99,6 +100,17 @@ pub(crate) fn command(
             } else {
                 BTreeSet::new()
             };
+            let shipped = possibly_shipped(&issues);
+            for line in &shipped {
+                let _ = writeln!(out, "{line}");
+            }
+            if !shipped.is_empty() {
+                let _ = writeln!(
+                    out,
+                    "{} possibly shipped; close each, or open the pull request that finishes it (nothing fails on this)",
+                    shipped.len()
+                );
+            }
             let problems = problems(&issues, &entries);
             if problems.is_empty() {
                 let open = issues
@@ -123,6 +135,18 @@ pub(crate) fn command(
             1
         }
     }
+}
+
+/// One line per open work issue the page lists under "Possibly shipped", with the reason, for a person to close: it
+/// is information, never a failure.
+fn possibly_shipped(issues: &[Issue]) -> Vec<String> {
+    issues
+        .iter()
+        .filter(|issue| {
+            issue.is_open() && !issue.is_non_work() && section(issue) == Section::Shipped
+        })
+        .map(|issue| format!("#{} looks shipped: {}", issue.number, shipped_reason(issue)))
+        .collect()
 }
 
 /// One message per issue that cannot be accounted for, naming the type, the field, the entry or the successor it is missing.
@@ -393,5 +417,90 @@ mod tests {
             problems.iter().any(|problem| problem.starts_with("#437:")),
             "{problems:?}"
         );
+    }
+
+    fn shipped_task(number: u64) -> Issue {
+        let mut task = issue(number, Some("Low"), Some("Low"), "2026-01-01");
+        task.merged_refs = vec![60];
+        task
+    }
+
+    #[test]
+    fn possibly_shipped_names_each_issue_and_its_reason() {
+        let mut feature = issue(6, Some("Low"), Some("Low"), "2026-01-01");
+        feature.kind = Some("Feature".to_owned());
+        feature.sub_issues = 2;
+        let mut claimed = shipped_task(7);
+        claimed.pull_requests = vec![70];
+        let mut closed = shipped_task(8);
+        closed.state = "CLOSED".to_owned();
+        let lines = possibly_shipped(&[
+            shipped_task(5),
+            feature,
+            claimed,
+            closed,
+            issue(9, Some("Low"), Some("Low"), "2026-01-01"),
+        ]);
+        assert_eq!(
+            lines,
+            [
+                "#5 looks shipped: merged #60",
+                "#6 looks shipped: all 2 sub-issues closed"
+            ]
+        );
+    }
+
+    fn check(payload: &str) -> (i32, String, String) {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("issues.json"), payload).unwrap();
+        let mut out = Vec::new();
+        let mut err = Vec::new();
+        let code = command(
+            Action::Check,
+            Some("issues.json"),
+            dir.path(),
+            &mut out,
+            &mut err,
+        );
+        (
+            code,
+            String::from_utf8(out).unwrap(),
+            String::from_utf8(err).unwrap(),
+        )
+    }
+
+    const SHIPPED_NODE: &str = r###"{"number":5,"title":"t","url":"u","createdAt":"2026-12-14T01:00:00Z","state":"OPEN","issueType":{"name":"Task"},"body":"## Consumer impact\nNone: docs.\n## Acceptance criteria\n- [x] done\n## Conditions of satisfaction\nIt works.","labels":{"nodes":[]},"issueFieldValues":{"nodes":[{"field":{"name":"Priority"},"value":"Low"},{"field":{"name":"Effort"},"value":"Low"}]}}"###;
+
+    #[test]
+    fn check_prints_possibly_shipped_issues_and_still_passes() {
+        let (code, out, err) = check(&format!("[{SHIPPED_NODE}]"));
+        assert_eq!((code, err.as_str()), (0, ""));
+        assert!(
+            out.contains("#5 looks shipped: every acceptance box ticked"),
+            "{out}"
+        );
+        assert!(out.contains("1 possibly shipped"), "{out}");
+    }
+
+    #[test]
+    fn check_prints_possibly_shipped_issues_beside_its_problems_and_keeps_failing() {
+        let unrated = SHIPPED_NODE
+            .replace(r#""number":5"#, r#""number":4"#)
+            .replace(
+                r#"{"field":{"name":"Effort"},"value":"Low"}"#,
+                r#"{"field":{"name":"Other"},"value":"x"}"#,
+            );
+        let (code, out, err) = check(&format!("[{SHIPPED_NODE},{unrated}]"));
+        assert_eq!(code, 1);
+        assert!(err.contains("#4: no Effort field"), "{err}");
+        assert!(out.contains("#5 looks shipped"), "{out}");
+    }
+
+    #[test]
+    fn check_prints_no_shipped_line_when_none_looks_shipped() {
+        let open = SHIPPED_NODE.replace("- [x] done", "- [ ] done");
+        let (code, out, _) = check(&format!("[{open}]"));
+        assert_eq!(code, 0);
+        assert!(!out.contains("shipped"), "{out}");
     }
 }

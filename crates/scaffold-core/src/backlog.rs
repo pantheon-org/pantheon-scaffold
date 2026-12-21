@@ -8,8 +8,8 @@
 //! (ADR-0035). This repository's own `scaffold-release backlog` uses the same reading and rendering, and adds the checks.
 //!
 //! Each open work issue sits in exactly one section of the page: missing a field, then needs a person (the [`HUMAN_LABEL`]
-//! label), then blocked (an open issue in its `blockedBy`), then in progress (an open pull request that closes it, or a remote branch named `<type>/<issue>-<slug>` for it), and
-//! otherwise under its priority. Issues of type [`DASHBOARD_TYPE`], the published page and Renovate's Dependency Dashboard
+//! label), then blocked (an open issue in its `blockedBy`), then in progress (an open pull request that closes it or says `Refs` for it, or a remote branch named `<type>/<issue>-<slug>` for it), then possibly shipped
+//! (see [`shipped`]), and otherwise under its priority. Issues of type [`DASHBOARD_TYPE`], the published page and Renovate's Dependency Dashboard
 //! are not work and are left out.
 //! Within a section the order is priority, then effort, then the oldest first. Nothing here reads the clock, so the same
 //! tracker renders the same page.
@@ -24,6 +24,10 @@ use serde_json::{Map, Value, json};
 
 use crate::template;
 
+mod shipped;
+
+pub use shipped::{SHIPPED_QUERY, Shipped, shipped, shipped_reason};
+
 const TEMPLATE: &str = include_str!("../assets/backlog.md.j2");
 /// The name the template engine reports when the template fails to render.
 const NAME: &str = "backlog";
@@ -34,6 +38,8 @@ pub const MARKER: &str = "<!-- pantheon-scaffold:backlog -->";
 pub const TITLE: &str = "Backlog";
 /// The native issue type of generated dashboards and tracking pages, which are not work.
 pub const DASHBOARD_TYPE: &str = "Dashboard";
+/// The issue type that is finished in parts: its sub-issues, not one pull request, say when it is done.
+pub const FEATURE: &str = "Feature";
 /// The fixed title Renovate gives its pinned Dependency Dashboard issue.
 const DASHBOARD_TITLE: &str = "Dependency Dashboard";
 /// The opening line of Renovate's Dependency Dashboard body, which with the title identifies it as non-work.
@@ -156,8 +162,17 @@ pub struct Issue {
     pub needs_human: bool,
     /// The open issues that block it.
     pub blocked_by: Vec<u64>,
-    /// The open pull requests that close it.
+    /// The open pull requests that close it, or whose description names it with `Refs`.
     pub pull_requests: Vec<u64>,
+    /// The merged pull requests of this repository whose description says `Refs #N` for it, closes nothing for it and
+    /// lists no `Remaining:` work.
+    pub merged_refs: Vec<u64>,
+    /// Whether its acceptance criteria hold at least one checkbox and every one is ticked.
+    pub ticked: bool,
+    /// How many sub-issues it has.
+    pub sub_issues: u64,
+    /// How many of its sub-issues are open.
+    pub open_sub_issues: u64,
     /// The remote branches named `<type>/<issue>-<slug>` for it.
     pub branches: Vec<String>,
     /// Whether it is pinned on the issues page.
@@ -243,9 +258,41 @@ pub fn load(root: &Path, file: &str) -> Result<Vec<Issue>, String> {
 /// Returns an error when `gh api graphql` fails, a page cannot be parsed, or the read exceeds [`MAX_PAGES`] pages.
 pub fn from_gh(root: &Path, program: &str, owner: &str, name: &str) -> Result<Vec<Issue>, String> {
     let mut issues = issue_pages(root, program, owner, name)?;
+    for entry in shipped::reference_pages(root, program, owner, name)? {
+        let number = entry.get("number").and_then(Value::as_u64);
+        if let Some(issue) = issues.iter_mut().find(|issue| Some(issue.number) == number) {
+            shipped::read_references(&entry, issue);
+        }
+    }
     let branches = branch_pages(root, program, owner, name)?;
     attach_branches(&mut issues, &branches);
     Ok(issues)
+}
+
+/// Runs `query` for `owner/name` with `gh api graphql`, from the page after `after` when there is a cursor.
+fn graphql(
+    root: &Path,
+    program: &str,
+    query: &str,
+    (owner, name): (&str, &str),
+    after: Option<&str>,
+) -> Result<String, String> {
+    let mut args = vec![
+        "api".to_owned(),
+        "graphql".to_owned(),
+        "-f".to_owned(),
+        format!("query={query}"),
+        "-f".to_owned(),
+        format!("owner={owner}"),
+        "-f".to_owned(),
+        format!("name={name}"),
+    ];
+    if let Some(cursor) = after {
+        args.push("-f".to_owned());
+        args.push(format!("after={cursor}"));
+    }
+    let borrowed: Vec<&str> = args.iter().map(String::as_str).collect();
+    run(program, root, &borrowed)
 }
 
 /// Every branch name of `owner/name`, one page at a time.
@@ -258,23 +305,14 @@ fn branch_pages(
     let mut names = Vec::new();
     let mut after: Option<String> = None;
     for _ in 0..MAX_PAGES {
-        let mut args = vec![
-            "api".to_owned(),
-            "graphql".to_owned(),
-            "-f".to_owned(),
-            format!("query={BRANCHES_QUERY}"),
-            "-f".to_owned(),
-            format!("owner={owner}"),
-            "-f".to_owned(),
-            format!("name={name}"),
-        ];
-        if let Some(cursor) = &after {
-            args.push("-f".to_owned());
-            args.push(format!("after={cursor}"));
-        }
-        let borrowed: Vec<&str> = args.iter().map(String::as_str).collect();
-        let text =
-            run(program, root, &borrowed).map_err(|e| format!("gh api graphql (branches): {e}"))?;
+        let text = graphql(
+            root,
+            program,
+            BRANCHES_QUERY,
+            (owner, name),
+            after.as_deref(),
+        )
+        .map_err(|e| format!("gh api graphql (branches): {e}"))?;
         let value: Value =
             serde_json::from_str(&text).map_err(|e| format!("branches: not JSON: {e}"))?;
         let (page, next) = parse_branches(&value);
@@ -294,22 +332,7 @@ fn issue_pages(root: &Path, program: &str, owner: &str, name: &str) -> Result<Ve
     let mut issues = Vec::new();
     let mut after: Option<String> = None;
     for _ in 0..MAX_PAGES {
-        let mut args = vec![
-            "api".to_owned(),
-            "graphql".to_owned(),
-            "-f".to_owned(),
-            format!("query={QUERY}"),
-            "-f".to_owned(),
-            format!("owner={owner}"),
-            "-f".to_owned(),
-            format!("name={name}"),
-        ];
-        if let Some(cursor) = &after {
-            args.push("-f".to_owned());
-            args.push(format!("after={cursor}"));
-        }
-        let borrowed: Vec<&str> = args.iter().map(String::as_str).collect();
-        let text = run(program, root, &borrowed).map_err(|e| {
+        let text = graphql(root, program, QUERY, (owner, name), after.as_deref()).map_err(|e| {
             format!("gh api graphql: {e}\nInstall the GitHub CLI, or save the query's JSON and pass --issues <file>")
         })?;
         let (page, next) = parse_page(&text)?;
@@ -428,6 +451,7 @@ fn parse_nodes(nodes: &Value) -> Result<Vec<Issue>, String> {
             successor: body.and_then(|body| marker(body, SUPERSEDED)),
             impact: body.is_some_and(has_impact),
             acceptance: body.is_some_and(has_acceptance),
+            ticked: body.is_some_and(shipped::all_ticked),
             satisfaction: body.is_some_and(has_satisfaction),
             blocked_by: open_numbers(entry, "/blockedBy/nodes"),
             pull_requests: open_numbers(entry, "/closedByPullRequestsReferences/nodes"),
@@ -440,6 +464,7 @@ fn parse_nodes(nodes: &Value) -> Result<Vec<Issue>, String> {
                 .map(str::to_owned),
             ..Issue::default()
         };
+        shipped::read_references(entry, &mut issue);
         for label in entry
             .pointer("/labels/nodes")
             .and_then(Value::as_array)
@@ -535,7 +560,9 @@ fn section_has_answer(body: &str, heading: &str) -> bool {
 
 /// Whether a trimmed line is a Markdown task-list item, checked or unchecked.
 fn is_checkbox(line: &str) -> bool {
-    line.starts_with("- [ ]") || line.starts_with("- [x]")
+    ["- [ ]", "- [x]", "- [X]", "* [ ]", "* [x]", "* [X]"]
+        .iter()
+        .any(|item| line.starts_with(item))
 }
 
 /// Whether `body` has a `Consumer impact` heading (level 2 or deeper) followed, before the next heading, by a line that
@@ -637,6 +664,9 @@ pub enum Section {
     Human,
     Blocked,
     Progress,
+    /// Looks finished: a merged `Refs` pull request, every acceptance box ticked, or every sub-issue closed. Only an issue
+    /// nothing else claims lands here, so one with an open pull request or a live branch is in progress instead.
+    Shipped,
     /// Ranked under its priority.
     Ranked,
 }
@@ -650,6 +680,8 @@ pub fn section(issue: &Issue) -> Section {
         Section::Blocked
     } else if !issue.pull_requests.is_empty() || !issue.branches.is_empty() {
         Section::Progress
+    } else if !shipped(issue).is_empty() {
+        Section::Shipped
     } else {
         Section::Ranked
     }
@@ -698,6 +730,7 @@ pub fn render_page(issues: &[Issue]) -> Result<String, String> {
     context.insert("groups".to_owned(), Value::Array(groups));
     context.insert("blocked".to_owned(), Value::Array(rows(Section::Blocked)));
     context.insert("progress".to_owned(), Value::Array(rows(Section::Progress)));
+    context.insert("shipped".to_owned(), Value::Array(rows(Section::Shipped)));
 
     let mut page = template::render(NAME, TEMPLATE, &context).map_err(|e| e.to_string())?;
     while page.ends_with("\n\n") {
@@ -733,6 +766,7 @@ fn row(issue: &Issue) -> Value {
         "effort": pill("effort", issue.effort.as_deref()),
         "blockers": numbers(&issue.blocked_by),
         "pulls": started(issue),
+        "why": shipped_reason(issue),
     })
 }
 

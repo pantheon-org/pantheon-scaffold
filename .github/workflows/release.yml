@@ -66,8 +66,10 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
+      # The whole history, with origin/main, so a tag push can check that its commit is on main (#681).
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -79,6 +81,7 @@ jobs:
         run: |
           echo "$EXPECTED  tool/scaffold-release" | sha256sum --check --strict -
           chmod +x tool/scaffold-release
+      # A tag push also needs its commit on main. A dry run runs on the release branch before the merge, so it does not.
       - name: Check the tag against pkl/PklProject, or read the version for a dry run
         id: version
         env:
@@ -86,7 +89,7 @@ jobs:
           REF_NAME: ${{ github.ref_name }}
         run: |
           if [ "$REF_TYPE" = tag ]; then
-            version="$(tool/scaffold-release release-assets check-tag "$REF_NAME")"
+            version="$(tool/scaffold-release release-assets check-tag "$REF_NAME" --require-main)"
           else
             version="$(tool/scaffold-release release-assets version)"
           fi

@@ -111,6 +111,45 @@ pub fn check_tag(tag: &str, pkl_project: &str) -> Result<String, String> {
     Ok(version)
 }
 
+/// The ref a release commit must be reachable from. The release workflow checks out with `fetch-depth: 0`, so it is there.
+const MAIN_REF: &str = "origin/main";
+
+/// A release is cut only from a commit on `main`: the tag ruleset blocks moving a tag, not creating one, so a tag pushed on a
+/// branch commit would otherwise build, attest and publish code that never reached `main`.
+///
+/// # Errors
+///
+/// Returns a message when the commit checked out in `root` is not an ancestor of `origin/main`, or when git cannot tell (no
+/// `origin/main` in a shallow checkout, or no repository).
+pub fn require_on_main(root: &Path) -> Result<(), String> {
+    let git = |args: &[&str]| {
+        std::process::Command::new("git")
+            .arg("-C")
+            .arg(root)
+            .args(args)
+            .env_remove("GIT_DIR")
+            .env_remove("GIT_WORK_TREE")
+            .env_remove("GIT_INDEX_FILE")
+            .output()
+            .map_err(|e| format!("could not run git: {e}"))
+    };
+    let checked = git(&["merge-base", "--is-ancestor", "HEAD", MAIN_REF])?;
+    match checked.status.code() {
+        Some(0) => Ok(()),
+        Some(1) => {
+            let head = git(&["rev-parse", "HEAD"])?;
+            let sha = String::from_utf8_lossy(&head.stdout).trim().to_owned();
+            Err(format!(
+                "the tagged commit {sha} is not on {MAIN_REF}: a release is cut only from a commit on main"
+            ))
+        }
+        _ => Err(format!(
+            "could not tell whether the tagged commit is on {MAIN_REF} ({}); check out with fetch-depth: 0 so {MAIN_REF} and its history are there",
+            String::from_utf8_lossy(&checked.stderr).trim()
+        )),
+    }
+}
+
 pub(crate) fn sha256(bytes: &[u8]) -> String {
     Sha256::digest(bytes)
         .iter()
@@ -592,6 +631,123 @@ mod tests {
         assert_eq!(
             err,
             "tag v9.9.9 does not match the PklProject version 0.2.0\n"
+        );
+    }
+
+    /// Runs git in `dir` with no user configuration, hooks or signing, and with the git variables of any hook that runs the
+    /// tests cleared, so the commands act on `dir` and nothing else.
+    fn git_in(dir: &Path, args: &[&str]) -> String {
+        let output = std::process::Command::new("git")
+            .args([
+                "-c",
+                "core.hooksPath=/dev/null",
+                "-c",
+                "commit.gpgsign=false",
+            ])
+            .args(["-c", "user.name=t", "-c", "user.email=t@example.invalid"])
+            .arg("-C")
+            .arg(dir)
+            .args(args)
+            .env_remove("GIT_DIR")
+            .env_remove("GIT_WORK_TREE")
+            .env_remove("GIT_INDEX_FILE")
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "git {args:?}: {output:?}");
+        String::from_utf8(output.stdout).unwrap().trim().to_owned()
+    }
+
+    /// A repository for version 0.2.0 whose `origin/main` holds one commit, checked out on a second commit that is only on a
+    /// branch.
+    fn repo_on_a_branch() -> tempfile::TempDir {
+        let root = project("0.2.0");
+        git_in(root.path(), &["init", "-q", "-b", "main"]);
+        git_in(root.path(), &["add", "."]);
+        git_in(root.path(), &["commit", "-q", "-m", "on main"]);
+        git_in(
+            root.path(),
+            &["update-ref", "refs/remotes/origin/main", "HEAD"],
+        );
+        git_in(root.path(), &["switch", "-q", "-c", "side"]);
+        git_in(
+            root.path(),
+            &["commit", "-q", "--allow-empty", "-m", "only on side"],
+        );
+        root
+    }
+
+    #[test]
+    fn with_require_main_a_tag_on_a_commit_that_is_not_on_main_is_refused() {
+        let root = repo_on_a_branch();
+        let side = git_in(root.path(), &["rev-parse", "HEAD"]);
+        let (code, out, err) = run_in(
+            root.path(),
+            &["release-assets", "check-tag", "v0.2.0", "--require-main"],
+        );
+        assert_eq!((code, out.as_str()), (1, ""));
+        assert_eq!(
+            err,
+            format!(
+                "the tagged commit {side} is not on origin/main: a release is cut only from a commit on main\n"
+            )
+        );
+    }
+
+    #[test]
+    fn with_require_main_a_tag_on_a_commit_on_main_passes() {
+        let root = repo_on_a_branch();
+        git_in(root.path(), &["switch", "-q", "main"]);
+        assert_eq!(
+            run_in(
+                root.path(),
+                &["release-assets", "check-tag", "v0.2.0", "--require-main"]
+            ),
+            (0, "0.2.0\n".to_owned(), String::new())
+        );
+    }
+
+    #[test]
+    fn without_require_main_a_dry_run_on_a_branch_is_not_asked_where_the_commit_is() {
+        let root = repo_on_a_branch();
+        assert_eq!(
+            run_in(root.path(), &["release-assets", "check-tag", "v0.2.0"]),
+            (0, "0.2.0\n".to_owned(), String::new())
+        );
+    }
+
+    #[test]
+    fn with_require_main_a_checkout_without_origin_main_is_an_error_that_says_how_to_fetch_it() {
+        let root = repo_on_a_branch();
+        git_in(
+            root.path(),
+            &["update-ref", "-d", "refs/remotes/origin/main"],
+        );
+        let (code, _, err) = run_in(
+            root.path(),
+            &["release-assets", "check-tag", "v0.2.0", "--require-main"],
+        );
+        assert_eq!(code, 1);
+        assert!(
+            err.starts_with("could not tell whether the tagged commit is on origin/main"),
+            "{err}"
+        );
+        assert!(err.contains("fetch-depth: 0"), "{err}");
+    }
+
+    #[test]
+    fn with_require_main_the_version_is_still_checked_first() {
+        let root = repo_on_a_branch();
+        git_in(root.path(), &["switch", "-q", "main"]);
+        let (code, _, err) = run_in(
+            root.path(),
+            &["release-assets", "check-tag", "v9.9.9", "--require-main"],
+        );
+        assert_eq!(
+            (code, err.as_str()),
+            (
+                1,
+                "tag v9.9.9 does not match the PklProject version 0.2.0\n"
+            )
         );
     }
 

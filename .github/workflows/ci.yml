@@ -160,6 +160,8 @@ jobs:
   # The verified dates of the hand-pinned tool values in pkl/Tools.pkl, on every pull request and every push to main. `tools check`
   # fails when a verified date is missing, malformed, in the future or older than 90 days, so a stale pin cannot keep rendering
   # silently (issue #358). Like the not-doing job, this one builds scaffold-release and nothing else.
+  # A second step reports the deny.toml advisory ignores whose "Review by" date has come (#703): a warning that never fails
+  # on a date, and runs even when the step before it failed, so a stale pin cannot hide it.
   tools-freshness:
     name: Tools freshness
     runs-on: ubuntu-latest
@@ -179,6 +181,9 @@ jobs:
         run: cargo build -p scaffold-release --locked
       - name: Check the verified dates
         run: bash .github/scripts/check-tools-freshness.sh
+      - name: Report deny.toml ignores past their review date
+        if: ${{ !cancelled() }}
+        run: bash .github/scripts/check-deny-due.sh
 
   # The CLI reference pages and the exported usage specs, on every pull request and push to main. The runner and release tool
   # build their specs from the same declarations that parse argv; `usage lint` checks both specs, and the reference pages are

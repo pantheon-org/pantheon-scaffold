@@ -107,8 +107,10 @@ function toolingFiles(): Mapping<String, GenFiles.GenFile> = new {
 }
 
 /// The `RELEASE_TYPE_FILES` entries of the release types this repository uses, as JSON members in a fixed order: `rust` for the Rust
-/// ecosystem (the files `release-type: rust` writes), then `node` when `options.seedReleaseType` is `node` (#657). A repository with its own
-/// `release-please-config.json` that uses `node` sets `seedReleaseType = "node"` to get it; the kept seed itself does not change.
+/// ecosystem (the files `release-type: rust` writes), then `node` when `options.seedReleaseType` is `node` (#657): the files release-please
+/// 17's node strategy writes, which are the package's manifest, its lockfiles and `samples/package.json`, and `changelog.json` at the root.
+/// A repository with its own `release-please-config.json` that uses `node` sets `seedReleaseType = "node"` to get it; the kept seed itself
+/// does not change.
 local function releaseTypeFiles(opts: Config.Options): List<String> =
   (if (opts.ecosystem == "rust") List(#""rust":["Cargo.toml","Cargo.lock"]"#) else List())
-  + (if (opts.seedReleaseType == "node") List(#""node":["package.json","package-lock.json","npm-shrinkwrap.json"]"#) else List())
+  + (if (opts.seedReleaseType == "node") List(#""node":["package.json","package-lock.json","npm-shrinkwrap.json","samples/package.json","/changelog.json"]"#) else List())

@@ -36,6 +36,8 @@ options {
   // The backlog order is kept in one pinned issue, rewritten when an issue changes and nightly, so it can be read on GitHub without running
   // `backlog render` (ADR-0035). This repository dogfoods the backlog-issue Builtin and builds the runner from its own checkout.
   backlogIssue = true
+  backlogReadiness = "Readiness"
+  issueReview = new IssueReview { model = "opencode-go/deepseek-v4.1-flash"; fieldId = 51745934 }
   // The idiomatic Rust rule (.agents/rules/rust.md) and its lints on the Clippy step: this repository dogfoods the rust-idioms Builtin (ADR-0038).
   rustIdioms = true
   // Function size and nesting limits: this repository dogfoods the rust-complexity Builtin (#291).

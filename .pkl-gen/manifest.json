@@ -92,6 +92,13 @@
         "commit-types"
       ]
     },
+    ".github/issue-review-checklist.md": {
+      "class": "owned",
+      "hash": "d4f0e32b90fb7f8be3bc8de1bb8a1b84a758de1420d9154c0323908e16253c47",
+      "builtins": [
+        "issue-review"
+      ]
+    },
     ".github/labels.retired.txt": {
       "class": "owned",
       "hash": "9d24b5bb2bf59535917bcb0dafebd2c7c44ece5bf90ed2cf980fe4f707a94296",
@@ -115,7 +122,7 @@
     },
     ".github/renovate.json5": {
       "class": "owned",
-      "hash": "6ee50faa58f4942f81dc0bb052809c124db665091745aa498fb2042849cc7d57",
+      "hash": "7fe974cc8e326b137d2371e8ee358889dbc9c022a34ada030bbbb9b26836a217",
       "builtins": [
         "renovate"
       ]
@@ -271,6 +278,20 @@
         "ctxharness"
       ]
     },
+    ".github/scripts/issue-review-apply.sh": {
+      "class": "owned",
+      "hash": "08fda723e72a9977572f4da0642ae790f934d25793e41e2e3d4c47a0261ddbef",
+      "builtins": [
+        "issue-review"
+      ]
+    },
+    ".github/scripts/issue-review-prompt.sh": {
+      "class": "owned",
+      "hash": "86c65dd4680532d3dd1296c386202c7af4c51cd4bb5b041d777f45a8fc08304b",
+      "builtins": [
+        "issue-review"
+      ]
+    },
     ".github/scripts/label-conflicts.sh": {
       "class": "owned",
       "hash": "34e1a80ea1ce2fb3641483bafff93659ccb7eb135ccde5c43d6baabe32de4066",
@@ -354,7 +375,7 @@
     },
     ".github/workflows/backlog-issue.yml": {
       "class": "owned",
-      "hash": "2d13f9ac1527bd7fe71ea17336750293e6518e57c0bdfc8b8c9a2e7a476f3aa7",
+      "hash": "4aad9c306dce2d74a9392724e534742de8108c2294c8a51f82836a09a0b993dd",
       "builtins": [
         "backlog-issue"
       ]
@@ -392,6 +413,13 @@
       "hash": "847c2ac617b6e575b987e71d293e9d388b60c9ac1b8917a63533dc388c58383f",
       "builtins": [
         "inline-scripts"
+      ]
+    },
+    ".github/workflows/issue-review.yml": {
+      "class": "owned",
+      "hash": "38d6a30a670e2a2f29a8bc38f23545e3355a7313c005d2e1b3f942a614e69b6f",
+      "builtins": [
+        "issue-review"
       ]
     },
     ".github/workflows/no-cache-files.yml": {
@@ -576,7 +604,7 @@
   },
   "presets": {
     "presets/adoption-receiver.pkl": "186cf25cf095e118de08bead33e76ca4cfde2bf56921a31a98184b9d7e0c953d",
-    "presets/backlog-issue.pkl": "945ba42093358b7596833056905ce0552bc0483550202d51d0a4df2938488452",
+    "presets/backlog-issue.pkl": "176195d7c54ec94011959569a752375e9358cf6349f9d53542cdd6ddc6583ff3",
     "presets/gitignore.pkl": "08adf59cc5a6bd1684cd82164ee49aded6da71ec46cbeafc212b5d3cacb444ba",
     "presets/labels.pkl": "308c3729d9335fadb96ddb2a10334faa3c7dbadd765589020cfa76c3108174ad",
     "presets/own-deny.pkl": "d38d4d58785dc046fb7ebb4a9eb0d8fcf9a7b7b31d584befbd893f65d8f0d2e9",

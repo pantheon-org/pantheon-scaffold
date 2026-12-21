@@ -123,6 +123,7 @@
         ".github/workflows/conventional-commits.yml",
         ".github/workflows/pr-issue.yml",
         ".github/workflows/backlog-issue.yml",
+        ".github/workflows/issue-review.yml",
         ".github/workflows/release-please.yml",
         ".github/workflows/zizmor.yml",
         ".github/workflows/scorecard.yml",

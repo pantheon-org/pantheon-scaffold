@@ -49,6 +49,7 @@ local preCommit = new Mapping<String, Step> {
             ".github/scripts/check-cli-reference.sh",
             ".github/scripts/check-docs-drift.sh",
             ".github/scripts/check-links.sh",
+            ".github/scripts/check-loosened-gates.sh",
             ".github/scripts/collect-pin-update.sh",
             ".github/scripts/open-pin-pull-request.sh",
             ".github/scripts/run-mutation-tests.sh"
@@ -89,6 +90,12 @@ local prePush = new Mapping<String, Step> {
     ["docs-drift"] {
         shell = "sh -c"
         check = "base=$(git merge-base origin/main HEAD 2>/dev/null) && bash .github/scripts/check-docs-drift.sh \"$base\" || [ -z \"$base\" ]"
+    }
+    // A mutant exclusion added to .cargo/mutants.toml without a `Gate-Loosened: <reason>` commit line refuses the push, as the
+    // `Loosened gates` job of ci.yml does (#676). Silent where there is no origin/main to compare with, like docs-drift.
+    ["loosened-gates"] {
+        shell = "sh -c"
+        check = "base=$(git merge-base origin/main HEAD 2>/dev/null) && bash .github/scripts/check-loosened-gates.sh \"$base\" || [ -z \"$base\" ]"
     }
     ["clippy"] {
         glob = List("*.rs", "Cargo.toml", "Cargo.lock")

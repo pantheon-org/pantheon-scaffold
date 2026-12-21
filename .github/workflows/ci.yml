@@ -111,6 +111,26 @@ jobs:
           export PR_BODY
           bash .github/scripts/check-consumer-impact.sh "$BASE_SHA"
 
+  # A pull request that adds a mutant exclusion to .cargo/mutants.toml says why, in a `Gate-Loosened: <reason>` line of a
+  # commit message (#676). It runs on every pull request with no path filter and only reads git, so it always reports: it is
+  # a required check of the ruleset. The same script runs in the hk pre-push hook.
+  loosened-gates:
+    name: Loosened gates
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Check an added mutant exclusion gives a reason
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: bash .github/scripts/check-loosened-gates.sh "$BASE_SHA"
+
   # The not-doing record, on every pull request and every push to main. `check` fails when docs/not-doing.md is not what
   # docs/not-doing.yaml renders, which is the same drift the contract guards; `due` warns when a decision is past its review_by
   # and never fails, because a date passing is not a defect in the diff under review (the script says why at length). No job on
@@ -578,6 +598,22 @@ jobs:
     name: Cancel the run (consumer-impact failed)
     runs-on: ubuntu-latest
     needs: [consumer-impact]
+    if: failure()
+    permissions:
+      actions: write
+    timeout-minutes: 5
+    steps:
+      - name: Cancel the other jobs of this run
+        run: |
+          gh run cancel "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" \
+            || echo "::warning title=Run not cancelled::the token cannot cancel this run (a fork's pull request has a read-only token), so the other jobs run to the end"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  loosened-gates-cancel-run:
+    name: Cancel the run (loosened-gates failed)
+    runs-on: ubuntu-latest
+    needs: [loosened-gates]
     if: failure()
     permissions:
       actions: write

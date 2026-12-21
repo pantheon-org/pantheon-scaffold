@@ -10,13 +10,14 @@ setup() {
   export REPO=owner/name
   unset PR_ISSUE_REFS_MODE
   # The issue type `gh api repos/REPO/issues/N` reports, by number: 7 and 20 are Features, 10 a Task, 30 has no type (a personal
-  # account, or a number that is a pull request), 40 does not exist, and 50 meets a network error.
+  # account, or a number that is a pull request), 40 does not exist, 41 was deleted, and 50 meets a network error.
   stub gh '
     case "$2" in
       */issues/7 | */issues/20) echo Feature ;;
       */issues/10) echo Task ;;
       */issues/30) echo "" ;;
       */issues/40) echo "gh: Not Found (HTTP 404)" >&2; exit 1 ;;
+      */issues/41) echo "gh: Gone (HTTP 410)" >&2; exit 1 ;;
       */issues/50) echo "error connecting to api.github.com" >&2; exit 1 ;;
       *) echo "unexpected gh call: $*" >&2; exit 99 ;;
     esac'
@@ -74,6 +75,7 @@ A change with no issue named."
   [ "$status" -eq 1 ]
   assert_output_has "names no issue"
   assert_output_has "Closes #123"
+  assert_output_has "one part of a Feature"
   assert_output_has "no-issue-needed"
 }
 
@@ -243,6 +245,14 @@ Refs #10"
   run bash "$SCRIPTS/check-pr-issue.sh"
   [ "$status" -eq 1 ]
   assert_output_has "issue #40 does not exist"
+}
+
+@test "check-pr-issue: Refs to a deleted issue fails as one that does not exist" {
+  export PR_NUMBER=300
+  body "Refs #41"
+  run bash "$SCRIPTS/check-pr-issue.sh"
+  [ "$status" -eq 1 ]
+  assert_output_has "issue #41 does not exist"
 }
 
 @test "check-pr-issue: a lookup that fails for another reason exits 2" {

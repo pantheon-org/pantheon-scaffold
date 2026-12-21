@@ -224,7 +224,7 @@
     },
     ".github/scripts/check-pr-issue.sh": {
       "class": "owned",
-      "hash": "554d606bee1b309f1b0d6980f43a77c1e02bb573dc90239a0942b3342ec1fa66",
+      "hash": "86ce762afbe5abd94459f24e8cbfea74406bfd3f9c7da5e1783b21c101ec5a3b",
       "builtins": [
         "pr-issue"
       ]

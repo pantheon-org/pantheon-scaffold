@@ -99,7 +99,7 @@ if [[ -z "$others" ]]; then
   cat >&2 <<'MESSAGE'
 Add a line to the description, as its last line:
   Closes #123   when this pull request finishes the issue, so merging closes it
-  Refs #123     when it is one part of the issue
+  Refs #123     when it is one part of a Feature, or with a line naming what is left: Remaining: <criteria>
 A change that needs no issue takes the `no-issue-needed` label, which a maintainer adds; say in the
 description why it needs none, so the decision is on the record.
 MESSAGE
@@ -167,7 +167,7 @@ for number in $pending; do
   status=$?
   set -e
   if [[ "$status" -ne 0 ]]; then
-    if grep -q "HTTP 404" "$lookup_err"; then
+    if grep -Eq "HTTP (404|410)" "$lookup_err"; then
       echo "::error title=No such issue::Refs #$number: issue #$number does not exist in $REPO."
       failed=1
       continue

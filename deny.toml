@@ -4,7 +4,9 @@
 all-features = true
 
 [advisories]
-# Each ignore has a reason and a date to look at it again. Remove it when the reason no longer holds.
+# Each ignore has a reason and a date to look at it again. Remove it when the reason no longer holds. Every reason ends with
+# "Review by DD-MM-YYYY": `scaffold-release deny due` reads that date, and CI warns once it has come (#703). The dates in the
+# comments are for people; the one in the reason is the one that counts.
 ignore = [
     # humantime is unmaintained: RustSec marks it so along with chrono, although humantime 2.4.0 has no dependency on chrono.
     # It reaches this repository only through cucumber, the test harness of scaffold-features, so it is a dev dependency

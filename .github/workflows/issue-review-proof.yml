@@ -1,0 +1,44 @@
+# Temporary proof for #684 (decision D1): shows that the job's own token can read the
+# organisation's Readiness field and set it on a test issue. Removed before this pull
+# request merges.
+name: Issue review proof
+'on':
+  pull_request:
+    types:
+    - opened
+    - synchronize
+    - reopened
+    paths:
+    - .github/workflows/issue-review-proof.yml
+permissions: {}
+jobs:
+  probe:
+    name: Probe the Readiness field with the job token
+    runs-on: ubuntu-latest
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+    - name: Read the field ids, then set Backlog and Ready and read each back
+      env:
+        GH_TOKEN: ${{ github.token }}
+        OWNER: ${{ github.repository_owner }}
+        REPO: ${{ github.event.repository.name }}
+        ISSUE: '708'
+      run: |
+        # inline-ok: temporary proof for #684, removed before merge
+        set -euo pipefail
+        # shellcheck disable=SC2016 # GraphQL variables, not shell ones
+        read_q='query($o:String!,$r:String!,$n:Int!){repository(owner:$o,name:$r){issue(number:$n){id issueFieldValues(first:10){nodes{... on IssueFieldSingleSelectValue{field{... on IssueFieldSingleSelect{name}} value}}}} owner{... on Organization{issueFields(first:25){nodes{... on IssueFieldSingleSelect{id name options{id name}}}}}}}}'
+        # shellcheck disable=SC2016 # GraphQL variables, not shell ones
+        set_q='mutation($i:ID!,$f:ID!,$v:ID!){setIssueFieldValue(input:{issueId:$i,issueFields:[{fieldId:$f,singleSelectOptionId:$v}]}){issue{number}}}'
+        data="$(gh api graphql -f query="$read_q" -f o="$OWNER" -f r="$REPO" -F n="$ISSUE")"
+        issue="$(jq -r '.data.repository.issue.id' <<<"$data")"
+        field="$(jq -r '.data.repository.owner.issueFields.nodes[] | select(.name == "Readiness") | .id' <<<"$data")"
+        echo "issue=$issue field=$field"
+        for value in Backlog Ready; do
+          option="$(jq -r --arg v "$value" '.data.repository.owner.issueFields.nodes[] | select(.name == "Readiness") | .options[] | select(.name == $v) | .id' <<<"$data")"
+          gh api graphql -f query="$set_q" -f i="$issue" -f f="$field" -f v="$option" >/dev/null
+          gh api graphql -f query="$read_q" -f o="$OWNER" -f r="$REPO" -F n="$ISSUE" --jq '.data.repository.issue.issueFieldValues.nodes'
+        done

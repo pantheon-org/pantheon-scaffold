@@ -33,3 +33,6 @@ missing_errors_doc = "warn"
 missing_panics_doc = "warn"
 undocumented_unsafe_blocks = "warn"
 wildcard_imports = "warn"
+# Rule 1 of the idiomatic Rust rule: silence a lint with `#[expect(..., reason = "...")]`, never `#[allow]` (#676).
+allow_attributes = "warn"
+allow_attributes_without_reason = "warn"

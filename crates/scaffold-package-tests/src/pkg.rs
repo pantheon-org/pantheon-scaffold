@@ -153,6 +153,22 @@ pub fn without_cargo_cache_step(text: &str) -> String {
     .into_owned()
 }
 
+/// The retrying download of issue #514, which the frozen copy of `agnix.yml` does not have: its install step makes one `curl` call. A
+/// comparison with the pinned copy puts that call back first; `tests/shell/tool-download.bats` pins what the retry does. A text without it
+/// is returned unchanged.
+///
+/// # Panics
+///
+/// Never panics; the regular expression is a fixed valid pattern.
+pub fn without_download_retry(text: &str) -> String {
+    Regex::new(
+        r#"(?m)^([ ]*)url="(\S+)"\n[ ]*status="\$\(curl .*\n[ ]*-o "(\S+)" "\$url"\)" \|\| \{\n[ ]*echo "::error::.*\n[ ]*exit 1\n[ ]*\}\n"#,
+    )
+    .expect("valid")
+    .replace(text, "${1}curl -fsSL -o \"${3}\" \\\n${1}  \"${2}\"\n")
+    .into_owned()
+}
+
 /// The `Cache cargo-deny` step of issue #342, which the frozen pantheon-adr copy of `cargo-deny.yml` does not have. A comparison with the pinned
 /// copy takes it out first; `cargo_deny_caches_the_binary_under_its_version_before_the_check` (tests/builtins.rs) pins what it is. A text
 /// without it is returned unchanged.

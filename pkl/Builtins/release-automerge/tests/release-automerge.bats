@@ -256,16 +256,35 @@ esac'
 
 @test "release-automerge: allows the files of a node release when the workflow passes them" {
   release_config '{"packages":{".":{"release-type":"node"}}}'
-  RELEASE_TYPE_FILES='{"node":["package.json","package-lock.json","npm-shrinkwrap.json"]}' RELEASE_PR="$(release_pr CLEAN)" \
+  RELEASE_TYPE_FILES='{"node":["package.json","package-lock.json","npm-shrinkwrap.json","samples/package.json","/changelog.json"]}' RELEASE_PR="$(release_pr CLEAN)" \
     PR_FILES=$'.release-please-manifest.json\nCHANGELOG.md\npackage.json\npackage-lock.json' \
     run bash "$SCRIPTS/release-automerge.sh"
   [ "$status" -eq 0 ]
   assert_called "gh pr merge 7"
 }
 
+@test "release-automerge: allows a node package's samples manifest under the package and changelog.json at the root" {
+  release_config '{"packages":{"packages/web":{"release-type":"node"}}}'
+  RELEASE_TYPE_FILES='{"node":["package.json","package-lock.json","npm-shrinkwrap.json","samples/package.json","/changelog.json"]}' RELEASE_PR="$(release_pr CLEAN)" \
+    PR_FILES=$'.release-please-manifest.json\nchangelog.json\npackages/web/CHANGELOG.md\npackages/web/package.json\npackages/web/samples/package.json' \
+    run bash "$SCRIPTS/release-automerge.sh"
+  [ "$status" -eq 0 ]
+  assert_called "gh pr merge 7"
+}
+
+@test "release-automerge: refuses a node package's changelog.json outside the repository root" {
+  release_config '{"packages":{"packages/web":{"release-type":"node"}}}'
+  RELEASE_TYPE_FILES='{"node":["package.json","package-lock.json","npm-shrinkwrap.json","samples/package.json","/changelog.json"]}' RELEASE_PR="$(release_pr CLEAN)" \
+    PR_FILES=$'.release-please-manifest.json\npackages/web/CHANGELOG.md\npackages/web/changelog.json\npackages/web/package.json' \
+    run bash "$SCRIPTS/release-automerge.sh"
+  [ "$status" -ne 0 ]
+  assert_output_has "::error::PR #7 changes packages/web/changelog.json, which a release pull request may not change"
+  refute_called "gh pr merge"
+}
+
 @test "release-automerge: refuses a node release that also changes a file outside its release files" {
   release_config '{"packages":{".":{"release-type":"node"}}}'
-  RELEASE_TYPE_FILES='{"node":["package.json","package-lock.json","npm-shrinkwrap.json"]}' RELEASE_PR="$(release_pr CLEAN)" \
+  RELEASE_TYPE_FILES='{"node":["package.json","package-lock.json","npm-shrinkwrap.json","samples/package.json","/changelog.json"]}' RELEASE_PR="$(release_pr CLEAN)" \
     PR_FILES=$'.release-please-manifest.json\nCHANGELOG.md\npackage.json\nsrc/index.ts' \
     run bash "$SCRIPTS/release-automerge.sh"
   [ "$status" -ne 0 ]

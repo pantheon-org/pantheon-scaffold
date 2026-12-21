@@ -317,7 +317,7 @@ fn typescript_automerge(extra: &str) -> String {
 /// and a repository that does not set `seedReleaseType = "node"` renders exactly what it did.
 #[test]
 fn release_automerge_passes_the_files_of_the_node_release_type_when_the_seed_type_is_node() {
-    let node = r#""node":["package.json","package-lock.json","npm-shrinkwrap.json"]"#;
+    let node = r#""node":["package.json","package-lock.json","npm-shrinkwrap.json","samples/package.json","/changelog.json"]"#;
     let typescript = typescript_automerge("seedReleaseType = \"node\"");
     assert!(
         typescript.contains(&format!("RELEASE_TYPE_FILES: '{{{node}}}'")),

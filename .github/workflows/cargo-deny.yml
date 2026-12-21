@@ -65,3 +65,7 @@ jobs:
         key: cargo-deny-0.20.2-${{ runner.os }}
     - name: Check dependencies
       run: bash .github/scripts/cargo-deny.sh
+    - name: Check the reporter Worker's dependencies
+      if: ${{ !cancelled() }}
+      run: bash ../../.github/scripts/cargo-deny.sh
+      working-directory: crates/scaffold-reporter-worker

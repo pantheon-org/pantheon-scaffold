@@ -8,6 +8,7 @@
 //! (`--manifest-path crates/x/Cargo.toml`), which nothing else in `.github/` names and which are never left behind. A name counts
 //! wherever it appears, comments included, so a file a comment still mentions is kept.
 
+use std::collections::btree_map::Entry;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
@@ -99,13 +100,17 @@ fn reachable(
     while let Some((text, used_by)) = queue.pop() {
         for name in words(&text) {
             for path in files_named(root, &name) {
-                if excluded.contains(path.as_str()) || found.contains_key(&path) {
+                if excluded.contains(path.as_str()) {
                     continue;
                 }
-                if let Some(next) = own_text.get(path.as_str()) {
+                // Each file is visited once, so scripts that call each other end the walk.
+                let Entry::Vacant(slot) = found.entry(path) else {
+                    continue;
+                };
+                if let Some(next) = own_text.get(slot.key().as_str()) {
                     queue.push(((*next).to_owned(), used_by.clone()));
                 }
-                found.insert(path, (name.clone(), used_by.clone()));
+                slot.insert((name.clone(), used_by.clone()));
             }
         }
     }
@@ -303,6 +308,25 @@ mod tests {
                 "run: cargo test --manifest-path crates/x/Cargo.toml && bash .github/x/missing.sh .github/../outside.sh /etc/passwd .github/x/rendered.sh .github/workflows/old.yml\n",
             )],
             &[Text::new(".github/x/rendered.sh", "echo\n")],
+            &[],
+        );
+        assert!(found.is_empty(), "{found:?}");
+    }
+
+    #[test]
+    fn a_file_that_still_names_the_folder_keeps_every_file_under_it() {
+        let dir = tempfile::tempdir().unwrap();
+        put(dir.path(), ".github/actions/setup/action.yml", "runs: {}\n");
+        let found = find(
+            dir.path(),
+            &[Text::new(
+                ".github/workflows/ci.yml",
+                "steps:\n  - uses: ./.github/actions/setup\n",
+            )],
+            &[Text::new(
+                ".github/workflows/ci.yml",
+                "steps:\n  - uses: ./.github/actions/setup\n  - run: echo\n",
+            )],
             &[],
         );
         assert!(found.is_empty(), "{found:?}");

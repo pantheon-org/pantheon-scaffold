@@ -206,6 +206,41 @@ const LABELS_REMOVED: [&str; 2] = [
 /// `Closes #`, with a comment naming the `Refs` rule (ADR-0058). The file is compared by putting the pinned ending back.
 const TEMPLATE_ENDING: &str = "<!-- Closes #N when this pull request finishes the issue. Refs #N only for a Feature, or with a Remaining: line naming the criteria left. -->\nCloses #\n";
 const TEMPLATE_PINNED_ENDING: &str = "Refs #\n";
+/// The controls the package adds to `.plumber.yaml` on top of the pantheon-adr copy, each a whole block under `github.controls` with a
+/// `# ISSUE-...` comment line above it (#704). They are made of lines such as `enabled: true` that the pinned copy also has, so they are
+/// removed as named blocks, not line by line.
+const PLUMBER_ADDED_CONTROLS: [&str; 2] = [
+    "containerImageMustNotUseForbiddenTags",
+    "pipelineMustNotUseDockerInDocker",
+];
+
+/// `text` without each named control block: its `    <name>:` line, every line indented deeper below it, and the `    # ISSUE-` comment
+/// line directly above it. Returns how many blocks were removed.
+fn without_control_blocks(text: &str, names: &[&str]) -> (String, usize) {
+    let lines: Vec<&str> = text.split_inclusive('\n').collect();
+    let mut kept: Vec<&str> = Vec::new();
+    let mut removed = 0;
+    let mut skipping = false;
+    for line in lines {
+        if skipping && line.starts_with("      ") {
+            continue;
+        }
+        skipping = false;
+        if names.iter().any(|name| line == format!("    {name}:\n")) {
+            if kept
+                .last()
+                .is_some_and(|prev| prev.starts_with("    # ISSUE-"))
+            {
+                kept.pop();
+            }
+            removed += 1;
+            skipping = true;
+            continue;
+        }
+        kept.push(line);
+    }
+    (kept.concat(), removed)
+}
 
 fn without_lines_containing(text: &str, needles: &[&str]) -> (String, usize) {
     let mut kept = String::new();
@@ -228,10 +263,16 @@ fn the_four_config_files_are_the_pinned_pantheon_adr_files_apart_from_the_labels
     assert_eq!(blobs.len(), 4);
     for (path, blob) in blobs {
         let text = content(&CONTRACT, path);
-        // .plumber.yaml has three lines more than the pantheon-adr copy and labels.txt two fewer; every other file has neither.
+        // .plumber.yaml has three trusted actions and two control blocks more than the pantheon-adr copy, labels.txt two lines fewer and
+        // the pull request template another ending; every other file has none of these.
         let (text, changed, wanted) = if path == ".plumber.yaml" {
-            let (text, removed) = without_lines_containing(text, &PLUMBER_ADDED);
-            (text, removed, PLUMBER_ADDED.len())
+            let (text, blocks) = without_control_blocks(text, &PLUMBER_ADDED_CONTROLS);
+            let (text, removed) = without_lines_containing(&text, &PLUMBER_ADDED);
+            (
+                text,
+                removed + blocks,
+                PLUMBER_ADDED.len() + PLUMBER_ADDED_CONTROLS.len(),
+            )
         } else if path == ".github/labels.txt" {
             // The `conflict` line is the pr-conflict-label Builtin's, which pantheon-adr's copy does not have.
             let (text, _) = without_lines_containing(text, &["conflict|b60205|"]);

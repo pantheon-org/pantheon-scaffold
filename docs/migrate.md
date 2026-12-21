@@ -87,6 +87,10 @@ The report says what it found, one line each: `tool       markdown lint: markdow
 
 `check` and `render` warn about a repository that still renders `rumdl` while it has a markdownlint config, and give the fix, which is to add `markdownlint = true` to `options` and render. The warning never changes the verdict. A repository adopted before this was written carries both tools until it does that. markdownlint-cli2 is installed from npm, so the repository needs node in its `mise.toml`.
 
+## A kept `hk.pkl`
+
+`hk.pkl` is a seed, so a repository that already has one keeps it (`seed-kept  hk.pkl`). The hk Builtin still renders `hk.shared.pkl`, which holds the hook steps every repository shares, and only an `hk.pkl` that imports it runs them. When the kept `hk.pkl` has no `import "hk.shared.pkl"` line, `migrate` prints a `warning` line under the report, and `check`, `render` and `doctor` keep warning until it does. The two ways out (adopt the shared steps, or leave the hk Builtin out with `without { "hk" }`) are in [adopting.md](adopting.md#one-off-hkpkl).
+
 ## The release history
 
 The scaffold seeds `release-please-config.json` and `.release-please-manifest.json`: it writes them once, when the repository does not have them, and never again. Left alone, the manifest starts at `0.0.0` and the config uses the release type of the release shape (`simple`, or `rust` for `cargo-dist`). A repository that already releases would then start its version line again and stop bumping the file it bumped before. So `migrate` reads how the repository releases today, writes what it found into `scaffold.pkl` as `seedReleaseVersion` and `seedReleaseType`, and the seeds are written from those.

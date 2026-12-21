@@ -69,6 +69,10 @@ pub struct InitOptions {
     pub features_all: bool,
     /// Options to turn on (`<name> = true`), because the repository already runs the tool they have the scaffold run (`tools::enabled`).
     pub enable: Vec<String>,
+    /// `seedReleaseVersion` and `seedReleaseType`: how the repository releases today, so the seeded release-please files continue
+    /// it (`release_history`). Unset, the package seeds `0.0.0` and the type of its release shape.
+    pub seed_release_version: Option<String>,
+    pub seed_release_type: Option<String>,
 }
 
 /// Which package the config amends.
@@ -302,6 +306,15 @@ pub fn config_text_with(
     }
     for name in &opts.enable {
         options.push_str(&format!("  {name} = true\n"));
+    }
+    if let Some(version) = &opts.seed_release_version {
+        options.push_str(&format!(
+            "  seedReleaseVersion = \"{}\"\n",
+            pkl_escaped(version)
+        ));
+    }
+    if let Some(kind) = &opts.seed_release_type {
+        options.push_str(&format!("  seedReleaseType = \"{}\"\n", pkl_escaped(kind)));
     }
     Ok(format!(
         "// Written by `pantheon-scaffold init`. From here on `pantheon-scaffold upgrade` edits the amends line and the imports of the package, and everything else is yours.\namends \"{}\"\n\nimport \"{}\"\n{imports}\noptions {{\n{options}}}\n\n{listed}workflows {{ ...Builtins.standardWorkflows(options) }}\n\n{files}",
@@ -557,6 +570,22 @@ mod tests {
         );
         let plain = config_text(&opts(), &release()).unwrap();
         assert!(!plain.contains("biome") && !plain.contains("markdownlint"));
+    }
+
+    #[test]
+    fn the_release_history_migrate_found_is_written_as_the_seed_options() {
+        let o = InitOptions {
+            seed_release_version: Some("1.2.2".into()),
+            seed_release_type: Some("node".into()),
+            ..opts()
+        };
+        let text = config_text(&o, &release()).unwrap();
+        assert!(
+            text.contains("  seedReleaseVersion = \"1.2.2\"\n  seedReleaseType = \"node\"\n"),
+            "{text}"
+        );
+        let plain = config_text(&opts(), &release()).unwrap();
+        assert!(!plain.contains("seedRelease"), "{plain}");
     }
 
     #[test]

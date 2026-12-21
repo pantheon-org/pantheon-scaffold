@@ -434,6 +434,16 @@ fn use_shipped_skill(
     }
 }
 
+/// `migrate` only: reads how the repository releases today, reports it as `release` lines, and sets the seed options from it.
+fn seed_release(root: &Path, request: &mut scaffold_core::init::InitOptions, io: &mut Io) {
+    let seed = scaffold_core::release_history::detect(root).seed();
+    for line in &seed.report {
+        io.say(&format!("release    {line}"));
+    }
+    request.seed_release_version = seed.version;
+    request.seed_release_type = seed.release_type;
+}
+
 fn prepare(
     command: &str,
     flags: &Flags,
@@ -458,6 +468,8 @@ fn prepare(
         git_dependency_ignore: flags.git_dependency_ignore.clone(),
         features_all: flags.features_all,
         enable: scaffold_core::tools::enabled(&scaffold_core::tools::detect(&flags.root)),
+        seed_release_version: None,
+        seed_release_type: None,
     };
     for found in scaffold_core::tools::detect(&flags.root) {
         let tool = found.tool;
@@ -512,6 +524,10 @@ fn prepare(
             flags.root.display()
         ));
         return Ok(Err(EXIT_REFUSED));
+    }
+    // After every refusal above, so a refused command prints nothing to stdout.
+    if command == "migrate" {
+        seed_release(&flags.root, &mut request, io);
     }
     let package = init_package(flags, env)?;
     let text = config_text(&request, &package).map_err(|e| e.to_string())?;
@@ -1266,6 +1282,7 @@ fn run_doctor(
             .unwrap_or_default(),
     );
     warnings.extend(scaffold_core::required_checks::warnings(&flags.root));
+    warnings.extend(scaffold_core::release_history::warnings(&flags.root));
     if let (Ok(contract), Ok(manifest)) = (
         inputs.contract.as_ref(),
         scaffold_core::manifest::read_manifest(&flags.root),

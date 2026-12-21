@@ -87,6 +87,31 @@ The report says what it found, one line each: `tool       markdown lint: markdow
 
 `check` and `render` warn about a repository that still renders `rumdl` while it has a markdownlint config, and give the fix, which is to add `markdownlint = true` to `options` and render. The warning never changes the verdict. A repository adopted before this was written carries both tools until it does that. markdownlint-cli2 is installed from npm, so the repository needs node in its `mise.toml`.
 
+## The release history
+
+The scaffold seeds `release-please-config.json` and `.release-please-manifest.json`: it writes them once, when the repository does not have them, and never again. Left alone, the manifest starts at `0.0.0` and the config uses the release type of the release shape (`simple`, or `rust` for `cargo-dist`). A repository that already releases would then start its version line again and stop bumping the file it bumped before. So `migrate` reads how the repository releases today, writes what it found into `scaffold.pkl` as `seedReleaseVersion` and `seedReleaseType`, and the seeds are written from those.
+
+| What | Where `migrate` reads it | What it seeds |
+|---|---|---|
+| The latest release tag | `git tag --list`: the highest tag that is a semantic version, with or without a leading `v` | `seedReleaseVersion`, the tag without its `v` |
+| The version file | `version` in `package.json`, then `[package]` or `[workspace.package]` of `Cargo.toml`, then `[project]` or `[tool.poetry]` of `pyproject.toml` | `seedReleaseVersion`, only when there is no release tag |
+| The release type | `release-type` in `release-please-config.json` (the `.` package's, then the top-level one), then the `release-type` input of a `release-please-action` step in `.github/workflows/` | `seedReleaseType` |
+
+The report says what it found and what it chose, one line per file, before the file lines:
+
+```text
+release    .release-please-manifest.json starts at 1.2.2: the latest release tag is v1.2.2
+release    release-please-config.json gets release-type node: it is set in .github/workflows/release-please.yml
+```
+
+- **Nothing is guessed.** A release type is seeded only when the repository sets one. A `package.json` alone does not make the type `node`, because many repositories keep one only for their tooling. When none is set, the report says `gets release-type simple: no release-please workflow or config sets one`; after `--write` the seeded file is the repository's to change.
+- **The tag wins over the version file.** A release tag is what release-please continues from. When the version file holds another version, the report says so on its own line. A version that is not `x.y.z` (such as `0.1.0.dev0`) is named and not used.
+- **When nothing is found**, the report says `starts at 0.0.0: there is no release tag and no version in package.json, Cargo.toml or pyproject.toml` and the options are not written, so the seeds are the package's own.
+- **A file the repository already has is kept**, as every seed is: the report says `is the repository's own and is kept`, and nothing is seeded into it.
+- **Fetch the tags first.** `migrate` reads the tags in the local clone; a shallow clone or one made with `--no-tags` has none, and the report then says there is no release tag. Run `git fetch --tags` before `migrate`.
+
+`doctor` keeps the manifest in step afterwards: it warns when the `.` version of `.release-please-manifest.json` is older than the latest release tag, because release-please would then propose versions that already exist, and it names the version to set.
+
 ## Skills the repository ships
 
 A repository that publishes an agent skill has a `skills/<name>/SKILL.md`. `init` and `migrate` look for it before they build the config. With exactly one, they write `skills = true` and `skillName = "<name>"` into the generated `scaffold.pkl`, so the scaffold renders `audit-skill.yml` and the skill lines of `SECURITY.md` and the review-bot config, and report it with a line: `skill      skills/personality/SKILL.md: skills = true, skillName = "personality": the scaffold audits it, and the first audit can fail below B`. With several, the command stops with a usage error that names them; choose one with `--skills --skill-name <name>`. `--skill-name` given on the command line is used as it is, and the folders are not read.

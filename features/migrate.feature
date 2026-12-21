@@ -473,3 +473,32 @@ Feature: migrate
     Then the exit code is 0
     And the error contains "warning: markdownlint (.markdownlint.yaml) and the scaffold's rumdl both do markdown lint"
     And the error contains 'add `markdownlint = true` to options in scaffold.pkl, which leaves rumdl out'
+
+  Scenario: migrate continues the release line and the release type the repository already has
+    # #535: claude-code-personalities was at v1.2.2 and passed release-type node inline; the seed used to start again at 0.0.0, simple.
+    Given a new git repository
+    And I write '{"name": "demo", "version": "1.2.2"}\n' to the file "package.json"
+    And I write 'name: release-please\non:\n  push:\n    branches: [main]\njobs:\n  release-please:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: googleapis/release-please-action@v4\n        with:\n          release-type: node\n' to the file ".github/workflows/release-please.yml"
+    And I commit everything
+    And I tag the last commit "v1.2.2"
+    When I run "migrate --root <repo> --allow-local-package <package> --accept-builtins --write"
+    Then the exit code is 0
+    And the output contains "release    .release-please-manifest.json starts at 1.2.2: the latest release tag is v1.2.2"
+    And the output contains "release    release-please-config.json gets release-type node: it is set in .github/workflows/release-please.yml"
+    And the file ".release-please-manifest.json" has the content '{\n  ".": "1.2.2"\n}\n'
+    And the file "release-please-config.json" contains '"release-type": "node"'
+    And the file "scaffold.pkl" contains 'seedReleaseVersion = "1.2.2"'
+    And the file "scaffold.pkl" contains 'seedReleaseType = "node"'
+    When I run "doctor --root <repo> --allow-local-package <package>"
+    Then the output does not contain "older than the latest release tag"
+    When I write '{".": "0.0.0"}\n' to the file ".release-please-manifest.json"
+    And I run "doctor --root <repo> --allow-local-package <package>"
+    Then the output contains ".release-please-manifest.json is at 0.0.0, older than the latest release tag v1.2.2"
+
+  Scenario: with no release history migrate says so and seeds 0.0.0 and simple
+    Given a new empty repository
+    When I run "migrate --root <repo> --allow-local-package <package>"
+    Then the exit code is 0
+    And the output contains "release    .release-please-manifest.json starts at 0.0.0: there is no release tag and no version in package.json, Cargo.toml or pyproject.toml"
+    And the output contains "release    release-please-config.json gets release-type simple: no release-please workflow or config sets one"
+    And the file "scaffold.pkl" does not exist

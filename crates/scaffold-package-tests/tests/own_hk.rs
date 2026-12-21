@@ -232,8 +232,14 @@ fn the_skills_audit_step_skips_with_a_message_when_the_auditor_cannot_run() {
         "{push}"
     );
     let script = read(".github/scripts/audit-skills.sh");
-    assert!(script.contains("pantheon-skill-auditor --version"), "{script}");
-    assert!(script.contains("skipping"), "the skip must say so: {script}");
+    assert!(
+        script.contains("pantheon-skill-auditor --version"),
+        "{script}"
+    );
+    assert!(
+        script.contains("skipping"),
+        "the skip must say so: {script}"
+    );
 }
 
 #[test]

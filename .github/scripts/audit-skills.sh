@@ -26,8 +26,8 @@ if [ ! -d "$root" ]; then
 fi
 
 if [ "${AUDIT_SKIP_UNAVAILABLE:-}" = "1" ]; then
-	if ! command -v jq >/dev/null 2>&1; then
-		echo "audit-skills: jq is not on the PATH, skipping (the Audit skills job of ci.yml still grades the skills)"
+	if ! jq --version >/dev/null 2>&1; then
+		echo "audit-skills: jq cannot run here (missing, or a mise shim with no version set), skipping (the Audit skills job of ci.yml still grades the skills)"
 		exit 0
 	fi
 	if ! probe="$(pantheon-skill-auditor --version 2>&1)"; then

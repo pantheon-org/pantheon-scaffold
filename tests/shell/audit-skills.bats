@@ -161,3 +161,12 @@ make_pull_request() {
   run bash "$SCRIPTS/audit-skills.sh" skills
   [ "$status" -eq 1 ]
 }
+
+@test "audit-skills: with AUDIT_SKIP_UNAVAILABLE a jq shim that cannot run skips and grades nothing" {
+  stub_auditor
+  stub jq 'exit 1'
+  AUDIT_SKIP_UNAVAILABLE=1 run bash "$SCRIPTS/audit-skills.sh" skills
+  [ "$status" -eq 0 ]
+  assert_output_has "jq cannot run here"
+  refute_called "validate"
+}

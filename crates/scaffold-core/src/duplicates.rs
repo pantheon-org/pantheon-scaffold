@@ -385,6 +385,42 @@ mod tests {
     }
 
     #[test]
+    fn a_task_in_a_tasks_table_counts_and_the_same_key_in_another_table_does_not() {
+        let dir = tempfile::tempdir().unwrap();
+        put(
+            dir.path(),
+            HYGIENE,
+            "jobs:\n  a:\n    steps:\n      - run: mise run lint\n      - run: mise run slop\n",
+        );
+        put(
+            dir.path(),
+            "mise.toml",
+            "[env]\nslop = \"aislop\"\n\n[tasks]\nlint = \"zizmor .\"\nlinted = \"ctxharness run\"\n",
+        );
+        assert_eq!(
+            summary(&find(&contract(json!({})), dir.path())),
+            vec![(
+                HYGIENE.to_owned(),
+                vec![("zizmor".to_owned(), "zizmor".to_owned())]
+            )],
+            "lint is a task; slop is only an env key, and linted is another task"
+        );
+        put(
+            dir.path(),
+            "mise.toml",
+            "[tasks]\n\"lint\" = { run = \"aislop ci\" }\n",
+        );
+        assert_eq!(
+            summary(&find(&contract(json!({})), dir.path())),
+            vec![(
+                HYGIENE.to_owned(),
+                vec![("aislop".to_owned(), "aislop".to_owned())]
+            )],
+            "a quoted key"
+        );
+    }
+
+    #[test]
     fn an_action_a_package_script_and_a_two_word_command_are_recognised() {
         let dir = tempfile::tempdir().unwrap();
         put(

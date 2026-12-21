@@ -34,6 +34,7 @@
           { "context": "Contract schema drift" },
           { "context": "Conventional Commit Title" },
           { "context": "Inline Scripts" },
+          { "context": "Loosened gates" },
           { "context": "Plumber Score" },
           { "context": "Pull Request Issue" },
           { "context": "Scaffold check" },

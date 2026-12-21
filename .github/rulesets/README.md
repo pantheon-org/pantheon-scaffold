@@ -41,6 +41,7 @@ The ruleset targets the default branch, `main`, with no bypass. While it is acti
 | `Contract schema drift` | `.github/workflows/contract-schema.yml` | `contract-schema` |
 | `Conventional Commit Title` | `.github/workflows/conventional-commits.yml` | `title` |
 | `Inline Scripts` | `.github/workflows/inline-scripts.yml` | `inline-scripts` |
+| `Loosened gates` | `.github/workflows/ci.yml` | `loosened-gates` |
 | `Plumber Score` | `.github/workflows/plumber.yml` | `plumber` |
 | `Pull Request Issue` | `.github/workflows/pr-issue.yml` | `pr-issue` |
 | `Scaffold check` | `.github/workflows/scaffold-check.yml` | `check` |

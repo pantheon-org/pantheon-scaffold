@@ -19,7 +19,7 @@ Package version and release asset helpers
 
 ## `scaffold-release release-assets check-tag`
 
-- **Usage:** `scaffold-release release-assets check-tag <TAG>`
+- **Usage:** `scaffold-release release-assets check-tag [--require-main] <TAG>`
 
 Check that a tag agrees with pkl/PklProject
 
@@ -27,6 +27,7 @@ Check that a tag agrees with pkl/PklProject
 - **`<TAG>`** — Tag to check
 
 ### Flags
+- **`--require-main`** — Also require the checked-out commit to be on origin/main (a tag push; a dry run on a branch leaves it out)
 - **`-h --help`** — Print help
 
 ## `scaffold-release release-assets version`

@@ -39,6 +39,10 @@ pub(crate) struct CheckTagArgs {
     /// Tag to check
     #[usage(value_name = "TAG")]
     pub(crate) tag: String,
+
+    /// Also require the checked-out commit to be on origin/main (a tag push; a dry run on a branch leaves it out)
+    #[usage(long)]
+    pub(crate) require_main: bool,
 }
 
 #[derive(Debug, Args)]
@@ -585,6 +589,12 @@ fn run_release_assets(
     let result = match args.action {
         ReleaseAssetsAction::CheckTag(a) => crate::project_text(root)
             .and_then(|text| crate::check_tag(&a.tag, &text))
+            .and_then(|line| {
+                if a.require_main {
+                    crate::require_on_main(root)?;
+                }
+                Ok(line)
+            })
             .map(|line| {
                 let _ = writeln!(out, "{line}");
             }),

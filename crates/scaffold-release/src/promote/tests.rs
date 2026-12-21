@@ -16,6 +16,9 @@ struct World {
     attested: Vec<(String, String, Option<String>)>,
     known_bad: Vec<(String, String)>,
     run: Option<ReleaseRun>,
+    /// What GitHub's compare of the release commit with `main` says, and each commit it was asked about.
+    main_status: String,
+    compared: Vec<String>,
     latest: Option<String>,
     /// What the edit does to the world, so a test can make it go wrong.
     on_edit: Option<fn(&mut World)>,
@@ -74,6 +77,8 @@ fn world() -> World {
                 job("Verify the published release on ubuntu-latest", "success"),
             ],
         }),
+        main_status: "ahead".to_owned(),
+        compared: Vec::new(),
         latest: Some("v0.1.4".to_owned()),
         on_edit: None,
         edits: Vec::new(),
@@ -125,6 +130,11 @@ impl PromoteDeps for Fake {
     }
     fn release_run(&self, _: &str) -> Result<Option<ReleaseRun>, String> {
         Ok(self.0.borrow().run.clone())
+    }
+    fn compare_with_main(&self, sha: &str) -> Result<String, String> {
+        let mut w = self.0.borrow_mut();
+        w.compared.push(sha.to_owned());
+        Ok(w.main_status.clone())
     }
     fn latest_tag(&self) -> Option<String> {
         self.0.borrow().latest.clone()
@@ -188,7 +198,8 @@ fn a_dry_run_passes_every_guard_and_edits_nothing() {
             "release state",
             "assets, attestation and digests",
             "known bad",
-            "release run"
+            "release run",
+            "on main"
         ]
     );
     assert_eq!(edits(&fake), 0);
@@ -352,6 +363,48 @@ fn the_release_workflow_must_have_succeeded_for_the_tag_verify_job_included() {
 }
 
 #[test]
+fn a_release_whose_commit_is_not_on_main_is_refused_in_the_dry_run_and_the_real_run() {
+    for (status, dry_run) in [
+        ("behind", true),
+        ("behind", false),
+        ("diverged", true),
+        ("diverged", false),
+    ] {
+        let mut w = world();
+        w.main_status = status.to_owned();
+        let (fake, message, _) = refused(w, dry_run, MAIN, TAG);
+        assert_eq!(
+            message,
+            format!(
+                "on main: the commit {HEAD_SHA} the release run built is {status} main, so it is not on main"
+            )
+        );
+        assert_eq!(fake.0.borrow().compared, [HEAD_SHA]);
+        assert_eq!(edits(&fake), 0);
+    }
+}
+
+#[test]
+fn a_release_commit_that_main_contains_or_is_passes_the_on_main_guard() {
+    for status in ["ahead", "identical"] {
+        let mut w = world();
+        w.main_status = status.to_owned();
+        let (fake, result) = run(w, false, MAIN, TAG);
+        assert!(result.unwrap().promoted, "{status}");
+        assert_eq!(fake.0.borrow().compared, [HEAD_SHA]);
+    }
+}
+
+#[test]
+fn with_no_release_run_the_on_main_guard_is_never_reached() {
+    let mut w = world();
+    w.run = None;
+    let (fake, _, report) = refused(w, false, MAIN, TAG);
+    assert_eq!(report.steps.last().unwrap().guard, "release run");
+    assert!(fake.0.borrow().compared.is_empty());
+}
+
+#[test]
 fn the_attestation_is_pinned_to_the_tag_and_the_commit_the_release_run_built_before_and_after_the_edit()
  {
     let (fake, result) = run(world(), false, MAIN, TAG);
@@ -461,6 +514,9 @@ impl PromoteDeps for Down {
     fn release_run(&self, _: &str) -> Result<Option<ReleaseRun>, String> {
         unreachable!()
     }
+    fn compare_with_main(&self, _: &str) -> Result<String, String> {
+        unreachable!()
+    }
     fn latest_tag(&self) -> Option<String> {
         unreachable!()
     }
@@ -541,6 +597,7 @@ printf 'content of %s' "$pattern" > "$dir/$pattern" ;;
   "run list") echo '[{{"databaseId":1,"status":"in_progress","conclusion":""}},{{"databaseId":7,"status":"completed","conclusion":"success","headSha":"abc123"}}]' ;;
   "run view") echo '{{"jobs":[{{"name":"Attest and publish","conclusion":"success"}}]}}' ;;
   "api repos/o/r/releases/latest") echo 'v0.1.5' ;;
+  "api repos/o/r/compare/abc123...main") echo 'ahead' ;;
 esac
 "#,
             log = log.display()
@@ -591,6 +648,7 @@ fn the_gh_calls_carry_the_arguments_the_typescript_passed() {
     gh.verify_attestation("checksums.txt", b"x", TAG, Some("abc123"))
         .unwrap();
     let run = gh.release_run(TAG).unwrap().unwrap();
+    assert_eq!(gh.compare_with_main("abc123").unwrap(), "ahead");
     assert_eq!(run.conclusion, "success");
     assert_eq!(run.head_sha, "abc123");
     assert_eq!(run.jobs, [job("Attest and publish", "success")]);
@@ -651,6 +709,7 @@ fn the_gh_calls_carry_the_arguments_the_typescript_passed() {
                 "databaseId,status,conclusion,headSha"
             ]),
             args(&["run", "view", "7", "--repo", "o/r", "--json", "jobs"]),
+            args(&["api", "repos/o/r/compare/abc123...main", "--jq", ".status"]),
             args(&["api", "repos/o/r/releases/latest", "--jq", ".tag_name"]),
             args(&[
                 "release",

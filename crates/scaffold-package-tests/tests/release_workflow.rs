@@ -195,6 +195,37 @@ fn the_tag_is_checked_against_pkl_project_before_anything_is_built() {
     assert!(needs(WF.job("release")).contains(&"package".to_owned()));
 }
 
+// Issue #681: the tag ruleset blocks moving a tag, not creating one, so a tag push checks that its commit is on main. The
+// dry run, which runs on the release branch before the merge, must not ask, or every dry run would fail.
+#[test]
+fn a_tag_push_requires_its_commit_on_main_and_a_dry_run_does_not() {
+    let steps = WF.steps("prepare");
+    let checkout = steps
+        .iter()
+        .find(|s| uses_of(s).starts_with("actions/checkout@"))
+        .expect("prepare checks out the repository");
+    assert_eq!(checkout["with"]["fetch-depth"], 0);
+    let check = steps
+        .iter()
+        .map(run_of)
+        .find(|r| r.contains("release-assets check-tag \"$REF_NAME\""))
+        .expect("the tag check");
+    assert!(
+        check.contains("release-assets check-tag \"$REF_NAME\" --require-main"),
+        "{check}"
+    );
+    let dry_runs: Vec<&str> = steps
+        .iter()
+        .flat_map(|s| run_of(s).lines())
+        .filter(|l| l.contains("check-tag \"v$VERSION\"") || l.contains("release-assets version"))
+        .collect();
+    assert!(!dry_runs.is_empty());
+    assert!(
+        dry_runs.iter().all(|r| !r.contains("--require-main")),
+        "{dry_runs:?}"
+    );
+}
+
 // Phase 1 of docs/ts-tooling-rust-port.md: the release-assets step is the Rust tool crates/scaffold-release. Building it runs the build scripts
 // of every crate it depends on, so it is built in a job that cannot write and has no token, and the jobs that can write (or that hold the
 // token to read releases) only download the finished binary and check its checksum before they run it.

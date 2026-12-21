@@ -1,7 +1,7 @@
 //! The token that authenticates as the reporter App: a short-lived RS256 JWT, exchanged for an installation token by the Worker.
 //!
 //! This crate only builds the part to sign. The Worker signs it with the platform's WebCrypto, so the App's private key never enters
-//! Rust code: the `rsa` crate's private-key operations are not constant time (RUSTSEC-2023-0071), and this crate uses it for public keys only.
+//! Rust code; this crate uses `rsa` for public keys only.
 
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;

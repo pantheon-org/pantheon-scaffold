@@ -6,38 +6,58 @@ use std::sync::OnceLock;
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use rsa::pkcs1v15::SigningKey;
+use rsa::sha2::Sha256;
 use rsa::signature::{SignatureEncoding, Signer};
 use rsa::traits::PublicKeyParts;
-use rsa::{RsaPrivateKey, RsaPublicKey};
+use rsa::{PrivateKey, PublicKey};
 use scaffold_reporter_verify::app::{LIFETIME, signing_input};
 use scaffold_reporter_verify::jwt::{Claims, ISSUER, SKEW, VerifyError, verify};
 use scaffold_reporter_verify::request::{MAX_BODY_BYTES, RequestError, comment};
 use serde_json::{Value, json};
-use sha2::Sha256;
 
 const NOW: u64 = 1_800_000_000;
 const AUDIENCE: &str = "pantheon-scaffold-adoption";
 
-fn key() -> &'static RsaPrivateKey {
-    static KEY: OnceLock<RsaPrivateKey> = OnceLock::new();
-    KEY.get_or_init(|| RsaPrivateKey::new(&mut rand::thread_rng(), 1024).unwrap())
+fn key() -> &'static PrivateKey {
+    static KEY: OnceLock<PrivateKey> = OnceLock::new();
+    KEY.get_or_init(|| PrivateKey::new(&mut rand::rng(), 1024).unwrap())
 }
 
-fn other_key() -> &'static RsaPrivateKey {
-    static KEY: OnceLock<RsaPrivateKey> = OnceLock::new();
-    KEY.get_or_init(|| RsaPrivateKey::new(&mut rand::thread_rng(), 1024).unwrap())
+fn other_key() -> &'static PrivateKey {
+    static KEY: OnceLock<PrivateKey> = OnceLock::new();
+    KEY.get_or_init(|| PrivateKey::new(&mut rand::rng(), 1024).unwrap())
 }
 
 fn b64(bytes: impl AsRef<[u8]>) -> String {
     URL_SAFE_NO_PAD.encode(bytes)
 }
 
+/// Big-endian bytes with the leading zeros stripped, as a JWK carries them.
+fn minimal(bytes: &[u8]) -> Vec<u8> {
+    let first = bytes.iter().position(|b| *b != 0).unwrap_or(bytes.len());
+    bytes[first..].to_vec()
+}
+
+/// A key set holding one RSA key with the given base64url modulus and exponent under `k1`.
+fn key_set(n: &str, e: &str) -> String {
+    json!({"keys": [{"kty": "RSA", "kid": "k1", "n": n, "e": e}]}).to_string()
+}
+
+/// An odd modulus of exactly `bits` bits: every bit set. It is no real key, so a signature never checks against it, but it
+/// passes or fails the size limits on its size alone.
+fn modulus_of(bits: usize) -> String {
+    let mut bytes = vec![0xff_u8; bits.div_ceil(8)];
+    let spare = bytes.len() * 8 - bits;
+    bytes[0] >>= spare;
+    b64(bytes)
+}
+
 fn jwks(kid: &str) -> String {
-    let public = RsaPublicKey::from(key());
+    let public = PublicKey::from(key());
     json!({"keys": [
         {"kty": "RSA", "kid": "other", "n": "AQAB", "e": "AQAB"},
         {"kty": "EC", "kid": kid},
-        {"kty": "RSA", "kid": kid, "n": b64(public.n().to_bytes_be()), "e": b64(public.e().to_bytes_be())},
+        {"kty": "RSA", "kid": kid, "n": b64(minimal(&public.n().to_be_bytes())), "e": b64(minimal(&public.e().to_be_bytes()))},
     ]})
     .to_string()
 }
@@ -54,7 +74,7 @@ fn claims() -> Value {
     })
 }
 
-fn sign_with(signer: &RsaPrivateKey, header: &Value, payload: &Value) -> String {
+fn sign_with(signer: &PrivateKey, header: &Value, payload: &Value) -> String {
     let signed = format!("{}.{}", b64(header.to_string()), b64(payload.to_string()));
     let signature = SigningKey::<Sha256>::new(signer.clone()).sign(signed.as_bytes());
     format!("{signed}.{}", b64(signature.to_bytes()))
@@ -196,6 +216,61 @@ fn an_unknown_missing_or_unusable_key_is_refused() {
     assert_eq!(
         verify(&token(&claims()), &bad_modulus, AUDIENCE, NOW),
         Err(VerifyError::UnknownKey)
+    );
+}
+
+#[test]
+fn an_empty_modulus_or_exponent_is_refused_without_a_panic() {
+    let public = PublicKey::from(key());
+    let n = b64(minimal(&public.n().to_be_bytes()));
+    for set in [key_set("", "AQAB"), key_set(&n, "")] {
+        assert_eq!(
+            verify(&token(&claims()), &set, AUDIENCE, NOW),
+            Err(VerifyError::UnknownKey)
+        );
+    }
+}
+
+#[test]
+fn a_key_outside_1024_to_4096_bits_is_refused_before_its_signature() {
+    for bits in [512, 1023, 4097, 8192] {
+        assert_eq!(
+            verify(
+                &token(&claims()),
+                &key_set(&modulus_of(bits), "AQAB"),
+                AUDIENCE,
+                NOW
+            ),
+            Err(VerifyError::UnknownKey),
+            "a {bits}-bit modulus"
+        );
+    }
+    for bits in [1024, 4096] {
+        assert_eq!(
+            verify(
+                &token(&claims()),
+                &key_set(&modulus_of(bits), "AQAB"),
+                AUDIENCE,
+                NOW
+            ),
+            Err(VerifyError::Signature),
+            "a {bits}-bit modulus is a usable key, so only its signature fails"
+        );
+    }
+}
+
+#[test]
+fn a_modulus_with_a_leading_zero_byte_still_verifies() {
+    let public = PublicKey::from(key());
+    let mut n = vec![0];
+    n.extend(minimal(&public.n().to_be_bytes()));
+    let set = key_set(&b64(n), &b64(minimal(&public.e().to_be_bytes())));
+    assert_eq!(
+        verify(&token(&claims()), &set, AUDIENCE, NOW),
+        Ok(Claims {
+            repository: "pantheon-org/consumer".to_owned(),
+            repository_owner: "pantheon-org".to_owned(),
+        })
     );
 }
 

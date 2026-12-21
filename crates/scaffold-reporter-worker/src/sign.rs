@@ -1,6 +1,6 @@
-//! RS256 signing with the platform's WebCrypto, so the App's private key never enters Rust code (`rsa`'s private-key operations are not
-//! constant time, RUSTSEC-2023-0071). The key is a PKCS#8 PEM, which is what WebCrypto imports; GitHub's download is PKCS#1, so the guide
-//! converts it once with `openssl pkcs8 -topk8 -nocrypt`.
+//! RS256 signing with the platform's WebCrypto, so the App's private key never enters Rust code. The key is a
+//! PKCS#8 PEM, which is what WebCrypto imports; GitHub's download is PKCS#1, so the guide converts it once with
+//! `openssl pkcs8 -topk8 -nocrypt`.
 
 use base64::Engine;
 use base64::engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD};

@@ -7,15 +7,18 @@ use std::fmt;
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use rsa::pkcs1v15::{Signature, VerifyingKey};
+use rsa::sha2::Sha256;
 use rsa::signature::Verifier;
-use rsa::{BigUint, RsaPublicKey};
+use rsa::{BoxedUint, PublicKey};
 use serde::Deserialize;
-use sha2::Sha256;
 
 /// The issuer of every token a GitHub Actions run can ask for.
 pub const ISSUER: &str = "https://token.actions.githubusercontent.com";
 /// How far the clocks of GitHub and the verifier may differ, in seconds, for `nbf` and `iat`.
 pub const SKEW: u64 = 60;
+/// The modulus sizes a key may have, in bits. GitHub signs with 2048-bit keys; rsa's own default would also take keys up to
+/// 8192 bits, which this verifier has never accepted.
+pub const KEY_BITS: std::ops::RangeInclusive<usize> = 1024..=4096;
 
 /// What a verified token proves.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -99,7 +102,13 @@ fn decode(part: &str, what: &'static str) -> Result<Vec<u8>, VerifyError> {
         .map_err(|_| VerifyError::Malformed(what))
 }
 
-fn key_for(jwks: &str, kid: &str) -> Result<RsaPublicKey, VerifyError> {
+/// Reads one key part, big-endian and base64url, as JWKs carry it. An empty part reads as zero, which the key check refuses.
+fn key_part(part: &str, what: &'static str) -> Result<BoxedUint, VerifyError> {
+    let bytes = decode(part, what).map_err(|_| VerifyError::UnknownKey)?;
+    Ok(BoxedUint::from_be_slice_vartime(&bytes))
+}
+
+fn key_for(jwks: &str, kid: &str) -> Result<PublicKey, VerifyError> {
     let set: Jwks = serde_json::from_str(jwks).map_err(|_| VerifyError::UnknownKey)?;
     let jwk = set
         .keys
@@ -109,13 +118,9 @@ fn key_for(jwks: &str, kid: &str) -> Result<RsaPublicKey, VerifyError> {
     let (Some(n), Some(e)) = (jwk.n, jwk.e) else {
         return Err(VerifyError::UnknownKey);
     };
-    let n = BigUint::from_bytes_be(
-        &decode(&n, "the key modulus").map_err(|_| VerifyError::UnknownKey)?,
-    );
-    let e = BigUint::from_bytes_be(
-        &decode(&e, "the key exponent").map_err(|_| VerifyError::UnknownKey)?,
-    );
-    RsaPublicKey::new(n, e).map_err(|_| VerifyError::UnknownKey)
+    let n = key_part(&n, "the key modulus")?;
+    let e = key_part(&e, "the key exponent")?;
+    PublicKey::new_with_size_limits(n, e, KEY_BITS).map_err(|_| VerifyError::UnknownKey)
 }
 
 /// Verifies `token` against `jwks` (the body of GitHub's key endpoint) at `now` (seconds since the epoch) for `audience`.

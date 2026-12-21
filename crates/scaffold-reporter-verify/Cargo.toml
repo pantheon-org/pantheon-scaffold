@@ -8,14 +8,13 @@ rust-version.workspace = true
 publish = false
 
 [dependencies]
-rsa = { version = "0.9", features = ["sha2"] }
-sha2 = "0.10"
-base64 = "0.22"
+rsa = { version = "0.10", default-features = false, features = ["pkcs1v15"] }
+base64 = "0.23"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 
 [dev-dependencies]
-rand = "0.8"
+rand = "0.10"
 
 [lints]
 workspace = true

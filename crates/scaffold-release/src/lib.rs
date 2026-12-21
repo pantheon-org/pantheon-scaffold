@@ -9,6 +9,7 @@ pub mod backlog;
 pub mod baseline;
 pub mod build_rust;
 pub(crate) mod cli;
+pub(crate) mod deny;
 pub mod json;
 pub mod not_doing;
 pub mod notify;

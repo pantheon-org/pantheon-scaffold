@@ -47,7 +47,7 @@ fn orders_by_priority_then_effort_then_age() {
 
 #[test]
 fn the_page_starts_with_the_marker_that_finds_its_issue() {
-    let page = render_page(&[rated(1)]).unwrap();
+    let page = render_page(&[rated(1)], &Gate::Off).unwrap();
     assert!(
         page.starts_with(&format!("{MARKER}\n# Backlog\n")),
         "{page}"
@@ -58,12 +58,15 @@ fn the_page_starts_with_the_marker_that_finds_its_issue() {
 fn an_issue_missing_a_field_is_listed_first_and_once() {
     let mut untyped = rated(9);
     untyped.kind = None;
-    let page = render_page(&[
-        rated(1),
-        issue(7, None, Some("Low"), "2026-01-01"),
-        issue(8, Some("Urgent"), None, "2026-01-01"),
-        untyped,
-    ])
+    let page = render_page(
+        &[
+            rated(1),
+            issue(7, None, Some("Low"), "2026-01-01"),
+            issue(8, Some("Urgent"), None, "2026-01-01"),
+            untyped,
+        ],
+        &Gate::Off,
+    )
     .unwrap();
     assert_eq!(headings(&page), ["## Missing a field (3)", "## High (1)"]);
     assert!(page.contains("4 open: 3 missing a field"), "{page}");
@@ -94,7 +97,7 @@ fn each_open_issue_sits_in_the_first_section_that_applies() {
     blocked.pull_requests = vec![50];
     let mut progress = rated(4);
     progress.pull_requests = vec![51];
-    let page = render_page(&[rated(1), human, blocked, progress]).unwrap();
+    let page = render_page(&[rated(1), human, blocked, progress], &Gate::Off).unwrap();
     assert_eq!(
         headings(&page),
         [
@@ -181,7 +184,7 @@ fn an_issue_of_type_dashboard_is_non_work_whatever_its_title_and_body() {
 fn a_dashboard_typed_issue_is_left_off_the_page_and_count() {
     let mut dashboard = issue(600, None, None, "2026-01-01");
     dashboard.kind = Some(DASHBOARD_TYPE.to_owned());
-    let page = render_page(&[rated(1), dashboard]).unwrap();
+    let page = render_page(&[rated(1), dashboard], &Gate::Off).unwrap();
     assert!(!page.contains("issues/600"), "{page}");
     assert!(page.contains("1 open:"), "{page}");
 }
@@ -193,7 +196,7 @@ fn the_dependency_dashboard_is_left_off_the_page_but_a_pinned_work_issue_is_not(
     dashboard.dashboard = true;
     let mut pinned_unrated = issue(437, None, Some("Low"), "2026-12-15");
     pinned_unrated.pinned = true;
-    let page = render_page(&[rated(1), dashboard, pinned_unrated]).unwrap();
+    let page = render_page(&[rated(1), dashboard, pinned_unrated], &Gate::Off).unwrap();
     assert!(!page.contains("issues/436"), "{page}");
     assert!(page.contains("## Missing a field (1)"), "{page}");
     assert!(page.contains("[#437](https://example.com/437)"), "{page}");
@@ -206,7 +209,7 @@ fn closed_issues_and_the_page_issue_are_left_off_the_page() {
     closed.state = "CLOSED".to_owned();
     let mut holder = issue(3, None, None, "2026-01-01");
     holder.page = Some(format!("{MARKER}\nold"));
-    let page = render_page(&[rated(1), closed, holder]).unwrap();
+    let page = render_page(&[rated(1), closed, holder], &Gate::Off).unwrap();
     assert!(page.contains("1 open:"), "{page}");
     assert_eq!(rows(&page).len(), 1);
     assert!(
@@ -219,21 +222,21 @@ fn closed_issues_and_the_page_issue_are_left_off_the_page() {
 fn a_title_is_one_table_cell() {
     let mut with_pipe = rated(9);
     with_pipe.title = "a | b\nc".to_owned();
-    let page = render_page(&[with_pipe]).unwrap();
+    let page = render_page(&[with_pipe], &Gate::Off).unwrap();
     assert!(page.contains("| a \\| b c |"), "{page}");
 }
 
 #[test]
 fn the_page_is_the_same_every_render_and_ends_in_one_newline() {
     let issues = vec![issue(2, Some("High"), Some("High"), "2026-02-01"), rated(1)];
-    let first = render_page(&issues).unwrap();
-    assert_eq!(first, render_page(&issues).unwrap());
+    let first = render_page(&issues, &Gate::Off).unwrap();
+    assert_eq!(first, render_page(&issues, &Gate::Off).unwrap());
     assert!(first.ends_with("|\n"), "{first:?}");
 }
 
 #[test]
 fn an_empty_tracker_is_a_page_with_no_sections() {
-    let page = render_page(&[]).unwrap();
+    let page = render_page(&[], &Gate::Off).unwrap();
     assert!(headings(&page).is_empty(), "{page}");
     assert!(page.contains("0 open:"), "{page}");
 }
@@ -494,19 +497,27 @@ esac
         };
         let mut issues = None;
         let mut dry_run = false;
+        let mut readiness = None;
         while let Some(word) = words.next() {
             match *word {
                 "--issues" => issues = Some(*words.next().expect("the test passes an issue file")),
                 "--dry-run" => dry_run = true,
+                "--readiness" => {
+                    readiness = Some((*words.next().expect("the test names a field")).to_owned());
+                }
                 other => panic!("test helper does not understand {other:?}"),
             }
         }
         let mut out = Vec::new();
         let mut err = Vec::new();
-        let code = command(
+        let request = Request {
             action,
-            issues,
+            source: issues,
             dry_run,
+            gate: Gate::from(readiness),
+        };
+        let code = command(
+            &request,
             self.dir.path(),
             &self.program.display().to_string(),
             &mut out,
@@ -617,7 +628,11 @@ fn publish_edits_the_page_issue_when_the_order_changed() {
 
 #[test]
 fn publish_writes_nothing_when_the_page_is_current() {
-    let page = render_page(&parse_issues(&payload(&[node(1, "work", false)])).unwrap()).unwrap();
+    let page = render_page(
+        &parse_issues(&payload(&[node(1, "work", false)])).unwrap(),
+        &Gate::Off,
+    )
+    .unwrap();
     let gh = FakeGh::new(&payload(&[node(1, "work", false), node(5, &page, true)]));
     let (code, out, err) = gh.run(&["publish"]);
     assert_eq!((code, err.as_str()), (0, ""));
@@ -756,7 +771,11 @@ fn a_page_of_exactly_the_limit_is_written() {
 
 #[test]
 fn a_dry_run_with_a_saved_payload_needs_no_gh_and_says_whether_the_page_would_change() {
-    let current = render_page(&parse_issues(&payload(&[node(1, "work", false)])).unwrap()).unwrap();
+    let current = render_page(
+        &parse_issues(&payload(&[node(1, "work", false)])).unwrap(),
+        &Gate::Off,
+    )
+    .unwrap();
     let gh = FakeGh::new("[]");
     std::fs::write(
         gh.dir.path().join("same.json"),
@@ -817,7 +836,7 @@ fn type_and_effort_are_pills_and_an_unset_or_retired_value_is_text() {
         "Bug",
         "a value is looked up on its own axis"
     );
-    let page = render_page(&[rated(1)]).unwrap();
+    let page = render_page(&[rated(1)], &Gate::Off).unwrap();
     assert!(
         page.contains(&format!(
             "| ![Task]({PILL_BASE}/type-task.svg) | ![Low]({PILL_BASE}/effort-low.svg) |"
@@ -1050,7 +1069,7 @@ fn a_branch_moves_only_the_open_issue_it_names_into_progress() {
             (7, vec![])
         ]
     );
-    let page = render_page(&issues).unwrap();
+    let page = render_page(&issues, &Gate::Off).unwrap();
     assert_eq!(
         headings(&page),
         ["## High (2)", "## In progress (1)"],
@@ -1070,7 +1089,7 @@ fn an_issue_with_a_branch_and_a_pull_request_is_listed_once_with_both() {
     let mut both = rated(545);
     both.pull_requests = vec![600];
     both.branches = vec!["feat/545-slug".to_owned()];
-    let page = render_page(&[both]).unwrap();
+    let page = render_page(&[both], &Gate::Off).unwrap();
     assert_eq!(headings(&page), ["## In progress (1)"]);
     assert!(page.contains("| #600, `feat/545-slug` |"), "{page}");
 }
@@ -1080,7 +1099,7 @@ fn a_branch_does_not_override_a_section_that_comes_first() {
     let mut blocked = rated(3);
     blocked.blocked_by = vec![1];
     blocked.branches = vec!["feat/3-slug".to_owned()];
-    let page = render_page(&[blocked]).unwrap();
+    let page = render_page(&[blocked], &Gate::Off).unwrap();
     assert_eq!(headings(&page), ["## Blocked (1)"]);
 }
 
@@ -1104,4 +1123,5 @@ fn every_page_of_branches_is_read() {
     assert!(out.contains("## In progress (1)"), "{out}");
 }
 
+mod readiness;
 mod shipped;

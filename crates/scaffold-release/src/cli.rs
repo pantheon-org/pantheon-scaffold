@@ -324,6 +324,10 @@ pub(crate) struct IssuesArgs {
     /// Saved issues payload
     #[usage(long, value_name = "FILE")]
     pub(crate) issues: Option<String>,
+
+    /// Rank only issues whose FIELD reads Ready
+    #[usage(long, value_name = "FIELD")]
+    pub(crate) readiness: Option<String>,
 }
 
 #[derive(Debug, Subcommands)]
@@ -578,11 +582,12 @@ pub(crate) fn dispatch(
             DenyAction::Due => crate::deny::command(root, out, err),
         },
         ReleaseCommand::Backlog(a) => {
-            let (action, issues) = match a.action {
-                ReleaseBacklogAction::Render(i) => (crate::backlog::Action::Render, i.issues),
-                ReleaseBacklogAction::Check(i) => (crate::backlog::Action::Check, i.issues),
+            let (action, i) = match a.action {
+                ReleaseBacklogAction::Render(i) => (crate::backlog::Action::Render, i),
+                ReleaseBacklogAction::Check(i) => (crate::backlog::Action::Check, i),
             };
-            crate::backlog::command(action, issues.as_deref(), root, out, err)
+            let gate = i.readiness.into();
+            crate::backlog::command(action, i.issues.as_deref(), &gate, root, out, err)
         }
         ReleaseCommand::Adoption(a) => adoption_command(a, root, out, err),
         ReleaseCommand::Notify(a) => {

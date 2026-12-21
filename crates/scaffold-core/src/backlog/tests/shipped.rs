@@ -39,7 +39,7 @@ fn a_merged_pull_request_that_says_refs_lists_the_issue_as_possibly_shipped() {
     ));
     assert_eq!(issue.merged_refs, [60]);
     assert_eq!(shipped(&issue), [Shipped::Merged(vec![60])]);
-    assert_eq!(section(&issue), Section::Shipped);
+    assert_eq!(section(&issue, &Gate::Off), Section::Shipped);
     for refs in ["refs #5", "Ref: #5", "REFS  #5"] {
         let issue = parsed(referenced(
             5,
@@ -73,7 +73,7 @@ fn a_mention_that_is_not_refs_does_not_count() {
             (0, 0),
         ));
         assert!(issue.merged_refs.is_empty(), "{body:?} counted");
-        assert_eq!(section(&issue), Section::Ranked, "{body:?}");
+        assert_eq!(section(&issue, &Gate::Off), Section::Ranked, "{body:?}");
     }
 }
 
@@ -116,7 +116,7 @@ fn a_feature_is_judged_by_its_sub_issues_not_by_a_merged_refs() {
     ));
     assert_eq!(issue.merged_refs, [60]);
     assert!(shipped(&issue).is_empty());
-    assert_eq!(section(&issue), Section::Ranked);
+    assert_eq!(section(&issue, &Gate::Off), Section::Ranked);
 }
 
 #[test]
@@ -158,7 +158,7 @@ fn an_open_pull_request_that_names_the_issue_keeps_it_in_progress() {
         (0, 0),
     ));
     assert_eq!(issue.pull_requests, [70]);
-    assert_eq!(section(&issue), Section::Progress);
+    assert_eq!(section(&issue, &Gate::Off), Section::Progress);
     let release = parsed(referenced(
         5,
         "Task",
@@ -200,11 +200,11 @@ fn a_branch_or_a_blocker_comes_before_possibly_shipped() {
         (0, 0),
     ));
     branch.branches = vec!["feat/5-slug".to_owned()];
-    assert_eq!(section(&branch), Section::Progress);
+    assert_eq!(section(&branch, &Gate::Off), Section::Progress);
     let mut blocked = branch.clone();
     blocked.branches.clear();
     blocked.blocked_by = vec![1];
-    assert_eq!(section(&blocked), Section::Blocked);
+    assert_eq!(section(&blocked, &Gate::Off), Section::Blocked);
 }
 
 #[test]
@@ -267,7 +267,7 @@ fn the_page_lists_possibly_shipped_issues_with_the_reason() {
     let feature = parsed(referenced(6, "Feature", "work", &[], (2, 2)));
     let mut dashboard = parsed(referenced(7, "Dashboard", "work", &[], (1, 1)));
     dashboard.ticked = true;
-    let page = render_page(&[rated(1), merged, feature, dashboard]).unwrap();
+    let page = render_page(&[rated(1), merged, feature, dashboard], &Gate::Off).unwrap();
     assert_eq!(headings(&page), ["## Possibly shipped (2)", "## High (1)"]);
     assert!(
         page.contains("| [#5](https://example.com/5) | merged #60, #61 |"),

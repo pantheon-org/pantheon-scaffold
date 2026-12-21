@@ -292,6 +292,14 @@ person** (the `needs-human` label), **Blocked** (an open issue in its `blockedBy
 clock, so the same tracker renders the same page, and the issue changes only when the order does.
 
 A pull request opening or merging, and a field edited on its own, send no `issues` event, so those reach the page at the nightly run.
+
+`render` and `publish` (and `scaffold-release backlog render` and `check`) take `--readiness <field>`, which gates the ranked tables on a
+single-select issue field ([#684](https://github.com/pantheon-org/pantheon-scaffold/issues/684)). An issue that no section above claims is
+ranked only when that field reads `Ready`; otherwise it is listed under **Needs review**, after "Possibly shipped" and before the
+priorities, and the summary line counts it. Without the flag the page is unchanged, whatever the field says. Under the flag every
+command warns, without failing, when no issue carries a value for the field (a misspelt or missing field would otherwise leave every
+open issue waiting; a workflow token cannot list the owner's fields to check the name), and `scaffold-release backlog check` fails on
+a value other than `Backlog` or `Ready`.
 Non-work issues are left out of the page and the check: any issue of type `Dashboard`, which includes the published Backlog issue
 and Renovate's pinned Dependency Dashboard, with the published page's body marker and Renovate's fixed title together with its
 dashboard body signature kept as fallbacks for older payloads. A repository without the
@@ -300,7 +308,7 @@ characters, and `publish` fails rather than cut the page. The runner that runs t
 `upgrade` moves with the package. This repository turns the option on and builds the runner from its own checkout
 (`presets/backlog-issue.pkl`); its own `scaffold-release backlog check` leaves every non-work issue out.
 
-Checked by `crates/scaffold-core/src/backlog/tests.rs` (the sections, the order, the payload, the "Possibly shipped" rules in `backlog/tests/shipped.rs`, and `publish` against a stand-in `gh`:
+Checked by `crates/scaffold-core/src/backlog/tests.rs` (the sections, the order, the payload, the "Possibly shipped" rules in `backlog/tests/shipped.rs`, the readiness gate in `backlog/tests/readiness.rs`, and `publish` against a stand-in `gh`:
 create and pin, edit, nothing to write, a refused pin, the oldest page issue, `--dry-run`, a page too long, and the dashboard type:
 set, already set or closed, no such type, refused, dropped or unreadable),
 `crates/scaffold-package-tests/tests/backlog_issue.rs` (the default renders nothing, the triggers, the permissions, the step, the marker

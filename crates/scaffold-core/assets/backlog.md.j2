@@ -7,7 +7,7 @@ keeps it in the one issue whose body starts with the marker line above, and over
 on its next run. The `Priority` and `Effort` fields on the issues are the source of truth: change
 an issue, not this page.
 
-{{ total }} open: {{ missing | length }} missing a field, {{ human | length }} waiting on a person, {{ blocked | length }} blocked, {{ progress | length }} in progress, {{ shipped | length }} possibly shipped.
+{{ total }} open: {{ missing | length }} missing a field, {{ human | length }} waiting on a person, {{ blocked | length }} blocked, {{ progress | length }} in progress, {{ shipped | length }} possibly shipped{% if gated %}, {{ review | length }} waiting on review{% endif %}.
 
 {% if missing %}## Missing a field ({{ missing | length }})
 
@@ -39,6 +39,17 @@ Close the issue, or open the pull request that finishes it; nothing here closes 
 | Issue | Why | Priority | Effort | Opened | Title |
 |---|---|---|---|---|---|
 {% for i in shipped %}| {{ i.link }} | {{ i.why }} | {{ i.priority }} | {{ i.effort }} | {{ i.opened }} | {{ i.title }} |
+{% endfor %}
+
+{% endif %}
+{% if review %}## Needs review ({{ review | length }})
+
+`{{ field }}` is not `{{ ready }}`: the issue review has not passed the issue, or no person has set it. Only `{{ ready }}`
+issues are ranked below.
+
+| Issue | Type | Priority | Effort | Opened | Title |
+|---|---|---|---|---|---|
+{% for i in review %}| {{ i.link }} | {{ i.type }} | {{ i.priority }} | {{ i.effort }} | {{ i.opened }} | {{ i.title }} |
 {% endfor %}
 
 {% endif %}

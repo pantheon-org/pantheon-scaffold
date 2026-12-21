@@ -9,7 +9,8 @@
 //!
 //! Each open work issue sits in exactly one section of the page: missing a field, then needs a person (the [`HUMAN_LABEL`]
 //! label), then blocked (an open issue in its `blockedBy`), then in progress (an open pull request that closes it or says `Refs` for it, or a remote branch named `<type>/<issue>-<slug>` for it), then possibly shipped
-//! (see [`shipped`]), and otherwise under its priority. Issues of type [`DASHBOARD_TYPE`], the published page and Renovate's Dependency Dashboard
+//! (see [`shipped`]), and otherwise under its priority. With a readiness field named ([`Gate`]), an issue no earlier section claims is
+//! ranked only when that field reads [`READY`], and waits under "Needs review" otherwise (#684, ADR-0059). Issues of type [`DASHBOARD_TYPE`], the published page and Renovate's Dependency Dashboard
 //! are not work and are left out.
 //! Within a section the order is priority, then effort, then the oldest first. Nothing here reads the clock, so the same
 //! tracker renders the same page.
@@ -17,6 +18,7 @@
 //! `gh issue list` cannot read an issue field, so the tracker is read with `gh api graphql`: one query per page of issues,
 //! following `pageInfo.endCursor` until it runs out. The program is a parameter so a test can stand a script in for `gh`.
 
+use std::collections::BTreeMap;
 use std::io::Write;
 use std::path::Path;
 
@@ -24,8 +26,10 @@ use serde_json::{Map, Value, json};
 
 use crate::template;
 
+mod readiness;
 mod shipped;
 
+pub use readiness::{BACKLOG, Gate, READINESS, READY};
 pub use shipped::{SHIPPED_QUERY, Shipped, shipped, shipped_reason};
 
 const TEMPLATE: &str = include_str!("../assets/backlog.md.j2");
@@ -142,6 +146,8 @@ pub struct Issue {
     pub effort: Option<String>,
     /// Labels the type and the fields replaced, still on the issue, so a stale label is reported instead of ignored.
     pub retired: Vec<String>,
+    /// The value of every other single-select issue field, by the field's name: what a readiness [`Gate`] reads.
+    pub selects: BTreeMap<String, String>,
     /// A `Priority` or `Effort` value the field no longer offers, so a renamed option is reported rather than silently unranked.
     pub unknown: Vec<String>,
     /// `OPEN` or `CLOSED`.
@@ -481,35 +487,44 @@ fn parse_nodes(nodes: &Value) -> Result<Vec<Issue>, String> {
                 issue.needs_human = true;
             }
         }
-        for field in entry
-            .pointer("/issueFieldValues/nodes")
-            .and_then(Value::as_array)
-            .into_iter()
-            .flatten()
-        {
-            let name = field
-                .pointer("/field/name")
-                .and_then(Value::as_str)
-                .unwrap_or_default();
-            let value = match field.get("value").and_then(Value::as_str) {
-                Some(value) if !value.is_empty() => value,
-                _ => continue,
-            };
-            let (axis, slot): (&[&str], &mut Option<String>) = match name {
-                "Priority" => (&PRIORITIES, &mut issue.priority),
-                "Effort" => (&EFFORTS, &mut issue.effort),
-                _ => continue,
-            };
-            *slot = Some(value.to_owned());
-            if !axis.contains(&value) {
-                issue
-                    .unknown
-                    .push(format!("{name} {value:?} is not a value the field offers"));
-            }
-        }
+        read_fields(entry, &mut issue);
         issues.push(issue);
     }
     Ok(issues)
+}
+
+/// Reads the single-select issue field values of `entry`: `Priority` and `Effort` onto their axes, reporting a value the
+/// axis does not offer, and every other field into [`Issue::selects`]. An empty value is unset.
+fn read_fields(entry: &Value, issue: &mut Issue) {
+    for field in entry
+        .pointer("/issueFieldValues/nodes")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+    {
+        let name = field
+            .pointer("/field/name")
+            .and_then(Value::as_str)
+            .unwrap_or_default();
+        let value = match field.get("value").and_then(Value::as_str) {
+            Some(value) if !value.is_empty() => value,
+            _ => continue,
+        };
+        let (axis, slot): (&[&str], &mut Option<String>) = match name {
+            "Priority" => (&PRIORITIES, &mut issue.priority),
+            "Effort" => (&EFFORTS, &mut issue.effort),
+            _ => {
+                issue.selects.insert(name.to_owned(), value.to_owned());
+                continue;
+            }
+        };
+        *slot = Some(value.to_owned());
+        if !axis.contains(&value) {
+            issue
+                .unknown
+                .push(format!("{name} {value:?} is not a value the field offers"));
+        }
+    }
 }
 
 /// Whether `title` and `body` identify Renovate's pinned Dependency Dashboard: the fixed title together with Renovate's
@@ -667,11 +682,13 @@ pub enum Section {
     /// Looks finished: a merged `Refs` pull request, every acceptance box ticked, or every sub-issue closed. Only an issue
     /// nothing else claims lands here, so one with an open pull request or a live branch is in progress instead.
     Shipped,
+    /// Not ready under a readiness [`Gate`]: the review has not passed it and no person has set it.
+    Review,
     /// Ranked under its priority.
     Ranked,
 }
 
-pub fn section(issue: &Issue) -> Section {
+pub fn section(issue: &Issue, gate: &Gate) -> Section {
     if issue.is_missing_a_field() {
         Section::Missing
     } else if issue.needs_human {
@@ -682,17 +699,19 @@ pub fn section(issue: &Issue) -> Section {
         Section::Progress
     } else if !shipped(issue).is_empty() {
         Section::Shipped
+    } else if !gate.admits(issue) {
+        Section::Review
     } else {
         Section::Ranked
     }
 }
 
-/// The page for the open issues in `issues`: closed issues, issues of type [`DASHBOARD_TYPE`], the page's own issue and
+/// The page for the open issues in `issues`, ranking only what `gate` admits: closed issues, issues of type [`DASHBOARD_TYPE`], the page's own issue and
 /// Renovate's Dependency Dashboard are left out.
 ///
 /// # Errors
 /// Returns an error when the backlog template fails to render.
-pub fn render_page(issues: &[Issue]) -> Result<String, String> {
+pub fn render_page(issues: &[Issue], gate: &Gate) -> Result<String, String> {
     let open: Vec<Issue> = issues
         .iter()
         .filter(|issue| issue.is_open() && !issue.is_non_work())
@@ -702,7 +721,7 @@ pub fn render_page(issues: &[Issue]) -> Result<String, String> {
     let rows = |wanted: Section| -> Vec<Value> {
         sorted
             .iter()
-            .filter(|issue| section(issue) == wanted)
+            .filter(|issue| section(issue, gate) == wanted)
             .map(row)
             .collect()
     };
@@ -712,7 +731,8 @@ pub fn render_page(issues: &[Issue]) -> Result<String, String> {
         let ranked: Vec<Value> = sorted
             .iter()
             .filter(|issue| {
-                section(issue) == Section::Ranked && issue.priority.as_deref() == Some(priority)
+                section(issue, gate) == Section::Ranked
+                    && issue.priority.as_deref() == Some(priority)
             })
             .map(row)
             .collect();
@@ -731,6 +751,10 @@ pub fn render_page(issues: &[Issue]) -> Result<String, String> {
     context.insert("blocked".to_owned(), Value::Array(rows(Section::Blocked)));
     context.insert("progress".to_owned(), Value::Array(rows(Section::Progress)));
     context.insert("shipped".to_owned(), Value::Array(rows(Section::Shipped)));
+    context.insert("gated".to_owned(), json!(gate.field().is_some()));
+    context.insert("field".to_owned(), json!(gate.field().unwrap_or_default()));
+    context.insert("ready".to_owned(), json!(READY));
+    context.insert("review".to_owned(), Value::Array(rows(Section::Review)));
 
     let mut page = template::render(NAME, TEMPLATE, &context).map_err(|e| e.to_string())?;
     while page.ends_with("\n\n") {
@@ -1030,21 +1054,38 @@ pub enum Action {
     Publish,
 }
 
+/// One parsed `backlog` command.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Request<'a> {
+    pub action: Action,
+    /// A saved payload of issues, read instead of the tracker.
+    pub source: Option<&'a str>,
+    /// Print the page and say what a publish would do, writing nothing.
+    pub dry_run: bool,
+    /// Whether only ready issues are ranked.
+    pub gate: Gate,
+}
+
 /// Runs the parsed `backlog` command: `Render` prints the page; `Publish` writes it to the page issue, or with
-/// `dry_run` prints it and says what it would do. Returns the exit code: 0 done, 1 an error, 2 usage.
+/// `dry_run` prints it and says what it would do. Under a [`Gate`] it warns when no issue carries a value for the field. Returns the exit code: 0 done, 1 an error, 2 usage.
 ///
 /// # Panics
 ///
 /// Panics if the repository owner and name were not read when publishing, an internal invariant: publishing always reads the repository.
 pub fn command(
-    action: Action,
-    source: Option<&str>,
-    dry_run: bool,
+    request: &Request,
     root: &Path,
     program: &str,
     out: &mut dyn Write,
     err: &mut dyn Write,
 ) -> i32 {
+    let Request {
+        action,
+        source,
+        dry_run,
+        gate,
+    } = request;
+    let (action, source, dry_run) = (*action, *source, *dry_run);
     let result = (|| -> Result<Option<Outcome>, String> {
         let writes = action == Action::Publish && !dry_run;
         let repo = if source.is_none() || writes {
@@ -1057,7 +1098,10 @@ pub fn command(
             (None, Some((owner, name))) => from_gh(root, program, owner, name)?,
             (None, None) => unreachable!("a repository is read when there is no saved payload"),
         };
-        let page = render_page(&issues)?;
+        if let Some(warning) = gate.unseen(&issues) {
+            let _ = writeln!(err, "{warning}");
+        }
+        let page = render_page(&issues, gate)?;
         if action == Action::Render || dry_run {
             let _ = write!(out, "{page}");
             if dry_run {

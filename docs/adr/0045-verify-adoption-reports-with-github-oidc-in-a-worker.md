@@ -32,7 +32,7 @@ The checks are plain Rust in `crates/scaffold-reporter-verify`, tested natively;
 
 The new trust boundary is the Worker. Its secrets are the App's id and key; a leak of the key lets someone post as the App, bounded by Issues write on one repository, and the receiver's schema, size cap and one-report-per-repository-per-day rule. A forged name no longer works: a report is only accepted from the repository whose run proved itself. The owner must create a Cloudflare account and deploy the Worker, which is documented step by step in [the deploy guide](../guides/deploy-the-adoption-verifier.md); until that is done, an opted-in consumer's report fails with a visible job error and nothing is lost. A consumer's own OIDC claims are what GitHub issues for the run, so a fork's pull request cannot report: the job runs on a push to the default branch and on a schedule only.
 
-`rsa` stays in the lock file for verification, with an advisory ignore in `deny.toml` that expires on 17-03-2027. The Worker has its own `Cargo.lock` and a build-and-clippy job (`reporter-worker.yml`). Nothing here runs the Worker against Cloudflare in CI: the first deploy is the first live test.
+`rsa` stays in the lock file for verification. Since rsa 0.10 (#669), RUSTSEC-2023-0071 no longer matches it, so `deny.toml` carries no advisory ignore for it (corrected 21-12-2026; it said an ignore expiring on 17-03-2027). The Worker has its own `Cargo.lock` and a build-and-clippy job (`reporter-worker.yml`). Nothing here runs the Worker against Cloudflare in CI: the first deploy is the first live test.
 
 ## Evidence
 

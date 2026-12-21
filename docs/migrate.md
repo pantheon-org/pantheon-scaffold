@@ -58,7 +58,7 @@ Both flags take one path and repeat. A path must be a file the report lists as `
 
 ## The `migrate-repository` skill
 
-A list of differences does not say whether a difference matters. The runner carries a skill that does the sorting with an agent: it runs the dry run, reads each drifted file against the scaffold's, calls each difference cosmetic, a pin or timeout, or a change of behaviour, recommends `--keep` or `--overwrite` per file, asks you only about the behaviour changes, then writes, checks and opens one pull request.
+A list of differences does not say whether a difference matters. The runner carries a skill that does the sorting with an agent: it runs the dry run, reads each drifted file against the scaffold's, calls each difference cosmetic, a pin or timeout, or a change of behaviour, recommends `--keep` or `--overwrite` per file, asks you only about the behaviour changes, then writes, files an issue here for each kept addition other repositories would want, checks and opens one pull request.
 
 ```sh
 pantheon-scaffold skill --install              # copy it into the skills folder of each agent found on this machine, for this project

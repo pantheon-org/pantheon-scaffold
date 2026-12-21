@@ -1,6 +1,6 @@
 ---
 name: migrate-repository
-description: Walk an agent through bringing an existing repository under pantheon-scaffold with `pantheon-scaffold migrate`. Use when asked to onboard, adopt or migrate a repository, when a `migrate` dry run reports drifted files, or when someone must choose between keeping a file as a Preset and replacing it with the scaffold's file. It reads each drifted file's difference, sorts it as cosmetic, a pin or timeout, or a change of behaviour, recommends keep or overwrite per file, asks the owner about behaviour changes only, then writes, checks and opens one pull request. Not for upgrading a repository that already has a scaffold.pkl, and not for adding a Builtin.
+description: Walk an agent through bringing an existing repository under pantheon-scaffold with `pantheon-scaffold migrate`. Use when asked to onboard, adopt or migrate a repository, when a `migrate` dry run reports drifted files, or when someone must choose between keeping a file as a Preset and replacing it with the scaffold's file. It reads each drifted file's difference, sorts it as cosmetic, a pin or timeout, or a change of behaviour, recommends keep or overwrite per file, asks the owner about behaviour changes only, then writes, files an issue for each kept addition other repositories would want, checks and opens one pull request. Not for upgrading a repository that already has a scaffold.pkl, and not for adding a Builtin.
 ---
 
 # Migrate a repository under pantheon-scaffold
@@ -95,7 +95,20 @@ mise lock
 
 Verify: the command exits 0 and prints the Presets proof for each kept file; `git status` lists `scaffold.pkl`, the new files and `presets/`.
 
-### 6. Check, then open one pull request
+### 6. Findings to feed back
+
+Under each `preset` line, `migrate` lists what the kept file `adds beyond the scaffold's file:`. Each line is a candidate, not a finding: a setting only this repository needs stays in its Preset, and one other repositories would want belongs in the scaffold. A line marked `(inert: enabled is false)` changes nothing today. For each kept file with an addition worth sharing, search `pantheon-org/pantheon-scaffold` for an open or closed issue that already covers it, then file one issue per file, grouping its additions:
+
+```bash
+gh issue list --repo pantheon-org/pantheon-scaffold --state all --search "<Builtin> in:title"
+gh issue create --repo pantheon-org/pantheon-scaffold --type Task --title "feat(<Builtin>): <what to carry>" --body-file issue.md
+```
+
+The body needs the sections the scaffold's backlog check reads: `## Gap`, `## Evidence` (the `adds` lines and a link to the Preset), `## Proposed change`, `## Consumer impact`, `## Acceptance criteria` and `## Conditions of satisfaction`. Name the issues in the pull request of step 7.
+
+Verify: every `adds` block is either covered by an issue (new or existing) or named in the pull request as this repository's own.
+
+### 7. Check, then open one pull request
 
 ```bash
 pantheon-scaffold check scaffold.pkl

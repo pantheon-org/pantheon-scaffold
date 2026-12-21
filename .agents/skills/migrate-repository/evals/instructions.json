@@ -37,6 +37,10 @@
       "why_given": "new knowledge"
     },
     {
+      "instruction": "Read the `adds beyond the scaffold's file:` lines under each kept Preset and, after searching for an existing issue, file one issue per kept file in `pantheon-org/pantheon-scaffold` for the additions other repositories would want, because a shared policy left in one Preset never reaches the rest.",
+      "why_given": "new knowledge"
+    },
+    {
       "instruction": "Run `pantheon-scaffold check scaffold.pkl` after the write and open one pull request listing each file's choice and reason.",
       "why_given": "preference"
     }

@@ -20,6 +20,18 @@ const biome: String = "2.5.8"
 const markdownlintCli2: String = "0.24.2"
 /// verified: 2026-12-16
 const agnix: String = "0.56.6"
+/// The node that runs cucumber-js for the `bdd` builtin (typescript). Pinned because mise's npm backend needs it, and a clean runner has none.
+/// verified: 2026-12-21
+const node: String = "24.24.0"
+/// cucumber-js, the Gherkin runner of the `bdd` builtin (typescript), installed by mise's npm backend.
+/// verified: 2026-12-21
+const cucumberJs: String = "13.2.1"
+/// The `cucumber` crate of the `bdd` builtin's seeded `features/Cargo.toml` (rust), pinned exactly there.
+/// verified: 2026-12-21
+const cucumberRs: String = "0.23.0"
+/// The `tokio` crate the seeded `features/` crate runs cucumber on (rust), pinned exactly there.
+/// verified: 2026-12-21
+const tokio: String = "1.55.0"
 
 /// cargo-deny is installed by `.github/scripts/cargo-deny.sh` with `cargo install`, and the cargo-deny workflow caches the binary under a key
 /// that names this version. The script's own default must be the same version (a package test checks it), so a bump changes both.

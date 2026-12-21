@@ -259,6 +259,32 @@ set, already set or closed, no such type, refused, dropped or unreadable),
 `crates/scaffold-package-tests/tests/backlog_issue.rs` (the default renders nothing, the triggers, the permissions, the step, the marker
 and the label shared with the runner, the option error and `actionlint`) and `pkl/Builtins/backlog-issue/tests/backlog-issue.feature`.
 
+## The bdd Builtin
+
+Runs an issue's acceptance criteria as Gherkin scenarios, so a reviewer reads the scenarios and goes into the implementation only when one
+fails ([ADR-0057](adr/0057-run-acceptance-criteria-as-gherkin-scenarios-in-an-opt-in-bdd-builtin.md), #663). `options.bdd` (`false` by
+default) renders it for `ecosystem = "typescript"` and `"rust"`; `python` and `go` are refused until their runner lands. Setting it
+while `options.without` leaves out `bdd`, `mise`, or (in Rust) `rust-toolchain` is an error. While the option is off the builtin is
+left out, like `biome`, so nothing below renders.
+
+| Part | What it does |
+|---|---|
+| `features/README.md`, `features/example.feature` | seeds, written once: how to turn an issue's criteria into scenarios, that the `bdd` check must be required to block a merge, which lock files to commit, and one example scenario. A file the repository already has is kept |
+| TypeScript: `features/step_definitions/example.steps.cjs`; `node` and `npm:@cucumber/cucumber` in `.mise.toml` | the example's steps, CommonJS because cucumber-js is installed by mise outside `node_modules`, and the two pins (`Tools.node`, `Tools.cucumberJs`). The owned `node` pin wins over a `node` in the repository's `mise.toml`. Commit `mise.lock` and the npm backend's `.mise/locks/`, written with the mise version CI uses |
+| Rust: `features/Cargo.toml`, `features/tests/bdd.rs`; `features/Cargo.lock` external | a standalone crate with an empty `[workspace]` table, so it never joins the repository's workspace, `cucumber` and `tokio` pinned exactly (`Tools.cucumberRs`, `Tools.tokio`), and one test target that fails on a step with no definition. Its lock is written by the first run; commit it |
+| `[tasks."test:bdd"]` in `.mise.toml` | runs the scenarios: `cucumber-js` with `NODE_PATH` set to mise's copy, or `cargo test --manifest-path features/Cargo.toml --test bdd`. The first task in the owned file; a `test:bdd` in `mise.toml` loses to it |
+| `.github/workflows/bdd.yml` | one job, `bdd`, built like the mise-ci job (mise-action with the job token, the install task when `options.miseInstallTask` is set, a trusted checkout), that runs `mise run test:bdd` on every change. Make `bdd` a required check for a failing scenario to block a merge |
+| The issue forms | the Acceptance criteria field of the bug and enhancement forms asks for each criterion as a Given/When/Then scenario written as a `- [ ]` checkbox item, so the backlog check still counts it |
+
+The seeds are the costly part to get wrong: a consumer receives them once. The `bdd examples` job of this repository's `ci.yml` renders a
+consumer for each ecosystem and runs its seeded example with `.github/scripts/run-bdd-examples.sh`: it must pass as rendered and fail
+once its expected result is changed. Known gaps: no updater watches `features/Cargo.toml`, and `rust-ci` does not lint the `features/`
+crate.
+
+Checked by `crates/scaffold-package-tests/tests/bdd.rs` (the default renders nothing, both ecosystems' seeds, pins, task and workflow, the
+issue forms, and every option error), `pkl/Builtins/bdd/tests/bdd.feature` (the option on and off, and a kept `features/` file) and
+`tests/shell/run-bdd-examples.bats`.
+
 ## The rust-idioms Builtin
 
 An idiomatic Rust rulebook for the agents and reviewers of a Rust repository, distilled in our own words from the resources
@@ -462,7 +488,7 @@ Checked by `crates/scaffold-package-tests/tests/branch_skew.rs` (the script, the
 
 `Builtins.workflowFiles(options)` renders `.github/ISSUE_TEMPLATE/` for every repository: `config.yml` and five forms, one for a bug, an enhancement, a spike, a documentation problem and a question. The six files are generated as `content` in `pkl/Builtins/issue-forms/Builtin.pkl`, with no `.j2` asset; a Preset changes them with `Presets.amendFile`, not `Presets.amendContext`. A person opening an issue in the web UI is asked for the house shape (`Gap`, `Evidence`, `Proposed change`, `Consumer impact`, `Acceptance criteria`, `Conditions of satisfaction`; the bug form asks for its own sections instead) instead of a blank box. The forms apply to the web UI only: `gh issue create` and the API bypass them, so [the `issue` skill](../.agents/skills/issue/SKILL.md) tells an agent which headings to write, and [docs/issues.md](issues.md) covers both paths and the five types.
 
-`config.yml` sets `blank_issues_enabled` from `options.blankIssues`, `false` by default, so the web UI offers the forms and no blank issue. `options.issueComponents` adds an **Affected part** dropdown to every form, one option per entry, and an empty list (the default) renders no dropdown; this repository lists its eight parts. An entry that is empty, repeated, or carries a double quote, a backslash or a newline stops the render with an error naming the option, and either option set while `options.without` leaves out `issue-forms` is an error too. A repository that is not Rust gets "the version of the language runtime or toolchain" in the bug form instead of the Rust version; the rest of the forms are identical.
+`config.yml` sets `blank_issues_enabled` from `options.blankIssues`, `false` by default, so the web UI offers the forms and no blank issue. `options.issueComponents` adds an **Affected part** dropdown to every form, one option per entry, and an empty list (the default) renders no dropdown; this repository lists its eight parts. An entry that is empty, repeated, or carries a double quote, a backslash or a newline stops the render with an error naming the option, and either option set while `options.without` leaves out `issue-forms` is an error too. A repository that is not Rust gets "the version of the language runtime or toolchain" in the bug form instead of the Rust version; the rest of the forms are identical. With `options.bdd` the Acceptance criteria field of the bug and enhancement forms asks for Given/When/Then scenarios written as checkbox items ([the bdd Builtin](#the-bdd-builtin)).
 
 Each form sets its native issue type with the `type:` key — `Bug`, `Feature`, `Spike`, `Documentation` and `Question` — and applies no label. The type carries the kind, the `Priority` and `Effort` issue fields carry the two axes, and `sync-labels` deletes the ten labels they replaced, listed in `.github/labels.retired.txt` ([ADR-0028](adr/0028-record-the-kind-priority-and-effort-in-native-issue-types-and-fields.md)). `.github/labels.txt` therefore keeps only the labels an app applies (plus `needs-human` with `options.backlogIssue`): the package gives it two lines fewer than the pantheon-adr copy (`bug` and `enhancement`), and `crates/scaffold-package-tests/tests/workflows_a.rs` appends those two lines back before it compares the rest of the file with the pinned copy. This repository adds its own `tech-debt` label through `presets/labels.pkl`, so `sync-labels` creates it here without the Builtin giving it to consumers. `Spike`, `Documentation`, `Question` and `Dashboard` are account settings rather than files: [`.github/issue-types/`](../.github/issue-types/README.md) declares them, and a repository in an account that lacks them types those forms' issues as `Task`. `Dashboard` has no form and marks generated pages the backlog leaves out. Issue forms are read from the default branch, so a form added by an upgrade appears in the web UI only after the render is committed to `main`.
 

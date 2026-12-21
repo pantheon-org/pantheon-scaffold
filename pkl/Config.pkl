@@ -158,6 +158,13 @@ class Options {
   /// before `-D warnings`, so CI fails on them. Rust only: setting it with `ecosystem = "typescript"` is an error. Off by default: a consumer
   /// that does not opt in gets no rule and no extra lint.
   rustIdioms: Boolean = false
+  /// Whether the repository runs its acceptance criteria as Gherkin scenarios (the `bdd` toggle, #663, ADR-0057). Seeds `features/` with an
+  /// example scenario, its steps and a README, pins the runner and adds the `test:bdd` task to `.mise.toml`, renders
+  /// `.github/workflows/bdd.yml`, whose `bdd` job runs that task so a failing scenario fails the pull request, and asks the issue forms
+  /// for acceptance criteria as Given/When/Then checkbox items. `typescript` gets cucumber-js and node through mise; `rust` gets a
+  /// standalone `features/` crate on the `cucumber` crate. `python` and `go` are refused until their runner lands. Off by default:
+  /// a consumer that does not opt in gets none of it.
+  bdd: Boolean = false
   /// Whether a Windows machine installs the runner and the tools through mise (#645). Adds `windows-x64` to the `lockfile_platforms` of the
   /// owned `.mise.toml`, so the next `mise lock` records the Windows runner (`pantheon-scaffold-windows-x64.exe`) and a Windows asset for
   /// each tool that has one; `upgrade` then names every tool the lock has no Windows asset for. Off by default: the CI of a consumer runs

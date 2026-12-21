@@ -1,0 +1,170 @@
+/// The bdd builtin. `Builtins.pkl` re-exports it; import `Builtins.pkl`, not this file.
+///
+/// Runs an issue's acceptance criteria as Gherkin scenarios (#663, ADR-0057). Off by default: `options.bdd = true` seeds `features/` with an
+/// example scenario, its steps and a README; the mise builtin pins the runner and adds the `test:bdd` task to `.mise.toml`; the `bdd`
+/// workflow runs that task, so a failing scenario fails the pull request; and the issue forms ask for Given/When/Then checkbox items.
+/// `typescript` runs cucumber-js, installed with node by mise; `rust` runs a standalone `features/` crate on the `cucumber` crate.
+@ModuleInfo { minPklVersion = "0.32.0" }
+module pantheon.scaffold.builtins.Bdd
+
+import "../../Config.pkl"
+import "../../GenFiles.pkl"
+import "../../Pins.pkl"
+import "../../Tools.pkl"
+import "../../Workflows.pkl"
+import "../Shared.pkl"
+
+/// The mise task that runs the scenarios, in `.mise.toml`, and the step of the `bdd` workflow that calls it.
+const taskName: String = "test:bdd"
+
+/// The task's `run` line for a TypeScript repository, as TOML. cucumber-js is installed by mise's npm backend outside `node_modules`, so
+/// `NODE_PATH` points the CommonJS steps' `require` at mise's copy (an ES module import ignores `NODE_PATH`).
+const typescriptRun: String = #"run = "NODE_PATH=\"$(mise where npm:@cucumber/cucumber)/node_modules\" cucumber-js""#
+
+/// The task's `run` line for a Rust repository, as TOML: the seeded crate's one test target, which is cucumber with its own harness.
+const rustRun: String = #"run = "cargo test --manifest-path features/Cargo.toml --test bdd""#
+
+/// The `[tasks."test:bdd"]` table the mise builtin appends to `.mise.toml`, for the ecosystem.
+function miseTask(rust: Boolean): List<String> = List(
+  "",
+  "[tasks.\"\(taskName)\"]",
+  "# The bdd builtin: runs the Gherkin scenarios in features/. The bdd workflow runs it on every pull request.",
+  "description = \"Run the Gherkin scenarios in features/\"",
+  if (rust) rustRun else typescriptRun
+)
+
+/// The seeds under `features/`, written once and then the repository's. `features/Cargo.lock` is written by cargo on the first run, so it
+/// is external, like `mise.lock`.
+function toolingFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
+  let (rust = opts.ecosystem == "rust")
+  new {
+    ["features/README.md"] = new GenFiles.GenFile { `class` = "seed"; content = readme(rust) }
+    ["features/example.feature"] = new GenFiles.GenFile { `class` = "seed"; content = read("assets/example.feature").text }
+    when (rust) {
+      ["features/Cargo.toml"] = new GenFiles.GenFile { `class` = "seed"; content = cargoManifest }
+      ["features/tests/bdd.rs"] = new GenFiles.GenFile { `class` = "seed"; content = read("assets/rust/bdd.rs").text }
+      ["features/Cargo.lock"] = new GenFiles.GenFile { `class` = "external" }
+    } else {
+      ["features/step_definitions/example.steps.cjs"] = new GenFiles.GenFile {
+        `class` = "seed"
+        content = read("assets/typescript/example.steps.cjs").text
+      }
+    }
+  }
+
+/// The seeded crate: its own empty workspace, so it never joins the repository's, and the runner and its async runtime pinned exactly.
+local const cargoManifest: String = """
+  [package]
+  name = "bdd"
+  version = "0.0.0"
+  edition = "2021"
+  publish = false
+
+  # Its own workspace, so this crate never joins the repository's: run it with `mise run test:bdd`.
+  [workspace]
+
+  [dev-dependencies]
+  cucumber = "=\(Tools.cucumberRs)"
+  tokio = { version = "=\(Tools.tokio)", features = ["macros", "rt-multi-thread"] }
+
+  [[test]]
+  name = "bdd"
+  path = "tests/bdd.rs"
+  harness = false
+
+  """
+
+local function readme(rust: Boolean): String =
+  let (steps = if (rust) "`features/tests/bdd.rs`" else "`features/step_definitions/`")
+  let (locks = if (rust)
+    "cargo writes `features/Cargo.lock` on the first run: commit it, so the runner stays at the version it was tested with."
+  else
+    "mise records cucumber-js and node in `mise.lock` and the npm backend's lock folder, `.mise/locks/`: commit both, and write them with the mise version CI uses, because a newer mise writes a lock that an older one refuses.")
+  """
+  # Acceptance scenarios
+
+  Each acceptance criterion of an issue becomes a scenario in this folder, written from the issue before the code. The scenarios run as
+  tests: `mise run \(taskName)` runs them locally, and the `bdd` workflow runs them on every pull request, so a criterion that does not
+  hold fails the pull request.
+
+  ## From an issue to a scenario
+
+  Write each criterion in the issue as a checkbox item in the Given/When/Then form, so the issue and the scenario say the same thing:
+
+  ```markdown
+  - [ ] Given a repository with no release tag When migrate runs Then it seeds version 0.0.0
+  ```
+
+  Then add it here as a scenario, with one step per line:
+
+  ```gherkin
+  Scenario: A repository with no release tag
+    Given a repository with no release tag
+    When migrate runs
+    Then it seeds version 0.0.0
+  ```
+
+  Each step needs a definition in \(steps). A step with no definition fails the run, so a criterion cannot pass by being skipped.
+
+  ## Make the check required
+
+  A failing scenario fails the `bdd` check, but it blocks a merge only when the check is required: add `bdd` to the required status checks
+  of the default branch's ruleset or branch protection.
+
+  ## Lock files
+
+  \(locks)
+
+  ## This folder already existed
+
+  The scaffold writes these files once and never again. A file you already had here is kept, and the `\(taskName)` task and the `bdd`
+  workflow run whatever this folder holds.
+
+  """
+
+/// One job, `bdd`, that runs the `test:bdd` task. It is built like the mise-ci job: mise-action installs the pinned tools with the job
+/// token (the anonymous GitHub rate limit), the repository's install task runs first when it has one, and mise trusts the checkout.
+function workflow(opts: Config.Options): Workflows.Workflow = new {
+  header =
+    """
+    Runs the repository's acceptance scenarios: the bdd job runs `mise run test:bdd`, so a scenario that fails fails the pull request.
+    mise installs the pinned runner with the job token, and the install task runs first when options.miseInstallTask is set. Runs on
+    every change: the scenarios exercise the whole repository, so the package cannot name the paths they read. Make the bdd check
+    required for it to block a merge. Generated by pantheon-scaffold (options.bdd): change the scenarios in features/, not this file.
+    """
+  name = "bdd"
+  on = Shared.mainTriggers()
+  permissions = Shared.readOnly
+  concurrency = Shared.concurrencyPerRef
+  jobs {
+    ["bdd"] {
+      name = "bdd"
+      `timeout-minutes` = 20
+      env = new Mapping<String, Any> {
+        ["MISE_TRUSTED_CONFIG_PATHS"] = "${{ github.workspace }}"
+      }
+      steps {
+        new {
+          uses = Pins.checkout
+          `with` = new Mapping { ["persist-credentials"] = false }
+        }
+        new {
+          uses = Pins.miseAction
+          `with` = new Mapping { ["version"] = Tools.mise }
+          env = new Mapping { ["GITHUB_TOKEN"] = "${{ secrets.GITHUB_TOKEN }}" }
+        }
+        when (opts.miseInstallTask != null) {
+          new {
+            name = "Install dependencies"
+            run = "mise run \"$INSTALL_TASK\""
+            env = new Mapping<String, Any> { ["INSTALL_TASK"] = opts.miseInstallTask ?? "" }
+          }
+        }
+        new {
+          name = "Run the acceptance scenarios"
+          run = "mise run \(taskName)"
+        }
+      }
+    }
+  }
+}

@@ -8,6 +8,7 @@ import "../../GenFiles.pkl"
 import "../../Tools.pkl"
 import "../../Presence.pkl"
 import "../Shared.pkl"
+import "../bdd/Builtin.pkl" as bdd
 
 /// mise.toml, seeded once and owned by the repository, and the files around it: `.mise.toml`, owned by the runner, with the scaffold's
 /// tools, settings, env and hooks; and mise.lock (written by mise, so external). mise reads both config files, and for a tool or setting
@@ -124,6 +125,13 @@ local function misePins(present: Mapping<String, Boolean>, tools: Mapping<String
     "# Lints the Markdown; the repository owns its markdownlint configuration. Pinned in the scaffold package (Tools.pkl).",
     "\"npm:markdownlint-cli2\" = \"\(Tools.markdownlintCli2)\""
   ) else List())
+  let (bddTools = if (tools["cucumber-js"] && !tools["rust"]) List(
+    "# Runs cucumber-js, the Gherkin runner of the bdd builtin; mise's npm backend needs it. Pinned in the scaffold package (Tools.pkl).",
+    "node = \"\(Tools.node)\"",
+    "# The Gherkin runner of the bdd builtin: runs the scenarios in features/ (the test:bdd task). Pinned in the scaffold package (Tools.pkl).",
+    "\"npm:@cucumber/cucumber\" = \"\(Tools.cucumberJs)\""
+  ) else List())
+  let (bddTask = if (present["bdd"]) bdd.miseTask(tools["rust"]) else List())
   let (biome = if (tools["biome"]) List(
     "# Checks and formats JavaScript, TypeScript and JSON; the repository owns biome.json. Pinned in the scaffold package (Tools.pkl).",
     "biome = \"\(Tools.biome)\""
@@ -160,7 +168,7 @@ local function misePins(present: Mapping<String, Boolean>, tools: Mapping<String
     "[tools]"
   ) + rust + actionlint + zizmor + hk + List(
     "pkl = \"latest\""
-  ) + yq + jq + shellcheck + betterleaks + rumdl + markdownlint + biome + agnix + List(
+  ) + yq + jq + shellcheck + betterleaks + rumdl + markdownlint + biome + agnix + bddTools + List(
     "# The scaffold runner, released together with the package that rendered this file.",
     "\"github:pantheon-org/pantheon-scaffold\" = \"\(runner)\"",
     "",
@@ -178,7 +186,7 @@ local function misePins(present: Mapping<String, Boolean>, tools: Mapping<String
     "[hooks]"
   ) + hooks + List(
     "enter = \"mise install -q\""
-  )).join("\n") + "\n"
+  ) + bddTask).join("\n") + "\n"
 
 /// The platforms mise locks: the ones the runner is built for, and `windows-x64` for a repository that opts in with `options.windows`.
 local function platforms(windows: Boolean): List<String> =

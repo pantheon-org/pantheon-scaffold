@@ -105,10 +105,7 @@ local function bugReport(opts: Config.Options, components: List<String>): String
       id: acceptance
       attributes:
         label: Acceptance criteria
-        description: A checkbox list of binary, testable criteria that decides when the issue can be closed.
-        placeholder: |
-          - [ ] The failure no longer reproduces
-          - [ ] A test covers the failure and the fix
+        \(acceptance(opts.bdd, "The failure no longer reproduces", "A test covers the failure and the fix", "Given the steps above When they run Then the failure no longer reproduces"))
       validations:
         required: true
     - type: textarea
@@ -145,8 +142,18 @@ local function bugReport(opts: Config.Options, components: List<String>): String
 
   """
 
+/// The description and placeholder of a form's Acceptance criteria field: a checkbox list, or with `options.bdd` (#663) each criterion as a
+/// Given/When/Then scenario written as a checkbox item, so the issue reads like the scenario that runs it and the backlog check still counts
+/// it. The field stays a textarea: a `checkboxes` field renders `- [X]`, which the check does not read. The first line is placed by the
+/// caller; the rest carry the form's own indentation.
+local function acceptance(bdd: Boolean, first: String, second: String, scenario: String): String =
+  if (bdd)
+    "description: Each criterion as a Given/When/Then scenario written as a checkbox item, the form features/README.md turns into a scenario that runs.\n      placeholder: |\n        - [ ] \(scenario)\n        - [ ] Given <the starting state> When <the action> Then <the observable outcome>"
+  else
+    "description: A checkbox list of binary, testable criteria that decides when the issue can be closed.\n      placeholder: |\n        - [ ] \(first)\n        - [ ] \(second)"
+
 /// `enhancement.yml`.
-local function enhancement(components: List<String>): String =
+local function enhancement(opts: Config.Options, components: List<String>): String =
   """
   name: Enhancement or gap
   description: A missing capability, or a gap in what the package or the runner does.
@@ -197,10 +204,7 @@ local function enhancement(components: List<String>): String =
       id: acceptance
       attributes:
         label: Acceptance criteria
-        description: A checkbox list of binary, testable criteria that decides when the issue can be closed.
-        placeholder: |
-          - [ ] The check fails on the case above
-          - [ ] A test covers the success path and the failure path
+        \(acceptance(opts.bdd, "The check fails on the case above", "A test covers the success path and the failure path", "Given the case above When the check runs Then it fails"))
       validations:
         required: true
     - type: textarea
@@ -340,7 +344,7 @@ function workflowFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> 
   new {
     [".github/ISSUE_TEMPLATE/config.yml"] = new GenFiles.GenFile { content = configFile(opts) }
     [".github/ISSUE_TEMPLATE/bug_report.yml"] = new GenFiles.GenFile { content = bugReport(opts, components) }
-    [".github/ISSUE_TEMPLATE/enhancement.yml"] = new GenFiles.GenFile { content = enhancement(components) }
+    [".github/ISSUE_TEMPLATE/enhancement.yml"] = new GenFiles.GenFile { content = enhancement(opts, components) }
     [".github/ISSUE_TEMPLATE/spike.yml"] = new GenFiles.GenFile { content = spike(components) }
     [".github/ISSUE_TEMPLATE/documentation.yml"] = new GenFiles.GenFile { content = documentation(components) }
     [".github/ISSUE_TEMPLATE/question.yml"] = new GenFiles.GenFile { content = question(components) }

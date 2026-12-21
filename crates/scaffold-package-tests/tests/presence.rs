@@ -36,7 +36,7 @@ fn the_registry_of_builtin_names_in_shared_pkl_is_the_list_of_folders_under_pkl_
         .collect();
     names.sort();
     assert_eq!(names, folders());
-    assert_eq!(folders().len(), 50);
+    assert_eq!(folders().len(), 51);
 }
 
 // What leaving each builtin out removes from the full render (skills and binary on), read from the render and checked against what the builtin
@@ -103,6 +103,9 @@ fn expected_a() -> Vec<Expected> {
         // Rendered only when `options.backlogIssue` is on, like `actions-lock`: the full render here leaves the option off, so leaving the
         // builtin out removes nothing. `backlog_issue.rs` covers the option on and its error.
         e("backlog-issue", &[], vec![], false),
+        // Rendered only when `options.bdd` is on: the full render here leaves the option off, so leaving the builtin out removes nothing.
+        // `bdd.rs` covers the option on and its errors.
+        e("bdd", &[], vec![], false),
         // Rendered only when `options.biome` is on, and it adds no file of its own (a pin and a hook step): the full render here leaves the
         // option off, so leaving it out removes nothing. `linters.rs` covers the option on and its errors.
         e("biome", &[], vec![], false),

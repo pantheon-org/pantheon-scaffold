@@ -41,6 +41,7 @@ jobs:
       not_doing: ${{ steps.diff.outputs.not_doing }}
       cli_reference: ${{ steps.diff.outputs.cli_reference }}
       mutation: ${{ steps.diff.outputs.mutation }}
+      scripts: ${{ steps.diff.outputs.scripts }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -442,6 +443,41 @@ jobs:
           mise x -- target/debug/scaffold-release baseline snapshot . target/debug/pantheon-scaffold "$RUNNER_TEMP/candidate"
           mise x -- target/debug/scaffold-release baseline compare crates/scaffold-release/baseline/baseline.json "$RUNNER_TEMP/candidate"
 
+  # The bdd builtin's seeds reach a consumer once and cannot be repaired there (#663, ADR-0057), so a consumer is rendered for each ecosystem
+  # the builtin supports and its seeded example is run the way the consumer's bdd job runs it: it must pass as rendered and fail once its
+  # expected result is changed. It runs when the package or a script changes, which covers the builtin, the mise builtin, Tools.pkl and
+  # run-bdd-examples.sh; if its median time on pull requests passes 10 minutes it moves to a nightly schedule.
+  bdd-examples:
+    name: bdd examples
+    needs: changes
+    if: needs.changes.outputs.package == 'true' || needs.changes.outputs.scripts == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        with:
+          version: 2026.10.25
+          install: false
+          cache: false
+      - name: Install the pinned tools from the lock file
+        run: mise install --locked
+      # rustup is preinstalled on GitHub-hosted runners. The version must match rust-toolchain.toml.
+      - name: Install the Rust toolchain
+        run: |
+          rustup toolchain install 1.96.1 --profile minimal
+          rustup default 1.96.1
+      - name: Build the Rust runner
+        run: cargo build -p scaffold-cli --locked
+      - name: Render a typescript and a rust consumer with options.bdd and run their seeded examples
+        run: mise x -- bash .github/scripts/run-bdd-examples.sh "$PWD/target/debug/pantheon-scaffold" pkl
+
   # The release binary, built the way a release builds it (scaffold-release build-rust: static musl on Linux with zig cc, native on macOS),
   # with the smoke suite (scaffold-release smoke) run against it, for every target alike. It runs on the release pull request only, so a build
   # that fails is found before the tag. An ordinary pull request and `main` do not build it: the macOS arm64 runners queue for 15 minutes or
@@ -702,6 +738,22 @@ jobs:
     name: Cancel the run (baseline failed)
     runs-on: ubuntu-latest
     needs: [baseline]
+    if: failure()
+    permissions:
+      actions: write
+    timeout-minutes: 5
+    steps:
+      - name: Cancel the other jobs of this run
+        run: |
+          gh run cancel "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" \
+            || echo "::warning title=Run not cancelled::the token cannot cancel this run (a fork's pull request has a read-only token), so the other jobs run to the end"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  bdd-examples-cancel-run:
+    name: Cancel the run (bdd-examples failed)
+    runs-on: ubuntu-latest
+    needs: [bdd-examples]
     if: failure()
     permissions:
       actions: write

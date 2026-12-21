@@ -94,7 +94,9 @@ git switch -c feat/123-short-slug origin/main
 ```
 
 Opening the pull request is the transition to in progress. Use the template headings and
-`Closes #123` when the pull request finishes the issue; `Refs #123` when it is one part:
+`Closes #123` when the pull request finishes the issue; `Refs #123` when it is one part, which
+the `Pull Request Issue` check accepts only on a `Feature` or beside a `Remaining:` line naming
+the criteria left:
 
 ```bash
 gh pr create --title "type(scope): lowercase summary" --body-file /tmp/pr-body.md

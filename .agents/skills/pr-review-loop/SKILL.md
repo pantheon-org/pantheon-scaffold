@@ -153,8 +153,9 @@ for a comment that cannot arrive.
 ### 7. Finish, and say what is left
 
 The pull request is done when the required checks pass on the head, every open thread has an answer
-on the head, and the description still describes the change: `Closes #N` or `Refs #N`, what moved,
-and what deliberately did not.
+on the head, and the description still describes the change: `Closes #N`, or `Refs #N` on a `Feature` or beside a
+`Remaining:` line naming the criteria left (the `Pull Request Issue` check fails any other `Refs`),
+what moved, and what deliberately did not.
 
 Report the state as a short table — item, pile, what happened to it — and name anything still open,
 with the reason. "Green" is a claim about a commit; say which one.

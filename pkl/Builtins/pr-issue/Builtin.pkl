@@ -15,8 +15,10 @@ import "../Shared.pkl"
 /// is the required status check, so it must not change: the template check is a second step of the same job, not a new check.
 ///
 /// The check reads the description, not GitHub's linked issues: `closingIssuesReferences` holds only the closing keywords (`Closes`, `Fixes`,
-/// `Resolves`), and the rule allows `Refs #N` for a pull request that is one part of an issue. The description reaches the script through
-/// `env:`, so nothing from the pull request is pasted into a `run:` block.
+/// `Resolves`), and the rule allows `Refs #N` for a pull request that is one part of an issue. `options.prIssueRefs` decides how a `Refs` to
+/// an issue that is not a Feature, with no `Remaining:` line, is treated (#635); unless it is `off`, the step reads issue types through the
+/// API and the job holds `issues: read`. The description reaches the script through `env:`, so nothing from the pull request is pasted into
+/// a `run:` block.
 function workflow(opts: Config.Options): Workflows.Workflow = new {
   header = """
     Every pull request names the issue it serves (.agents/rules/pull-requests.md). GitHub has no
@@ -27,6 +29,15 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
     holds only the closing keywords (Closes, Fixes, Resolves), and this repository's rule allows
     `Refs #N` on a pull request that is one part of an issue; `Refs` is a mention, not a link, so
     reading it from the body is the only way to allow it.
+
+    `Refs #N` is accepted only where work can remain: when #N is a Feature, which several pull
+    requests finish, or when the description has a non-empty `Remaining:` line naming the criteria
+    left. Otherwise the pull request finishes the issue and should say `Closes`, or the issue stays
+    open after its work merges. The step reads each type with `gh api` (`issues: read`).
+    `options.prIssueRefs` decides whether a miss fails (`enforce`, the default), only warns
+    (`warn`), or is not checked (`off`, which also drops the permission). An issue with no type
+    warns and passes; `Refs OWNER/REPO#N` is not checked, because the token reads only this
+    repository. Editing the description runs the check again; changing an issue's type does not.
 
     Exempt: a pull request an app opened (user type `Bot`: dependabot, release-please and the
     release App's own pull requests have no issue to name), and one carrying the `no-issue-needed`
@@ -52,6 +63,9 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
   }
   permissions = new Mapping {
     ["contents"] = "read"
+    when (opts.prIssueRefs != "off") {
+      ["issues"] = "read"
+    }
     ["pull-requests"] = "read"
   }
   concurrency = new Mapping {
@@ -85,6 +99,11 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
             ["PR_BODY"] = "${{ github.event.pull_request.body }}"
             ["PR_AUTHOR_TYPE"] = "${{ github.event.pull_request.user.type }}"
             ["NO_ISSUE_NEEDED_LABEL"] = "${{ steps.labels.outputs.no-issue-needed }}"
+            ["PR_ISSUE_REFS_MODE"] = opts.prIssueRefs
+            when (opts.prIssueRefs != "off") {
+              ["GH_TOKEN"] = "${{ github.token }}"
+              ["REPO"] = "${{ github.repository }}"
+            }
           }
           run = "bash .github/scripts/check-pr-issue.sh\n"
         }

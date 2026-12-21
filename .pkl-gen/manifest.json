@@ -108,7 +108,7 @@
     },
     ".github/pull_request_template.md": {
       "class": "owned",
-      "hash": "40b8b7e522dd84b62e96013d3a384e3920c11f15cdc80855c396332d30c0440b",
+      "hash": "4db19c029dd44117b930ee619afdeb3e6c5167ef808396fe3fa1084d16549bbc",
       "builtins": [
         "pull-request-template"
       ]
@@ -231,7 +231,7 @@
     },
     ".github/scripts/check-pr-issue.sh": {
       "class": "owned",
-      "hash": "958289b985c3da57af43b7f6a4b5e94aa461622fea3853b2e84076827927e2e4",
+      "hash": "86ce762afbe5abd94459f24e8cbfea74406bfd3f9c7da5e1783b21c101ec5a3b",
       "builtins": [
         "pr-issue"
       ]
@@ -431,7 +431,7 @@
     },
     ".github/workflows/pr-issue.yml": {
       "class": "owned",
-      "hash": "c8f427e0f5500d2379eb247825776b534d36a3aeb102c7c134fb8f49fead1d7f",
+      "hash": "c53dced8d76c66e3638f205df653fbb647b29960b2e0fc26f42073558782f7ed",
       "builtins": [
         "pr-issue"
       ]

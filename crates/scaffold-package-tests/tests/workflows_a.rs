@@ -202,6 +202,11 @@ const LABELS_REMOVED: [&str; 2] = [
     "enhancement|a2eeef|New feature or request\n",
 ];
 
+/// The issue line that ends the package's `pull_request_template.md`, in place of the pantheon-adr copy's `Refs #`: the starter is
+/// `Closes #`, with a comment naming the `Refs` rule (ADR-0058). The file is compared by putting the pinned ending back.
+const TEMPLATE_ENDING: &str = "<!-- Closes #N when this pull request finishes the issue. Refs #N only for a Feature, or with a Remaining: line naming the criteria left. -->\nCloses #\n";
+const TEMPLATE_PINNED_ENDING: &str = "Refs #\n";
+
 fn without_lines_containing(text: &str, needles: &[&str]) -> (String, usize) {
     let mut kept = String::new();
     let mut removed = 0;
@@ -235,6 +240,11 @@ fn the_four_config_files_are_the_pinned_pantheon_adr_files_apart_from_the_labels
                 LABELS_REMOVED.len(),
                 2,
             )
+        } else if path == ".github/pull_request_template.md" {
+            match text.strip_suffix(TEMPLATE_ENDING) {
+                Some(head) => (format!("{head}{TEMPLATE_PINNED_ENDING}"), 1, 1),
+                None => (text.to_string(), 0, 1),
+            }
         } else {
             (text.to_string(), 0, 0)
         };

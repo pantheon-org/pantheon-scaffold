@@ -162,7 +162,8 @@ for number in $pending; do
   fi
   looked=$((looked + 1))
   set +e
-  type="$(gh api "repos/$REPO/issues/$number" --jq '.type.name // ""' 2>"$lookup_err")"
+  # `-q` is gh's own jq filter, so the job needs no jq install.
+  type="$(gh api "repos/$REPO/issues/$number" -q '.type.name // ""' 2>"$lookup_err")"
   status=$?
   set -e
   if [[ "$status" -ne 0 ]]; then

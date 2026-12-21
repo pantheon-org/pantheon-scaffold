@@ -234,7 +234,7 @@ lacks a `## Consumer impact` section, an `## Acceptance criteria` checkbox list 
 `## Conditions of satisfaction` answer. `Spike`, `Documentation` and `Question` are exempt from
 those three body sections. Both commands read the tracker over GraphQL by default, or a saved
 payload with `--issues <file>`. An open issue with a remote branch named `<type>/<issue>-<slug>`
-is listed as in progress even before its pull request opens. The pinned Backlog issue carries the same page,
+is listed as in progress even before its pull request opens. An open issue that looks finished (a merged `Refs` pull request for a non-Feature with no `Remaining:` line, every acceptance box ticked, or every sub-issue of a Feature closed) is listed under "Possibly shipped" for a person to close, and `backlog check` prints it without failing. The pinned Backlog issue carries the same page,
 rewritten by the `backlog-issue` workflow when an issue changes and nightly
 ([workflow-layer.md](workflow-layer.md#the-backlog-issue-builtin)). Neither that issue nor Renovate's pinned Dependency
 Dashboard is work, and any issue of type `Dashboard` is left out the same way; the marker and

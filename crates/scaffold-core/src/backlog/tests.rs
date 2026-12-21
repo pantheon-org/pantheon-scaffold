@@ -124,7 +124,7 @@ fn each_open_issue_sits_in_the_first_section_that_applies() {
     );
     assert!(
         page.contains(
-            "4 open: 0 missing a field, 1 waiting on a person, 1 blocked, 1 in progress."
+            "4 open: 0 missing a field, 1 waiting on a person, 1 blocked, 1 in progress, 0 possibly shipped."
         ),
         "{page}"
     );
@@ -443,6 +443,8 @@ case "$1 $2" in
         case "$*" in *after=*) cat "$d/next-branches.json" ;; *) cat "$d/branches.json" ;; esac
       else echo '{{"data":{{"repository":{{"refs":{{"pageInfo":{{"hasNextPage":false}},"nodes":[]}}}}}}}}'; fi ;;
       *pinIssue*) [ -e "$d/pin-fails" ] && {{ echo 'pin refused' >&2; exit 1; }}; echo '{{}}' ;;
+      *timelineItems*) if [ -e "$d/shipped.json" ]; then cat "$d/shipped.json"
+      else echo '{{"data":{{"repository":{{"issues":{{"pageInfo":{{"hasNextPage":false}},"nodes":[]}}}}}}}}'; fi ;;
       *after=*) cat "$d/next.json" ;;
       *) cat "$d/issues.json" ;;
     esac ;;
@@ -545,6 +547,7 @@ fn render_prints_the_page_read_from_gh_and_writes_nothing() {
         [
             "repo view --json nameWithOwner",
             "api graphql -f query=query($owner:",
+            "api graphql -f query=query($owner:",
             "api graphql -f query=query($owner:"
         ]
     );
@@ -557,9 +560,9 @@ fn publish_creates_and_pins_the_page_issue_when_there_is_none() {
     assert_eq!((code, err.as_str()), (0, ""));
     assert_eq!(out, "created the backlog issue #42\n");
     let calls = gh.calls();
-    assert_eq!(calls[3], "api -X POST repos/o/r/issues");
+    assert_eq!(calls[4], "api -X POST repos/o/r/issues");
     assert!(
-        calls[4].starts_with("api graphql -f query=mutation"),
+        calls[5].starts_with("api graphql -f query=mutation"),
         "{calls:?}"
     );
     assert!(gh.body().starts_with(MARKER), "{}", gh.body());
@@ -600,11 +603,11 @@ fn publish_edits_the_page_issue_when_the_order_changed() {
     assert_eq!(out, "updated the backlog in #5\n");
     assert_eq!(
         gh.calls().len(),
-        4,
+        5,
         "a pinned issue is not pinned again: {:?}",
         gh.calls()
     );
-    assert_eq!(gh.calls()[3], "api -X PATCH repos/o/r/issues/5");
+    assert_eq!(gh.calls()[4], "api -X PATCH repos/o/r/issues/5");
     assert!(
         !gh.body().contains("issues/5)"),
         "the page lists itself: {}",
@@ -619,7 +622,7 @@ fn publish_writes_nothing_when_the_page_is_current() {
     let (code, out, err) = gh.run(&["publish"]);
     assert_eq!((code, err.as_str()), (0, ""));
     assert_eq!(out, "#5 already shows the backlog; nothing written\n");
-    assert_eq!(gh.calls().len(), 3, "{:?}", gh.calls());
+    assert_eq!(gh.calls().len(), 4, "{:?}", gh.calls());
 }
 
 #[test]
@@ -798,7 +801,7 @@ fn every_page_is_read_until_the_last() {
     let issues = from_gh(gh.dir.path(), &gh.program.display().to_string(), "o", "r").unwrap();
     let numbers: Vec<u64> = issues.iter().map(|issue| issue.number).collect();
     assert_eq!(numbers, [1, 2]);
-    assert_eq!(gh.calls().len(), 3);
+    assert_eq!(gh.calls().len(), 4);
 }
 
 #[test]
@@ -1056,7 +1059,7 @@ fn a_branch_moves_only_the_open_issue_it_names_into_progress() {
     assert!(page.contains("| `feat/545-slug` |"), "{page}");
     assert!(
         page.contains(
-            "3 open: 0 missing a field, 0 waiting on a person, 0 blocked, 1 in progress."
+            "3 open: 0 missing a field, 0 waiting on a person, 0 blocked, 1 in progress, 0 possibly shipped."
         ),
         "{page}"
     );
@@ -1100,3 +1103,5 @@ fn every_page_of_branches_is_read() {
     assert_eq!(code, 0);
     assert!(out.contains("## In progress (1)"), "{out}");
 }
+
+mod shipped;

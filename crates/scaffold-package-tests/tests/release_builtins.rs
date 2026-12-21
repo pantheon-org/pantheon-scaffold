@@ -290,6 +290,57 @@ fn release_automerge_passes_the_files_of_the_rust_release_type_to_the_file_guard
     );
 }
 
+/// The rendered `release-automerge.yml` of a TypeScript repository with `extra` options.
+fn typescript_automerge(extra: &str) -> String {
+    let dir = temp_dir();
+    let config = dir.path().join("node.pkl");
+    std::fs::write(
+        &config,
+        format!(
+            "amends \"file://{root}/pkl/Config.pkl\"\nimport \"file://{root}/pkl/Builtins.pkl\"\noptions {{\n  ecosystem = \"typescript\"\n  runnerVersion = \"0.1.9\"\n  {extra}\n}}\n{COMPOSITION}\n",
+            root = root().display()
+        ),
+    )
+    .unwrap();
+    let contract = eval(&config).unwrap_or_else(|e| panic!("{extra}: {e}"));
+    contract["files"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|f| f["path"] == ".github/workflows/release-automerge.yml")
+        .and_then(|f| f["content"].as_str())
+        .expect("release-automerge.yml is rendered")
+        .to_owned()
+}
+
+/// #657: a repository released with `release-type: node` gets the node files in the gate, beside the rust ones when it is Rust,
+/// and a repository that does not set `seedReleaseType = "node"` renders exactly what it did.
+#[test]
+fn release_automerge_passes_the_files_of_the_node_release_type_when_the_seed_type_is_node() {
+    let node = r#""node":["package.json","package-lock.json","npm-shrinkwrap.json"]"#;
+    let typescript = typescript_automerge("seedReleaseType = \"node\"");
+    assert!(
+        typescript.contains(&format!("RELEASE_TYPE_FILES: '{{{node}}}'")),
+        "{typescript}"
+    );
+    assert!(
+        !typescript.contains("Cargo"),
+        "no Rust wording: {typescript}"
+    );
+    let plain = typescript_automerge("");
+    assert!(!plain.contains("RELEASE_TYPE_FILES"), "{plain}");
+    let rust = render("binary = false; seedReleaseType = \"node\"");
+    let wf = text(&rust, ".github/workflows/release-automerge.yml");
+    assert!(
+        wf.contains(&format!(
+            r#"RELEASE_TYPE_FILES: '{{"rust":["Cargo.toml","Cargo.lock"],{node}}}'"#
+        )),
+        "{wf}"
+    );
+    let other = typescript_automerge("seedReleaseType = \"python\"");
+    assert!(!other.contains("RELEASE_TYPE_FILES"), "{other}");
+}
+
 #[test]
 fn release_bump_renders_only_with_version_file_as_a_workflow_and_a_script_that_name_the_file_and_the_scope()
  {

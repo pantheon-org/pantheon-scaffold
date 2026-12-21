@@ -220,6 +220,11 @@ class Options {
   /// `pull-requests: write` on the job and renders `plumber-file-issues.sh` and `plumber-assemble-comment.sh` under `.github/scripts/`.
   /// Set false to keep the findings in the Security tab only.
   plumberComments: Boolean = true
+  /// Whether `.plumber.yaml` turns on `securityJobsMustNotBeWeakened`. Plumber rates its finding (ISSUE-410) Critical, so it blocks a pull request.
+  /// On GitHub it fires on a job with a job-level `continue-on-error: true` whose `<workflow>/<job id>` name matches a security pattern such as
+  /// `*scan*` or `*-audit`: a scan that may fail without failing the run. No workflow this package renders has one, but a repository's own may,
+  /// so the control is off by default and turning it on can block pull requests at once. Set it to false again and render to undo it.
+  plumberSecurityJobs: Boolean = false
   /// Whether the `ctxharness` job keeps a tracked issue for agent-doc drift: one issue for a path the agent docs name that does not exist and one
   /// for a failing assertion in `.ctxharness.yml`, opened on a pull request or a push, refreshed and closed by the run on `main`, so the drift is
   /// still listed after the pull request comment goes. A fork or Dependabot pull request, whose token is read-only, files nothing. Needs

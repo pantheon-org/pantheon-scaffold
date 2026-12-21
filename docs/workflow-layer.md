@@ -110,6 +110,22 @@ What the scripts read from `results.json` is `.plumberScore.counts` (`critical`,
 
 Checked by `crates/scaffold-package-tests/tests/plumber_comments.rs` (the job, the steps and their guards, the option off, the merged layout, the 15-line limit, `actionlint`, and both scripts run against a fake `gh`) and by `pkl/Builtins/plumber/tests/plumber-comments.feature`. The fixtures that are compared with the pantheon-adr files set `plumberComments = false`.
 
+## The Plumber controls
+
+`.plumber.yaml` has no `extends: plumber:default`, so Plumber reads it as the whole configuration and skips any control it does not list. Besides the controls ported from `tekhne`, it lists two for every repository and a third on request (#704). The severities are Plumber's, at the pinned v0.7.37; reread them when `Pins.plumber` moves.
+
+| Control | Finding | Severity | Blocks under the default gate | Blocks under `plumberMinPoints` |
+|---|---|---|---|---|
+| `containerImageMustNotUseForbiddenTags` | ISSUE-102: a container image on `latest`, `dev`, `development`, `staging`, `main` or `master` | Medium | no | can, by lowering the score |
+| `pipelineMustNotUseDockerInDocker` | ISSUE-412 and ISSUE-413: a Docker-in-Docker service, and one with an insecure daemon | High | no | can, by lowering the score |
+| `securityJobsMustNotBeWeakened`, only with `options.plumberSecurityJobs` | ISSUE-410: a security job allowed to fail | Critical | yes | yes |
+
+`containerImagesMustBePinnedByDigest` stays `false`: Plumber's reference turns it on, which flags every image not pinned by digest (ISSUE-103, High). The forbidden tags and the security-job patterns are Plumber's own reference values, in `pkl/Values.pkl`.
+
+On GitHub, Plumber maps only a job-level `continue-on-error: true` onto ISSUE-410; it reads no `when` or `rules` there. It checks the job's `<workflow>/<job id>` name against the patterns (`*scan*`, `*-audit`, `*codeql*` and the rest), so `secret-scan/betterleaks` is a security job. No workflow this package renders has a job-level `continue-on-error`, and a step-level one does not count. A repository's own workflow can have one, which is why `plumberSecurityJobs` is `false` by default: turning it on can block pull requests at once. With it on, a later job-level `continue-on-error` on a security-named job blocks too. To undo it, set the option to `false` and render. This repository turns it on. Setting it while `options.without` leaves out `plumber` stops the render with an error that names the option.
+
+Checked by `crates/scaffold-package-tests/tests/plumber_controls.rs` (the default blocks for both ecosystems, the option, the option with the score gate, and the option errors) and by `pkl/Builtins/plumber/tests/plumber-security-jobs.feature`.
+
 ## The pages Builtin
 
 `Builtins.pages(options)` renders `.github/workflows/pages.yml` for a repository that builds a static site and publishes it to GitHub Pages. It renders nothing until `options.pages` is set to a `Pages` value.

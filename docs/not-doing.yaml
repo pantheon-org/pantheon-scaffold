@@ -228,3 +228,22 @@ entries:
       text: "#675"
       url: https://github.com/pantheon-org/pantheon-scaffold/issues/675
     review_by: "2027-06-21"
+  - id: no-default-plumber-security-jobs-with-a-runner-warning
+    what: Turning on Plumber's securityJobsMustNotBeWeakened for every repository, with a check and migrate warning for a job-level continue-on-error on a security-named job
+    why: >-
+      Its finding (ISSUE-410) is Critical, and the plumber gate blocks a pull
+      request on a Critical finding, so a default would block every consumer
+      whose own workflow lets a scan job fail. A warning would have to read the
+      consumer's own workflows and repeat Plumber's job-name patterns. The
+      owner chose an opt-in option, options.plumberSecurityJobs, off by
+      default, which renders the control without any consumer impact.
+    decided: "2026-12-21"
+    status: active
+    reopen_if: >-
+      Plumber lowers ISSUE-410 below Critical, or the runner gains a reader of
+      a repository's own workflows that could name a weakened security job
+      before an upgrade renders the control.
+    decided_in:
+      text: "#704"
+      url: https://github.com/pantheon-org/pantheon-scaffold/issues/704
+    review_by: "2027-06-21"

@@ -28,6 +28,44 @@ github:
         - zizmorcore/zizmor-action # Workflow security scan (zizmor.yml); published by the zizmor project's own org, pinned by SHA
         - jdx/mise-action # mise setup (the workflows that install the pinned tools); published by the mise project, pinned by SHA in Pins.pkl
         - Swatinem/rust-cache # Cargo registry and target cache (rust-ci.yml); published by its maintainer, pinned by SHA in Pins.pkl
+    # ISSUE-102 (Medium): a container image on a mutable tag.
+    containerImageMustNotUseForbiddenTags:
+      enabled: true
+      tags:
+        - latest
+        - dev
+        - development
+        - staging
+        - main
+        - master
+      containerImagesMustBePinnedByDigest: false
+    # ISSUE-412 and ISSUE-413 (High): a Docker-in-Docker service, and one with an insecure daemon.
+    pipelineMustNotUseDockerInDocker:
+      enabled: true
+      detectInsecureDaemon: true
+    # ISSUE-410 (Critical, blocks a pull request): a security job allowed to fail (options.plumberSecurityJobs).
+    securityJobsMustNotBeWeakened:
+      enabled: true
+      securityJobPatterns:
+        - "*codeql*"
+        - "*dependency-review*"
+        - "*trufflehog*"
+        - "*gitleaks*"
+        - "*osv-scanner*"
+        - "*-sast"
+        - "*-sast-*"
+        - "*-scan"
+        - "*scan*"
+        - "*-security"
+        - "*-security-*"
+        - "*-audit"
+        - "*-audit-*"
+      allowFailureMustBeFalse:
+        enabled: true
+      rulesMustNotBeRedefined:
+        enabled: true
+      whenMustNotBeManual:
+        enabled: true
     pipelineMustNotExecuteUnverifiedScripts:
       enabled: true
       trustedUrls:

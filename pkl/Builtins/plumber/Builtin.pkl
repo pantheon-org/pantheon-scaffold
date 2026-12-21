@@ -173,6 +173,25 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
   }
 }
 
+/// The `securityJobsMustNotBeWeakened` block, rendered only with `options.plumberSecurityJobs` (#704): its finding is Critical, so it blocks a
+/// pull request. The patterns start with `*`, so they are quoted.
+local function securityJobsLines(): List<String> =
+  List(
+    "    # ISSUE-410 (Critical, blocks a pull request): a security job allowed to fail (options.plumberSecurityJobs).",
+    "    securityJobsMustNotBeWeakened:",
+    "      enabled: true",
+    "      securityJobPatterns:",
+  )
+  + Values.plumberSecurityJobPatterns.map((p) -> "        - \"\(p)\"")
+  + List(
+    "      allowFailureMustBeFalse:",
+    "        enabled: true",
+    "      rulesMustNotBeRedefined:",
+    "        enabled: true",
+    "      whenMustNotBeManual:",
+    "        enabled: true",
+  )
+
 /// The Plumber configuration, generated in Pkl (issue #496). The comments and control ordering are emitted as text so the rendered bytes
 /// stay identical; only a Rust repository trusts the cargo-dist and rustup URLs and the `Swatinem/rust-cache` action.
 local function plumberConfig(opts: Config.Options): String =
@@ -208,6 +227,21 @@ local function plumberConfig(opts: Config.Options): String =
     "      trustedGithubActions:",
   )
   + trustedActions.map((a) -> "        - \(a)")
+  + List(
+    "    # ISSUE-102 (Medium): a container image on a mutable tag.",
+    "    containerImageMustNotUseForbiddenTags:",
+    "      enabled: true",
+    "      tags:",
+  )
+  + Values.plumberForbiddenTags.map((t) -> "        - \(t)")
+  + List(
+    "      containerImagesMustBePinnedByDigest: false",
+    "    # ISSUE-412 and ISSUE-413 (High): a Docker-in-Docker service, and one with an insecure daemon.",
+    "    pipelineMustNotUseDockerInDocker:",
+    "      enabled: true",
+    "      detectInsecureDaemon: true",
+  )
+  + (if (opts.plumberSecurityJobs) securityJobsLines() else List())
   + List(
     "    pipelineMustNotExecuteUnverifiedScripts:",
     "      enabled: true",

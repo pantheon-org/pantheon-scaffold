@@ -349,6 +349,14 @@ local function rulesetsProblem(opts: Config.Options, without: List<String>): Str
   if (opts.rulesets && without.contains("rulesets"))
     "options.rulesets is true but options.without leaves out \"rulesets\", which is the builtin that uses it. Remove one of the two."
   else
+    plumberSecurityJobsProblem(opts, without)
+
+/// What is wrong with the Plumber security-jobs option, or null. Turned on with the builtin left out it is an error rather than a control that
+/// silently never renders, as it is for `plumberMinPoints`.
+local function plumberSecurityJobsProblem(opts: Config.Options, without: List<String>): String? =
+  if (opts.plumberSecurityJobs && without.contains("plumber"))
+    "options.plumberSecurityJobs is true but options.without leaves out \"plumber\", which is the builtin that uses it. Remove one of the two."
+  else
     plumberProblem(opts, without)
 
 /// What is wrong with the Plumber score gate, or null. A minimum score is a percentage of the points, and one set with the builtin left out is an

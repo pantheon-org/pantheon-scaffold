@@ -79,7 +79,7 @@ The guards, all before the edit (`crates/scaffold-release/src/promote.rs`, with 
 | Tag shape | the tag is not `v<major>.<minor>.<patch>[-pre-release]` |
 | Release state | the release is a draft, or is already stable (a published version is never re-published) |
 | Assets | the release does not carry exactly the files a release carries |
-| Attestation and digests | `checksums.txt` has no valid attestation, or any file's digest differs from it |
+| Attestation and digests | `checksums.txt` has no valid attestation made by `release.yml` on GitHub-hosted runners for this tag and for the commit the release run built (`gh attestation verify` with `--signer-workflow`, `--source-ref`, `--deny-self-hosted-runners` and `--source-digest`, built in `crates/scaffold-core/src/attestation.rs`), or any file's digest differs from it. With no release run found the commit is not pinned, and the Release run guard refuses |
 | Known bad | the version is in `known-bad.json` |
 | Release run | the release workflow did not succeed for the tag, or its verify job is missing or not successful |
 

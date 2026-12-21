@@ -315,7 +315,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
-          RELEASE_NOTES: "Pre-release of the package and the runner, released together. checksums.txt lists every file and carries a build provenance attestation: gh attestation verify checksums.txt --repo ${{ github.repository }}. What breaks when you upgrade, and the order to change it in, is under Upgrading: https://github.com/${{ github.repository }}/blob/${{ github.ref_name }}/docs/adopting.md#upgrading"
+          RELEASE_NOTES: "Pre-release of the package and the runner, released together. checksums.txt lists every file and carries a build provenance attestation: gh attestation verify checksums.txt --repo ${{ github.repository }} --signer-workflow ${{ github.repository }}/.github/workflows/release.yml --source-ref refs/tags/${{ github.ref_name }} --deny-self-hosted-runners. What breaks when you upgrade, and the order to change it in, is under Upgrading: https://github.com/${{ github.repository }}/blob/${{ github.ref_name }}/docs/adopting.md#upgrading"
         run: bash .github/scripts/publish-release.sh
 
   verify-release:
@@ -371,7 +371,10 @@ jobs:
         run: |
           cd "$RUNNER_TEMP/consumer"
           curl -fsSL --retry 8 --retry-delay 10 --retry-all-errors -o checksums.txt "https://github.com/$REPO/releases/download/$TAG/checksums.txt"
-          gh attestation verify checksums.txt --repo "$REPO"
+          gh attestation verify checksums.txt --repo "$REPO" \
+            --signer-workflow "$REPO/.github/workflows/release.yml" \
+            --source-ref "refs/tags/$TAG" --source-digest "$GITHUB_SHA" \
+            --deny-self-hosted-runners
       - name: Load the package from its package URI with the published checksum
         run: |
           cd "$RUNNER_TEMP/consumer"

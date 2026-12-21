@@ -46,7 +46,7 @@ fn nine() -> Vec<String> {
 }
 
 #[test]
-fn the_tooling_files_are_the_nine_shared_scripts_check_toolchain_version_sh_the_secret_scan_scripts_the_ctxharness_script_the_two_configs_and_the_base_files()
+fn the_tooling_files_are_the_nine_shared_scripts_check_toolchain_version_sh_the_secret_scan_scripts_the_ctxharness_scripts_the_two_configs_and_the_base_files()
  {
     let mut got = paths(&CONTRACT);
     got.sort();
@@ -68,6 +68,7 @@ fn the_tooling_files_are_the_nine_shared_scripts_check_toolchain_version_sh_the_
             // The no-cache-files Builtin's script (#209); no_cache_files.rs checks it.
             ".github/scripts/check-no-cache-files.sh",
             ".github/scripts/check-toolchain-version.sh",
+            ".github/scripts/ctxharness-file-issues.sh",
             ".github/scripts/ctxharness-report.sh",
             ".github/scripts/label-conflicts.sh",
             ".github/scripts/pr-agent-served-by.sh",

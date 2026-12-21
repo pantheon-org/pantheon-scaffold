@@ -123,7 +123,7 @@ function toolingFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
     when (p.has("agnix")) { ...ownedBy("agnix", agnixBuiltin.toolingFiles()) }
     when (p.has("plumber") && opts.plumberComments) { ...ownedBy("plumber", plumberBuiltin.toolingFiles()) }
     when (p.has("secrets")) { ...ownedBy("secrets", secretsBuiltin.toolingFiles(opts)) }
-    when (p.has("ctxharness")) { ...ownedBy("ctxharness", ctxharnessBuiltin.toolingFiles()) }
+    when (p.has("ctxharness")) { ...ownedBy("ctxharness", ctxharnessBuiltin.toolingFiles(opts)) }
     when (p.has("pr-agent") && opts.resolvedReviewBot() == "pr-agent") { ...ownedBy("pr-agent", prAgentBuiltin.toolingFiles()) }
     when (p.has("pr-auto-rebase")) { ...ownedBy("pr-auto-rebase", prAutoRebaseBuiltin.toolingFiles()) }
     when (p.has("pr-conflict-label")) { ...ownedBy("pr-conflict-label", prConflictLabelBuiltin.toolingFiles()) }
@@ -173,8 +173,8 @@ function codeql(opts: Config.Options): Workflows.Workflow = codeqlBuiltin.workfl
 function secretScan(opts: Config.Options): Workflows.Workflow = secretsBuiltin.workflow(opts)
 
 /// The advisory agent-doc drift report: ctxharness runs the assertions in .ctxharness.yml and reports in the job summary and one pull request
-/// comment. It never fails the build.
-function agentDocs(): Workflows.Workflow = ctxharnessBuiltin.workflow()
+/// comment, and keeps a tracked issue for the drift on `main` (`options.ctxharnessIssues`). It never fails the build.
+function agentDocs(opts: Config.Options): Workflows.Workflow = ctxharnessBuiltin.workflow(opts)
 
 /// Creates the labels Dependabot applies, from .github/labels.txt.
 function syncLabels(opts: Config.Options): Workflows.Workflow = syncLabelsBuiltin.workflow(opts)
@@ -356,7 +356,7 @@ function standardWorkflows(opts: Config.Options): Mapping<String, Workflows.Work
     when (p.has("sync-labels")) { ["sync-labels"] = workflowOf(List("sync-labels"), syncLabels(opts)) }
     when (p.has("rulesets") && opts.rulesets) { ["rulesets"] = workflowOf(List("rulesets"), rulesets(opts)) }
     when (p.has("secrets")) { ["secret-scan"] = workflowOf(List("secrets"), secretScan(opts)) }
-    when (p.has("ctxharness")) { ["agent-docs"] = workflowOf(List("ctxharness"), agentDocs()) }
+    when (p.has("ctxharness")) { ["agent-docs"] = workflowOf(List("ctxharness"), agentDocs(opts)) }
     when (p.has("pr-auto-rebase")) { ["pr-auto-rebase"] = workflowOf(List("pr-auto-rebase"), prAutoRebase(opts)) }
     when (p.has("pr-conflict-label")) { ["pr-conflict-label"] = workflowOf(List("pr-conflict-label"), prConflictLabel()) }
     when (p.has("release-automerge")) { ["release-automerge"] = workflowOf(List("release-automerge"), releaseAutomerge(opts)) }

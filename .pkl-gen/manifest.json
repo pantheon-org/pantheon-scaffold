@@ -257,9 +257,16 @@
         "rust-ci"
       ]
     },
+    ".github/scripts/ctxharness-file-issues.sh": {
+      "class": "owned",
+      "hash": "fb33c300e8f3546689811bf32ed9cf6029783b5fbb277ad84fb860a9b99688f9",
+      "builtins": [
+        "ctxharness"
+      ]
+    },
     ".github/scripts/ctxharness-report.sh": {
       "class": "owned",
-      "hash": "70ab8dfb225f86f655917fa8ceb1c9e7bcba051778337d13f7b4b3238d9c5521",
+      "hash": "183b83334b3009a0ebfc211122b564ff23c5a67a600d4d0ae01ca0b5b6879a6f",
       "builtins": [
         "ctxharness"
       ]
@@ -326,7 +333,7 @@
     },
     ".github/workflows/agent-docs.yml": {
       "class": "owned",
-      "hash": "69760c1784d96d35ebb42412456c3461534554c240cffd2fa875be51209d54cd",
+      "hash": "7f9e9b511e8acd212110f45e514891e978862b1d35f3ac9be545bd3a1baf8579",
       "builtins": [
         "ctxharness"
       ]

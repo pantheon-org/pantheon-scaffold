@@ -9,6 +9,12 @@
 # notice instead. It is advisory: it never fails the build. Both files are this
 # repository's own.
 #
+# The drift is also tracked as issues (.github/scripts/ctxharness-file-issues.sh), one
+# for a path the agent docs name that does not exist and one for a failing assertion.
+# A pull request opens a missing issue but never edits or closes one; the run on main
+# opens missing issues, refreshes the log when it changed and closes an issue once
+# that kind passes. A fork or Dependabot pull request files nothing.
+#
 # Runs on every change: any moved path can break a path the agent docs name, so the
 # repository's diff cannot narrow this check.
 #
@@ -37,6 +43,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: write
+      issues: write
     timeout-minutes: 10
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -49,6 +56,16 @@ jobs:
       run: bash .github/scripts/ctxharness-report.sh comment.md
       env:
         CTXHARNESS_VERSION: 0.6.0
+        RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        CTXHARNESS_STATE_DIR: ctxharness-state
+    - name: File issues for agent-doc drift
+      if: '!cancelled() && (github.event_name == ''push'' || github.event_name == ''pull_request'' && github.event.pull_request.head.repo.fork == false && github.actor != ''dependabot[bot]'')'
+      continue-on-error: true
+      run: bash .github/scripts/ctxharness-file-issues.sh ctxharness-state
+      env:
+        GH_TOKEN: ${{ github.token }}
+        GITHUB_REPOSITORY: ${{ github.repository }}
+        MODE: ${{ github.event_name == 'push' && 'main' || 'pr' }}
         RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     - name: Find the agent docs comment
       id: find-comment
@@ -70,4 +87,4 @@ jobs:
         body-path: comment.md
     - name: Say why there is no comment
       if: '!cancelled() && github.event_name == ''pull_request'' && (github.event.pull_request.head.repo.fork == true || github.event.pull_request.user.login == ''dependabot[bot]'')'
-      run: 'echo "::notice::No agent docs comment: a pull request from a fork or from Dependabot has a read-only token. The report is in the job summary."'
+      run: 'echo "::notice::No agent docs comment or issue: a pull request from a fork or from Dependabot has a read-only token. The report is in the job summary."'

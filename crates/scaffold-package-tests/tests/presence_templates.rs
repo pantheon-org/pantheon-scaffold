@@ -141,6 +141,7 @@ fn a_tool_is_present_while_any_of_its_owners_is_and_gone_when_all_are_left_out()
     assert_eq!(
         flags(&[
             "agnix",
+            "ctxharness",
             "inline-scripts",
             "plumber",
             "release-automerge",
@@ -497,7 +498,7 @@ fn mise_with_agnix_left_out_pins_10_tools_and_keeps_the_tasks_of_what_is_present
 }
 
 #[test]
-fn jq_goes_only_when_all_nine_of_its_owners_are_left_out() {
+fn jq_goes_only_when_all_ten_of_its_owners_are_left_out() {
     assert!(tool_keys(&mise_pins(&["agnix", "inline-scripts"])).contains(&"jq".to_owned()));
     assert!(
         tool_keys(&mise_pins(&[
@@ -510,6 +511,7 @@ fn jq_goes_only_when_all_nine_of_its_owners_are_left_out() {
     assert!(
         !tool_keys(&mise_pins(&[
             "agnix",
+            "ctxharness",
             "inline-scripts",
             "plumber",
             "release-automerge",

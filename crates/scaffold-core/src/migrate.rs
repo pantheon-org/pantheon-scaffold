@@ -46,6 +46,8 @@ pub struct Entry {
     pub text_differs: bool,
     /// For a drifted file, what differs in plain words (see `drift_summary`), so the person can choose what happens to it.
     pub explanation: Vec<String>,
+    /// For a drifted file, what it has beyond the scaffold's file (see `drift_summary::additions`): what a Preset keeping it carries.
+    pub additions: Vec<String>,
 }
 
 /// What `--keep` and `--overwrite` name, and which bulk flag stands for the files they do not name.
@@ -191,6 +193,7 @@ fn entry(class: Class, path: &str) -> Entry {
         differences: Vec::new(),
         text_differs: false,
         explanation: Vec::new(),
+        additions: Vec::new(),
     }
 }
 
@@ -211,11 +214,9 @@ fn compare(path: &str, existing: &[u8], rendered: &str) -> Entry {
             .first()
             .is_some_and(|d| d.starts_with("not valid YAML:"));
     if explainable {
-        found.explanation = crate::drift_summary::explain(
-            is_yaml(path),
-            rendered,
-            &String::from_utf8_lossy(existing),
-        );
+        let on_disk = String::from_utf8_lossy(existing);
+        found.explanation = crate::drift_summary::explain(is_yaml(path), rendered, &on_disk);
+        found.additions = crate::drift_summary::additions(is_yaml(path), rendered, &on_disk);
     }
     found
 }
@@ -324,6 +325,8 @@ pub struct PresetFile {
     pub path: String,
     pub target: String,
     pub text: String,
+    /// What the kept file has beyond the scaffold's, from the report before the Preset was applied: once it is, the file is identical.
+    pub adds: Vec<String>,
 }
 
 /// The name of a Preset for a file: its stem, with anything a Preset path does not allow turned into a dash.
@@ -442,6 +445,7 @@ pub fn verbatim_presets_of(
             text: preset_text(genfile_import, &entry.path, &text, &entry.differences),
             path,
             target: entry.path.clone(),
+            adds: entry.additions.clone(),
         });
     }
     Ok(out)
@@ -522,6 +526,55 @@ mod tests {
             ]
         );
         assert!(find(&r, "same.toml").explanation.is_empty());
+    }
+
+    #[test]
+    fn a_drifted_file_carries_what_it_adds_and_its_preset_carries_the_same_list() {
+        let (dir, r) = three_drifted();
+        assert_eq!(find(&r, "a.toml").additions, vec!["the line `x = 0`"]);
+        assert!(find(&r, "same.toml").additions.is_empty());
+        let presets = verbatim_presets_of(
+            &r,
+            dir.path(),
+            "PKG#/GenFiles.pkl",
+            &names(&["a.toml"]).into_iter().collect(),
+        )
+        .unwrap();
+        assert_eq!(presets.len(), 1);
+        assert_eq!(presets[0].adds, vec!["the line `x = 0`"]);
+    }
+
+    #[test]
+    fn a_drifted_yaml_file_adds_its_own_settings_and_not_the_scaffolds() {
+        let dir = tempfile::tempdir().unwrap();
+        put(
+            dir.path(),
+            "w.yml",
+            "jobs:\n  t:\n    timeout-minutes: 20\n    extra: on\n",
+        );
+        let c = contract(&[(
+            "w.yml",
+            "owned",
+            "jobs:\n  t:\n    timeout-minutes: 10\n    only: x\n",
+        )]);
+        let r = classify(&c, dir.path()).unwrap();
+        assert_eq!(
+            find(&r, "w.yml").additions,
+            vec![
+                "`jobs.t.timeout-minutes` = 20 (the scaffold's: 10)",
+                "`jobs.t.extra` = \"on\"",
+            ]
+        );
+    }
+
+    #[test]
+    fn a_file_that_cannot_be_compared_adds_nothing() {
+        let dir = tempfile::tempdir().unwrap();
+        put(dir.path(), "w.yml", "a: [\n");
+        let c = contract(&[("w.yml", "owned", "a: 1\n")]);
+        let r = classify(&c, dir.path()).unwrap();
+        assert_eq!(find(&r, "w.yml").class, Class::Drifted);
+        assert!(find(&r, "w.yml").additions.is_empty());
     }
 
     #[test]

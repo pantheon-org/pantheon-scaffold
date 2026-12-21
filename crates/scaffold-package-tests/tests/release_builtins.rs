@@ -155,6 +155,44 @@ fn the_seeded_release_please_files_are_seeds_differ_by_shape_and_are_skipped_by_
 }
 
 #[test]
+fn the_seeded_version_and_release_type_come_from_the_seed_options_in_every_shape() {
+    for (extra, path) in [
+        ("binary = true", "crates/demo"),
+        ("binary = false", "."),
+        (DRAFT, "."),
+    ] {
+        let seeded = format!("{extra}; seedReleaseVersion = \"1.2.2\"; seedReleaseType = \"node\"");
+        let m = render(&seeded);
+        let cfg: Value = serde_json::from_str(text(&m, "release-please-config.json")).unwrap();
+        let package = &cfg["packages"][path];
+        let kind = if package["release-type"].is_null() {
+            &cfg["release-type"]
+        } else {
+            &package["release-type"]
+        };
+        assert_eq!(kind, "node", "{seeded}");
+        let manifest: Value =
+            serde_json::from_str(text(&m, ".release-please-manifest.json")).unwrap();
+        assert_eq!(manifest, json!({ ".": "1.2.2" }), "{seeded}");
+    }
+}
+
+#[test]
+fn a_seed_version_that_is_not_semver_or_a_release_type_that_is_not_a_name_is_an_error() {
+    for bad in [
+        "seedReleaseVersion = \"v1.2.2\"",
+        "seedReleaseVersion = \"1.2\"",
+        "seedReleaseType = \"Node JS\"",
+        "seedReleaseType = \"\"",
+    ] {
+        let err = try_render(&format!("binary = false; {bad}"), &[])
+            .err()
+            .unwrap_or_else(|| panic!("{bad} rendered"));
+        assert!(err.contains("Type constraint"), "{bad}: {err}");
+    }
+}
+
+#[test]
 fn the_seed_for_this_repositorys_options_is_the_committed_release_please_config_json() {
     let m = render(
         "binary = false; crateName = \"pantheon-scaffold\"; releaseShape = \"draft\"; versionFile = \"pkl/PklProject\"",

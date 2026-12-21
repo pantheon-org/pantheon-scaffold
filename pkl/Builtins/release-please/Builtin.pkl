@@ -127,7 +127,7 @@ local function releaseConfig(opts: Config.Options): String =
         ["skip-github-release"] = true
         ["packages"] = new Mapping {
           ["crates/\(crate ?? "crate")"] = new Mapping {
-            ["release-type"] = "rust"
+            ["release-type"] = opts.seedReleaseType ?? "rust"
             ["package-name"] = crate ?? "crate"
             ["changelog-path"] = "CHANGELOG.md"
             ["extra-files"] = new Listing {
@@ -143,7 +143,7 @@ local function releaseConfig(opts: Config.Options): String =
     else if (shape == "draft")
       new Mapping<String, Any> {
         ["$schema"] = schemaUrl
-        ["release-type"] = "simple"
+        ["release-type"] = opts.seedReleaseType ?? "simple"
         ["bump-minor-pre-major"] = true
         ["bump-patch-for-minor-pre-major"] = true
         ["draft"] = true
@@ -171,7 +171,7 @@ local function releaseConfig(opts: Config.Options): String =
         ["bump-patch-for-minor-pre-major"] = false
         ["packages"] = new Mapping {
           ["."] = new Mapping {
-            ["release-type"] = "simple"
+            ["release-type"] = opts.seedReleaseType ?? "simple"
             ["changelog-path"] = "CHANGELOG.md"
           }
         }
@@ -181,7 +181,7 @@ local function releaseConfig(opts: Config.Options): String =
 /// The files of this builtin that `parameterisedFiles()` of Builtins.pkl renders: the release tagging script for a repository with a binary (the
 /// `release-please` workflow runs it to tag the crate version when it has no tag yet; it names the crate), `publish-release.sh` for the draft shape
 /// (the repository's release workflow runs it on the tag), and the seeded starter files release-please-config.json and
-/// .release-please-manifest.json (unless `options.seedReleaseConfig` is false).
+/// .release-please-manifest.json (unless `options.seedReleaseConfig` is false), seeded from `seedReleaseVersion` and `seedReleaseType` when they are set.
 function parameterisedFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> = new {
   when (opts.binary) {
     [".github/scripts/tag-release.sh"] = new GenFiles.GenFile {
@@ -200,7 +200,7 @@ function parameterisedFiles(opts: Config.Options): Mapping<String, GenFiles.GenF
     ["release-please-config.json"] = new GenFiles.GenFile { `class` = "seed"; content = releaseConfig(opts) }
     [".release-please-manifest.json"] = new GenFiles.GenFile {
       `class` = "seed"
-      content = json.renderValue(new Mapping<String, String> { ["."] = "0.0.0" }) + "\n"
+      content = json.renderValue(new Mapping<String, String> { ["."] = opts.seedReleaseVersion ?? "0.0.0" }) + "\n"
     }
   }
 }

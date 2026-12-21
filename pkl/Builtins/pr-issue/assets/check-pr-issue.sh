@@ -6,17 +6,29 @@
 #
 # What counts: a closing keyword (`Closes`, `Fixes`, `Resolves`, any inflection, optional colon) or `Refs`/`Ref`,
 # followed by `#N` or by `OWNER/REPO#N`. HTML comments are ignored, so the template's commented examples never
-# count, and the pull request's own number is not an issue it can serve. Nothing is looked up: whether the
-# issue exists, is open or is the right one is the reviewer's business; this gate only asks that one is named.
+# count, and the pull request's own number is not an issue it can serve.
+#
+# `Refs #N` says the pull request leaves work on the issue, so it is accepted only where work can honestly remain:
+# when #N is a Feature, which several pull requests finish, or when the description has a non-empty `Remaining:` line
+# naming the criteria left. A Task named with `Refs` and nothing remaining is a pull request that should say `Closes`,
+# or the issue stays open after its work merges. The type is read with `gh api` (at most ten lookups); a number named
+# by a closing keyword too counts as closing and is not looked up. An issue with no type (a personal account, an
+# organisation without a `Feature` type, a number that is a pull request) is warned about and passes, and
+# `Refs OWNER/REPO#N` is skipped with a notice, because the job's token reaches only this repository.
 #
 # Inputs (environment):
 #   PR_NUMBER          the pull request number; a reference to it alone is not an issue it serves
 #   PR_BODY            the pull request description
 #   PR_AUTHOR_TYPE     the author's GitHub user type; `Bot` is exempt (dependabot, release-please, the App)
 #   NO_ISSUE_NEEDED_LABEL  `true` when the pull request carries the `no-issue-needed` label
+#   PR_ISSUE_REFS_MODE `enforce` (the default) fails `Refs` to an issue that is not a Feature with nothing `Remaining:`;
+#                      `warn` reports it as a warning and passes; `off` accepts every `Refs` and looks nothing up
+#   REPO               OWNER/NAME of this repository, for the type lookup; GH_TOKEN must let `gh` read its issues
 #
 # Usage: check-pr-issue.sh        (reads the environment; no argument, so a `${{ }}` value never reaches the shell)
-# Exit:  0 the description names an issue, or the pull request is exempt; 1 it names none; 2 a required input is missing or unusable.
+# Exit:  0 the description names an issue and every `Refs` is allowed, or the pull request is exempt; 1 it names none, a `Refs` is
+#        not allowed under `enforce`, or a `Refs` names an issue that does not exist; 2 a required input is missing or unusable, or a
+#        lookup failed for a reason other than a missing issue.
 set -euo pipefail
 
 die() {
@@ -26,6 +38,12 @@ die() {
 
 [[ -n "${PR_NUMBER:-}" ]] || die "PR_NUMBER is not set"
 [[ "$PR_NUMBER" =~ ^[0-9]+$ ]] || die "PR_NUMBER is not a number: $PR_NUMBER"
+
+mode="${PR_ISSUE_REFS_MODE:-enforce}"
+case "$mode" in
+  enforce | warn | off) ;;
+  *) die "PR_ISSUE_REFS_MODE must be enforce, warn or off, not: $mode" ;;
+esac
 
 if [[ "${PR_AUTHOR_TYPE:-}" == "Bot" ]]; then
   echo "::notice::No issue needed: an app opened this pull request, and an app has no issue to name."
@@ -89,3 +107,89 @@ MESSAGE
 fi
 
 echo "The description names issue(s): $(printf '%s\n' "$others" | tr '\n' ' ')"
+
+[[ "$mode" != "off" ]] || exit 0
+
+# Split the references: `Refs` to this repository's issues, `Refs` to another repository's, and the numbers a closing keyword names.
+closing="" refs="" remote=""
+while IFS= read -r reference; do
+  [[ -n "$reference" ]] || continue
+  keyword="$(printf '%s' "$reference" | sed -E 's/^([[:alpha:]]+).*/\1/' | tr '[:upper:]' '[:lower:]')"
+  number="${reference##*#}"
+  case "$keyword" in
+    ref | refs)
+      if [[ "$reference" == */* ]]; then
+        remote="$remote ${reference##*[[:space:]:]}"
+      else
+        refs="$refs $number"
+      fi
+      ;;
+    *) [[ "$reference" == */* ]] || closing="$closing $number" ;;
+  esac
+done <<<"$references"
+
+for target in $remote; do
+  echo "::notice::$target is in another repository, so its type is not checked; this job's token reads only this repository."
+done
+
+# The `Refs` numbers left to check: not this pull request, not also closed by a keyword, each once.
+pending=""
+for number in $(printf '%s\n' "$refs" | tr ' ' '\n' | sed '/^$/d' | sort -un); do
+  [[ "$number" != "$PR_NUMBER" ]] || continue
+  case " $closing " in *" $number "*) continue ;; esac
+  pending="$pending $number"
+done
+[[ -n "$pending" ]] || exit 0
+
+# A non-empty `Remaining:` line says what the pull request leaves, which is what `Refs` is for. The line is read from the stripped
+# description, so the template's commented example never counts, and the same rule decides `backlog check`'s possibly shipped list.
+if printf '%s\n' "$stripped" | grep -Eiq '^[[:space:]]*remaining:[[:space:]]*[^[:space:]]'; then
+  echo "Refs accepted: the description lists the work that remains in a Remaining: line."
+  exit 0
+fi
+
+[[ -n "${REPO:-}" ]] || die "REPO is not set; it names the repository whose issue types are read"
+lookup_err="$(mktemp)"
+trap 'rm -f "$lookup_err"' EXIT
+
+level="error"
+[[ "$mode" == "enforce" ]] || level="warning"
+failed=0 looked=0
+for number in $pending; do
+  if [[ "$looked" -ge 10 ]]; then
+    echo "::notice::#$number was not looked up: the check reads at most ten issue types."
+    continue
+  fi
+  looked=$((looked + 1))
+  set +e
+  type="$(gh api "repos/$REPO/issues/$number" --jq '.type.name // ""' 2>"$lookup_err")"
+  status=$?
+  set -e
+  if [[ "$status" -ne 0 ]]; then
+    if grep -q "HTTP 404" "$lookup_err"; then
+      echo "::error title=No such issue::Refs #$number: issue #$number does not exist in $REPO."
+      failed=1
+      continue
+    fi
+    cat "$lookup_err" >&2
+    die "could not read issue #$number from $REPO"
+  fi
+  case "$type" in
+    Feature) ;;
+    "")
+      echo "::warning title=Issue type unknown::#$number has no issue type, so Refs #$number is allowed. Say Closes #$number if this pull request finishes it, or add a Remaining: line naming what is left."
+      ;;
+    *)
+      echo "::$level title=Refs on a $type::#$number is a $type, and Refs says this pull request leaves work on it."
+      cat >&2 <<MESSAGE
+Change the line to
+  Closes #$number   when this pull request finishes the $type, so merging closes it
+or keep Refs #$number and add a line naming the acceptance criteria left for a later pull request:
+  Remaining: <the criteria still open>
+Only a Feature, which several pull requests finish, takes Refs with nothing remaining.
+MESSAGE
+      [[ "$level" == "warning" ]] || failed=1
+      ;;
+  esac
+done
+exit "$failed"

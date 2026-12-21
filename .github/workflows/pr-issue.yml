@@ -7,6 +7,15 @@
 # `Refs #N` on a pull request that is one part of an issue; `Refs` is a mention, not a link, so
 # reading it from the body is the only way to allow it.
 #
+# `Refs #N` is accepted only where work can remain: when #N is a Feature, which several pull
+# requests finish, or when the description has a non-empty `Remaining:` line naming the criteria
+# left. Otherwise the pull request finishes the issue and should say `Closes`, or the issue stays
+# open after its work merges. The step reads each type with `gh api` (`issues: read`).
+# `options.prIssueRefs` decides whether a miss fails (`enforce`, the default), only warns
+# (`warn`), or is not checked (`off`, which also drops the permission). An issue with no type
+# warns and passes; `Refs OWNER/REPO#N` is not checked, because the token reads only this
+# repository. Editing the description runs the check again; changing an issue's type does not.
+#
 # Exempt: a pull request an app opened (user type `Bot`: dependabot, release-please and the
 # release App's own pull requests have no issue to name), and one carrying the `no-issue-needed`
 # label, which a maintainer adds for a change that needs no issue. The check runs again when a
@@ -34,6 +43,7 @@ name: Pull Request Issue
     - unlabeled
 permissions:
   contents: read
+  issues: read
   pull-requests: read
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
@@ -65,6 +75,9 @@ jobs:
         PR_BODY: ${{ github.event.pull_request.body }}
         PR_AUTHOR_TYPE: ${{ github.event.pull_request.user.type }}
         NO_ISSUE_NEEDED_LABEL: ${{ steps.labels.outputs.no-issue-needed }}
+        PR_ISSUE_REFS_MODE: enforce
+        GH_TOKEN: ${{ github.token }}
+        REPO: ${{ github.repository }}
     - name: Check the description fills in the template
       if: '!cancelled()'
       run: |

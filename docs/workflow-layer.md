@@ -148,13 +148,13 @@ Checked by `crates/scaffold-package-tests/tests/rulesets.rs` (the workflow, the 
 Every pull request names the issue it serves ([pull-requests.md](../.agents/rules/pull-requests.md)). GitHub has no ruleset rule for a
 linked issue, so there is no setting to tick: the gate is a job that fails, and the repository requires it by name in
 `.github/rulesets/protect-main.json` as `Pull Request Issue`. `options.prIssue` (`false` by default) renders it. The same job checks that
-the description fills in the pull request template, unless `options.prTemplate` is `off`.
+the description fills in the pull request template, unless `options.prTemplate` is `off`, and that a `Refs #N` names an issue that work can remain on (`options.prIssueRefs`).
 
 | Part | What it does |
 |---|---|
 | `.github/workflows/pr-issue.yml` | the gate. It runs on every pull request, with no branch or path filter, so a required check always reports. `check-pr-issue.sh` reads the description and fails when it names no issue |
 | The description, not `closingIssuesReferences` | GitHub's linked issues hold only the closing keywords (`Closes`, `Fixes`, `Resolves`). `Refs #N` is a mention: it appears in the timeline and links, but it closes nothing and GitHub does not record it as a link. The rule allows `Refs #N` on a pull request that is one part of an issue, so the description itself is what the gate reads |
-| `.github/scripts/check-pr-issue.sh` | what counts: a closing keyword or `Refs`, an optional colon, an optional `OWNER/REPO` prefix, then `#N`. HTML comments are ignored, so the template's commented examples never count, and a reference to the pull request's own number is not an issue it serves. It looks nothing up: whether the issue exists, is open and is the right one is the reviewer's business |
+| `.github/scripts/check-pr-issue.sh` | what counts: a closing keyword or `Refs`, an optional colon, an optional `OWNER/REPO` prefix, then `#N`. HTML comments are ignored, so the template's commented examples never count, and a reference to the pull request's own number is not an issue it serves. A `Refs #N` to this repository is then checked by type ([the Refs rule](#the-refs-rule-enforce-warn-off)); whether a closing reference names the right issue is the reviewer's business |
 | `.github/scripts/check-branch-issue.sh` | the local half, run by the `hk` pre-push hook. The branch is `<type>/<issue>-<slug>` (`feat/312-require-an-issue`), and the type list is a copy of `.github/commit-types.txt`; a test fails when the two drift. `main`, a detached HEAD, `dependabot/*`, `renovate/*` and `release-please--*` are exempt |
 | `.github/scripts/check-pr-template.sh` | the second step of the same job, so no new required check. It reads the level-two headings of the repository's own `.github/pull_request_template.md` (`## What`, `## Why`, `## Notes` in the package's template) and fails when one is missing from the description, comes out of the template's order, or has nothing written under it. HTML comments do not count, nor does an issue line such as `Closes #12` or the template's bare `Refs #`, so a section that holds only its guidance comment is empty; a section that still holds exactly the text the template wrote outside a comment fails too. Extra sections and deeper headings are allowed. The step runs even when the issue step failed (`if: !cancelled()`), so one run reports both |
 | Exemptions in the gate | a pull request whose author's user type is `Bot` (Dependabot, release-please, the release App's own pull requests have no issue to name) and one carrying the `no-issue-needed` label. A first step reads the labels from the API once and hands the result to both checks, so the two share one rule; the workflow also runs on `labeled` and `unlabeled`, so adding the label takes effect without a re-run |
@@ -180,6 +180,35 @@ check runs. Set `prTemplate = "warn"` for that upgrade, read the warnings on the
 `PR_BODY="$(gh pr view N --json body -q .body)" bash .github/scripts/check-pr-template.sh`), edit their descriptions (an edit re-runs the
 check), then remove the setting so it enforces. [adopting.md](adopting.md#upgrading) has the upgrade note.
 
+### The Refs rule: enforce, warn, off
+
+`Refs #N` says the pull request leaves work on the issue, so the issue stays open when it merges. That is right for a Feature, which
+several pull requests finish, and for a pull request that lists what it leaves; for a Task it is how an issue stays open after its work
+merged. `check-pr-issue.sh` therefore accepts `Refs #N`, after the description names an issue at all, only when:
+
+- #N is a `Feature`, read from `repos/OWNER/REPO/issues/N` with `gh api` (the job holds `issues: read`); or
+- the description has a non-empty `Remaining:` line outside a comment, naming the criteria left for a later pull request.
+
+A number that a closing keyword names too counts as closing and is not looked up, and so is the pull request's own number. At most ten
+issues are looked up; the rest are named in a notice. An issue with no type (a personal account, an organisation without a `Feature` type,
+a number that is a pull request) is a warning and passes. `Refs OWNER/REPO#N` is a notice and is not checked, because the job's token reads
+only this repository. A number that does not exist fails in every mode; any other lookup error exits 2, so a broken token is not read as a
+pass. The same `Remaining:` rule decides the backlog's possibly shipped list ([The backlog-issue Builtin](#the-backlog-issue-builtin)).
+
+`options.prIssueRefs` decides what a miss does, and is read only when `prIssue` is on; any other value with `prIssue` off stops the render
+with an error that names both options.
+
+| Value | What a consumer gets |
+|---|---|
+| `"enforce"` (default) | `PR_ISSUE_REFS_MODE: enforce`, `GH_TOKEN` and `REPO` on the issue step, and `issues: read`. A miss is an `::error::` annotation that names the fix and fails `Pull Request Issue` |
+| `"warn"` | the same, with `PR_ISSUE_REFS_MODE: warn`. A miss is a `::warning::` annotation, and the step passes |
+| `"off"` | `PR_ISSUE_REFS_MODE: off`, no token, no lookup and no `issues: read`: every `Refs` passes, as before the rule |
+
+Editing the description runs the check again; changing an issue's type does not, so re-run the job after retyping an issue. Moving a
+repository onto it works as for the template check: set `prIssueRefs = "warn"` for the upgrade, change the open pull requests the warnings
+name (`Closes #N`, or a `Remaining:` line), then remove the setting. [ADR-0058](adr/0058-accept-refs-only-on-a-feature-or-with-the-remaining-criteria-listed.md)
+records the decision.
+
 The two halves cover different moments. A git hook runs before a pull request exists, so it can only see the branch; the workflow sees the
 description, and is the one GitHub can require. Together they make the issue exist before the code does. The branch half reaches a consumer
 through `hk.shared.pkl`, which the `hk` Builtin renders, and it is gated on the same option.
@@ -194,8 +223,8 @@ one form the gate can see.
 
 Checked by `crates/scaffold-package-tests/tests/pr_issue.rs` (the default renders nothing, the option renders the workflow and the three
 scripts executable and byte for byte from their assets, the trigger types and the absent filters, the job name, the one label lookup, the
-values passed through `env:`, the template step's `if` and each `prTemplate` value, the `hk` step in `prePush` and not `preCommit`, the
-branch types against `commit-types.txt`, both option errors and `actionlint`), `pkl/Builtins/pr-issue/tests/check-pr-issue.bats`,
+values passed through `env:`, the template step's `if`, each `prTemplate` value, each `prIssueRefs` value with its environment and permission, the `hk` step in `prePush` and not `preCommit`, the
+branch types against `commit-types.txt`, the three option errors and `actionlint`), `pkl/Builtins/pr-issue/tests/check-pr-issue.bats`,
 `pkl/Builtins/pr-issue/tests/check-pr-template.bats` and `pkl/Builtins/pr-issue/tests/check-branch-issue.bats` and `pkl/Builtins/pr-issue/tests/pr-issue.feature`.
 
 ## The actions-lock Builtin

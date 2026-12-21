@@ -82,6 +82,7 @@ The guards, all before the edit (`crates/scaffold-release/src/promote.rs`, with 
 | Attestation and digests | `checksums.txt` has no valid attestation made by `release.yml` on GitHub-hosted runners for this tag and for the commit the release run built (`gh attestation verify` with `--signer-workflow`, `--source-ref`, `--deny-self-hosted-runners` and `--source-digest`, built in `crates/scaffold-core/src/attestation.rs`), or any file's digest differs from it. With no release run found the commit is not pinned, and the Release run guard refuses |
 | Known bad | the version is in `known-bad.json` |
 | Release run | the release workflow did not succeed for the tag, or its verify job is missing or not successful |
+| On main | the commit the release run built is not on `main`: GitHub's compare of it with `main` says `behind` or `diverged` (the tag ruleset blocks moving a tag, not creating one, #681) |
 
 After the edit it checks that the release is stable and the latest, that `checksums.txt` is byte for byte the one attested before, that every digest still matches, and that the attestation still verifies (decision 46's revisit trigger: promotion must not change the asset bytes or the checksums).
 

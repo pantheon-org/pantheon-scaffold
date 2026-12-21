@@ -88,6 +88,14 @@ pub trait PromoteDeps {
     /// Returns a message when the workflow runs cannot be listed or inspected.
     fn release_run(&self, tag: &str) -> Result<Option<ReleaseRun>, String>;
 
+    /// Where `sha` stands against `main`, as GitHub's compare of `sha...main` says: `ahead` (main contains it), `identical`,
+    /// `behind` or `diverged`.
+    ///
+    /// # Errors
+    ///
+    /// Returns a message when the comparison cannot be fetched.
+    fn compare_with_main(&self, sha: &str) -> Result<String, String>;
+
     fn latest_tag(&self) -> Option<String>;
 
     /// Makes the release stable with the given title and notes.
@@ -278,7 +286,28 @@ impl Guards<'_> {
         }
         self.pass("known bad", format!("{version} is not on the list"));
         self.check_release_run(tag, run)?;
+        self.check_on_main()?;
         Ok((version, before, attested))
+    }
+
+    /// The commit the release run built must be on `main`: the tag ruleset blocks moving a tag, not creating one (#681). Runs
+    /// only after the release run guard passed, so the commit is known.
+    fn check_on_main(&mut self) -> Result<(), Failure> {
+        let sha = self
+            .release_sha
+            .clone()
+            .expect("the release run guard passed, so the run and its commit are known");
+        let status = self.deps.compare_with_main(&sha).map_err(Failure::Other)?;
+        if status != "ahead" && status != "identical" {
+            return Err(self.fail(
+                "on main",
+                format!(
+                    "the commit {sha} the release run built is {status} main, so it is not on main"
+                ),
+            ));
+        }
+        self.pass("on main", format!("{sha} is on main ({status})"));
+        Ok(())
     }
 
     fn check_release_run(&mut self, tag: &str, run: Option<ReleaseRun>) -> Result<(), Failure> {
@@ -614,6 +643,11 @@ impl PromoteDeps for Gh {
                 .to_owned(),
             jobs,
         }))
+    }
+
+    fn compare_with_main(&self, sha: &str) -> Result<String, String> {
+        let path = format!("repos/{}/compare/{sha}...main", self.repo);
+        self.need(&["api", &path, "--jq", ".status"])
     }
 
     fn latest_tag(&self) -> Option<String> {

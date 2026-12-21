@@ -281,6 +281,18 @@ fn an_acceptance_section_needs_a_checkbox_item() {
     ));
 }
 
+/// With `options.bdd` the issue forms ask for each criterion as a Given/When/Then scenario written as a checkbox item (#663), so an
+/// issue filed that way still has acceptance criteria. Bare scenarios, with no checkbox, do not count.
+#[test]
+fn given_when_then_checkbox_items_are_acceptance_criteria() {
+    assert!(has_acceptance(
+        "## Acceptance criteria\n\n- [ ] Given a repository with no release tag When migrate runs Then it seeds 0.0.0\n"
+    ));
+    assert!(!has_acceptance(
+        "## Acceptance criteria\n\nGiven a repository with no release tag\nWhen migrate runs\nThen it seeds 0.0.0\n"
+    ));
+}
+
 #[test]
 fn a_conditions_of_satisfaction_section_needs_an_answer() {
     assert!(has_satisfaction(

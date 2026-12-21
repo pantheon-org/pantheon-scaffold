@@ -61,7 +61,10 @@ The enhancement form is the house shape, and the other forms keep its discipline
   `Feature` or `Task` without the section ([consumer-impact.md](../.agents/rules/consumer-impact.md)).
 - **Acceptance criteria**: a checkbox list of binary, testable criteria that decides when the
   issue can be closed. It is the definition of "fixed" a pull request is checked against; at
-  least one `- [ ]` or `- [x]` item is required.
+  least one `- [ ]` or `- [x]` item is required. In a repository with `options.bdd`, the bug
+  and enhancement forms ask for each item as a Given/When/Then scenario
+  (`- [ ] Given … When … Then …`), which the repository then runs from `features/`
+  ([workflow-layer.md](workflow-layer.md#the-bdd-builtin)).
 - **Conditions of satisfaction**: one sentence naming the observable outcome, plus only the
   issue-specific gates beyond the repository's standing rules (validation commands, docs
   drift, frozen baseline, ADR rule, consumer impact). Never copy the standing rules into an

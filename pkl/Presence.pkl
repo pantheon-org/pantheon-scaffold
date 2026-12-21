@@ -16,6 +16,7 @@ const builtinNames: List<String> = List(
   "aislop",
   "audit-skill",
   "backlog-issue",
+  "bdd",
   "biome",
   "branch-skew",
   "cargo-deny",
@@ -109,6 +110,7 @@ const toolOwners: Map<String, List<String>> = Map(
   "rumdl", List("rumdl"),
   "markdownlint", List("markdownlint"),
   "biome", List("biome"),
+  "cucumber-js", List("bdd"),
   "agnix", List("agnix"),
   "hk", List("hk"),
   "yq", List("hk", "inline-scripts"),
@@ -174,11 +176,11 @@ function forOptions(opts: Config.Options): Present =
   let (problem = optionProblem(opts, checked))
   if (problem != null) throw(problem) else new Present { without = checked; scanners = opts.resolvedSecretScanners() }
 
-/// The builtins an option switches: `markdownlint` and `biome` render nothing until their option is on, so while it is off they are left out, like the
+/// The builtins an option switches: `markdownlint`, `biome` and `bdd` render nothing until their option is on, so while it is off they are left out, like the
 /// Rust builtins of a repository that is not Rust, and a template reads `present["biome"]`. `options.markdownlint` also leaves `rumdl` out, because it
 /// replaces it: a repository never has two Markdown linters, and a consumer that did not opt in sees no change.
 local function optInBuiltins(opts: Config.Options): List<String> =
-  (if (opts.markdownlint) List("rumdl") else List("markdownlint")) + (if (opts.biome) List() else List("biome"))
+  (if (opts.markdownlint) List("rumdl") else List("markdownlint")) + (if (opts.biome) List() else List("biome")) + (if (opts.bdd) List() else List("bdd"))
 
 /// What is wrong with the release options, or null. They are checked here because every aggregator reads `forOptions`, and pkl only evaluates
 /// what something reads. `without` is already expanded with the builtins the ecosystem leaves out.
@@ -280,6 +282,20 @@ local function rustIdiomsProblem(opts: Config.Options, without: List<String>): S
     "options.rustIdioms is true but options.ecosystem is \"\(opts.ecosystem)\": the idiomatic Rust rulebook is for a Rust repository. Remove rustIdioms."
   else if (opts.rustIdioms && without.contains("rust-idioms"))
     "options.rustIdioms is true but options.without leaves out \"rust-idioms\", which is the builtin that uses it. Remove one of the two."
+  else
+    bddProblem(opts, without)
+
+/// What is wrong with the `bdd` option, or null. Only `typescript` and `rust` have a runner yet. The task and the workflow live in mise, so
+/// the toggle with `mise` left out is an error, and so is a Rust repository with `rust-toolchain` left out, which is what pins cargo.
+local function bddProblem(opts: Config.Options, without: List<String>): String? =
+  if (opts.bdd && !List("typescript", "rust").contains(opts.ecosystem))
+    "options.bdd is true but options.ecosystem is \"\(opts.ecosystem)\": the bdd builtin has a runner for typescript and rust only. Remove bdd."
+  else if (opts.bdd && without.contains("bdd"))
+    "options.bdd is true but options.without leaves out \"bdd\", which is the builtin that uses it. Remove one of the two."
+  else if (opts.bdd && without.contains("mise"))
+    "options.bdd is true but options.without leaves out \"mise\", which holds the test:bdd task and the runner pin. Remove one of the two."
+  else if (opts.bdd && opts.ecosystem == "rust" && without.contains("rust-toolchain"))
+    "options.bdd is true but options.without leaves out \"rust-toolchain\", which pins the cargo that runs the scenarios. Remove one of the two."
   else
     telemetryProblem(opts, without)
 

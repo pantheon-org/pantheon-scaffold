@@ -347,7 +347,7 @@
     },
     ".github/workflows/cargo-deny.yml": {
       "class": "owned",
-      "hash": "a4ff791ef6466a50c7da12ea0c036bbf0e671439a221a2db3c64d619b5d8a53c",
+      "hash": "83638a8382e7cfe287a43a8fae2885139022c589efc30451d4a268bb9d05f643",
       "builtins": [
         "cargo-deny"
       ]
@@ -560,6 +560,7 @@
     "presets/labels.pkl": "308c3729d9335fadb96ddb2a10334faa3c7dbadd765589020cfa76c3108174ad",
     "presets/own-deny.pkl": "d38d4d58785dc046fb7ebb4a9eb0d8fcf9a7b7b31d584befbd893f65d8f0d2e9",
     "presets/renovate.pkl": "7d97754afd8a84f7fac999e638bcad6f02a74cf6c0387f3331b6497eab53e73c",
+    "presets/reporter-worker-deny.pkl": "98ccbea740244d35a08f6674b511e82173a1e3222f327439efeb299eb8054dee",
     "presets/reporter-worker.pkl": "b376b1b8646fabdeff3be36b338b3ec05de87504e75fc378adae428953a389e1",
     "presets/rust-ci.pkl": "f9de25e532864ffc56cccf6ac11f65b95459ce32b0882e7aeda7b5dbd7dcc8b2",
     "presets/scaffold-check.pkl": "542c0c97a66c87113c388d47067fef6c08502a092d28ff6f86e869ffa4f81aa4"

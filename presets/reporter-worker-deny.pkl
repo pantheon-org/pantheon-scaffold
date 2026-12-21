@@ -1,0 +1,22 @@
+// The reporter Worker (crates/scaffold-reporter-worker) is its own cargo workspace with its own Cargo.lock, so the cargo-deny Builtin,
+// which checks the root workspace, never reads it (#683). This repository's own step checks it in the same required Cargo Deny job,
+// against the same deny.toml, which cargo-deny finds by looking up from the Worker's folder. Only this repository holds the Worker, so
+// the step is a Preset and consumers get nothing. It covers this one excluded crate, not any other.
+//
+// The step is appended, so it lands after `Check dependencies` only while that is the Builtin's last step; the own_worker_deny test
+// fails if it moves. It runs even when the root check failed, so one red run names every lockfile that fails.
+import "../pkl/Presets.pkl"
+import "../pkl/Steps.pkl"
+import "../pkl/Workflows.pkl"
+
+function apply(workflows: Mapping<String, Workflows.Workflow>): Mapping<String, Workflows.Workflow> =
+  Presets.amendWorkflow(workflows, "cargo-deny", (w) -> w.amendJob("cargo-deny", (j) -> (j) {
+    steps {
+      new Steps.Step {
+        name = "Check the reporter Worker's dependencies"
+        `if` = "${{ !cancelled() }}"
+        `working-directory` = "crates/scaffold-reporter-worker"
+        run = "bash ../../.github/scripts/cargo-deny.sh"
+      }
+    }
+  }))

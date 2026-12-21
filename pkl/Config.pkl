@@ -64,6 +64,24 @@ class Provider {
   extraHeaders: Mapping<String, String>?
 }
 
+/// The issue review of the `issue-review` builtin (#684, ADR-0059). The model runs with no token, no checkout credentials and no tool; a second job
+/// applies its verdict to the issue.
+class IssueReview {
+  /// The engine that runs the model. Only `opencode` (the `opencode run` CLI) today; another engine adds a value and one branch in the builtin.
+  engine: "opencode" = "opencode"
+  /// The model, as the engine names it: `provider/model` for opencode, for example `opencode-go/deepseek-v4.1-flash`. No default: the
+  /// repository picks it.
+  model: String(matches(Regex(#"[A-Za-z0-9._-]+/[A-Za-z0-9._:-]+"#)))
+  /// The name of the repository secret that holds the provider key. With no such secret the review posts a notice and stops.
+  secret: String(matches(Regex("[A-Z_][A-Z0-9_]*"))) = "OPENCODE_API_KEY"
+  /// The variable the engine reads the key from.
+  env: String(matches(Regex("[A-Z_][A-Z0-9_]*"))) = "OPENCODE_API_KEY"
+  /// The numeric id of the organisation's single-select issue field the review sets, with the options `Backlog` and `Ready`. A workflow token
+  /// can set the field but cannot look it up by name, so it is configured once: an organisation owner reads it with
+  /// `gh api orgs/<org>/issue-fields`.
+  fieldId: Int(this > 0)
+}
+
 class Options {
   /// The language ecosystem of the repository. `typescript` (the default), `python` and `go` leave the Rust Builtins out: `rust-ci`,
   /// `rust-toolchain` and `cargo-deny`, so a repository that is not Rust writes no `toolchain` and no `without`, and its `.mise.toml`,
@@ -161,6 +179,16 @@ class Options {
   /// `.github/labels.txt`, for the page's "Needs a person" section. Off by default, because it writes to the tracker: a consumer that does not
   /// opt in gets no workflow and no label.
   backlogIssue: Boolean = false
+  /// The issue review (the `issue-review` toggle, #684, ADR-0059). Renders `.github/workflows/issue-review.yml`, which reviews an issue when it is
+  /// opened or reopened, or by hand, posts one comment and sets the field `fieldId` names: `Ready` when the review passes an issue from the owner,
+  /// a member or a collaborator, `Backlog` otherwise, with the `needs-human` label on a failing review. It sends the issue, the project's
+  /// comments and the lines the issue cites to the model provider. Also renders its two scripts and the review checklist, and adds the
+  /// `needs-human` label to `.github/labels.txt`. Set it with `issueReview = new IssueReview { model = "..."; fieldId = ... }`, because a bare
+  /// `issueReview { ... }` block amends nothing. Off by default (null).
+  issueReview: IssueReview? = null
+  /// The issue field that gates the backlog page (#684, ADR-0059): with it, `backlog publish --readiness <field>` ranks only issues whose field
+  /// reads `Ready` and lists the rest under "Needs review". Needs `backlogIssue`. Off by default (null).
+  backlogReadiness: String(matches(Regex("[A-Za-z0-9][A-Za-z0-9 _-]*")))? = null
   /// Whether the repository follows the idiomatic Rust rulebook (the `rust-idioms` toggle, ADR-0038). Renders `.agents/rules/rust.md`, the
   /// rule agents and reviewers read, as an owned file, and adds the lints the rule names (`RustIdioms.lints`) to the `rust-ci` Clippy step,
   /// before `-D warnings`, so CI fails on them. Rust only: setting it with `ecosystem = "typescript"` is an error. Off by default: a consumer

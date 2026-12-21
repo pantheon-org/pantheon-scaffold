@@ -1,0 +1,20 @@
+amends "@PACKAGE@/Config.pkl"
+import "@PACKAGE@/Builtins.pkl"
+
+options {
+  ecosystem = "typescript"
+  runnerVersion = "0.1.9"
+  backlogIssue = true
+  backlogReadiness = "Readiness"
+  issueReview = new IssueReview { model = "opencode-go/deepseek-v4.1-flash"; fieldId = 51745934 }
+}
+
+workflows {
+  ...Builtins.standardWorkflows(options)
+  ["upgrade-scaffold"] = Builtins.upgradeWorkflow(options)
+}
+
+files {
+  ...Builtins.standardFiles(options)
+  ...Builtins.toolingFiles(options)
+}

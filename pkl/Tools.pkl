@@ -43,6 +43,13 @@ const cargoDeny: String = "0.20.2"
 /// verified: 2026-12-16
 const agnixSha256: String = "3228e88286c44da93bd591cc6358549c4a3d685b44c9d64625955d668528a155"
 
+/// opencode, the engine of the `issue-review` builtin, downloaded from its release URL by the workflow.
+/// verified: 2026-12-21
+const opencode: String = "2.6.6"
+/// The SHA-256 of `opencode-linux-x64.tar.gz` of that release, as GitHub publishes it for the asset.
+/// verified: 2026-12-21
+const opencodeSha256: String = "66c939505a2f03124afbe472501be419ab12c41458563ae09932c8bc6aa5072e"
+
 /// betterleaks and kingfisher are downloaded by the secret-scan workflow from their release URLs and checked against these SHA-256 digests (of
 /// the linux x64 archives), so each digest belongs to its version. The digests are the ones GitHub shows on each release's assets.
 /// verified: 2026-12-16

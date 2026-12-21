@@ -314,6 +314,31 @@ set, already set or closed, no such type, refused, dropped or unreadable),
 `crates/scaffold-package-tests/tests/backlog_issue.rs` (the default renders nothing, the triggers, the permissions, the step, the marker
 and the label shared with the runner, the option error and `actionlint`) and `pkl/Builtins/backlog-issue/tests/backlog-issue.feature`.
 
+## The issue-review Builtin
+
+`options.issueReview` (null by default) reviews an issue when it is opened or reopened, or by hand with the `issue` input, and sets its
+`Readiness` issue field, which `backlog publish --readiness` reads ([#684](https://github.com/pantheon-org/pantheon-scaffold/issues/684),
+[ADR-0059](adr/0059-review-new-issues-and-rank-only-issues-a-review-marked-ready.md)). Set it with
+`issueReview = new IssueReview { model = "opencode-go/<model>"; fieldId = <id> }`. The engine is the `opencode run` CLI (`engine = "opencode"`,
+the only value today); `secret` and `env` name the provider key and default to the one the PR Agent workflow reads. `fieldId` is the numeric
+id of the organisation's single-select field with the options `Backlog` and `Ready`: a workflow token can set the field but cannot list the
+organisation's fields to find it, so an organisation owner reads it once with `gh api orgs/<org>/issue-fields`.
+
+| File | What it does |
+|---|---|
+| `.github/workflows/issue-review.yml` | job `review` (`contents: read`, `issues: read`): checks out without credentials, posts a notice and stops when the key is not set, runs `issue-review-prompt.sh`, installs the pinned opencode release after checking its SHA-256, and runs the model from an empty folder with `HOME` there, a config that denies every permission and loads no plugin, and only the provider key in that step's environment. The verdict goes to job `apply` (`contents: read`, `issues: write`, no secret) as a base64 job output |
+| `.github/scripts/issue-review-prompt.sh` | gathers the checklist, the issue, the comments of the owner, members and collaborators (an outsider's comment is left out and counted), each `path:line` the issue cites from the checkout (a path that leaves it is named, never read), the issues it links and the branches named for it, into one prompt. A bot's issue, a `Dashboard`, the published backlog page and Renovate's dashboard are skipped; an issue with no type fails |
+| `.github/scripts/issue-review-apply.sh` | reads the verdict's JSON object from the model's output, checks its shape and refuses one that looks like it holds a key, all before any write. It sets `Readiness` over REST: `Ready` for a passing issue whose author is the owner, a member or a collaborator, read from the API, and `Backlog` otherwise. It posts one comment marked `<!-- pantheon-scaffold:issue-review -->`, edited in place on a rerun, built from the verdict's fields only (mentions stripped, cells capped), and adds `needs-human` on a failing review |
+| `.github/issue-review-checklist.md` | the checks the model answers: shape, evidence, scope, decision, dependencies, duplication and consumer impact |
+
+The review is decision support: a person makes the final call and can change `Readiness` at any time. The option also adds `needs-human` to
+`.github/labels.txt`. `options.issueReview` with `issue-review` in `options.without` is an error that names both, and so is
+`options.backlogReadiness` without `options.backlogIssue`.
+
+Checked by `crates/scaffold-package-tests/tests/issue_review.rs` (nothing by default, the files verbatim, the triggers, the permissions of each
+job, the model step's environment and config, the pins, the names shared with the runner, the readiness flag, the option errors and
+`actionlint`), the bats tests in `pkl/Builtins/issue-review/tests/` and `pkl/Builtins/issue-review/tests/issue-review.feature`.
+
 ## The bdd Builtin
 
 Runs an issue's acceptance criteria as Gherkin scenarios, so a reviewer reads the scenarios and goes into the implementation only when one

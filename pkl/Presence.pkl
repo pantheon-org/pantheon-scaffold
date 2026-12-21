@@ -31,6 +31,7 @@ const builtinNames: List<String> = List(
   "gitignore",
   "hk",
   "inline-scripts",
+  "issue-review",
   "issue-forms",
   "markdownlint",
   "mise",
@@ -117,7 +118,7 @@ const toolOwners: Map<String, List<String>> = Map(
   "yq", List("hk", "inline-scripts"),
   "shellcheck", List("actionlint", "hk"),
   "betterleaks", List("secrets"),
-  "jq", List("agnix", "ctxharness", "inline-scripts", "plumber", "release-automerge", "release-bump", "release-please", "rulesets", "secrets", "telemetry")
+  "jq", List("agnix", "ctxharness", "inline-scripts", "issue-review", "plumber", "release-automerge", "release-bump", "release-please", "rulesets", "secrets", "telemetry")
 )
 
 const alwaysTools: List<String> = List("pkl", "runner")
@@ -182,6 +183,7 @@ function forOptions(opts: Config.Options): Present =
 /// replaces it: a repository never has two Markdown linters, and a consumer that did not opt in sees no change.
 local function optInBuiltins(opts: Config.Options): List<String> =
   (if (opts.markdownlint) List("rumdl") else List("markdownlint")) + (if (opts.biome) List() else List("biome")) + (if (opts.bdd) List() else List("bdd"))
+    + (if (opts.issueReview == null) List("issue-review") else List())
     + (if (opts.conflictMarkers) List() else List("conflict-markers"))
 
 /// What is wrong with the release options, or null. They are checked here because every aggregator reads `forOptions`, and pkl only evaluates
@@ -266,6 +268,16 @@ local function actionsLockProblem(opts: Config.Options, without: List<String>): 
 local function backlogIssueProblem(opts: Config.Options, without: List<String>): String? =
   if (opts.backlogIssue && without.contains("backlog-issue"))
     "options.backlogIssue is true but options.without leaves out \"backlog-issue\", which is the builtin that uses it. Remove one of the two."
+  else
+    issueReviewProblem(opts, without)
+
+/// What is wrong with the `issueReview` and `backlogReadiness` options, or null. The review with its builtin left out is an error, as it is for
+/// `backlogIssue`; so is a readiness gate with no backlog page to apply it to.
+local function issueReviewProblem(opts: Config.Options, without: List<String>): String? =
+  if (opts.issueReview != null && without.contains("issue-review"))
+    "options.issueReview is set but options.without leaves out \"issue-review\", which is the builtin that uses it. Remove one of the two."
+  else if (opts.backlogReadiness != null && !opts.backlogIssue)
+    "options.backlogReadiness is set but options.backlogIssue is false: the gate applies to the backlog page. Set backlogIssue = true, or remove backlogReadiness."
   else
     dependencyDashboardProblem(opts, without)
 

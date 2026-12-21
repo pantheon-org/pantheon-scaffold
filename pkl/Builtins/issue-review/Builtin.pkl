@@ -1,0 +1,181 @@
+/// The issue-review builtin. `Builtins.pkl` re-exports it; import `Builtins.pkl`, not this file.
+///
+/// Reviews an issue when it is opened or reopened, or by hand, and sets its `Readiness` issue field (#684, ADR-0059). The model runs in a job
+/// with read permissions only, no checkout credentials, no GitHub token in its environment and no tool: `issue-review-prompt.sh` gathers the
+/// evidence and passes it as text. A second job, without the provider key, applies the verdict with `issue-review-apply.sh`. Off by default
+/// (`options.issueReview`), because it sends issue text to a model provider and writes to the tracker.
+@ModuleInfo { minPklVersion = "0.32.0" }
+module pantheon.scaffold.builtins.IssueReview
+
+import "../../Config.pkl"
+import "../../GenFiles.pkl"
+import "../../Tools.pkl"
+import "../../Workflows.pkl"
+import "../Shared.pkl"
+
+/// The marker of the one comment the review keeps on an issue. `issue-review-apply.sh` writes and finds it.
+const marker: String = "<!-- pantheon-scaffold:issue-review -->"
+/// Where the scripts and the checklist are rendered.
+const promptScript: String = ".github/scripts/issue-review-prompt.sh"
+const applyScript: String = ".github/scripts/issue-review-apply.sh"
+const checklist: String = ".github/issue-review-checklist.md"
+
+/// The opencode configuration the model runs under: every permission denied, so it has no tool, and no plugin.
+const opencodeConfig: String = #"{"$schema":"https://opencode.ai/config.json","permission":{"*":"deny"},"plugin":[]}"#
+
+/// The issue number of the event, or the one given by hand.
+local const issueNumber: String = "${{ github.event.issue.number || inputs.issue }}"
+
+function workflow(opts: Config.Options): Workflows.Workflow =
+  let (review = opts.issueReview!!)
+  new {
+    header = #"""
+      Reviews an issue when it is opened or reopened, or by hand, and sets its
+      Readiness field: Ready when the review passes an issue from the owner, a
+      member or a collaborator, Backlog otherwise, with the needs-human label on a
+      failing review. The review is decision support: a person makes the final
+      call and can change Readiness at any time.
+
+      The model runs with no token, no checkout credentials and no tool: a script
+      gathers the issue, the project's comments, the lines it cites, its links and
+      its branches, and passes them as text. A second job, without the provider
+      key, posts one marked comment and sets the field. With no key set it posts a
+      notice and stops.
+      """#
+    name = "Issue review"
+    on = new Mapping<String, Any?> {
+      ["issues"] = new Mapping { ["types"] = new Listing { "opened"; "reopened" } }
+      ["workflow_dispatch"] = new Mapping {
+        ["inputs"] = new Mapping {
+          ["issue"] = new Mapping {
+            ["description"] = "The issue number to review"
+            ["required"] = true
+            ["type"] = "number"
+          }
+        }
+      }
+    }
+    permissions = new Mapping {}
+    concurrency = new Mapping {
+      ["group"] = "${{ github.workflow }}-\(issueNumber)"
+      ["cancel-in-progress"] = false
+    }
+    jobs {
+      ["review"] {
+        name = "Review the issue"
+        // Bots and the published backlog page are left out here; the prompt script checks again from the API, with the type.
+        `if` = "github.event_name == 'workflow_dispatch' || (github.event.issue.user.type != 'Bot' && !startsWith(github.event.issue.body, '<!-- pantheon-scaffold:backlog -->'))"
+        `timeout-minutes` = 15
+        permissions = new Mapping {
+          ["contents"] = "read"
+          ["issues"] = "read"
+        }
+        outputs = new Mapping { ["verdict"] = "${{ steps.model.outputs.verdict }}" }
+        steps {
+          new {
+            uses = Shared.checkout.uses
+            `with` = new Mapping { ["persist-credentials"] = false }
+          }
+          new {
+            name = "Check the provider key"
+            id = "key"
+            env = new Mapping { ["KEY"] = "${{ secrets.\(review.secret) }}" }
+            run = #"""
+              if [ -z "$KEY" ]; then
+                echo "::notice::Issue review skipped: no provider key is set as a repository secret."
+                echo "present=false" >> "$GITHUB_OUTPUT"
+              else
+                echo "present=true" >> "$GITHUB_OUTPUT"
+              fi
+              """#
+          }
+          new {
+            name = "Gather the evidence into the prompt"
+            id = "prompt"
+            `if` = "steps.key.outputs.present == 'true'"
+            env = new Mapping {
+              ["GH_TOKEN"] = "${{ github.token }}"
+              ["GH_REPO"] = "${{ github.repository }}"
+              ["ISSUE"] = issueNumber
+              ["CHECKLIST"] = checklist
+              ["PROMPT"] = "${{ runner.temp }}/prompt.md"
+            }
+            run = "bash \(promptScript)"
+          }
+          new {
+            name = "Install opencode (pinned digest)"
+            `if` = "steps.prompt.outputs.skip == ''"
+            env = new Mapping {
+              ["OPENCODE_VERSION"] = Tools.opencode
+              ["OPENCODE_SHA256"] = Tools.opencodeSha256
+            }
+            run = #"""
+              set -euo pipefail
+              dir="$RUNNER_TEMP/opencode"
+              mkdir -p "$dir"
+              url="https://github.com/anomalyco/opencode/releases/download/v${OPENCODE_VERSION}/opencode-linux-x64.tar.gz"
+              \#(Shared.downloadLines("$url", "$dir/opencode.tar.gz"))
+              echo "${OPENCODE_SHA256}  $dir/opencode.tar.gz" | sha256sum -c -
+              tar -xzf "$dir/opencode.tar.gz" -C "$dir"
+              echo "$dir" >> "$GITHUB_PATH"\#n
+              """#
+          }
+          new {
+            name = "Run the model with no tool, from an empty folder"
+            id = "model"
+            `if` = "steps.prompt.outputs.skip == ''"
+            // Only the provider key is in this step's environment: no GitHub token, and the checkout kept no credentials.
+            env = new Mapping {
+              [review.env] = "${{ secrets.\(review.secret) }}"
+              ["MODEL"] = review.model
+              ["CONFIG"] = opencodeConfig
+            }
+            run = #"""
+              set -euo pipefail
+              work="$RUNNER_TEMP/review"
+              mkdir -p "$work/home"
+              printf '%s' "$CONFIG" > "$work/opencode.json"
+              cd "$work"
+              HOME="$work/home" opencode run --model "$MODEL" --file "$RUNNER_TEMP/prompt.md" \
+                "Review the issue in the attached file and return only the JSON object it asks for." > verdict.txt
+              echo "verdict=$(head -c 60000 verdict.txt | base64 -w0)" >> "$GITHUB_OUTPUT"
+              """#
+          }
+        }
+      }
+      ["apply"] {
+        name = "Apply the verdict"
+        needs = new Listing { "review" }
+        `if` = "needs.review.outputs.verdict != ''"
+        `timeout-minutes` = 5
+        permissions = new Mapping {
+          ["contents"] = "read"
+          ["issues"] = "write"
+        }
+        steps {
+          Shared.checkoutScripts
+          new {
+            name = "Comment, set Readiness, and label a failing review"
+            env = new Mapping {
+              ["GH_TOKEN"] = "${{ github.token }}"
+              ["GH_REPO"] = "${{ github.repository }}"
+              ["ISSUE"] = issueNumber
+              ["FIELD_ID"] = review.fieldId.toString()
+              ["ENCODED"] = "${{ needs.review.outputs.verdict }}"
+            }
+            run = #"""
+              printf '%s' "$ENCODED" | base64 -d > "$RUNNER_TEMP/verdict.txt"
+              VERDICT="$RUNNER_TEMP/verdict.txt" bash \#(applyScript)
+              """#
+          }
+        }
+      }
+    }
+  }
+
+/// The two scripts and the checklist, verbatim.
+function toolingFiles(): Mapping<String, GenFiles.GenFile> = new {
+  [promptScript] = new GenFiles.GenFile { content = read("assets/issue-review-prompt.sh").text; executable = true }
+  [applyScript] = new GenFiles.GenFile { content = read("assets/issue-review-apply.sh").text; executable = true }
+  [checklist] = new GenFiles.GenFile { content = read("assets/issue-review-checklist.md").text }
+}

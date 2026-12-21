@@ -128,6 +128,12 @@ class Options {
   /// passes, for a repository that is bringing its open pull requests into line; `off` renders neither the step nor the script. A repository
   /// with no template is warned, not failed. Any value but the default with `prIssue` false is an error.
   prTemplate: ("enforce"|"warn"|"off") = "enforce"
+  /// Whether the repository runs GitHub CodeQL code scanning (the `codeql` toggle, #212). Renders `.github/workflows/codeql.yml`: one `analyze`
+  /// job for the language of `ecosystem` (`javascript-typescript`, `python` or `go`; Go builds with `autobuild` after setting up Go from
+  /// `go.mod`), on every pull request, every push to `main` and weekly, with no path filter. It needs code scanning: free on a public repository,
+  /// GitHub Advanced Security on a private one, where the upload fails without it. CodeQL has no Rust support, so `true` with `ecosystem = "rust"`
+  /// is an error, and so is `true` while `options.without` leaves out `codeql`. Off by default: a consumer that does not opt in gets no workflow.
+  codeql: Boolean = false
   /// Which scanners of the `secrets` builtin are on: `betterleaks`, the gate (the `betterleaks` job of `secret-scan.yml`, the pre-commit step of
   /// `hk.shared.pkl` and the `betterleaks` pin of `.mise.toml`), and `kingfisher`, the audit (the `kingfisher` job: a full-history scan on a push to
   /// `main`, weekly and by hand, which sends each candidate credential to its provider to see whether it is live). Unset (the default) means both, which is

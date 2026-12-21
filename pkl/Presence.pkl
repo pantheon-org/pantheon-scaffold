@@ -20,6 +20,7 @@ const builtinNames: List<String> = List(
   "branch-skew",
   "cargo-deny",
   "claude-settings",
+  "codeql",
   "coderabbit",
   "commit-types",
   "conventional-commits",
@@ -307,6 +308,16 @@ local function lintersProblem(opts: Config.Options, without: List<String>): Stri
     "options.markdownlint is true but options.without leaves out \"markdownlint\", which is the builtin that uses it. Remove one of the two."
   else if (opts.biome && opts.without.toList().contains("biome"))
     "options.biome is true but options.without leaves out \"biome\", which is the builtin that uses it. Remove one of the two."
+  else
+    codeqlProblem(opts, without)
+
+/// What is wrong with the `codeql` option, or null. CodeQL has no Rust support, and the toggle with its builtin left out is an error rather
+/// than a workflow that silently never renders, as it is for `rulesets` and `pages`.
+local function codeqlProblem(opts: Config.Options, without: List<String>): String? =
+  if (opts.codeql && opts.ecosystem == "rust")
+    "options.codeql is true but options.ecosystem is \"rust\": CodeQL has no Rust support (no-codeql-for-rust in docs/not-doing.yaml). Set codeql = false, or change the ecosystem."
+  else if (opts.codeql && without.contains("codeql"))
+    "options.codeql is true but options.without leaves out \"codeql\", which is the builtin that uses it. Remove one of the two."
   else
     rulesetsProblem(opts, without)
 

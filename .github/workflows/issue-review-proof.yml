@@ -1,6 +1,5 @@
-# Temporary proof for #684 (decision D1): shows that the job's own token can read the
-# organisation's Readiness field and set it on a test issue. Removed before this pull
-# request merges.
+# Temporary proof for #684 (decision D1): shows which routes the job's own token has to the
+# organisation's Readiness field on a test issue. Removed before this pull request merges.
 name: Issue review proof
 'on':
   pull_request:
@@ -20,25 +19,25 @@ jobs:
     permissions:
       issues: write
     steps:
-    - name: Read the field ids, then set Backlog and Ready and read each back
+    - name: Try each route to read and set the field, and read the value back after each
       env:
         GH_TOKEN: ${{ github.token }}
-        OWNER: ${{ github.repository_owner }}
-        REPO: ${{ github.event.repository.name }}
+        REPO: ${{ github.repository }}
         ISSUE: '708'
+        FIELD_ID: '51745934'
+        FIELD_NODE: IFSS_kgDOAxWUjg
+        READY_NODE: IFSSO_kgDOBWbLPw
+        BACKLOG_NODE: IFSSO_kgDOBWbLPg
       run: |
         # inline-ok: temporary proof for #684, removed before merge
-        set -euo pipefail
-        # shellcheck disable=SC2016 # GraphQL variables, not shell ones
-        read_q='query($o:String!,$r:String!,$n:Int!){repository(owner:$o,name:$r){issue(number:$n){id issueFieldValues(first:10){nodes{... on IssueFieldSingleSelectValue{field{... on IssueFieldSingleSelect{name}} value}}}} owner{... on Organization{issueFields(first:25){nodes{... on IssueFieldSingleSelect{id name options{id name}}}}}}}}'
+        set -uo pipefail
+        values="repos/$REPO/issues/$ISSUE/issue-field-values"
+        show() { echo "== $1"; gh api "$values" --jq '.[] | "\(.issue_field_name)=\(.single_select_option.name)"'; echo "exit $?"; }
+        show 'REST read'
+        printf '{"issue_field_values":[{"field_id":%s,"value":"Ready"}]}' "$FIELD_ID" | gh api -X POST "$values" --input - >/dev/null
+        echo "REST write Ready: exit $?"; show 'after REST write'
+        id="$(gh api "repos/$REPO/issues/$ISSUE" --jq .node_id)"
         # shellcheck disable=SC2016 # GraphQL variables, not shell ones
         set_q='mutation($i:ID!,$f:ID!,$v:ID!){setIssueFieldValue(input:{issueId:$i,issueFields:[{fieldId:$f,singleSelectOptionId:$v}]}){issue{number}}}'
-        data="$(gh api graphql -f query="$read_q" -f o="$OWNER" -f r="$REPO" -F n="$ISSUE")"
-        issue="$(jq -r '.data.repository.issue.id' <<<"$data")"
-        field="$(jq -r '.data.repository.owner.issueFields.nodes[] | select(.name == "Readiness") | .id' <<<"$data")"
-        echo "issue=$issue field=$field"
-        for value in Backlog Ready; do
-          option="$(jq -r --arg v "$value" '.data.repository.owner.issueFields.nodes[] | select(.name == "Readiness") | .options[] | select(.name == $v) | .id' <<<"$data")"
-          gh api graphql -f query="$set_q" -f i="$issue" -f f="$field" -f v="$option" >/dev/null
-          gh api graphql -f query="$read_q" -f o="$OWNER" -f r="$REPO" -F n="$ISSUE" --jq '.data.repository.issue.issueFieldValues.nodes'
-        done
+        gh api graphql -f query="$set_q" -f i="$id" -f f="$FIELD_NODE" -f v="$BACKLOG_NODE" >/dev/null
+        echo "GraphQL write Backlog: exit $?"; show 'after GraphQL write'

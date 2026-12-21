@@ -333,7 +333,7 @@
     },
     ".github/workflows/agnix.yml": {
       "class": "owned",
-      "hash": "6f3b12072ee39c3a8a24d559f77707c68d2ee85e5bd39ab6e8d9a786daf4c44d",
+      "hash": "bece6ec048504d2359f06124e4e732281338dc7f9aeee91604beb6466567200e",
       "builtins": [
         "agnix"
       ]
@@ -484,7 +484,7 @@
     },
     ".github/workflows/secret-scan.yml": {
       "class": "owned",
-      "hash": "853e427cbaede3e78b0684f09c65654ca22a29950d011e4976f2ced42ac2a888",
+      "hash": "a8a2d5b4caaac7dbf5fffd9668d9f4ea7de19d884e716118c82acce2334cebfc",
       "builtins": [
         "secrets"
       ]

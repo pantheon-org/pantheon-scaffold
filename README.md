@@ -47,6 +47,7 @@ Dropped for now: the rest of repository governance (merge settings), pklr, Windo
 | Install the runner on Windows (`options.windows`) | [docs/runner-install.md](docs/runner-install.md#installing-on-windows) |
 | Build a Windows binary in your release (`options.windowsBinary`) | [docs/adopting.md](docs/adopting.md#upgrading) |
 | Bound the size and nesting of Rust functions (`options.rustComplexity`) | [docs/workflow-layer.md](docs/workflow-layer.md#the-rust-complexity-builtin) |
+| Refuse a committed merge-conflict marker, in the pre-commit hook and in CI (`options.conflictMarkers`) | [docs/workflow-layer.md](docs/workflow-layer.md#the-conflict-markers-builtin) |
 | Tell the other live sessions what landed, and what not to duplicate | [docs/session-notices.md](docs/session-notices.md), the rule in [.agents/rules/notices.md](.agents/rules/notices.md) |
 | List the agent worktrees and remove the finished ones without losing work | [docs/worktrees.md](docs/worktrees.md) |
 | Write, pick up or close a session handover | [the session-handover skill](.agents/skills/session-handover/SKILL.md), the plugin in [.opencode/plugins/handover/README.md](.opencode/plugins/handover/README.md) |

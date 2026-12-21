@@ -70,11 +70,13 @@ Run these from the repository root. `gh` must be signed in (see "Before you star
 
 ```sh
 gh release download vVERSION --repo pantheon-org/pantheon-scaffold -p checksums.txt
-gh attestation verify checksums.txt --repo pantheon-org/pantheon-scaffold
+gh attestation verify checksums.txt --repo pantheon-org/pantheon-scaffold \
+  --signer-workflow pantheon-org/pantheon-scaffold/.github/workflows/release.yml \
+  --source-ref refs/tags/vVERSION --deny-self-hosted-runners
 grep ' pantheon-scaffold@VERSION$' checksums.txt      # the checksum to use below
 ```
 
-The `grep` line prints one line; that line, including the checksum at its start, is what the next step needs. If it prints nothing, the version has no package file under that name: check the version in both the download and the `grep`, or pick the newest release again. An `attestation verify` failure means the file did not come from this repository's release workflow; do not use it.
+The `grep` line prints one line; that line, including the checksum at its start, is what the next step needs. If it prints nothing, the version has no package file under that name: check the version in both the download and the `grep`, or pick the newest release again. An `attestation verify` failure means the file was not attested by this repository's release workflow on the tag `vVERSION`; do not use it. `--signer-workflow` and `--source-ref` are what make it that check: with `--repo` alone, an attestation made by any workflow of the repository, on any branch, would pass.
 
 ### 3. Write `scaffold.pkl`
 
@@ -157,6 +159,7 @@ Commit the result, including `.pkl-gen/manifest.json` (what the runner knows it 
 | `bdd` | `false` | TypeScript and Rust only. Runs the acceptance criteria as Gherkin scenarios: seeds `features/` with an example, its steps and a README, pins the runner and adds the `test:bdd` task to `.mise.toml`, renders `.github/workflows/bdd.yml`, and asks the bug and enhancement forms for Given/When/Then checkbox items. Commit the lock files it names, and make `bdd` a required check. See [workflow-layer.md](workflow-layer.md#the-bdd-builtin) |
 | `rustIdioms` | `false` | Rust only. Renders the idiomatic Rust rule as `.agents/rules/rust.md` and adds the lints it names to the Clippy step of `rust-ci.yml`, so CI fails on them. Copy the `[workspace.lints]` block from the rule's Enforcement section into your `Cargo.toml` so a local `cargo clippy` agrees; the two documentation lints (`missing_errors_doc`, `missing_panics_doc`) are in the rule and the block, but the Builtin does not add them to CI yet because existing public functions must document their errors and panics first. See [workflow-layer.md](workflow-layer.md#the-rust-idioms-builtin) |
 | `rustComplexity` | `false` | Rust only. Renders `clippy.toml` with the thresholds (cognitive complexity 15, 100 lines, 7 arguments, type complexity 250) and adds clippy's four complexity lints to the Clippy step of `rust-ci.yml` and the pre-push clippy step of `hk.shared.pkl`. See [workflow-layer.md](workflow-layer.md#the-rust-complexity-builtin) |
+| `conflictMarkers` | `false` | renders `.github/workflows/conflict-markers.yml`, whose `Conflict Markers` job fails when a tracked file holds a merge-conflict marker, `.github/scripts/check-conflict-markers.sh` through `Builtins.toolingFiles(options)`, and a `conflict-markers` step in the pre-commit hook of `hk.shared.pkl` that checks the staged text. A Markdown heading underlined with exactly seven `=` is reported too: make the underline longer or shorter. See [workflow-layer.md](workflow-layer.md#the-conflict-markers-builtin) |
 | `markdownlint` | `false` | Lints the Markdown with markdownlint-cli2 instead of rumdl: pins `npm:markdownlint-cli2` in `.mise.toml`, adds a `markdownlint` hook step and the `lint` tasks to the seeded `mise.toml`, and leaves `rumdl` and `.rumdl.toml` out. It renders no configuration: the repository owns its `.markdownlint.yaml` or `.markdownlint-cli2.*`, and needs node for the npm tool. `migrate` and `init` turn it on when they find a markdownlint config. Leaving `markdownlint` out in `options.without` while this is on is an error |
 | `biome` | `false` | Checks and formats JavaScript, TypeScript and JSON with Biome: pins `biome` in `.mise.toml` and adds a `biome` hook step. It renders no configuration: the repository owns `biome.json`. `migrate` and `init` turn it on when they find one |
 | `plumberMinPoints` | unset | the minimum Plumber score, 0 to 100, below which `plumber.yml` fails. Unset, only a Critical finding blocks. Set, the Plumber action runs without `soft-fail` and with `min-points`, so a score under it blocks too, and so does a transient scan error. See [workflow-layer.md](workflow-layer.md#the-plumber-score-gate) |
@@ -213,7 +216,13 @@ Expect these, all of which were checked in the proof against the four repositori
 
 ## One-off: `hk.pkl`
 
-Your repository has an `hk.pkl` with the pre-commit and pre-push steps written out. The package's seed imports the same steps from `hk.shared.pkl`, which the runner owns. A seed is never written over an existing file, so you migrate it once, from the repository root:
+Your repository has an `hk.pkl` with the pre-commit and pre-push steps written out. The package's seed imports the same steps from `hk.shared.pkl`, which the runner owns. A seed is never written over an existing file, so until you migrate it the shared steps never run. `migrate` says so on a `warning` line, and `check`, `render` and `doctor` keep warning while `hk.pkl` has no `import "hk.shared.pkl"` line:
+
+```text
+hk.pkl is the repository's own and does not import hk.shared.pkl, so the scaffold's hook steps in hk.shared.pkl never run. Fix: adopt them with the one-off steps in docs/adopting.md#one-off-hkpkl, which keep your own steps, or leave the hk Builtin out with `without { "hk" }` in the options of scaffold.pkl
+```
+
+There are two ways out. To keep only your own steps, add `without { "hk" }` to the options in `scaffold.pkl` and render: `hk.shared.pkl` is no longer rendered and the warning stops (see [Leaving builtins out](#leaving-builtins-out-optionswithout) for what else leaving `hk` out removes and keeps). To adopt the shared steps and keep your own, migrate `hk.pkl` once, from the repository root:
 
 1. Copy the repository to a scratch folder, delete `hk.pkl` in the copy, and run `mise x -- pantheon-scaffold render scaffold.pkl` there. The render writes the seeded `hk.pkl`, because the file is absent. Open it; your own `hk.pkl` is untouched.
 2. Compare its `hooks` block with yours. They are the same except that the inline steps are `shared.preCommit()` and `shared.prePush()`.
@@ -276,6 +285,8 @@ mise x -- pantheon-scaffold upgrade NEWVERSION
 ```
 
 It verifies the new release's attestation first, then rewrites the `amends` line, **every import of the package**, and the runner pin in one step, runs `mise install` and `mise lock`, and renders with the new runner. Success is the second command exiting 0, with the pins, the lock file and the rendered files updated; run `mise x -- pantheon-scaffold check scaffold.pkl` and expect exit 0, then commit. If `mise` fails, everything is put back. If the final render is refused, the pins stay updated: fix what it reports and run `render` again.
+
+**`upgrade` and `init` check who made the release's attestation.** They used to accept a `checksums.txt` attested by any workflow of `pantheon-org/pantheon-scaffold`; now the attestation must come from `.github/workflows/release.yml`, run on GitHub-hosted runners for the tag of the version asked for. Every published release, v0.1.0 to v0.8.0, passes the stricter check, so nothing changes for a repository and there is nothing to do. A failure now reads like `attestation check failed for .../checksums.txt:` followed by what `gh` said, and means the file was not made by the release workflow on that tag: do not use that version. See [runner-upgrade.md](runner-upgrade.md).
 
 **Windows is an opt-in platform of the lock.** A release now carries `pantheon-scaffold-windows-x64.exe`, and `options.windows = true` adds `windows-x64` to the `lockfile_platforms` of the owned `.mise.toml`. It is off by default, so an upgrade changes nothing for a repository that does not opt in, and this is not breaking. To opt in, follow "Installing on Windows" in [runner-install.md](runner-install.md#installing-on-windows). `upgrade` then names every tool in `mise.lock` that has no Windows asset, and `check` keeps the platform list in step with the option.
 

@@ -523,3 +523,19 @@ Feature: migrate
     And the file ".github/workflows/scripts/one.sh" does not exist
     And the file ".github/workflows/scripts/two.sh" does not exist
     And the file ".github/workflows/scripts/three.sh" does not exist
+
+  Scenario: a kept hk.pkl that writes its steps out is told that hk.shared.pkl is unused, by migrate, check and doctor
+    # #570: claude-code-personalities kept its own hk.pkl, and the rendered hk.shared.pkl that nothing imports never ran.
+    Given a new git repository
+    And I write 'amends "package://github.com/jdx/hk/releases/download/v1.0.0/hk@1.0.0#/Config.pkl"\nlocal preCommit = new Mapping { ["fmt"] { check = "cargo fmt --check" } }\nhooks { ["pre-commit"] { steps = preCommit } }\n' to the file "hk.pkl"
+    When I run "migrate --root <repo> --allow-local-package <package>"
+    Then the exit code is 0
+    And the output contains "seed-kept  hk.pkl"
+    And the output contains "warning    hk.pkl is the repository's own and does not import hk.shared.pkl, so the scaffold's hook steps in hk.shared.pkl never run"
+    And the output contains "docs/adopting.md#one-off-hkpkl"
+    When I run "migrate --root <repo> --allow-local-package <package> --write"
+    Then the exit code is 0
+    When I run "check <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    Then the error contains "warning: hk.pkl is the repository's own and does not import hk.shared.pkl"
+    When I run "doctor --root <repo> --allow-local-package <package>"
+    Then the output contains "hk.pkl is the repository's own and does not import hk.shared.pkl"

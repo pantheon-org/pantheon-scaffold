@@ -209,3 +209,22 @@ entries:
       text: "#279"
       url: https://github.com/pantheon-org/pantheon-scaffold/issues/279
     review_by: "2027-06-07"
+
+  - id: conflict-markers-on-by-default
+    what: Rendering the conflict-markers Builtin for every repository, on by default
+    why: >-
+      Its expression cannot tell a Markdown heading underlined with exactly seven
+      "=" from a conflict marker, and the Builtin has no exclusion list, so turning
+      it on for every consumer could fail a repository that has done nothing wrong.
+      Off by default, options.conflictMarkers renders it only where a repository
+      chooses it.
+    decided: "2026-12-21"
+    status: active
+    reopen_if: >-
+      The Builtin gains a way to exclude paths or lines, or the upgrade warns about
+      a tracked line the check would fail on before it renders, as no-cache-files
+      does for a cache folder.
+    decided_in:
+      text: "#675"
+      url: https://github.com/pantheon-org/pantheon-scaffold/issues/675
+    review_by: "2027-06-21"

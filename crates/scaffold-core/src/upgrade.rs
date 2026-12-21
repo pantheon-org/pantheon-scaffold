@@ -6,6 +6,7 @@ use std::cmp::Ordering;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
+use crate::attestation::ReleaseSigner;
 use crate::checksums::{checksum_asset_url, find_checksum};
 use crate::config_name::{CONFIG_NAME, refuse_old_name, refuse_old_name_in_root};
 use crate::contract::FileClass;
@@ -45,11 +46,11 @@ pub trait Deps {
     /// # Errors
     /// Returns the message to show when the request fails or the response is not a successful status.
     fn fetch_text(&self, url: &str) -> Result<String, String>;
-    /// Fails unless the file has a valid build provenance attestation from the repository.
+    /// Fails unless the file has a valid build provenance attestation made by `signer`: the release workflow, on the release tag.
     ///
     /// # Errors
     /// Returns the verifier's error message when the file fails verification or the verifier cannot be run.
-    fn verify_attestation(&self, file: &Path, repo: &str) -> Result<(), String>;
+    fn verify_attestation(&self, file: &Path, signer: &ReleaseSigner) -> Result<(), String>;
     /// Runs a program and returns its exit code. The error is a program that could not be started.
     ///
     /// # Errors
@@ -87,11 +88,11 @@ impl Deps for SystemDeps {
         crate::http::get_text(url, std::time::Duration::from_secs(15))
     }
 
-    fn verify_attestation(&self, file: &Path, repo: &str) -> Result<(), String> {
+    fn verify_attestation(&self, file: &Path, signer: &ReleaseSigner) -> Result<(), String> {
         let output = std::process::Command::new(&self.gh)
             .args(["attestation", "verify"])
             .arg(file)
-            .args(["--repo", repo])
+            .args(signer.gh_args())
             .stdin(std::process::Stdio::null())
             .output()
             .map_err(|e| format!("could not run gh: {e}"))?;
@@ -314,7 +315,8 @@ pub fn verified_checksum(
         let file = dir.path().join("checksums.txt");
         std::fs::write(&file, &text)
             .map_err(|e| UpgradeError(format!("could not write {}: {e}", file.display())))?;
-        deps.verify_attestation(&file, REPO)
+        let signer = ReleaseSigner::new(REPO, format!("v{version}"));
+        deps.verify_attestation(&file, &signer)
             .map_err(|e| UpgradeError(format!("attestation check failed for {url}: {e}")))?;
     }
     find_checksum(&text, &format!("pantheon-scaffold@{version}")).map_err(UpgradeError)
@@ -663,8 +665,10 @@ mod tests {
             }))
         }
 
-        fn verify_attestation(&self, file: &Path, repo: &str) -> Result<(), String> {
-            self.calls.borrow_mut().push(format!("verify {repo}"));
+        fn verify_attestation(&self, file: &Path, signer: &ReleaseSigner) -> Result<(), String> {
+            self.calls
+                .borrow_mut()
+                .push(format!("verify {} {}", signer.repo(), signer.tag()));
             self.verified
                 .borrow_mut()
                 .push(std::fs::read_to_string(file).unwrap());
@@ -994,7 +998,7 @@ mod tests {
             calls(&f),
             [
                 format!("fetch {BASE}/v0.2.0/checksums.txt"),
-                "verify pantheon-org/pantheon-scaffold".to_owned(),
+                "verify pantheon-org/pantheon-scaffold v0.2.0".to_owned(),
                 "evaluate scaffold.pkl".to_owned(),
                 "exec mise install".to_owned(),
                 "exec mise lock".to_owned(),
@@ -1292,7 +1296,7 @@ mod tests {
                 fn fetch_text(&self, _: &str) -> Result<String, String> {
                     Ok(format!("{}  pantheon-scaffold@0.2.0\n", "c".repeat(64)))
                 }
-                fn verify_attestation(&self, file: &Path, _: &str) -> Result<(), String> {
+                fn verify_attestation(&self, file: &Path, _: &ReleaseSigner) -> Result<(), String> {
                     *self.0.borrow_mut() = Some(file.to_owned());
                     if self.1 {
                         Err("bad".to_owned())
@@ -2040,7 +2044,7 @@ mod tests {
     }
 
     #[test]
-    fn the_system_attestation_check_runs_gh_with_the_file_and_the_repository() {
+    fn the_system_attestation_check_runs_gh_with_the_file_and_the_pinned_release_signer() {
         let dir = tempfile::tempdir().unwrap();
         let log = dir.path().join("log");
         let deps = SystemDeps {
@@ -2052,12 +2056,15 @@ mod tests {
             ..SystemDeps::default()
         };
         assert_eq!(
-            deps.verify_attestation(Path::new("/x/checksums.txt"), "o/r"),
+            deps.verify_attestation(
+                Path::new("/x/checksums.txt"),
+                &ReleaseSigner::new("o/r", "v1.2.3")
+            ),
             Ok(())
         );
         assert_eq!(
             std::fs::read_to_string(log).unwrap().trim(),
-            "attestation verify /x/checksums.txt --repo o/r"
+            "attestation verify /x/checksums.txt --repo o/r --signer-workflow o/r/.github/workflows/release.yml --source-ref refs/tags/v1.2.3 --deny-self-hosted-runners"
         );
     }
 
@@ -2069,7 +2076,7 @@ mod tests {
             ..SystemDeps::default()
         };
         assert_eq!(
-            deps.verify_attestation(Path::new("f"), "o/r"),
+            deps.verify_attestation(Path::new("f"), &ReleaseSigner::new("o/r", "v1.2.3")),
             Err("no valid attestation".to_owned())
         );
         let silent = SystemDeps {
@@ -2077,7 +2084,7 @@ mod tests {
             ..SystemDeps::default()
         };
         assert_eq!(
-            silent.verify_attestation(Path::new("f"), "o/r"),
+            silent.verify_attestation(Path::new("f"), &ReleaseSigner::new("o/r", "v1.2.3")),
             Err("gh attestation verify exited 4".to_owned())
         );
         let missing = SystemDeps {
@@ -2086,7 +2093,7 @@ mod tests {
         };
         assert!(
             missing
-                .verify_attestation(Path::new("f"), "o/r")
+                .verify_attestation(Path::new("f"), &ReleaseSigner::new("o/r", "v1.2.3"))
                 .unwrap_err()
                 .contains("could not run")
         );

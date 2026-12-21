@@ -1110,3 +1110,24 @@ fn remove_orphans_in_a_dry_run_outside_git_reports_and_refuses_nothing() {
         assert!(s.exists(script), "{script}");
     }
 }
+
+#[test]
+fn a_kept_hk_pkl_that_does_not_import_the_shared_steps_is_warned_about() {
+    let s = setup(&[
+        ("hk.shared.pkl", "owned", "// shared steps\n"),
+        ("hk.pkl", "seed", "import \"hk.shared.pkl\" as shared\n"),
+    ]);
+    s.put("hk.pkl", "local preCommit = new Mapping {}\n");
+    let r = s.run(&["--toolchain", "1.96.1"]);
+    assert_eq!(r.code, 0, "{} {}", r.out, r.err);
+    assert!(
+        r.out.contains(
+            "warning    hk.pkl is the repository's own and does not import hk.shared.pkl"
+        ),
+        "{}",
+        r.out
+    );
+    s.put("hk.pkl", "import \"hk.shared.pkl\" as shared\n");
+    let r = s.run(&["--toolchain", "1.96.1"]);
+    assert!(!r.out.contains("warning    hk.pkl"), "{}", r.out);
+}

@@ -24,6 +24,7 @@ const builtinNames: List<String> = List(
   "codeql",
   "coderabbit",
   "commit-types",
+  "conflict-markers",
   "conventional-commits",
   "ctxharness",
   "dependabot",
@@ -181,6 +182,7 @@ function forOptions(opts: Config.Options): Present =
 /// replaces it: a repository never has two Markdown linters, and a consumer that did not opt in sees no change.
 local function optInBuiltins(opts: Config.Options): List<String> =
   (if (opts.markdownlint) List("rumdl") else List("markdownlint")) + (if (opts.biome) List() else List("biome")) + (if (opts.bdd) List() else List("bdd"))
+    + (if (opts.conflictMarkers) List() else List("conflict-markers"))
 
 /// What is wrong with the release options, or null. They are checked here because every aggregator reads `forOptions`, and pkl only evaluates
 /// what something reads. `without` is already expanded with the builtins the ecosystem leaves out.
@@ -298,6 +300,8 @@ local function bddProblem(opts: Config.Options, without: List<String>): String? 
     "options.bdd is true but options.without leaves out \"mise\", which holds the test:bdd task and the runner pin. Remove one of the two."
   else if (opts.bdd && opts.ecosystem == "rust" && without.contains("rust-toolchain"))
     "options.bdd is true but options.without leaves out \"rust-toolchain\", which pins the cargo that runs the scenarios. Remove one of the two."
+  else if (opts.conflictMarkers && without.contains("conflict-markers"))
+    "options.conflictMarkers is true but options.without leaves out \"conflict-markers\", which is the builtin that uses it. Remove one of the two."
   else
     telemetryProblem(opts, without)
 

@@ -4,7 +4,7 @@
 # `Docs-Not-Needed: <reason>` line or the pull request has the `docs-not-needed` label. Dated design pages and archive/ are not mapped:
 # they keep their wording. See docs/docs-drift.md.
 docs/presets.md crates/scaffold-core/src/presets.rs presets/*.pkl pkl/Presets.pkl features/presets.feature
-docs/migrate.md crates/scaffold-core/src/tools.rs crates/scaffold-core/src/release_history.rs crates/scaffold-core/src/orphans.rs crates/scaffold-core/src/skills.rs crates/scaffold-core/src/migrate.rs crates/scaffold-core/src/renovate_move.rs features/migrate.feature crates/scaffold-cli/src/skill.rs crates/scaffold-cli/build.rs .agents/skills/migrate-repository/** features/skill.feature
+docs/migrate.md crates/scaffold-core/src/tools.rs crates/scaffold-core/src/hk_shared.rs crates/scaffold-core/src/release_history.rs crates/scaffold-core/src/orphans.rs crates/scaffold-core/src/skills.rs crates/scaffold-core/src/migrate.rs crates/scaffold-core/src/renovate_move.rs features/migrate.feature crates/scaffold-cli/src/skill.rs crates/scaffold-cli/build.rs .agents/skills/migrate-repository/** features/skill.feature
 docs/runner-upgrade.md crates/scaffold-core/src/upgrade.rs crates/scaffold-core/src/release_automerge.rs
 docs/contract-drift.md crates/scaffold-core/src/contract*.rs contract.schema.json
 docs/release-process.md .github/workflows/release*.yml release-please-config.json
@@ -17,7 +17,7 @@ AGENTS.md hk.pkl mise.toml
 docs/session-notices.md crates/scaffold-release/src/notify.rs
 docs/worktrees.md crates/scaffold-release/src/worktrees.rs crates/scaffold-release/src/worktrees/*.rs
 .agents/rules/validation.md .github/scripts/check-cli-reference.sh .github/scripts/check-links.sh .github/workflows/links.yml
-docs/workflow-layer.md crates/scaffold-core/src/backlog.rs crates/scaffold-core/assets/backlog.md.j2 pkl/Builtins/backlog-issue/** pkl/Builtins/bdd/** pkl/Builtins/codeql/** pkl/Builtins/pr-conflict-label/** pkl/Builtins/release/** pkl/Builtins/pr-agent/** pkl/Builtins/rust-complexity/** pkl/Builtins/rust-idioms/** pkl/Builtins/telemetry/** presets/adoption-receiver.pkl
+docs/workflow-layer.md crates/scaffold-core/src/backlog.rs crates/scaffold-core/assets/backlog.md.j2 pkl/Builtins/backlog-issue/** pkl/Builtins/bdd/** pkl/Builtins/codeql/** pkl/Builtins/conflict-markers/** pkl/Builtins/pr-conflict-label/** pkl/Builtins/release/** pkl/Builtins/pr-agent/** pkl/Builtins/rust-complexity/** pkl/Builtins/rust-idioms/** pkl/Builtins/telemetry/** presets/adoption-receiver.pkl
 docs/cli-reference.md crates/scaffold-cli/src/cli.rs crates/scaffold-cli/src/skill.rs
 docs/release-reference.md crates/scaffold-release/src/cli.rs
 tests/shell/README.md mise.toml .github/workflows/shell-tests.yml tests/shell/*.bats pkl/Builtins/*/tests/*.bats

@@ -99,6 +99,7 @@ fn refine(schema: &mut Value) {
             "properties",
             "name",
         ][..],
+        &["properties", "builtinTools", "items", "properties", "name"][..],
     ] {
         at(schema, path)["minLength"] = json!(1);
     }

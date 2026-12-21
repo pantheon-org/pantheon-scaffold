@@ -48,9 +48,13 @@ fn job_names() -> BTreeSet<String> {
 }
 
 #[test]
-fn the_readme_lists_both_rulesets() {
+fn the_readme_lists_every_ruleset() {
     let readme = std::fs::read_to_string(root().join(".github/rulesets/README.md")).unwrap();
-    for file in ["protect-main.json", "protect-all-tags.json"] {
+    for file in [
+        "protect-main.json",
+        "protect-all-tags.json",
+        "protect-adoption-data.json",
+    ] {
         assert!(readme.contains(file), "{file} is not in the README");
     }
 }
@@ -128,6 +132,21 @@ fn protect_all_tags_restricts_creation_update_and_deletion() {
         json!([]),
         "the release App is added by hand after the import; its actor id is not portable"
     );
+}
+
+#[test]
+fn protect_adoption_data_forbids_deleting_and_force_pushing_the_branch_and_nothing_else() {
+    let doc = ruleset("protect-adoption-data.json");
+    assert_eq!(doc["target"], "branch");
+    assert_eq!(
+        doc["conditions"]["ref_name"]["include"],
+        json!(["refs/heads/adoption-data"])
+    );
+    let mut types = rule_types(&doc);
+    types.sort();
+    // No `creation` rule: the receiver creates the branch when it is missing. No `update` rule: it adds commits.
+    assert_eq!(types, ["deletion", "non_fast_forward"]);
+    assert_eq!(doc["bypass_actors"], json!([]));
 }
 
 // --- The rendered builtin ---------------------------------------------------------------------------------------------------------------

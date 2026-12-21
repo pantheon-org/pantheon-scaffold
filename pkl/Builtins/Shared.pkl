@@ -37,6 +37,18 @@ function changedPathsScript(): GenFiles.GenFile = new GenFiles.GenFile {
   executable = true
 }
 
+/// The Shell lines that download `url` to `dest`, for a step that installs a pinned release and then checks its digest (#514). A failed
+/// transfer is tried three more times, waiting 1, 2 and then 4 seconds; a lasting failure names the HTTP status (000 when there was no
+/// response) and the URL. `--retry-all-errors`, because a cut connection is not one of curl's own "transient" errors.
+function downloadLines(url: String, dest: String): String =
+  #"""
+  status="$(curl -fsSL --retry 3 --retry-all-errors --connect-timeout 20 --max-time 120 -w '%{http_code}' \
+    -o "\#(dest)" "\#(url)")" || {
+    echo "::error::download failed with HTTP status ${status:-000}: \#(url)"
+    exit 1
+  }
+  """#
+
 function installToolchain(toolchain: String, components: String?): Steps.Step = new {
   name = "Install Rust toolchain"
   run =

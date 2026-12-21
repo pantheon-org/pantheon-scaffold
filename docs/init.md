@@ -43,7 +43,7 @@ Both toggles are written out in `scaffold.pkl` (`skills = false`, `binary = fals
 
 Before it builds the config, it looks at the root for a linter or formatter the project already uses. A tool the scaffold has a Builtin for (markdownlint, Biome) turns that option on in the generated `scaffold.pkl` (`markdownlint = true`, which leaves `rumdl` out, and `biome = true`), and each tool found is listed as a `tool` line; see [migrate.md](migrate.md#tools-the-repository-already-uses). It also looks for an agent skill: one `skills/<name>/SKILL.md` sets `skills = true` and `skillName = "<name>"`, several are a usage error until `--skills --skill-name` names one, and a skill under `.agents/skills/` is only reported ([migrate.md](migrate.md#skills-the-repository-ships)).
 
-`migrate` also reads how the repository releases today and writes `seedReleaseVersion` and `seedReleaseType` into `scaffold.pkl`, so the seeded release-please files continue its version line; `init` does not, because a new repository has no releases ([migrate.md](migrate.md#the-release-history)).
+`migrate` also reads how the repository releases today and writes `seedReleaseVersion` and `seedReleaseType` into `scaffold.pkl`, so the seeded release-please files continue its version line; `init` does not, because a new repository has no releases ([migrate.md](migrate.md#the-release-history)). `migrate --ignore-duplicate <path>` likewise writes `duplicateIgnore`, the workflows of the repository's own the duplicate check leaves alone; `init` has no such flag ([migrate.md](migrate.md#a-workflow-that-duplicates-a-builtin)).
 
 A dry run may leave pkl's download cache in `.pkl-gen/cache/`, as `render --dry-run` does. It is ignored by the `.gitignore` the render writes.
 

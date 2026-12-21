@@ -288,6 +288,8 @@ Bring an existing repository under the scaffold
 
 - **`--remove-orphans`** — With --write, delete the files a replaced file named and nothing else does
 
+- **`--ignore-duplicate <PATH>`** — Leave this workflow out of the duplicate check, and write it into duplicateIgnore
+
 - **`-h --help`** — Print help
 
 ## `pantheon-scaffold skill`

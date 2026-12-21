@@ -87,8 +87,12 @@ jobs:
         asset="agnix-x86_64-unknown-linux-gnu.tar.gz"
         dir="$RUNNER_TEMP/agnix"
         mkdir -p "$dir"
-        curl -fsSL -o "$dir/$asset" \
-          "https://github.com/agent-sh/agnix/releases/download/v${AGNIX_VERSION}/${asset}"
+        url="https://github.com/agent-sh/agnix/releases/download/v${AGNIX_VERSION}/${asset}"
+        status="$(curl -fsSL --retry 3 --retry-all-errors --connect-timeout 20 --max-time 120 -w '%{http_code}' \
+          -o "$dir/$asset" "$url")" || {
+          echo "::error::download failed with HTTP status ${status:-000}: $url"
+          exit 1
+        }
         echo "${AGNIX_SHA256}  $dir/$asset" | sha256sum -c -
         tar -xzf "$dir/$asset" -C "$dir"
         echo "$dir" >> "$GITHUB_PATH"

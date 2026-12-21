@@ -436,14 +436,15 @@ mod tests {
             now: NOW,
             max_age_days: 30,
             attempts: 3,
-            delay: Duration::from_millis(300),
+            delay: Duration::from_millis(1000),
         };
         let _ = check_freshness(&options);
         let took = started.elapsed();
-        // Two waits take 600 ms and a third would take 900 ms. The margin between them absorbs the overrun of a sleep on a busy
-        // machine, where the pre-push hook runs this test at background priority.
-        assert!(took >= Duration::from_millis(600), "{took:?}");
-        assert!(took < Duration::from_millis(880), "{took:?}");
+        // Two waits take 2 s and a third would take 3 s. The 0.8 s margin absorbs the overrun of a sleep on a busy machine, where
+        // the pre-push hook runs this test at background priority: with 300 ms waits and an 80 ms margin it overran by up to
+        // 94 ms at a load average of 8 to 10 and refused pushes that changed nothing here.
+        assert!(took >= Duration::from_millis(2000), "{took:?}");
+        assert!(took < Duration::from_millis(2800), "{took:?}");
     }
 
     #[test]

@@ -91,6 +91,22 @@ The report says what it found, one line each: `tool       markdown lint: markdow
 
 `hk.pkl` is a seed, so a repository that already has one keeps it (`seed-kept  hk.pkl`). The hk Builtin still renders `hk.shared.pkl`, which holds the hook steps every repository shares, and only an `hk.pkl` that imports it runs them. When the kept `hk.pkl` has no `import "hk.shared.pkl"` line, `migrate` prints a `warning` line under the report, and `check`, `render` and `doctor` keep warning until it does. The two ways out (adopt the shared steps, or leave the hk Builtin out with `without { "hk" }`) are in [adopting.md](adopting.md#one-off-hkpkl).
 
+## A workflow that duplicates a Builtin
+
+A repository often has its own workflow for a check the scaffold now renders: claude-code-personalities kept `ai-hygiene.yml`, which runs ctxharness and aislop through `mise run ctx` and `mise run slop:check`, beside the rendered `aislop.yml` and `agent-docs.yml`. `migrate` lists such a file as `per-repo` and, on a `duplicate` line, says what it duplicates:
+
+```text
+duplicate  .github/workflows/ai-hygiene.yml runs aislop and ctxharness, which the aislop and ctxharness Builtins also run (.github/workflows/aislop.yml, .github/workflows/agent-docs.yml). Keep the Builtins: move what only .github/workflows/ai-hygiene.yml does into a Preset, then `git rm .github/workflows/ai-hygiene.yml`. Or keep .github/workflows/ai-hygiene.yml: add ".github/workflows/ai-hygiene.yml" to duplicateIgnore in the options of scaffold.pkl (docs/migrate.md#a-workflow-that-duplicates-a-builtin)
+```
+
+- **What is read.** Every workflow directly under `.github/workflows/` that the package does not render: the actions of its `uses:` values, the text of its `run:` steps, and, one step further, the mise tasks (`mise run <task>`, from `mise.toml`, `.mise.toml`, `.mise/tasks/` or `mise-tasks/`) and package scripts (`npm run`, `bun run`, `pnpm run`, `yarn run`, from `package.json`) those steps call.
+- **What it is compared with.** The tools each rendered Builtin runs, which the package lists in the contract (`builtinTools`, from `pkl/BuiltinTools.pkl`): a command matched as a whole word, with or without an `@version` (`npx aislop@1 ci` runs aislop; `.aislop/config.yaml` does not), or an action matched at the start of a `uses:` value. Builtins that run a tool every repository runs anyway, such as `rust-ci` and cargo, are not listed, so a hand-written CI workflow is not a duplicate of them.
+- **Which to keep.** The Builtin follows the package as it changes, so keep it: move what only your workflow does (a combined report, an extra step) into a Preset, and delete your file. A file that also does things no Builtin does is still reported, because the overlap is real; decide, then ignore it if you keep it.
+- **Ignoring a file.** List it in `duplicateIgnore` in the options of `scaffold.pkl`, or give `migrate --ignore-duplicate <path>` (repeatable), which writes the option for you. `"*"` ignores every workflow. `migrate` and `check` both read it.
+- **After onboarding.** `check` reports the same duplicates on stderr with `warning:`, and `check --strict` exits 4 on one, so a duplicate added later is caught too ([ADR-0049](adr/0049-detect-per-repo-files-that-duplicate-a-builtin.md)).
+
+The report changes nothing: no file is edited or deleted.
+
 ## The release history
 
 The scaffold seeds `release-please-config.json` and `.release-please-manifest.json`: it writes them once, when the repository does not have them, and never again. Left alone, the manifest starts at `0.0.0` and the config uses the release type of the release shape (`simple`, or `rust` for `cargo-dist`). A repository that already releases would then start its version line again and stop bumping the file it bumped before. So `migrate` reads how the repository releases today, writes what it found into `scaffold.pkl` as `seedReleaseVersion` and `seedReleaseType`, and the seeds are written from those.

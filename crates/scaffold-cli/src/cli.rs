@@ -192,6 +192,10 @@ pub(crate) struct MigrateArgs {
     /// With --write, delete the files a replaced file named and nothing else does
     #[usage(long)]
     pub(crate) remove_orphans: bool,
+
+    /// Leave this workflow out of the duplicate check, and write it into duplicateIgnore
+    #[usage(long, value_name = "PATH")]
+    pub(crate) ignore_duplicate: Vec<String>,
 }
 
 #[derive(Debug, Args)]
@@ -618,6 +622,7 @@ pub(crate) fn invoke(cli: RunnerCli, cwd: &Path) -> Invocation {
                 keep: c.keep,
                 overwrite: c.overwrite,
                 remove_orphans: c.remove_orphans,
+                ignore_duplicate: c.ignore_duplicate,
                 ..with_init(base_flags(cwd), cwd, c.init)
             },
         },

@@ -154,6 +154,43 @@
         ]
       }
     },
+    "builtinTools": {
+      "description": "The tools each rendered Builtin runs, for the duplicate check of `migrate` and `check` (ADR-0049). Absent when none is known.",
+      "type": "array",
+      "items": {
+        "description": "The tools one Builtin's jobs run, so the runner can tell when a workflow of the repository's own runs the same tool (ADR-0049).\n`commands` are command names as a step or task writes them (`aislop`, `cargo deny`); `actions` are action prefixes (`owner/repo`).",
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "commands": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "name"
+        ]
+      }
+    },
+    "duplicateIgnore": {
+      "description": "`options.duplicateIgnore`: workflows of the repository's own that the duplicate check leaves alone, by path, or `*` for all.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
     "presets": {
       "description": "The Preset files the config applies, by path under `presets/`. Absent when it applies none.",
       "type": "array",

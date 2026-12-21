@@ -49,6 +49,8 @@ Read the `tool` lines at the top: they name the linters and formatters the repos
 
 Read any `warning` line under the report. `hk.pkl is the repository's own and does not import hk.shared.pkl` means the scaffold's hook steps would never run: ask the owner whether to adopt them (the one-off steps in docs/adopting.md, "One-off: hk.pkl", which keep the repository's own steps) or to leave the hk Builtin out with `without { "hk" }`.
 
+Read each `duplicate` line: a workflow of the repository's own runs a tool a rendered Builtin also runs. Open the file and say what it does beyond the Builtin (a combined report, an extra step). Recommend keeping the Builtin and moving that extra into a Preset; if the owner keeps the file, add `--ignore-duplicate <path>` to the write (docs/migrate.md, "A workflow that duplicates a Builtin").
+
 Read the two `release` lines: they say which version `.release-please-manifest.json` starts at and which `release-type` `release-please-config.json` gets, and why. Run `git fetch --tags` first if the clone may lack tags. Check them against the repository's latest GitHub release and the file it bumps today (`package.json`, `Cargo.toml`). A repository with releases must not start at `0.0.0`. A `simple` type where the old workflow bumped a version file means nothing set `release-type`; tell the owner, and set the type in the seeded `release-please-config.json` after the write (docs/migrate.md, "The release history").
 
 Verify: the last line reads `migrate: N identical, N drifted, N new, N per-repo. Nothing was written.` and `git status` is still clean.

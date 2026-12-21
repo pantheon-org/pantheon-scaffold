@@ -248,6 +248,8 @@ local function prIssueProblem(opts: Config.Options, without: List<String>): Stri
     "options.prIssue is true but options.without leaves out \"pr-issue\", which is the builtin that uses it. Remove one of the two."
   else if (!opts.prIssue && opts.prTemplate != "enforce")
     "options.prTemplate is \"\(opts.prTemplate)\" but options.prIssue is false: the template check is a step of the pr-issue job. Set prIssue = true, or remove prTemplate."
+  else if (!opts.prIssue && opts.prIssueRefs != "enforce")
+    "options.prIssueRefs is \"\(opts.prIssueRefs)\" but options.prIssue is false: the Refs check is part of the pr-issue job. Set prIssue = true, or remove prIssueRefs."
   else
     actionsLockProblem(opts, without)
 

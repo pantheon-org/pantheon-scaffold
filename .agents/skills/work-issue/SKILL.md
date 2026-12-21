@@ -179,8 +179,9 @@ git switch -c feat/123-short-slug origin/main
 Build the description from `.github/pull_request_template.md`: keep `## What`, `## Why` and
 `## Notes` in order, write the `Consumer-Impact:` line when the change touches `pkl/` or the
 runner, and end with `Closes #123` only when every scoped item and acceptance criterion is
-done. If the pull request is only one part of the issue, use `Refs #123`, leave the issue open
-and say what remains.
+done. If the pull request is only one part of the issue, use `Refs #123` and leave the issue
+open, but only on a `Feature` or with a `Remaining:` line naming the acceptance criteria left:
+the `Pull Request Issue` check fails `Refs` to any other issue (`options.prIssueRefs`).
 
 ```bash
 cat > /tmp/pr-body.md <<'EOF'

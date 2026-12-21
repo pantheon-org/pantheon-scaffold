@@ -76,3 +76,4 @@ Where the other kinds of record live:
 | [0055](0055-read-the-executable-mode-from-the-git-index-on-windows.md) | Read the executable mode from the git index on Windows | Proposed | 2026-12-19 |
 | [0056](0056-dry-run-the-release-build-on-the-release-pull-request-in-every-repository-with-a-binary.md) | Dry-run the release build on the release pull request in every repository with a binary | Proposed | 2026-12-20 |
 | [0057](0057-run-acceptance-criteria-as-gherkin-scenarios-in-an-opt-in-bdd-builtin.md) | Run acceptance criteria as Gherkin scenarios in an opt-in bdd Builtin | Proposed | 2026-12-21 |
+| [0058](0058-accept-refs-only-on-a-feature-or-with-the-remaining-criteria-listed.md) | Accept Refs only on a Feature or with the remaining criteria listed | Accepted | 2026-12-21 |

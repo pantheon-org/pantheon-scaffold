@@ -129,6 +129,13 @@ class Options {
   /// passes, for a repository that is bringing its open pull requests into line; `off` renders neither the step nor the script. A repository
   /// with no template is warned, not failed. Any value but the default with `prIssue` false is an error.
   prTemplate: ("enforce"|"warn"|"off") = "enforce"
+  /// What the `pr-issue` check does with `Refs #N` (#635). A pull request that says `Refs` leaves work on the issue, so the check reads the
+  /// issue's type and accepts `Refs` only on a Feature, which several pull requests finish, or with a non-empty `Remaining:` line in the
+  /// description naming the criteria left. `enforce` (the default) fails any other `Refs`, so a Task's pull request says `Closes` and merging
+  /// closes it; `warn` reports the same as a warning and passes, for a repository bringing its open pull requests into line; `off` accepts
+  /// every `Refs`, looks nothing up and drops the job's `issues: read` permission. An issue with no type warns and passes, and `Refs` to
+  /// another repository is not checked. Any value but the default with `prIssue` false is an error.
+  prIssueRefs: ("enforce"|"warn"|"off") = "enforce"
   /// Whether the repository runs GitHub CodeQL code scanning (the `codeql` toggle, #212). Renders `.github/workflows/codeql.yml`: one `analyze`
   /// job for the language of `ecosystem` (`javascript-typescript`, `python` or `go`; Go builds with `autobuild` after setting up Go from
   /// `go.mod`), on every pull request, every push to `main` and weekly, with no path filter. It needs code scanning: free on a public repository,

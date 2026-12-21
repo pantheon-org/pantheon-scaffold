@@ -101,8 +101,8 @@ fn the_job_is_the_required_check_and_always_reports() {
     assert_eq!(job["timeout-minutes"], 5);
     assert_eq!(
         workflow["permissions"],
-        json!({ "contents": "read", "pull-requests": "read" }),
-        "reading the labels needs only pull-requests: read"
+        json!({ "contents": "read", "issues": "read", "pull-requests": "read" }),
+        "the labels need pull-requests: read, and the Refs check reads issue types"
     );
     let mut triggers: Vec<&str> = workflow["on"]
         .as_object()
@@ -194,6 +194,9 @@ fn the_issue_step_passes_the_description_through_env() {
             "PR_BODY": "${{ github.event.pull_request.body }}",
             "PR_AUTHOR_TYPE": "${{ github.event.pull_request.user.type }}",
             "NO_ISSUE_NEEDED_LABEL": "${{ steps.labels.outputs.no-issue-needed }}",
+            "PR_ISSUE_REFS_MODE": "enforce",
+            "GH_TOKEN": "${{ github.token }}",
+            "REPO": "${{ github.repository }}",
         })
     );
 }
@@ -254,9 +257,49 @@ fn pr_template_without_pr_issue_fails_and_names_both() {
 }
 
 #[test]
+fn pr_issue_refs_warn_reports_without_failing_and_still_reads_types() {
+    let contract = render("prIssue = true; prIssueRefs = \"warn\"");
+    let step = &steps(&contract)[2];
+    assert_eq!(step["env"]["PR_ISSUE_REFS_MODE"], "warn");
+    assert_eq!(step["env"]["REPO"], "${{ github.repository }}");
+    assert_eq!(workflow(&contract)["permissions"]["issues"], "read");
+}
+
+#[test]
+fn pr_issue_refs_off_drops_the_lookup_and_its_permission() {
+    let contract = render("prIssue = true; prIssueRefs = \"off\"");
+    let step = &steps(&contract)[2];
+    assert_eq!(
+        step["env"],
+        json!({
+            "PR_NUMBER": "${{ github.event.pull_request.number }}",
+            "PR_BODY": "${{ github.event.pull_request.body }}",
+            "PR_AUTHOR_TYPE": "${{ github.event.pull_request.user.type }}",
+            "NO_ISSUE_NEEDED_LABEL": "${{ steps.labels.outputs.no-issue-needed }}",
+            "PR_ISSUE_REFS_MODE": "off",
+        })
+    );
+    assert_eq!(
+        workflow(&contract)["permissions"],
+        json!({ "contents": "read", "pull-requests": "read" })
+    );
+}
+
+#[test]
+fn pr_issue_refs_without_pr_issue_fails_and_names_both() {
+    let message = error_of("prIssueRefs = \"warn\"");
+    assert!(
+        message.contains("options.prIssueRefs is \"warn\" but options.prIssue is false"),
+        "{message}"
+    );
+}
+
+#[test]
 fn every_mode_passes_actionlint() {
     for mode in ["enforce", "warn", "off"] {
-        let contract = render(&format!("prIssue = true; prTemplate = \"{mode}\""));
+        let contract = render(&format!(
+            "prIssue = true; prTemplate = \"{mode}\"; prIssueRefs = \"{mode}\""
+        ));
         assert_eq!(
             actionlint(&[(WORKFLOW, content(&contract, WORKFLOW))]),
             "",

@@ -33,7 +33,7 @@
       "why_given": "preference"
     },
     {
-      "instruction": "Open the pull request with the template headings, a conventional-commit title, the Consumer-Impact line when required, and Closes #N only when the whole issue is done; use Refs #N for a partial change and leave the issue open.",
+      "instruction": "Open the pull request with the template headings, a conventional-commit title, the Consumer-Impact line when required, and Closes #N only when the whole issue is done; use Refs #N for a partial change only on a Feature or with a Remaining: line naming the criteria left, and leave the issue open.",
       "why_given": "new knowledge"
     },
     {

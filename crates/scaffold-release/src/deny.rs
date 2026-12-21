@@ -155,7 +155,8 @@ fn ignore(value: &toml::Value) -> Result<Ignore, EntryError> {
 /// The day, month and year of the last `Review by DD-MM-YYYY` in `reason`, in any case.
 fn review_date(reason: &str) -> Option<(String, String, String)> {
     static DATE: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
-        regex::Regex::new(r"(?i)\breview by (\d{2})-(\d{2})-(\d{4})\b").expect("valid")
+        regex::Regex::new(r"(?i)\breview by (\d{2})-(\d{2})-(\d{4})\b")
+            .expect("the review-date pattern is a literal regex that compiles, as every test of this module shows")
     });
     let last = DATE.captures_iter(reason).last()?;
     Some((last[1].to_owned(), last[2].to_owned(), last[3].to_owned()))

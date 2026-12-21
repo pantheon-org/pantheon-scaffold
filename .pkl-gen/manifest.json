@@ -519,7 +519,7 @@
     },
     ".plumber.yaml": {
       "class": "owned",
-      "hash": "013595c2f2ffd4bd2b25f121c87cb820e2516965dfc1462dd99f4f3b445f5c93",
+      "hash": "b7654cb8d63bb2336c876fdf4134ff7f99436cabbd077f9c4ae1eca39c3af8c1",
       "builtins": [
         "plumber"
       ]

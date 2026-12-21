@@ -169,7 +169,9 @@ fn upgrade_verifies_the_release_rewrites_the_pins_refreshes_mise_and_re_renders(
     let calls = s.calls();
     assert!(
         calls[0].starts_with("gh attestation verify ")
-            && calls[0].contains("checksums.txt --repo pantheon-org/pantheon-scaffold"),
+            && calls[0].ends_with(
+                "checksums.txt --repo pantheon-org/pantheon-scaffold --signer-workflow pantheon-org/pantheon-scaffold/.github/workflows/release.yml --source-ref refs/tags/v0.2.0 --deny-self-hosted-runners"
+            ),
         "{}",
         calls[0]
     );

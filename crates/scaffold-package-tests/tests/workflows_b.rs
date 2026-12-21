@@ -4,7 +4,7 @@
 use regex::Regex;
 use scaffold_package_tests::pkg::{
     actionlint, content, expect_pins, git_blob_sha, jobs, paths, read, render, root, unpin,
-    without_cargo_cache_step, without_path_policy,
+    without_cargo_cache_step, without_download_retry, without_path_policy,
 };
 use scaffold_package_tests::{compare_directives, compare_workflows};
 use serde_json::Value;
@@ -122,7 +122,9 @@ fn with_agnix_permissions_on_the_job(text: &str) -> String {
 // Each rendering is compared with the pinned copy of the repository it stands for: P.1, the comments a tool acts on, job ids and names.
 
 fn equals_under_p1(contract: &Value, path: &str, upstream: &str) {
-    let rendered = without_path_policy(&without_cargo_cache_step(content(contract, path)));
+    let rendered = without_path_policy(&without_cargo_cache_step(&without_download_retry(
+        content(contract, path),
+    )));
     let upstream = if path.ends_with("agnix.yml") {
         with_agnix_permissions_on_the_job(upstream)
     } else {

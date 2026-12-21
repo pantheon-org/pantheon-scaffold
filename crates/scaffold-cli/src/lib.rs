@@ -59,6 +59,8 @@ pub struct Flags {
     pub overwrite: Vec<String>,
     /// `--remove-orphans`: with `--write`, `migrate` deletes the files a replaced file named and nothing else does.
     pub remove_orphans: bool,
+    /// `--ignore-duplicate <path>`: `migrate` keeps this workflow out of the duplicate check and writes it into `duplicateIgnore`.
+    pub ignore_duplicate: Vec<String>,
     pub composite_action: bool,
     pub git_dependency_ignore: Vec<String>,
     pub features_all: bool,
@@ -446,20 +448,15 @@ fn seed_release(root: &Path, request: &mut scaffold_core::init::InitOptions, io:
     request.seed_release_type = seed.release_type;
 }
 
-fn prepare(
-    command: &str,
-    flags: &Flags,
-    env: &Env,
-    io: &mut Io,
-) -> Result<Result<Prepared, i32>, String> {
-    use scaffold_core::init::{InitOptions, config_text, validate_for};
+/// The options `init` and `migrate` write into `scaffold.pkl`, from the flags and the tools found at the root.
+fn init_request(flags: &Flags) -> scaffold_core::init::InitOptions {
     // Without --ecosystem, --toolchain names a Rust project and a bare invocation is the default, typescript.
     let ecosystem = flags.ecosystem.unwrap_or(if flags.toolchain.is_some() {
         Ecosystem::Rust
     } else {
         Ecosystem::TypeScript
     });
-    let mut request = InitOptions {
+    scaffold_core::init::InitOptions {
         ecosystem,
         toolchain: flags.toolchain.clone().unwrap_or_default(),
         binary: flags.binary,
@@ -472,7 +469,18 @@ fn prepare(
         enable: scaffold_core::tools::enabled(&scaffold_core::tools::detect(&flags.root)),
         seed_release_version: None,
         seed_release_type: None,
-    };
+        duplicate_ignore: flags.ignore_duplicate.clone(),
+    }
+}
+
+fn prepare(
+    command: &str,
+    flags: &Flags,
+    env: &Env,
+    io: &mut Io,
+) -> Result<Result<Prepared, i32>, String> {
+    use scaffold_core::init::{config_text, validate_for};
+    let mut request = init_request(flags);
     for found in scaffold_core::tools::detect(&flags.root) {
         let tool = found.tool;
         let note = match (tool.option, tool.replaces) {
@@ -1132,6 +1140,9 @@ fn run_migrate(flags: &Flags, env: &Env, io: &mut Io) -> Result<i32, String> {
         .entries
         .retain(|e| Some(&e.path) != shadowing.as_ref());
     let counts = print_migration_report(&report, io);
+    for warning in scaffold_core::duplicates::warnings(&contract, &flags.root) {
+        io.say(&format!("duplicate  {warning}"));
+    }
     let mut migration = Migration {
         flags,
         shadowing,
@@ -1690,9 +1701,18 @@ fn run_check(
     if let Some(text) = scaffold_core::attribution::warning(&unrecorded) {
         io.complain(&format!("warning: {text}"));
     }
+    // A workflow of the repository's own that runs a Builtin's tool (ADR-0049): a warning, and under --strict a failure.
+    let duplicates = scaffold_core::duplicates::warnings(contract, &flags.root);
+    for text in &duplicates {
+        io.complain(&format!("warning: {text}"));
+    }
     if result.drift.is_empty() {
         if scaffold_core::attribution::fails_strict(flags.strict, &unrecorded) {
             io.complain("error: --strict: the manifest is missing the Builtin behind some files, so `check` fails");
+            return Ok(EXIT_DRIFT);
+        }
+        if let Some(error) = scaffold_core::duplicates::strict_error(flags.strict, &duplicates) {
+            io.complain(&error);
             return Ok(EXIT_DRIFT);
         }
         io.say(&format!(
@@ -1827,6 +1847,20 @@ mod tests {
         assert!(!flags(&["migrate"]).remove_orphans);
         let error = flag_error(&["init", "--remove-orphans"]);
         assert!(error.contains("--remove-orphans"), "{error}");
+    }
+
+    #[test]
+    fn ignore_duplicate_repeats_and_belongs_to_migrate_only() {
+        let f = flags(&[
+            "migrate",
+            "--ignore-duplicate",
+            "a.yml",
+            "--ignore-duplicate",
+            "b.yml",
+        ]);
+        assert_eq!(f.ignore_duplicate, vec!["a.yml", "b.yml"]);
+        let error = flag_error(&["init", "--ignore-duplicate", "a.yml"]);
+        assert!(error.contains("--ignore-duplicate"), "{error}");
     }
 
     #[test]
@@ -3772,6 +3806,8 @@ mod tests {
             package_uri: uri.map(str::to_owned),
             requires: None,
             security_builtins: None,
+            builtin_tools: None,
+            duplicate_ignore: None,
             presets: None,
         }
     }

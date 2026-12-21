@@ -27,6 +27,7 @@ pub mod dependency_dashboard;
 pub mod detach;
 pub mod doctor;
 pub mod drift_summary;
+pub mod duplicates;
 pub mod equality;
 pub mod freshness;
 pub mod http;

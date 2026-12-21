@@ -1,8 +1,8 @@
 # ADR-0049: Detect per-repo files that duplicate a Builtin
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-18
-- **Provenance:** Recommended in the change that addresses spike [#569](https://github.com/pantheon-org/pantheon-scaffold/issues/569). thoroc chose, in the thread for that issue on 2026-12-18, detection in both `migrate` and `check`, with a scaffold config option to ignore it. The owner has not accepted this ADR.
+- **Provenance:** Recommended in the change that addresses spike [#569](https://github.com/pantheon-org/pantheon-scaffold/issues/569). thoroc chose, in the thread for that issue on 2026-12-18, detection in both `migrate` and `check`, with a scaffold config option to ignore it. thoroc accepted it as written on 2026-12-21, before the change that carries it out ([#577](https://github.com/pantheon-org/pantheon-scaffold/issues/577)).
 
 ## Context
 
@@ -30,6 +30,7 @@
 - A repository with a hand-kept copy of a Builtin's checks sees a warning on its next `migrate` or `check`, and a failure under `--strict`; the ignore option is the way out.
 - The contract grows, so an older runner refuses the new contract; the scheme and the runner-and-package guards of [contract-drift.md](../contract-drift.md) apply.
 - False positives are possible where a job runs several tools in one gate; the partial-overlap wording and the ignore option are the mitigation.
+- Carried out in [#577](https://github.com/pantheon-org/pantheon-scaffold/issues/577). The table of tools is `pkl/BuiltinTools.pkl`, which `Config.pkl` renders as `builtinTools` for the Builtins a config renders; `options.duplicateIgnore` reaches the contract as `duplicateIgnore`. Each Builtin in the table runs one tool (its entries are spellings of that tool), so a partial overlap cannot occur yet; the wording applies once a Builtin lists two tools. `requiresRunner` is not raised in that change: an older runner refuses the new contract at parse time, before the gate that reads `requiresRunner`, and docs/runner-lifecycle.md keeps the requirement at a version the pre-release builds of the next release can meet. The release that carries the change raises it by hand if the owner wants the clearer message.
 
 ## Evidence
 

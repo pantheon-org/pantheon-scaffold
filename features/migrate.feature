@@ -523,3 +523,35 @@ Feature: migrate
     And the file ".github/workflows/scripts/one.sh" does not exist
     And the file ".github/workflows/scripts/two.sh" does not exist
     And the file ".github/workflows/scripts/three.sh" does not exist
+
+  Scenario: a workflow of the repository's own that runs a Builtin's tools is a duplicate for migrate and check, and fails check --strict
+    # #577: claude-code-personalities kept ai-hygiene.yml, which runs ctxharness and aislop through mise tasks, beside the rendered aislop.yml and agent-docs.yml.
+    Given a new git repository
+    And I write 'name: AI hygiene\non: pull_request\njobs:\n  hygiene:\n    runs-on: ubuntu-latest\n    steps:\n      - run: mise run ctx\n      - run: mise run slop:check\n' to the file ".github/workflows/ai-hygiene.yml"
+    And I write '[tasks.ctx]\nrun = "ctxharness run"\n\n[tasks."slop:check"]\nrun = "bunx aislop ci"\n' to the file "mise.toml"
+    When I run "migrate --root <repo> --allow-local-package <package>"
+    Then the exit code is 0
+    And the output contains "per-repo   .github/workflows/ai-hygiene.yml"
+    And the output contains "duplicate  .github/workflows/ai-hygiene.yml runs aislop and ctxharness, which the aislop and ctxharness Builtins also run"
+    And the output contains "Or keep .github/workflows/ai-hygiene.yml: add"
+    And the output contains "to duplicateIgnore in the options of scaffold.pkl"
+    When I run "migrate --root <repo> --allow-local-package <package> --write"
+    Then the exit code is 0
+    When I run "check <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    Then the exit code is 0
+    And the error contains "warning: .github/workflows/ai-hygiene.yml runs aislop and ctxharness"
+    When I run "check <repo>/scaffold.pkl --root <repo> --allow-local-package <package> --strict"
+    Then the exit code is 4
+    And the error contains "error: --strict: 1 workflow(s) of the repository's own duplicate a Builtin, so `check` fails"
+
+  Scenario: migrate --ignore-duplicate writes duplicateIgnore, and migrate and check leave the file alone
+    Given a new git repository
+    And I write 'name: AI hygiene\non: pull_request\njobs:\n  hygiene:\n    runs-on: ubuntu-latest\n    steps:\n      - run: mise run ctx\n' to the file ".github/workflows/ai-hygiene.yml"
+    And I write '[tasks.ctx]\nrun = "ctxharness run"\n' to the file "mise.toml"
+    When I run "migrate --root <repo> --allow-local-package <package> --ignore-duplicate .github/workflows/ai-hygiene.yml --write"
+    Then the exit code is 0
+    And the output does not contain "duplicate  "
+    And the file "scaffold.pkl" contains 'duplicateIgnore { ".github/workflows/ai-hygiene.yml" }'
+    When I run "check <repo>/scaffold.pkl --root <repo> --allow-local-package <package> --strict"
+    Then the exit code is 0
+    And the error does not contain "duplicate"

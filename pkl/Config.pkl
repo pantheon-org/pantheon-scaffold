@@ -9,6 +9,7 @@ import "Pins.pkl"
 import "GenFiles.pkl"
 import "Workflows.pkl"
 import "Presence.pkl"
+import "BuiltinTools.pkl"
 
 /// Version of the JSON document. The runner rejects any other value.
 const schemaVersion: Int = 2
@@ -324,6 +325,11 @@ class Options {
   /// type of its shape: `rust` for `cargo-dist`, `simple` otherwise. `migrate` sets it when an existing release-please workflow or
   /// release-please-config.json names one, so release-please keeps bumping the file it bumped before.
   seedReleaseType: String(matches(Regex(#"^[a-z][a-z0-9-]*$"#)))?
+  /// Workflows of the repository's own that the duplicate check of `migrate` and `check` leaves alone, by path from the repository root
+  /// (`.github/workflows/ai-hygiene.yml`), or `"*"` for every one. The check warns when such a workflow runs a tool a rendered Builtin
+  /// also runs, such as a hand-kept aislop job beside the rendered `aislop.yml` (docs/migrate.md#a-workflow-that-duplicates-a-builtin,
+  /// ADR-0049). List a file here once you have decided to keep it.
+  duplicateIgnore: Listing<String(!isEmpty)> = new {}
   /// The event that starts the "Conventional Commit Title" workflow. `pull_request` (the default) needs no token and no checkout, because the workflow only reads
   /// the pull request title. `pull_request_target` is the trigger the workflow was first written with; GitHub blocks it on public repositories by default
   /// (brownouts from November 2026, enforced from 2 December 2026) unless an Actions event policy allows it. With `pull_request_target` the workflow is
@@ -480,7 +486,12 @@ contract: Dynamic = new Dynamic {
   when (definingUri.startsWith("package://")) { packageUri = definingUri }
   when (module.presets.length > 0) { presets = module.presets }
   requires = new Dynamic { runner = requiresRunner }
+  when (!renderedTools.isEmpty) { builtinTools = renderedTools.toListing() }
+  when (!options.duplicateIgnore.isEmpty) { duplicateIgnore = options.duplicateIgnore }
 }
+
+/// The tools of the Builtins that render at least one file of this config (ADR-0049).
+local renderedTools: List<Dynamic> = BuiltinTools.entries(generated.values.flatMap((f) -> f.builtins).toSet())
 
 output {
   renderer = new JsonRenderer { omitNullProperties = true }

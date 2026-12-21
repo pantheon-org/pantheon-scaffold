@@ -59,6 +59,11 @@ const RUNNER_ONLY: &[(&str, &str)] = &[
         "the package has no list of Security-owned builtins yet (the imported tools such as code-quality and secret \
          detection); the runner's preflight already reads the field when a package emits it",
     ),
+    (
+        "duplicateIgnore",
+        "Config.pkl renders it only when options.duplicateIgnore lists a file, and this repository's config ignores none; \
+         the builtin_tools package test renders it",
+    ),
 ];
 
 #[test]

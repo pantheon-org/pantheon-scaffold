@@ -355,6 +355,8 @@ mod tests {
                 runner: "0.4.0".to_owned(),
             }),
             security_builtins: None,
+            builtin_tools: None,
+            duplicate_ignore: None,
             presets: Some(vec!["presets/x.pkl".to_owned()]),
         }
     }

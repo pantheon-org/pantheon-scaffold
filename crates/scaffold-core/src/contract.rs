@@ -82,6 +82,19 @@ pub struct SecurityBuiltin {
     pub enabled: bool,
 }
 
+/// The tools one Builtin's jobs run, so the runner can tell when a workflow of the repository's own runs the same tool (ADR-0049).
+/// `commands` are command names as a step or task writes them (`aislop`, `cargo deny`); `actions` are action prefixes (`owner/repo`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct BuiltinTools {
+    pub name: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub commands: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub actions: Vec<String>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -99,6 +112,12 @@ pub struct Contract {
     /// Builtins owned by Security: the runner warns when one is disabled.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub security_builtins: Option<Vec<SecurityBuiltin>>,
+    /// The tools each rendered Builtin runs, for the duplicate check of `migrate` and `check` (ADR-0049). Absent when none is known.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub builtin_tools: Option<Vec<BuiltinTools>>,
+    /// `options.duplicateIgnore`: workflows of the repository's own that the duplicate check leaves alone, by path, or `*` for all.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub duplicate_ignore: Option<Vec<String>>,
     /// The Preset files the config applies, by path under `presets/`. Absent when it applies none.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub presets: Option<Vec<String>>,
@@ -256,6 +275,29 @@ mod tests {
         assert_eq!(c.requires.unwrap().runner, "0.2.0");
         assert!(!c.security_builtins.unwrap()[0].enabled);
         assert!(c.package_uri.is_some());
+    }
+
+    #[test]
+    fn the_tools_of_the_builtins_and_the_ignored_duplicates_are_read_and_an_empty_name_is_refused()
+    {
+        let mut j = base();
+        j["builtinTools"] = json!([
+            { "name": "aislop", "commands": ["aislop"] },
+            { "name": "zizmor", "commands": ["zizmor"], "actions": ["zizmorcore/zizmor-action"] }
+        ]);
+        j["duplicateIgnore"] = json!([".github/workflows/ai-hygiene.yml"]);
+        let c = parse_contract(&j).unwrap();
+        let tools = c.builtin_tools.unwrap();
+        assert_eq!(tools[0].name, "aislop");
+        assert!(tools[0].actions.is_empty());
+        assert_eq!(tools[1].actions, vec!["zizmorcore/zizmor-action"]);
+        assert_eq!(
+            c.duplicate_ignore.unwrap(),
+            vec![".github/workflows/ai-hygiene.yml"]
+        );
+        let mut j = base();
+        j["builtinTools"] = json!([{ "name": "", "commands": ["x"] }]);
+        assert!(err(&j).contains("builtinTools"), "{}", err(&j));
     }
 
     #[test]

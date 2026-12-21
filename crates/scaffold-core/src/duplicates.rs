@@ -395,7 +395,7 @@ mod tests {
         put(
             dir.path(),
             "mise.toml",
-            "[env]\nslop = \"aislop\"\n\n[tasks]\nlint = \"zizmor .\"\nlinted = \"ctxharness run\"\n",
+            "[env]\nslop = \"aislop\"\n\n[tasks]\nlinted = \"ctxharness run\"\nlint = \"zizmor .\"\n",
         );
         assert_eq!(
             summary(&find(&contract(json!({})), dir.path())),

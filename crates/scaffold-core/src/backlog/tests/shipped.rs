@@ -319,3 +319,17 @@ fn the_reference_query_reads_open_issues_only_and_the_newest_references() {
     assert!(SHIPPED_QUERY.contains("last: 50"));
     assert!(!QUERY.contains("timelineItems"));
 }
+
+#[test]
+fn prose_drops_each_comment_and_fence_and_keeps_the_text_around_them() {
+    assert_eq!(crate::backlog::shipped::prose("a<!-- b -->c"), "ac");
+    assert_eq!(
+        crate::backlog::shipped::prose("a<!-- b -->c<!--d-->e"),
+        "ace"
+    );
+    assert_eq!(crate::backlog::shipped::prose("a<!-- never closed"), "a");
+    assert_eq!(
+        crate::backlog::shipped::prose("one\n```\nRefs #5\n```\ntwo"),
+        "one\ntwo"
+    );
+}

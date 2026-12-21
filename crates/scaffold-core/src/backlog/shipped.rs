@@ -197,7 +197,7 @@ fn has_remaining(body: &str) -> bool {
 }
 
 /// `body` without its HTML comments and fenced code blocks, which hold examples rather than statements.
-fn prose(body: &str) -> String {
+pub(super) fn prose(body: &str) -> String {
     let mut uncommented = String::with_capacity(body.len());
     let mut rest = body;
     while let Some(start) = rest.find("<!--") {

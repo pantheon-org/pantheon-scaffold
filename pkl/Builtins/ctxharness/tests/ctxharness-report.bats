@@ -86,3 +86,29 @@ stub_ctxharness() {
   [ "$status" -ne 0 ]
   assert_output_has "CTXHARNESS_VERSION is required"
 }
+
+@test "ctxharness-report: leaves a status and a log for each kind in CTXHARNESS_STATE_DIR, for the issue-filing script" {
+  stub_ctxharness
+  SCAN_EXIT=1 CTXHARNESS_STATE_DIR=state run bash "$SCRIPTS/ctxharness-report.sh" comment.md
+  [ "$status" -eq 0 ]
+  [ "$(cat state/scan.status)" = drift ]
+  [ "$(cat state/run.status)" = pass ]
+  grep -qF "Scanning AGENTS.md" state/scan.log
+  grep -qF "All 1 assertion passed" state/run.log
+}
+
+@test "ctxharness-report: marks a kind that was not checked as unchecked, so the issue-filing script closes nothing" {
+  rm .ctxharness.yml AGENTS.md
+  stub_ctxharness
+  CTXHARNESS_STATE_DIR=state run bash "$SCRIPTS/ctxharness-report.sh" comment.md
+  [ "$status" -eq 0 ]
+  [ "$(cat state/scan.status)" = unchecked ]
+  [ "$(cat state/run.status)" = unchecked ]
+}
+
+@test "ctxharness-report: writes no state without CTXHARNESS_STATE_DIR" {
+  stub_ctxharness
+  run bash "$SCRIPTS/ctxharness-report.sh" comment.md
+  [ "$status" -eq 0 ]
+  [ ! -e state ]
+}

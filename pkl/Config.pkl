@@ -220,6 +220,12 @@ class Options {
   /// `pull-requests: write` on the job and renders `plumber-file-issues.sh` and `plumber-assemble-comment.sh` under `.github/scripts/`.
   /// Set false to keep the findings in the Security tab only.
   plumberComments: Boolean = true
+  /// Whether the `ctxharness` job keeps a tracked issue for agent-doc drift: one issue for a path the agent docs name that does not exist and one
+  /// for a failing assertion in `.ctxharness.yml`, opened on a pull request or a push, refreshed and closed by the run on `main`, so the drift is
+  /// still listed after the pull request comment goes. A fork or Dependabot pull request, whose token is read-only, files nothing. Needs
+  /// `issues: write` on the job and renders `ctxharness-file-issues.sh` under `.github/scripts/`. Set false to keep the report to the job summary
+  /// and the pull request comment. It has no effect while `options.without` leaves `ctxharness` out.
+  ctxharnessIssues: Boolean = true
   /// Whether the `scorecard` workflow publishes its results to the OpenSSF Scorecard API, which is what the Scorecard badge reads. The API takes
   /// results only from a public repository and signs them with the job's OIDC token (`id-token: write`). A private repository sets this false:
   /// the job then reads with its own token (`contents: read`, `actions: read`) and the score shows only in the Security tab. The package cannot

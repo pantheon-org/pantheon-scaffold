@@ -10,6 +10,7 @@ use serde_json::{Value, json};
 
 const WORKFLOW: &str = ".github/workflows/agent-docs.yml";
 const SCRIPT: &str = ".github/scripts/ctxharness-report.sh";
+const ISSUES_SCRIPT: &str = ".github/scripts/ctxharness-file-issues.sh";
 const SEED: &str = ".ctxharness.yml";
 const IGNORE: &str = ".ctxharness-ignore";
 
@@ -93,7 +94,8 @@ fn the_config_seed_lists_both_agent_docs_and_names_the_pinned_version() {
 }
 
 #[test]
-fn it_runs_on_pull_requests_and_pushes_to_main_and_may_write_only_pull_request_comments() {
+fn it_runs_on_pull_requests_and_pushes_to_main_and_may_write_only_pull_request_comments_and_issues()
+{
     let workflow = workflow(&render(""));
     let mut keys: Vec<&str> = workflow["on"]
         .as_object()
@@ -108,7 +110,7 @@ fn it_runs_on_pull_requests_and_pushes_to_main_and_may_write_only_pull_request_c
     assert_eq!(job["name"], "ctxharness");
     assert_eq!(
         job["permissions"],
-        json!({ "contents": "read", "pull-requests": "write" })
+        json!({ "contents": "read", "pull-requests": "write", "issues": "write" })
     );
     assert_eq!(steps(job)[0]["with"]["persist-credentials"], false);
 }
@@ -176,5 +178,73 @@ fn the_comment_goes_only_to_a_pull_request_whose_token_can_write_it_and_is_updat
 #[test]
 fn the_rendered_workflow_passes_actionlint() {
     let contract = render("");
+    assert_eq!(actionlint(&[(WORKFLOW, content(&contract, WORKFLOW))]), "");
+}
+
+#[test]
+fn drift_is_filed_as_issues_on_a_push_and_on_a_pull_request_whose_token_can_write() {
+    let contract = render("");
+    assert_eq!(mode(&contract, ISSUES_SCRIPT), "0755");
+    let workflow = workflow(&contract);
+    let job = &workflow["jobs"]["ctxharness"];
+    let report = step(job, "Check the agent docs");
+    assert_eq!(report["env"]["CTXHARNESS_STATE_DIR"], "ctxharness-state");
+    let names: Vec<_> = steps(job).iter().map(|s| s["name"].as_str()).collect();
+    let at = |n: &str| names.iter().position(|x| *x == Some(n)).unwrap();
+    assert!(at("Check the agent docs") < at("File issues for agent-doc drift"));
+
+    let file = step(job, "File issues for agent-doc drift");
+    assert_eq!(
+        file["run"],
+        format!("bash {ISSUES_SCRIPT} ctxharness-state")
+    );
+    assert_eq!(
+        file["continue-on-error"], true,
+        "filing never fails a build"
+    );
+    assert_eq!(file["env"]["GH_TOKEN"], "${{ github.token }}");
+    assert_eq!(
+        file["env"]["MODE"],
+        "${{ github.event_name == 'push' && 'main' || 'pr' }}"
+    );
+    let guard = file["if"].as_str().unwrap();
+    assert!(guard.starts_with("!cancelled() && "));
+    assert!(guard.contains("github.event_name == 'push'"));
+    assert!(guard.contains("github.event.pull_request.head.repo.fork == false"));
+    assert!(guard.contains("github.actor != 'dependabot[bot]'"));
+    assert!(
+        step(job, "Say why there is no comment")["run"]
+            .as_str()
+            .unwrap()
+            .contains("No agent docs comment or issue")
+    );
+    assert_eq!(actionlint(&[(WORKFLOW, content(&contract, WORKFLOW))]), "");
+}
+
+#[test]
+fn turning_the_issues_off_renders_the_workflow_and_files_as_they_were() {
+    let contract = render("ctxharnessIssues = false");
+    assert!(
+        !paths(&contract).iter().any(|p| p == ISSUES_SCRIPT),
+        "no script"
+    );
+    let workflow = workflow(&contract);
+    let job = &workflow["jobs"]["ctxharness"];
+    assert_eq!(
+        job["permissions"],
+        json!({ "contents": "read", "pull-requests": "write" })
+    );
+    assert!(
+        !steps(job)
+            .iter()
+            .any(|s| s["name"] == "File issues for agent-doc drift")
+    );
+    assert!(step(job, "Check the agent docs")["env"]["CTXHARNESS_STATE_DIR"].is_null());
+    assert!(
+        step(job, "Say why there is no comment")["run"]
+            .as_str()
+            .unwrap()
+            .contains("No agent docs comment:")
+    );
     assert_eq!(actionlint(&[(WORKFLOW, content(&contract, WORKFLOW))]), "");
 }

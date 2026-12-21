@@ -286,6 +286,8 @@ Bring an existing repository under the scaffold
 
 - **`--overwrite <PATH>`** — Replace this drifted file with the Builtin's
 
+- **`--remove-orphans`** — With --write, delete the files a replaced file named and nothing else does
+
 - **`-h --help`** — Print help
 
 ## `pantheon-scaffold skill`

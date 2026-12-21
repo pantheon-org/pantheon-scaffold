@@ -35,6 +35,7 @@ pub mod knownbad;
 pub mod latest;
 pub mod lockcheck;
 pub mod migrate;
+pub mod orphans;
 pub mod pinmask;
 pub mod pins;
 pub mod preflight;

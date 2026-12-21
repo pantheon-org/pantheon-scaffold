@@ -81,7 +81,9 @@ git switch -c chore/adopt-the-scaffold
 pantheon-scaffold migrate --toolchain <version> --keep <path> --overwrite <path> --write
 ```
 
-Name every drifted file with `--keep` or `--overwrite`, or give `--as-presets` or `--accept-builtins` for the rest. `--overwrite` needs the files it replaces committed, which is why the tree starts clean. Then lock the tools:
+Name every drifted file with `--keep` or `--overwrite`, or give `--as-presets` or `--accept-builtins` for the rest. `--overwrite` needs the files it replaces committed, which is why the tree starts clean.
+
+Read the `orphaned` lines of the dry run first: each names a script or action that a replaced file used and nothing left after the write uses. Check each against the scaffold's replacement (it usually runs a script of its own under `.github/scripts/`), list them for the owner, and add `--remove-orphans` to the write only on the owner's yes (docs/migrate.md, "Files a replaced file leaves behind"). Then lock the tools:
 
 ```bash
 mise lock

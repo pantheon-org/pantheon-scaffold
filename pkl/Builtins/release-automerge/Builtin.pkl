@@ -88,10 +88,10 @@ function workflow(opts: Config.Options): Workflows.Workflow =
               ["GH_TOKEN"] = "${{ steps.app-token.outputs.token }}"
               ["GH_REPO"] = "${{ github.repository }}"
               ["CHECKS_TOKEN"] = "${{ github.token }}"
-              // The files the rust release type writes, which the script allows beside the simple type's own (#348). A repository that is not
-              // Rust gets no Rust wording, so it only knows the simple type.
-              when (opts.ecosystem == "rust") {
-                ["RELEASE_TYPE_FILES"] = #"{"rust":["Cargo.toml","Cargo.lock"]}"#
+              // The files of the release types the repository uses, which the script allows beside the simple type's own: rust for the Rust
+              // ecosystem (#348), node when the seeded release type is node (#657). A repository with neither renders no line, as before.
+              when (!releaseTypeFiles(opts).isEmpty) {
+                ["RELEASE_TYPE_FILES"] = "{" + releaseTypeFiles(opts).join(",") + "}"
               }
             }
             run = "bash .github/scripts/release-automerge.sh"
@@ -105,3 +105,10 @@ function workflow(opts: Config.Options): Workflows.Workflow =
 function toolingFiles(): Mapping<String, GenFiles.GenFile> = new {
   [".github/scripts/release-automerge.sh"] = new GenFiles.GenFile { content = read("assets/release-automerge.sh").text; executable = true }
 }
+
+/// The `RELEASE_TYPE_FILES` entries of the release types this repository uses, as JSON members in a fixed order: `rust` for the Rust
+/// ecosystem (the files `release-type: rust` writes), then `node` when `options.seedReleaseType` is `node` (#657). A repository with its own
+/// `release-please-config.json` that uses `node` sets `seedReleaseType = "node"` to get it; the kept seed itself does not change.
+local function releaseTypeFiles(opts: Config.Options): List<String> =
+  (if (opts.ecosystem == "rust") List(#""rust":["Cargo.toml","Cargo.lock"]"#) else List())
+  + (if (opts.seedReleaseType == "node") List(#""node":["package.json","package-lock.json","npm-shrinkwrap.json"]"#) else List())

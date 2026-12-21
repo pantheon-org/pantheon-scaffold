@@ -254,6 +254,25 @@ esac'
   assert_called "gh pr merge 7"
 }
 
+@test "release-automerge: allows the files of a node release when the workflow passes them" {
+  release_config '{"packages":{".":{"release-type":"node"}}}'
+  RELEASE_TYPE_FILES='{"node":["package.json","package-lock.json","npm-shrinkwrap.json"]}' RELEASE_PR="$(release_pr CLEAN)" \
+    PR_FILES=$'.release-please-manifest.json\nCHANGELOG.md\npackage.json\npackage-lock.json' \
+    run bash "$SCRIPTS/release-automerge.sh"
+  [ "$status" -eq 0 ]
+  assert_called "gh pr merge 7"
+}
+
+@test "release-automerge: refuses a node release that also changes a file outside its release files" {
+  release_config '{"packages":{".":{"release-type":"node"}}}'
+  RELEASE_TYPE_FILES='{"node":["package.json","package-lock.json","npm-shrinkwrap.json"]}' RELEASE_PR="$(release_pr CLEAN)" \
+    PR_FILES=$'.release-please-manifest.json\nCHANGELOG.md\npackage.json\nsrc/index.ts' \
+    run bash "$SCRIPTS/release-automerge.sh"
+  [ "$status" -ne 0 ]
+  assert_output_has "::error::PR #7 changes src/index.ts, which a release pull request may not change"
+  refute_called "gh pr merge"
+}
+
 @test "release-automerge: resolves a root package's paths and plain-string extra files" {
   release_config '{"release-type":"simple","changelog-path":"docs/CHANGES.md","packages":{".":{"version-file":"VERSION","extra-files":["crates/a/Cargo.toml"]}}}'
   RELEASE_PR="$(release_pr CLEAN)" PR_FILES=$'.release-please-manifest.json\nVERSION\ncrates/a/Cargo.toml\ndocs/CHANGES.md' \

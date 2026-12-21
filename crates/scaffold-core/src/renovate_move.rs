@@ -534,6 +534,8 @@ pub fn plan(
         ),
         path: path.to_owned(),
         target: RENDERED.to_owned(),
+        // The move reports its own `carried:` lines; the `adds` lines are for a file kept whole.
+        adds: Vec::new(),
     };
     Ok(Move {
         source: source.to_owned(),

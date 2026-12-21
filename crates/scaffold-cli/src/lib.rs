@@ -705,6 +705,23 @@ fn print_orphans(orphans: &[scaffold_core::orphans::Orphan], remove: bool, io: &
     });
 }
 
+/// Under a `preset` line, what the kept file has beyond the scaffold's (#543), so a policy worth sharing is filed rather than left
+/// in one repository's Preset.
+fn print_additions(preset: &scaffold_core::migrate::PresetFile, io: &mut Io) {
+    if preset.adds.is_empty() {
+        io.say(&format!(
+            "           adds nothing beyond the scaffold's file: --overwrite {} would lose nothing of yours",
+            preset.target
+        ));
+        return;
+    }
+    io.say("           adds beyond the scaffold's file:");
+    for line in &preset.adds {
+        io.say(&format!("             - {line}"));
+    }
+    io.say("           an addition other repositories would want belongs in pantheon-scaffold: file an issue (migrate-repository skill, \"Findings to feed back\")");
+}
+
 fn renovate_preset_path(
     root: &Path,
     presets: &[scaffold_core::migrate::PresetFile],
@@ -964,6 +981,7 @@ impl Migration {
                 "preset     {}  keeps {}",
                 preset.path, preset.target
             ));
+            print_additions(preset, io);
         }
         if let Some(plan) = &self.moved {
             io.say(&format!(

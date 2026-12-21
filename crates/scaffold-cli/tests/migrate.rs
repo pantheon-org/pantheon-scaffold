@@ -365,6 +365,82 @@ fn as_presets_in_a_dry_run_lists_the_preset_and_writes_nothing() {
     assert!(!s.exists("presets/a.pkl") && !s.exists("scaffold.pkl") && !s.exists("new.toml"));
 }
 
+const FEED_BACK: &str = "           an addition other repositories would want belongs in pantheon-scaffold: file an issue (migrate-repository skill, \"Findings to feed back\")";
+
+#[test]
+fn a_kept_preset_lists_what_it_adds_beyond_the_scaffold() {
+    let s = drifted();
+    let r = s.run(&["--toolchain", "1.96.1", "--as-presets"]);
+    assert_eq!(r.code, 0, "{} {}", r.out, r.err);
+    let expected = format!(
+        "preset     presets/a.pkl  keeps a.toml\n           adds beyond the scaffold's file:\n             - the line `x = 2`\n{FEED_BACK}\n"
+    );
+    assert!(r.out.contains(&expected), "{}", r.out);
+}
+
+#[test]
+fn a_kept_preset_that_adds_nothing_says_so() {
+    let s = setup_with_presets(
+        &[("a.toml", "owned", "x = 1\ny = 2\n")],
+        &[("a.toml", "owned", "x = 1\n")],
+    );
+    s.put("a.toml", "x = 1\n");
+    let r = s.run(&["--toolchain", "1.96.1", "--keep", "a.toml"]);
+    assert_eq!(r.code, 0, "{} {}", r.out, r.err);
+    assert!(
+        r.out.contains("preset     presets/a.pkl  keeps a.toml\n           adds nothing beyond the scaffold's file: --overwrite a.toml would lose nothing of yours\n"),
+        "{}",
+        r.out
+    );
+    assert!(!r.out.contains(FEED_BACK), "{}", r.out);
+}
+
+/// A synthetic pair shaped like the `.plumber.yaml` and `.gitignore` a TypeScript consumer kept on migration (#337, #543).
+const PLUMBER_RENDERED: &str = "# Plumber configuration\nversion: \"2.0\"\ngithub:\n  controls:\n    pipelineMustNotLeakSecretsInConfig:\n      enabled: false\n    githubActionMustComeFromAuthorizedSources:\n      enabled: true\n      trustedGithubActions:\n        - getplumber/plumber\n        - jdx/mise-action\n    branchMustBeProtected:\n      enabled: false\n";
+const PLUMBER_KEPT: &str = "# Plumber Configuration, our own\nversion: \"2.0\"\ngithub:\n  controls:\n    githubActionMustComeFromAuthorizedSources:\n      enabled: true\n      trustedGithubActions:\n        - jdx/mise-action\n        - getplumber/plumber\n    containerImageMustNotUseForbiddenTags:\n      enabled: true\n      tags: [latest, dev, development, staging, main, master]\n      containerImagesMustBePinnedByDigest: false\n    pipelineMustNotUseDockerInDocker:\n      enabled: true\n      detectInsecureDaemon: true\n    branchMustBeProtected:\n      enabled: false\n      defaultMustBeProtected: true\n      namePatterns: [main, master]\n";
+const GITIGNORE_RENDERED: &str = "node_modules/\ndist/\ncoverage/\n.context/\n";
+const GITIGNORE_KEPT: &str = "node_modules/\nbun.lock\ndist/\n.env\n# local hooks\nhk.local.pkl\n";
+
+#[test]
+fn kept_plumber_and_gitignore_presets_name_the_policies_and_lines_they_add() {
+    let s = setup_with_presets(
+        &[
+            (".plumber.yaml", "owned", PLUMBER_RENDERED),
+            (".gitignore", "owned", GITIGNORE_RENDERED),
+        ],
+        &[
+            (".plumber.yaml", "owned", PLUMBER_KEPT),
+            (".gitignore", "owned", GITIGNORE_KEPT),
+        ],
+    );
+    s.put(".plumber.yaml", PLUMBER_KEPT);
+    s.put(".gitignore", GITIGNORE_KEPT);
+    let r = s.run(&[
+        "--toolchain",
+        "1.96.1",
+        "--keep",
+        ".plumber.yaml",
+        "--keep",
+        ".gitignore",
+    ]);
+    assert_eq!(r.code, 0, "{} {}", r.out, r.err);
+    let plumber = format!(
+        "preset     presets/plumber.pkl  keeps .plumber.yaml\n           adds beyond the scaffold's file:\n\
+         \x20            - `github.controls.branchMustBeProtected.defaultMustBeProtected` = true (inert: enabled is false)\n\
+         \x20            - `github.controls.branchMustBeProtected.namePatterns` = \"main\", \"master\" (inert: enabled is false)\n\
+         \x20            - `github.controls.containerImageMustNotUseForbiddenTags` = enabled, tags (6 items), containerImagesMustBePinnedByDigest\n\
+         \x20            - `github.controls.pipelineMustNotUseDockerInDocker` = enabled, detectInsecureDaemon\n{FEED_BACK}\n"
+    );
+    assert!(r.out.contains(&plumber), "{}", r.out);
+    let gitignore = format!(
+        "preset     presets/gitignore.pkl  keeps .gitignore\n           adds beyond the scaffold's file:\n\
+         \x20            - the line `bun.lock`\n\
+         \x20            - the line `.env`\n\
+         \x20            - the line `hk.local.pkl`\n{FEED_BACK}\n"
+    );
+    assert!(r.out.contains(&gitignore), "{}", r.out);
+}
+
 #[test]
 fn as_presets_with_write_keeps_the_file_in_a_preset_and_records_it() {
     let s = drifted();

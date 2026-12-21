@@ -5,6 +5,9 @@
 # itself is printed by `scaffold-release backlog render` from the same type and fields, on demand, and kept in
 # the pinned Backlog issue by backlog-issue.yml. Neither that issue, Renovate's pinned Dependency Dashboard nor any
 # other issue of type Dashboard is work, so this check leaves all of them out.
+# It also prints, without failing, the open issues that look shipped (a merged `Refs` pull request, every
+# acceptance box ticked, every sub-issue of a Feature closed), so a person can close them; reading the pull
+# requests that mention an issue needs `pull-requests: read`.
 #
 # Weekly, by hand, and when an issue is opened, edited or reopened, so a missing section is reported
 # while its author is still there. Never on a pull request: this reports on the tracker, and a check
@@ -24,6 +27,7 @@ name: Backlog
 permissions:
   contents: read
   issues: read
+  pull-requests: read
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true

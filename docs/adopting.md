@@ -1,6 +1,6 @@
 # Adopting pantheon-scaffold in a repository
 
-How to put one repository under the scaffold, keep it there, and take it out again. Written for the owner of a repository, Rust or not. Everything below was run in the Phase 7 proof, against scratch clones of the real Rust repositories, with the published release ([proof-report-0.1.3.md](../archive/proof/docs/proof-report-0.1.3.md)).
+How to put one repository under the scaffold, keep it there, and take it out again. Written for the owner of a repository, Rust or not. Everything below was run in the Phase 7 proof, against scratch clones of the real Rust repositories, with the published release ([proof-report-0.1.3.md](evidence.md#release-proof)).
 
 **Status.** No repository has adopted the package yet. Adopting stays the decision of each repository's owner. Check the release you pick: some early releases are on the known-bad list (see "Choosing a version").
 
@@ -615,12 +615,12 @@ common causes:
 - It does not write `release.yml` (it checks it, with `binary`).
 - It does not manage your source, your `Cargo.toml` or your branch rules. `options.rulesets` compares the files you keep under
   `.github/rulesets/` with the live rulesets and only warns: applying a ruleset stays a change in the repository's settings.
-- It does not give you a second reviewer. Security approval of the release workflow is not obtained, and the Phase 7 sign-off is not independent: [proof-report-0.1.3.md](../archive/proof/docs/proof-report-0.1.3.md), [security-dossier-0.1.5.md](../archive/proof/docs/security-dossier-0.1.5.md).
+- It does not give you a second reviewer. Security approval of the release workflow is not obtained, and the Phase 7 sign-off is not independent: [proof-report-0.1.3.md](evidence.md#release-proof), [security-dossier-0.1.5.md](evidence.md#release-proof).
 - It has no runner for Intel Macs, Windows or musl Linux.
 
 ## Every claim, and where it is shown
 
-A claim in this guide, and the test or the proof line that shows it. A path is a file in this repository. "Report" is [proof-report-0.1.3.md](../archive/proof/docs/proof-report-0.1.3.md), with the wave named.
+A claim in this guide, and the test or the proof line that shows it. A path is a file in this repository. "Report" is [proof-report-0.1.3.md](evidence.md#release-proof), with the wave named.
 
 | Claim | Shown by |
 |---|---|
@@ -634,9 +634,9 @@ A claim in this guide, and the test or the proof line that shows it. A path is a
 | Workflows keep their triggers, permissions and `run:` scripts when re-rendered | `crates/scaffold-core/src/equality.rs` (its tests), `crates/scaffold-package-tests/tests/workflows_a.rs`, `crates/scaffold-package-tests/tests/workflows_b.rs`, `crates/scaffold-package-tests/tests/workflows_c.rs`; Report, wave A (zero uncategorised differences) |
 | Each option adds and removes exactly the files listed | `crates/scaffold-package-tests/tests/phase5_toggles.rs`, [feature-toggles.md](feature-toggles.md); Report, wave A (the four repositories cover the variants) |
 | A toggle that needs a name stops with an error naming the option | `crates/scaffold-package-tests/tests/phase5_toggles.rs` |
-| The render changes a real repository only in the ways listed | Report, wave A (every difference categorised, none uncategorised) and the sample check ([sample-check-0.1.5.md](../archive/proof/docs/sample-check-0.1.5.md), 19 of 19 confirmed) |
-| The first-time setup works as written: install, checksum, `scaffold.pkl`, dry run, render, `check`, a second render that writes 0 files, and the rendered tree builds and passes its tests | Report, Phase 8 wave E (every step of this guide run on a scratch clone of `pantheon-adr`: 188 tests passed, 0 failed), `archive/proof/scripts/proof-adoption.ts` |
-| `mise.toml` changes by about ten lines added and four removed | `archive/proof/scripts/proof-categories.ts` (the rule), Report, wave A |
+| The render changes a real repository only in the ways listed | Report, wave A (every difference categorised, none uncategorised) and the sample check ([sample-check-0.1.5.md](evidence.md#release-proof), 19 of 19 confirmed) |
+| The first-time setup works as written: install, checksum, `scaffold.pkl`, dry run, render, `check`, a second render that writes 0 files, and the rendered tree builds and passes its tests | Report, Phase 8 wave E (every step of this guide run on a scratch clone of `pantheon-adr`: 188 tests passed, 0 failed), [`archive/proof/scripts/proof-adoption.ts`](evidence.md#release-proof) |
+| `mise.toml` changes by about ten lines added and four removed | [`archive/proof/scripts/proof-categories.ts`](evidence.md#release-proof) (the rule), Report, wave A |
 | The `hk.pkl` migration keeps the hook results | `crates/scaffold-package-tests/tests/hk.rs`, `crates/scaffold-package-tests/tests/tooling.rs`; Report, wave A (`hk check --all` the same before and after) |
 | `rumdl` findings exist before and after, unchanged by the render (except MD041 on the pull request template, from 0.1.9) | Report, wave A (findings per repository) |
 | The runner deletes only from a clean tracked tree, and only tracked files | `crates/scaffold-core/src/guard.rs`, [runner-safety.md](runner-safety.md) |
@@ -646,7 +646,7 @@ A claim in this guide, and the test or the proof line that shows it. A path is a
 | `detach` keeps every file, and a `git revert` restores the management | `crates/scaffold-core/src/detach.rs`; Report, wave B ("detach, then a git revert") |
 | A known-bad version produces a warning, and a refusal with `--strict` | `crates/scaffold-core/src/knownbad.rs` and `crates/scaffold-core/src/preflight.rs` (their tests), [runner-lifecycle.md](runner-lifecycle.md) |
 | Releases 0.1.0 to 0.1.4, and 0.5.0, are on the known-bad list | `known-bad.json`, which `crates/scaffold-core/src/knownbad.rs` compiles in as the bundled list |
-| Three workflows need the App key secret; the others use only `GITHUB_TOKEN` | [security-dossier-0.1.5.md](../archive/proof/docs/security-dossier-0.1.5.md) (the workflow table); Report, wave C (the three fail closed with a bad key) |
+| Three workflows need the App key secret; the others use only `GITHUB_TOKEN` | [security-dossier-0.1.5.md](evidence.md#release-proof) (the workflow table); Report, wave C (the three fail closed with a bad key) |
 | `release.yml` is not rendered; `dist-check.yml` checks it | `crates/scaffold-package-tests/tests/phase5_dist.rs`, [feature-toggles.md](feature-toggles.md) (wave D) |
 | A release is built, attested and verified on three platforms before it is published | `crates/scaffold-package-tests/tests/release_workflow.rs`, [release-process.md](release-process.md) |
 | A pre-release is promoted only after its guards pass, and the guards are tested | `crates/scaffold-release/src/promote.rs` (its tests in `promote/tests.rs`), `crates/scaffold-package-tests/tests/promote_workflow.rs`, the dry run of the promote workflow on v0.1.5 (Actions run 42625442636) |

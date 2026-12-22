@@ -34,7 +34,7 @@ Added in phase 2b, wave B2. It was built and tested against a faked release (a l
 
 ## Going back to an older version
 
-`upgrade <older> --force` moves the pins back, but the render that follows is refused with exit 3, because the package is older than the one that last rendered this repository (the version rule in [runner-lifecycle.md](runner-lifecycle.md)). Run it from the repository root with `<older>` replaced by a published version, for example `0.1.1`. `upgrade` does not pass `--force` on to the render: it would also overwrite hand edits. Run `pantheon-scaffold render scaffold.pkl --force` once the pins are back, and `check` then passes; `check` exiting 0 is the success check. This was run end to end for 0.1.3 back to 0.1.1 (Phase 7, [proof-report-0.1.3.md](../archive/proof/docs/proof-report-0.1.3.md)).
+`upgrade <older> --force` moves the pins back, but the render that follows is refused with exit 3, because the package is older than the one that last rendered this repository (the version rule in [runner-lifecycle.md](runner-lifecycle.md)). Run it from the repository root with `<older>` replaced by a published version, for example `0.1.1`. `upgrade` does not pass `--force` on to the render: it would also overwrite hand edits. Run `pantheon-scaffold render scaffold.pkl --force` once the pins are back, and `check` then passes; `check` exiting 0 is the success check. This was run end to end for 0.1.3 back to 0.1.1 (Phase 7, [proof-report-0.1.3.md](evidence.md#release-proof)).
 
 If the new package drops or renames an owned file, the render after an upgrade is also refused until the pin change is committed, because the runner deletes an orphan only from a clean tracked tree. Commit the pins, then run `render`.
 

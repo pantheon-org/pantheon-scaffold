@@ -212,3 +212,45 @@ Feature: Presets
     Then the exit code is 1
     And the error contains 'preset: job "build" does not exist in workflow "Rust CI". Jobs: build-test'
     And the file ".github/workflows/rust-ci.yml" does not exist
+
+  Scenario: a Preset under .scaffold/presets/ is applied, hashed and reported like one under presets/
+    Given a new empty repository
+    And the project "preset-scaffold-dir"
+    When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    Then the exit code is 0
+    And the file ".github/workflows/rust-ci.yml" contains "timeout-minutes: 30"
+    And the file ".pkl-gen/manifest.json" contains '".scaffold/presets/ci.pkl"'
+    When I run "check <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    Then the exit code is 0
+    And the output contains "preset .scaffold/presets/ci.pkl"
+    And the error contains ".scaffold/presets/forgotten.pkl is not applied by scaffold.pkl"
+
+  Scenario: check warns about a Preset under .scaffold/presets/ that changed since the last render
+    Given a new empty repository
+    And the project "preset-scaffold-dir"
+    And I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    And I write "// edited\nfunction rustCi(base) = base\n" to the file ".scaffold/presets/ci.pkl"
+    When I run "check <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    Then the error contains ".scaffold/presets/ci.pkl changed since the last render"
+
+  Scenario: a config at .scaffold/config.pkl lists its Presets as presets/, which is .scaffold/presets/
+    Given a new empty repository
+    And the project "preset-scaffold-config"
+    When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
+    Then the exit code is 0
+    And the file ".github/workflows/rust-ci.yml" contains "timeout-minutes: 30"
+    When I run "check <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
+    Then the exit code is 0
+    And the output contains "preset presets/ci.pkl"
+
+  Scenario: a repository with both presets/ and .scaffold/presets/ is refused, naming both, and nothing is written
+    Given a new empty repository
+    And the project "preset-scaffold-dir"
+    And I write "function old(base) = base\n" to the file "presets/old.pkl"
+    When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    Then the exit code is 1
+    And the error contains "presets/ and .scaffold/presets/ are both Presets directories"
+    And the file ".pkl-gen/manifest.json" does not exist
+    When I run "check <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    Then the exit code is 1
+    And the error contains "presets/ and .scaffold/presets/ are both Presets directories"

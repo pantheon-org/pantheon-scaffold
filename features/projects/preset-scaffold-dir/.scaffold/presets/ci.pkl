@@ -1,0 +1,4 @@
+// Gives the Rust CI job more time.
+import "@PACKAGE@/Workflows.pkl"
+
+function rustCi(base: Workflows.Workflow): Workflows.Workflow = (base) { jobs { ["build-test"] { `timeout-minutes` = 30 } } }

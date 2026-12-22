@@ -49,7 +49,7 @@ The Rust CI workflow gives its job 15 minutes. Yours needs 30.
 
 5. **Commit** `scaffold.pkl`, `presets/` and the rendered files, including `.pkl-gen/manifest.json`, which now records a hash of every Preset.
 
-Paths in `presets { }` are relative to the directory of `scaffold.pkl`, and must be a `.pkl` file under `presets/`.
+Paths in `presets { }` are relative to the directory of `scaffold.pkl`, and must be a `.pkl` file under `presets/` or `.scaffold/presets/`. `.scaffold/presets/` is where Presets live from now on ([ADR-0062](adr/0062-keep-a-consumers-scaffold-files-under-scaffold-and-move-them-on-render.md)): with `scaffold.pkl` at the root, list them as `.scaffold/presets/ci.pkl` and import them by that path; a config at `.scaffold/config.pkl` lists and imports them as `presets/ci.pkl`, because that is `.scaffold/presets/` from its directory. A repository may have one of the two directories, not both.
 
 ## The helpers
 
@@ -165,9 +165,9 @@ files.toMap().filter((path, _) -> path != "deny.toml").toMapping()
 | Command | What it does |
 |---|---|
 | `render` | Records `presets` in `.pkl-gen/manifest.json` (path and hash of each listed Preset). Never writes or deletes a Preset. A listed file that is missing is an error, before anything is written. |
-| `check` | Prints `preset <path>` for each Preset in order. Names each built-in job a Preset replaced with `replaceJob`, one `replaced   <job> in <file> by a Preset` line each. Warns, without changing the exit code, about a file under `presets/` that your config does not list (`presets/x.pkl is not applied by scaffold.pkl`) and about a Preset that changed since the last render (`presets/x.pkl changed since the last render`). Drift in a rendered file is still exit 4. |
-| `upgrade` | Moves the package imports in `presets/` with the config, then evaluates the config as it now reads, before `mise` runs. If a Preset no longer fits (a workflow or job it names was renamed or removed), it stops with exit 1 and puts every file back. `--dry-run` lists the Presets it would move and does not evaluate. |
-| `detach` | Leaves `presets/` alone, like any file that is yours. |
+| `check` | Prints `preset <path>` for each Preset in order. Names each built-in job a Preset replaced with `replaceJob`, one `replaced   <job> in <file> by a Preset` line each. Warns, without changing the exit code, about a file under `presets/` or `.scaffold/presets/` that your config does not list (`presets/x.pkl is not applied by scaffold.pkl`) and about a Preset that changed since the last render (`presets/x.pkl changed since the last render`). Drift in a rendered file is still exit 4. |
+| `upgrade` | Moves the package imports in `presets/` and `.scaffold/presets/` with the config, then evaluates the config as it now reads, before `mise` runs. If a Preset no longer fits (a workflow or job it names was renamed or removed), it stops with exit 1 and puts every file back. `--dry-run` lists the Presets it would move and does not evaluate. |
+| `detach` | Leaves `presets/` and `.scaffold/presets/` alone, like any file that is yours. |
 
 Editing a Preset is how you change what is rendered: edit it and run `render`. If you edit a Preset and do not render, `check` reports the changed hash, or drift in the files whose content would change.
 
@@ -183,7 +183,8 @@ Editing a Preset is how you change what is rendered: edit it and run `render`. I
 | `preset: file "deny.toml" is not a template, so it has no context. Change its content with amendFile, or replace the file.` | The file is generated as `content` in Pkl (for example `deny.toml`, `.plumber.yaml` or `.rumdl.toml`), so it has no context. Use `Presets.amendFile` on it, or replace the file. |
 | `preset presets/x.pkl is listed by scaffold.pkl but the file does not exist` | `presets { }` lists a file that is not there. |
 | `scaffold.pkl does not evaluate with 0.1.8, so nothing was changed:` followed by pkl's message | `upgrade` found that the new package breaks the config or a Preset. |
-| `#/presets/0: does not match ...` | A path in `presets { }` is not a `.pkl` file under `presets/`. |
+| `#/presets/0: does not match ...` | A path in `presets { }` is not a `.pkl` file under `presets/` or `.scaffold/presets/`. |
+| `presets/ and .scaffold/presets/ are both Presets directories: keep the Presets in .scaffold/presets/ and delete presets/` | `render` and `check` stop with exit 1 before anything is written: move the Presets into `.scaffold/presets/` and delete `presets/`. |
 
 ## Rules and limits
 
@@ -192,7 +193,7 @@ Editing a Preset is how you change what is rendered: edit it and run `render`. I
 - **A Preset cannot remove a builtin.** Leave it out with `options.without` ([adopting.md](adopting.md#leaving-builtins-out-optionswithout)). A Preset that amends a builtin that is left out fails, because the builtin is not in the mapping.
 - **`workflowLayout` moves the workflow keys.** With `workflowLayout { ["analysis"] = "merged" }` the keys `zizmor`, `agnix`, `aislop` and `plumber` are not in the mapping: their jobs are in the workflow `analysis`, under their job ids (`zizmor`, `agnix`, `quality-gate`, `plumber`). A Preset that amends `zizmor` as a workflow fails with the list of builtins, as for any key that is not there. Amend the job instead: `Presets.amendWorkflow(workflows, "analysis", (w) -> w.amendJob("zizmor", (j) -> ...))`. What a tool set at workflow level (agnix's `env`) is on its job in the merged workflow. The same holds for `["testing"] = "merged"`: the keys `rust-ci`, `inline-scripts` and `scaffold-check` are gone, and their jobs (`build-test`, `inline-scripts`, `check`) are in `testing`.
 - **The escape hatch still counts.** A Preset that uses `raw` counts in the quality gate like any other use.
-- **`upgrade` moves the package imports in your Presets.** Every `.pkl` file under `presets/` next to your config that imports the package gets the new version and checksum, as `scaffold.pkl` does, because a Preset left at the old version makes pkl stop with `Module version conflict`. Files outside `presets/` are not moved, so a helper module that imports the package from elsewhere must be updated by hand.
+- **`upgrade` moves the package imports in your Presets.** Every `.pkl` file under `presets/` or `.scaffold/presets/` next to your config that imports the package gets the new version and checksum, as `scaffold.pkl` does, because a Preset left at the old version makes pkl stop with `Module version conflict`. Files outside those two folders are not moved, so a helper module that imports the package from elsewhere must be updated by hand.
 
 ## This repository's own Presets
 

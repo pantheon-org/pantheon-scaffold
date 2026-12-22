@@ -1,5 +1,5 @@
 //! The Preset files a configuration applies (docs/presets-design.md): reading and hashing the listed ones, finding the files in
-//! `presets/` that nothing applies, and noticing a Preset that changed since the last render. A Preset is an input of the render,
+//! `presets/` or `.scaffold/presets/` that nothing applies, and noticing a Preset that changed since the last render. A Preset is an input of the render,
 //! never an output, so the runner reads these files and never writes or deletes them. Paths are relative to the directory of the
 //! config file.
 
@@ -43,15 +43,36 @@ pub fn read_listed(
     Ok(hashes)
 }
 
-/// Every `.pkl` file under `presets/`, sorted, as paths relative to the config directory.
+/// The folders a Preset may live in, relative to the config's directory: `presets/`, and `.scaffold/presets/` for a config at the
+/// root (ADR-0062). For `.scaffold/config.pkl`, `presets/` is `.scaffold/presets/` itself.
+pub const DIRECTORIES: [&str; 2] = ["presets", ".scaffold/presets"];
+
+/// Every `.pkl` file under the Presets directories, sorted, as paths relative to the config directory.
 pub fn files(config_dir: &Path) -> Vec<String> {
     let mut found = Vec::new();
-    collect(config_dir, "presets", &mut found);
+    for directory in DIRECTORIES {
+        collect(config_dir, directory, &mut found);
+    }
     found.sort();
     found
 }
 
-/// The `.pkl` files under `presets/` that are not in `listed`, sorted, as paths relative to the config directory.
+/// Refuses a repository root that holds both `presets/` and `.scaffold/presets/`: the Presets have one home, and two would leave it
+/// unclear which one a config means.
+///
+/// # Errors
+/// Returns an error naming both directories when both are present in `root`.
+pub fn refuse_two_directories(root: &Path) -> Result<(), PresetError> {
+    if DIRECTORIES.iter().all(|d| root.join(d).is_dir()) {
+        return Err(PresetError(
+            "presets/ and .scaffold/presets/ are both Presets directories: keep the Presets in .scaffold/presets/ and delete presets/"
+                .to_owned(),
+        ));
+    }
+    Ok(())
+}
+
+/// The `.pkl` files under the Presets directories that are not in `listed`, sorted, as paths relative to the config directory.
 pub fn unused(config_dir: &Path, listed: &[String]) -> Vec<String> {
     let mut found = files(config_dir);
     found.retain(|path| !listed.contains(path));
@@ -241,6 +262,65 @@ mod tests {
         assert!(unused(d.path(), &[]).is_empty());
         put(d.path(), "presets/a.pkl", "x");
         assert!(unused(d.path(), &listed(&["presets/a.pkl"])).is_empty());
+    }
+
+    #[test]
+    fn files_and_unused_cover_scaffold_presets_beside_a_root_config() {
+        let d = dir();
+        put(d.path(), ".scaffold/presets/ci.pkl", "x");
+        put(d.path(), ".scaffold/presets/deep/more.pkl", "x");
+        assert_eq!(
+            files(d.path()),
+            [
+                ".scaffold/presets/ci.pkl",
+                ".scaffold/presets/deep/more.pkl"
+            ]
+        );
+        assert_eq!(
+            unused(d.path(), &listed(&[".scaffold/presets/ci.pkl"])),
+            [".scaffold/presets/deep/more.pkl"]
+        );
+    }
+
+    #[test]
+    fn a_config_in_scaffold_finds_its_presets_as_presets() {
+        let root = dir();
+        put(root.path(), ".scaffold/presets/ci.pkl", "x");
+        let config_dir = root.path().join(".scaffold");
+        assert_eq!(files(&config_dir), ["presets/ci.pkl"]);
+    }
+
+    #[test]
+    fn a_root_with_both_presets_directories_is_refused_naming_both() {
+        let d = dir();
+        put(d.path(), "presets/a.pkl", "x");
+        std::fs::create_dir_all(d.path().join(".scaffold/presets")).unwrap();
+        assert_eq!(
+            refuse_two_directories(d.path()),
+            Err(PresetError(
+                "presets/ and .scaffold/presets/ are both Presets directories: keep the Presets in .scaffold/presets/ and delete presets/"
+                    .to_owned()
+            ))
+        );
+    }
+
+    #[test]
+    fn a_root_with_one_presets_directory_or_none_is_let_through() {
+        for present in [&["presets/a.pkl"][..], &[".scaffold/presets/a.pkl"], &[]] {
+            let d = dir();
+            for path in present {
+                put(d.path(), path, "x");
+            }
+            assert_eq!(refuse_two_directories(d.path()), Ok(()), "{present:?}");
+        }
+    }
+
+    #[test]
+    fn a_file_named_presets_is_not_a_presets_directory() {
+        let d = dir();
+        put(d.path(), "presets", "not a folder");
+        std::fs::create_dir_all(d.path().join(".scaffold/presets")).unwrap();
+        assert_eq!(refuse_two_directories(d.path()), Ok(()));
     }
 
     #[test]

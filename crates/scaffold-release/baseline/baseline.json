@@ -2227,7 +2227,7 @@
    ".github/scripts/check-toolchain-version.sh 755 2295b7552a43199597882ef6c5ae6d8b806bdebb9d3abf85c7d6f62ee5b95612",
    ".github/scripts/ctxharness-file-issues.sh 755 fb33c300e8f3546689811bf32ed9cf6029783b5fbb277ad84fb860a9b99688f9",
    ".github/scripts/ctxharness-report.sh 755 183b83334b3009a0ebfc211122b564ff23c5a67a600d4d0ae01ca0b5b6879a6f",
-   ".github/scripts/issue-review-apply.sh 755 93c479681a5b75c6586b7b274677f7cb03fee762ba13f8eb167c5a0d731ea7bb",
+   ".github/scripts/issue-review-apply.sh 755 3a729f6390117afbfbee868f083a55547e74cf6d76b4a6edf1cbd9d33134d050",
    ".github/scripts/issue-review-prompt.sh 755 f5f35b465b2a14394b2f39e35b4b79ee90888c058b7b29f8daa6474f5a84ba6d",
    ".github/scripts/label-conflicts.sh 755 34e1a80ea1ce2fb3641483bafff93659ccb7eb135ccde5c43d6baabe32de4066",
    ".github/scripts/plumber-assemble-comment.sh 755 9f8c20510fa1d4097ba06c4119e379411e44b117e0450b15421de77743ce5a32",
@@ -2266,7 +2266,7 @@
    ".github/workflows/sync-labels.yml 644 d6bbaf6e3263e49dc2c5dd8635ed131ec472c6af0d4066a1d62c65dc09a307e6",
    ".github/workflows/zizmor.yml 644 6ae335893ce4b7752672701576240f9913133b8544df942274b1e5e52b1fcb7a",
    ".gitignore 644 74c8d6f32c3cc39d4de96653f22e301368b4b6487334565722b42739cf385478",
-   ".pkl-gen/manifest.json 644 18f84d51af73574fa202554ef8884d52bc36a956f866cfbea3d0b38f9b054fb6",
+   ".pkl-gen/manifest.json 644 a76d459053f6028fa21faa274e30640bbab9d27435f78cd915b787800ee05ed3",
    ".plumber.yaml 644 b7654cb8d63bb2336c876fdf4134ff7f99436cabbd077f9c4ae1eca39c3af8c1",
    ".pr_agent.toml 644 4c35d72f8d9ccd76236991137ce29a59c20c892db67d784532ae9b37615d165b",
    ".release-please-manifest.json 644 b9c66e0126774ab9fa34536f15972438356e7035724a2c0f0ca3b125967e6399",
@@ -2276,7 +2276,7 @@
    "release-please-config.json 644 a55806ded9141ec0d51a7ef98be7c17a7265f0632ac762012f6a41d2899f07da",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "18f84d51af73574fa202554ef8884d52bc36a956f866cfbea3d0b38f9b054fb6"
+  "manifest": "a76d459053f6028fa21faa274e30640bbab9d27435f78cd915b787800ee05ed3"
  },
  "w-hk-and-mise": {
   "codes": [

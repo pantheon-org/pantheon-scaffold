@@ -108,4 +108,4 @@ fi
 if [ "$outcome" = fail ]; then
   gh api -X POST "repos/$GH_REPO/issues/$issue/labels" -f "labels[]=$human" >/dev/null
 fi
-echo "#$issue: verdict $outcome, Readiness $value"
+echo "#$issue: verdict $outcome, author $author has $permission access, Readiness $value"

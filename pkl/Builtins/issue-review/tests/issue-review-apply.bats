@@ -63,6 +63,7 @@ apply() { run bash "$REPO_ROOT/pkl/Builtins/issue-review/assets/issue-review-app
   verdict pass
   apply
   [ "$status" -eq 0 ]
+  assert_output_has '#12: verdict pass, author author has write access, Readiness Ready'
   [ "$(jq -c . "$WORK/POST-field")" = '{"issue_field_values":[{"field_id":51745934,"value":"Ready"}]}' ]
   assert_file_has "$WORK/POST-comment" '<!-- pantheon-scaffold:issue-review -->'
   assert_file_has "$WORK/POST-comment" 'The claims hold at the commit read.'
@@ -198,6 +199,7 @@ apply() { run bash "$REPO_ROOT/pkl/Builtins/issue-review/assets/issue-review-app
   verdict pass
   apply
   [ "$status" -eq 0 ]
+  assert_output_has 'author author has none access, Readiness Backlog'
   [ "$(jq -r '.issue_field_values[0].value' "$WORK/POST-field")" = Backlog ]
 }
 

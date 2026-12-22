@@ -280,7 +280,7 @@
     },
     ".github/scripts/issue-review-apply.sh": {
       "class": "owned",
-      "hash": "93c479681a5b75c6586b7b274677f7cb03fee762ba13f8eb167c5a0d731ea7bb",
+      "hash": "3a729f6390117afbfbee868f083a55547e74cf6d76b4a6edf1cbd9d33134d050",
       "builtins": [
         "issue-review"
       ]

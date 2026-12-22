@@ -217,8 +217,8 @@ jobs:
         run: mise x -- bash .github/scripts/check-cli-reference.sh
 
   # A Markdown-only pull request is the one case every other job skips, so this job has no `if` and no `needs`. rumdl and lychee are
-  # pinned in mise.toml. rumdl reads .rumdl.toml, which leaves out CHANGELOG.md and archive/ (issue #246), and check-links.sh leaves out
-  # the same two. A push to main runs it too, so a stale main is seen before the next pull request adds to it.
+  # pinned in mise.toml. rumdl reads .rumdl.toml, which leaves out CHANGELOG.md (issue #246), and check-links.sh leaves out the
+  # same file. A push to main runs it too, so a stale main is seen before the next pull request adds to it.
   markdown:
     name: Markdown
     needs: changes

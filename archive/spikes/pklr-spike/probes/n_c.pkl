@@ -1,2 +1,0 @@
-amends "n_base.pkl"
-o { t = "x"; a = false }

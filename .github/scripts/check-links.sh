@@ -9,9 +9,10 @@
 # right, so `offline` runs on every pull request. An external link breaks when a third party moves or goes down, which the
 # author of an unrelated pull request cannot fix, so `online` runs on a schedule and never gates a pull request.
 #
-# The files are every tracked `*.md`, less what `.rumdl.toml` also leaves out: `archive/`, whose links describe a past state, and
-# `CHANGELOG.md`, which release-please writes. lychee is pinned in mise.toml; `LYCHEE` names another binary. In `online` mode
-# lychee reads `GITHUB_TOKEN` itself, which keeps github.com links clear of the anonymous rate limit.
+# The files are every tracked `*.md` except `CHANGELOG.md`, which release-please writes and `.rumdl.toml` also leaves out.
+# `archive/` is no longer left out: the folder is gone (ADR-0063), though `.rumdl.toml` lists it until #754. lychee is pinned
+# in mise.toml; `LYCHEE` names another binary. In `online` mode lychee reads `GITHUB_TOKEN` itself, which keeps github.com
+# links clear of the anonymous rate limit.
 #
 # Exit codes: 0 every link resolves, 1 usage or setup error, 2 a broken link (lychee's own code, passed through).
 set -euo pipefail
@@ -37,7 +38,7 @@ cd "$root"
 files=()
 while IFS= read -r file; do
   case "$file" in
-  archive/* | CHANGELOG.md) continue ;;
+  CHANGELOG.md) continue ;;
   esac
   files+=("$file")
 done < <(git ls-files -- '*.md')

@@ -2,7 +2,7 @@
 #
 # issue-review-apply.sh
 #
-# Applies the verdict of an issue review (#684, ADR-0059). The model that wrote the verdict ran in another job with no token; this
+# Applies the verdict of an issue review (#684, ADR-0060). The model that wrote the verdict ran in another job with no token; this
 # script holds `issues: write` and never lets the model's text choose what is written. It checks the verdict's shape and builds the
 # comment before any write, refusing text that looks like a key. Then it sets the Readiness field: `Ready` only for a passing issue
 # whose author is the owner, a member or a collaborator (read from the API, never from the verdict), `Backlog` otherwise. It posts one

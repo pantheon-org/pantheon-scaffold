@@ -1,4 +1,4 @@
-//! The `issue-review` builtin (#684, ADR-0059): the workflow that reviews a new issue and sets its Readiness field, its two scripts and the
+//! The `issue-review` builtin (#684, ADR-0060): the workflow that reviews a new issue and sets its Readiness field, its two scripts and the
 //! review checklist. Off by default (`options.issueReview`), because it sends issue text to a model provider and writes to the tracker. The model
 //! job holds no GitHub token in its model step and no write permission; the apply job holds `issues: write` and no provider key.
 

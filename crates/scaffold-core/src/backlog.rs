@@ -10,7 +10,7 @@
 //! Each open work issue sits in exactly one section of the page: missing a field, then needs a person (the [`HUMAN_LABEL`]
 //! label), then blocked (an open issue in its `blockedBy`), then in progress (an open pull request that closes it or says `Refs` for it, or a remote branch named `<type>/<issue>-<slug>` for it), then possibly shipped
 //! (see [`shipped`]), and otherwise under its priority. With a readiness field named ([`Gate`]), an issue no earlier section claims is
-//! ranked only when that field reads [`READY`], and waits under "Needs review" otherwise (#684, ADR-0059). Issues of type [`DASHBOARD_TYPE`], the published page and Renovate's Dependency Dashboard
+//! ranked only when that field reads [`READY`], and waits under "Needs review" otherwise (#684, ADR-0060). Issues of type [`DASHBOARD_TYPE`], the published page and Renovate's Dependency Dashboard
 //! are not work and are left out.
 //! Within a section the order is priority, then effort, then the oldest first. Nothing here reads the clock, so the same
 //! tracker renders the same page.

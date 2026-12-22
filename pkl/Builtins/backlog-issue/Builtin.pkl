@@ -19,7 +19,7 @@ const labelLine: String = "\(humanLabel)|d93f0b|The next step is a decision or a
 
 /// Rewrites the backlog issue on every change to an issue, and nightly for what changes without an issue event: a pull request that opens
 /// or merges, and a field edited on its own. The rendered body is compared with the issue's, so a run that changes nothing writes nothing.
-/// With `options.backlogReadiness` the publish ranks only issues whose field of that name reads `Ready` (#684, ADR-0059).
+/// With `options.backlogReadiness` the publish ranks only issues whose field of that name reads `Ready` (#684, ADR-0060).
 function workflow(opts: Config.Options): Workflows.Workflow = new {
   header = #"""
     Keeps the backlog order in one pinned issue. `pantheon-scaffold backlog publish`

@@ -318,7 +318,7 @@ and the label shared with the runner, the option error and `actionlint`) and `pk
 
 `options.issueReview` (null by default) reviews an issue when it is opened or reopened, or by hand with the `issue` input, and sets its
 `Readiness` issue field, which `backlog publish --readiness` reads ([#684](https://github.com/pantheon-org/pantheon-scaffold/issues/684),
-[ADR-0059](adr/0059-review-new-issues-and-rank-only-issues-a-review-marked-ready.md)). Set it with
+[ADR-0060](adr/0060-review-new-issues-and-rank-only-issues-a-review-marked-ready.md)). Set it with
 `issueReview = new IssueReview { model = "opencode-go/<model>"; fieldId = <id> }`. The engine is the `opencode run` CLI (`engine = "opencode"`,
 the only value today); `secret` and `env` name the provider key and default to the one the PR Agent workflow reads. `fieldId` is the numeric
 id of the organisation's single-select field with the options `Backlog` and `Ready`: a workflow token can set the field but cannot list the

@@ -21,7 +21,7 @@ request.
 Status in this repository is derived from native tracker signals, never from a new label or
 board column: an open issue with `needs-human`, an open `blockedBy` issue, an open pull request
 that says `Closes #N`, and a closed issue whose reason is `completed` or `not planned`. The one
-field is the organisation's `Readiness` (`Backlog` or `Ready`, ADR-0059): the issue review sets
+field is the organisation's `Readiness` (`Backlog` or `Ready`, ADR-0060): the issue review sets
 it when an issue is filed, this flow sets `Ready` once the issue is validated, and the backlog
 page ranks only `Ready` issues. The page already shows each signal, so a second copy would drift.
 

@@ -62,7 +62,7 @@ The `issue-review` workflow sets it when an issue is opened or reopened: `Ready`
 collaborator, `Backlog` otherwise, with `needs-human` on a failing review. The published backlog page runs with `--readiness Readiness`,
 so only `Ready` issues are ranked; the rest wait under "Needs review". Take the next work item from the ranked list. An issue still
 waiting is validated with the `work-issue` skill, which sets `Ready` when it passes; a person can set the field at any time, and the
-review is decision support for that call ([ADR-0059](../../docs/adr/0059-review-new-issues-and-rank-only-issues-a-review-marked-ready.md)).
+review is decision support for that call ([ADR-0060](../../docs/adr/0060-review-new-issues-and-rank-only-issues-a-review-marked-ready.md)).
 
 ## Labels are for what the type and the fields cannot say
 

@@ -1,7 +1,7 @@
 # Status transitions and commands
 
 This repository records work status in native GitHub signals and one organisation issue field,
-`Readiness` (`Backlog` or `Ready`, ADR-0059), not in a project board. The issue review sets the
+`Readiness` (`Backlog` or `Ready`, ADR-0060), not in a project board. The issue review sets the
 field when an issue is filed; a person or this flow sets `Ready` after validation. The backlog
 page (published with `--readiness Readiness`) and `backlog check` read those signals, so every
 transition below is one of the real states the tracker can show.

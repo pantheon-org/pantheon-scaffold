@@ -219,7 +219,7 @@ function actionsLock(): Workflows.Workflow = actionsLockBuiltin.workflow()
 /// Keeps the backlog order, by priority, effort and age, in the body of one pinned issue (`options.backlogIssue`).
 function backlogIssue(opts: Config.Options): Workflows.Workflow = backlogIssueBuiltin.workflow(opts)
 
-/// Reviews an issue when it is opened, and sets its Readiness field (`options.issueReview`, #684, ADR-0059).
+/// Reviews an issue when it is opened, and sets its Readiness field (`options.issueReview`, #684, ADR-0060).
 function issueReview(opts: Config.Options): Workflows.Workflow = issueReviewBuiltin.workflow(opts)
 
 /// The acceptance scenarios (`options.bdd`, ADR-0057): one job, `bdd`, that runs the `test:bdd` mise task.

@@ -1,4 +1,4 @@
-//! The readiness gate (#684, ADR-0059). With a field named (`--readiness Readiness`), only an open issue whose value of
+//! The readiness gate (#684, ADR-0060). With a field named (`--readiness Readiness`), only an open issue whose value of
 //! that single-select issue field is [`READY`] is ranked; every other open issue that no earlier section claims waits
 //! under "Needs review". Without one the page is what it always was.
 

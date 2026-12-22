@@ -2,7 +2,7 @@
 #
 # issue-review-prompt.sh
 #
-# Writes the prompt of an issue review (#684, ADR-0059). The model that reads it runs with no token, no checkout and no tool, so
+# Writes the prompt of an issue review (#684, ADR-0060). The model that reads it runs with no token, no checkout and no tool, so
 # everything it may judge is gathered here and passed as text: the checklist, the issue, the comments of the owner, members and
 # collaborators (an outsider's comment is left out and counted), each file and line range the issue cites, read from the checkout at
 # the commit it names, the issues and pull requests it links, and the branches named for it. A path that leaves the checkout is

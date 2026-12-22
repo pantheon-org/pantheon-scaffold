@@ -1,6 +1,6 @@
 /// The issue-review builtin. `Builtins.pkl` re-exports it; import `Builtins.pkl`, not this file.
 ///
-/// Reviews an issue when it is opened or reopened, or by hand, and sets its `Readiness` issue field (#684, ADR-0059). The model runs in a job
+/// Reviews an issue when it is opened or reopened, or by hand, and sets its `Readiness` issue field (#684, ADR-0060). The model runs in a job
 /// with read permissions only, no checkout credentials, no GitHub token in its environment and no tool: `issue-review-prompt.sh` gathers the
 /// evidence and passes it as text. A second job, without the provider key, applies the verdict with `issue-review-apply.sh`. Off by default
 /// (`options.issueReview`), because it sends issue text to a model provider and writes to the tracker.

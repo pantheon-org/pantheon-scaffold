@@ -2,8 +2,76 @@
 // projects and the test-only crates. Renovate must not update them, nor Cargo dev-dependencies anywhere in the workspace, so package
 // rules turn it off for these paths and dependency types. The Builtin already disables archive/** and the usual fixture folders
 // (**/fixtures/**, **/__fixtures__/** and **/testdata/**); these rules are this repository's own.
+//
+// The fnox guide (#721): fnox and age are pinned in mise.toml and again in the `#MISE tools=` header of the script in
+// docs/guides/fnox-github-app-token.md, and tests/shell/fnox-github-app-token-guide.bats fails when the two differ. A custom
+// manager reads each tool from the header, a group moves both files in one pull request per tool, and fnox's release tags
+// lose their `v` in both, so mise.toml keeps `1.52.0` rather than `v1.52.0`. The datasources match what Renovate's mise
+// manager uses: github-releases for fnox (a github: tool) and github-tags for age (an aqua: tool).
 import "../pkl/GenFiles.pkl"
 import "../pkl/Presets.pkl"
+
+local customManagers = #"""
+  "customManagers": [
+    {
+      "description": "The fnox version in the #MISE tools= header of the script in docs/guides/fnox-github-app-token.md, which the guide's bats test holds equal to mise.toml.",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^docs/guides/fnox-github-app-token\\.md$/"
+      ],
+      "matchStrings": [
+        "#MISE tools=\\{[^}]*[{ ,]fnox = \"(?<currentValue>[^\"]+)\""
+      ],
+      "depNameTemplate": "fnox",
+      "packageNameTemplate": "jdx/fnox",
+      "datasourceTemplate": "github-releases",
+      "extractVersionTemplate": "^v(?<version>.+)$"
+    },
+    {
+      "description": "The age version in the #MISE tools= header of the script in docs/guides/fnox-github-app-token.md, which the guide's bats test holds equal to mise.toml.",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^docs/guides/fnox-github-app-token\\.md$/"
+      ],
+      "matchStrings": [
+        "#MISE tools=\\{[^}]*[{ ,]age = \"(?<currentValue>[^\"]+)\""
+      ],
+      "depNameTemplate": "age",
+      "packageNameTemplate": "FiloSottile/age",
+      "datasourceTemplate": "github-tags",
+      "extractVersionTemplate": "^v?(?<version>.+)$"
+    }
+  ],
+
+"""#
+
+local guideRules = #"""
+    {
+      "description": "fnox is pinned in mise.toml and in the fnox guide's #MISE tools= header: one pull request moves both.",
+      "matchDepNames": [
+        "fnox"
+      ],
+      "groupName": "fnox"
+    },
+    {
+      "description": "age is pinned in mise.toml and in the fnox guide's #MISE tools= header: one pull request moves both.",
+      "matchDepNames": [
+        "age"
+      ],
+      "groupName": "age"
+    },
+    {
+      "description": "fnox's release tags carry a v (v1.52.0) and mise.toml pins it without one: keep the v out, as the guide header's custom manager does.",
+      "matchManagers": [
+        "mise"
+      ],
+      "matchDepNames": [
+        "fnox"
+      ],
+      "extractVersion": "^v(?<version>.+)$"
+    },
+
+"""#
 
 local rules =
   "    {\n" +
@@ -24,9 +92,10 @@ local rules =
   "        \"dev-dependencies\"\n" +
   "      ],\n" +
   "      \"enabled\": false\n" +
-  "    },\n"
+  "    },\n" +
+  guideRules
 
 function apply(files: Mapping<String, GenFiles.GenFile>): Mapping<String, GenFiles.GenFile> =
   Presets.amendFile(files, ".github/renovate.json5", (f) -> (f) {
-    content = f.content.replaceFirst("  \"packageRules\": [\n", "  \"packageRules\": [\n\(rules)")
+    content = f.content.replaceFirst("  \"packageRules\": [\n", "\(customManagers)  \"packageRules\": [\n\(rules)")
   })

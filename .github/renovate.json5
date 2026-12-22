@@ -33,6 +33,36 @@
   "labels": [
     "dependencies"
   ],
+  "customManagers": [
+    {
+      "description": "The fnox version in the #MISE tools= header of the script in docs/guides/fnox-github-app-token.md, which the guide's bats test holds equal to mise.toml.",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^docs/guides/fnox-github-app-token\\.md$/"
+      ],
+      "matchStrings": [
+        "#MISE tools=\\{[^}]*[{ ,]fnox = \"(?<currentValue>[^\"]+)\""
+      ],
+      "depNameTemplate": "fnox",
+      "packageNameTemplate": "jdx/fnox",
+      "datasourceTemplate": "github-releases",
+      "extractVersionTemplate": "^v(?<version>.+)$"
+    },
+    {
+      "description": "The age version in the #MISE tools= header of the script in docs/guides/fnox-github-app-token.md, which the guide's bats test holds equal to mise.toml.",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^docs/guides/fnox-github-app-token\\.md$/"
+      ],
+      "matchStrings": [
+        "#MISE tools=\\{[^}]*[{ ,]age = \"(?<currentValue>[^\"]+)\""
+      ],
+      "depNameTemplate": "age",
+      "packageNameTemplate": "FiloSottile/age",
+      "datasourceTemplate": "github-tags",
+      "extractVersionTemplate": "^v?(?<version>.+)$"
+    }
+  ],
   "packageRules": [
     {
       "description": "This repository's test fixtures and test-only crates: frozen upstream copies, Cucumber projects and the test-only crates are not product dependencies.",
@@ -52,6 +82,30 @@
         "dev-dependencies"
       ],
       "enabled": false
+    },
+    {
+      "description": "fnox is pinned in mise.toml and in the fnox guide's #MISE tools= header: one pull request moves both.",
+      "matchDepNames": [
+        "fnox"
+      ],
+      "groupName": "fnox"
+    },
+    {
+      "description": "age is pinned in mise.toml and in the fnox guide's #MISE tools= header: one pull request moves both.",
+      "matchDepNames": [
+        "age"
+      ],
+      "groupName": "age"
+    },
+    {
+      "description": "fnox's release tags carry a v (v1.52.0) and mise.toml pins it without one: keep the v out, as the guide header's custom manager does.",
+      "matchManagers": [
+        "mise"
+      ],
+      "matchDepNames": [
+        "fnox"
+      ],
+      "extractVersion": "^v(?<version>.+)$"
     },
     {
       "description": "The files the scaffold renders: their pins move with the scaffold (upgrade), and an edit here is drift.",

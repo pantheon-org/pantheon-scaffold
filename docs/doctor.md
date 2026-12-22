@@ -6,7 +6,7 @@ pantheon-scaffold doctor [<scaffold.pkl>] [--root <dir>] [--json] [--cache-dir <
 
 `doctor` answers one question: is this config valid and consistent? It reads the config, says what it found, and exits. It writes no file, changes no manifest, and needs no git state: the one thing it reads from git, the tracked files for the `warning` lines, is skipped outside a git work tree. Like `check` and `render --dry-run` it may use the package cache (`--cache-dir`, `.pkl-gen/cache` by default).
 
-Without a path it reads the one config in `--root`, which is the current directory by default: `scaffold.pkl`, `.scaffold.pkl` or `.scaffold/config.pkl` ([ADR-0061](adr/0061-keep-a-consumers-scaffold-files-under-scaffold-and-move-them-on-render.md)); two of them is an error naming both. With a path it reads that file, so a config with another name works too.
+Without a path it reads the one config in `--root`, which is the current directory by default: `scaffold.pkl`, `.scaffold.pkl` or `.scaffold/config.pkl` ([ADR-0062](adr/0062-keep-a-consumers-scaffold-files-under-scaffold-and-move-them-on-render.md)); two of them is an error naming both. With a path it reads that file, so a config with another name works too.
 
 ## What it reports
 

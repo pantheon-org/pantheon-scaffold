@@ -1,4 +1,4 @@
-# ADR-0061: Keep a consumer's scaffold files under .scaffold and move them on render
+# ADR-0062: Keep a consumer's scaffold files under .scaffold and move them on render
 
 - **Status:** Accepted
 - **Date:** 2026-12-22
@@ -28,7 +28,7 @@ A consumer's scaffold files live under `.scaffold/`: the config at `.scaffold.pk
 `.scaffold/presets/`, and the manifest at `.scaffold/manifest.json`. The runner finds the config by looking for `scaffold.pkl`,
 `.scaffold.pkl` and `.scaffold/config.pkl` in the root; two or more is an error naming each. A config given on the command line is
 used as given. Preset paths stay relative to the config's directory, and the manifest, the rendered files and `.pkl-gen/lock`,
-`stage/` and `cache/` stay relative to the root. Both Presets directories holding a Preset is an error, and so is both manifests.
+`stage/` and `cache/` stay relative to the root. Both Presets directories being present is an error, and so is both manifests.
 
 The root `scaffold.pkl`, the root `presets/` and `.pkl-gen/manifest.json` are retired in the release that ships the move, with no
 transition. In that release `render` moves each retired path to its new one with `git mv`, under the guard it already uses to delete
@@ -54,8 +54,9 @@ This repository moves its own files to the new layout in a pull request of its o
 ## Consequences
 
 - A consumer upgrading across the release gets a rename of its config, its Presets and its manifest in the upgrade pull request,
-  beside the rendered files, and `check` passes on it. A consumer with uncommitted changes, or outside git, gets the warning and a
-  failing `check` until it renders from a clean tree.
+  beside the rendered files, and `check` passes on it. A consumer with uncommitted changes gets the warning and a failing `check`
+  until it renders from a clean tree. A consumer outside git is never moved, because the move uses `git mv`: it gets the same
+  warning and failing `check`, and moves the three paths by hand, as the warning says.
 - `render` now writes outside the rendered files for the first time: it moves the consumer's own inputs. The delete guard is what
   keeps that safe, and the move refuses when the new path already exists.
 - An import in a Preset that the rewrite cannot read is left alone and named in the warning as a manual edit.

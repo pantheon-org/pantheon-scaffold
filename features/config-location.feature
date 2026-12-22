@@ -1,6 +1,6 @@
 Feature: where the config lives
   The runner finds a repository's config at `scaffold.pkl`, `.scaffold.pkl` or `.scaffold/config.pkl` in the root, when no config is
-  given on the command line. Exactly one may exist (ADR-0061). The config renders the same files from each place.
+  given on the command line. Exactly one may exist (ADR-0062). The config renders the same files from each place.
 
   Scenario: every command finds the config at scaffold.pkl, and it renders the same files
     Given a new empty repository

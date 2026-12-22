@@ -1,4 +1,4 @@
-//! Where a repository keeps its scaffold config ([ADR-0061](../../../docs/adr/0061-keep-a-consumers-scaffold-files-under-scaffold-and-move-them-on-render.md)):
+//! Where a repository keeps its scaffold config ([ADR-0062](../../../docs/adr/0062-keep-a-consumers-scaffold-files-under-scaffold-and-move-them-on-render.md)):
 //! `scaffold.pkl`, `.scaffold.pkl` or `.scaffold/config.pkl`, in the repository root. Exactly one may exist.
 
 use std::fmt;

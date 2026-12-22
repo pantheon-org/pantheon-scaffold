@@ -427,7 +427,7 @@ pub fn upgrade(
 }
 
 /// The config file `upgrade` works on: the one `--config` names, after refusing the pre-0.2.0 name, or the one config in
-/// the root (`scaffold.pkl`, `.scaffold.pkl` or `.scaffold/config.pkl`, ADR-0061).
+/// the root (`scaffold.pkl`, `.scaffold.pkl` or `.scaffold/config.pkl`, ADR-0062).
 fn config_name<'a>(root: &Path, opts: &'a UpgradeOptions) -> Result<&'a str, UpgradeError> {
     if let Some(config) = opts.config.as_deref() {
         refuse_old_name(&root.join(config)).map_err(UpgradeError)?;

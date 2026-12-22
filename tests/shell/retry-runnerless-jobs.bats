@@ -19,6 +19,8 @@ case "$*" in
   "issue list --repo owner/name --state all --limit 500 --json number,body") printf "%s\n" "$ISSUES" ;;
   "issue list --repo owner/name --state open --limit 500 --json number,title") printf "%s\n" "$OPEN_ISSUES" ;;
   "api repos/owner/name/issues/"*"/comments?per_page=100 --jq "*) printf "%s\n" "$COMMENTS" ;;
+  "api repos/owner/name/pulls?head=owner:release-please--branches--main&state=open&per_page=1 --jq "*) echo "${PR_NUMBER-55}" ;;
+  "api repos/owner/name/issues/55/comments?per_page=100 --jq "*) printf "%s\n" "$COMMENTS" ;;
   "issue comment "*)
     while [ "$#" -gt 0 ]; do
       if [ "$1" = "--body-file" ]; then cp "$2" "$STUB_DIR/comment-body.md"; fi
@@ -217,5 +219,40 @@ ran_and_failed=$'Mutation shard 3/8\x1fGitHub Actions 12\x1fubuntu-latest\x1f9\n
   [ "$status" -eq 0 ]
   refute_called "issue list"
   refute_called "issue create"
+  refute_called "issue comment"
+}
+
+@test "retry-runnerless-jobs: comments on the release pull request when macOS retries run out" {
+  HEAD_BRANCH=release-please--branches--main RUN_ATTEMPT=3 JOBS="$runnerless_mac" run bash "$SCRIPTS/retry-runnerless-jobs.sh"
+  [ "$status" -eq 0 ]
+  assert_called "issue comment 55 --repo owner/name"
+  assert_file_has "$STUBS/comment-body.md" "Rust binary darwin-arm64"
+  assert_file_has "$STUBS/comment-body.md" "<!-- ci-failure: 7 -->"
+  refute_called "issue create"
+}
+
+@test "retry-runnerless-jobs: comments on the release pull request when a job ran and failed" {
+  HEAD_BRANCH=release-please--branches--main JOBS=$'Docs drift\x1fGitHub Actions 12\x1fubuntu-latest\x1f5\n' run bash "$SCRIPTS/retry-runnerless-jobs.sh"
+  [ "$status" -eq 0 ]
+  assert_file_has "$STUBS/comment-body.md" "Docs drift ran on a runner and failed."
+}
+
+@test "retry-runnerless-jobs: does not comment twice on the release pull request for the same run" {
+  HEAD_BRANCH=release-please--branches--main COMMENTS='<!-- ci-failure: 7 -->' JOBS=$'Docs drift\x1fGitHub Actions 12\x1fubuntu-latest\x1f5\n' \
+    run bash "$SCRIPTS/retry-runnerless-jobs.sh"
+  [ "$status" -eq 0 ]
+  assert_output_has "#55 already carries the comment for run 7."
+  refute_called "issue comment"
+}
+
+@test "retry-runnerless-jobs: fails when the release pull request cannot be found" {
+  HEAD_BRANCH=release-please--branches--main PR_NUMBER= JOBS=$'Docs drift\x1fGitHub Actions 12\x1fubuntu-latest\x1f5\n' run bash "$SCRIPTS/retry-runnerless-jobs.sh"
+  [ "$status" -ne 0 ]
+  assert_output_has "Could not find the open release pull request"
+}
+
+@test "retry-runnerless-jobs: does not comment on an ordinary pull request branch" {
+  JOBS=$'Docs drift\x1fGitHub Actions 12\x1fubuntu-latest\x1f5\n' run bash "$SCRIPTS/retry-runnerless-jobs.sh"
+  [ "$status" -eq 0 ]
   refute_called "issue comment"
 }

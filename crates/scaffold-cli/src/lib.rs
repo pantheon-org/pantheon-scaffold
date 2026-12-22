@@ -1463,7 +1463,7 @@ fn located(
 }
 
 /// The config path a command works on: the one given, after refusing the pre-0.2.0 name, or the one config in `root`
-/// (`scaffold.pkl`, `.scaffold.pkl` or `.scaffold/config.pkl`, ADR-0061).
+/// (`scaffold.pkl`, `.scaffold.pkl` or `.scaffold/config.pkl`, ADR-0062).
 fn config_path(given: Option<&String>, cwd: &Path, root: &Path) -> Result<String, String> {
     use scaffold_core::layout::{FindError, find_config};
     if let Some(config) = given {

@@ -127,7 +127,7 @@
    ".github/scripts/check-commit-types.sh 755 867bf1c34c6416da24867145660b5fbe63f9f34563d68c7fc5e9aff7c76184d1",
    ".github/scripts/check-inline-scripts.sh 755 5ba496d995929538be926ee53a7b62705d3f3e92dab7f62a81916e68f3e81491",
    ".github/scripts/check-no-cache-files.sh 755 4936261c40f20b0f8982a8905d569e37f243b88d9d956ed2eacc915aa526c8cc",
-   ".github/scripts/check-toolchain-version.sh 755 2295b7552a43199597882ef6c5ae6d8b806bdebb9d3abf85c7d6f62ee5b95612",
+   ".github/scripts/check-toolchain-version.sh 755 027f99ee1f88b89d2febd57c48ad7a2578c05c13379d9a80f78d61a54f4ae4e7",
    ".github/scripts/ctxharness-file-issues.sh 755 fb33c300e8f3546689811bf32ed9cf6029783b5fbb277ad84fb860a9b99688f9",
    ".github/scripts/ctxharness-report.sh 755 183b83334b3009a0ebfc211122b564ff23c5a67a600d4d0ae01ca0b5b6879a6f",
    ".github/scripts/label-conflicts.sh 755 34e1a80ea1ce2fb3641483bafff93659ccb7eb135ccde5c43d6baabe32de4066",
@@ -135,7 +135,7 @@
    ".github/scripts/release-automerge.sh 755 40c2ad66bd66c4ae7e8ad3f560dbf62c2d35a379aef27d95d0095e44572d815c",
    ".github/scripts/sync-labels.sh 755 678d96a3de3cdd340a2d7e1a0c358f3d1ce475d4fe46f2c6767dfe3c6edb6467",
    ".mise.toml 644 5747c071f91f2a4f5d3cebed08b9994fe91f561189b30419dbd2dc0d73dc1a61",
-   ".pkl-gen/manifest.json 644 2e848177e1c3f0e44b8e2bf2d2b68519ca17d8022fe20b81907d71ef61af83a8",
+   ".pkl-gen/manifest.json 644 311df09cccedcf206d1f7a4a003390c8dfc1bdd4073f4c4ea2f2ba7ec118cbbc",
    ".rumdl.toml 644 a2152002ed4c41d1ae47a74d6044089c8656cf2fd23106d785d1c188d4a46117",
    "deny.toml 644 d8ea09367293a2a3ee1af3d6edc7cd59620a6604c807955d43918c2881dc6694",
    "hk.pkl 644 3a233cf4d89b836d6ccf0efad18b8806ff2f65334179975b6c08418e741bb89c",
@@ -143,7 +143,7 @@
    "mise.toml 644 fe5557905fbc105ed25abaec255af1405e686cfd1476ce3a1524a9f528775c04",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "2e848177e1c3f0e44b8e2bf2d2b68519ca17d8022fe20b81907d71ef61af83a8"
+  "manifest": "311df09cccedcf206d1f7a4a003390c8dfc1bdd4073f4c4ea2f2ba7ec118cbbc"
  },
  "fixture-phase3": {
   "codes": [
@@ -165,7 +165,7 @@
    ".github/scripts/check-commit-types.sh 755 867bf1c34c6416da24867145660b5fbe63f9f34563d68c7fc5e9aff7c76184d1",
    ".github/scripts/check-inline-scripts.sh 755 5ba496d995929538be926ee53a7b62705d3f3e92dab7f62a81916e68f3e81491",
    ".github/scripts/check-no-cache-files.sh 755 4936261c40f20b0f8982a8905d569e37f243b88d9d956ed2eacc915aa526c8cc",
-   ".github/scripts/check-toolchain-version.sh 755 2295b7552a43199597882ef6c5ae6d8b806bdebb9d3abf85c7d6f62ee5b95612",
+   ".github/scripts/check-toolchain-version.sh 755 027f99ee1f88b89d2febd57c48ad7a2578c05c13379d9a80f78d61a54f4ae4e7",
    ".github/scripts/ctxharness-file-issues.sh 755 fb33c300e8f3546689811bf32ed9cf6029783b5fbb277ad84fb860a9b99688f9",
    ".github/scripts/ctxharness-report.sh 755 183b83334b3009a0ebfc211122b564ff23c5a67a600d4d0ae01ca0b5b6879a6f",
    ".github/scripts/label-conflicts.sh 755 34e1a80ea1ce2fb3641483bafff93659ccb7eb135ccde5c43d6baabe32de4066",
@@ -173,7 +173,7 @@
    ".github/scripts/release-automerge.sh 755 40c2ad66bd66c4ae7e8ad3f560dbf62c2d35a379aef27d95d0095e44572d815c",
    ".github/scripts/sync-labels.sh 755 678d96a3de3cdd340a2d7e1a0c358f3d1ce475d4fe46f2c6767dfe3c6edb6467",
    ".mise.toml 644 5747c071f91f2a4f5d3cebed08b9994fe91f561189b30419dbd2dc0d73dc1a61",
-   ".pkl-gen/manifest.json 644 dbad0fa297464e697341546724afda7a67b51a1f67b4fe598be000ad19107522",
+   ".pkl-gen/manifest.json 644 759bd959b3faadcfc55d92931f43bbc5c87e3cf230926458826eb02a49225e4d",
    ".rumdl.toml 644 a2152002ed4c41d1ae47a74d6044089c8656cf2fd23106d785d1c188d4a46117",
    "deny.toml 644 d8ea09367293a2a3ee1af3d6edc7cd59620a6604c807955d43918c2881dc6694",
    "hk.pkl 644 3a233cf4d89b836d6ccf0efad18b8806ff2f65334179975b6c08418e741bb89c",
@@ -181,7 +181,7 @@
    "mise.toml 644 fe5557905fbc105ed25abaec255af1405e686cfd1476ce3a1524a9f528775c04",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "dbad0fa297464e697341546724afda7a67b51a1f67b4fe598be000ad19107522"
+  "manifest": "759bd959b3faadcfc55d92931f43bbc5c87e3cf230926458826eb02a49225e4d"
  },
  "fixture-phase5-binary": {
   "codes": [
@@ -453,15 +453,15 @@
    ".github/scripts/cargo-deny.sh 755 fa054284bfebf7f47fc7912466c5049232f261500077b4b0b80d5e7e9fd3b480",
    ".github/scripts/changed-paths.sh 755 0b557388ccda9bdeb712e28fb957f660d5cb8a460c8f4ede246ff21bb5f1033b",
    ".github/scripts/check-inline-scripts.sh 755 5ba496d995929538be926ee53a7b62705d3f3e92dab7f62a81916e68f3e81491",
-   ".github/scripts/check-toolchain-version.sh 755 2295b7552a43199597882ef6c5ae6d8b806bdebb9d3abf85c7d6f62ee5b95612",
+   ".github/scripts/check-toolchain-version.sh 755 027f99ee1f88b89d2febd57c48ad7a2578c05c13379d9a80f78d61a54f4ae4e7",
    ".github/workflows/cargo-deny.yml 644 fa930a3d36e1e9462c00b0be049272d9ef6161c268e84a4d21b10e93afc9c70c",
    ".github/workflows/inline-scripts.yml 644 65d6e573f91ee53ec61b0c0d0e448caa0211d7e12016d9d1928a0221b22822f2",
    ".github/workflows/rust-ci.yml 644 bda7a59fec0ad4241e8e22f04bf4eaba7a8c005767b808e627c10004c8499795",
-   ".pkl-gen/manifest.json 644 c48541ef73b40bde39d66df0333be3706b0aa3c0c1368de03bf4761ab1f048d5",
+   ".pkl-gen/manifest.json 644 630b3a712bf9836d3d91755c27a877746950ea6010bfa8977048ab6cd230956e",
    "deny.toml 644 d8ea09367293a2a3ee1af3d6edc7cd59620a6604c807955d43918c2881dc6694",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "c48541ef73b40bde39d66df0333be3706b0aa3c0c1368de03bf4761ab1f048d5"
+  "manifest": "630b3a712bf9836d3d91755c27a877746950ea6010bfa8977048ab6cd230956e"
  },
  "fixture-smoke-case-a": {
   "codes": [
@@ -620,19 +620,19 @@
    ".github/scripts/check-commit-types.sh 755 867bf1c34c6416da24867145660b5fbe63f9f34563d68c7fc5e9aff7c76184d1",
    ".github/scripts/check-inline-scripts.sh 755 5ba496d995929538be926ee53a7b62705d3f3e92dab7f62a81916e68f3e81491",
    ".github/scripts/check-no-cache-files.sh 755 4936261c40f20b0f8982a8905d569e37f243b88d9d956ed2eacc915aa526c8cc",
-   ".github/scripts/check-toolchain-version.sh 755 2295b7552a43199597882ef6c5ae6d8b806bdebb9d3abf85c7d6f62ee5b95612",
+   ".github/scripts/check-toolchain-version.sh 755 027f99ee1f88b89d2febd57c48ad7a2578c05c13379d9a80f78d61a54f4ae4e7",
    ".github/scripts/ctxharness-file-issues.sh 755 fb33c300e8f3546689811bf32ed9cf6029783b5fbb277ad84fb860a9b99688f9",
    ".github/scripts/ctxharness-report.sh 755 183b83334b3009a0ebfc211122b564ff23c5a67a600d4d0ae01ca0b5b6879a6f",
    ".github/scripts/label-conflicts.sh 755 34e1a80ea1ce2fb3641483bafff93659ccb7eb135ccde5c43d6baabe32de4066",
    ".github/scripts/pr-agent-served-by.sh 755 8d1d68f34254637735e66c66f275d2c86661f1ddf4597dab7b9d7cbee1117fa6",
    ".github/scripts/release-automerge.sh 755 40c2ad66bd66c4ae7e8ad3f560dbf62c2d35a379aef27d95d0095e44572d815c",
    ".github/scripts/sync-labels.sh 755 678d96a3de3cdd340a2d7e1a0c358f3d1ce475d4fe46f2c6767dfe3c6edb6467",
-   ".pkl-gen/manifest.json 644 f1acc27363a6bcae8ce02c29ee11dbb4ec9575319a708a7fce64849aa9d63b09",
+   ".pkl-gen/manifest.json 644 a6fbb3b93bd5c6a78fd1083ae0e31b045cf3edad4ea051624534204d0951e579",
    ".rumdl.toml 644 a2152002ed4c41d1ae47a74d6044089c8656cf2fd23106d785d1c188d4a46117",
    "deny.toml 644 d8ea09367293a2a3ee1af3d6edc7cd59620a6604c807955d43918c2881dc6694",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "f1acc27363a6bcae8ce02c29ee11dbb4ec9575319a708a7fce64849aa9d63b09"
+  "manifest": "a6fbb3b93bd5c6a78fd1083ae0e31b045cf3edad4ea051624534204d0951e579"
  },
  "fixture-workflows-a-client-id": {
   "codes": [
@@ -778,7 +778,7 @@
    ".github/scripts/check-commit-types.sh 755 867bf1c34c6416da24867145660b5fbe63f9f34563d68c7fc5e9aff7c76184d1",
    ".github/scripts/check-inline-scripts.sh 755 5ba496d995929538be926ee53a7b62705d3f3e92dab7f62a81916e68f3e81491",
    ".github/scripts/check-no-cache-files.sh 755 4936261c40f20b0f8982a8905d569e37f243b88d9d956ed2eacc915aa526c8cc",
-   ".github/scripts/check-toolchain-version.sh 755 2295b7552a43199597882ef6c5ae6d8b806bdebb9d3abf85c7d6f62ee5b95612",
+   ".github/scripts/check-toolchain-version.sh 755 027f99ee1f88b89d2febd57c48ad7a2578c05c13379d9a80f78d61a54f4ae4e7",
    ".github/scripts/ctxharness-file-issues.sh 755 fb33c300e8f3546689811bf32ed9cf6029783b5fbb277ad84fb860a9b99688f9",
    ".github/scripts/ctxharness-report.sh 755 183b83334b3009a0ebfc211122b564ff23c5a67a600d4d0ae01ca0b5b6879a6f",
    ".github/scripts/label-conflicts.sh 755 34e1a80ea1ce2fb3641483bafff93659ccb7eb135ccde5c43d6baabe32de4066",
@@ -814,7 +814,7 @@
    ".github/zizmor.yml 644 641785475250bd6387f35c27f4f08a98a084405c9cc02c59845268a744f925e5",
    ".gitignore 644 898a16031f748de8b9e9fb24a5177fab2ee8e3bf3c621ad55b36d1e76e7dad65",
    ".mise.toml 644 9d4868ae6867c959821c078baa9f914c2c3ad1d0d08d06633a225402e1204147",
-   ".pkl-gen/manifest.json 644 8aa5fd2d31af668f47c9bbf86826debf98ca45c82c375acd278650f76b036a6f",
+   ".pkl-gen/manifest.json 644 8e5f1e08b57c365b1fb6cc3373fbfe4ba1e97e87d8c5adc08a4901837e8b60d9",
    ".plumber.yaml 644 013595c2f2ffd4bd2b25f121c87cb820e2516965dfc1462dd99f4f3b445f5c93",
    ".pr_agent.toml 644 84198716e63faab992af6e6fdf1f38c0a91ec722f52a1b82bf0d39ed8dd42a27",
    ".release-please-manifest.json 644 b9c66e0126774ab9fa34536f15972438356e7035724a2c0f0ca3b125967e6399",
@@ -828,7 +828,7 @@
    "release-please-config.json 644 5636d014be93ddf8349eb9e65fe16612fdf494f6c972f031c166579e64c4089e",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "8aa5fd2d31af668f47c9bbf86826debf98ca45c82c375acd278650f76b036a6f"
+  "manifest": "8e5f1e08b57c365b1fb6cc3373fbfe4ba1e97e87d8c5adc08a4901837e8b60d9"
  },
  "m-skills-false-binary-false-composite-false-features-all": {
   "codes": [
@@ -865,7 +865,7 @@
    ".github/scripts/check-commit-types.sh 755 867bf1c34c6416da24867145660b5fbe63f9f34563d68c7fc5e9aff7c76184d1",
    ".github/scripts/check-inline-scripts.sh 755 5ba496d995929538be926ee53a7b62705d3f3e92dab7f62a81916e68f3e81491",
    ".github/scripts/check-no-cache-files.sh 755 4936261c40f20b0f8982a8905d569e37f243b88d9d956ed2eacc915aa526c8cc",
-   ".github/scripts/check-toolchain-version.sh 755 2295b7552a43199597882ef6c5ae6d8b806bdebb9d3abf85c7d6f62ee5b95612",
+   ".github/scripts/check-toolchain-version.sh 755 027f99ee1f88b89d2febd57c48ad7a2578c05c13379d9a80f78d61a54f4ae4e7",
    ".github/scripts/ctxharness-file-issues.sh 755 fb33c300e8f3546689811bf32ed9cf6029783b5fbb277ad84fb860a9b99688f9",
    ".github/scripts/ctxharness-report.sh 755 183b83334b3009a0ebfc211122b564ff23c5a67a600d4d0ae01ca0b5b6879a6f",
    ".github/scripts/label-conflicts.sh 755 34e1a80ea1ce2fb3641483bafff93659ccb7eb135ccde5c43d6baabe32de4066",
@@ -896,7 +896,7 @@
    ".github/workflows/zizmor.yml 644 6ae335893ce4b7752672701576240f9913133b8544df942274b1e5e52b1fcb7a",
    ".gitignore 644 898a16031f748de8b9e9fb24a5177fab2ee8e3bf3c621ad55b36d1e76e7dad65",
    ".mise.toml 644 9d4868ae6867c959821c078baa9f914c2c3ad1d0d08d06633a225402e1204147",
-   ".pkl-gen/manifest.json 644 b26bc074b54d5e356402935568c8354d127d83d1c50c7f33632c83752f0c2549",
+   ".pkl-gen/manifest.json 644 49e1dcc9b41ee6a04e2ed81d11ede7cfe797093452c9d6dee8762a38a01c408c",
    ".plumber.yaml 644 013595c2f2ffd4bd2b25f121c87cb820e2516965dfc1462dd99f4f3b445f5c93",
    ".pr_agent.toml 644 4c35d72f8d9ccd76236991137ce29a59c20c892db67d784532ae9b37615d165b",
    ".release-please-manifest.json 644 b9c66e0126774ab9fa34536f15972438356e7035724a2c0f0ca3b125967e6399",
@@ -909,7 +909,7 @@
    "release-please-config.json 644 9166949c397a6755844b64bbd6321108d962d3cd59e27448e62ecb738f8e64fd",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "b26bc074b54d5e356402935568c8354d127d83d1c50c7f33632c83752f0c2549"
+  "manifest": "49e1dcc9b41ee6a04e2ed81d11ede7cfe797093452c9d6dee8762a38a01c408c"
  },
  "m-skills-false-binary-false-composite-false-features-default": {
   "codes": [
@@ -946,7 +946,7 @@
    ".github/scripts/check-commit-types.sh 755 867bf1c34c6416da24867145660b5fbe63f9f34563d68c7fc5e9aff7c76184d1",
    ".github/scripts/check-inline-scripts.sh 755 5ba496d995929538be926ee53a7b62705d3f3e92dab7f62a81916e68f3e81491",
    ".github/scripts/check-no-cache-files.sh 755 4936261c40f20b0f8982a8905d569e37f243b88d9d956ed2eacc915aa526c8cc",
-   ".github/scripts/check-toolchain-version.sh 755 2295b7552a43199597882ef6c5ae6d8b806bdebb9d3abf85c7d6f62ee5b95612",
+   ".github/scripts/check-toolchain-version.sh 755 027f99ee1f88b89d2febd57c48ad7a2578c05c13379d9a80f78d61a54f4ae4e7",
    ".github/scripts/ctxharness-file-issues.sh 755 fb33c300e8f3546689811bf32ed9cf6029783b5fbb277ad84fb860a9b99688f9",
    ".github/scripts/ctxharness-report.sh 755 183b83334b3009a0ebfc211122b564ff23c5a67a600d4d0ae01ca0b5b6879a6f",
    ".github/scripts/label-conflicts.sh 755 34e1a80ea1ce2fb3641483bafff93659ccb7eb135ccde5c43d6baabe32de4066",
@@ -977,7 +977,7 @@
    ".github/workflows/zizmor.yml 644 6ae335893ce4b7752672701576240f9913133b8544df942274b1e5e52b1fcb7a",
    ".gitignore 644 898a16031f748de8b9e9fb24a5177fab2ee8e3bf3c621ad55b36d1e76e7dad65",
    ".mise.toml 644 9d4868ae6867c959821c078baa9f914c2c3ad1d0d08d06633a225402e1204147",
-   ".pkl-gen/manifest.json 644 8d22fe9bfeb9bc66ef9d5f75f4dd424223d24e11da373bdc5adf3f8aaf309e3b",
+   ".pkl-gen/manifest.json 644 cad42d5c0983dd8a1f5e3b773416822b6ab340568cb50990f750e1e436a6b5a5",
    ".plumber.yaml 644 013595c2f2ffd4bd2b25f121c87cb820e2516965dfc1462dd99f4f3b445f5c93",
    ".pr_agent.toml 644 4c35d72f8d9ccd76236991137ce29a59c20c892db67d784532ae9b37615d165b",
    ".release-please-manifest.json 644 b9c66e0126774ab9fa34536f15972438356e7035724a2c0f0ca3b125967e6399",
@@ -990,7 +990,7 @@
    "release-please-config.json 644 9166949c397a6755844b64bbd6321108d962d3cd59e27448e62ecb738f8e64fd",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "8d22fe9bfeb9bc66ef9d5f75f4dd424223d24e11da373bdc5adf3f8aaf309e3b"
+  "manifest": "cad42d5c0983dd8a1f5e3b773416822b6ab340568cb50990f750e1e436a6b5a5"
  },
  "m-skills-false-binary-false-composite-true-features-all": {
   "codes": [
@@ -1027,7 +1027,7 @@
    ".github/scripts/check-commit-types.sh 755 867bf1c34c6416da24867145660b5fbe63f9f34563d68c7fc5e9aff7c76184d1",
    ".github/scripts/check-inline-scripts.sh 755 5ba496d995929538be926ee53a7b62705d3f3e92dab7f62a81916e68f3e81491",
    ".github/scripts/check-no-cache-files.sh 755 4936261c40f20b0f8982a8905d569e37f243b88d9d956ed2eacc915aa526c8cc",
-   ".github/scripts/check-toolchain-version.sh 755 2295b7552a43199597882ef6c5ae6d8b806bdebb9d3abf85c7d6f62ee5b95612",
+   ".github/scripts/check-toolchain-version.sh 755 027f99ee1f88b89d2febd57c48ad7a2578c05c13379d9a80f78d61a54f4ae4e7",
    ".github/scripts/ctxharness-file-issues.sh 755 fb33c300e8f3546689811bf32ed9cf6029783b5fbb277ad84fb860a9b99688f9",
    ".github/scripts/ctxharness-report.sh 755 183b83334b3009a0ebfc211122b564ff23c5a67a600d4d0ae01ca0b5b6879a6f",
    ".github/scripts/label-conflicts.sh 755 34e1a80ea1ce2fb3641483bafff93659ccb7eb135ccde5c43d6baabe32de4066",
@@ -1058,7 +1058,7 @@
    ".github/workflows/zizmor.yml 644 3b12a2cfa766d10714e2e16be328c6011f2668778bd564215405c8d6d2afdace",
    ".gitignore 644 898a16031f748de8b9e9fb24a5177fab2ee8e3bf3c621ad55b36d1e76e7dad65",
    ".mise.toml 644 9d4868ae6867c959821c078baa9f914c2c3ad1d0d08d06633a225402e1204147",
-   ".pkl-gen/manifest.json 644 6faad051e7851721d60bab74586691bc56d9581b9e31a153d7e009efc5df0904",
+   ".pkl-gen/manifest.json 644 1a6fbbe716b7647cb9bca60a88afaa266f0f4a46b79cfa7eb43b449b500df07c",
    ".plumber.yaml 644 013595c2f2ffd4bd2b25f121c87cb820e2516965dfc1462dd99f4f3b445f5c93",
    ".pr_agent.toml 644 4c35d72f8d9ccd76236991137ce29a59c20c892db67d784532ae9b37615d165b",
    ".release-please-manifest.json 644 b9c66e0126774ab9fa34536f15972438356e7035724a2c0f0ca3b125967e6399",
@@ -1071,7 +1071,7 @@
    "release-please-config.json 644 9166949c397a6755844b64bbd6321108d962d3cd59e27448e62ecb738f8e64fd",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "6faad051e7851721d60bab74586691bc56d9581b9e31a153d7e009efc5df0904"
+  "manifest": "1a6fbbe716b7647cb9bca60a88afaa266f0f4a46b79cfa7eb43b449b500df07c"
  },
  "m-skills-false-binary-false-composite-true-features-default": {
   "codes": [
@@ -1108,7 +1108,7 @@
    ".github/scripts/check-commit-types.sh 755 867bf1c34c6416da24867145660b5fbe63f9f34563d68c7fc5e9aff7c76184d1",
    ".github/scripts/check-inline-scripts.sh 755 5ba496d995929538be926ee53a7b62705d3f3e92dab7f62a81916e68f3e81491",
    ".github/scripts/check-no-cache-files.sh 755 4936261c40f20b0f8982a8905d569e37f243b88d9d956ed2eacc915aa526c8cc",
-   ".github/scripts/check-toolchain-version.sh 755 2295b7552a43199597882ef6c5ae6d8b806bdebb9d3abf85c7d6f62ee5b95612",
+   ".github/scripts/check-toolchain-version.sh 755 027f99ee1f88b89d2febd57c48ad7a2578c05c13379d9a80f78d61a54f4ae4e7",
    ".github/scripts/ctxharness-file-issues.sh 755 fb33c300e8f3546689811bf32ed9cf6029783b5fbb277ad84fb860a9b99688f9",
    ".github/scripts/ctxharness-report.sh 755 183b83334b3009a0ebfc211122b564ff23c5a67a600d4d0ae01ca0b5b6879a6f",
    ".github/scripts/label-conflicts.sh 755 34e1a80ea1ce2fb3641483bafff93659ccb7eb135ccde5c43d6baabe32de4066",
@@ -1139,7 +1139,7 @@
    ".github/workflows/zizmor.yml 644 3b12a2cfa766d10714e2e16be328c6011f2668778bd564215405c8d6d2afdace",
    ".gitignore 644 898a16031f748de8b9e9fb24a5177fab2ee8e3bf3c621ad55b36d1e76e7dad65",
    ".mise.toml 644 9d4868ae6867c959821c078baa9f914c2c3ad1d0d08d06633a225402e1204147",
-   ".pkl-gen/manifest.json 644 037a2e76f9ca10179b295f9d5d9908930826fba97e78f9d736d8a2960e6c2ec4",
+   ".pkl-gen/manifest.json 644 a23310010a974ac1b1ef79060c091040ce7fa244cff4101f896bfb35f14ccbc3",
    ".plumber.yaml 644 013595c2f2ffd4bd2b25f121c87cb820e2516965dfc1462dd99f4f3b445f5c93",
    ".pr_agent.toml 644 4c35d72f8d9ccd76236991137ce29a59c20c892db67d784532ae9b37615d165b",
    ".release-please-manifest.json 644 b9c66e0126774ab9fa34536f15972438356e7035724a2c0f0ca3b125967e6399",
@@ -1152,7 +1152,7 @@
    "release-please-config.json 644 9166949c397a6755844b64bbd6321108d962d3cd59e27448e62ecb738f8e64fd",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "037a2e76f9ca10179b295f9d5d9908930826fba97e78f9d736d8a2960e6c2ec4"
+  "manifest": "a23310010a974ac1b1ef79060c091040ce7fa244cff4101f896bfb35f14ccbc3"
  },
  "m-skills-false-binary-true-composite-false-features-all": {
   "codes": [
@@ -1190,7 +1190,7 @@
    ".github/scripts/check-commit-types.sh 755 867bf1c34c6416da24867145660b5fbe63f9f34563d68c7fc5e9aff7c76184d1",
    ".github/scripts/check-inline-scripts.sh 755 5ba496d995929538be926ee53a7b62705d3f3e92dab7f62a81916e68f3e81491",
    ".github/scripts/check-no-cache-files.sh 755 4936261c40f20b0f8982a8905d569e37f243b88d9d956ed2eacc915aa526c8cc",
-   ".github/scripts/check-toolchain-version.sh 755 2295b7552a43199597882ef6c5ae6d8b806bdebb9d3abf85c7d6f62ee5b95612",
+   ".github/scripts/check-toolchain-version.sh 755 027f99ee1f88b89d2febd57c48ad7a2578c05c13379d9a80f78d61a54f4ae4e7",
    ".github/scripts/ctxharness-file-issues.sh 755 fb33c300e8f3546689811bf32ed9cf6029783b5fbb277ad84fb860a9b99688f9",
    ".github/scripts/ctxharness-report.sh 755 183b83334b3009a0ebfc211122b564ff23c5a67a600d4d0ae01ca0b5b6879a6f",
    ".github/scripts/label-conflicts.sh 755 34e1a80ea1ce2fb3641483bafff93659ccb7eb135ccde5c43d6baabe32de4066",
@@ -1225,7 +1225,7 @@
    ".github/zizmor.yml 644 641785475250bd6387f35c27f4f08a98a084405c9cc02c59845268a744f925e5",
    ".gitignore 644 898a16031f748de8b9e9fb24a5177fab2ee8e3bf3c621ad55b36d1e76e7dad65",
    ".mise.toml 644 9d4868ae6867c959821c078baa9f914c2c3ad1d0d08d06633a225402e1204147",
-   ".pkl-gen/manifest.json 644 24a343c8aee228add0ef33846c4eadfec82eb004993b35b2bf13f99c326a4f34",
+   ".pkl-gen/manifest.json 644 096767fa45b1cae43a1c1d79ca087959405c9a7aa24ef6d80f51cf4a1601086b",
    ".plumber.yaml 644 013595c2f2ffd4bd2b25f121c87cb820e2516965dfc1462dd99f4f3b445f5c93",
    ".pr_agent.toml 644 4c35d72f8d9ccd76236991137ce29a59c20c892db67d784532ae9b37615d165b",
    ".release-please-manifest.json 644 b9c66e0126774ab9fa34536f15972438356e7035724a2c0f0ca3b125967e6399",
@@ -1239,7 +1239,7 @@
    "release-please-config.json 644 5636d014be93ddf8349eb9e65fe16612fdf494f6c972f031c166579e64c4089e",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "24a343c8aee228add0ef33846c4eadfec82eb004993b35b2bf13f99c326a4f34"
+  "manifest": "096767fa45b1cae43a1c1d79ca087959405c9a7aa24ef6d80f51cf4a1601086b"
  },
  "m-skills-false-binary-true-composite-false-features-default": {
   "codes": [
@@ -1277,7 +1277,7 @@
    ".github/scripts/check-commit-types.sh 755 867bf1c34c6416da24867145660b5fbe63f9f34563d68c7fc5e9aff7c76184d1",
    ".github/scripts/check-inline-scripts.sh 755 5ba496d995929538be926ee53a7b62705d3f3e92dab7f62a81916e68f3e81491",
    ".github/scripts/check-no-cache-files.sh 755 4936261c40f20b0f8982a8905d569e37f243b88d9d956ed2eacc915aa526c8cc",
-   ".github/scripts/check-toolchain-version.sh 755 2295b7552a43199597882ef6c5ae6d8b806bdebb9d3abf85c7d6f62ee5b95612",
+   ".github/scripts/check-toolchain-version.sh 755 027f99ee1f88b89d2febd57c48ad7a2578c05c13379d9a80f78d61a54f4ae4e7",
    ".github/scripts/ctxharness-file-issues.sh 755 fb33c300e8f3546689811bf32ed9cf6029783b5fbb277ad84fb860a9b99688f9",
    ".github/scripts/ctxharness-report.sh 755 183b83334b3009a0ebfc211122b564ff23c5a67a600d4d0ae01ca0b5b6879a6f",
    ".github/scripts/label-conflicts.sh 755 34e1a80ea1ce2fb3641483bafff93659ccb7eb135ccde5c43d6baabe32de4066",
@@ -1312,7 +1312,7 @@
    ".github/zizmor.yml 644 641785475250bd6387f35c27f4f08a98a084405c9cc02c59845268a744f925e5",
    ".gitignore 644 898a16031f748de8b9e9fb24a5177fab2ee8e3bf3c621ad55b36d1e76e7dad65",
    ".mise.toml 644 9d4868ae6867c959821c078baa9f914c2c3ad1d0d08d06633a225402e1204147",
-   ".pkl-gen/manifest.json 644 c5e05e6d8be75cadbc3fbb51d2169f7eb444516d2c361ba341576a7bc1b06965",
+   ".pkl-gen/manifest.json 644 39488e36c214c6bb956c956d9d577787504db7c5c4b6af203b5dfbc2195564f3",
    ".plumber.yaml 644 013595c2f2ffd4bd2b25f121c87cb820e2516965dfc1462dd99f4f3b445f5c93",
    ".pr_agent.toml 644 4c35d72f8d9ccd76236991137ce29a59c20c892db67d784532ae9b37615d165b",
    ".release-please-manifest.json 644 b9c66e0126774ab9fa34536f15972438356e7035724a2c0f0ca3b125967e6399",
@@ -1326,7 +1326,7 @@
    "release-please-config.json 644 5636d014be93ddf8349eb9e65fe16612fdf494f6c972f031c166579e64c4089e",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "c5e05e6d8be75cadbc3fbb51d2169f7eb444516d2c361ba341576a7bc1b06965"
+  "manifest": "39488e36c214c6bb956c956d9d577787504db7c5c4b6af203b5dfbc2195564f3"
  },
  "m-skills-false-binary-true-composite-true-features-all": {
   "codes": [
@@ -1364,7 +1364,7 @@
    ".github/scripts/check-commit-types.sh 755 867bf1c34c6416da24867145660b5fbe63f9f34563d68c7fc5e9aff7c76184d1",
    ".github/scripts/check-inline-scripts.sh 755 5ba496d995929538be926ee53a7b62705d3f3e92dab7f62a81916e68f3e81491",
    ".github/scripts/check-no-cache-files.sh 755 4936261c40f20b0f8982a8905d569e37f243b88d9d956ed2eacc915aa526c8cc",
-   ".github/scripts/check-toolchain-version.sh 755 2295b7552a43199597882ef6c5ae6d8b806bdebb9d3abf85c7d6f62ee5b95612",
+   ".github/scripts/check-toolchain-version.sh 755 027f99ee1f88b89d2febd57c48ad7a2578c05c13379d9a80f78d61a54f4ae4e7",
    ".github/scripts/ctxharness-file-issues.sh 755 fb33c300e8f3546689811bf32ed9cf6029783b5fbb277ad84fb860a9b99688f9",
    ".github/scripts/ctxharness-report.sh 755 183b83334b3009a0ebfc211122b564ff23c5a67a600d4d0ae01ca0b5b6879a6f",
    ".github/scripts/label-conflicts.sh 755 34e1a80ea1ce2fb3641483bafff93659ccb7eb135ccde5c43d6baabe32de4066",
@@ -1399,7 +1399,7 @@
    ".github/zizmor.yml 644 f123fffa0adcadf794bcd5e0408154bb3cad7cfbf638556732399d1b9891fe94",
    ".gitignore 644 898a16031f748de8b9e9fb24a5177fab2ee8e3bf3c621ad55b36d1e76e7dad65",
    ".mise.toml 644 9d4868ae6867c959821c078baa9f914c2c3ad1d0d08d06633a225402e1204147",
-   ".pkl-gen/manifest.json 644 b80316e29cdfc72fe4acd0daaffe2cb9767346ab8c9089ed327353854e766d33",
+   ".pkl-gen/manifest.json 644 512552d68ee522f2ca4e5d652ba57941f316090a6ce57deaa81b2be29954569f",
    ".plumber.yaml 644 013595c2f2ffd4bd2b25f121c87cb820e2516965dfc1462dd99f4f3b445f5c93",
    ".pr_agent.toml 644 4c35d72f8d9ccd76236991137ce29a59c20c892db67d784532ae9b37615d165b",
    ".release-please-manifest.json 644 b9c66e0126774ab9fa34536f15972438356e7035724a2c0f0ca3b125967e6399",
@@ -1413,7 +1413,7 @@
    "release-please-config.json 644 5636d014be93ddf8349eb9e65fe16612fdf494f6c972f031c166579e64c4089e",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "b80316e29cdfc72fe4acd0daaffe2cb9767346ab8c9089ed327353854e766d33"
+  "manifest": "512552d68ee522f2ca4e5d652ba57941f316090a6ce57deaa81b2be29954569f"
  },
  "m-skills-false-binary-true-composite-true-features-default": {
   "codes": [
@@ -1451,7 +1451,7 @@
    ".github/scripts/check-commit-types.sh 755 867bf1c34c6416da24867145660b5fbe63f9f34563d68c7fc5e9aff7c76184d1",
    ".github/scripts/check-inline-scripts.sh 755 5ba496d995929538be926ee53a7b62705d3f3e92dab7f62a81916e68f3e81491",
    ".github/scripts/check-no-cache-files.sh 755 4936261c40f20b0f8982a8905d569e37f243b88d9d956ed2eacc915aa526c8cc",
-   ".github/scripts/check-toolchain-version.sh 755 2295b7552a43199597882ef6c5ae6d8b806bdebb9d3abf85c7d6f62ee5b95612",
+   ".github/scripts/check-toolchain-version.sh 755 027f99ee1f88b89d2febd57c48ad7a2578c05c13379d9a80f78d61a54f4ae4e7",
    ".github/scripts/ctxharness-file-issues.sh 755 fb33c300e8f3546689811bf32ed9cf6029783b5fbb277ad84fb860a9b99688f9",
    ".github/scripts/ctxharness-report.sh 755 183b83334b3009a0ebfc211122b564ff23c5a67a600d4d0ae01ca0b5b6879a6f",
    ".github/scripts/label-conflicts.sh 755 34e1a80ea1ce2fb3641483bafff93659ccb7eb135ccde5c43d6baabe32de4066",
@@ -1486,7 +1486,7 @@
    ".github/zizmor.yml 644 f123fffa0adcadf794bcd5e0408154bb3cad7cfbf638556732399d1b9891fe94",
    ".gitignore 644 898a16031f748de8b9e9fb24a5177fab2ee8e3bf3c621ad55b36d1e76e7dad65",
    ".mise.toml 644 9d4868ae6867c959821c078baa9f914c2c3ad1d0d08d06633a225402e1204147",
-   ".pkl-gen/manifest.json 644 4011b9b2da30a7ffbf2b0d25de95176f6acf8d7d2c6454b45b737496611dc73f",
+   ".pkl-gen/manifest.json 644 d7376257ae13eb4cece90202c1bb63db5e58d25db1bd530ff8db935a6413bdd4",
    ".plumber.yaml 644 013595c2f2ffd4bd2b25f121c87cb820e2516965dfc1462dd99f4f3b445f5c93",
    ".pr_agent.toml 644 4c35d72f8d9ccd76236991137ce29a59c20c892db67d784532ae9b37615d165b",
    ".release-please-manifest.json 644 b9c66e0126774ab9fa34536f15972438356e7035724a2c0f0ca3b125967e6399",
@@ -1500,7 +1500,7 @@
    "release-please-config.json 644 5636d014be93ddf8349eb9e65fe16612fdf494f6c972f031c166579e64c4089e",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "4011b9b2da30a7ffbf2b0d25de95176f6acf8d7d2c6454b45b737496611dc73f"
+  "manifest": "d7376257ae13eb4cece90202c1bb63db5e58d25db1bd530ff8db935a6413bdd4"
  },
  "m-skills-true-binary-false-composite-false-features-all": {
   "codes": [
@@ -1537,7 +1537,7 @@
    ".github/scripts/check-commit-types.sh 755 867bf1c34c6416da24867145660b5fbe63f9f34563d68c7fc5e9aff7c76184d1",
    ".github/scripts/check-inline-scripts.sh 755 5ba496d995929538be926ee53a7b62705d3f3e92dab7f62a81916e68f3e81491",
    ".github/scripts/check-no-cache-files.sh 755 4936261c40f20b0f8982a8905d569e37f243b88d9d956ed2eacc915aa526c8cc",
-   ".github/scripts/check-toolchain-version.sh 755 2295b7552a43199597882ef6c5ae6d8b806bdebb9d3abf85c7d6f62ee5b95612",
+   ".github/scripts/check-toolchain-version.sh 755 027f99ee1f88b89d2febd57c48ad7a2578c05c13379d9a80f78d61a54f4ae4e7",
    ".github/scripts/ctxharness-file-issues.sh 755 fb33c300e8f3546689811bf32ed9cf6029783b5fbb277ad84fb860a9b99688f9",
    ".github/scripts/ctxharness-report.sh 755 183b83334b3009a0ebfc211122b564ff23c5a67a600d4d0ae01ca0b5b6879a6f",
    ".github/scripts/label-conflicts.sh 755 34e1a80ea1ce2fb3641483bafff93659ccb7eb135ccde5c43d6baabe32de4066",
@@ -1569,7 +1569,7 @@
    ".github/workflows/zizmor.yml 644 6ae335893ce4b7752672701576240f9913133b8544df942274b1e5e52b1fcb7a",
    ".gitignore 644 898a16031f748de8b9e9fb24a5177fab2ee8e3bf3c621ad55b36d1e76e7dad65",
    ".mise.toml 644 9d4868ae6867c959821c078baa9f914c2c3ad1d0d08d06633a225402e1204147",
-   ".pkl-gen/manifest.json 644 427ad68b8d54b8c5ae809e78e55475faab3c9b2ae61bc5774d6b39b87f62336a",
+   ".pkl-gen/manifest.json 644 131d47bb586868c37ccb3f8855fbc13644a7b235a3075fc23eefe92147f8f662",
    ".plumber.yaml 644 013595c2f2ffd4bd2b25f121c87cb820e2516965dfc1462dd99f4f3b445f5c93",
    ".pr_agent.toml 644 84198716e63faab992af6e6fdf1f38c0a91ec722f52a1b82bf0d39ed8dd42a27",
    ".release-please-manifest.json 644 b9c66e0126774ab9fa34536f15972438356e7035724a2c0f0ca3b125967e6399",
@@ -1582,7 +1582,7 @@
    "release-please-config.json 644 9166949c397a6755844b64bbd6321108d962d3cd59e27448e62ecb738f8e64fd",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "427ad68b8d54b8c5ae809e78e55475faab3c9b2ae61bc5774d6b39b87f62336a"
+  "manifest": "131d47bb586868c37ccb3f8855fbc13644a7b235a3075fc23eefe92147f8f662"
  },
  "m-skills-true-binary-false-composite-false-features-default": {
   "codes": [
@@ -1619,7 +1619,7 @@
    ".github/scripts/check-commit-types.sh 755 867bf1c34c6416da24867145660b5fbe63f9f34563d68c7fc5e9aff7c76184d1",
    ".github/scripts/check-inline-scripts.sh 755 5ba496d995929538be926ee53a7b62705d3f3e92dab7f62a81916e68f3e81491",
    ".github/scripts/check-no-cache-files.sh 755 4936261c40f20b0f8982a8905d569e37f243b88d9d956ed2eacc915aa526c8cc",
-   ".github/scripts/check-toolchain-version.sh 755 2295b7552a43199597882ef6c5ae6d8b806bdebb9d3abf85c7d6f62ee5b95612",
+   ".github/scripts/check-toolchain-version.sh 755 027f99ee1f88b89d2febd57c48ad7a2578c05c13379d9a80f78d61a54f4ae4e7",
    ".github/scripts/ctxharness-file-issues.sh 755 fb33c300e8f3546689811bf32ed9cf6029783b5fbb277ad84fb860a9b99688f9",
    ".github/scripts/ctxharness-report.sh 755 183b83334b3009a0ebfc211122b564ff23c5a67a600d4d0ae01ca0b5b6879a6f",
    ".github/scripts/label-conflicts.sh 755 34e1a80ea1ce2fb3641483bafff93659ccb7eb135ccde5c43d6baabe32de4066",
@@ -1651,7 +1651,7 @@
    ".github/workflows/zizmor.yml 644 6ae335893ce4b7752672701576240f9913133b8544df942274b1e5e52b1fcb7a",
    ".gitignore 644 898a16031f748de8b9e9fb24a5177fab2ee8e3bf3c621ad55b36d1e76e7dad65",
    ".mise.toml 644 9d4868ae6867c959821c078baa9f914c2c3ad1d0d08d06633a225402e1204147",
-   ".pkl-gen/manifest.json 644 5f98554c50643abcd0ed932e3db811113e0756391175f89e428dec090a1ec098",
+   ".pkl-gen/manifest.json 644 017e6ea52399c4eaca293ce052f6485561573ab5f974309347f133d2cc2b8f51",
    ".plumber.yaml 644 013595c2f2ffd4bd2b25f121c87cb820e2516965dfc1462dd99f4f3b445f5c93",
    ".pr_agent.toml 644 84198716e63faab992af6e6fdf1f38c0a91ec722f52a1b82bf0d39ed8dd42a27",
    ".release-please-manifest.json 644 b9c66e0126774ab9fa34536f15972438356e7035724a2c0f0ca3b125967e6399",
@@ -1664,7 +1664,7 @@
    "release-please-config.json 644 9166949c397a6755844b64bbd6321108d962d3cd59e27448e62ecb738f8e64fd",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "5f98554c50643abcd0ed932e3db811113e0756391175f89e428dec090a1ec098"
+  "manifest": "017e6ea52399c4eaca293ce052f6485561573ab5f974309347f133d2cc2b8f51"
  },
  "m-skills-true-binary-false-composite-true-features-all": {
   "codes": [
@@ -1701,7 +1701,7 @@
    ".github/scripts/check-commit-types.sh 755 867bf1c34c6416da24867145660b5fbe63f9f34563d68c7fc5e9aff7c76184d1",
    ".github/scripts/check-inline-scripts.sh 755 5ba496d995929538be926ee53a7b62705d3f3e92dab7f62a81916e68f3e81491",
    ".github/scripts/check-no-cache-files.sh 755 4936261c40f20b0f8982a8905d569e37f243b88d9d956ed2eacc915aa526c8cc",
-   ".github/scripts/check-toolchain-version.sh 755 2295b7552a43199597882ef6c5ae6d8b806bdebb9d3abf85c7d6f62ee5b95612",
+   ".github/scripts/check-toolchain-version.sh 755 027f99ee1f88b89d2febd57c48ad7a2578c05c13379d9a80f78d61a54f4ae4e7",
    ".github/scripts/ctxharness-file-issues.sh 755 fb33c300e8f3546689811bf32ed9cf6029783b5fbb277ad84fb860a9b99688f9",
    ".github/scripts/ctxharness-report.sh 755 183b83334b3009a0ebfc211122b564ff23c5a67a600d4d0ae01ca0b5b6879a6f",
    ".github/scripts/label-conflicts.sh 755 34e1a80ea1ce2fb3641483bafff93659ccb7eb135ccde5c43d6baabe32de4066",
@@ -1733,7 +1733,7 @@
    ".github/workflows/zizmor.yml 644 3b12a2cfa766d10714e2e16be328c6011f2668778bd564215405c8d6d2afdace",
    ".gitignore 644 898a16031f748de8b9e9fb24a5177fab2ee8e3bf3c621ad55b36d1e76e7dad65",
    ".mise.toml 644 9d4868ae6867c959821c078baa9f914c2c3ad1d0d08d06633a225402e1204147",
-   ".pkl-gen/manifest.json 644 90e733d43cb3600e96ba5f3bd16abda53b4216ec560245ad409928553a8eee10",
+   ".pkl-gen/manifest.json 644 4bf498c86d562e4171528e511655bbbcabfe2d19f607b1bf9e74752d2c4a698b",
    ".plumber.yaml 644 013595c2f2ffd4bd2b25f121c87cb820e2516965dfc1462dd99f4f3b445f5c93",
    ".pr_agent.toml 644 84198716e63faab992af6e6fdf1f38c0a91ec722f52a1b82bf0d39ed8dd42a27",
    ".release-please-manifest.json 644 b9c66e0126774ab9fa34536f15972438356e7035724a2c0f0ca3b125967e6399",
@@ -1746,7 +1746,7 @@
    "release-please-config.json 644 9166949c397a6755844b64bbd6321108d962d3cd59e27448e62ecb738f8e64fd",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "90e733d43cb3600e96ba5f3bd16abda53b4216ec560245ad409928553a8eee10"
+  "manifest": "4bf498c86d562e4171528e511655bbbcabfe2d19f607b1bf9e74752d2c4a698b"
  },
  "m-skills-true-binary-false-composite-true-features-default": {
   "codes": [
@@ -1783,7 +1783,7 @@
    ".github/scripts/check-commit-types.sh 755 867bf1c34c6416da24867145660b5fbe63f9f34563d68c7fc5e9aff7c76184d1",
    ".github/scripts/check-inline-scripts.sh 755 5ba496d995929538be926ee53a7b62705d3f3e92dab7f62a81916e68f3e81491",
    ".github/scripts/check-no-cache-files.sh 755 4936261c40f20b0f8982a8905d569e37f243b88d9d956ed2eacc915aa526c8cc",
-   ".github/scripts/check-toolchain-version.sh 755 2295b7552a43199597882ef6c5ae6d8b806bdebb9d3abf85c7d6f62ee5b95612",
+   ".github/scripts/check-toolchain-version.sh 755 027f99ee1f88b89d2febd57c48ad7a2578c05c13379d9a80f78d61a54f4ae4e7",
    ".github/scripts/ctxharness-file-issues.sh 755 fb33c300e8f3546689811bf32ed9cf6029783b5fbb277ad84fb860a9b99688f9",
    ".github/scripts/ctxharness-report.sh 755 183b83334b3009a0ebfc211122b564ff23c5a67a600d4d0ae01ca0b5b6879a6f",
    ".github/scripts/label-conflicts.sh 755 34e1a80ea1ce2fb3641483bafff93659ccb7eb135ccde5c43d6baabe32de4066",
@@ -1815,7 +1815,7 @@
    ".github/workflows/zizmor.yml 644 3b12a2cfa766d10714e2e16be328c6011f2668778bd564215405c8d6d2afdace",
    ".gitignore 644 898a16031f748de8b9e9fb24a5177fab2ee8e3bf3c621ad55b36d1e76e7dad65",
    ".mise.toml 644 9d4868ae6867c959821c078baa9f914c2c3ad1d0d08d06633a225402e1204147",
-   ".pkl-gen/manifest.json 644 46bd464ed69b1b2f20f4a38f9519a30ff65112e1fcbd7e275b7657f0c79c0ddd",
+   ".pkl-gen/manifest.json 644 5490afdccd8cfae009eb19f29aea2b767daf42b50ca5669166d57dd2f5fc7b74",
    ".plumber.yaml 644 013595c2f2ffd4bd2b25f121c87cb820e2516965dfc1462dd99f4f3b445f5c93",
    ".pr_agent.toml 644 84198716e63faab992af6e6fdf1f38c0a91ec722f52a1b82bf0d39ed8dd42a27",
    ".release-please-manifest.json 644 b9c66e0126774ab9fa34536f15972438356e7035724a2c0f0ca3b125967e6399",
@@ -1828,7 +1828,7 @@
    "release-please-config.json 644 9166949c397a6755844b64bbd6321108d962d3cd59e27448e62ecb738f8e64fd",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "46bd464ed69b1b2f20f4a38f9519a30ff65112e1fcbd7e275b7657f0c79c0ddd"
+  "manifest": "5490afdccd8cfae009eb19f29aea2b767daf42b50ca5669166d57dd2f5fc7b74"
  },
  "m-skills-true-binary-true-composite-false-features-all": {
   "codes": [
@@ -1866,7 +1866,7 @@
    ".github/scripts/check-commit-types.sh 755 867bf1c34c6416da24867145660b5fbe63f9f34563d68c7fc5e9aff7c76184d1",
    ".github/scripts/check-inline-scripts.sh 755 5ba496d995929538be926ee53a7b62705d3f3e92dab7f62a81916e68f3e81491",
    ".github/scripts/check-no-cache-files.sh 755 4936261c40f20b0f8982a8905d569e37f243b88d9d956ed2eacc915aa526c8cc",
-   ".github/scripts/check-toolchain-version.sh 755 2295b7552a43199597882ef6c5ae6d8b806bdebb9d3abf85c7d6f62ee5b95612",
+   ".github/scripts/check-toolchain-version.sh 755 027f99ee1f88b89d2febd57c48ad7a2578c05c13379d9a80f78d61a54f4ae4e7",
    ".github/scripts/ctxharness-file-issues.sh 755 fb33c300e8f3546689811bf32ed9cf6029783b5fbb277ad84fb860a9b99688f9",
    ".github/scripts/ctxharness-report.sh 755 183b83334b3009a0ebfc211122b564ff23c5a67a600d4d0ae01ca0b5b6879a6f",
    ".github/scripts/label-conflicts.sh 755 34e1a80ea1ce2fb3641483bafff93659ccb7eb135ccde5c43d6baabe32de4066",
@@ -1902,7 +1902,7 @@
    ".github/zizmor.yml 644 641785475250bd6387f35c27f4f08a98a084405c9cc02c59845268a744f925e5",
    ".gitignore 644 898a16031f748de8b9e9fb24a5177fab2ee8e3bf3c621ad55b36d1e76e7dad65",
    ".mise.toml 644 9d4868ae6867c959821c078baa9f914c2c3ad1d0d08d06633a225402e1204147",
-   ".pkl-gen/manifest.json 644 95f07499c624dd55fcd8f0fe7aabb3d5618a9f0e818998f0de3617f0ebaaa089",
+   ".pkl-gen/manifest.json 644 7c0e2b5ae70c491d43bc730e556192b6f08de63d3af0ea99597621eb0ce618be",
    ".plumber.yaml 644 013595c2f2ffd4bd2b25f121c87cb820e2516965dfc1462dd99f4f3b445f5c93",
    ".pr_agent.toml 644 84198716e63faab992af6e6fdf1f38c0a91ec722f52a1b82bf0d39ed8dd42a27",
    ".release-please-manifest.json 644 b9c66e0126774ab9fa34536f15972438356e7035724a2c0f0ca3b125967e6399",
@@ -1916,7 +1916,7 @@
    "release-please-config.json 644 5636d014be93ddf8349eb9e65fe16612fdf494f6c972f031c166579e64c4089e",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "95f07499c624dd55fcd8f0fe7aabb3d5618a9f0e818998f0de3617f0ebaaa089"
+  "manifest": "7c0e2b5ae70c491d43bc730e556192b6f08de63d3af0ea99597621eb0ce618be"
  },
  "m-skills-true-binary-true-composite-false-features-default": {
   "codes": [
@@ -1954,7 +1954,7 @@
    ".github/scripts/check-commit-types.sh 755 867bf1c34c6416da24867145660b5fbe63f9f34563d68c7fc5e9aff7c76184d1",
    ".github/scripts/check-inline-scripts.sh 755 5ba496d995929538be926ee53a7b62705d3f3e92dab7f62a81916e68f3e81491",
    ".github/scripts/check-no-cache-files.sh 755 4936261c40f20b0f8982a8905d569e37f243b88d9d956ed2eacc915aa526c8cc",
-   ".github/scripts/check-toolchain-version.sh 755 2295b7552a43199597882ef6c5ae6d8b806bdebb9d3abf85c7d6f62ee5b95612",
+   ".github/scripts/check-toolchain-version.sh 755 027f99ee1f88b89d2febd57c48ad7a2578c05c13379d9a80f78d61a54f4ae4e7",
    ".github/scripts/ctxharness-file-issues.sh 755 fb33c300e8f3546689811bf32ed9cf6029783b5fbb277ad84fb860a9b99688f9",
    ".github/scripts/ctxharness-report.sh 755 183b83334b3009a0ebfc211122b564ff23c5a67a600d4d0ae01ca0b5b6879a6f",
    ".github/scripts/label-conflicts.sh 755 34e1a80ea1ce2fb3641483bafff93659ccb7eb135ccde5c43d6baabe32de4066",
@@ -1990,7 +1990,7 @@
    ".github/zizmor.yml 644 641785475250bd6387f35c27f4f08a98a084405c9cc02c59845268a744f925e5",
    ".gitignore 644 898a16031f748de8b9e9fb24a5177fab2ee8e3bf3c621ad55b36d1e76e7dad65",
    ".mise.toml 644 9d4868ae6867c959821c078baa9f914c2c3ad1d0d08d06633a225402e1204147",
-   ".pkl-gen/manifest.json 644 e0b1218a6c823211a420f19ce2b6e0aae4a43d6cc16c983aa913f0a31fd89073",
+   ".pkl-gen/manifest.json 644 552b573559ffb56a4f1dbcbecf45c543bd464b75641c86faf504c2928929930d",
    ".plumber.yaml 644 013595c2f2ffd4bd2b25f121c87cb820e2516965dfc1462dd99f4f3b445f5c93",
    ".pr_agent.toml 644 84198716e63faab992af6e6fdf1f38c0a91ec722f52a1b82bf0d39ed8dd42a27",
    ".release-please-manifest.json 644 b9c66e0126774ab9fa34536f15972438356e7035724a2c0f0ca3b125967e6399",
@@ -2004,7 +2004,7 @@
    "release-please-config.json 644 5636d014be93ddf8349eb9e65fe16612fdf494f6c972f031c166579e64c4089e",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "e0b1218a6c823211a420f19ce2b6e0aae4a43d6cc16c983aa913f0a31fd89073"
+  "manifest": "552b573559ffb56a4f1dbcbecf45c543bd464b75641c86faf504c2928929930d"
  },
  "m-skills-true-binary-true-composite-true-features-all": {
   "codes": [
@@ -2042,7 +2042,7 @@
    ".github/scripts/check-commit-types.sh 755 867bf1c34c6416da24867145660b5fbe63f9f34563d68c7fc5e9aff7c76184d1",
    ".github/scripts/check-inline-scripts.sh 755 5ba496d995929538be926ee53a7b62705d3f3e92dab7f62a81916e68f3e81491",
    ".github/scripts/check-no-cache-files.sh 755 4936261c40f20b0f8982a8905d569e37f243b88d9d956ed2eacc915aa526c8cc",
-   ".github/scripts/check-toolchain-version.sh 755 2295b7552a43199597882ef6c5ae6d8b806bdebb9d3abf85c7d6f62ee5b95612",
+   ".github/scripts/check-toolchain-version.sh 755 027f99ee1f88b89d2febd57c48ad7a2578c05c13379d9a80f78d61a54f4ae4e7",
    ".github/scripts/ctxharness-file-issues.sh 755 fb33c300e8f3546689811bf32ed9cf6029783b5fbb277ad84fb860a9b99688f9",
    ".github/scripts/ctxharness-report.sh 755 183b83334b3009a0ebfc211122b564ff23c5a67a600d4d0ae01ca0b5b6879a6f",
    ".github/scripts/label-conflicts.sh 755 34e1a80ea1ce2fb3641483bafff93659ccb7eb135ccde5c43d6baabe32de4066",
@@ -2078,7 +2078,7 @@
    ".github/zizmor.yml 644 f123fffa0adcadf794bcd5e0408154bb3cad7cfbf638556732399d1b9891fe94",
    ".gitignore 644 898a16031f748de8b9e9fb24a5177fab2ee8e3bf3c621ad55b36d1e76e7dad65",
    ".mise.toml 644 9d4868ae6867c959821c078baa9f914c2c3ad1d0d08d06633a225402e1204147",
-   ".pkl-gen/manifest.json 644 3dc1d364ed9df2ea9192d305183b67fe7a9d0c291f9d04b8134b056bea882258",
+   ".pkl-gen/manifest.json 644 77b256ce66cb49cc5204ac71b458e0c388a090c548e4710d2f9eb4bc50667e63",
    ".plumber.yaml 644 013595c2f2ffd4bd2b25f121c87cb820e2516965dfc1462dd99f4f3b445f5c93",
    ".pr_agent.toml 644 84198716e63faab992af6e6fdf1f38c0a91ec722f52a1b82bf0d39ed8dd42a27",
    ".release-please-manifest.json 644 b9c66e0126774ab9fa34536f15972438356e7035724a2c0f0ca3b125967e6399",
@@ -2092,7 +2092,7 @@
    "release-please-config.json 644 5636d014be93ddf8349eb9e65fe16612fdf494f6c972f031c166579e64c4089e",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "3dc1d364ed9df2ea9192d305183b67fe7a9d0c291f9d04b8134b056bea882258"
+  "manifest": "77b256ce66cb49cc5204ac71b458e0c388a090c548e4710d2f9eb4bc50667e63"
  },
  "m-skills-true-binary-true-composite-true-features-default": {
   "codes": [
@@ -2130,7 +2130,7 @@
    ".github/scripts/check-commit-types.sh 755 867bf1c34c6416da24867145660b5fbe63f9f34563d68c7fc5e9aff7c76184d1",
    ".github/scripts/check-inline-scripts.sh 755 5ba496d995929538be926ee53a7b62705d3f3e92dab7f62a81916e68f3e81491",
    ".github/scripts/check-no-cache-files.sh 755 4936261c40f20b0f8982a8905d569e37f243b88d9d956ed2eacc915aa526c8cc",
-   ".github/scripts/check-toolchain-version.sh 755 2295b7552a43199597882ef6c5ae6d8b806bdebb9d3abf85c7d6f62ee5b95612",
+   ".github/scripts/check-toolchain-version.sh 755 027f99ee1f88b89d2febd57c48ad7a2578c05c13379d9a80f78d61a54f4ae4e7",
    ".github/scripts/ctxharness-file-issues.sh 755 fb33c300e8f3546689811bf32ed9cf6029783b5fbb277ad84fb860a9b99688f9",
    ".github/scripts/ctxharness-report.sh 755 183b83334b3009a0ebfc211122b564ff23c5a67a600d4d0ae01ca0b5b6879a6f",
    ".github/scripts/label-conflicts.sh 755 34e1a80ea1ce2fb3641483bafff93659ccb7eb135ccde5c43d6baabe32de4066",
@@ -2166,7 +2166,7 @@
    ".github/zizmor.yml 644 f123fffa0adcadf794bcd5e0408154bb3cad7cfbf638556732399d1b9891fe94",
    ".gitignore 644 898a16031f748de8b9e9fb24a5177fab2ee8e3bf3c621ad55b36d1e76e7dad65",
    ".mise.toml 644 9d4868ae6867c959821c078baa9f914c2c3ad1d0d08d06633a225402e1204147",
-   ".pkl-gen/manifest.json 644 1c4245841d974d34503b6ac7fd1051650e1a814366d389794d7adab4d78ac2a6",
+   ".pkl-gen/manifest.json 644 9043f9207fca1350944104fefc63d109ff36d378d3c05af7ecdc3e3af98e6534",
    ".plumber.yaml 644 013595c2f2ffd4bd2b25f121c87cb820e2516965dfc1462dd99f4f3b445f5c93",
    ".pr_agent.toml 644 84198716e63faab992af6e6fdf1f38c0a91ec722f52a1b82bf0d39ed8dd42a27",
    ".release-please-manifest.json 644 b9c66e0126774ab9fa34536f15972438356e7035724a2c0f0ca3b125967e6399",
@@ -2180,7 +2180,7 @@
    "release-please-config.json 644 5636d014be93ddf8349eb9e65fe16612fdf494f6c972f031c166579e64c4089e",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "1c4245841d974d34503b6ac7fd1051650e1a814366d389794d7adab4d78ac2a6"
+  "manifest": "9043f9207fca1350944104fefc63d109ff36d378d3c05af7ecdc3e3af98e6534"
  },
  "root": {
   "codes": [
@@ -2224,7 +2224,7 @@
    ".github/scripts/check-pr-issue.sh 755 86ce762afbe5abd94459f24e8cbfea74406bfd3f9c7da5e1783b21c101ec5a3b",
    ".github/scripts/check-pr-template.sh 755 278ea93b3350e93bcfabcfb1b2f334e942c637f1dd0f687ecbf08d3700c5a3d1",
    ".github/scripts/check-rulesets.sh 755 9e4efbfe7cc98db175b6bd82bef629a6c775901d87614f264a3240e4848b0665",
-   ".github/scripts/check-toolchain-version.sh 755 2295b7552a43199597882ef6c5ae6d8b806bdebb9d3abf85c7d6f62ee5b95612",
+   ".github/scripts/check-toolchain-version.sh 755 027f99ee1f88b89d2febd57c48ad7a2578c05c13379d9a80f78d61a54f4ae4e7",
    ".github/scripts/ctxharness-file-issues.sh 755 fb33c300e8f3546689811bf32ed9cf6029783b5fbb277ad84fb860a9b99688f9",
    ".github/scripts/ctxharness-report.sh 755 183b83334b3009a0ebfc211122b564ff23c5a67a600d4d0ae01ca0b5b6879a6f",
    ".github/scripts/issue-review-apply.sh 755 c4b04389c4460bb1c8e6f1fbc24de8b9c5e864ad3b1ad7dd1322ee952d4e107a",
@@ -2266,7 +2266,7 @@
    ".github/workflows/sync-labels.yml 644 d6bbaf6e3263e49dc2c5dd8635ed131ec472c6af0d4066a1d62c65dc09a307e6",
    ".github/workflows/zizmor.yml 644 6ae335893ce4b7752672701576240f9913133b8544df942274b1e5e52b1fcb7a",
    ".gitignore 644 74c8d6f32c3cc39d4de96653f22e301368b4b6487334565722b42739cf385478",
-   ".pkl-gen/manifest.json 644 d1e80d20e6483f09529fa135879217d15ff4149639c9d2f1a1c6d47f6c268dfb",
+   ".pkl-gen/manifest.json 644 993cbb22bcd2e3a62d99b27e3685e1c4eeadfcd9dc1d31e65131839cd9060135",
    ".plumber.yaml 644 b7654cb8d63bb2336c876fdf4134ff7f99436cabbd077f9c4ae1eca39c3af8c1",
    ".pr_agent.toml 644 4c35d72f8d9ccd76236991137ce29a59c20c892db67d784532ae9b37615d165b",
    ".release-please-manifest.json 644 b9c66e0126774ab9fa34536f15972438356e7035724a2c0f0ca3b125967e6399",
@@ -2276,7 +2276,7 @@
    "release-please-config.json 644 a55806ded9141ec0d51a7ef98be7c17a7265f0632ac762012f6a41d2899f07da",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "d1e80d20e6483f09529fa135879217d15ff4149639c9d2f1a1c6d47f6c268dfb"
+  "manifest": "993cbb22bcd2e3a62d99b27e3685e1c4eeadfcd9dc1d31e65131839cd9060135"
  },
  "w-hk-and-mise": {
   "codes": [
@@ -2314,7 +2314,7 @@
    ".github/scripts/check-commit-types.sh 755 867bf1c34c6416da24867145660b5fbe63f9f34563d68c7fc5e9aff7c76184d1",
    ".github/scripts/check-inline-scripts.sh 755 5ba496d995929538be926ee53a7b62705d3f3e92dab7f62a81916e68f3e81491",
    ".github/scripts/check-no-cache-files.sh 755 4936261c40f20b0f8982a8905d569e37f243b88d9d956ed2eacc915aa526c8cc",
-   ".github/scripts/check-toolchain-version.sh 755 2295b7552a43199597882ef6c5ae6d8b806bdebb9d3abf85c7d6f62ee5b95612",
+   ".github/scripts/check-toolchain-version.sh 755 027f99ee1f88b89d2febd57c48ad7a2578c05c13379d9a80f78d61a54f4ae4e7",
    ".github/scripts/ctxharness-file-issues.sh 755 fb33c300e8f3546689811bf32ed9cf6029783b5fbb277ad84fb860a9b99688f9",
    ".github/scripts/ctxharness-report.sh 755 183b83334b3009a0ebfc211122b564ff23c5a67a600d4d0ae01ca0b5b6879a6f",
    ".github/scripts/label-conflicts.sh 755 34e1a80ea1ce2fb3641483bafff93659ccb7eb135ccde5c43d6baabe32de4066",
@@ -2349,7 +2349,7 @@
    ".github/workflows/zizmor.yml 644 4f245b79a6ccee5d3778b044555ced9100b1d6809e586d3d4444c74aead73355",
    ".github/zizmor.yml 644 641785475250bd6387f35c27f4f08a98a084405c9cc02c59845268a744f925e5",
    ".gitignore 644 898a16031f748de8b9e9fb24a5177fab2ee8e3bf3c621ad55b36d1e76e7dad65",
-   ".pkl-gen/manifest.json 644 ea1e16385567fe285ffd08813f0f28ccf7ca858dc732feb6eb3465cede0ef35e",
+   ".pkl-gen/manifest.json 644 3814962e19921dd32c9306067d1b2a1f4f601bd148b40e30ead4decc2c3a1ec3",
    ".plumber.yaml 644 013595c2f2ffd4bd2b25f121c87cb820e2516965dfc1462dd99f4f3b445f5c93",
    ".pr_agent.toml 644 84198716e63faab992af6e6fdf1f38c0a91ec722f52a1b82bf0d39ed8dd42a27",
    ".release-please-manifest.json 644 b9c66e0126774ab9fa34536f15972438356e7035724a2c0f0ca3b125967e6399",
@@ -2360,7 +2360,7 @@
    "release-please-config.json 644 5636d014be93ddf8349eb9e65fe16612fdf494f6c972f031c166579e64c4089e",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "ea1e16385567fe285ffd08813f0f28ccf7ca858dc732feb6eb3465cede0ef35e"
+  "manifest": "3814962e19921dd32c9306067d1b2a1f4f601bd148b40e30ead4decc2c3a1ec3"
  },
  "w-hk": {
   "codes": [
@@ -2398,7 +2398,7 @@
    ".github/scripts/check-commit-types.sh 755 867bf1c34c6416da24867145660b5fbe63f9f34563d68c7fc5e9aff7c76184d1",
    ".github/scripts/check-inline-scripts.sh 755 5ba496d995929538be926ee53a7b62705d3f3e92dab7f62a81916e68f3e81491",
    ".github/scripts/check-no-cache-files.sh 755 4936261c40f20b0f8982a8905d569e37f243b88d9d956ed2eacc915aa526c8cc",
-   ".github/scripts/check-toolchain-version.sh 755 2295b7552a43199597882ef6c5ae6d8b806bdebb9d3abf85c7d6f62ee5b95612",
+   ".github/scripts/check-toolchain-version.sh 755 027f99ee1f88b89d2febd57c48ad7a2578c05c13379d9a80f78d61a54f4ae4e7",
    ".github/scripts/ctxharness-file-issues.sh 755 fb33c300e8f3546689811bf32ed9cf6029783b5fbb277ad84fb860a9b99688f9",
    ".github/scripts/ctxharness-report.sh 755 183b83334b3009a0ebfc211122b564ff23c5a67a600d4d0ae01ca0b5b6879a6f",
    ".github/scripts/label-conflicts.sh 755 34e1a80ea1ce2fb3641483bafff93659ccb7eb135ccde5c43d6baabe32de4066",
@@ -2434,7 +2434,7 @@
    ".github/zizmor.yml 644 641785475250bd6387f35c27f4f08a98a084405c9cc02c59845268a744f925e5",
    ".gitignore 644 898a16031f748de8b9e9fb24a5177fab2ee8e3bf3c621ad55b36d1e76e7dad65",
    ".mise.toml 644 8e0d34e9f8a06bb15cd6e274fd2a72864088928589ec0b6689f643e4b135d609",
-   ".pkl-gen/manifest.json 644 b2d05493bf5ea4a7b815d688c097091cfbe9ecc72b085f7efdb21a459522a01d",
+   ".pkl-gen/manifest.json 644 ee5166692edde2b7806336041d0f7a8480dce869adcdecd0b1fbf04420b1b02f",
    ".plumber.yaml 644 013595c2f2ffd4bd2b25f121c87cb820e2516965dfc1462dd99f4f3b445f5c93",
    ".pr_agent.toml 644 84198716e63faab992af6e6fdf1f38c0a91ec722f52a1b82bf0d39ed8dd42a27",
    ".release-please-manifest.json 644 b9c66e0126774ab9fa34536f15972438356e7035724a2c0f0ca3b125967e6399",
@@ -2446,7 +2446,7 @@
    "release-please-config.json 644 5636d014be93ddf8349eb9e65fe16612fdf494f6c972f031c166579e64c4089e",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "b2d05493bf5ea4a7b815d688c097091cfbe9ecc72b085f7efdb21a459522a01d"
+  "manifest": "ee5166692edde2b7806336041d0f7a8480dce869adcdecd0b1fbf04420b1b02f"
  },
  "w-mise": {
   "codes": [
@@ -2484,7 +2484,7 @@
    ".github/scripts/check-commit-types.sh 755 867bf1c34c6416da24867145660b5fbe63f9f34563d68c7fc5e9aff7c76184d1",
    ".github/scripts/check-inline-scripts.sh 755 5ba496d995929538be926ee53a7b62705d3f3e92dab7f62a81916e68f3e81491",
    ".github/scripts/check-no-cache-files.sh 755 4936261c40f20b0f8982a8905d569e37f243b88d9d956ed2eacc915aa526c8cc",
-   ".github/scripts/check-toolchain-version.sh 755 2295b7552a43199597882ef6c5ae6d8b806bdebb9d3abf85c7d6f62ee5b95612",
+   ".github/scripts/check-toolchain-version.sh 755 027f99ee1f88b89d2febd57c48ad7a2578c05c13379d9a80f78d61a54f4ae4e7",
    ".github/scripts/ctxharness-file-issues.sh 755 fb33c300e8f3546689811bf32ed9cf6029783b5fbb277ad84fb860a9b99688f9",
    ".github/scripts/ctxharness-report.sh 755 183b83334b3009a0ebfc211122b564ff23c5a67a600d4d0ae01ca0b5b6879a6f",
    ".github/scripts/label-conflicts.sh 755 34e1a80ea1ce2fb3641483bafff93659ccb7eb135ccde5c43d6baabe32de4066",
@@ -2519,7 +2519,7 @@
    ".github/workflows/zizmor.yml 644 4f245b79a6ccee5d3778b044555ced9100b1d6809e586d3d4444c74aead73355",
    ".github/zizmor.yml 644 641785475250bd6387f35c27f4f08a98a084405c9cc02c59845268a744f925e5",
    ".gitignore 644 898a16031f748de8b9e9fb24a5177fab2ee8e3bf3c621ad55b36d1e76e7dad65",
-   ".pkl-gen/manifest.json 644 9ffed6f61f64f1045d15716fd5c0d3b084dfdc2fc1caf61dbe3c52fd19d47155",
+   ".pkl-gen/manifest.json 644 2f9917a5bdd2ad6b92e88fd23e595ab4d6110cfddb8ccdfcb79fb9b576225df8",
    ".plumber.yaml 644 013595c2f2ffd4bd2b25f121c87cb820e2516965dfc1462dd99f4f3b445f5c93",
    ".pr_agent.toml 644 84198716e63faab992af6e6fdf1f38c0a91ec722f52a1b82bf0d39ed8dd42a27",
    ".release-please-manifest.json 644 b9c66e0126774ab9fa34536f15972438356e7035724a2c0f0ca3b125967e6399",
@@ -2532,7 +2532,7 @@
    "release-please-config.json 644 5636d014be93ddf8349eb9e65fe16612fdf494f6c972f031c166579e64c4089e",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "9ffed6f61f64f1045d15716fd5c0d3b084dfdc2fc1caf61dbe3c52fd19d47155"
+  "manifest": "2f9917a5bdd2ad6b92e88fd23e595ab4d6110cfddb8ccdfcb79fb9b576225df8"
  },
  "w-rumdl": {
   "codes": [
@@ -2570,7 +2570,7 @@
    ".github/scripts/check-commit-types.sh 755 867bf1c34c6416da24867145660b5fbe63f9f34563d68c7fc5e9aff7c76184d1",
    ".github/scripts/check-inline-scripts.sh 755 5ba496d995929538be926ee53a7b62705d3f3e92dab7f62a81916e68f3e81491",
    ".github/scripts/check-no-cache-files.sh 755 4936261c40f20b0f8982a8905d569e37f243b88d9d956ed2eacc915aa526c8cc",
-   ".github/scripts/check-toolchain-version.sh 755 2295b7552a43199597882ef6c5ae6d8b806bdebb9d3abf85c7d6f62ee5b95612",
+   ".github/scripts/check-toolchain-version.sh 755 027f99ee1f88b89d2febd57c48ad7a2578c05c13379d9a80f78d61a54f4ae4e7",
    ".github/scripts/ctxharness-file-issues.sh 755 fb33c300e8f3546689811bf32ed9cf6029783b5fbb277ad84fb860a9b99688f9",
    ".github/scripts/ctxharness-report.sh 755 183b83334b3009a0ebfc211122b564ff23c5a67a600d4d0ae01ca0b5b6879a6f",
    ".github/scripts/label-conflicts.sh 755 34e1a80ea1ce2fb3641483bafff93659ccb7eb135ccde5c43d6baabe32de4066",
@@ -2606,7 +2606,7 @@
    ".github/zizmor.yml 644 641785475250bd6387f35c27f4f08a98a084405c9cc02c59845268a744f925e5",
    ".gitignore 644 898a16031f748de8b9e9fb24a5177fab2ee8e3bf3c621ad55b36d1e76e7dad65",
    ".mise.toml 644 a2682666a5cb68d3ad2e8d8855a860f08d71ba559f97b619fc7923ad9bf11fed",
-   ".pkl-gen/manifest.json 644 ccbaa6f1804d955927f57841c6f9f07e33e50adafa3d04b4aaf808ffc0f29c67",
+   ".pkl-gen/manifest.json 644 4509af3d719ebc67ee93adb6328e70d547779b0d13dd257f0464dfd012a6fd0b",
    ".plumber.yaml 644 013595c2f2ffd4bd2b25f121c87cb820e2516965dfc1462dd99f4f3b445f5c93",
    ".pr_agent.toml 644 84198716e63faab992af6e6fdf1f38c0a91ec722f52a1b82bf0d39ed8dd42a27",
    ".release-please-manifest.json 644 b9c66e0126774ab9fa34536f15972438356e7035724a2c0f0ca3b125967e6399",
@@ -2619,7 +2619,7 @@
    "release-please-config.json 644 5636d014be93ddf8349eb9e65fe16612fdf494f6c972f031c166579e64c4089e",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "ccbaa6f1804d955927f57841c6f9f07e33e50adafa3d04b4aaf808ffc0f29c67"
+  "manifest": "4509af3d719ebc67ee93adb6328e70d547779b0d13dd257f0464dfd012a6fd0b"
  },
  "w-rust-ci-and-toolchain": {
   "codes": [

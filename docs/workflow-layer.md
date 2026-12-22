@@ -692,6 +692,7 @@ How it is checked: `features/analysis.feature` (the behaviour through the runner
 | Concurrency | `Shared.concurrencyPerRef`, the same as `rust-ci` and `inline-scripts` in the separate layout: a newer run on the same ref cancels an older one. |
 | Dependabot | `dependabot.yml` lists `testing.yml` in `exclude-paths`; a check left out with `without` counts as a workflow the repository may keep itself. |
 | Presets | The three workflow keys are not in the mapping; amend a job of `testing` ([presets.md](presets.md#rules-and-limits)). |
+| Toolchain check | `check-toolchain-version.sh` reads the `rustup` lines of each of `rust-ci.yml` and `testing.yml` that exists, and fails when neither does, so it works in both layouts. In the merged file it also reads any `rustup` line of the other two jobs. |
 
 How it is checked: `features/testing.feature` (the behaviour through the runner, including a repository that is not Rust and switching from separate to merged) and `crates/scaffold-package-tests/tests/testing_workflow.rs` (the merged jobs against the separate workflows: ids, names, steps, permissions, the `scaffold-check` condition, `actionlint`, the recipe list, Dependabot). The default stays separate, so the 61-configuration baseline does not show the merged render.
 

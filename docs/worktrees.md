@@ -1,6 +1,13 @@
 # Worktrees
 
-Every agent session works in its own linked git worktree under `.opencode/worktrees/`, and each worktree builds into its own cargo `target/` folder, so build output piles up. A worktree can also hold work that exists nowhere else, so deleting folders by hand can destroy it. `scaffold-release worktrees` lists the worktrees and removes the finished ones safely. The flags are in the [release reference](release-reference.md#scaffold-release-worktrees).
+Every agent session works in its own linked git worktree, and each harness keeps them in its own folder:
+
+| Harness | Worktree folder |
+|---|---|
+| OpenCode | `.opencode/worktrees/` |
+| Claude Code | `.claude/worktrees/` |
+
+Each worktree builds into its own cargo `target/` folder, so build output piles up. A worktree can also hold work that exists nowhere else, so deleting folders by hand can destroy it. `scaffold-release worktrees` lists the worktrees and removes the finished ones safely. The flags are in the [release reference](release-reference.md#scaffold-release-worktrees).
 
 ```bash
 cargo run -q -p scaffold-release -- worktrees list
@@ -12,9 +19,9 @@ Run it from any checkout of the repository, the main one or a linked worktree. I
 
 ## list
 
-One row per linked worktree (the main checkout is not listed): its name, branch (`(detached)` for a detached HEAD), where its work stands, the number of modified and of untracked files, and the bytes under its `target/`. A total follows. After the rows, `list` names two other things:
+One row per linked worktree that git lists, in either folder (the main checkout is not listed): its name, branch (`(detached)` for a detached HEAD), where its work stands, the number of modified and of untracked files, and the bytes under its `target/`. A total follows. After the rows, `list` names two other things:
 
-- `unclaimed target <path> (<size>)`: a directory under `.opencode/worktrees/` that git does not list, with a `target/` folder in it. It is what is left when a worktree was removed by hand.
+- `unclaimed target <path> (<size>)`: a directory under `.opencode/worktrees/` that git does not list, with a `target/` folder in it. It is what is left when a worktree was removed by hand. Only `.opencode/worktrees/` is scanned: a leftover folder under `.claude/worktrees/` is not reported, and `--sweep-targets` does not delete it.
 - `left alone <path>: <reason>`: a directory git does not list and the command will never touch, because it has a `.git` directory of its own (an independent clone) or a `.git` file that this repository does not know.
 
 A worktree that git lists but whose directory is gone shows as `missing`; `git worktree prune` clears it.

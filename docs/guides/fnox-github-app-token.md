@@ -35,7 +35,7 @@ If `~/.config/fnox/config.toml` already exists, or a `fnox.toml` already sits in
    #!/usr/bin/env bash
    #MISE description="Generate a GitHub App installation token and store it in ./fnox.toml (fnox)"
    #MISE alias="gh:gen"
-   #MISE tools={ fnox = "1.53.0", age = "1.3.2" }
+   #MISE tools={ fnox = "1.53.0", age = "1.4.0" }
    #
    # Stores the GitHub App values (id, installation id, private key) in the global
    # fnox config and the generated installation token in ./fnox.toml. Both are held

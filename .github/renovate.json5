@@ -33,6 +33,8 @@
   "labels": [
     "dependencies"
   ],
+  "automerge": true,
+  "platformAutomerge": false,
   "customManagers": [
     {
       "description": "The fnox version in the #MISE tools= header of the script in docs/guides/fnox-github-app-token.md, which the guide's bats test holds equal to mise.toml.",

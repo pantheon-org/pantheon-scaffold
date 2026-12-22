@@ -6,7 +6,8 @@
 # sometimes cancels the `macos-latest` job of a pull request after it waited for a machine that never came, and the red check says nothing
 # about the change. Run by .github/workflows/retry-runnerless.yml when a run of a workflow it watches completes without success.
 #
-# When a run on `main` ends red after retries (or with a real failure that cannot be retried), one Bug issue is filed, naming the run and
+# When a `ci` run on a release-please branch ends red and is not retried, one comment on the release pull request names the run, the
+# failed jobs and what to do (#739). When a run on `main` ends red after retries (or with a real failure that cannot be retried), one Bug issue is filed, naming the run and
 # every failed job (#523). Open and closed issues are listed for the marker `<!-- ci-failure: RUN_ID -->`, so a retry, a manual re-run or a
 # repeated workflow_run never files the same run twice. A `ci` run gets an issue of its own. Any other workflow (the nightly `mutation`
 # run, #591) adds a comment to its open `<workflow>: main run ... is red` issue when there is one, so a run that stays red night after night
@@ -72,7 +73,7 @@ done < <(printf '%s\n' "$failed")
 
 # run_summary: the run's link and its failed jobs, as Markdown lines for an issue body or a comment.
 run_summary() {
-  echo "[$workflow run $RUN_ID](${RUN_URL:-https://github.com/$GH_REPO/actions/runs/$RUN_ID}) on \`main\` finished red at attempt $RUN_ATTEMPT."
+  echo "[$workflow run $RUN_ID](${RUN_URL:-https://github.com/$GH_REPO/actions/runs/$RUN_ID}) on \`$HEAD_BRANCH\` finished red at attempt $RUN_ATTEMPT."
   echo ""
   echo "Failed jobs:"
   echo ""
@@ -180,11 +181,52 @@ file_main_failure_issue() {
   rm -f "$body"
 }
 
+# comment_on_release_pr <reason>: a red `ci` run on a release-please branch says so on the open release pull request, once per run (the run's
+# marker is looked up in the PR's comments). A release pull request that is red with nobody told is what #739 closes.
+comment_on_release_pr() {
+  local reason="$1" pr marker="<!-- ci-failure: $RUN_ID -->" comments body
+  case "$HEAD_BRANCH" in release-please--*) ;; *) return 0 ;; esac
+  [ "$workflow" = "ci" ] || return 0
+  if ! pr="$(GH_TOKEN="$issues_token" gh api "repos/$GH_REPO/pulls?head=${GH_REPO%%/*}:$HEAD_BRANCH&state=open&per_page=1" --jq '.[0].number // empty' 2> /dev/null)" || [ -z "$pr" ]; then
+    echo "::warning::Could not find the open release pull request for $HEAD_BRANCH; nothing commented for run $RUN_ID."
+    return 1
+  fi
+  if ! comments="$(GH_TOKEN="$issues_token" gh api "repos/$GH_REPO/issues/$pr/comments?per_page=100" --jq '.[].body' 2> /dev/null)"; then
+    echo "::warning::Could not read the comments of #$pr; nothing added for run $RUN_ID."
+    return 1
+  fi
+  if [[ "$comments" == *"$marker"* ]]; then
+    echo "#$pr already carries the comment for run $RUN_ID."
+    return 0
+  fi
+  body="$(mktemp)"
+  {
+    echo "**This release pull request is red, and it will not merge until \`ci\` is green.**"
+    echo ""
+    run_summary
+    echo ""
+    echo "Why it was not fixed by itself: $reason"
+    echo ""
+    echo "What to do: open the run and read the failed jobs. If a macOS job never got a runner, re-run the failed jobs from the run page (Re-run failed jobs); the automatic retry stops at attempt $max. If a job ran and failed, fix the cause on \`main\` and let release-please update this pull request."
+    echo ""
+    echo "$marker"
+  } > "$body"
+  if GH_TOKEN="$issues_token" gh issue comment "$pr" --repo "$GH_REPO" --body-file "$body" < /dev/null > /dev/null; then
+    echo "Commented on release pull request #$pr for run $RUN_ID."
+  else
+    rm -f "$body"
+    echo "::warning::Could not comment on #$pr for run $RUN_ID."
+    return 1
+  fi
+  rm -f "$body"
+}
+
 if [ -n "$retry_block" ]; then
   echo "Not retrying: $retry_block"
   if [ "$HEAD_BRANCH" = "main" ]; then
     file_main_failure_issue || exit 1
   fi
+  comment_on_release_pr "$retry_block" || exit 1
   exit 0
 fi
 
@@ -193,6 +235,7 @@ if [ "$RUN_ATTEMPT" -ge "$max" ]; then
   if [ "$HEAD_BRANCH" = "main" ]; then
     file_main_failure_issue || exit 1
   fi
+  comment_on_release_pr "no macOS runner was available after $RUN_ATTEMPT attempts." || exit 1
   exit 0
 fi
 

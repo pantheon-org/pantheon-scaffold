@@ -54,8 +54,9 @@ This repository moves its own files to the new layout in a pull request of its o
 ## Consequences
 
 - A consumer upgrading across the release gets a rename of its config, its Presets and its manifest in the upgrade pull request,
-  beside the rendered files, and `check` passes on it. A consumer with uncommitted changes, or outside git, gets the warning and a
-  failing `check` until it renders from a clean tree.
+  beside the rendered files, and `check` passes on it. A consumer with uncommitted changes gets the warning and a failing `check`
+  until it renders from a clean tree. A consumer outside git is never moved, because the move uses `git mv`: it gets the same
+  warning and failing `check`, and moves the three paths by hand, as the warning says.
 - `render` now writes outside the rendered files for the first time: it moves the consumer's own inputs. The delete guard is what
   keeps that safe, and the move refuses when the new path already exists.
 - An import in a Preset that the rewrite cannot read is left alone and named in the warning as a manual edit.

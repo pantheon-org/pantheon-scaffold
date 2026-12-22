@@ -112,7 +112,6 @@
     {
       "description": "The files the scaffold renders: their pins move with the scaffold (upgrade), and an edit here is drift.",
       "matchFileNames": [
-        ".github/workflows/plumber.yml",
         ".github/workflows/sync-labels.yml",
         ".github/workflows/rulesets.yml",
         ".github/workflows/secret-scan.yml",
@@ -127,17 +126,13 @@
         ".github/workflows/backlog-issue.yml",
         ".github/workflows/issue-review.yml",
         ".github/workflows/release-please.yml",
-        ".github/workflows/zizmor.yml",
         ".github/workflows/scorecard.yml",
-        ".github/workflows/agnix.yml",
-        ".github/workflows/aislop.yml",
+        ".github/workflows/analysis.yml",
         ".github/workflows/pr-agent.yml",
-        ".github/workflows/rust-ci.yml",
+        ".github/workflows/testing.yml",
         ".github/workflows/cargo-deny.yml",
-        ".github/workflows/inline-scripts.yml",
         ".github/workflows/no-cache-files.yml",
         ".github/workflows/conflict-markers.yml",
-        ".github/workflows/scaffold-check.yml",
         ".github/workflows/upgrade-scaffold.yml",
         ".mise.toml",
         "rust-toolchain.toml"

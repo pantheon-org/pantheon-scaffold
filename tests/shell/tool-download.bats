@@ -1,5 +1,5 @@
 #!/usr/bin/env bats
-# The "Install ... (pinned digest)" steps of secret-scan.yml and agnix.yml (#514): a transient download failure is retried, the archive is
+# The "Install ... (pinned digest)" steps of secret-scan.yml and of the agnix job of analysis.yml (#514): a transient download failure is retried, the archive is
 # still checked against its digest, and a lasting failure names the HTTP status and the URL. The steps' run blocks are read from the
 # rendered workflows and run with the real curl against a local server.
 
@@ -85,7 +85,7 @@ requests() { wc -l < "$WORK/requests" | tr -d ' '; }
 
 @test "agnix: a transient 502 is retried" {
   serve 502 1
-  install_step agnix.yml agnix
+  install_step analysis.yml agnix
   [ "$status" -eq 0 ]
   [ "$(requests)" -eq 2 ]
 }

@@ -4,6 +4,9 @@
 #   - .mise.toml                      rust = { version = "X.Y.Z", ... }
 #     (mise.toml when the repository has not adopted the split; .mise.toml wins)
 #   - .github/workflows/rust-ci.yml   rustup toolchain install / default X.Y.Z
+#   - .github/workflows/testing.yml   the same two lines, when options.workflowLayout merges
+#                                     the testing recipe; each of the two that exists is read,
+#                                     and at least one must
 #   - .github/workflows/cargo-deny.yml  the same two lines
 #   - Cargo.toml                      rust-version = "X.Y" (the major.minor of X.Y.Z)
 # Run it from anywhere inside the repository: bash .github/scripts/check-toolchain-version.sh
@@ -36,7 +39,18 @@ fi
 mise=$(sed -nE 's/^rust *=.*version *= *"([^"]+)".*/\1/p' "$mise_file" | head -n 1)
 expect "$mise_file" "$mise" "$channel"
 
-for workflow in .github/workflows/rust-ci.yml .github/workflows/cargo-deny.yml; do
+workflows=""
+for candidate in .github/workflows/rust-ci.yml .github/workflows/testing.yml; do
+  if [[ -f "$candidate" ]]; then
+    workflows="$workflows $candidate"
+  fi
+done
+if [[ -z "$workflows" ]]; then
+  echo "mismatch: neither .github/workflows/rust-ci.yml nor .github/workflows/testing.yml exists" >&2
+  failures=$((failures + 1))
+fi
+
+for workflow in $workflows .github/workflows/cargo-deny.yml; do
   versions=$(sed -nE 's/^ *rustup (toolchain install|default) ([^ ]+).*/\2/p' "$workflow")
   if [[ -z "$versions" ]]; then
     echo "mismatch: $workflow names no toolchain version" >&2

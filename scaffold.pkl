@@ -47,6 +47,9 @@ options {
   // Plumber also fails a pull request on a security job allowed to fail (securityJobsMustNotBeWeakened, ISSUE-410, Critical). No workflow here has a
   // job-level `continue-on-error`, so the control finds nothing today and blocks one added later (#704).
   plumberSecurityJobs = true
+  // One workflow per domain: analysis.yml (zizmor, agnix, aislop, plumber) and testing.yml (rust-ci, inline-scripts, scaffold-check), with
+  // the job names, and so the required checks, unchanged. A pilot of ADR-0048 in this repository only (#752); consumers keep the default.
+  workflowLayout { ["analysis"] = "merged"; ["testing"] = "merged" }
   // The issue forms list these parts in their "Affected part" dropdown. A repository that names none renders no dropdown.
   issueComponents {
     "crates/scaffold-cli"

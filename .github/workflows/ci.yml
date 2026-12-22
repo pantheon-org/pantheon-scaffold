@@ -319,7 +319,7 @@ jobs:
       - name: Build the package
         run: mise x -- pkl project package pkl --output-path "$RUNNER_TEMP/package"
       # No test of this repository is TypeScript any more. The package tests are cargo tests in crates/scaffold-package-tests; they run with the
-      # Rust tests in the Build, test, lint job (the rendered rust-ci.yml runs the same command), and the dependencies in Cargo Deny. This job is the
+      # Rust tests in the Build, test, lint job (the rendered testing.yml runs the same command), and the dependencies in Cargo Deny. This job is the
       # package and workflow gate only, so the same fmt, clippy, test and cargo-deny do not run twice on every pull request.
       - name: Lint the consumer check sample
         run: mise x -- actionlint crates/scaffold-package-tests/fixtures/consumer-check.yml

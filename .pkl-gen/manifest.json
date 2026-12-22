@@ -122,7 +122,7 @@
     },
     ".github/renovate.json5": {
       "class": "owned",
-      "hash": "130bf23b028d3c3f1f84e1c5c5f1051e6ce24bf2842eb3e0cc75735364e97c67",
+      "hash": "913073691c890a3da139192b30d06e500c238abac961fff101eaadedae4ecf8e",
       "builtins": [
         "renovate"
       ]
@@ -259,7 +259,7 @@
     },
     ".github/scripts/check-toolchain-version.sh": {
       "class": "owned",
-      "hash": "2295b7552a43199597882ef6c5ae6d8b806bdebb9d3abf85c7d6f62ee5b95612",
+      "hash": "027f99ee1f88b89d2febd57c48ad7a2578c05c13379d9a80f78d61a54f4ae4e7",
       "builtins": [
         "rust-ci"
       ]
@@ -359,18 +359,14 @@
         "ctxharness"
       ]
     },
-    ".github/workflows/agnix.yml": {
+    ".github/workflows/analysis.yml": {
       "class": "owned",
-      "hash": "bece6ec048504d2359f06124e4e732281338dc7f9aeee91604beb6466567200e",
+      "hash": "988c700f91a441c383d98fdcd908d8c727440805528391820f2ecf86adafc763",
       "builtins": [
-        "agnix"
-      ]
-    },
-    ".github/workflows/aislop.yml": {
-      "class": "owned",
-      "hash": "562ed7e39452aac800230aab02b8ce04d8b64750468696f3e6673815508148be",
-      "builtins": [
-        "aislop"
+        "zizmor",
+        "agnix",
+        "aislop",
+        "plumber"
       ]
     },
     ".github/workflows/backlog-issue.yml": {
@@ -408,13 +404,6 @@
         "conventional-commits"
       ]
     },
-    ".github/workflows/inline-scripts.yml": {
-      "class": "owned",
-      "hash": "847c2ac617b6e575b987e71d293e9d388b60c9ac1b8917a63533dc388c58383f",
-      "builtins": [
-        "inline-scripts"
-      ]
-    },
     ".github/workflows/issue-review.yml": {
       "class": "owned",
       "hash": "a20a212ef3040e1d39023d5aceced6f116fcc6f8e1c3f307c2bab8962561ba3e",
@@ -427,13 +416,6 @@
       "hash": "567e10e78a1b4f4168ad9149eaffd34773ec68ff5c57bd92282487d55091e99f",
       "builtins": [
         "no-cache-files"
-      ]
-    },
-    ".github/workflows/plumber.yml": {
-      "class": "owned",
-      "hash": "d4d59a344c25ddb068a1df91f63ef56fcf8e663eed9ea4e75eb6d03eed21ed7f",
-      "builtins": [
-        "plumber"
       ]
     },
     ".github/workflows/pr-agent.yml": {
@@ -496,20 +478,6 @@
         "rulesets"
       ]
     },
-    ".github/workflows/rust-ci.yml": {
-      "class": "owned",
-      "hash": "dd58f6e2ec2dd0cb519d862324740e21fce5b21152376341e7fe73d2053ce895",
-      "builtins": [
-        "rust-ci"
-      ]
-    },
-    ".github/workflows/scaffold-check.yml": {
-      "class": "owned",
-      "hash": "2f285c54475a6bbaaa101ae922bb62b7c2fa0be2de3eec99544df86c6d71bfbd",
-      "builtins": [
-        "scaffold-check"
-      ]
-    },
     ".github/workflows/scorecard.yml": {
       "class": "owned",
       "hash": "9a3462c29541f1de99471b965e0bb52b5b9c0ce97034f1dfed7d33c1a8a053c6",
@@ -531,11 +499,13 @@
         "sync-labels"
       ]
     },
-    ".github/workflows/zizmor.yml": {
+    ".github/workflows/testing.yml": {
       "class": "owned",
-      "hash": "1069d1dfcd623bf82c3fc6efeb8bad3900cfc435b14c93c1db6dc51b0d54a51a",
+      "hash": "feabde43a56498e5e38faecca4d7c75507b7c23c621d51fa16a9c3b9bdb99ddc",
       "builtins": [
-        "zizmor"
+        "rust-ci",
+        "inline-scripts",
+        "scaffold-check"
       ]
     },
     ".gitignore": {
@@ -611,7 +581,7 @@
     "presets/renovate.pkl": "767472a6a5f29a64bb19e8e5489bf4cdcfd901d51331027fbc01c3a6b3400758",
     "presets/reporter-worker-deny.pkl": "98ccbea740244d35a08f6674b511e82173a1e3222f327439efeb299eb8054dee",
     "presets/reporter-worker.pkl": "b376b1b8646fabdeff3be36b338b3ec05de87504e75fc378adae428953a389e1",
-    "presets/rust-ci.pkl": "f9de25e532864ffc56cccf6ac11f65b95459ce32b0882e7aeda7b5dbd7dcc8b2",
-    "presets/scaffold-check.pkl": "542c0c97a66c87113c388d47067fef6c08502a092d28ff6f86e869ffa4f81aa4"
+    "presets/rust-ci.pkl": "731643b59e5ba557c6c061abfb904a9ff16add295bfc9a74f4dec143368a69fe",
+    "presets/scaffold-check.pkl": "24665bdcf0b2ec2a92544f595fd7638fd522359eaff1bd85c04dfc44ef2d565a"
   }
 }

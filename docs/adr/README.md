@@ -79,3 +79,4 @@ Where the other kinds of record live:
 | [0058](0058-accept-refs-only-on-a-feature-or-with-the-remaining-criteria-listed.md) | Accept Refs only on a Feature or with the remaining criteria listed | Accepted | 2026-12-21 |
 | [0059](0059-depend-on-no-external-pkl-package-for-builtin-configs.md) | Depend on no external Pkl package for Builtin configs | Accepted | 2026-12-22 |
 | [0060](0060-review-new-issues-and-rank-only-issues-a-review-marked-ready.md) | Review new issues and rank only issues a review marked Ready | Accepted | 2026-12-21 |
+| [0061](0061-keep-a-consumers-scaffold-files-under-scaffold-and-move-them-on-render.md) | Keep a consumer's scaffold files under .scaffold and move them on render | Accepted | 2026-12-22 |

@@ -77,7 +77,7 @@ That is the whole standard set. From here on only `upgrade` edits the amends lin
 
 | Message | Why |
 |---|---|
-| `scaffold.pkl already exists in <dir>: init writes it once. Use upgrade to move it to another release.` | Nothing is overwritten. |
+| `<config> already exists in <dir>: init writes it once. Use upgrade to move it to another release.` | `<config>` is `scaffold.pkl`, `.scaffold.pkl` or `.scaffold/config.pkl`, whichever the root holds. Nothing is overwritten. |
 | `refused N file(s), nothing was written:` followed by the files | The render would overwrite a file that is there and differs, such as a `.gitignore` or `deny.toml` you wrote. Nothing is written, not even `scaffold.pkl`. These are the files `migrate` is for. |
 | the known-bad message of `render` | The release you named is on the known-bad list. |
 

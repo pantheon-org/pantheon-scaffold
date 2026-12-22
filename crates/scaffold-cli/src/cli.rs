@@ -200,9 +200,9 @@ pub(crate) struct MigrateArgs {
 
 #[derive(Debug, Args)]
 pub(crate) struct ContractArgs {
-    /// The scaffold.pkl to evaluate
+    /// The scaffold config to evaluate; default the one in --root
     #[usage(value_name = "SCAFFOLD_PKL")]
-    pub(crate) scaffold: String,
+    pub(crate) scaffold: Option<String>,
 
     /// Print the contract as JSON
     #[usage(long)]
@@ -214,9 +214,9 @@ pub(crate) struct ContractArgs {
 
 #[derive(Debug, Args)]
 pub(crate) struct RenderArgs {
-    /// The scaffold.pkl to render
+    /// The scaffold config to render; default the one in --root
     #[usage(value_name = "SCAFFOLD_PKL")]
-    pub(crate) scaffold: String,
+    pub(crate) scaffold: Option<String>,
 
     /// Report what would be written, writing nothing
     #[usage(long)]
@@ -240,9 +240,9 @@ pub(crate) struct RenderArgs {
 
 #[derive(Debug, Args)]
 pub(crate) struct CheckArgs {
-    /// The scaffold.pkl to check
+    /// The scaffold config to check; default the one in --root
     #[usage(value_name = "SCAFFOLD_PKL")]
-    pub(crate) scaffold: String,
+    pub(crate) scaffold: Option<String>,
 
     /// Fail on a warning
     #[usage(long)]
@@ -254,7 +254,7 @@ pub(crate) struct CheckArgs {
 
 #[derive(Debug, Args)]
 pub(crate) struct DoctorArgs {
-    /// The scaffold.pkl to read; default scaffold.pkl in --root
+    /// The scaffold config to read; default the one in --root
     #[usage(value_name = "SCAFFOLD_PKL")]
     pub(crate) scaffold: Option<String>,
 
@@ -432,15 +432,15 @@ pub(crate) enum RunnerCommand {
 #[derive(Debug)]
 pub(crate) enum Invocation {
     Contract {
-        config: String,
+        config: Option<String>,
         flags: Flags,
     },
     Render {
-        config: String,
+        config: Option<String>,
         flags: Flags,
     },
     Check {
-        config: String,
+        config: Option<String>,
         flags: Flags,
     },
     Doctor {

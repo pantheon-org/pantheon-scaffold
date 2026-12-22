@@ -29,6 +29,7 @@ The step definitions are in `crates/scaffold-features/tests/features.rs`. They s
 |---|---|
 | `render.feature` | `render`, `check` and `detach` on a fresh repository: the files written, the executable bit, a second render, drift, a hand edit refused, `--force`. |
 | `cli.feature` | `--version`, a usage error, an unknown option, `contract`. |
+| `config-location.feature` | Where the config lives: every command finds it at `scaffold.pkl`, `.scaffold.pkl` or `.scaffold/config.pkl` with no path given and renders the same files, two configs is an error naming both, a path given on the command line wins, and a root with none names the three places. |
 | `doctor.feature` | `doctor`: a valid config with its options, what it leaves out and its counts, nothing written, a path or the root, a problem in the package's own words, drift not counted, and `--json`. |
 | `safety.feature` | The lock (held, a process that has gone, older than ten minutes, and on CI), an existing file that is not adopted, `--dry-run` and its exit code, a manifest that is not JSON or from a newer format, case collisions and a case-only rename, deleting an orphan (clean git tree, dirty tree, no git), a path that escapes the repository, an absolute path, a symlink that points outside. |
 | `lifecycle.feature` | Seeds (written once, kept, dropped from the config, turned into an owned file), an orphan edited by hand with and without `--force`, `--repair`, and `detach` (dry run, an edited file, `--force`, no manifest). |

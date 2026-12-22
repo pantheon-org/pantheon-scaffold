@@ -12,12 +12,12 @@ Render, check and upgrade the GitHub CI/CD of pantheon repositories
 
 ## `pantheon-scaffold contract`
 
-- **Usage:** `pantheon-scaffold contract [FLAGS] <SCAFFOLD_PKL>`
+- **Usage:** `pantheon-scaffold contract [FLAGS] [SCAFFOLD_PKL]`
 
 Evaluate a config and report what it holds
 
 ### Arguments
-- **`<SCAFFOLD_PKL>`** — The scaffold.pkl to evaluate
+- **`[SCAFFOLD_PKL]`** — The scaffold config to evaluate; default the one in --root
 
 ### Flags
 - **`--json`** — Print the contract as JSON
@@ -36,12 +36,12 @@ Evaluate a config and report what it holds
 
 ## `pantheon-scaffold render`
 
-- **Usage:** `pantheon-scaffold render [FLAGS] <SCAFFOLD_PKL>`
+- **Usage:** `pantheon-scaffold render [FLAGS] [SCAFFOLD_PKL]`
 
 Render a repository's files
 
 ### Arguments
-- **`<SCAFFOLD_PKL>`** — The scaffold.pkl to render
+- **`[SCAFFOLD_PKL]`** — The scaffold config to render; default the one in --root
 
 ### Flags
 - **`--dry-run`** — Report what would be written, writing nothing
@@ -66,12 +66,12 @@ Render a repository's files
 
 ## `pantheon-scaffold check`
 
-- **Usage:** `pantheon-scaffold check [FLAGS] <SCAFFOLD_PKL>`
+- **Usage:** `pantheon-scaffold check [FLAGS] [SCAFFOLD_PKL]`
 
 Check rendered files for drift
 
 ### Arguments
-- **`<SCAFFOLD_PKL>`** — The scaffold.pkl to check
+- **`[SCAFFOLD_PKL]`** — The scaffold config to check; default the one in --root
 
 ### Flags
 - **`--strict`** — Fail on a warning
@@ -95,7 +95,7 @@ Check rendered files for drift
 Report whether a config is valid and consistent
 
 ### Arguments
-- **`[SCAFFOLD_PKL]`** — The scaffold.pkl to read; default scaffold.pkl in --root
+- **`[SCAFFOLD_PKL]`** — The scaffold config to read; default the one in --root
 
 ### Flags
 - **`--json`** — Print JSON

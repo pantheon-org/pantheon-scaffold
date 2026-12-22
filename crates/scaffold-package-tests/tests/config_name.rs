@@ -13,6 +13,10 @@ fn allowed() -> BTreeMap<&'static str, &'static str> {
             "the one error and its unit tests",
         ),
         (
+            "crates/scaffold-core/src/layout.rs",
+            "the unit tests that config discovery gives that error",
+        ),
+        (
             "features/renamed-config.feature",
             "the scenarios for that error",
         ),

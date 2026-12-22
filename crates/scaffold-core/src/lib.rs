@@ -11,6 +11,7 @@ mod contract_drift;
 pub mod contract_schema;
 pub mod guard;
 pub mod hk_shared;
+pub mod layout;
 pub mod lock;
 pub mod manifest;
 pub mod mode;

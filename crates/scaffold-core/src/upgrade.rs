@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 
 use crate::attestation::ReleaseSigner;
 use crate::checksums::{checksum_asset_url, find_checksum};
-use crate::config_name::{CONFIG_NAME, refuse_old_name, refuse_old_name_in_root};
+use crate::config_name::refuse_old_name;
 use crate::contract::FileClass;
 use crate::dependency_dashboard;
 use crate::lock::{LockError, LockOptions, acquire_lock};
@@ -426,14 +426,14 @@ pub fn upgrade(
     Ok(report(Some(code), false, &locked))
 }
 
-/// The config file `upgrade` works on: the one `--config` names, or `scaffold.pkl`, after refusing the pre-0.2.0 name.
+/// The config file `upgrade` works on: the one `--config` names, after refusing the pre-0.2.0 name, or the one config in
+/// the root (`scaffold.pkl`, `.scaffold.pkl` or `.scaffold/config.pkl`, ADR-0062).
 fn config_name<'a>(root: &Path, opts: &'a UpgradeOptions) -> Result<&'a str, UpgradeError> {
     if let Some(config) = opts.config.as_deref() {
         refuse_old_name(&root.join(config)).map_err(UpgradeError)?;
         return Ok(config);
     }
-    refuse_old_name_in_root(root).map_err(UpgradeError)?;
-    Ok(CONFIG_NAME)
+    crate::layout::find_config(root).map_err(|e| UpgradeError(e.to_string()))
 }
 
 /// Refuses an upgrade to the version already pinned, and to an older one without `--force`.

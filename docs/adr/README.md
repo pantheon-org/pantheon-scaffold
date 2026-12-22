@@ -78,3 +78,4 @@ Where the other kinds of record live:
 | [0057](0057-run-acceptance-criteria-as-gherkin-scenarios-in-an-opt-in-bdd-builtin.md) | Run acceptance criteria as Gherkin scenarios in an opt-in bdd Builtin | Proposed | 2026-12-21 |
 | [0058](0058-accept-refs-only-on-a-feature-or-with-the-remaining-criteria-listed.md) | Accept Refs only on a Feature or with the remaining criteria listed | Accepted | 2026-12-21 |
 | [0059](0059-depend-on-no-external-pkl-package-for-builtin-configs.md) | Depend on no external Pkl package for Builtin configs | Accepted | 2026-12-22 |
+| [0060](0060-review-new-issues-and-rank-only-issues-a-review-marked-ready.md) | Review new issues and rank only issues a review marked Ready | Accepted | 2026-12-21 |

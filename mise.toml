@@ -15,7 +15,7 @@ bun = "1.4.5"
 # --include-lazy` installs it. CI's cargo-deny job does not use this pin: .github/scripts/cargo-deny.sh installs the version
 # in pkl/Tools.pkl with `cargo install`.
 cargo-deny = { version = "0.22.3", lazy = true }
-fnox = "1.33.0"
+fnox = "1.53.0"
 # hk has no Intel macOS build, and mise resolves every tool before it runs anything, so a hard pin
 # here takes the whole toolset with it on that machine. Lazy keeps it out of `mise install`; install
 # it with `mise install --include-lazy` or `brew install hk` before relying on the git hooks.

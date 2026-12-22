@@ -137,6 +137,22 @@ fn the_job_is_the_required_check_and_always_reports() {
     assert!(workflow["on"]["pull_request"].get("paths").is_none());
 }
 
+/// A bot opens a pull request and labels it in the same second, so `opened` and `labeled` start two runs. Cancelling the
+/// first leaves a cancelled check run on the commit, and Renovate counts the branch as green only when every check run is
+/// a success, neutral or skipped, so it never automerges (#716). A bot's pull request is exempt from the check, so both
+/// runs pass; a person's pull request still cancels the older run, whose description may be stale.
+#[test]
+fn runs_on_a_bot_pull_request_are_never_cancelled() {
+    let workflow = workflow(&on());
+    assert_eq!(
+        workflow["concurrency"],
+        json!({
+            "group": "${{ github.workflow }}-${{ github.event.pull_request.number }}",
+            "cancel-in-progress": "${{ github.event.pull_request.user.type != 'Bot' }}"
+        })
+    );
+}
+
 fn steps(contract: &Value) -> Vec<Value> {
     workflow(contract)["jobs"]["pr-issue"]["steps"]
         .as_array()

@@ -258,3 +258,23 @@ fn a_typescript_repository_with_its_own_workflows_still_gets_an_actions_only_dep
         .count();
     assert!(excluded > 5, "{dependabot}");
 }
+
+/// #705: every ecosystem ignores local secrets files (`.env`, and the `.env.keys` that dotenvx writes), local override
+/// files (`*.local`) and hk's local override of `hk.pkl` (`hk.local.pkl`, which `*.local` does not match). Each is
+/// checked as a whole line, so `.env.keys` alone does not satisfy `.env`.
+#[test]
+fn every_ecosystem_ignores_local_secrets_and_local_override_files() {
+    let rust = "ecosystem = \"rust\"; toolchain = \"1.96.1\"; skills = false; binary = false";
+    for options in [
+        rust,
+        "ecosystem = \"typescript\"",
+        "ecosystem = \"python\"",
+        "ecosystem = \"go\"",
+    ] {
+        let contract = render(options).unwrap_or_else(|e| panic!("{options}: {e}"));
+        let lines: Vec<&str> = content(&contract, ".gitignore").lines().collect();
+        for wanted in [".env", ".env.keys", "*.local", "hk.local.pkl"] {
+            assert!(lines.contains(&wanted), "{options}: {wanted} in {lines:?}");
+        }
+    }
+}

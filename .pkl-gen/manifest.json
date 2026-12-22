@@ -512,7 +512,7 @@
     },
     ".gitignore": {
       "class": "owned",
-      "hash": "1dca8d8ef16c39ac90c2074dfc304b1328067993371683e7a03ffb602038263d",
+      "hash": "74c8d6f32c3cc39d4de96653f22e301368b4b6487334565722b42739cf385478",
       "builtins": [
         "gitignore"
       ]

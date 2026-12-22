@@ -163,13 +163,12 @@ Under each `preset` line, for `--keep` and `--as-presets` alike, with or without
 preset     presets/plumber.pkl  keeps .plumber.yaml
            adds beyond the scaffold's file:
              - `github.controls.branchMustBeProtected.defaultMustBeProtected` = true (inert: enabled is false)
-             - `github.controls.containerImageMustNotUseForbiddenTags` = enabled, tags (6 items), containerImagesMustBePinnedByDigest
-             - `github.controls.pipelineMustNotUseDockerInDocker` = enabled, detectInsecureDaemon
+             - `github.controls.securityJobsMustNotBeWeakened` = enabled, securityJobPatterns (13 items), allowFailureMustBeFalse (1 setting), rulesMustNotBeRedefined (1 setting), whenMustNotBeManual (1 setting)
            an addition other repositories would want belongs in pantheon-scaffold: file an issue (migrate-repository skill, "Findings to feed back")
 preset     presets/gitignore.pkl  keeps .gitignore
            adds beyond the scaffold's file:
-             - the line `.env`
-             - the line `hk.local.pkl`
+             - the line `bun.lock`
+             - the line `skills-lock.json`
            an addition other repositories would want belongs in pantheon-scaffold: file an issue (migrate-repository skill, "Findings to feed back")
 ```
 

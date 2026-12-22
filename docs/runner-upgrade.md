@@ -2,6 +2,8 @@
 
 `pantheon-scaffold upgrade <version> [--root <dir>] [--config <file>] [--dry-run] [--force] [--no-render] [--strict]`
 
+`--config` names the config, relative to the root. Without it, `upgrade` works on the one config in the root: `scaffold.pkl`, `.scaffold.pkl` or `.scaffold/config.pkl` ([ADR-0061](adr/0061-keep-a-consumers-scaffold-files-under-scaffold-and-move-them-on-render.md)). Two of them is an error naming both, and nothing changes. The steps below say `scaffold.pkl` for whichever it is.
+
 Added in phase 2b, wave B2. It was built and tested against a faked release (a local server, plus fake `mise` and `gh` programs). The release pipeline's `verify-release` job runs `upgrade --dry-run` against the real release, which is the first time the real download and the real attestation check are used. See [release-process.md](release-process.md). Since 13-11-2026 it has also been run for real, not as a dry run, from one published release to the next with a Preset present: see [Checked on the real releases](#checked-on-the-real-releases) below.
 
 ## What it does, in order

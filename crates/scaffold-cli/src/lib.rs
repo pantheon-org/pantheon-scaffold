@@ -196,25 +196,13 @@ pub fn run_with_env<S: AsRef<OsStr>>(
     };
     match cli::invoke(parsed, cwd) {
         cli::Invocation::Contract { config, flags } => {
-            if let Err(message) = refuse_old_name(&cwd.join(&config)) {
-                io.complain(&message);
-                return EXIT_ERROR;
-            }
-            command("contract", &config, cwd, &flags, env, &mut io)
+            located("contract", config.as_ref(), cwd, &flags, env, &mut io)
         }
         cli::Invocation::Render { config, flags } => {
-            if let Err(message) = refuse_old_name(&cwd.join(&config)) {
-                io.complain(&message);
-                return EXIT_ERROR;
-            }
-            command("render", &config, cwd, &flags, env, &mut io)
+            located("render", config.as_ref(), cwd, &flags, env, &mut io)
         }
         cli::Invocation::Check { config, flags } => {
-            if let Err(message) = refuse_old_name(&cwd.join(&config)) {
-                io.complain(&message);
-                return EXIT_ERROR;
-            }
-            command("check", &config, cwd, &flags, env, &mut io)
+            located("check", config.as_ref(), cwd, &flags, env, &mut io)
         }
         cli::Invocation::Doctor { config, flags } => {
             finish(run_doctor(config.as_ref(), cwd, &flags, &mut io), &mut io)
@@ -532,9 +520,9 @@ fn prepare(
         io.complain(&message);
         return Ok(Err(EXIT_REFUSED));
     }
-    if flags.root.join(CONFIG_NAME).exists() {
+    if let Some(existing) = scaffold_core::layout::present(&flags.root).first() {
         io.complain(&format!(
-            "scaffold.pkl already exists in {}: {command} writes it once. Use upgrade to move it to another release.",
+            "{existing} already exists in {}: {command} writes it once. Use upgrade to move it to another release.",
             flags.root.display()
         ));
         return Ok(Err(EXIT_REFUSED));
@@ -1384,17 +1372,10 @@ fn run_doctor(
 ) -> Result<i32, String> {
     use scaffold_core::doctor::{Inputs, build, render_text};
     use scaffold_core::pkl::{eval_contract_json, eval_expression_json};
-    let path = match config {
-        Some(given) => resolve(cwd, given),
-        None => {
-            refuse_old_name_in_root(&flags.root)?;
-            flags.root.join(CONFIG_NAME)
-        }
-    };
-    refuse_old_name(&path)?;
+    let path = resolve(cwd, &config_path(config, cwd, &flags.root)?);
     if !path.is_file() {
         return Err(format!(
-            "{}: there is no {CONFIG_NAME} here. Give the config as the first argument, or set --root to the repository that holds it.",
+            "{}: there is no config here. Give the config as the first argument, or set --root to the repository that holds it.",
             path.display()
         ));
     }
@@ -1461,6 +1442,43 @@ fn run_doctor(
         Some(true) => EXIT_OK,
         _ => EXIT_ERROR,
     })
+}
+
+/// Runs `contract`, `render` or `check` on the config given, or on the one found in `--root` when none is given.
+fn located(
+    cmd: &str,
+    given: Option<&String>,
+    cwd: &Path,
+    flags: &Flags,
+    env: &Env,
+    io: &mut Io,
+) -> i32 {
+    match config_path(given, cwd, &flags.root) {
+        Ok(config) => command(cmd, &config, cwd, flags, env, io),
+        Err(message) => {
+            io.complain(&message);
+            EXIT_ERROR
+        }
+    }
+}
+
+/// The config path a command works on: the one given, after refusing the pre-0.2.0 name, or the one config in `root`
+/// (`scaffold.pkl`, `.scaffold.pkl` or `.scaffold/config.pkl`, ADR-0061).
+fn config_path(given: Option<&String>, cwd: &Path, root: &Path) -> Result<String, String> {
+    use scaffold_core::layout::{FindError, find_config};
+    if let Some(config) = given {
+        refuse_old_name(&cwd.join(config))?;
+        return Ok(config.clone());
+    }
+    match find_config(root) {
+        Ok(found) => Ok(root.join(found).display().to_string()),
+        Err(FindError::Missing) => Err(format!(
+            "{}: {}. Give the config as the first argument, or set --root to the repository that holds it.",
+            root.display(),
+            FindError::Missing
+        )),
+        Err(error) => Err(format!("{}: {error}", root.display())),
+    }
 }
 
 fn command(cmd: &str, config: &str, cwd: &Path, flags: &Flags, env: &Env, io: &mut Io) -> i32 {
@@ -2166,19 +2184,45 @@ mod tests {
     }
 
     #[test]
-    fn no_command_or_an_unknown_one_or_a_missing_config_is_a_usage_error() {
-        for items in [
-            &[][..],
-            &["nope"],
-            &["render"],
-            &["contract"],
-            &["check"],
-            &["upgrade"],
-        ] {
+    fn no_command_or_an_unknown_one_or_a_missing_version_is_a_usage_error() {
+        for items in [&[][..], &["nope"], &["upgrade"]] {
             let (code, out, err) = go(items, &here());
             assert_eq!(code, EXIT_USAGE, "{items:?}");
             assert_eq!(out, "", "{items:?}");
             assert!(err.contains("pantheon-scaffold"), "{items:?}: {err}");
+        }
+    }
+
+    #[test]
+    fn without_a_config_argument_a_root_with_no_config_is_an_error_naming_the_three_places() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().display().to_string();
+        for command in ["render", "contract", "check", "doctor"] {
+            let (code, out, err) = go(&[command, "--root", &root], &here());
+            assert_eq!(code, EXIT_ERROR, "{command}");
+            assert_eq!(out, "", "{command}");
+            assert!(
+                err.contains(
+                    "there is no scaffold config here (scaffold.pkl, .scaffold.pkl or .scaffold/config.pkl)"
+                ),
+                "{command}: {err}"
+            );
+        }
+    }
+
+    #[test]
+    fn without_a_config_argument_two_configs_are_an_error_naming_both() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("scaffold.pkl"), "x").unwrap();
+        std::fs::write(dir.path().join(".scaffold.pkl"), "y").unwrap();
+        let root = dir.path().display().to_string();
+        for command in ["render", "contract", "check", "doctor"] {
+            let (code, _, err) = go(&[command, "--root", &root], &here());
+            assert_eq!(code, EXIT_ERROR, "{command}");
+            assert!(
+                err.contains("scaffold.pkl and .scaffold.pkl are all scaffold configs"),
+                "{command}: {err}"
+            );
         }
     }
 

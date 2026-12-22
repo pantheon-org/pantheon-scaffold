@@ -27,12 +27,16 @@ pub fn refuse_old_name(path: &Path) -> Result<(), String> {
     Ok(())
 }
 
-/// Refuses a root that holds the old config file and not the new one, for a command that looks for the config in the root.
+/// Refuses a root that holds the old config file and none of the places a config may live (`scaffold.pkl`, `.scaffold.pkl`,
+/// `.scaffold/config.pkl`), for a command that looks for the config in the root.
 ///
 /// # Errors
-/// Returns an error when `root` holds `pantheon.pkl` and no `scaffold.pkl`.
+/// Returns an error when `root` holds `pantheon.pkl` and no config.
 pub fn refuse_old_name_in_root(root: &Path) -> Result<(), String> {
-    if !root.join(CONFIG_NAME).exists() && root.join(OLD_CONFIG_NAME).is_file() {
+    let no_config = crate::layout::CONFIG_PATHS
+        .iter()
+        .all(|path| !root.join(path).exists());
+    if no_config && root.join(OLD_CONFIG_NAME).is_file() {
         return Err(renamed());
     }
     Ok(())
@@ -95,6 +99,17 @@ mod tests {
         std::fs::write(dir.path().join("pantheon.pkl"), "x").unwrap();
         std::fs::write(dir.path().join("scaffold.pkl"), "y").unwrap();
         assert_eq!(refuse_old_name_in_root(dir.path()), Ok(()));
+    }
+
+    #[test]
+    fn a_root_with_the_old_file_and_a_config_in_a_new_place_is_let_through() {
+        for config in [".scaffold.pkl", ".scaffold/config.pkl"] {
+            let dir = tempfile::tempdir().unwrap();
+            std::fs::write(dir.path().join("pantheon.pkl"), "x").unwrap();
+            std::fs::create_dir_all(dir.path().join(".scaffold")).unwrap();
+            std::fs::write(dir.path().join(config), "y").unwrap();
+            assert_eq!(refuse_old_name_in_root(dir.path()), Ok(()), "{config}");
+        }
     }
 
     #[test]

@@ -11,7 +11,10 @@ age = "1.3.2"
 # .github/scripts/. Pinned exactly, like shellcheck and shfmt, so a new release cannot change a verdict.
 bats = "1.14.0"
 bun = "1.4.5"
-cargo-deny = "0.20.2"
+# cargo-deny has had no Intel macOS build since 0.21.0, so it is lazy for the same reason as hk below: `mise install
+# --include-lazy` installs it. CI's cargo-deny job does not use this pin: .github/scripts/cargo-deny.sh installs the version
+# in pkl/Tools.pkl with `cargo install`.
+cargo-deny = { version = "0.22.3", lazy = true }
 fnox = "1.33.0"
 # hk has no Intel macOS build, and mise resolves every tool before it runs anything, so a hard pin
 # here takes the whole toolset with it on that machine. Lazy keeps it out of `mise install`; install

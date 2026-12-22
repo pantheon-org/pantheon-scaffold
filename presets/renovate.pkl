@@ -12,7 +12,8 @@
 // Automerge (#716): Renovate merges each of its pull requests once the required checks pass, and leaves a red one open. The
 // repository does not allow GitHub's auto-merge, so `platformAutomerge` is off and Renovate merges on its next run, squashing as
 // the repository requires. main requires an up-to-date branch, and with automerge on Renovate rebases a pull request that fell
-// behind, inside its schedule.
+// behind. Neither waits for the schedule, which limits only when Renovate opens new branches: `automergeSchedule` is "at any
+// time" and `updateNotScheduled` is on, both by default.
 import "../pkl/GenFiles.pkl"
 import "../pkl/Presets.pkl"
 

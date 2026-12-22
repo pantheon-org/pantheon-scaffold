@@ -122,7 +122,7 @@
     },
     ".github/renovate.json5": {
       "class": "owned",
-      "hash": "7fe974cc8e326b137d2371e8ee358889dbc9c022a34ada030bbbb9b26836a217",
+      "hash": "130bf23b028d3c3f1f84e1c5c5f1051e6ce24bf2842eb3e0cc75735364e97c67",
       "builtins": [
         "renovate"
       ]
@@ -608,7 +608,7 @@
     "presets/gitignore.pkl": "08adf59cc5a6bd1684cd82164ee49aded6da71ec46cbeafc212b5d3cacb444ba",
     "presets/labels.pkl": "308c3729d9335fadb96ddb2a10334faa3c7dbadd765589020cfa76c3108174ad",
     "presets/own-deny.pkl": "d38d4d58785dc046fb7ebb4a9eb0d8fcf9a7b7b31d584befbd893f65d8f0d2e9",
-    "presets/renovate.pkl": "36928bbc278a2a58833c07a50985fcf519a7e772379077671f5d33e3db22707d",
+    "presets/renovate.pkl": "767472a6a5f29a64bb19e8e5489bf4cdcfd901d51331027fbc01c3a6b3400758",
     "presets/reporter-worker-deny.pkl": "98ccbea740244d35a08f6674b511e82173a1e3222f327439efeb299eb8054dee",
     "presets/reporter-worker.pkl": "b376b1b8646fabdeff3be36b338b3ec05de87504e75fc378adae428953a389e1",
     "presets/rust-ci.pkl": "f9de25e532864ffc56cccf6ac11f65b95459ce32b0882e7aeda7b5dbd7dcc8b2",

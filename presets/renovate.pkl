@@ -8,8 +8,20 @@
 // manager reads each tool from the header, a group moves both files in one pull request per tool, and fnox's release tags
 // lose their `v` in both, so mise.toml keeps `1.52.0` rather than `v1.52.0`. The datasources match what Renovate's mise
 // manager uses: github-releases for fnox (a github: tool) and github-tags for age (an aqua: tool).
+//
+// Automerge (#716): Renovate merges each of its pull requests once the required checks pass, and leaves a red one open. The
+// repository does not allow GitHub's auto-merge, so `platformAutomerge` is off and Renovate merges on its next run, squashing as
+// the repository requires. main requires an up-to-date branch, and with automerge on Renovate rebases a pull request that fell
+// behind. Neither waits for the schedule, which limits only when Renovate opens new branches: `automergeSchedule` is "at any
+// time" and `updateNotScheduled` is on, both by default.
 import "../pkl/GenFiles.pkl"
 import "../pkl/Presets.pkl"
+
+local automerge = #"""
+  "automerge": true,
+  "platformAutomerge": false,
+
+"""#
 
 local customManagers = #"""
   "customManagers": [
@@ -97,5 +109,5 @@ local rules =
 
 function apply(files: Mapping<String, GenFiles.GenFile>): Mapping<String, GenFiles.GenFile> =
   Presets.amendFile(files, ".github/renovate.json5", (f) -> (f) {
-    content = f.content.replaceFirst("  \"packageRules\": [\n", "\(customManagers)  \"packageRules\": [\n\(rules)")
+    content = f.content.replaceFirst("  \"packageRules\": [\n", "\(automerge)\(customManagers)  \"packageRules\": [\n\(rules)")
   })

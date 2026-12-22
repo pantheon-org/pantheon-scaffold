@@ -247,3 +247,70 @@ entries:
       text: "#704"
       url: https://github.com/pantheon-org/pantheon-scaffold/issues/704
     review_by: "2027-06-21"
+  - id: no-pkl-toml-renderer
+    what: Rendering the Builtins' TOML files with pkl-pantry's pkl.toml, as a PklProject dependency or a vendored copy
+    why: >-
+      pkl.toml 1.0.3 renders none of the 11 TOML files byte for byte: it has no
+      comments, puts every array on one line, turns inline tables into sections,
+      drops empty arrays and loses the trailing newlines of multi-line strings.
+      Its .mise.toml breaks check-toolchain-version.sh, and adoption would strip
+      the comments from every consumer's owned TOML files (ADR-0059).
+    decided: "2026-12-22"
+    status: active
+    reopen_if: >-
+      A pkl.toml release, or a TomlRenderer built into Pkl, emits comments,
+      inline tables and multi-line arrays and keeps empty arrays, or the owner
+      decides generated TOML files no longer carry comments.
+    decided_in:
+      text: "#510"
+      url: https://github.com/pantheon-org/pantheon-scaffold/issues/510#issuecomment-7931937848
+    review_by: "2027-06-22"
+  - id: no-pkl-pantry-github-actions-model
+    what: Modelling the rendered workflows with pkl-pantry's com.github.actions, com.github.actions.contrib or io.github.typesafegithub
+    why: >-
+      None of the 27 rendered workflows comes out byte-identical, and 3 do not
+      fit its types (cancel-in-progress typed as Boolean, two issue events
+      missing). It has nothing for the scaffold's headers, path gating, watcher
+      jobs or pin records, and its checks largely repeat actionlint (ADR-0059).
+    decided: "2026-12-22"
+    status: active
+    reopen_if: >-
+      The package accepts expressions wherever GitHub does and keeps its trigger
+      events current, or the owner drops the byte-stable layout and headers of
+      the rendered workflows.
+    decided_in:
+      text: "#511"
+      url: https://github.com/pantheon-org/pantheon-scaffold/issues/511#issuecomment-7931938288
+    review_by: "2027-06-22"
+  - id: no-pkl-pantry-dependabot-managed-actions
+    what: Pinning actions with pkl-pantry's pkl.github.dependabotManagedActions
+    why: >-
+      It resolves commits over the network during evaluation, keeps a second
+      copy of each pin beside Pins.pkl, and writes a dependabot.yml that bumps
+      the rendered workflows, against ADR-0036 and the owned-file rule
+      (ADR-0059).
+    decided: "2026-12-22"
+    status: active
+    reopen_if: >-
+      ADR-0036 is superseded, so that gh actions-lock no longer owns action
+      pinning in rendered workflows.
+    decided_in:
+      text: "#512"
+      url: https://github.com/pantheon-org/pantheon-scaffold/issues/512#issuecomment-7931938695
+    review_by: "2027-06-22"
+  - id: no-pkl-pantry-dependabot-config
+    what: Rendering dependabot.yml with pkl-pantry's com.github.dependabot
+    why: >-
+      Its output parses to the same data but orders keys by the package's class
+      and adds a trailing newline, so 30 baseline configurations and every
+      Dependabot consumer's owned file would change, while its schema checks
+      guard only values the Builtin fixes in code (ADR-0059).
+    decided: "2026-12-22"
+    status: active
+    reopen_if: >-
+      The dependabot Builtin takes Dependabot settings from consumers, or the
+      package's renderer keeps the author's key order.
+    decided_in:
+      text: "#512"
+      url: https://github.com/pantheon-org/pantheon-scaffold/issues/512#issuecomment-7931938695
+    review_by: "2027-06-22"

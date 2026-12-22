@@ -296,24 +296,26 @@ Render or check the backlog order
 
 ## `scaffold-release backlog render`
 
-- **Usage:** `scaffold-release backlog render [--issues <FILE>] [--readiness <FIELD>]`
+- **Usage:** `scaffold-release backlog render [FLAGS]`
 
 Print the order
 
 ### Flags
 - **`--issues <FILE>`** — Saved issues payload
-- **`--readiness <FIELD>`** — Rank only issues whose FIELD reads Ready
+- **`--gate <GATE>`** — Rank only issues at a planned or started native Status: status
+- **`--readiness <FIELD>`** — Rank only issues whose FIELD reads Ready (deprecated: use --gate status)
 - **`-h --help`** — Print help
 
 ## `scaffold-release backlog check`
 
-- **Usage:** `scaffold-release backlog check [--issues <FILE>] [--readiness <FIELD>]`
+- **Usage:** `scaffold-release backlog check [FLAGS]`
 
 Check every open issue is rated
 
 ### Flags
 - **`--issues <FILE>`** — Saved issues payload
-- **`--readiness <FIELD>`** — Rank only issues whose FIELD reads Ready
+- **`--gate <GATE>`** — Rank only issues at a planned or started native Status: status
+- **`--readiness <FIELD>`** — Rank only issues whose FIELD reads Ready (deprecated: use --gate status)
 - **`-h --help`** — Print help
 
 ## `scaffold-release notify`

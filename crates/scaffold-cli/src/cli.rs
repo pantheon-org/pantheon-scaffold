@@ -3,7 +3,7 @@
 use std::path::{Component, Path, PathBuf};
 use std::str::FromStr;
 
-use scaffold_core::backlog::Action;
+use scaffold_core::backlog::{Action, GateName};
 use usage_rs::{Args, Cli, Subcommands};
 
 use crate::Flags;
@@ -351,7 +351,11 @@ pub(crate) struct BacklogRenderArgs {
     #[usage(long, value_name = "FILE")]
     pub(crate) issues: Option<String>,
 
-    /// Rank only issues whose FIELD reads Ready
+    /// Rank only issues at a planned or started native Status: status
+    #[usage(long, value_name = "GATE")]
+    pub(crate) gate: Option<GateName>,
+
+    /// Rank only issues whose FIELD reads Ready (deprecated: use --gate status)
     #[usage(long, value_name = "FIELD")]
     pub(crate) readiness: Option<String>,
 }
@@ -362,7 +366,11 @@ pub(crate) struct BacklogPublishArgs {
     #[usage(long, value_name = "FILE")]
     pub(crate) issues: Option<String>,
 
-    /// Rank only issues whose FIELD reads Ready
+    /// Rank only issues at a planned or started native Status: status
+    #[usage(long, value_name = "GATE")]
+    pub(crate) gate: Option<GateName>,
+
+    /// Rank only issues whose FIELD reads Ready (deprecated: use --gate status)
     #[usage(long, value_name = "FIELD")]
     pub(crate) readiness: Option<String>,
 
@@ -471,6 +479,7 @@ pub(crate) enum Invocation {
         action: Action,
         issues: Option<String>,
         dry_run: bool,
+        gate: Option<GateName>,
         readiness: Option<String>,
     },
 }
@@ -647,12 +656,14 @@ fn backlog_invocation(c: BacklogArgs) -> Invocation {
             action: Action::Render,
             issues: r.issues,
             dry_run: false,
+            gate: r.gate,
             readiness: r.readiness,
         },
         BacklogAction::Publish(p) => Invocation::Backlog {
             action: Action::Publish,
             issues: p.issues,
             dry_run: p.dry_run,
+            gate: p.gate,
             readiness: p.readiness,
         },
     }

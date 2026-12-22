@@ -498,12 +498,22 @@ esac
         let mut issues = None;
         let mut dry_run = false;
         let mut readiness = None;
+        let mut gate = None;
         while let Some(word) = words.next() {
             match *word {
                 "--issues" => issues = Some(*words.next().expect("the test passes an issue file")),
                 "--dry-run" => dry_run = true,
                 "--readiness" => {
                     readiness = Some((*words.next().expect("the test names a field")).to_owned());
+                }
+                "--gate" => {
+                    gate = Some(
+                        words
+                            .next()
+                            .expect("the test names a gate")
+                            .parse::<GateName>()
+                            .expect("the test names a known gate"),
+                    );
                 }
                 other => panic!("test helper does not understand {other:?}"),
             }
@@ -514,7 +524,7 @@ esac
             action,
             source: issues,
             dry_run,
-            gate: Gate::from(readiness),
+            gate: Gate::choose(gate, readiness).expect("the test gives one gate"),
         };
         let code = command(
             &request,
@@ -1125,3 +1135,4 @@ fn every_page_of_branches_is_read() {
 
 mod readiness;
 mod shipped;
+mod status;

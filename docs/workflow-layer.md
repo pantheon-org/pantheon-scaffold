@@ -293,13 +293,21 @@ clock, so the same tracker renders the same page, and the issue changes only whe
 
 A pull request opening or merging, and a field edited on its own, send no `issues` event, so those reach the page at the nightly run.
 
-`render` and `publish` (and `scaffold-release backlog render` and `check`) take `--readiness <field>`, which gates the ranked tables on a
-single-select issue field ([#684](https://github.com/pantheon-org/pantheon-scaffold/issues/684)). An issue that no section above claims is
-ranked only when that field reads `Ready`; otherwise it is listed under **Needs review**, after "Possibly shipped" and before the
-priorities, and the summary line counts it. Without the flag the page is unchanged, whatever the field says. Under the flag every
-command warns, without failing, when no issue carries a value for the field (a misspelt or missing field would otherwise leave every
-open issue waiting; a workflow token cannot list the owner's fields to check the name), and `scaffold-release backlog check` fails on
-a value other than `Backlog` or `Ready`.
+`render` and `publish` (and `scaffold-release backlog render` and `check`) take `--gate status`, which gates the ranked tables on the
+issue's native Status ([#757](https://github.com/pantheon-org/pantheon-scaffold/issues/757)). An issue that no section above claims is
+ranked only when its Status is in the `planned` or `started` category (`Todo`, `In progress` or `In review` by default); otherwise,
+including an issue with no Status, it is listed under **Needs review**, after "Possibly shipped" and before the priorities, and the
+summary line counts it. The category key decides, not the status name, so a renamed status still gates, and an issue field that
+happens to be named `Status` is not read. Without the flag the page is unchanged. Under the flag every command warns, without
+failing, when no issue carries a Status (statuses not enabled for the repository would otherwise leave every open issue waiting),
+and `scaffold-release backlog check` fails on a category key other than `backlog`, `planned`, `started`, `completed`,
+`not_planned` or `duplicate`.
+
+`--readiness <field>` is the earlier gate on a single-select issue field
+([#684](https://github.com/pantheon-org/pantheon-scaffold/issues/684)), deprecated in favour of `--gate status`; the two flags
+cannot be given together. Under it an issue is ranked only when the field reads `Ready`, every command warns when no issue carries
+a value for the field (a workflow token cannot list the owner's fields to check the name), and `scaffold-release backlog check`
+fails on a value other than `Backlog` or `Ready`.
 Non-work issues are left out of the page and the check: any issue of type `Dashboard`, which includes the published Backlog issue
 and Renovate's pinned Dependency Dashboard, with the published page's body marker and Renovate's fixed title together with its
 dashboard body signature kept as fallbacks for older payloads. A repository without the

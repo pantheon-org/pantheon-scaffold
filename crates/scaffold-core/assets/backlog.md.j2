@@ -44,8 +44,7 @@ Close the issue, or open the pull request that finishes it; nothing here closes 
 {% endif %}
 {% if review %}## Needs review ({{ review | length }})
 
-`{{ field }}` is not `{{ ready }}`: the issue review has not passed the issue, or no person has set it. Only `{{ ready }}`
-issues are ranked below.
+{{ rule }}
 
 | Issue | Type | Priority | Effort | Opened | Title |
 |---|---|---|---|---|---|

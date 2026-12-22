@@ -319,13 +319,14 @@ Print or publish the backlog order
 
 ## `pantheon-scaffold backlog render`
 
-- **Usage:** `pantheon-scaffold backlog render [--issues <FILE>] [--readiness <FIELD>]`
+- **Usage:** `pantheon-scaffold backlog render [FLAGS]`
 
 Print the backlog page
 
 ### Flags
 - **`--issues <FILE>`** — Saved issues payload
-- **`--readiness <FIELD>`** — Rank only issues whose FIELD reads Ready
+- **`--gate <GATE>`** — Rank only issues at a planned or started native Status: status
+- **`--readiness <FIELD>`** — Rank only issues whose FIELD reads Ready (deprecated: use --gate status)
 - **`-h --help`** — Print help
 
 ## `pantheon-scaffold backlog publish`
@@ -336,6 +337,7 @@ Publish the backlog page to its issue
 
 ### Flags
 - **`--issues <FILE>`** — Saved issues payload
-- **`--readiness <FIELD>`** — Rank only issues whose FIELD reads Ready
+- **`--gate <GATE>`** — Rank only issues at a planned or started native Status: status
+- **`--readiness <FIELD>`** — Rank only issues whose FIELD reads Ready (deprecated: use --gate status)
 - **`--dry-run`** — Print and say what would change, writing nothing
 - **`-h --help`** — Print help

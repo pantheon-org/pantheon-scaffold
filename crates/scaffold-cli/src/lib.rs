@@ -224,19 +224,26 @@ pub fn run_with_env<S: AsRef<OsStr>>(
             action,
             issues,
             dry_run,
+            gate,
             readiness,
-        } => scaffold_core::backlog::command(
-            &scaffold_core::backlog::Request {
-                action,
-                source: issues.as_deref(),
-                dry_run,
-                gate: readiness.into(),
-            },
-            cwd,
-            "gh",
-            io.out,
-            io.err,
-        ),
+        } => match scaffold_core::backlog::Gate::choose(gate, readiness) {
+            Ok(gate) => scaffold_core::backlog::command(
+                &scaffold_core::backlog::Request {
+                    action,
+                    source: issues.as_deref(),
+                    dry_run,
+                    gate,
+                },
+                cwd,
+                "gh",
+                io.out,
+                io.err,
+            ),
+            Err(problem) => {
+                io.complain(&problem);
+                EXIT_USAGE
+            }
+        },
     }
 }
 
@@ -2067,6 +2074,38 @@ mod tests {
         assert_eq!((code, err.as_str()), (EXIT_OK, ""));
         assert!(out.contains("## Needs review (1)"), "{out}");
         assert!(!out.contains("## High"), "{out}");
+    }
+
+    #[test]
+    fn backlog_ranks_only_issues_at_a_ready_status_under_the_status_gate() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("issues.json"),
+            r#"[{"number":1,"state":"OPEN","issueType":{"name":"Task"},"status":{"name":"Todo","category":{"key":"planned"}},"issueFieldValues":{"nodes":[{"field":{"name":"Priority"},"value":"High"},{"field":{"name":"Effort"},"value":"Low"}]}},{"number":2,"state":"OPEN","issueType":{"name":"Task"},"status":{"name":"Backlog","category":{"key":"backlog"}},"issueFieldValues":{"nodes":[{"field":{"name":"Priority"},"value":"High"},{"field":{"name":"Effort"},"value":"Low"},{"field":{"name":"Readiness"},"value":"Ready"}]}}]"#,
+        )
+        .unwrap();
+        let args = ["backlog", "render", "--issues", "issues.json"];
+        let gated = [&args[..], &["--gate", "status"]].concat();
+        let (code, out, err) = go(&gated, dir.path());
+        assert_eq!((code, err.as_str()), (EXIT_OK, ""));
+        assert!(out.contains("## Needs review (1)"), "{out}");
+        assert!(out.contains("## High (1)"), "{out}");
+
+        let both = [&gated[..], &["--readiness", "Readiness"]].concat();
+        let (code, _, err) = go(&both, dir.path());
+        assert_eq!(code, EXIT_USAGE);
+        assert!(
+            err.contains("give --gate or --readiness, not both"),
+            "{err}"
+        );
+
+        let unknown = [&args[..], &["--gate", "Status"]].concat();
+        let (code, _, err) = go(&unknown, dir.path());
+        assert_eq!(code, EXIT_USAGE);
+        assert!(
+            err.contains("--gate must be status, not \"Status\""),
+            "{err}"
+        );
     }
 
     #[test]

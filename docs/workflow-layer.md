@@ -499,7 +499,7 @@ A folder that a tool writes (a build, a package manager, a test runner, the scaf
 
 The script matches whole folder names at any depth (`target/` and `crates/a/target/`, not `target.md` or `my.cache/`), and a name with a slash matches only those folders in that order. It names the outermost match once, and prints `git rm -r --cached <folder>` and the `.gitignore` line that fix it.
 
-The list follows `options.ecosystem`, and matches what the `gitignore` builtin ignores:
+The list follows `options.ecosystem`, and matches the folders the `gitignore` builtin ignores (it also ignores a few files, such as `.env`, which are not caches):
 
 | Ecosystem | Folders |
 |---|---|

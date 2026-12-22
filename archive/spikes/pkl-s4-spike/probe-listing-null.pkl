@@ -1,5 +1,0 @@
-output {
-  renderer = new YamlRenderer {}
-}
-
-values = new Listing<Any?> { null; "a" }

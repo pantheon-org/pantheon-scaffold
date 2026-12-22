@@ -510,7 +510,7 @@
     },
     ".gitignore": {
       "class": "owned",
-      "hash": "74c8d6f32c3cc39d4de96653f22e301368b4b6487334565722b42739cf385478",
+      "hash": "846522406bd03e4bfaee06f27cf8ec2e0162f483c30c72af458f62cc635aa46a",
       "builtins": [
         "gitignore"
       ]
@@ -575,7 +575,7 @@
   "presets": {
     "presets/adoption-receiver.pkl": "186cf25cf095e118de08bead33e76ca4cfde2bf56921a31a98184b9d7e0c953d",
     "presets/backlog-issue.pkl": "176195d7c54ec94011959569a752375e9358cf6349f9d53542cdd6ddc6583ff3",
-    "presets/gitignore.pkl": "08adf59cc5a6bd1684cd82164ee49aded6da71ec46cbeafc212b5d3cacb444ba",
+    "presets/gitignore.pkl": "1d3966e7b94723224e97c93b2ee844b3f5f9a849934ad1805cfe388eeee9c0df",
     "presets/labels.pkl": "308c3729d9335fadb96ddb2a10334faa3c7dbadd765589020cfa76c3108174ad",
     "presets/own-deny.pkl": "d38d4d58785dc046fb7ebb4a9eb0d8fcf9a7b7b31d584befbd893f65d8f0d2e9",
     "presets/renovate.pkl": "767472a6a5f29a64bb19e8e5489bf4cdcfd901d51331027fbc01c3a6b3400758",

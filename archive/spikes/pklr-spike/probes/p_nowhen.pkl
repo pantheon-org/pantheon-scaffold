@@ -1,6 +1,0 @@
-amends "t_nowhen.pkl"
-
-opts {
-  toolchain = "1.96.1"
-  agnix = false
-}

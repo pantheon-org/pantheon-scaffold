@@ -800,6 +800,36 @@ fn a_snapshot_writes_one_file_for_each_configuration_with_what_the_runner_did() 
 }
 
 #[test]
+fn the_root_configuration_is_found_at_scaffold_config_pkl_too() {
+    let (tree, work) = (mini_tree(), tempfile::tempdir().unwrap());
+    std::fs::create_dir_all(tree.path().join(".scaffold")).unwrap();
+    std::fs::rename(
+        tree.path().join("scaffold.pkl"),
+        tree.path().join(".scaffold/config.pkl"),
+    )
+    .unwrap();
+    let runner = fake_runner(work.path(), false);
+    let out = work.path().join("out");
+    let (code, log, err) = snapshot_of(tree.path(), &runner, &out, &[]);
+    assert_eq!((code, err.as_str()), (0, ""));
+    assert!(log.lines().next().unwrap().starts_with("root:"), "{log}");
+    assert!(out.join("root.json").exists());
+}
+
+#[test]
+fn a_tree_with_two_root_configurations_is_an_error_naming_both() {
+    let (tree, work) = (mini_tree(), tempfile::tempdir().unwrap());
+    std::fs::write(tree.path().join(".scaffold.pkl"), "y").unwrap();
+    let runner = fake_runner(work.path(), false);
+    let (code, _, err) = snapshot_of(tree.path(), &runner, &work.path().join("out"), &[]);
+    assert_eq!(code, 1);
+    assert!(
+        err.contains("scaffold.pkl and .scaffold.pkl are all scaffold configs"),
+        "{err}"
+    );
+}
+
+#[test]
 fn a_snapshot_for_the_old_api_writes_the_old_call_and_a_tree_without_a_root_configuration_has_none()
 {
     let (tree, work) = (mini_tree(), tempfile::tempdir().unwrap());

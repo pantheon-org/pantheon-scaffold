@@ -12,7 +12,7 @@ const WORKFLOW: &str = ".github/workflows/cargo-deny.yml";
 const WORKER: &str = "crates/scaffold-reporter-worker";
 
 static ROOT_CONTRACT: LazyLock<Value> =
-    LazyLock::new(|| eval(&root().join("scaffold.pkl")).unwrap_or_else(|e| panic!("{e}")));
+    LazyLock::new(|| eval(&root().join(".scaffold/config.pkl")).unwrap_or_else(|e| panic!("{e}")));
 
 fn steps(contract: &Value) -> Vec<Value> {
     let workflow = parse_yaml(content(contract, WORKFLOW)).expect("the workflow parses");

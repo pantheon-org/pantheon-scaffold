@@ -20,7 +20,7 @@ fn contract() -> Value {
     static CONTRACT: OnceLock<Value> = OnceLock::new();
     CONTRACT
         .get_or_init(|| {
-            eval(&root().join("scaffold.pkl")).unwrap_or_else(|e| {
+            eval(&root().join(".scaffold/config.pkl")).unwrap_or_else(|e| {
                 panic!("scaffold.pkl does not evaluate and match the schema: {e}")
             })
         })

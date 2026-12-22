@@ -19,7 +19,7 @@ const GUIDE: &str = "docs/guides/fnox-github-app-token.md";
 const TOOLS: [&str; 2] = ["fnox", "age"];
 
 static ROOT_CONTRACT: LazyLock<Value> =
-    LazyLock::new(|| eval(&root().join("scaffold.pkl")).unwrap_or_else(|e| panic!("{e}")));
+    LazyLock::new(|| eval(&root().join(".scaffold/config.pkl")).unwrap_or_else(|e| panic!("{e}")));
 
 /// The rendered file as JSON: its header is `//` comment lines, which JSON5 allows, above plain JSON.
 fn config(contract: &Value) -> Value {

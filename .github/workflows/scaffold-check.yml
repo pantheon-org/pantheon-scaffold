@@ -62,4 +62,4 @@ jobs:
         rustup toolchain install 1.96.1 --profile minimal
         rustup default 1.96.1
     - name: Check that the scaffold files match the render
-      run: mise x -- cargo run -q -p scaffold-cli --locked -- check scaffold.pkl --allow-local-package pkl
+      run: mise x -- cargo run -q -p scaffold-cli --locked -- check .scaffold/config.pkl --allow-local-package pkl

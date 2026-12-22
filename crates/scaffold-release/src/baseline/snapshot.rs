@@ -1,7 +1,7 @@
 //! Renders a pantheon-scaffold tree with one binary and writes what came out, one JSON file per configuration. Ported from
 //! `runner/scripts/builtins-baseline/snapshot.ts`: the folder it writes was byte for byte the one the TypeScript wrote, until the pins of the files under `.github/` and of the manifest were masked in the hashes.
 //!
-//! Configurations: the tree's own `scaffold.pkl`, every `crates/scaffold-package-tests/fixtures/*/scaffold.pkl`, and an option matrix written into
+//! Configurations: the tree's own config (`scaffold.pkl`, `.scaffold.pkl` or `.scaffold/config.pkl`), every `crates/scaffold-package-tests/fixtures/*/scaffold.pkl`, and an option matrix written into
 //! `<out dir>/_matrix` (skills, binary, compositeAction, features, plus error paths), all built on the tree's `pkl/` folder. Per
 //! configuration: the exit code, stdout and stderr of `contract`, `render` and `check`, every file written (path, mode, sha256) and the
 //! manifest as text. The tree path and the render directory are replaced by placeholders.
@@ -371,8 +371,10 @@ fn collect_configs(
         move |e: std::io::Error| format!("{}: {e}", path.display())
     };
     let mut configs: Vec<(String, PathBuf)> = Vec::new();
-    if tree.join("scaffold.pkl").exists() {
-        configs.push(("root".to_owned(), tree.join("scaffold.pkl")));
+    match scaffold_core::layout::find_config(tree) {
+        Ok(found) => configs.push(("root".to_owned(), tree.join(found))),
+        Err(scaffold_core::layout::FindError::Missing) => {}
+        Err(error) => return Err(format!("{}: {error}", tree.display())),
     }
     let fixtures = fixtures_dir(tree);
     let mut names: Vec<String> = std::fs::read_dir(&fixtures)

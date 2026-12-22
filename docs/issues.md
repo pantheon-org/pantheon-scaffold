@@ -211,7 +211,7 @@ and the fields cannot say. A label every consumer should get belongs in the `syn
 Builtin's asset, `pkl/Builtins/sync-labels/assets/labels.txt` (or `labels.non-rust.txt`), which
 renders `.github/labels.txt` for every repository; editing only the rendered file would fail
 `check` on the next render. This repository's own `tech-debt` label — work that makes the
-project easier to maintain with no change in behaviour — is added by `presets/labels.pkl` to
+project easier to maintain with no change in behaviour — is added by `.scaffold/presets/labels.pkl` to
 this repository's rendered `.github/labels.txt`, so `Sync Labels` creates it here and no
 consumer gets it. A tech-debt issue carries that label and is filed as a sub-issue of the
 umbrella issue (#451) ([issue skill](../.agents/skills/issue/SKILL.md)).
@@ -259,8 +259,8 @@ Builtin and render:
 4. Render and commit the Builtin and the rendered files together:
 
    ```bash
-   cargo run -p scaffold-cli -- render scaffold.pkl --allow-local-package pkl
-   cargo run -q -p scaffold-cli --locked -- check scaffold.pkl --allow-local-package pkl
+   cargo run -p scaffold-cli -- render .scaffold/config.pkl --allow-local-package pkl
+   cargo run -q -p scaffold-cli --locked -- check .scaffold/config.pkl --allow-local-package pkl
    ```
 
 5. Parse the rendered file with a YAML parser before committing. GitHub ignores a

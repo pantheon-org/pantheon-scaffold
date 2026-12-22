@@ -11,7 +11,7 @@ const TECH_DEBT: &str =
     "tech-debt|5319e7|Work that makes the project easier to maintain, with no change in behaviour";
 
 static ROOT_CONTRACT: LazyLock<Value> =
-    LazyLock::new(|| eval(&root().join("scaffold.pkl")).unwrap_or_else(|e| panic!("{e}")));
+    LazyLock::new(|| eval(&root().join(".scaffold/config.pkl")).unwrap_or_else(|e| panic!("{e}")));
 
 #[test]
 fn this_repository_renders_the_tech_debt_label_through_its_own_preset() {

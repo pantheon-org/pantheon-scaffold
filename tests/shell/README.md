@@ -36,7 +36,7 @@ The suite needs `git`, `jq`, `tar` and mikefarah `yq` v4 on the `PATH`; GitHub-h
 `#!/usr/bin/env bash`, with its 3 leading spaces removed) and running it with the real `fnox` and `age`; only `gh` is stubbed. A guide edit
 that breaks the script, or changes it away from what the tests expect, fails the file. The task header `#MISE tools={ ... }` must name the
 same `fnox` and `age` versions as `mise.toml`, so bumping either pin also means changing the header in the guide and in the task file.
-Renovate does both in one pull request per tool, through the custom managers in `presets/renovate.pkl`. The
+Renovate does both in one pull request per tool, through the custom managers in `.scaffold/presets/renovate.pkl`. The
 interactive prompt needs a terminal and is not tested here. Another fnox provider is stood in for by fnox's `plain` provider (clear text, so
 `--allow-plain`); no real sign-in, keychain or cloud store is exercised. The file also checks that the guide still documents an existing
 fnox setup (another provider, the native `github-app` lease, its permission filter and the `Resource not accessible by integration` message),
@@ -105,5 +105,5 @@ pull request. A change to what a script does is a separate pull request.
 
 A script that is also a Builtin asset is rendered into `.github/scripts/` by this repository's own `scaffold.pkl`, and its test lives
 beside the Builtin in `pkl/Builtins/<name>/tests/`. Change its asset under `pkl/Builtins/<name>/assets/`, then render it with
-`cargo run -p scaffold-cli -- render scaffold.pkl --allow-local-package pkl`; `check` fails when the rendered copy drifts from the asset.
+`cargo run -p scaffold-cli -- render .scaffold/config.pkl --allow-local-package pkl`; `check` fails when the rendered copy drifts from the asset.
 Templated scripts are tested through their rendered copy under `.github/scripts/`.

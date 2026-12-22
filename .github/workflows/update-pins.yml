@@ -120,8 +120,8 @@ jobs:
       - name: Render the repository and check it
         run: |
           if git diff --quiet pkl/Pins.pkl; then echo "No pin changed."; exit 0; fi
-          mise x -- "$RUNNER_TEMP/tool/pantheon-scaffold" render scaffold.pkl --allow-local-package pkl
-          mise x -- "$RUNNER_TEMP/tool/pantheon-scaffold" check scaffold.pkl --allow-local-package pkl
+          mise x -- "$RUNNER_TEMP/tool/pantheon-scaffold" render .scaffold/config.pkl --allow-local-package pkl
+          mise x -- "$RUNNER_TEMP/tool/pantheon-scaffold" check .scaffold/config.pkl --allow-local-package pkl
       - name: Pack what changed into one tar
         id: pack
         run: |

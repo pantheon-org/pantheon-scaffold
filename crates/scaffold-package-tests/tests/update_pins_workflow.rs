@@ -337,11 +337,11 @@ fn the_pins_job_installs_the_pinned_tools_from_the_lock_file_and_runs_the_runner
     let render = index_of("pins", "tool/pantheon-scaffold\" render");
     assert!(install < render);
     assert!(run_of(&steps("pins")[render]).contains(
-        "mise x -- \"$RUNNER_TEMP/tool/pantheon-scaffold\" render scaffold.pkl --allow-local-package pkl"
+        "mise x -- \"$RUNNER_TEMP/tool/pantheon-scaffold\" render .scaffold/config.pkl --allow-local-package pkl"
     ));
     assert!(
         run_of(&steps("pins")[index_of("pins", "tool/pantheon-scaffold\" check")]).contains(
-            "mise x -- \"$RUNNER_TEMP/tool/pantheon-scaffold\" check scaffold.pkl --allow-local-package pkl"
+            "mise x -- \"$RUNNER_TEMP/tool/pantheon-scaffold\" check .scaffold/config.pkl --allow-local-package pkl"
         )
     );
 }

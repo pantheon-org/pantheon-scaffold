@@ -70,12 +70,22 @@ fn copy_of_this_repository() -> tempfile::TempDir {
 
 fn render_and_check(dir: &Path) {
     let rendered = run(
-        &["render", "scaffold.pkl", "--allow-local-package", "pkl"],
+        &[
+            "render",
+            ".scaffold/config.pkl",
+            "--allow-local-package",
+            "pkl",
+        ],
         dir,
     );
     assert_eq!(rendered.code, 0, "render: {}{}", rendered.out, rendered.err);
     let checked = run(
-        &["check", "scaffold.pkl", "--allow-local-package", "pkl"],
+        &[
+            "check",
+            ".scaffold/config.pkl",
+            "--allow-local-package",
+            "pkl",
+        ],
         dir,
     );
     assert_eq!(checked.code, 0, "check: {}{}", checked.out, checked.err);
@@ -257,7 +267,12 @@ fn apply_and_verify(update_job: &Path, work: &Path, record: &Path) {
 
     // The clone passes the same check as the pull request will, and its files are the files of this repository.
     let checked = run(
-        &["check", "scaffold.pkl", "--allow-local-package", "pkl"],
+        &[
+            "check",
+            ".scaffold/config.pkl",
+            "--allow-local-package",
+            "pkl",
+        ],
         update_job,
     );
     assert_eq!(

@@ -2,10 +2,10 @@
 // receives reports. A consumer that opted in (the `telemetry` Builtin) sends its report and its OIDC token to the verifier (a Cloudflare Worker,
 // crates/scaffold-reporter-worker), which posts one comment on the "Adoption reports" issue under the reporter App. This workflow runs only for that App's comments, hands the body to `scaffold-release adoption receive` as data, keeps the
 // record on the `adoption-data` branch, and deletes the comment. Weekly it names the consumers that reported and then went silent.
-import "../pkl/Jobs.pkl"
-import "../pkl/Pins.pkl"
-import "../pkl/Steps.pkl"
-import "../pkl/Workflows.pkl"
+import "../../pkl/Jobs.pkl"
+import "../../pkl/Pins.pkl"
+import "../../pkl/Steps.pkl"
+import "../../pkl/Workflows.pkl"
 
 /// The App's bot account and the issue's title: a comment from anyone else, or on any other issue, runs nothing.
 local const reporter = "pantheon-scaffold-reporter[bot]"

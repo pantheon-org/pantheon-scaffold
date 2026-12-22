@@ -54,7 +54,7 @@ else
 fi
 
 emit rust '^(crates/|src/|tests/|benches/|examples/|Cargo\.toml$|Cargo\.lock$|.*\.rs$|rust-toolchain\.toml$|\.cargo/|deny\.toml$|build\.rs$)'
-emit pkl '^(pkl/|presets/|scaffold\.pkl$|.*\.pkl$|contract\.schema\.json$)'
+emit pkl '^(pkl/|presets/|scaffold\.pkl$|\.scaffold/|\.scaffold\.pkl$|.*\.pkl$|contract\.schema\.json$)'
 emit workflows '^(\.github/|action\.yml$|\.plumber\.yaml$)'
 emit skills '^(skills/|\.agents/|\.claude/|\.opencode/|\.agnix\.toml$|AGENTS\.md$|CLAUDE\.md$)'
 emit deps '^(Cargo\.(toml|lock)$|deny\.toml$|\.mise\.toml$|mise\.toml$|mise\.lock$|mise\..*\.toml$|rust-toolchain\.toml$|\.cargo/|dist-workspace\.toml$|package(-lock)?\.json$|pnpm-lock\.yaml$|yarn\.lock$|bun\.lockb?$|go\.(mod|sum)$|pyproject\.toml$|requirements.*\.txt$|Pipfile(\.lock)?$|poetry\.lock$|uv\.lock$|Gemfile(\.lock)?$|\.github/dependabot\.yml$|\.github/renovate\.json5$)'
@@ -62,9 +62,9 @@ emit release '^(CHANGELOG\.md$|Cargo\.toml$|Cargo\.lock$|dist-workspace\.toml$|r
 emit scripts '^(\.github/scripts/|.*\.sh$|Makefile$|justfile$|mise\.toml$|\.mise\.toml$)'
 
 # This repository's own gates (ci.yml).
-emit package '^(pkl/|presets/|scaffold\.pkl$|crates/scaffold-package-tests/fixtures/)'
-emit features '^(crates/|features/|pkl/|scaffold\.pkl$|presets/|Cargo\.(toml|lock)$)'
-emit baseline '^(pkl/|presets/|scaffold\.pkl$|crates/scaffold-(cli|core|release)/|crates/scaffold-package-tests/fixtures/|Cargo\.(toml|lock)$)'
+emit package '^(pkl/|presets/|scaffold\.pkl$|\.scaffold/|\.scaffold\.pkl$|crates/scaffold-package-tests/fixtures/)'
+emit features '^(crates/|features/|pkl/|scaffold\.pkl$|presets/|\.scaffold/|\.scaffold\.pkl$|Cargo\.(toml|lock)$)'
+emit baseline '^(pkl/|presets/|scaffold\.pkl$|\.scaffold/|\.scaffold\.pkl$|crates/scaffold-(cli|core|release)/|crates/scaffold-package-tests/fixtures/|Cargo\.(toml|lock)$)'
 emit binary '^(crates/|Cargo\.(toml|lock)$|dist-workspace\.toml$|rust-toolchain\.toml$|\.cargo/)'
 emit consumer '^(pkl/|crates/scaffold-core/src/|crates/scaffold-cli/src/)'
 emit not_doing '^(docs/not-doing\.(md|yaml)$|crates/scaffold-release/|\.github/scripts/check-not-doing\.sh$)'

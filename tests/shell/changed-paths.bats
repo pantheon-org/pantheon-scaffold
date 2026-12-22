@@ -55,6 +55,27 @@ outputs() { sed -n "s/^$1=//p" "$GITHUB_OUTPUT"; }
   [ "$(outputs binary)" = false ]
 }
 
+@test "changed-paths: a change under .scaffold/ turns on package, features and baseline like the old layout" {
+  write_file .scaffold/presets/ci.pkl
+  commit_all scaffold-presets
+  run bash "$SCRIPTS/changed-paths.sh" "$base"
+  [ "$status" -eq 0 ]
+  [ "$(outputs package)" = true ]
+  [ "$(outputs features)" = true ]
+  [ "$(outputs baseline)" = true ]
+  [ "$(outputs binary)" = false ]
+}
+
+@test "changed-paths: a change to .scaffold.pkl turns on package, features and baseline" {
+  write_file .scaffold.pkl
+  commit_all scaffold-config
+  run bash "$SCRIPTS/changed-paths.sh" "$base"
+  [ "$status" -eq 0 ]
+  [ "$(outputs package)" = true ]
+  [ "$(outputs features)" = true ]
+  [ "$(outputs baseline)" = true ]
+}
+
 @test "changed-paths: a change to a workflow or a script turns every gate on" {
   write_file .github/scripts/anything.sh
   commit_all script

@@ -178,7 +178,7 @@
     },
     ".github/scripts/changed-paths.sh": {
       "class": "owned",
-      "hash": "0b557388ccda9bdeb712e28fb957f660d5cb8a460c8f4ede246ff21bb5f1033b",
+      "hash": "bae07e07424b7df6295fdedca8663e1d1edb4757766782753089cc410545f152",
       "builtins": [
         "agnix",
         "aislop",
@@ -505,7 +505,7 @@
     },
     ".github/workflows/scaffold-check.yml": {
       "class": "owned",
-      "hash": "2f285c54475a6bbaaa101ae922bb62b7c2fa0be2de3eec99544df86c6d71bfbd",
+      "hash": "063e22a605d2ba38e6ed582d2b78f86eed0b03694f25647c1e81a8cb721509c0",
       "builtins": [
         "scaffold-check"
       ]
@@ -603,15 +603,15 @@
     }
   },
   "presets": {
-    "presets/adoption-receiver.pkl": "186cf25cf095e118de08bead33e76ca4cfde2bf56921a31a98184b9d7e0c953d",
-    "presets/backlog-issue.pkl": "176195d7c54ec94011959569a752375e9358cf6349f9d53542cdd6ddc6583ff3",
-    "presets/gitignore.pkl": "08adf59cc5a6bd1684cd82164ee49aded6da71ec46cbeafc212b5d3cacb444ba",
-    "presets/labels.pkl": "308c3729d9335fadb96ddb2a10334faa3c7dbadd765589020cfa76c3108174ad",
-    "presets/own-deny.pkl": "d38d4d58785dc046fb7ebb4a9eb0d8fcf9a7b7b31d584befbd893f65d8f0d2e9",
-    "presets/renovate.pkl": "767472a6a5f29a64bb19e8e5489bf4cdcfd901d51331027fbc01c3a6b3400758",
-    "presets/reporter-worker-deny.pkl": "98ccbea740244d35a08f6674b511e82173a1e3222f327439efeb299eb8054dee",
-    "presets/reporter-worker.pkl": "b376b1b8646fabdeff3be36b338b3ec05de87504e75fc378adae428953a389e1",
-    "presets/rust-ci.pkl": "f9de25e532864ffc56cccf6ac11f65b95459ce32b0882e7aeda7b5dbd7dcc8b2",
-    "presets/scaffold-check.pkl": "542c0c97a66c87113c388d47067fef6c08502a092d28ff6f86e869ffa4f81aa4"
+    "presets/adoption-receiver.pkl": "bc819ed3a08b40836fee490981bc3a6ebbd887c67cb2bd00f1b3993769b63b3e",
+    "presets/backlog-issue.pkl": "dd71b0a458d0411fd50a832c75a8017b5663ae5f623511360988fa84df1aca35",
+    "presets/gitignore.pkl": "0cbb46c4be7e18bbacb557d6eb90cd729c71d9f998b547cd3bc9f2124fc7f5c9",
+    "presets/labels.pkl": "50e12eb736fb45bc9fe962d027e57b30bc68347dc32b5ffad3e0dbdae3501f6f",
+    "presets/own-deny.pkl": "ae12db73f4836c6fbdb30cbdc33b17613b15c0dd55245c24f5e93fac1c0a3429",
+    "presets/renovate.pkl": "9ccb408e7d8576b30d53044a047c2adeab83c51b6e377e5256f98c6b131e2318",
+    "presets/reporter-worker-deny.pkl": "27cfb3f763354e42450b50bbeddfcc509eb68e50e3d435a01a01545ad6d036d8",
+    "presets/reporter-worker.pkl": "57f37864f72a475f20baa110deb3dde986b0a631d1df27821cf208def0b7e067",
+    "presets/rust-ci.pkl": "3dea0eadd8dfe168e4a8b728ec89ba5a4f0d120ec3e4b42a74c4de86fbc92f3f",
+    "presets/scaffold-check.pkl": "21e2325dde2cb4dff50a00d3c64f7e5d988b9d58415c6f4c6a15795aadae9f20"
   }
 }

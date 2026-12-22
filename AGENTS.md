@@ -35,8 +35,8 @@ Respect these, in this order of use:
 - `tests/shell/`: the shared `test_helper.bash` and the bats tests of the Shell scripts in `.github/scripts/` that belong to no Builtin; a Builtin's tests live in `pkl/Builtins/<name>/tests/` (`mise run test:shell`; [how to write one](tests/shell/README.md)).
 - `features/`: black-box behaviour of the runner, written as `.feature` files shared by several Builtins or by none.
 - `pkl/`: the package. `pkl/Builtins/<name>/` is one Builtin, with its assets, its bats tests and the single-Builtin `.feature` files in `tests/`; `pkl/PklProject` holds the package version and excludes every `tests/` folder from the zip.
-- `presets/`: this repository's own Presets, applied by `scaffold.pkl`.
-- `scaffold.pkl`: this repository, rendered by its own scaffold.
+- `.scaffold/presets/`: this repository's own Presets, applied by `.scaffold/config.pkl`.
+- `.scaffold/config.pkl`: this repository, rendered by its own scaffold ([ADR-0062](docs/adr/0062-keep-a-consumers-scaffold-files-under-scaffold-and-move-them-on-render.md)).
 - `.opencode/plugins/handover/`: the OpenCode handover plugin, a TypeScript package outside the workspace. `src/core/` is harness-neutral; `src/opencode/` is the adapter. [.opencode/plugins/handover/README.md](.opencode/plugins/handover/README.md).
 - `docs/`: design and process documents. `README.md` has the reading table.
 - `docs/adr/`: architecture decision records, one file per decision, with an index in `docs/adr/README.md`. The [ADR rule](.agents/rules/adr.md) says when and how to write one.

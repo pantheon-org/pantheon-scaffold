@@ -158,10 +158,10 @@ fn this_repository_turns_on_the_lints_it_ships() {
             "Cargo.toml does not turn on {lint}"
         );
     }
-    let scaffold = read("scaffold.pkl");
+    let scaffold = read(".scaffold/config.pkl");
     assert!(
         scaffold.contains("\n  rustComplexity = true\n"),
-        "scaffold.pkl does not turn on rustComplexity"
+        ".scaffold/config.pkl does not turn on rustComplexity"
     );
     let hook = read("hk.pkl");
     let expected = format!(

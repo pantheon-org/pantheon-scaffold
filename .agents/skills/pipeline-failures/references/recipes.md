@@ -21,7 +21,7 @@ One entry per cause, ordered by the first time this repository met it. Search by
 - **Error:** `drift in 1 of 39 owned file(s):` / `.rumdl.toml: different`, or `refused 1 file(s), nothing was written: .rumdl.toml: was edited by hand since the last render (use --force to overwrite)`.
 - **Cause:** `.rumdl.toml` is rendered from `pkl/Builtins/rumdl/`. Editing the file directly changes a file the scaffold owns, so `check` reports drift and the pin-update test's re-render refuses to overwrite it.
 - **Fix:** change the template `pkl/Builtins/rumdl/assets/rumdl.toml.j2` (or the builtin's context) and render, or make the Markdown the linter complains about lint-clean instead of excluding it. A change that alters what every repository renders also needs the frozen baseline refreshed in the same commit.
-- **Verify:** `cargo run -q -p scaffold-cli --locked -- check scaffold.pkl --allow-local-package pkl` reports no drift; `mise x -- cargo test -p scaffold-package-tests --test pin_update_chain` passes.
+- **Verify:** `cargo run -q -p scaffold-cli --locked -- check .scaffold/config.pkl --allow-local-package pkl` reports no drift; `mise x -- cargo test -p scaffold-package-tests --test pin_update_chain` passes.
 - **Seen:** 04-12-2026, #213.
 
 ## `left: N, right: 0` from pin_update_chain
@@ -55,9 +55,9 @@ One entry per cause, ordered by the first time this repository met it. Search by
 
 - **Where:** `Scaffold check`, step "Check that the scaffold files match the render"; also the `Test` step of `Build, test, lint`, which renders and diffs.
 - **Error:** `drift in 1 of 44 owned file(s):` / `.gitignore: different`, or `refused 1 file(s), nothing was written: .gitignore: was edited by hand since the last render (use --force to overwrite)`, with `left: 3` / `right: 0` in `pin_update_chain`.
-- **Cause:** `.gitignore` in this repository is owned by the scaffold, and its extra entries come from `presets/gitignore.pkl`, the repository's own Preset amending the Builtin's file. Editing `.gitignore` directly changes a file the scaffold owns, so `check` reports drift and the re-render refuses to overwrite it.
-- **Fix:** remove or add the entry in `presets/gitignore.pkl`, then render with `--force` once, because the on-disk copy has drifted: `cargo run -p scaffold-cli -- render scaffold.pkl --allow-local-package pkl --force`. Do not touch `.gitignore` itself. The root render is one of the 61 frozen baseline configurations, so refresh the snapshot in the same commit and name it in the history in `crates/scaffold-release/baseline/README.md`; expect 1 configuration changed (the root render) in `.gitignore` and the manifest hash.
-- **Verify:** `cargo run -q -p scaffold-cli --locked -- check scaffold.pkl --allow-local-package pkl` reports `check ok: 44 owned file(s) match the render`; `cargo test -p scaffold-package-tests --test pin_update_chain --locked` passes; `scaffold-release baseline compare crates/scaffold-release/baseline/baseline.json /tmp/candidate` reports 0 differences.
+- **Cause:** `.gitignore` in this repository is owned by the scaffold, and its extra entries come from `.scaffold/presets/gitignore.pkl`, the repository's own Preset amending the Builtin's file. Editing `.gitignore` directly changes a file the scaffold owns, so `check` reports drift and the re-render refuses to overwrite it.
+- **Fix:** remove or add the entry in `.scaffold/presets/gitignore.pkl`, then render with `--force` once, because the on-disk copy has drifted: `cargo run -p scaffold-cli -- render .scaffold/config.pkl --allow-local-package pkl --force`. Do not touch `.gitignore` itself. The root render is one of the 61 frozen baseline configurations, so refresh the snapshot in the same commit and name it in the history in `crates/scaffold-release/baseline/README.md`; expect 1 configuration changed (the root render) in `.gitignore` and the manifest hash.
+- **Verify:** `cargo run -q -p scaffold-cli --locked -- check .scaffold/config.pkl --allow-local-package pkl` reports `check ok: 44 owned file(s) match the render`; `cargo test -p scaffold-package-tests --test pin_update_chain --locked` passes; `scaffold-release baseline compare crates/scaffold-release/baseline/baseline.json /tmp/candidate` reports 0 differences.
 - **Seen:** 07-12-2026, #275.
 
 ## `MISSED` in Mutation tests: a mutant that no test kills

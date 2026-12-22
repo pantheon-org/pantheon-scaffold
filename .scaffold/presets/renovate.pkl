@@ -14,8 +14,8 @@
 // the repository requires. main requires an up-to-date branch, and with automerge on Renovate rebases a pull request that fell
 // behind. Neither waits for the schedule, which limits only when Renovate opens new branches: `automergeSchedule` is "at any
 // time" and `updateNotScheduled` is on, both by default.
-import "../pkl/GenFiles.pkl"
-import "../pkl/Presets.pkl"
+import "../../pkl/GenFiles.pkl"
+import "../../pkl/Presets.pkl"
 
 local automerge = #"""
   "automerge": true,

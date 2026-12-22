@@ -1,6 +1,6 @@
 // The entries this repository needs beyond the rendered .gitignore.
-import "../pkl/GenFiles.pkl"
-import "../pkl/Presets.pkl"
+import "../../pkl/GenFiles.pkl"
+import "../../pkl/Presets.pkl"
 
 function apply(files: Mapping<String, GenFiles.GenFile>): Mapping<String, GenFiles.GenFile> =
   Presets.amendFile(files, ".gitignore", (f) -> (f) {

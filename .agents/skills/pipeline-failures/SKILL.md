@@ -50,7 +50,7 @@ A match gives the cause and the fix in one read. A near match is not a match: tw
 Run the command the step ran, with the versions CI used. A failure you can reproduce is a failure you can test a fix against.
 
 ```bash
-./target/debug/pantheon-scaffold check scaffold.pkl --allow-local-package pkl
+./target/debug/pantheon-scaffold check .scaffold/config.pkl --allow-local-package pkl
 ```
 
 If nothing local reproduces it, say so in the pull request and record that fact in the recipe. A failure nobody can reproduce is a failure nobody can fix, and the gap belongs in writing rather than in someone's memory.

@@ -5,9 +5,9 @@
 //
 // The step is appended, so it lands after `Check dependencies` only while that is the Builtin's last step; the own_worker_deny test
 // fails if it moves. It runs even when the root check failed, so one red run names every lockfile that fails.
-import "../pkl/Presets.pkl"
-import "../pkl/Steps.pkl"
-import "../pkl/Workflows.pkl"
+import "../../pkl/Presets.pkl"
+import "../../pkl/Steps.pkl"
+import "../../pkl/Workflows.pkl"
 
 function apply(workflows: Mapping<String, Workflows.Workflow>): Mapping<String, Workflows.Workflow> =
   Presets.amendWorkflow(workflows, "cargo-deny", (w) -> w.amendJob("cargo-deny", (j) -> (j) {

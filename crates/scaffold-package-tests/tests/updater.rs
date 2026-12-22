@@ -157,7 +157,7 @@ fn renovate_is_off_for_test_fixtures_and_archived_files() {
 
 #[test]
 fn this_repository_turns_renovate_off_for_its_own_test_crates_and_fixtures() {
-    let c = eval(&root().join("scaffold.pkl")).unwrap_or_else(|e| panic!("{e}"));
+    let c = eval(&root().join(".scaffold/config.pkl")).unwrap_or_else(|e| panic!("{e}"));
     let files = disabled_files(&c);
     for path in [
         "crates/scaffold-features/**",
@@ -173,7 +173,7 @@ fn this_repository_turns_renovate_off_for_its_own_test_crates_and_fixtures() {
 
 #[test]
 fn this_repository_turns_renovate_off_for_cargo_dev_dependencies() {
-    let c = eval(&root().join("scaffold.pkl")).unwrap_or_else(|e| panic!("{e}"));
+    let c = eval(&root().join(".scaffold/config.pkl")).unwrap_or_else(|e| panic!("{e}"));
     assert!(
         disabled(&c).iter().any(|rule| {
             rule["matchManagers"] == serde_json::json!(["cargo"])
@@ -363,7 +363,7 @@ fn leaving_the_dependency_dashboard_option_unset_never_refuses() {
 
 #[test]
 fn this_repository_has_one_mode_key_and_the_pinned_dashboard() {
-    let c = eval(&root().join("scaffold.pkl")).unwrap_or_else(|e| panic!("{e}"));
+    let c = eval(&root().join(".scaffold/config.pkl")).unwrap_or_else(|e| panic!("{e}"));
     let text = content(&c, RENOVATE);
     assert_eq!(text.matches("\"mode\"").count(), 1, "{text}");
     let v = config(&c);

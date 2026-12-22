@@ -1,9 +1,9 @@
 // The tests of this repository run pkl and hk, so the Rust CI job installs the pinned tools through mise (`--include-lazy`, because `hk` is
 // lazy), and they leave out the features crate, which drives a built binary and has its own jobs in ci.yml.
-import "../pkl/Steps.pkl"
-import "../pkl/Workflows.pkl"
-import "../pkl/Pins.pkl"
-import "../pkl/Presets.pkl"
+import "../../pkl/Steps.pkl"
+import "../../pkl/Workflows.pkl"
+import "../../pkl/Pins.pkl"
+import "../../pkl/Presets.pkl"
 
 function apply(workflows: Mapping<String, Workflows.Workflow>): Mapping<String, Workflows.Workflow> =
   Presets.amendWorkflow(workflows, "rust-ci", (w) -> w.amendJob("build-test", (j) ->

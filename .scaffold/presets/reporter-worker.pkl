@@ -1,10 +1,10 @@
 // The build check of the adoption verifier (ADR-0045, #553): this repository's own workflow, not a Builtin, because only this repository holds the
 // Worker. The Worker builds for wasm32 only and sits outside the cargo workspace, so no other job compiles it; this one does, with clippy, on every
 // pull request that touches it or the checks it runs. The native tests of the checks (scaffold-reporter-verify) run in the ordinary Rust job.
-import "../pkl/Jobs.pkl"
-import "../pkl/Pins.pkl"
-import "../pkl/Steps.pkl"
-import "../pkl/Workflows.pkl"
+import "../../pkl/Jobs.pkl"
+import "../../pkl/Pins.pkl"
+import "../../pkl/Steps.pkl"
+import "../../pkl/Workflows.pkl"
 
 local const worker = "crates/scaffold-reporter-worker"
 

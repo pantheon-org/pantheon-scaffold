@@ -207,7 +207,7 @@ fn the_header_has_its_four_variants_and_none_claims_what_the_file_does_not_do() 
 #[test]
 fn this_repositorys_options_render_the_committed_renovate_file_and_no_dependabot_yml() {
     // This repository uses Renovate (`updater = "renovate"`, ADR-0030), so its updater file is .github/renovate.json5.
-    let contract = eval(&root().join("scaffold.pkl")).unwrap_or_else(|e| panic!("{e}"));
+    let contract = eval(&root().join(".scaffold/config.pkl")).unwrap_or_else(|e| panic!("{e}"));
     assert!(!root().join(".github/dependabot.yml").exists());
     assert_eq!(
         file(&contract, ".github/renovate.json5")["content"],

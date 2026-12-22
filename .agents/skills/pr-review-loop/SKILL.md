@@ -106,7 +106,7 @@ this loop, because it looks like diligence and it changes code that was already 
 
 Reproduce with the command CI runs, not a nearby one: the same `cargo test`, the same script, the
 same tool version. Before the push, run the repository's own gates, for example
-`./target/debug/pantheon-scaffold check scaffold.pkl --allow-local-package pkl`. The pipeline-failures skill has the recipe book; when the failure is a finding
+`./target/debug/pantheon-scaffold check .scaffold/config.pkl --allow-local-package pkl`. The pipeline-failures skill has the recipe book; when the failure is a finding
 rather than a job, the pr-findings-review skill decides whether it is real first, because a fix for a false finding adds code that hides the truth.
 
 Commit small and atomically, as the commits rule says. If a check

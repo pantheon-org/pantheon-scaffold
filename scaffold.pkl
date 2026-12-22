@@ -14,6 +14,7 @@ import "presets/own-deny.pkl" as ownDeny
 import "presets/renovate.pkl" as renovate
 import "presets/rust-ci.pkl" as rustCi
 import "presets/scaffold-check.pkl" as scaffoldCheck
+import "presets/issue-review-proof.pkl" as issueReviewProof
 
 options {
   ecosystem = "rust"
@@ -84,7 +85,7 @@ presets {
 }
 
 // The receiver of the adoption reports is this repository's own workflow (docs/adoption.md), added beside the Builtins' ones.
-workflows = (reporterWorkerDeny.apply(backlogIssue.apply(scaffoldCheck.apply(rustCi.apply(Builtins.standardWorkflows(options)))))) { ["adoption-receiver"] = adoptionReceiver.workflow; ["reporter-worker"] = reporterWorker.workflow }
+workflows = (issueReviewProof.apply(reporterWorkerDeny.apply(backlogIssue.apply(scaffoldCheck.apply(rustCi.apply(Builtins.standardWorkflows(options))))))) { ["adoption-receiver"] = adoptionReceiver.workflow; ["reporter-worker"] = reporterWorker.workflow }
 
 // standardFiles does not render the scripts that the workflows run: baseFiles has those of rust-ci, cargo-deny and inline-scripts (and
 // deny.toml and rust-toolchain.toml), toolingFiles the others (and .rumdl.toml and the Claude Code settings).

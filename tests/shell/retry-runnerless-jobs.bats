@@ -9,7 +9,7 @@ setup() {
   # LATEST: the id of the newest ci run on the branch. RERUN_FAILS: the re-run call fails.
   # ISSUES: the open and closed issues gh lists; ISSUE_FAILS: creating the issue fails.
   # OPEN_ISSUES: the open issues (number, title) gh lists for a workflow other than ci; COMMENTS: the bodies of that issue's comments.
-  export JOBS="" LATEST=7 RERUN_FAILS="" ISSUES="[]" ISSUE_FAILS="" OPEN_ISSUES="[]" COMMENTS=""
+  export COMMENT_FAILS="" JOBS="" LATEST=7 RERUN_FAILS="" ISSUES="[]" ISSUE_FAILS="" OPEN_ISSUES="[]" COMMENTS=""
   export RUN_URL="https://github.com/owner/name/actions/runs/7"
   stub gh '
 case "$*" in
@@ -21,6 +21,13 @@ case "$*" in
   "api repos/owner/name/issues/"*"/comments?per_page=100 --jq "*) printf "%s\n" "$COMMENTS" ;;
   "api repos/owner/name/pulls?head=owner:release-please--branches--main&state=open&per_page=1 --jq "*) echo "${PR_NUMBER-55}" ;;
   "api repos/owner/name/issues/55/comments?per_page=100 --jq "*) printf "%s\n" "$COMMENTS" ;;
+  "api -X POST repos/owner/name/issues/55/comments -F body=@"*)
+    printf "%s\n" "$*" >> "$STUB_DIR/rest-comment-args"
+    while [ "$#" -gt 0 ]; do
+      case "$1" in body=@*) cp "${1#body=@}" "$STUB_DIR/comment-body.md" ;; esac
+      shift
+    done
+    [ -z "$COMMENT_FAILS" ] || { echo "HTTP 403: Resource not accessible" >&2; exit 1; } ;;
   "issue comment "*)
     while [ "$#" -gt 0 ]; do
       if [ "$1" = "--body-file" ]; then cp "$2" "$STUB_DIR/comment-body.md"; fi
@@ -225,7 +232,8 @@ ran_and_failed=$'Mutation shard 3/8\x1fGitHub Actions 12\x1fubuntu-latest\x1f9\n
 @test "retry-runnerless-jobs: comments on the release pull request when macOS retries run out" {
   HEAD_BRANCH=release-please--branches--main RUN_ATTEMPT=3 JOBS="$runnerless_mac" run bash "$SCRIPTS/retry-runnerless-jobs.sh"
   [ "$status" -eq 0 ]
-  assert_called "issue comment 55 --repo owner/name"
+  assert_called "api -X POST repos/owner/name/issues/55/comments -F body=@"
+  refute_called "issue comment"
   assert_file_has "$STUBS/comment-body.md" "Rust binary darwin-arm64"
   assert_file_has "$STUBS/comment-body.md" "<!-- ci-failure: 7 -->"
   refute_called "issue create"
@@ -255,4 +263,10 @@ ran_and_failed=$'Mutation shard 3/8\x1fGitHub Actions 12\x1fubuntu-latest\x1f9\n
   JOBS=$'Docs drift\x1fGitHub Actions 12\x1fubuntu-latest\x1f5\n' run bash "$SCRIPTS/retry-runnerless-jobs.sh"
   [ "$status" -eq 0 ]
   refute_called "issue comment"
+}
+
+@test "retry-runnerless-jobs: prints gh's error when the release pull request comment cannot be posted" {
+  HEAD_BRANCH=release-please--branches--main COMMENT_FAILS=1 JOBS=$'Docs drift\x1fGitHub Actions 12\x1fubuntu-latest\x1f5\n' run bash "$SCRIPTS/retry-runnerless-jobs.sh"
+  [ "$status" -ne 0 ]
+  assert_output_has "Could not comment on #55 for run 7: HTTP 403: Resource not accessible"
 }

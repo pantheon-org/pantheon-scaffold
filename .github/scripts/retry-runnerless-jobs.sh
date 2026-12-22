@@ -184,7 +184,7 @@ file_main_failure_issue() {
 # comment_on_release_pr <reason>: a red `ci` run on a release-please branch says so on the open release pull request, once per run (the run's
 # marker is looked up in the PR's comments). A release pull request that is red with nobody told is what #739 closes.
 comment_on_release_pr() {
-  local reason="$1" pr marker="<!-- ci-failure: $RUN_ID -->" comments body
+  local reason="$1" pr marker="<!-- ci-failure: $RUN_ID -->" comments body err
   case "$HEAD_BRANCH" in release-please--*) ;; *) return 0 ;; esac
   [ "$workflow" = "ci" ] || return 0
   if ! pr="$(GH_TOKEN="$issues_token" gh api "repos/$GH_REPO/pulls?head=${GH_REPO%%/*}:$HEAD_BRANCH&state=open&per_page=1" --jq '.[0].number // empty' 2> /dev/null)" || [ -z "$pr" ]; then
@@ -211,11 +211,12 @@ comment_on_release_pr() {
     echo ""
     echo "$marker"
   } > "$body"
-  if GH_TOKEN="$issues_token" gh issue comment "$pr" --repo "$GH_REPO" --body-file "$body" < /dev/null > /dev/null; then
+  # REST, not `gh issue comment`: that looks the pull request up through GraphQL, which the job's issues: write token cannot read (#746).
+  if err="$(GH_TOKEN="$issues_token" gh api -X POST "repos/$GH_REPO/issues/$pr/comments" -F "body=@$body" < /dev/null 2>&1 > /dev/null)"; then
     echo "Commented on release pull request #$pr for run $RUN_ID."
   else
     rm -f "$body"
-    echo "::warning::Could not comment on #$pr for run $RUN_ID."
+    echo "::warning::Could not comment on #$pr for run $RUN_ID: $err"
     return 1
   fi
   rm -f "$body"

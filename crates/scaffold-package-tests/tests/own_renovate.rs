@@ -3,6 +3,9 @@
 //! updates into one pull request, and keeps the `v` of fnox's release tags out of `mise.toml`, so
 //! `tests/shell/fnox-github-app-token-guide.bats` still finds the same versions in both. The `renovate` Builtin stays
 //! unchanged for consumers.
+//!
+//! It also turns on Renovate-based automerge (#716): every Renovate pull request is merged by Renovate itself once its
+//! required checks pass, with `platformAutomerge` off because the repository does not allow GitHub's auto-merge.
 
 use std::sync::LazyLock;
 
@@ -124,4 +127,25 @@ fn the_renovate_builtin_does_not_give_consumers_the_guide_rules() {
             .all(|r| r.get("groupName") != Some(&Value::from("fnox"))),
         "{config}"
     );
+}
+
+#[test]
+fn renovate_merges_its_own_pull_requests_once_the_checks_pass() {
+    let config = config(&ROOT_CONTRACT);
+    assert_eq!(config["automerge"], Value::Bool(true), "{config}");
+    assert_eq!(config["platformAutomerge"], Value::Bool(false), "{config}");
+    assert!(
+        package_rules(&config)
+            .iter()
+            .all(|r| r.get("automerge") != Some(&Value::Bool(false))),
+        "a package rule turns automerge off: {config}"
+    );
+}
+
+#[test]
+fn the_renovate_builtin_does_not_turn_on_automerge_for_consumers() {
+    let contract = eval_config_with_renovate(RENOVATE, "").unwrap_or_else(|e| panic!("{e}"));
+    let config = config(&contract);
+    assert!(config.get("automerge").is_none(), "{config}");
+    assert!(config.get("platformAutomerge").is_none(), "{config}");
 }

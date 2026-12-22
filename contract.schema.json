@@ -199,11 +199,11 @@
       }
     },
     "presets": {
-      "description": "The Preset files the config applies, by path under `presets/`. Absent when it applies none.",
+      "description": "The Preset files the config applies, by path under `presets/` or `.scaffold/presets/`, relative to the config. Absent when\nit applies none.",
       "type": "array",
       "items": {
         "type": "string",
-        "pattern": "^presets/([A-Za-z0-9_-][A-Za-z0-9_.-]*/)*[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.pkl$"
+        "pattern": "^(\\.scaffold/)?presets/([A-Za-z0-9_-][A-Za-z0-9_.-]*/)*[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.pkl$"
       }
     }
   }

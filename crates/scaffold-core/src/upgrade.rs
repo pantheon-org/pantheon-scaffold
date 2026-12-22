@@ -1193,6 +1193,29 @@ mod tests {
     }
 
     #[test]
+    fn the_presets_under_scaffold_presets_move_with_a_root_config() {
+        let dir = tempfile::tempdir().unwrap();
+        put(dir.path(), "scaffold.pkl", &amends("0.1.0", &h('a')));
+        put(
+            dir.path(),
+            ".scaffold/presets/ci.pkl",
+            &preset_text("0.1.0", &h('a')),
+        );
+        put(dir.path(), MISE_CONFIG, &mise("0.1.0"));
+        put(dir.path(), "mise.lock", "# lock\n");
+        let f = fake();
+        let r = run_with(dir.path(), &f, "0.2.0", opts()).unwrap();
+        assert_eq!(
+            get(dir.path(), ".scaffold/presets/ci.pkl"),
+            preset_text("0.2.0", &h('c'))
+        );
+        assert!(
+            r.changes
+                .contains(&".scaffold/presets/ci.pkl: 1 import of the package".to_owned())
+        );
+    }
+
+    #[test]
     fn a_config_in_a_folder_moves_the_presets_next_to_it_and_is_evaluated_where_it_is() {
         let dir = tempfile::tempdir().unwrap();
         put(dir.path(), "conf/scaffold.pkl", &amends("0.1.0", &h('a')));

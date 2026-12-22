@@ -11,7 +11,7 @@ use crate::contract::SUPPORTED_SCHEMA_VERSION;
 
 /// The pattern the schema uses for a Preset path.
 const PRESET_PATTERN: &str =
-    r"^presets/([A-Za-z0-9_-][A-Za-z0-9_.-]*/)*[A-Za-z0-9_-][A-Za-z0-9_.-]*\.pkl$";
+    r"^(\.scaffold/)?presets/([A-Za-z0-9_-][A-Za-z0-9_.-]*/)*[A-Za-z0-9_-][A-Za-z0-9_.-]*\.pkl$";
 
 /// The schema as the Rust types describe it, with the constraints a `serde` derive cannot express.
 ///

@@ -1,0 +1,2 @@
+// Not listed by the config, so check warns about it.
+function unused(base) = base

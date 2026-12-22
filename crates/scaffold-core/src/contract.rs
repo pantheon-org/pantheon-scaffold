@@ -121,7 +121,8 @@ pub struct Contract {
     /// `options.duplicateIgnore`: workflows of the repository's own that the duplicate check leaves alone, by path, or `*` for all.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub duplicate_ignore: Option<Vec<String>>,
-    /// The Preset files the config applies, by path under `presets/`. Absent when it applies none.
+    /// The Preset files the config applies, by path under `presets/` or `.scaffold/presets/`, relative to the config. Absent when
+    /// it applies none.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub presets: Option<Vec<String>>,
 }
@@ -442,14 +443,19 @@ mod tests {
     #[test]
     fn the_presets_a_config_applies_are_read_and_written_back() {
         let mut j = base();
-        j["presets"] = json!(["presets/ci.pkl", "presets/extra/more.pkl"]);
+        j["presets"] = json!([
+            "presets/ci.pkl",
+            "presets/extra/more.pkl",
+            ".scaffold/presets/ci.pkl"
+        ]);
         let c = parse_contract(&j).unwrap();
         assert_eq!(
             c.presets.as_deref(),
             Some(
                 &[
                     "presets/ci.pkl".to_owned(),
-                    "presets/extra/more.pkl".to_owned()
+                    "presets/extra/more.pkl".to_owned(),
+                    ".scaffold/presets/ci.pkl".to_owned()
                 ][..]
             )
         );
@@ -464,7 +470,7 @@ mod tests {
     }
 
     #[test]
-    fn a_preset_must_be_a_pkl_file_under_presets() {
+    fn a_preset_must_be_a_pkl_file_under_presets_or_scaffold_presets() {
         for bad in [
             "ci.pkl",
             "presets/ci.yml",
@@ -472,6 +478,10 @@ mod tests {
             "other/presets/ci.pkl",
             "presets/../ci.pkl",
             "/presets/ci.pkl",
+            ".scaffold/ci.pkl",
+            ".scaffold/presets/../ci.pkl",
+            "x/.scaffold/presets/ci.pkl",
+            ".scaffold/presets/",
         ] {
             let mut j = base();
             j["presets"] = json!([bad]);

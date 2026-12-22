@@ -493,8 +493,8 @@ hidden doctor: Dynamic = new Dynamic {
   builtins = Presence.forOptions(module.options).presentFlags
 }
 
-/// The Preset files this configuration applies, by path under presets/. They are recorded in the contract so the runner can list them,
-/// and hash them as inputs. A file in presets/ that no configuration lists is reported as unused.
+/// The Preset files this configuration applies, by path under presets/ or .scaffold/presets/, relative to the config. They are recorded in the contract so the runner can list them,
+/// and hash them as inputs. A file in either folder that no configuration lists is reported as unused.
 presets: Listing<String> = new {}
 
 /// Workflows by file name without extension. Builtins and custom workflows go here.

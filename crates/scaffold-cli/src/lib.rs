@@ -1516,7 +1516,7 @@ fn command_inner(
         ));
         return Ok(EXIT_OK);
     }
-    let presets = read_presets(&contract, &resolve(cwd, config))?;
+    let presets = read_presets(&contract, &resolve(cwd, config), &flags.root)?;
     let mode = mode_for(cmd);
     let package_version = match gate(&contract, flags, mode, env, io)? {
         Gate::Stop(code) => return Ok(code),
@@ -1600,7 +1600,7 @@ fn render_options(
 }
 
 /// The Preset files a config applies (see `scaffold_core::presets`): what the contract lists, with their hashes, and the files in
-/// `presets/` that nothing lists.
+/// `presets/` or `.scaffold/presets/` that nothing lists.
 struct PresetInputs {
     config_name: String,
     listed: Vec<String>,
@@ -1611,8 +1611,10 @@ struct PresetInputs {
 fn read_presets(
     contract: &scaffold_core::contract::Contract,
     config_path: &Path,
+    root: &Path,
 ) -> Result<PresetInputs, String> {
-    use scaffold_core::presets::{read_listed, unused};
+    use scaffold_core::presets::{read_listed, refuse_two_directories, unused};
+    refuse_two_directories(root).map_err(|e| e.to_string())?;
     let dir = config_path.parent().unwrap_or_else(|| Path::new("."));
     let config_name = config_path
         .file_name()

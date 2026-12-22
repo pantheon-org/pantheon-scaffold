@@ -2247,7 +2247,7 @@
    ".github/workflows/conflict-markers.yml 644 04a8bb85e913826fefff661a9d28d731c6b7076a6f126c8596e1c6231485094b",
    ".github/workflows/conventional-commits.yml 644 80eecac9b17bd75792f85281176d79bd8df252b7b60369aada1108f534f9bdae",
    ".github/workflows/inline-scripts.yml 644 65d6e573f91ee53ec61b0c0d0e448caa0211d7e12016d9d1928a0221b22822f2",
-   ".github/workflows/issue-review.yml 644 dcb310f182ccbffe2a427ab3039738ec1f253e43fee45edd032aa56caf742065",
+   ".github/workflows/issue-review.yml 644 782ac28bcfb82be5bb6dc64fe36ab63cdc70ec9d3d26329aaefba86493288c3f",
    ".github/workflows/no-cache-files.yml 644 a5104efbd5d7b1540e4b499a2e3f9217c10e498a17654084d863fbcdde33d8c4",
    ".github/workflows/plumber.yml 644 e61a3b0203d247d1afd56c624032476aa8cd318630d4d660848f7d7f0495915c",
    ".github/workflows/pr-agent.yml 644 fd76df99d52bd30392b421c8279b588e2b55f24c54e2b5997df3a4ac946e9a3f",
@@ -2266,7 +2266,7 @@
    ".github/workflows/sync-labels.yml 644 d6bbaf6e3263e49dc2c5dd8635ed131ec472c6af0d4066a1d62c65dc09a307e6",
    ".github/workflows/zizmor.yml 644 6ae335893ce4b7752672701576240f9913133b8544df942274b1e5e52b1fcb7a",
    ".gitignore 644 74c8d6f32c3cc39d4de96653f22e301368b4b6487334565722b42739cf385478",
-   ".pkl-gen/manifest.json 644 c857541007e3f1958f66171d0d6587dbb52ce3706691738f9b722ed47841317d",
+   ".pkl-gen/manifest.json 644 d1e80d20e6483f09529fa135879217d15ff4149639c9d2f1a1c6d47f6c268dfb",
    ".plumber.yaml 644 b7654cb8d63bb2336c876fdf4134ff7f99436cabbd077f9c4ae1eca39c3af8c1",
    ".pr_agent.toml 644 4c35d72f8d9ccd76236991137ce29a59c20c892db67d784532ae9b37615d165b",
    ".release-please-manifest.json 644 b9c66e0126774ab9fa34536f15972438356e7035724a2c0f0ca3b125967e6399",
@@ -2276,7 +2276,7 @@
    "release-please-config.json 644 a55806ded9141ec0d51a7ef98be7c17a7265f0632ac762012f6a41d2899f07da",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "c857541007e3f1958f66171d0d6587dbb52ce3706691738f9b722ed47841317d"
+  "manifest": "d1e80d20e6483f09529fa135879217d15ff4149639c9d2f1a1c6d47f6c268dfb"
  },
  "w-hk-and-mise": {
   "codes": [

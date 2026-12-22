@@ -21,9 +21,6 @@ name: Issue review
         description: The issue number to review
         required: true
         type: number
-  pull_request:
-    paths:
-    - .github/workflows/issue-review.yml
 permissions: {}
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.issue.number || inputs.issue }}
@@ -61,7 +58,7 @@ jobs:
       env:
         GH_TOKEN: ${{ github.token }}
         GH_REPO: ${{ github.repository }}
-        ISSUE: ${{ github.event.issue.number || inputs.issue || 708 }}
+        ISSUE: ${{ github.event.issue.number || inputs.issue }}
         CHECKLIST: .github/issue-review-checklist.md
         PROMPT: ${{ runner.temp }}/prompt.md
     - name: Install opencode (pinned digest)
@@ -121,6 +118,6 @@ jobs:
       env:
         GH_TOKEN: ${{ github.token }}
         GH_REPO: ${{ github.repository }}
-        ISSUE: ${{ github.event.issue.number || inputs.issue || 708 }}
+        ISSUE: ${{ github.event.issue.number || inputs.issue }}
         FIELD_ID: '51745934'
         ENCODED: ${{ needs.review.outputs.verdict }}

@@ -417,7 +417,7 @@
     },
     ".github/workflows/issue-review.yml": {
       "class": "owned",
-      "hash": "bd94956497d47385a00c82020f8b7760fc21a8052fb893dedac969cd5e83b308",
+      "hash": "a20a212ef3040e1d39023d5aceced6f116fcc6f8e1c3f307c2bab8962561ba3e",
       "builtins": [
         "issue-review"
       ]

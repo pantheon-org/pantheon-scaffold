@@ -110,12 +110,12 @@ pub fn clone_of(source: &Path) -> (tempfile::TempDir, PathBuf) {
     (holder, target)
 }
 
-/// The files git tracks in the repository, relative to its root, leaving out `archive/`.
+/// The files git tracks in the repository, relative to its root.
 pub fn tracked_files() -> Vec<String> {
     let root = crate::pkg::root();
     git(&root, &["ls-files", "-z"])
         .split('\0')
-        .filter(|f| !f.is_empty() && !f.starts_with("archive/"))
+        .filter(|f| !f.is_empty())
         .map(str::to_owned)
         .collect()
 }

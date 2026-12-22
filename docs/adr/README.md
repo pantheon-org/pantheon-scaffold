@@ -81,3 +81,4 @@ Where the other kinds of record live:
 | [0060](0060-review-new-issues-and-rank-only-issues-a-review-marked-ready.md) | Review new issues and rank only issues a review marked Ready | Accepted | 2026-12-21 |
 | [0061](0061-build-and-test-the-rust-workspace-with-mitts-locally-now-and-in-ci-after-measurement.md) | Build and test the Rust workspace with Mitts, locally now and in CI after measurement | Accepted | 2026-12-22 |
 | [0062](0062-keep-a-consumers-scaffold-files-under-scaffold-and-move-them-on-render.md) | Keep a consumer's scaffold files under .scaffold and move them on render | Accepted | 2026-12-22 |
+| [0063](0063-retire-archive-and-cite-its-evidence-from-docs-evidence.md) | Retire archive/ and cite its evidence from docs/evidence.md | Accepted | 2026-12-22 |

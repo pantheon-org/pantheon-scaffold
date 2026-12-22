@@ -18,7 +18,7 @@ For each page, the script lists the files that the pull request changed (`git di
 - **Globs:** `*` and `?` stop at a slash, `**` crosses slashes, and `**/` also matches no folder (`src/**/x.rs` matches `src/x.rs`). A `.` is a dot.
 - **A broken map fails whatever the pull request says.** A page that does not exist, or a line with no glob, is an error, so a renamed page cannot make the check pass by not being found. A push with no base commit only validates the map.
 
-Map only pages that describe current behaviour. Dated design pages and `archive/` keep their wording ([docs rule](../.agents/rules/docs.md)), so they are not mapped. To add a page, add a line to the map; the tests in `crates/scaffold-package-tests/tests/docs_drift.rs` read the real map and fail if a page in it is missing.
+Map only pages that describe current behaviour. Dated design pages keep their wording ([docs rule](../.agents/rules/docs.md)), so they are not mapped. To add a page, add a line to the map; the tests in `crates/scaffold-package-tests/tests/docs_drift.rs` read the real map and fail if a page in it is missing.
 
 ## Opting out
 

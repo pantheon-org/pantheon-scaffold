@@ -12,7 +12,6 @@ function apply(files: Mapping<String, GenFiles.GenFile>): Mapping<String, GenFil
       .stage/
       .aislop/session.jsonl
       .tmp/
-      archive/spikes/pkl-s1-spike/out/
       mutants.out*/
 
       # Local state of the Cloudflare Worker deploy, and keys kept beside it.

@@ -43,15 +43,23 @@ need_lychee() {
   assert_output_has "guide.md#nowhere"
 }
 
-@test "check-links: leaves out archive/ and CHANGELOG.md, and files git does not track" {
+@test "check-links: leaves out CHANGELOG.md and files git does not track" {
   need_lychee
-  write_file archive/old.md $'[gone](missing.md)\n'
   write_file CHANGELOG.md $'[gone](missing.md)\n'
   commit_all "docs: add excluded files"
   write_file untracked.md $'[gone](missing.md)\n'
   run bash "$SCRIPTS/check-links.sh"
   [ "$status" -eq 0 ]
   assert_output_has "in 2 Markdown files"
+}
+
+@test "check-links: checks a file under archive/ like any other (ADR-0063)" {
+  need_lychee
+  write_file archive/old.md $'[gone](missing.md)\n'
+  commit_all "docs: add a file under archive/"
+  run bash "$SCRIPTS/check-links.sh"
+  [ "$status" -eq 2 ]
+  assert_output_has "missing.md"
 }
 
 @test "check-links: runs from a subfolder of the repository" {

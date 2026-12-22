@@ -1,7 +1,6 @@
 version: 1
-# archive/ holds retired spikes and .tmp/ is working scratch. Neither is maintained code, so neither is scored.
+# .tmp/ is working scratch, not maintained code, so it is not scored.
 exclude:
-  - archive/**
   - .tmp/**
 ci:
   # The score today is 66 (29 warnings, no errors): 23 non-test unwraps, 3 long files, 2 hardcoded URLs, 1 long function. The gate is

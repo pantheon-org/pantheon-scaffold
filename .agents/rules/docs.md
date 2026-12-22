@@ -6,7 +6,7 @@
 - Update the matching `docs/*.md` page and every page that links to it. Remove sentences the change made false, and keep examples, file names, anchors and counts in step with the code.
 - Update a subproject README (for example `features/README.md` or `crates/scaffold-release/baseline/README.md`) when its own table or explanation changes.
 - Add an ADR when a change makes or reverses an architectural decision, and supersede rather than rewrite an accepted one ([adr.md](adr.md)).
-- Historical records keep their wording: `archive/`, dated design documents and release notes describe a past state. A correction there is a separate note, not a rewrite.
+- Historical records keep their wording: dated design documents and release notes describe a past state. A correction there is a separate note, not a rewrite.
 - Run `rumdl check` on the Markdown you touched, and `bash .github/scripts/check-links.sh` for its links and anchors. The `Markdown` job of CI runs the same check offline on every pull request and fails on a link to a file or heading that does not exist; the links to other sites are checked weekly by `.github/workflows/links.yml`, so open an external link you added yourself.
 
 A change with stale documentation is incomplete, the same way a change without its test or its rendered file is.

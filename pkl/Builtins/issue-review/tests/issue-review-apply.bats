@@ -31,6 +31,7 @@ setup() {
       [ -e "$WORK/writes-fail" ] && { echo "write refused" >&2; exit 1; }
       case "$path" in
         */issue-field-values) printf "%s" "$input" > "$WORK/$method-field" ;;
+        */labels/*) [ -e "$WORK/label-gone" ] && { echo "Label does not exist (HTTP 404)" >&2; exit 1; }; printf "%s" "${path##*/}" > "$WORK/$method-label" ;;
         */labels) printf "%s" "$fields" > "$WORK/$method-label" ;;
         */issues/comments/*) printf "%s" "$input" | jq -r .body > "$WORK/$method-comment-edit" ;;
         */comments) printf "%s" "$input" | jq -r .body > "$WORK/$method-comment" ;;
@@ -221,4 +222,41 @@ apply() { run bash "$REPO_ROOT/pkl/Builtins/issue-review/assets/issue-review-app
   [ "$status" -eq 1 ]
   assert_output_has 'could not read the permission of author'
   refute_called '-X'
+}
+
+@test "a pass after the review's own fail clears the needs-human label it added" {
+  jq -n '[{id: 5, body: "<!-- pantheon-scaffold:issue-review -->\n## Issue review\n\nVerdict: **fail**. Readiness: `Backlog`."}]' > "$WORK/comments.json"
+  verdict pass
+  apply
+  [ "$status" -eq 0 ]
+  [ "$(cat "$WORK/DELETE-label")" = needs-human ]
+  assert_called 'repos/owner/name/issues/12/labels/needs-human'
+}
+
+@test "a pass after a pass, or with no earlier review, leaves the labels alone" {
+  jq -n '[{id: 5, body: "<!-- pantheon-scaffold:issue-review -->\n## Issue review\n\nVerdict: **pass**. Readiness: `Ready`."}]' > "$WORK/comments.json"
+  verdict pass
+  apply
+  [ "$status" -eq 0 ]
+  [ ! -e "$WORK/DELETE-label" ]
+  printf '[]\n' > "$WORK/comments.json"
+  apply
+  [ ! -e "$WORK/DELETE-label" ]
+}
+
+@test "a fail after a fail adds the label again and removes nothing" {
+  jq -n '[{id: 5, body: "<!-- pantheon-scaffold:issue-review -->\n## Issue review\n\nVerdict: **fail**. Readiness: `Backlog`."}]' > "$WORK/comments.json"
+  verdict fail
+  apply
+  [ "$status" -eq 0 ]
+  [ ! -e "$WORK/DELETE-label" ]
+  assert_file_has "$WORK/POST-label" 'labels[]=needs-human'
+}
+
+@test "a label a person already removed is not an error" {
+  jq -n '[{id: 5, body: "<!-- pantheon-scaffold:issue-review -->\nVerdict: **fail**."}]' > "$WORK/comments.json"
+  touch "$WORK/label-gone"
+  verdict pass
+  apply
+  [ "$status" -eq 0 ]
 }

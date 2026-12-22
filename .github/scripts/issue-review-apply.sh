@@ -8,7 +8,8 @@
 # whose author has write access to the repository (admin, maintain or write, read from the API, never from the verdict),
 # `Backlog` otherwise. Write access is read rather than the author association, which a workflow token reports wrongly for an
 # organisation member whose membership is private. It posts one
-# comment marked <!-- pantheon-scaffold:issue-review -->, or edits it on a rerun, and on a failing verdict it adds `needs-human`.
+# comment marked <!-- pantheon-scaffold:issue-review -->, or edits it on a rerun, and on a failing verdict it adds `needs-human`. A
+# passing rerun removes `needs-human` only when the review's own earlier comment recorded a fail, so a label a person added stays.
 # Run by .github/workflows/issue-review.yml.
 #
 # Env: GH_TOKEN, GH_REPO (owner/name)
@@ -98,7 +99,10 @@ if ! error="$(printf '%s' "$payload" | gh api -X POST "repos/$GH_REPO/issues/$is
   exit 1
 fi
 
-existing="$(gh api --paginate "repos/$GH_REPO/issues/$issue/comments" --jq ".[] | select(.body | startswith(\"$marker\")) | .id" | head -n 1)"
+# The review's own comment from an earlier run, if any, and whether that run failed: only then is needs-human the review's to clear.
+earlier="$(gh api --paginate "repos/$GH_REPO/issues/$issue/comments" | jq -s --arg m "$marker" 'add | map(select(.body | startswith($m))) | first')"
+existing="$(jq -r '.id // empty' <<< "$earlier")"
+was_fail="$(jq -r '(.body // "") | test("Verdict: \\*\\*fail\\*\\*")' <<< "$earlier")"
 comment="$(jq -n --arg body "$body" '{body: $body}')"
 if [ -n "$existing" ]; then
   printf '%s' "$comment" | gh api -X PATCH "repos/$GH_REPO/issues/comments/$existing" --input - >/dev/null
@@ -107,5 +111,16 @@ else
 fi
 if [ "$outcome" = fail ]; then
   gh api -X POST "repos/$GH_REPO/issues/$issue/labels" -f "labels[]=$human" >/dev/null
+fi
+if [ "$outcome" = pass ] && [ "$was_fail" = true ]; then
+  if ! error="$(gh api -X DELETE "repos/$GH_REPO/issues/$issue/labels/$human" 2>&1 >/dev/null)"; then
+    case "$error" in
+      *"HTTP 404"*) ;;
+      *)
+        echo "could not remove $human from #$issue: $error" >&2
+        exit 1
+        ;;
+    esac
+  fi
 fi
 echo "#$issue: verdict $outcome, author $author has $permission access, Readiness $value"

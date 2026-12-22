@@ -79,3 +79,4 @@ Where the other kinds of record live:
 | [0058](0058-accept-refs-only-on-a-feature-or-with-the-remaining-criteria-listed.md) | Accept Refs only on a Feature or with the remaining criteria listed | Accepted | 2026-12-21 |
 | [0059](0059-depend-on-no-external-pkl-package-for-builtin-configs.md) | Depend on no external Pkl package for Builtin configs | Accepted | 2026-12-22 |
 | [0060](0060-review-new-issues-and-rank-only-issues-a-review-marked-ready.md) | Review new issues and rank only issues a review marked Ready | Accepted | 2026-12-21 |
+| [0061](0061-build-and-test-the-rust-workspace-with-mitts-locally-now-and-in-ci-after-measurement.md) | Build and test the Rust workspace with Mitts, locally now and in CI after measurement | Accepted | 2026-12-22 |

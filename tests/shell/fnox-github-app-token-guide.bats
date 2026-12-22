@@ -142,6 +142,16 @@ define_plain_provider() { # define_plain_provider <name> [section]: a provider o
   done
 }
 
+@test "guide: explains the age key that an older fnox cannot read" {
+  local phrase
+  for phrase in 'Failed to parse age identity' 'AGE-SECRET-KEY-PQ-1' 'mise run gh-token:generate'; do
+    grep -qF -- "$phrase" "$GUIDE" || {
+      echo "guide lacks: $phrase" >&2
+      return 1
+    }
+  done
+}
+
 # --- the age route (the default) -------------------------------------------------------------------------------------
 
 @test "guide script: with no terminal and no flags it asks for nothing and stops" {

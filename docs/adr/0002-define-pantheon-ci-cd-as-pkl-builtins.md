@@ -24,7 +24,7 @@ The consumer config file was renamed to `scaffold.pkl` on 2026-11-14 (#120).
 ## Consequences
 
 - No repository has adopted the package yet; adoption stays each owner's decision ([adopting.md](../adopting.md)).
-- Spike and proof evidence and the governance code live under [`archive/`](../../archive/README.md); the state before the move is the tag `pre-refocus`.
+- Spike and proof evidence and the governance code live under [`archive/`](https://github.com/pantheon-org/pantheon-scaffold/blob/e0fd789a7c00ee52086384eab88b5d2003b17310/archive/README.md); the state before the move is the tag `pre-refocus`.
 - Scope questions are answered by the charter: a request outside it needs a new ADR or a [not-doing](../not-doing.md) entry.
 
 ## Evidence

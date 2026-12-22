@@ -54,3 +54,15 @@ run = "bats --print-output-on-failure tests/shell pkl/Builtins/*/tests"
 [tasks."test:handover"]
 description = "Run the handover plugin tests in .opencode/plugins/handover (docs: .opencode/plugins/handover/README.md)"
 run = "bun --cwd .opencode/plugins/handover test --coverage"
+
+[tasks.build]
+description = "Build the workspace with Mitts where it is installed, cargo where it is not (docs: .agents/rules/validation.md)"
+run = "bash .github/scripts/mitts-or-cargo.sh build --workspace --locked"
+
+[tasks.check]
+description = "Check every target of the workspace with Mitts where it is installed, cargo where it is not (docs: .agents/rules/validation.md)"
+run = "bash .github/scripts/mitts-or-cargo.sh check --workspace --all-targets --locked"
+
+[tasks."test:rust"]
+description = "Run the workspace tests except scaffold-features with Mitts where it is installed, cargo where it is not (docs: .agents/rules/validation.md)"
+run = "bash .github/scripts/mitts-or-cargo.sh test --workspace --exclude scaffold-features --locked"

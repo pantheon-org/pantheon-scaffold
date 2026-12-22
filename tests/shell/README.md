@@ -25,7 +25,7 @@ The suite needs `git`, `jq`, `tar` and mikefarah `yq` v4 on the `PATH`; GitHub-h
 
 `tests/shell/changed-paths.bats` is the test of the shared changed-path classifier (`.github/scripts/changed-paths.sh`): it builds a throwaway git repository for each category, because `pkl/Builtins/changed-paths.sh` is rendered through `baseFiles` and belongs to no single Builtin folder. `pkl/Builtins/rulesets/tests/check-rulesets.bats` also covers the warning for a required status check whose workflow is path-filtered.
 
-`tests/shell/tool-download.bats` tests no script file: it runs the `run:` blocks of the tool install steps of `secret-scan.yml` and `agnix.yml`, read from the rendered workflows with `yq`, with the real `curl` against a local server. It also needs `python3` for that server.
+`tests/shell/tool-download.bats` tests no script file: it runs the `run:` blocks of the tool install steps of `secret-scan.yml` and of the `agnix` job of `analysis.yml` (this repository merges the `analysis` recipe), read from the rendered workflows with `yq`, with the real `curl` against a local server. It also needs `python3` for that server.
 
 ## A script that lives in a guide
 

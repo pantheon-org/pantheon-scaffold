@@ -676,7 +676,7 @@ A recipe holds only builtins that share the workflow's trigger set. `audit-skill
 | Presets | The four workflow keys are not in the mapping; amend a job of `analysis` ([presets.md](presets.md#rules-and-limits)). |
 | Switching | Changing the layout and rendering deletes the files that drop out and writes the new one, under the same rules as `without` (a file edited by hand is not deleted). |
 
-How it is checked: `features/analysis.feature` (the behaviour through the runner) and `crates/scaffold-package-tests/tests/analysis_workflow.rs` (the merged jobs against the four separate workflows: ids, names, steps, permissions, `if` strings; `actionlint`; Dependabot; `Shared.compose`). Merged mode has no row in the baseline matrix, so the 61-configuration baseline shows that the default is unchanged and nothing about the merged render.
+How it is checked: `features/analysis.feature` (the behaviour through the runner) and `crates/scaffold-package-tests/tests/analysis_workflow.rs` (the merged jobs against the four separate workflows: ids, names, steps, permissions, `if` strings; `actionlint`; Dependabot; `Shared.compose`). Merged mode has no row in the option matrix of the baseline; the one merged render in the 61 configurations is this repository's own (`root`), which sets both recipes to merged as a pilot (#752).
 
 ### The testing recipe
 
@@ -694,7 +694,7 @@ How it is checked: `features/analysis.feature` (the behaviour through the runner
 | Presets | The three workflow keys are not in the mapping; amend a job of `testing` ([presets.md](presets.md#rules-and-limits)). |
 | Toolchain check | `check-toolchain-version.sh` reads the `rustup` lines of each of `rust-ci.yml` and `testing.yml` that exists, and fails when neither does, so it works in both layouts. In the merged file it also reads any `rustup` line of the other two jobs. |
 
-How it is checked: `features/testing.feature` (the behaviour through the runner, including a repository that is not Rust and switching from separate to merged) and `crates/scaffold-package-tests/tests/testing_workflow.rs` (the merged jobs against the separate workflows: ids, names, steps, permissions, the `scaffold-check` condition, `actionlint`, the recipe list, Dependabot). The default stays separate, so the 61-configuration baseline does not show the merged render.
+How it is checked: `features/testing.feature` (the behaviour through the runner, including a repository that is not Rust and switching from separate to merged) and `crates/scaffold-package-tests/tests/testing_workflow.rs` (the merged jobs against the separate workflows: ids, names, steps, permissions, the `scaffold-check` condition, `actionlint`, the recipe list, Dependabot). The default stays separate; the 61-configuration baseline shows the merged render only through this repository's own configuration (`root`), which pilots it (#752).
 
 ## Cancelling the run when a job fails
 

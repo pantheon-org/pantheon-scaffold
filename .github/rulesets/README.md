@@ -35,20 +35,20 @@ The ruleset targets the default branch, `main`, with no bypass. While it is acti
 
 | Required check | Workflow | Job |
 |---|---|---|
-| `Build, test, lint` | `.github/workflows/rust-ci.yml` | `build-test` |
+| `Build, test, lint` | `.github/workflows/testing.yml` | `build-test` |
 | `Cargo Deny` | `.github/workflows/cargo-deny.yml` | `cargo-deny` |
 | `Conflict Markers` | `.github/workflows/conflict-markers.yml` | `conflict-markers` |
 | `Contract schema drift` | `.github/workflows/contract-schema.yml` | `contract-schema` |
 | `Conventional Commit Title` | `.github/workflows/conventional-commits.yml` | `title` |
-| `Inline Scripts` | `.github/workflows/inline-scripts.yml` | `inline-scripts` |
+| `Inline Scripts` | `.github/workflows/testing.yml` | `inline-scripts` |
 | `Loosened gates` | `.github/workflows/ci.yml` | `loosened-gates` |
-| `Plumber Score` | `.github/workflows/plumber.yml` | `plumber` |
+| `Plumber Score` | `.github/workflows/analysis.yml` | `plumber` |
 | `Pull Request Issue` | `.github/workflows/pr-issue.yml` | `pr-issue` |
-| `Scaffold check` | `.github/workflows/scaffold-check.yml` | `check` |
+| `Scaffold check` | `.github/workflows/testing.yml` | `check` |
 | `Shell tests` | `.github/workflows/shell-tests.yml` | `shell-tests` |
-| `agnix` | `.github/workflows/agnix.yml` | `agnix` |
-| `aislop quality gate` | `.github/workflows/aislop.yml` | `quality-gate` |
-| `zizmor` | `.github/workflows/zizmor.yml` | `zizmor` |
+| `agnix` | `.github/workflows/analysis.yml` | `agnix` |
+| `aislop quality gate` | `.github/workflows/analysis.yml` | `quality-gate` |
+| `zizmor` | `.github/workflows/analysis.yml` | `zizmor` |
 
 Every one of those workflows runs on every pull request, with no `paths` filter, so a required check never waits for a run that will not happen. A required check may skip its **job** with a job-level `if:` (the package gates the changed-path-independent required workflows that way, through the `changes` classifier job); a workflow skipped by `on.pull_request.paths` creates no check run and blocks the pull request forever. Do not path-filter a workflow that produces a required context. The package test `crates/scaffold-package-tests/tests/workflow_path_policy.rs` enforces that for the rendered workflows; `.github/scripts/check-rulesets.sh` and `doctor` warn about any required context in these files whose workflow is path-filtered and name the `options.alwaysRun { "<workflow>" }` line that keeps it unfiltered ([workflow-layer.md](../../docs/workflow-layer.md#changed-path-policy)).
 

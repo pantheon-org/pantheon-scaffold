@@ -28,7 +28,7 @@ A consumer's scaffold files live under `.scaffold/`: the config at `.scaffold.pk
 `.scaffold/presets/`, and the manifest at `.scaffold/manifest.json`. The runner finds the config by looking for `scaffold.pkl`,
 `.scaffold.pkl` and `.scaffold/config.pkl` in the root; two or more is an error naming each. A config given on the command line is
 used as given. Preset paths stay relative to the config's directory, and the manifest, the rendered files and `.pkl-gen/lock`,
-`stage/` and `cache/` stay relative to the root. Both Presets directories holding a Preset is an error, and so is both manifests.
+`stage/` and `cache/` stay relative to the root. Both Presets directories being present is an error, and so is both manifests.
 
 The root `scaffold.pkl`, the root `presets/` and `.pkl-gen/manifest.json` are retired in the release that ships the move, with no
 transition. In that release `render` moves each retired path to its new one with `git mv`, under the guard it already uses to delete

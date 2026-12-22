@@ -5,8 +5,8 @@ Run these before finishing:
 ```bash
 cargo fmt --all --check
 cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
-cargo build --workspace --locked
-cargo test --workspace --exclude scaffold-features --locked
+mise run build
+mise run test:rust
 cargo build -p scaffold-cli && SCAFFOLD_BIN="$PWD/target/debug/pantheon-scaffold" cargo test -p scaffold-features
 bash .github/scripts/check-toolchain-version.sh
 bash .github/scripts/check-not-doing.sh
@@ -20,6 +20,8 @@ bash .github/scripts/check-links.sh
 bash .github/scripts/check-docs-drift.sh "$(git merge-base origin/main HEAD)"
 bash .github/scripts/check-loosened-gates.sh "$(git merge-base origin/main HEAD)"
 ```
+
+`mise run build` and `mise run test:rust` run `cargo build --workspace --locked` and `cargo test --workspace --exclude scaffold-features --locked` through `.github/scripts/mitts-or-cargo.sh`: with Mitts where `mise install --include-lazy` installed the version pinned in `mise.toml`, and with cargo where it did not, as on an Intel Mac, which Mitts does not build for ([ADR-0061](../../docs/adr/0061-build-and-test-the-rust-workspace-with-mitts-locally-now-and-in-ci-after-measurement.md)). Mitts restores the dependencies another worktree already built instead of compiling them again; #520 measured a warm `check` at 10.3 s against 29.7 s with cargo. `mise run check` does the same for `check --workspace --all-targets --locked`. Run them through `mise run`, not the script on its own: the tests run `pkl`, `hk` and other pinned tools, and mise puts those on the `PATH` for a task, while outside it they resolve to mise's shims, which have no version to give in a test's temporary repository. Formatting, clippy, the features run and the contract guard stay on cargo.
 
 `clippy.toml` holds the function size and nesting thresholds of the `rust-complexity` Builtin (cognitive complexity 15, 100 lines, 7 arguments, type complexity 250), and `[workspace.lints.clippy]` in `Cargo.toml` turns the four lints on, so the clippy command above enforces them. The same table turns on `allow_attributes` and `allow_attributes_without_reason`, so a lint is silenced only with `#[expect(..., reason = "...")]` (Rule 1 of [rust.md](rust.md)); an inner `#![allow(..., reason = "...")]` is the one form they let through.
 

@@ -10,7 +10,8 @@ setup() {
   load ../../../../tests/shell/test_helper
   common_setup
   export ISSUE=12 FIELD_ID=51745934 VERDICT="$WORK/verdict.json"
-  printf '{"author_association":"MEMBER","state":"open"}\n' > "$WORK/issue.json"
+  printf '{"user":{"login":"author"},"state":"open"}\n' > "$WORK/issue.json"
+  printf '{"permission":"write"}\n' > "$WORK/perm-author.json"
   printf '{"owner":{"type":"Organization"}}\n' > "$WORK/repo.json"
   printf '[]\n' > "$WORK/comments.json"
   stub gh '
@@ -37,6 +38,11 @@ setup() {
       exit 0
     fi
     case "$path" in
+      */collaborators/*/permission)
+        login="${path%/permission}"; login="${login##*/}"
+        [ -e "$WORK/permission-refused" ] && { echo "Resource not accessible by integration (HTTP 403)" >&2; exit 1; }
+        [ -e "$WORK/perm-$login.json" ] || { echo "Not Found (HTTP 404)" >&2; exit 1; }
+        file="$WORK/perm-$login.json" ;;
       */comments) file="$WORK/comments.json" ;;
       */issues/*) file="$WORK/issue.json" ;;
       *) file="$WORK/repo.json" ;;
@@ -53,7 +59,7 @@ verdict() {
 
 apply() { run bash "$REPO_ROOT/pkl/Builtins/issue-review/assets/issue-review-apply.sh"; }
 
-@test "a pass on a member's issue sets Ready and posts one marked comment" {
+@test "a pass on an issue whose author can write sets Ready and posts one marked comment" {
   verdict pass
   apply
   [ "$status" -eq 0 ]
@@ -64,19 +70,19 @@ apply() { run bash "$REPO_ROOT/pkl/Builtins/issue-review/assets/issue-review-app
   [ ! -e "$WORK/POST-label" ]
 }
 
-@test "a pass on an outsider's issue sets Backlog and says why" {
-  printf '{"author_association":"NONE","state":"open"}\n' > "$WORK/issue.json"
+@test "a pass on an issue whose author can only read sets Backlog and says why" {
+  printf '{"permission":"read"}\n' > "$WORK/perm-author.json"
   verdict pass
   apply
   [ "$status" -eq 0 ]
   [ "$(jq -r '.issue_field_values[0].value' "$WORK/POST-field")" = Backlog ]
-  assert_file_has "$WORK/POST-comment" 'owner, a member or a collaborator'
+  assert_file_has "$WORK/POST-comment" 'write access to the repository'
   [ ! -e "$WORK/POST-label" ]
 }
 
-@test "the association is read from the API, never from the verdict" {
-  printf '{"author_association":"CONTRIBUTOR","state":"open"}\n' > "$WORK/issue.json"
-  jq -n '{verdict: "pass", summary: "ok", author_association: "OWNER", findings: []}' > "$VERDICT"
+@test "the author's permission is read from the API, never from the verdict" {
+  printf '{"permission":"triage"}\n' > "$WORK/perm-author.json"
+  jq -n '{verdict: "pass", summary: "ok", permission: "admin", author_association: "OWNER", findings: []}' > "$VERDICT"
   apply
   [ "$status" -eq 0 ]
   [ "$(jq -r '.issue_field_values[0].value' "$WORK/POST-field")" = Backlog ]
@@ -185,4 +191,32 @@ apply() { run bash "$REPO_ROOT/pkl/Builtins/issue-review/assets/issue-review-app
   [ "$status" -eq 1 ]
   assert_output_has 'could not set field 51745934 to Ready'
   assert_output_has 'Backlog and Ready'
+}
+
+@test "an author who is not a collaborator is treated as unable to write" {
+  rm "$WORK/perm-author.json"
+  verdict pass
+  apply
+  [ "$status" -eq 0 ]
+  [ "$(jq -r '.issue_field_values[0].value' "$WORK/POST-field")" = Backlog ]
+}
+
+@test "admin and maintain count as write access" {
+  for permission in admin maintain; do
+    printf '{"permission":"%s"}\n' "$permission" > "$WORK/perm-author.json"
+    rm -f "$WORK/POST-field"
+    verdict pass
+    apply
+    [ "$status" -eq 0 ]
+    [ "$(jq -r '.issue_field_values[0].value' "$WORK/POST-field")" = Ready ]
+  done
+}
+
+@test "a permission read the token is refused stops before any write" {
+  touch "$WORK/permission-refused"
+  verdict pass
+  apply
+  [ "$status" -eq 1 ]
+  assert_output_has 'could not read the permission of author'
+  refute_called '-X'
 }

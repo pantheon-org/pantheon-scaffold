@@ -5,7 +5,9 @@
 # Applies the verdict of an issue review (#684, ADR-0060). The model that wrote the verdict ran in another job with no token; this
 # script holds `issues: write` and never lets the model's text choose what is written. It checks the verdict's shape and builds the
 # comment before any write, refusing text that looks like a key. Then it sets the Readiness field: `Ready` only for a passing issue
-# whose author is the owner, a member or a collaborator (read from the API, never from the verdict), `Backlog` otherwise. It posts one
+# whose author has write access to the repository (admin, maintain or write, read from the API, never from the verdict),
+# `Backlog` otherwise. Write access is read rather than the author association, which a workflow token reports wrongly for an
+# organisation member whose membership is private. It posts one
 # comment marked <!-- pantheon-scaffold:issue-review -->, or edits it on a rerun, and on a failing verdict it adds `needs-human`.
 # Run by .github/workflows/issue-review.yml.
 #
@@ -61,10 +63,20 @@ if [ "$owner_type" != Organization ]; then
   echo "issue fields exist only in an organisation; $GH_REPO is owned by a $owner_type" >&2
   exit 1
 fi
-association="$(gh api "repos/$GH_REPO/issues/$issue" --jq '.author_association')"
-case "$outcome:$association" in
-  pass:OWNER | pass:MEMBER | pass:COLLABORATOR) value=Ready note="" ;;
-  pass:*) value=Backlog note="The review passed, but only an issue from the owner, a member or a collaborator is set Ready by the bot; a person can set it by hand." ;;
+author="$(gh api "repos/$GH_REPO/issues/$issue" --jq '.user.login')"
+# A 404 means the author is not a collaborator, which reads as no access; any other failure stops, so a token that cannot read
+# permissions is not mistaken for an issue nobody may act on.
+if ! permission="$(gh api "repos/$GH_REPO/collaborators/$author/permission" --jq '.permission' 2>"${TMPDIR:-/tmp}/permission.err")"; then
+  if grep -q "HTTP 404" "${TMPDIR:-/tmp}/permission.err"; then
+    permission=none
+  else
+    echo "could not read the permission of $author on $GH_REPO: $(cat "${TMPDIR:-/tmp}/permission.err"); nothing was written" >&2
+    exit 1
+  fi
+fi
+case "$outcome:$permission" in
+  pass:admin | pass:maintain | pass:write) value=Ready note="" ;;
+  pass:*) value=Backlog note="The review passed, but the bot sets Ready only for an issue whose author has write access to the repository; a person can set it by hand." ;;
   *) value=Backlog note="A person needs to answer the gaps below; the issue is labelled \`$human\`." ;;
 esac
 

@@ -1,6 +1,6 @@
 # Reviews an issue when it is opened or reopened, or by hand, and sets its
-# Readiness field: Ready when the review passes an issue from the owner, a
-# member or a collaborator, Backlog otherwise, with the needs-human label on a
+# Readiness field: Ready when the review passes an issue whose author has
+# write access to the repository, Backlog otherwise, with the needs-human label on a
 # failing review. The review is decision support: a person makes the final
 # call and can change Readiness at any time.
 #

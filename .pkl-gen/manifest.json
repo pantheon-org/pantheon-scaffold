@@ -280,14 +280,14 @@
     },
     ".github/scripts/issue-review-apply.sh": {
       "class": "owned",
-      "hash": "89570a6a3531668db1612ba0655301736918371aea64f40e790ebb0308ad415d",
+      "hash": "93c479681a5b75c6586b7b274677f7cb03fee762ba13f8eb167c5a0d731ea7bb",
       "builtins": [
         "issue-review"
       ]
     },
     ".github/scripts/issue-review-prompt.sh": {
       "class": "owned",
-      "hash": "1918ab584848410d6ffe9a8d462c74514fed47f7c0868e4a02f4253693492c34",
+      "hash": "f5f35b465b2a14394b2f39e35b4b79ee90888c058b7b29f8daa6474f5a84ba6d",
       "builtins": [
         "issue-review"
       ]
@@ -417,7 +417,7 @@
     },
     ".github/workflows/issue-review.yml": {
       "class": "owned",
-      "hash": "b4cd21d4235e4b4d6a8ca6ec11aadecc078b922e68584328355ad5bb90ec4ad9",
+      "hash": "bd94956497d47385a00c82020f8b7760fc21a8052fb893dedac969cd5e83b308",
       "builtins": [
         "issue-review"
       ]

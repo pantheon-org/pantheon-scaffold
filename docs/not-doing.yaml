@@ -314,3 +314,25 @@ entries:
       text: "#512"
       url: https://github.com/pantheon-org/pantheon-scaffold/issues/512#issuecomment-7931938695
     review_by: "2027-06-22"
+  - id: no-sccache-for-local-worktree-builds
+    what: Configuring sccache as RUSTC_WRAPPER for local builds in agent worktrees
+    why: >-
+      Measured in #520 on an M3 Pro, a warm sccache cut a fresh worktree's
+      cargo test --no-run by about 15 s and made no measurable difference to
+      cargo check or clippy: incremental workspace crates, build scripts,
+      proc macros and every clippy call cannot be cached. Mitts cut test
+      --no-run about as much (25.5 s against sccache's 27.4 s) and also cut
+      check and disk. sccache saves no disk, since every worktree still
+      writes about 3.3 GiB, and it would need a wrapper provisioned for
+      every agent and a background server. A developer may still set a
+      machine-level wrapper for themselves; this entry is about the
+      repository (ADR-0061).
+    decided: "2026-12-22"
+    status: active
+    reopen_if: >-
+      A warm cache saves more than 60 s on a fresh worktree's first build,
+      or sccache starts caching clippy or proc-macro crates.
+    decided_in:
+      text: "#520"
+      url: https://github.com/pantheon-org/pantheon-scaffold/issues/520
+    review_by: "2027-06-22"

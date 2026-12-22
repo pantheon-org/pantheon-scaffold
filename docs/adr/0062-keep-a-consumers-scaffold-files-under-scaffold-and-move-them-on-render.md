@@ -1,4 +1,4 @@
-# ADR-0061: Keep a consumer's scaffold files under .scaffold and move them on render
+# ADR-0062: Keep a consumer's scaffold files under .scaffold and move them on render
 
 - **Status:** Accepted
 - **Date:** 2026-12-22

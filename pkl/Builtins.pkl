@@ -45,6 +45,7 @@ import "Builtins/pr-issue/Builtin.pkl" as prIssueBuiltin
 import "Builtins/telemetry/Builtin.pkl" as telemetryBuiltin
 import "Builtins/actions-lock/Builtin.pkl" as actionsLockBuiltin
 import "Builtins/backlog-issue/Builtin.pkl" as backlogIssueBuiltin
+import "Builtins/issue-review/Builtin.pkl" as issueReviewBuiltin
 import "Builtins/bdd/Builtin.pkl" as bddBuiltin
 import "Builtins/release-automerge/Builtin.pkl" as releaseAutomergeBuiltin
 import "Builtins/release-bump/Builtin.pkl" as releaseBumpBuiltin
@@ -132,6 +133,7 @@ function toolingFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
     when (p.has("conflict-markers")) { ...ownedBy("conflict-markers", conflictMarkersBuiltin.toolingFiles()) }
     when (p.has("branch-skew")) { ...ownedBy("branch-skew", branchSkewBuiltin.toolingFiles()) }
     when (p.has("pr-issue") && opts.prIssue) { ...ownedBy("pr-issue", prIssueBuiltin.toolingFiles(opts)) }
+    when (p.has("issue-review")) { ...ownedBy("issue-review", issueReviewBuiltin.toolingFiles()) }
     when (p.has("rust-complexity") && opts.rustComplexity) { ...ownedBy("rust-complexity", rustComplexityBuiltin.toolingFiles()) }
     when (p.has("telemetry") && opts.telemetry) { ...ownedBy("telemetry", telemetryBuiltin.toolingFiles()) }
     when (p.has("rust-idioms") && opts.rustIdioms) { ...ownedBy("rust-idioms", rustIdiomsBuiltin.toolingFiles()) }
@@ -215,7 +217,10 @@ function telemetry(opts: Config.Options, p: Presence.Present): Workflows.Workflo
 function actionsLock(): Workflows.Workflow = actionsLockBuiltin.workflow()
 
 /// Keeps the backlog order, by priority, effort and age, in the body of one pinned issue (`options.backlogIssue`).
-function backlogIssue(): Workflows.Workflow = backlogIssueBuiltin.workflow()
+function backlogIssue(opts: Config.Options): Workflows.Workflow = backlogIssueBuiltin.workflow(opts)
+
+/// Reviews an issue when it is opened, and sets its Readiness field (`options.issueReview`, #684, ADR-0060).
+function issueReview(opts: Config.Options): Workflows.Workflow = issueReviewBuiltin.workflow(opts)
 
 /// The acceptance scenarios (`options.bdd`, ADR-0057): one job, `bdd`, that runs the `test:bdd` mise task.
 function bdd(opts: Config.Options): Workflows.Workflow = bddBuiltin.workflow(opts)
@@ -366,7 +371,8 @@ function standardWorkflows(opts: Config.Options): Mapping<String, Workflows.Work
     when (p.has("pr-issue") && opts.prIssue) { ["pr-issue"] = workflowOf(List("pr-issue"), prIssue(opts)) }
     when (p.has("telemetry") && opts.telemetry) { ["telemetry"] = workflowOf(List("telemetry"), telemetry(opts, p)) }
     when (p.has("actions-lock") && opts.actionsLock) { ["actions-lock"] = workflowOf(List("actions-lock"), actionsLock()) }
-    when (p.has("backlog-issue") && opts.backlogIssue) { ["backlog-issue"] = workflowOf(List("backlog-issue"), backlogIssue()) }
+    when (p.has("backlog-issue") && opts.backlogIssue) { ["backlog-issue"] = workflowOf(List("backlog-issue"), backlogIssue(opts)) }
+    when (p.has("issue-review")) { ["issue-review"] = workflowOf(List("issue-review"), issueReview(opts)) }
     when (p.has("bdd")) { ["bdd"] = workflowOf(List("bdd"), bdd(opts)) }
     when (p.has("release-please")) { ["release-please"] = workflowOf(List("release-please"), releasePlease(opts)) }
     when (!analysisMerged && p.has("zizmor")) { ["zizmor"] = workflowOf(List("zizmor"), zizmor(opts)) }

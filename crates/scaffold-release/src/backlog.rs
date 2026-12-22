@@ -17,8 +17,8 @@ use std::io::Write;
 use std::path::Path;
 
 use scaffold_core::backlog::{
-    ACCEPTANCE, EFFORTS, IMPACT, Issue, NOT_DOING as MARKER, PRIORITIES, SATISFACTION, SUPERSEDED,
-    Section, load, render_page, section, shipped_reason,
+    ACCEPTANCE, EFFORTS, Gate, IMPACT, Issue, NOT_DOING as MARKER, PRIORITIES, SATISFACTION,
+    SUPERSEDED, Section, load, render_page, section, shipped_reason,
 };
 
 use crate::not_doing;
@@ -62,10 +62,12 @@ pub(crate) enum Action {
     Check,
 }
 
-/// `render` prints the order, `check` reports what is unrated.
+/// `render` prints the order, `check` reports what is unrated. Under a readiness `gate`, `render` ranks only ready issues and `check`
+/// also reports a value of the field the gate does not know.
 pub(crate) fn command(
     action: Action,
     source: Option<&str>,
+    gate: &Gate,
     root: &Path,
     out: &mut dyn Write,
     err: &mut dyn Write,
@@ -77,8 +79,11 @@ pub(crate) fn command(
             return 1;
         }
     };
+    if let Some(warning) = gate.unseen(&issues) {
+        let _ = writeln!(err, "{warning}");
+    }
     match action {
-        Action::Render => match render_page(&issues) {
+        Action::Render => match render_page(&issues, gate) {
             Ok(page) => {
                 let _ = write!(out, "{page}");
                 0
@@ -100,7 +105,7 @@ pub(crate) fn command(
             } else {
                 BTreeSet::new()
             };
-            let shipped = possibly_shipped(&issues);
+            let shipped = possibly_shipped(&issues, gate);
             for line in &shipped {
                 let _ = writeln!(out, "{line}");
             }
@@ -111,7 +116,8 @@ pub(crate) fn command(
                     shipped.len()
                 );
             }
-            let problems = problems(&issues, &entries);
+            let mut problems = problems(&issues, &entries);
+            problems.extend(unknown_readiness(&issues, gate));
             if problems.is_empty() {
                 let open = issues
                     .iter()
@@ -139,11 +145,11 @@ pub(crate) fn command(
 
 /// One line per open work issue the page lists under "Possibly shipped", with the reason, for a person to close: it
 /// is information, never a failure.
-fn possibly_shipped(issues: &[Issue]) -> Vec<String> {
+fn possibly_shipped(issues: &[Issue], gate: &Gate) -> Vec<String> {
     issues
         .iter()
         .filter(|issue| {
-            issue.is_open() && !issue.is_non_work() && section(issue) == Section::Shipped
+            issue.is_open() && !issue.is_non_work() && section(issue, gate) == Section::Shipped
         })
         .map(|issue| format!("#{} looks shipped: {}", issue.number, shipped_reason(issue)))
         .collect()
@@ -227,6 +233,16 @@ fn problems(issues: &[Issue], entries: &BTreeSet<String>) -> Vec<String> {
         }
     }
     problems
+}
+
+/// One line per open work issue whose gated field holds a value the gate does not know, so a renamed option is reported
+/// rather than silently left unranked.
+fn unknown_readiness(issues: &[Issue], gate: &Gate) -> Vec<String> {
+    issues
+        .iter()
+        .filter(|issue| issue.is_open() && !issue.is_non_work())
+        .filter_map(|issue| Some(format!("#{}: {}", issue.number, gate.unknown(issue)?)))
+        .collect()
 }
 
 fn plural(count: usize) -> &'static str {
@@ -434,13 +450,16 @@ mod tests {
         claimed.pull_requests = vec![70];
         let mut closed = shipped_task(8);
         closed.state = "CLOSED".to_owned();
-        let lines = possibly_shipped(&[
-            shipped_task(5),
-            feature,
-            claimed,
-            closed,
-            issue(9, Some("Low"), Some("Low"), "2026-01-01"),
-        ]);
+        let lines = possibly_shipped(
+            &[
+                shipped_task(5),
+                feature,
+                claimed,
+                closed,
+                issue(9, Some("Low"), Some("Low"), "2026-01-01"),
+            ],
+            &Gate::Off,
+        );
         assert_eq!(
             lines,
             [
@@ -458,6 +477,7 @@ mod tests {
         let code = command(
             Action::Check,
             Some("issues.json"),
+            &Gate::Off,
             dir.path(),
             &mut out,
             &mut err,
@@ -470,6 +490,65 @@ mod tests {
     }
 
     const SHIPPED_NODE: &str = r###"{"number":5,"title":"t","url":"u","createdAt":"2026-12-14T01:00:00Z","state":"OPEN","issueType":{"name":"Task"},"body":"## Consumer impact\nNone: docs.\n## Acceptance criteria\n- [x] done\n## Conditions of satisfaction\nIt works.","labels":{"nodes":[]},"issueFieldValues":{"nodes":[{"field":{"name":"Priority"},"value":"Low"},{"field":{"name":"Effort"},"value":"Low"}]}}"###;
+
+    #[test]
+    fn an_unknown_readiness_value_counts_only_on_open_work() {
+        let gate = Gate::from(Some("Readiness".to_owned()));
+        let mut open = issue(1, Some("Low"), Some("Low"), "2026-01-01");
+        open.selects
+            .insert("Readiness".to_owned(), "Maybe".to_owned());
+        let mut closed = open.clone();
+        closed.number = 2;
+        closed.state = "CLOSED".to_owned();
+        let mut dashboard = open.clone();
+        dashboard.number = 3;
+        dashboard.kind = Some(scaffold_core::backlog::DASHBOARD_TYPE.to_owned());
+        assert_eq!(
+            unknown_readiness(&[open, closed, dashboard], &gate),
+            ["#1: Readiness \"Maybe\" is not Backlog or Ready"]
+        );
+    }
+
+    #[test]
+    fn a_gated_check_reports_a_readiness_value_it_does_not_know_and_render_ranks_only_ready() {
+        let unknown = SHIPPED_NODE
+            .replace(r#""number":5"#, r#""number":4"#)
+            .replace("- [x] done", "- [ ] todo")
+            .replace(
+                r#"{"field":{"name":"Effort"},"value":"Low"}"#,
+                r#"{"field":{"name":"Effort"},"value":"Low"},{"field":{"name":"Readiness"},"value":"Maybe"}"#,
+            );
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("issues.json"), format!("[{unknown}]")).unwrap();
+        let gate = Gate::from(Some("Readiness".to_owned()));
+        let run = |action, gate: &Gate| {
+            let (mut out, mut err) = (Vec::new(), Vec::new());
+            let code = command(
+                action,
+                Some("issues.json"),
+                gate,
+                dir.path(),
+                &mut out,
+                &mut err,
+            );
+            (
+                code,
+                String::from_utf8(out).unwrap(),
+                String::from_utf8(err).unwrap(),
+            )
+        };
+        let (code, _, err) = run(Action::Check, &gate);
+        assert_eq!(code, 1);
+        assert!(
+            err.contains("#4: Readiness \"Maybe\" is not Backlog or Ready"),
+            "{err}"
+        );
+        let (code, _, err) = run(Action::Check, &Gate::Off);
+        assert_eq!((code, err.as_str()), (0, ""));
+        let (code, out, _) = run(Action::Render, &gate);
+        assert_eq!(code, 0);
+        assert!(out.contains("## Needs review (1)"), "{out}");
+    }
 
     #[test]
     fn check_prints_possibly_shipped_issues_and_still_passes() {

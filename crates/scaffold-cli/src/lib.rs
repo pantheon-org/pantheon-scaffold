@@ -234,10 +234,14 @@ pub fn run_with_env<S: AsRef<OsStr>>(
             action,
             issues,
             dry_run,
+            readiness,
         } => scaffold_core::backlog::command(
-            action,
-            issues.as_deref(),
-            dry_run,
+            &scaffold_core::backlog::Request {
+                action,
+                source: issues.as_deref(),
+                dry_run,
+                gate: readiness.into(),
+            },
             cwd,
             "gh",
             io.out,
@@ -1944,6 +1948,25 @@ mod tests {
         let (code, _, err) = go(&["backlog"], dir.path());
         assert_eq!(code, EXIT_USAGE);
         assert!(err.contains("pantheon-scaffold backlog"), "{err}");
+    }
+
+    #[test]
+    fn backlog_ranks_only_ready_issues_when_a_readiness_field_is_named() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("issues.json"),
+            r#"[{"number":1,"state":"OPEN","issueType":{"name":"Task"},"issueFieldValues":{"nodes":[{"field":{"name":"Priority"},"value":"High"},{"field":{"name":"Effort"},"value":"Low"},{"field":{"name":"Readiness"},"value":"Backlog"}]}}]"#,
+        )
+        .unwrap();
+        let args = ["backlog", "render", "--issues", "issues.json"];
+        let (code, out, _) = go(&args, dir.path());
+        assert_eq!(code, EXIT_OK);
+        assert!(out.contains("## High (1)"), "{out}");
+        let gated = [&args[..], &["--readiness", "Readiness"]].concat();
+        let (code, out, err) = go(&gated, dir.path());
+        assert_eq!((code, err.as_str()), (EXIT_OK, ""));
+        assert!(out.contains("## Needs review (1)"), "{out}");
+        assert!(!out.contains("## High"), "{out}");
     }
 
     #[test]

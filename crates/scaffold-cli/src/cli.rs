@@ -350,6 +350,10 @@ pub(crate) struct BacklogRenderArgs {
     /// Saved issues payload
     #[usage(long, value_name = "FILE")]
     pub(crate) issues: Option<String>,
+
+    /// Rank only issues whose FIELD reads Ready
+    #[usage(long, value_name = "FIELD")]
+    pub(crate) readiness: Option<String>,
 }
 
 #[derive(Debug, Args)]
@@ -357,6 +361,10 @@ pub(crate) struct BacklogPublishArgs {
     /// Saved issues payload
     #[usage(long, value_name = "FILE")]
     pub(crate) issues: Option<String>,
+
+    /// Rank only issues whose FIELD reads Ready
+    #[usage(long, value_name = "FIELD")]
+    pub(crate) readiness: Option<String>,
 
     /// Print and say what would change, writing nothing
     #[usage(long)]
@@ -463,6 +471,7 @@ pub(crate) enum Invocation {
         action: Action,
         issues: Option<String>,
         dry_run: bool,
+        readiness: Option<String>,
     },
 }
 
@@ -627,17 +636,24 @@ pub(crate) fn invoke(cli: RunnerCli, cwd: &Path) -> Invocation {
             },
         },
         RunnerCommand::Skill(c) => Invocation::Skill(c),
-        RunnerCommand::Backlog(c) => match c.action {
-            BacklogAction::Render(r) => Invocation::Backlog {
-                action: Action::Render,
-                issues: r.issues,
-                dry_run: false,
-            },
-            BacklogAction::Publish(p) => Invocation::Backlog {
-                action: Action::Publish,
-                issues: p.issues,
-                dry_run: p.dry_run,
-            },
+        RunnerCommand::Backlog(c) => backlog_invocation(c),
+    }
+}
+
+/// The `backlog` subcommand as an invocation.
+fn backlog_invocation(c: BacklogArgs) -> Invocation {
+    match c.action {
+        BacklogAction::Render(r) => Invocation::Backlog {
+            action: Action::Render,
+            issues: r.issues,
+            dry_run: false,
+            readiness: r.readiness,
+        },
+        BacklogAction::Publish(p) => Invocation::Backlog {
+            action: Action::Publish,
+            issues: p.issues,
+            dry_run: p.dry_run,
+            readiness: p.readiness,
         },
     }
 }

@@ -36,7 +36,7 @@ fn the_registry_of_builtin_names_in_shared_pkl_is_the_list_of_folders_under_pkl_
         .collect();
     names.sort();
     assert_eq!(names, folders());
-    assert_eq!(folders().len(), 52);
+    assert_eq!(folders().len(), 53);
 }
 
 // What leaving each builtin out removes from the full render (skills and binary on), read from the render and checked against what the builtin
@@ -197,6 +197,9 @@ fn expected_b() -> Vec<Expected> {
             ]),
             false,
         ),
+        // Rendered only when `options.issueReview` is set, like `backlog-issue`: the full render here leaves it off, so leaving the
+        // builtin out removes nothing more.
+        e("issue-review", &[], vec![], false),
         e(
             "mise",
             &[],

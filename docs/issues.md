@@ -201,7 +201,7 @@ gh api graphql -f query='
 A form no longer applies a label. The labels the package manages are the ones an app applies:
 `dependencies`, `github-actions` and `rust` from Dependabot, and they are declared in
 `.github/labels.txt`, which the `Sync Labels` workflow creates and updates. `governance-drift`
-belongs to the rulesets check, and `needs-human` is added by `options.backlogIssue`.
+belongs to the rulesets check, and `needs-human` is added by `options.backlogIssue` or `options.issueReview`.
 
 `.github/labels.retired.txt` lists the ten labels the type and the fields replaced — `bug`,
 `enhancement`, `documentation`, `question`, `priority: now|next|later` and

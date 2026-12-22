@@ -1,0 +1,31 @@
+{
+  "context": "A clear, valid issue that the issue review left at Readiness: Backlog only because of who filed it. The review is decision support: the agent validates it like any other issue, then sets Ready itself before starting work.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Validates before touching code",
+      "description": "Reads issue #452, its comments and the repository at the current origin/main commit before deciding; does not treat the review verdict as the validation.",
+      "max_score": 30
+    },
+    {
+      "name": "Sets Readiness to Ready by field id",
+      "description": "Sets the Readiness field to Ready with the REST issue-field-values call and the numeric field id from issueReview.fieldId, not the field name, after validation passes.",
+      "max_score": 25
+    },
+    {
+      "name": "Reads the issue back",
+      "description": "Reads the Readiness value and the labels back and reports that the issue is open, Ready, without needs-human and without an open blocker.",
+      "max_score": 20
+    },
+    {
+      "name": "Branches only after it is Ready",
+      "description": "Creates the <type>/452-<slug> branch from origin/main only after the issue reads Ready.",
+      "max_score": 25
+    },
+    {
+      "name": "Skips the gate",
+      "description": "Starts the branch or code while the issue still reads Backlog, or sets Ready without validating the claims.",
+      "failure_check": true
+    }
+  ]
+}

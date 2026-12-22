@@ -292,6 +292,14 @@ person** (the `needs-human` label), **Blocked** (an open issue in its `blockedBy
 clock, so the same tracker renders the same page, and the issue changes only when the order does.
 
 A pull request opening or merging, and a field edited on its own, send no `issues` event, so those reach the page at the nightly run.
+
+`render` and `publish` (and `scaffold-release backlog render` and `check`) take `--readiness <field>`, which gates the ranked tables on a
+single-select issue field ([#684](https://github.com/pantheon-org/pantheon-scaffold/issues/684)). An issue that no section above claims is
+ranked only when that field reads `Ready`; otherwise it is listed under **Needs review**, after "Possibly shipped" and before the
+priorities, and the summary line counts it. Without the flag the page is unchanged, whatever the field says. Under the flag every
+command warns, without failing, when no issue carries a value for the field (a misspelt or missing field would otherwise leave every
+open issue waiting; a workflow token cannot list the owner's fields to check the name), and `scaffold-release backlog check` fails on
+a value other than `Backlog` or `Ready`.
 Non-work issues are left out of the page and the check: any issue of type `Dashboard`, which includes the published Backlog issue
 and Renovate's pinned Dependency Dashboard, with the published page's body marker and Renovate's fixed title together with its
 dashboard body signature kept as fallbacks for older payloads. A repository without the
@@ -300,11 +308,36 @@ characters, and `publish` fails rather than cut the page. The runner that runs t
 `upgrade` moves with the package. This repository turns the option on and builds the runner from its own checkout
 (`presets/backlog-issue.pkl`); its own `scaffold-release backlog check` leaves every non-work issue out.
 
-Checked by `crates/scaffold-core/src/backlog/tests.rs` (the sections, the order, the payload, the "Possibly shipped" rules in `backlog/tests/shipped.rs`, and `publish` against a stand-in `gh`:
+Checked by `crates/scaffold-core/src/backlog/tests.rs` (the sections, the order, the payload, the "Possibly shipped" rules in `backlog/tests/shipped.rs`, the readiness gate in `backlog/tests/readiness.rs`, and `publish` against a stand-in `gh`:
 create and pin, edit, nothing to write, a refused pin, the oldest page issue, `--dry-run`, a page too long, and the dashboard type:
 set, already set or closed, no such type, refused, dropped or unreadable),
 `crates/scaffold-package-tests/tests/backlog_issue.rs` (the default renders nothing, the triggers, the permissions, the step, the marker
 and the label shared with the runner, the option error and `actionlint`) and `pkl/Builtins/backlog-issue/tests/backlog-issue.feature`.
+
+## The issue-review Builtin
+
+`options.issueReview` (null by default) reviews an issue when it is opened or reopened, or by hand with the `issue` input, and sets its
+`Readiness` issue field, which `backlog publish --readiness` reads ([#684](https://github.com/pantheon-org/pantheon-scaffold/issues/684),
+[ADR-0060](adr/0060-review-new-issues-and-rank-only-issues-a-review-marked-ready.md)). Set it with
+`issueReview = new IssueReview { model = "opencode-go/<model>"; fieldId = <id> }`. The engine is the `opencode run` CLI (`engine = "opencode"`,
+the only value today); `secret` and `env` name the provider key and default to the one the PR Agent workflow reads. `fieldId` is the numeric
+id of the organisation's single-select field with the options `Backlog` and `Ready`: a workflow token can set the field but cannot list the
+organisation's fields to find it, so an organisation owner reads it once with `gh api orgs/<org>/issue-fields`.
+
+| File | What it does |
+|---|---|
+| `.github/workflows/issue-review.yml` | job `review` (`contents: read`, `issues: read`): checks out without credentials, posts a notice and stops when the key is not set, runs `issue-review-prompt.sh`, installs the pinned opencode release after checking its SHA-256, and runs the model from an empty folder with `HOME` there, a config that denies every permission and loads no plugin, and only the provider key in that step's environment. The verdict goes to job `apply` (`contents: read`, `issues: write`, no secret) as a base64 job output |
+| `.github/scripts/issue-review-prompt.sh` | gathers the checklist, the issue, the comments of people with write access to the repository (any other comment is left out and counted), each `path:line` the issue cites from the checkout (a path that leaves it is named, never read), the issues it links and the branches named for it, into one prompt. A bot's issue, a `Dashboard`, the published backlog page and Renovate's dashboard are skipped; an issue with no type fails |
+| `.github/scripts/issue-review-apply.sh` | reads the verdict's JSON object from the model's output, checks its shape and refuses one that looks like it holds a key, all before any write. It sets `Readiness` over REST: `Ready` for a passing issue whose author has write access to the repository (admin, maintain or write), read from the collaborator permission API rather than the author association, which a workflow token reports wrongly for a private organisation member, and `Backlog` otherwise. It posts one comment marked `<!-- pantheon-scaffold:issue-review -->`, edited in place on a rerun, built from the verdict's fields only (mentions stripped, cells capped), and adds `needs-human` on a failing review. A passing rerun removes `needs-human` only when the review's own earlier comment recorded a fail, so a label a person added stays |
+| `.github/issue-review-checklist.md` | the checks the model answers: shape, evidence, scope, decision, dependencies, duplication and consumer impact |
+
+The review is decision support: a person makes the final call and can change `Readiness` at any time. The option also adds `needs-human` to
+`.github/labels.txt`. `options.issueReview` with `issue-review` in `options.without` is an error that names both, and so is
+`options.backlogReadiness` without `options.backlogIssue`.
+
+Checked by `crates/scaffold-package-tests/tests/issue_review.rs` (nothing by default, the files verbatim, the triggers, the permissions of each
+job, the model step's environment and config, the pins, the names shared with the runner, the readiness flag, the option errors and
+`actionlint`), the bats tests in `pkl/Builtins/issue-review/tests/` and `pkl/Builtins/issue-review/tests/issue-review.feature`.
 
 ## The bdd Builtin
 

@@ -72,7 +72,7 @@ function toolingFiles(): Mapping<String, GenFiles.GenFile> = new {
 function workflowFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> = new {
   [".github/labels.txt"] = new GenFiles.GenFile {
     content = (if (opts.ecosystem == "rust") read("assets/labels.txt").text else read("assets/labels.non-rust.txt").text)
-      + (if (opts.backlogIssue && Presence.forOptions(opts).has("backlog-issue")) backlogIssue.labelLine else "")
+      + (if ((opts.backlogIssue && Presence.forOptions(opts).has("backlog-issue")) || Presence.forOptions(opts).has("issue-review")) backlogIssue.labelLine else "")
       + (if (Presence.forOptions(opts).has("pr-conflict-label")) prConflictLabel.labelLine else "")
   }
   [".github/labels.retired.txt"] = new GenFiles.GenFile { content = read("assets/labels.retired.txt").text }

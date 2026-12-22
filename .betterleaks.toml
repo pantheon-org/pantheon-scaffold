@@ -4,8 +4,11 @@
 
 # The fnox guide script test writes a fake PEM header to prove a private key is
 # accepted as a key; it is not a credential and never decrypts anything.
+# The issue-review apply test feeds fake key-shaped strings (a GitHub token, an
+# AWS key id, a PEM header) to prove the script refuses a verdict that holds one;
+# none of them is a credential.
 filter = '''
-matchesAny(attributes["path"], [`^tests/shell/fnox-github-app-token-guide\.bats$`])
+matchesAny(attributes["path"], [`^tests/shell/fnox-github-app-token-guide\.bats$`, `^pkl/Builtins/issue-review/tests/issue-review-apply\.bats$`])
 '''
 
 # Keep the built-in rules, and add to them.

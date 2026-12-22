@@ -1,0 +1,1 @@
+Validate an issue the review left at Backlog, then make it ready by removing needs-human and setting Readiness to Ready by field id, with read-back, before any branch.

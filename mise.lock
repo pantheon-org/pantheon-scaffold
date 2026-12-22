@@ -384,6 +384,69 @@ url = "https://github.com/jdx/fnox/releases/download/v1.53.0/fnox-x86_64-pc-wind
 url_api = "https://api.github.com/repos/jdx/fnox/releases/assets/883887881"
 provenance = "github-attestations"
 
+[[tools."github:alex09x/mitts"]]
+version = "0.6.3"
+backend = "github:alex09x/mitts"
+specifiers = ["0.6.3"]
+unsupported_platforms = [
+    "macos-x64",
+    "macos-x64-baseline",
+]
+
+[tools."github:alex09x/mitts"."platforms.linux-arm64"]
+checksum = "sha256:84c540c18839e18e6f822495c0a66cc72b9871cc525daeb2183769d851b95514"
+checksum_source = "mise-versions"
+url = "https://github.com/alex09x/mitts/releases/download/v0.6.3/mitts-v0.6.3-aarch64-unknown-linux-gnu.tar.gz"
+url_api = "https://api.github.com/repos/alex09x/mitts/releases/assets/914778561"
+
+[tools."github:alex09x/mitts"."platforms.linux-arm64-musl"]
+checksum = "sha256:84c540c18839e18e6f822495c0a66cc72b9871cc525daeb2183769d851b95514"
+checksum_source = "mise-versions"
+url = "https://github.com/alex09x/mitts/releases/download/v0.6.3/mitts-v0.6.3-aarch64-unknown-linux-gnu.tar.gz"
+url_api = "https://api.github.com/repos/alex09x/mitts/releases/assets/914778561"
+
+[tools."github:alex09x/mitts"."platforms.linux-x64"]
+checksum = "sha256:0435ef4b52424511d472ac5df5f53369d84cd8647c6bd2b963cae2b750e5410a"
+checksum_source = "mise-versions"
+url = "https://github.com/alex09x/mitts/releases/download/v0.6.3/mitts-v0.6.3-x86_64-unknown-linux-gnu.tar.gz"
+url_api = "https://api.github.com/repos/alex09x/mitts/releases/assets/914779257"
+
+[tools."github:alex09x/mitts"."platforms.linux-x64-baseline"]
+checksum = "sha256:0435ef4b52424511d472ac5df5f53369d84cd8647c6bd2b963cae2b750e5410a"
+checksum_source = "mise-versions"
+url = "https://github.com/alex09x/mitts/releases/download/v0.6.3/mitts-v0.6.3-x86_64-unknown-linux-gnu.tar.gz"
+url_api = "https://api.github.com/repos/alex09x/mitts/releases/assets/914779257"
+
+[tools."github:alex09x/mitts"."platforms.linux-x64-musl"]
+checksum = "sha256:0435ef4b52424511d472ac5df5f53369d84cd8647c6bd2b963cae2b750e5410a"
+checksum_source = "mise-versions"
+url = "https://github.com/alex09x/mitts/releases/download/v0.6.3/mitts-v0.6.3-x86_64-unknown-linux-gnu.tar.gz"
+url_api = "https://api.github.com/repos/alex09x/mitts/releases/assets/914779257"
+
+[tools."github:alex09x/mitts"."platforms.linux-x64-musl-baseline"]
+checksum = "sha256:0435ef4b52424511d472ac5df5f53369d84cd8647c6bd2b963cae2b750e5410a"
+checksum_source = "mise-versions"
+url = "https://github.com/alex09x/mitts/releases/download/v0.6.3/mitts-v0.6.3-x86_64-unknown-linux-gnu.tar.gz"
+url_api = "https://api.github.com/repos/alex09x/mitts/releases/assets/914779257"
+
+[tools."github:alex09x/mitts"."platforms.macos-arm64"]
+checksum = "sha256:b4c830b2de8f245770485d334c47be7eaa0dcbfe9f02d7f1f3b8d60e159b467b"
+checksum_source = "mise-versions"
+url = "https://github.com/alex09x/mitts/releases/download/v0.6.3/mitts-v0.6.3-aarch64-apple-darwin.tar.gz"
+url_api = "https://api.github.com/repos/alex09x/mitts/releases/assets/914778312"
+
+[tools."github:alex09x/mitts"."platforms.windows-x64"]
+checksum = "sha256:39176c65c1b85a1e1baa538de5c62f9277e49c5f31c2cd53eca44844f50ee79f"
+checksum_source = "mise-versions"
+url = "https://github.com/alex09x/mitts/releases/download/v0.6.3/mitts-v0.6.3-x86_64-pc-windows-msvc.tar.gz"
+url_api = "https://api.github.com/repos/alex09x/mitts/releases/assets/914779002"
+
+[tools."github:alex09x/mitts"."platforms.windows-x64-baseline"]
+checksum = "sha256:39176c65c1b85a1e1baa538de5c62f9277e49c5f31c2cd53eca44844f50ee79f"
+checksum_source = "mise-versions"
+url = "https://github.com/alex09x/mitts/releases/download/v0.6.3/mitts-v0.6.3-x86_64-pc-windows-msvc.tar.gz"
+url_api = "https://api.github.com/repos/alex09x/mitts/releases/assets/914779002"
+
 [[tools.hk]]
 version = "2.16.0"
 backend = "packslip:github.com/jdx/hk"

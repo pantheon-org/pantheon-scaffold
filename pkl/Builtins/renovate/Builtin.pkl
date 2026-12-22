@@ -14,9 +14,9 @@ const path: String = ".github/renovate.json5"
 /// Renovate is turned off (`enabled: false`, by `matchFileNames`) for every file in `ownedPins`: the runner owns them, so a Renovate bump of a pin in
 /// one is drift, and `check` exits 4. Their pins move through Pins.pkl, Tools.pkl and `upgrade`. A package rule, not `ignorePaths`: Renovate does not
 /// merge `ignorePaths`, so a repository that added its own list through a preset would silently drop this one. Files the repository writes itself are
-/// still updated, except archived material and test fixtures (`archive/**`, `**/fixtures/**`, `**/__fixtures__/**`, `**/testdata/**`), which are not
-/// product dependencies. With `githubActions` false (`options.dependabotGithubActions`) the github-actions manager is off altogether. The cargo rules are
-/// there only with `cargo`, as in dependabot.yml.
+/// still updated, except test fixtures (`**/fixtures/**`, `**/__fixtures__/**`, `**/testdata/**`), which are not product dependencies. With
+/// `githubActions` false (`options.dependabotGithubActions`) the github-actions manager is off altogether. The cargo rules are there only with `cargo`,
+/// as in dependabot.yml.
 function file(opts: Config.Options, ownedPins: List<String>, cargo: Boolean, githubActions: Boolean): GenFiles.GenFile =
   let (found = opts.foundRenovateConfig())
   if (found != "" && found != path)
@@ -44,8 +44,8 @@ function file(opts: Config.Options, ownedPins: List<String>, cargo: Boolean, git
             enabled = false
           }
           new Dynamic {
-            description = "Archived material and test fixtures are not product dependencies: Renovate leaves them alone."
-            matchFileNames = new Listing { "archive/**"; "**/fixtures/**"; "**/__fixtures__/**"; "**/testdata/**" }
+            description = "Test fixtures are not product dependencies: Renovate leaves them alone."
+            matchFileNames = new Listing { "**/fixtures/**"; "**/__fixtures__/**"; "**/testdata/**" }
             enabled = false
           }
           when (!githubActions) {

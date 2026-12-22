@@ -431,6 +431,20 @@ Releases before 0.1.5 had two `upgrade` bugs, and they are on the known-bad list
 
 **In the release that ships #704, `.plumber.yaml` gains two controls.** Every repository gets `containerImageMustNotUseForbiddenTags` (a container image on a mutable tag such as `latest`) and `pipelineMustNotUseDockerInDocker` (a Docker-in-Docker service). `check` reports `.plumber.yaml` as drifted until `render` writes it. At Plumber v0.7.37 their findings are Medium and High, so they never block under the default gate; with `plumberMinPoints` set they lower the score and can block. With `plumberComments` on, they appear in the rolling findings issue and the pull request comment. A third control, `securityJobsMustNotBeWeakened`, is Critical and stays off unless you set `plumberSecurityJobs = true`. A repository that kept its own `.plumber.yaml` as a Preset is not affected; before dropping that Preset, set `plumberSecurityJobs = true` if the file turned that control on.
 
+**In the release that ships #754 (a breaking change), `.rumdl.toml` and `.github/renovate.json5` stop leaving out `archive/**`.** The package assumes no archive folder ([ADR-0063](adr/0063-retire-archive-and-cite-its-evidence-from-docs-evidence.md)). After the upgrade, rumdl lints the Markdown under an `archive/` folder, so `rumdl check .` and the hook can fail on findings there. Renovate also opens update pull requests for the manifests under it, which matters if the folder holds vendored code. A repository with no `archive/` folder sees no difference. `upgrade` re-renders both owned files and `check` exits 4 until the repository commits them. To keep the old behaviour, add a Preset that puts the entry back in both files, list it in `presets { }` and apply it to `files` (`PKG` is the package address of your `scaffold.pkl`, as in [presets.md](presets.md)):
+
+```pkl
+// presets/keep-archive.pkl
+import "PKG#/GenFiles.pkl"
+import "PKG#/Presets.pkl"
+
+function apply(files: Mapping<String, GenFiles.GenFile>): Mapping<String, GenFiles.GenFile> =
+  let (rumdl = Presets.amendFile(files, ".rumdl.toml", (f) -> (f) { content = f.content.replaceFirst("  \"CHANGELOG.md\",\n", "  \"CHANGELOG.md\",\n  \"archive/**\",\n") }))
+    Presets.amendFile(rumdl, ".github/renovate.json5", (f) -> (f) { content = f.content.replaceFirst("        \"**/fixtures/**\",\n", "        \"archive/**\",\n        \"**/fixtures/**\",\n") })
+```
+
+Leave out the `.github/renovate.json5` part if the repository uses Dependabot. Success is `check` exiting 0 with `archive/**` back in both files.
+
 ## Releasing with release-please
 
 `release-please.yml` keeps one release pull request up to date; what happens after you merge it depends on `options.releaseShape`.

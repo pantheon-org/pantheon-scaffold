@@ -12,9 +12,9 @@ static PINNED: LazyLock<Value> = LazyLock::new(|| upstream_json("tooling-blobs.j
 
 /// The two deliberate differences from pantheon-adr's files, both in .rumdl.toml: the scaffold's exclude entries and the MD041 table.
 /// The pull request template starts with an HTML comment and a level 2 heading, so MD041 can never pass for it, and the rendered hook
-/// would fail the first commit of every project. release-please writes the changelog, and retired work keeps its wording, so neither
-/// is linted. The same text is in pkl/Builtins/rumdl/Builtin.pkl; the test below reverses both to hash the upstream file.
-const RUMDL_EXCLUDE: &str = "exclude = [\n  # The Rust build folder is generated.\n  \"target/**\",\n  # release-please writes the changelog, so its formatting is not the repository's to change.\n  \"CHANGELOG.md\",\n  # Retired work keeps its wording (.agents/rules/docs.md), so its findings are not fixed in place.\n  \"archive/**\",\n]";
+/// would fail the first commit of every project. release-please writes the changelog, so it is not linted. The same text is in
+/// pkl/Builtins/rumdl/Builtin.pkl; the test below reverses both to hash the upstream file.
+const RUMDL_EXCLUDE: &str = "exclude = [\n  # The Rust build folder is generated.\n  \"target/**\",\n  # release-please writes the changelog, so its formatting is not the repository's to change.\n  \"CHANGELOG.md\",\n]";
 const RUMDL_IGNORES: &str = "\n# The pull request template starts with an HTML comment and a level 2 heading, so MD041 can never pass for it.\n# The glob covers the two assets the pull-request-template builtin renders, and starts with **/ because a literal\n# path inside a dot-directory does not match in rumdl 0.3.x. Every other file is still checked by MD041.\n[per-file-ignores]\n\"**/pull_request_template*.md\" = [\"MD041\"]\n";
 const RUMDL_UPSTREAM_EXCLUDE: &str = "exclude = [\"target/**\"]";
 
@@ -149,7 +149,7 @@ fn the_rendered_rumdl_toml_ignores_md041_for_the_pull_request_templates_and_nowh
 }
 
 #[test]
-fn the_rendered_rumdl_toml_excludes_the_build_folder_the_changelog_and_retired_work() {
+fn the_rendered_rumdl_toml_excludes_the_build_folder_and_the_changelog_and_no_archive_folder() {
     let toml = parse_toml(content(&CONTRACT, ".rumdl.toml"));
     let exclude = toml["global"]["exclude"]
         .as_array()
@@ -159,7 +159,6 @@ fn the_rendered_rumdl_toml_excludes_the_build_folder_the_changelog_and_retired_w
         &vec![
             toml::Value::String("target/**".to_owned()),
             toml::Value::String("CHANGELOG.md".to_owned()),
-            toml::Value::String("archive/**".to_owned()),
         ]
     );
 }

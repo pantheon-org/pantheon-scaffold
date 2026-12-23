@@ -15,6 +15,8 @@ The sample job is `crates/scaffold-package-tests/fixtures/consumer-check.yml`. I
 - Every action is pinned by SHA, and the tools come from the committed lock file with `mise install --locked`.
 - pkl runs with restricted modules and resources, so the evaluated file cannot read arbitrary files.
 
+A consumer that still has a retired path (the root `scaffold.pkl`, the root `presets/` or `.pkl-gen/manifest.json`, [ADR-0062](adr/0062-keep-a-consumers-scaffold-files-under-scaffold-and-move-them-on-render.md)) gets one warning line per path from `render`, `check` and `upgrade`: the old path, where it belongs, and `pantheon-scaffold render` from a clean git tree to move it. Under `--strict`, `render` and `check` refuse with exit 3 instead, before anything is written. The package's own repository gets no warning ([ADR-0064](adr/0064-leave-the-packages-own-repository-out-of-the-scaffold-layout.md)).
+
 When the package or a pin cannot be fetched, `check` retries (3 attempts by default, `--attempts`) and then fails closed with exit 1. It never reports a pass it could not verify. A newly created release can answer 404 for several minutes, which is why a fetch failure is retried.
 
 The sample job keeps `.pkl-gen/cache` with `actions/cache` (pinned by SHA), so a warm cache lets `check` render when GitHub is unreachable. The `.gitignore` that the scaffold renders already ignores `.pkl-gen/cache/`; a repository that does not use it adds that line itself. The runner also warns when the package version is on the known-bad list, and `--strict` turns that warning into exit 3. See [runner-lifecycle.md](runner-lifecycle.md).

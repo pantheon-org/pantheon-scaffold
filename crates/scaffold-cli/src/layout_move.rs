@@ -57,3 +57,38 @@ pub(super) fn before_render(
         Err(RelocateError::Failed(message)) => Err(message),
     }
 }
+
+/// The warnings for the retired paths a consumer's root still holds (#624), one line each. Empty for the package's own
+/// repository. `render` leaves out the manifest, which the same render moves.
+pub(super) fn retired_warnings(cmd: &str, config: &str, cwd: &Path, flags: &Flags) -> Vec<String> {
+    if scaffold_core::own_repository::is_package_repository(&flags.root, &resolve(cwd, config)) {
+        return Vec::new();
+    }
+    scaffold_core::relocate::retired(&flags.root)
+        .into_iter()
+        .filter(|r| cmd != "render" || r.path != scaffold_core::manifest::OLD_MANIFEST_PATH)
+        .map(scaffold_core::relocate::Retired::warning)
+        .collect()
+}
+
+/// Prints the warnings, or, under `--strict`, refuses with exit 3 before anything is written. `None` lets the command go on.
+pub(super) fn report_retired(warnings: &[String], flags: &Flags, io: &mut Io) -> Option<i32> {
+    if warnings.is_empty() {
+        return None;
+    }
+    if flags.strict {
+        let lines: Vec<String> = warnings
+            .iter()
+            .map(|w| format!("  {w} (--strict)"))
+            .collect();
+        io.complain(&format!(
+            "refused, nothing was written:\n{}",
+            lines.join("\n")
+        ));
+        return Some(EXIT_REFUSED);
+    }
+    for warning in warnings {
+        io.complain(&format!("warning: {warning}"));
+    }
+    None
+}

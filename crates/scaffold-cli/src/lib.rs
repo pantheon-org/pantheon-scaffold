@@ -1289,6 +1289,15 @@ fn run_upgrade(version: &str, flags: &Flags, env: &Env, io: &mut Io) -> Result<i
         ""
     };
     io.say(&format!("upgraded {} -> {}{hint}", report.from, report.to));
+    // After the render with the new runner, which moves the layout; what is still retired is what it could not move.
+    let config = flags.config.clone().unwrap_or_else(|| {
+        scaffold_core::layout::find_config(&flags.root)
+            .map(str::to_owned)
+            .unwrap_or_default()
+    });
+    for warning in layout_move::retired_warnings("upgrade", &config, &flags.root, flags) {
+        io.complain(&format!("warning: {warning}"));
+    }
     Ok(EXIT_OK)
 }
 
@@ -1518,6 +1527,12 @@ fn command_inner(
     } else {
         config
     };
+    if cmd == "render" || cmd == "check" {
+        let warnings = layout_move::retired_warnings(cmd, config, cwd, flags);
+        if let Some(code) = layout_move::report_retired(&warnings, flags, io) {
+            return Ok(code);
+        }
+    }
     let contract = load_contract(config, cwd, flags)?;
     if cmd == "contract" && flags.json {
         let text = serde_json::to_string(&contract).map_err(|e| e.to_string())?;
@@ -3159,7 +3174,7 @@ mod tests {
             let repo = tempfile::tempdir().unwrap();
             git(repo.path(), &["init", "-q"]);
             git(repo.path(), &["config", "core.fileMode", "false"]);
-            let config = repo.path().join("scaffold.pkl");
+            let config = repo.path().join(".scaffold.pkl");
             std::fs::write(
                 &config,
                 format!(

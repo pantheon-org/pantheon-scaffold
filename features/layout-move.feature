@@ -63,3 +63,34 @@ Feature: render moves a retired layout to .scaffold
     And the file "presets/ci.pkl" exists
     And the file ".pkl-gen/manifest.json" exists
     And the file ".scaffold/manifest.json" does not exist
+
+  Scenario: a root that is not moved is told on every run which path is retired, where it belongs and what to run
+    Given a new empty repository
+    And the project "layout-retired"
+    When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    Then the exit code is 0
+    And the error contains "warning: scaffold.pkl is retired (ADR-0062): it belongs at .scaffold/config.pkl"
+    And the error contains "warning: presets/ is retired (ADR-0062): it belongs at .scaffold/presets/"
+    And the error contains "Run `pantheon-scaffold render` from a clean git tree to move it"
+    When I run "check <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    Then the error contains "warning: scaffold.pkl is retired (ADR-0062)"
+    And the error does not contain ".pkl-gen/manifest.json is retired"
+
+  Scenario: under --strict the retired-path warning is a refusal and nothing is written
+    Given a new empty repository
+    And the project "layout-retired"
+    When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package> --strict"
+    Then the exit code is 3
+    And the error contains "scaffold.pkl is retired (ADR-0062)"
+    And the error contains "(--strict)"
+    And the file ".pkl-gen/manifest.json" does not exist
+    And the file ".scaffold/manifest.json" does not exist
+
+  Scenario: a repository on the .scaffold layout is not warned
+    Given a new empty repository
+    And the project "preset-override"
+    When I run "render --root <repo> --allow-local-package <package>"
+    Then the exit code is 0
+    And the error does not contain "is retired"
+    When I run "check --root <repo> --allow-local-package <package>"
+    Then the error does not contain "is retired"

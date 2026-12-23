@@ -24,6 +24,49 @@ pub struct Move {
     pub to: &'static str,
 }
 
+/// A retired path that is still in a consumer's root, with the path that replaces it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Retired {
+    pub path: &'static str,
+    pub replacement: &'static str,
+}
+
+impl Retired {
+    /// The warning `render`, `check` and `upgrade` print for it: the old path, the new one, why it matters and the command.
+    #[must_use]
+    pub fn warning(self) -> String {
+        format!(
+            "{} is retired (ADR-0062): it belongs at {}, and check fails while it is here. Run `pantheon-scaffold render` from a clean git tree to move it, then commit the move",
+            self.path, self.replacement
+        )
+    }
+}
+
+/// The retired paths a root still holds, in a fixed order: the config, the Presets folder, the manifest.
+#[must_use]
+pub fn retired(root: &Path) -> Vec<Retired> {
+    let mut found = Vec::new();
+    if root.join(RETIRED_CONFIG).is_file() {
+        found.push(Retired {
+            path: RETIRED_CONFIG,
+            replacement: NEW_CONFIG,
+        });
+    }
+    if root.join(RETIRED_PRESETS).is_dir() {
+        found.push(Retired {
+            path: "presets/",
+            replacement: ".scaffold/presets/",
+        });
+    }
+    if root.join(crate::manifest::OLD_MANIFEST_PATH).is_file() {
+        found.push(Retired {
+            path: crate::manifest::OLD_MANIFEST_PATH,
+            replacement: crate::manifest::MANIFEST_PATH,
+        });
+    }
+    found
+}
+
 /// What `render` should do about the layout of a root.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Plan {
@@ -218,6 +261,36 @@ mod tests {
 
     const CONFIG: &str = "amends \"package://example.com/p@1.0.0#/Config.pkl\"\nimport \"presets/ci.pkl\" as ci\nimport \"helpers/x.pkl\"\n\npresets { \"presets/ci.pkl\" }\n";
     const PRESET: &str = "import \"../pkl/Steps.pkl\"\nimport \"sibling.pkl\"\nimport \"package://example.com/p@1.0.0#/Workflows.pkl\"\n\nfunction f() = 1\n";
+
+    #[test]
+    fn each_retired_path_still_there_is_named_with_its_replacement() {
+        let dir = tempfile::tempdir().unwrap();
+        assert!(retired(dir.path()).is_empty());
+        put(dir.path(), "scaffold.pkl", "x");
+        put(dir.path(), "presets/a.pkl", "x");
+        put(dir.path(), ".pkl-gen/manifest.json", "{}");
+        let found = retired(dir.path());
+        let paths: Vec<_> = found.iter().map(|r| (r.path, r.replacement)).collect();
+        assert_eq!(
+            paths,
+            [
+                ("scaffold.pkl", ".scaffold/config.pkl"),
+                ("presets/", ".scaffold/presets/"),
+                (".pkl-gen/manifest.json", ".scaffold/manifest.json"),
+            ]
+        );
+        assert_eq!(
+            found[0].warning(),
+            "scaffold.pkl is retired (ADR-0062): it belongs at .scaffold/config.pkl, and check fails while it is here. Run `pantheon-scaffold render` from a clean git tree to move it, then commit the move"
+        );
+    }
+
+    #[test]
+    fn a_file_named_presets_is_not_the_retired_folder() {
+        let dir = tempfile::tempdir().unwrap();
+        put(dir.path(), "presets", "x");
+        assert!(retired(dir.path()).is_empty());
+    }
 
     #[test]
     fn a_root_on_the_new_layout_needs_nothing() {

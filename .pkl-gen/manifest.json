@@ -259,7 +259,7 @@
     },
     ".github/scripts/check-toolchain-version.sh": {
       "class": "owned",
-      "hash": "027f99ee1f88b89d2febd57c48ad7a2578c05c13379d9a80f78d61a54f4ae4e7",
+      "hash": "ad65c29461468f94e7b61c47b9cf832e9df7822917462026d1ad4f1534e94ccf",
       "builtins": [
         "rust-ci"
       ]

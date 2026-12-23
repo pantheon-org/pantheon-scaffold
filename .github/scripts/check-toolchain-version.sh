@@ -9,6 +9,7 @@
 #                                     and at least one must
 #   - .github/workflows/cargo-deny.yml  the same two lines
 #   - Cargo.toml                      rust-version = "X.Y" (the major.minor of X.Y.Z)
+# The channel must be X.Y.Z; a two-part (1.92) or named (stable) channel fails before any comparison.
 # Run it from anywhere inside the repository: bash .github/scripts/check-toolchain-version.sh
 set -euo pipefail
 
@@ -17,6 +18,11 @@ cd "$(git rev-parse --show-toplevel)"
 channel=$(sed -nE 's/^channel *= *"([^"]+)".*/\1/p' rust-toolchain.toml | head -n 1)
 if [[ -z "$channel" ]]; then
   echo "error: no channel found in rust-toolchain.toml" >&2
+  exit 1
+fi
+x_y_z='^[0-9]+\.[0-9]+\.[0-9]+$'
+if [[ ! $channel =~ $x_y_z ]]; then
+  echo "error: rust-toolchain.toml channel '$channel' is not an X.Y.Z version; pin one release, such as 1.92.0" >&2
   exit 1
 fi
 

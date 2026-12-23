@@ -106,6 +106,7 @@ fn full_file() -> ContractFile {
         remove_on_detach: Some(true),
         builtins: vec!["hk".to_owned()],
         replaced_jobs: vec!["build-test".to_owned()],
+        added_jobs: vec!["extra".to_owned()],
     }
 }
 
@@ -120,6 +121,7 @@ fn minimal_file() -> ContractFile {
         remove_on_detach: None,
         builtins: Vec::new(),
         replaced_jobs: Vec::new(),
+        added_jobs: Vec::new(),
     }
 }
 

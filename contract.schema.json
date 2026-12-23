@@ -67,6 +67,13 @@
             "items": {
               "type": "string"
             }
+          },
+          "addedJobs": {
+            "description": "The jobs a Preset added to this workflow (`Workflow.addJob`), by key. `check` names them (#773).",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "additionalProperties": false,

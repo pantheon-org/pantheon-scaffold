@@ -145,6 +145,25 @@ class Workflow {
       let (before = replacedJobs)
         (this) {
           jobs { [jobKey] = job }
-          replacedJobs = before.add(jobKey)
+          replacedJobs = if (addedJobs.contains(jobKey)) before else before.add(jobKey)
+        }
+
+  /// The jobs a Preset added with `addJob`, by key, in the order it added them. The contract records them on the workflow's file, and
+  /// `check` names them, so an added job reads as the Preset's own rather than as a Builtin's (#773). A job added and then replaced
+  /// stays here and is not in `replacedJobs`, which names built-in jobs only.
+  addedJobs: List<String> = List()
+
+  /// Adds the job `job` under `jobKey` and returns the workflow. It renders like any job of the workflow: gated on its path
+  /// categories, and with a cancel-on-failure watcher when it can run beside another job. Fails, naming the jobs there are, when the
+  /// workflow already has `jobKey`, so a Preset cannot overwrite a built-in job by mistake, including one a newer package adds under the
+  /// same name. To change a job instead, use `amendJob` or `replaceJob`.
+  function addJob(jobKey: String, job: Jobs.Job): Workflow =
+    if (jobs.containsKey(jobKey))
+      throw("preset: job \"\(jobKey)\" already exists in workflow \"\(name)\". Jobs: \(jobs.keys.toList().sort().join(", ")). Use amendJob or replaceJob to change it")
+    else
+      let (before = addedJobs)
+        (this) {
+          jobs { [jobKey] = job }
+          addedJobs = before.add(jobKey)
         }
 }

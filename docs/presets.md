@@ -53,13 +53,14 @@ Paths in `presets { }` are relative to the directory of `scaffold.pkl`, and must
 
 ## The helpers
 
-`Presets.pkl` has three helpers for a whole mapping, and the `Workflow` class in `Workflows.pkl` and the `Job` class in `Jobs.pkl` have four methods for one object. Each one fails, naming what exists, when what you ask for is not there. Plain pkl does not: amending a workflow or job the package no longer has silently creates an empty one, and your change would stop working without a word.
+`Presets.pkl` has three helpers for a whole mapping, and the `Workflow` class in `Workflows.pkl` and the `Job` class in `Jobs.pkl` have five methods for one object. Each one fails, naming what exists, when what you ask for is not there. Plain pkl does not: amending a workflow or job the package no longer has silently creates an empty one, and your change would stop working without a word.
 
 | Helper | Changes | Fails when |
 |---|---|---|
 | `amendWorkflow(workflows, key, change)` | one workflow of a mapping | there is no workflow `key`. The message lists the builtins. |
 | `workflow.amendJob(job, change)` (`Workflows.pkl`) | one job of a workflow | there is no such job. The message lists the jobs. |
 | `workflow.replaceJob(job, newJob)` (`Workflows.pkl`) | a whole job of a workflow, replaced by `newJob`: nothing of the built-in job is kept | there is no such job. The message lists the jobs. |
+| `workflow.addJob(job, newJob)` (`Workflows.pkl`) | adds `newJob` of your own to a workflow under the key `job` | the workflow already has that job. The message lists the jobs. |
 | `job.amendStep(name, change)` (`Jobs.pkl`) | the step with that `name` | no step has that name. The message lists the names. |
 | `job.insertStepsBefore(name, steps)` (`Jobs.pkl`) | adds steps before the step with that `name` | no step has that name |
 | `amendFile(files, path, change)` | one file of a mapping | there is no such file. The message lists the files. |
@@ -93,6 +94,28 @@ Presets.amendWorkflow(workflows, "rust-ci", (w) -> w.replaceJob("build-test", ne
 ```
 
 `render` writes the new job, and `check` passes on it like any rendered file, fails with exit 4 when the file is edited by hand, and names the replacement on a line of its own: `replaced   build-test in .github/workflows/rust-ci.yml by a Preset`.
+
+**Add a job of your own.** `addJob` adds a job to a workflow the package renders, beside the built-in ones. It fails when the workflow already has a job under that key, so it never overwrites a built-in job; use `amendJob` or `replaceJob` to change one.
+
+```pkl
+Presets.amendWorkflow(workflows, "rust-ci", (w) -> w.addJob("extra", new Jobs.Job {
+  name = "Extra check"
+  `timeout-minutes` = 5
+  steps { new { name = "Extra"; run = "make extra-check" } }
+}))
+```
+
+With `workflowLayout { ["testing"] = "merged" }` the Rust CI job is in the `testing` workflow, so amend `"testing"` instead of `"rust-ci"`; `addJob` calls chain (`w.addJob(...).addJob(...)`).
+
+The added job renders like any job of the workflow:
+
+- **The changed-path gate.** In a workflow with a path policy it gains `needs: changes` and an `if:` on the workflow's path categories; an `if:` of its own is kept, in brackets, after it.
+- **A cancel-on-failure watcher.** With `cancelOnFailure` on, it gets a `<job>-cancel-run` watcher when it can run beside another job. Adding a job can also give a built-in job a watcher it did not have, because that job now has one beside it.
+- **A line in `check`.** `check` names it: `added     extra in .github/workflows/rust-ci.yml by a Preset`. A job you add and then replace with `replaceJob` stays named as added.
+
+`addJob` does not check the job's own `needs`. A job added by plain pkl amending (`jobs { ["extra"] = ... }`) renders the same way, but `check` does not name it.
+
+The contract carries the added jobs in a field an older runner does not know and refuses, so a repository whose Preset calls `addJob` needs a runner from the release that ships it or later. A repository that does not call it sends no new field ([contract-drift.md](contract-drift.md#changing-the-contract-safely)).
 
 **Append steps to a job.** Amending `steps { ... }` appends:
 
@@ -165,7 +188,7 @@ files.toMap().filter((path, _) -> path != "deny.toml").toMapping()
 | Command | What it does |
 |---|---|
 | `render` | Records `presets` in `.pkl-gen/manifest.json` (path and hash of each listed Preset). Never writes or deletes a Preset. A listed file that is missing is an error, before anything is written. |
-| `check` | Prints `preset <path>` for each Preset in order. Names each built-in job a Preset replaced with `replaceJob`, one `replaced   <job> in <file> by a Preset` line each. Warns, without changing the exit code, about a file under `presets/` or `.scaffold/presets/` that your config does not list (`presets/x.pkl is not applied by scaffold.pkl`) and about a Preset that changed since the last render (`presets/x.pkl changed since the last render`). Drift in a rendered file is still exit 4. |
+| `check` | Prints `preset <path>` for each Preset in order. Names each built-in job a Preset replaced with `replaceJob`, one `replaced   <job> in <file> by a Preset` line each, then each job a Preset added with `addJob`, one `added     <job> in <file> by a Preset` line each. Warns, without changing the exit code, about a file under `presets/` or `.scaffold/presets/` that your config does not list (`presets/x.pkl is not applied by scaffold.pkl`) and about a Preset that changed since the last render (`presets/x.pkl changed since the last render`). Drift in a rendered file is still exit 4. |
 | `upgrade` | Moves the package imports in `presets/` and `.scaffold/presets/` with the config, then evaluates the config as it now reads, before `mise` runs. If a Preset no longer fits (a workflow or job it names was renamed or removed), it stops with exit 1 and puts every file back. `--dry-run` lists the Presets it would move and does not evaluate. |
 | `detach` | Leaves `presets/` and `.scaffold/presets/` alone, like any file that is yours. |
 
@@ -179,6 +202,7 @@ Editing a Preset is how you change what is rendered: edit it and run `render`. I
 |---|---|
 | `preset: workflow "rust-cii" is not a builtin of this package version. Builtins: ...` | A typo, a package that no longer has that workflow, or a builtin that `options.without` leaves out (the message ends by saying so). |
 | `preset: job "build" does not exist in workflow "Rust CI". Jobs: build-test` | The same, for a job. |
+| `preset: job "extra" already exists in workflow "Rust CI". Jobs: build-test, extra. Use amendJob or replaceJob to change it` | `addJob` was given a key the workflow already has. It also appears on `render` or `upgrade` when a newer package adds a built-in job under the name your Preset added: rename your job. |
 | `preset: context key "cacheDirsX" does not exist in the template ".github/scripts/check-no-cache-files.sh". Keys: cacheDirs` | A misspelt variable, or a package version that renamed it. The message lists the keys. |
 | `preset: file "deny.toml" is not a template, so it has no context. Change its content with amendFile, or replace the file.` | The file is generated as `content` in Pkl (for example `deny.toml`, `.plumber.yaml` or `.rumdl.toml`), so it has no context. Use `Presets.amendFile` on it, or replace the file. |
 | `preset presets/x.pkl is listed by scaffold.pkl but the file does not exist` | `presets { }` lists a file that is not there. |

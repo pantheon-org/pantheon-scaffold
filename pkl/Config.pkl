@@ -521,6 +521,7 @@ local generated: Map<String, GenFiles.GenFile> =
       removeOnDetach = w.removeOnDetach
       builtins = w.builtins
       replacedJobs = w.replacedJobs
+      addedJobs = w.addedJobs
     })
   + files.toMap()
 

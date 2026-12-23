@@ -213,6 +213,57 @@ Feature: Presets
     And the error contains 'preset: job "build" does not exist in workflow "Rust CI". Jobs: build-test'
     And the file ".github/workflows/rust-ci.yml" does not exist
 
+  Scenario: a Preset adds a job of its own, which gets the gate and a watcher, and check names it
+    # #773: addJob adds a job beside the built-in ones; the path gate wraps its own if, and it and build-test now each get a watcher.
+    Given a new git repository
+    And the project "preset-add-job"
+    When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    Then the exit code is 0
+    And the file ".github/workflows/rust-ci.yml" contains "make extra-check"
+    And the file ".github/workflows/rust-ci.yml" contains "&& (github.actor != 'renovate[bot]')"
+    And the file ".github/workflows/rust-ci.yml" contains "Cancel the run (extra failed)"
+    And the file ".github/workflows/rust-ci.yml" contains "Cancel the run (build-test failed)"
+    And the file ".github/workflows/rust-ci.yml" contains "cargo clippy"
+    When I run "check <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    Then the exit code is 0
+    And the output contains "added     extra in .github/workflows/rust-ci.yml by a Preset"
+    And the output does not contain "replaced"
+    When I write 'name: Rust CI\n' to the file ".github/workflows/rust-ci.yml"
+    And I run "check <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    Then the exit code is 4
+
+  Scenario: a Preset adds two jobs to the merged testing workflow, and check names both
+    Given a new git repository
+    And the project "preset-add-job-merged"
+    When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    Then the exit code is 0
+    And the file ".github/workflows/testing.yml" contains "make extra-check"
+    And the file ".github/workflows/testing.yml" contains "make docs-check"
+    When I run "check <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    Then the exit code is 0
+    And the output contains "added     extra in .github/workflows/testing.yml by a Preset"
+    And the output contains "added     docs in .github/workflows/testing.yml by a Preset"
+
+  Scenario: a Preset that adds a job under a key the workflow has fails and says which jobs exist
+    Given a new empty repository
+    And the project "preset-add-existing-job"
+    When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    Then the exit code is 1
+    And the error contains 'preset: job "build-test" already exists in workflow "Rust CI". Jobs: build-test. Use amendJob or replaceJob to change it'
+    And the file ".github/workflows/rust-ci.yml" does not exist
+
+  Scenario: a job a Preset added and then replaced stays named as added
+    # replacedJobs names built-in jobs only, so check does not call the Preset's own job replaced.
+    Given a new git repository
+    And the project "preset-add-then-replace-job"
+    When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    Then the exit code is 0
+    And the file ".github/workflows/rust-ci.yml" contains "make extra-check-v2"
+    When I run "check <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    Then the exit code is 0
+    And the output contains "added     extra in .github/workflows/rust-ci.yml by a Preset"
+    And the output does not contain "replaced"
+
   Scenario: a Preset under .scaffold/presets/ is applied, hashed and reported like one under presets/
     Given a new empty repository
     And the project "preset-scaffold-dir"

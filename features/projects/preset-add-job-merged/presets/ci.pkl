@@ -1,0 +1,9 @@
+// Adds two jobs of its own to the merged testing workflow, in order (#773).
+import "@PACKAGE@/Workflows.pkl"
+import "@PACKAGE@/Jobs.pkl"
+import "@PACKAGE@/Presets.pkl"
+
+function apply(workflows: Mapping<String, Workflows.Workflow>): Mapping<String, Workflows.Workflow> =
+  Presets.amendWorkflow(workflows, "testing", (w) -> w
+    .addJob("extra", new Jobs.Job { steps { new { name = "Extra"; run = "make extra-check" } } })
+    .addJob("docs", new Jobs.Job { steps { new { name = "Docs"; run = "make docs-check" } } }))

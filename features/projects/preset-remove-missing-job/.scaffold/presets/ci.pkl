@@ -1,0 +1,8 @@
+// Removes a job rust-ci does not have (#774).
+import "@PACKAGE@/Workflows.pkl"
+import "@PACKAGE@/Jobs.pkl"
+import "@PACKAGE@/Presets.pkl"
+
+function apply(workflows: Mapping<String, Workflows.Workflow>): Mapping<String, Workflows.Workflow> =
+  Presets.amendWorkflow(workflows, "rust-ci", (w) -> w
+    .removeJob("lint"))

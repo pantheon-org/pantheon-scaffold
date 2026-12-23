@@ -86,3 +86,4 @@ Where the other kinds of record live:
 | [0065](0065-run-arbitre-as-an-advisory-workflow-linter.md) | Run arbitre as an advisory workflow linter | Accepted | 2026-12-23 |
 | [0066](0066-file-a-red-bot-pull-request-as-a-bug-issue.md) | File a red bot pull request as a Bug issue | Accepted | 2026-12-23 |
 | [0067](0067-hold-each-agent-session-to-one-issue-with-a-typescript-plugin.md) | Hold each agent session to one issue with a TypeScript plugin | Accepted | 2026-12-23 |
+| [0068](0068-let-a-preset-remove-a-built-in-job-with-removejob.md) | Let a Preset remove a built-in job with removeJob | Accepted | 2026-12-23 |

@@ -98,6 +98,11 @@ class Workflow {
     else
       watchedJobs.toMap((k) -> "\(k)-cancel-run", (k) -> watcher(k))
 
+  /// The header comment, with a last line naming the jobs a Preset removed (`removeJob`), so the file does not describe a job it no longer has.
+  local headerText: String? =
+    if (removedJobs.isEmpty) header
+    else (if (header == null) "" else header + "\n\n") + "A Preset removed: \(removedJobs.join(", "))."
+
   /// The workflow file's text: the header comment, then the YAML. A workflow with `pathCategories` gains the `changes` classifier job and
   /// every one of its jobs is gated on those categories with a job-level `if:`.
   fixed rendered: String =
@@ -112,7 +117,7 @@ class Workflow {
           self.jobs.toMap().mapValues((_, j) -> PathPolicy.gateJob(j, categories.toList()))
         else
           self.jobs.toMap())
-      commentBlock(header) + withOnComment(onComment, yaml.renderValue(new Dynamic {
+      commentBlock(headerText) + withOnComment(onComment, yaml.renderValue(new Dynamic {
         name = self.name
         on = self.on
         when (self.permissions != null) { permissions = self.permissions }
@@ -157,13 +162,55 @@ class Workflow {
   /// categories, and with a cancel-on-failure watcher when it can run beside another job. Fails, naming the jobs there are, when the
   /// workflow already has `jobKey`, so a Preset cannot overwrite a built-in job by mistake, including one a newer package adds under the
   /// same name. To change a job instead, use `amendJob` or `replaceJob`.
+  ///
+  /// A key a Preset removed with `removeJob` and then adds back was a built-in job, so it is recorded as replaced, not as added.
   function addJob(jobKey: String, job: Jobs.Job): Workflow =
     if (jobs.containsKey(jobKey))
       throw("preset: job \"\(jobKey)\" already exists in workflow \"\(name)\". Jobs: \(jobs.keys.toList().sort().join(", ")). Use amendJob or replaceJob to change it")
+    else if (removedJobs.contains(jobKey))
+      let (beforeRemoved = removedJobs)
+      let (beforeReplaced = replacedJobs)
+        (this) {
+          jobs { [jobKey] = job }
+          removedJobs = beforeRemoved.filter((k) -> k != jobKey)
+          replacedJobs = beforeReplaced.add(jobKey)
+        }
     else
       let (before = addedJobs)
         (this) {
           jobs { [jobKey] = job }
           addedJobs = before.add(jobKey)
         }
+
+  /// The built-in jobs a Preset removed with `removeJob`, by key, in the order it removed them. The contract records them on the
+  /// workflow's file, `check` names them, and the header gains a line naming them (#774). A job a Preset added and then removed
+  /// is in none of the lists.
+  removedJobs: List<String> = List()
+
+  /// Removes the job `jobKey` and returns the workflow. Its cancel-on-failure watcher goes with it, because watchers are derived from
+  /// the jobs, and the jobs left may gain or lose theirs. Fails, naming the jobs, when the workflow has no such job (a watcher is not
+  /// one: it comes from `cancelOnFailure`), when another job `needs` it, or when it is the only job: a workflow with no jobs is not
+  /// valid, so leave its Builtin out with `options.without` instead. The `needs` check sees the jobs at the time of the call, so a
+  /// later Preset that adds a job needing `jobKey` is not caught here.
+  function removeJob(jobKey: String): Workflow =
+    if (!jobs.containsKey(jobKey))
+      throw("preset: job \"\(jobKey)\" does not exist in workflow \"\(name)\". Jobs: \(jobs.keys.toList().sort().join(", "))"
+        + (if (jobKey.endsWith("-cancel-run")) ". Watchers come from cancelOnFailure" else ""))
+    else
+      let (dependants = jobs.toMap().filter((k, j) -> k != jobKey && (j.needs?.toList() ?? List()).contains(jobKey)).keys.toList().sort())
+      if (!dependants.isEmpty)
+        throw("preset: job \"\(jobKey)\" in workflow \"\(name)\" is needed by \(dependants.join(", ")). Amend or remove those jobs first")
+      else if (jobs.length == 1)
+        throw("preset: job \"\(jobKey)\" is the only job of workflow \"\(name)\". Leave its Builtin out with options.without")
+      else
+        let (rest = jobs.toMap().remove(jobKey))
+        let (beforeAdded = addedJobs)
+        let (beforeReplaced = replacedJobs)
+        let (beforeRemoved = removedJobs)
+          (this) {
+            jobs = rest.toMapping()
+            addedJobs = beforeAdded.filter((k) -> k != jobKey)
+            replacedJobs = beforeReplaced.filter((k) -> k != jobKey)
+            removedJobs = if (beforeAdded.contains(jobKey)) beforeRemoved else beforeRemoved.add(jobKey)
+          }
 }

@@ -53,7 +53,7 @@ Paths in `presets { }` are relative to the directory of the config, and must be 
 
 ## The helpers
 
-`Presets.pkl` has three helpers for a whole mapping, and the `Workflow` class in `Workflows.pkl` and the `Job` class in `Jobs.pkl` have five methods for one object. Each one fails, naming what exists, when what you ask for is not there. Plain pkl does not: amending a workflow or job the package no longer has silently creates an empty one, and your change would stop working without a word.
+`Presets.pkl` has three helpers for a whole mapping, and the `Workflow` class in `Workflows.pkl` and the `Job` class in `Jobs.pkl` have six methods for one object. Each one fails, naming what exists, when what you ask for is not there. Plain pkl does not: amending a workflow or job the package no longer has silently creates an empty one, and your change would stop working without a word.
 
 | Helper | Changes | Fails when |
 |---|---|---|
@@ -61,6 +61,7 @@ Paths in `presets { }` are relative to the directory of the config, and must be 
 | `workflow.amendJob(job, change)` (`Workflows.pkl`) | one job of a workflow | there is no such job. The message lists the jobs. |
 | `workflow.replaceJob(job, newJob)` (`Workflows.pkl`) | a whole job of a workflow, replaced by `newJob`: nothing of the built-in job is kept | there is no such job. The message lists the jobs. |
 | `workflow.addJob(job, newJob)` (`Workflows.pkl`) | adds `newJob` of your own to a workflow under the key `job` | the workflow already has that job. The message lists the jobs. |
+| `workflow.removeJob(job)` (`Workflows.pkl`) | takes the built-in job `job` out of a workflow, with its watcher | there is no such job, another job `needs` it, or it is the workflow's only job. The message names the jobs. |
 | `job.amendStep(name, change)` (`Jobs.pkl`) | the step with that `name` | no step has that name. The message lists the names. |
 | `job.insertStepsBefore(name, steps)` (`Jobs.pkl`) | adds steps before the step with that `name` | no step has that name |
 | `amendFile(files, path, change)` | one file of a mapping | there is no such file. The message lists the files. |
@@ -116,6 +117,19 @@ The added job renders like any job of the workflow:
 `addJob` does not check the job's own `needs`. A job added by plain pkl amending (`jobs { ["extra"] = ... }`) renders the same way, but `check` does not name it.
 
 The contract carries the added jobs in a field an older runner does not know and refuses, so a repository whose Preset calls `addJob` needs a runner from the release that ships it or later. A repository that does not call it sends no new field ([contract-drift.md](contract-drift.md#changing-the-contract-safely)).
+
+**Take a built-in job out of a workflow.** `removeJob` removes one job and keeps the rest of the Builtin: its config and script files stay. To drop a whole Builtin, its files included, leave it out with `options.without` instead.
+
+```pkl
+Presets.amendWorkflow(workflows, "testing", (w) -> w.removeJob("inline-scripts"))
+```
+
+- **Its watcher goes with it.** The `<job>-cancel-run` watcher is derived from the jobs, so it goes too, and a job left on its own loses its watcher, because nothing runs beside it any more.
+- **The header says so.** The workflow's header gains a last line, `A Preset removed: inline-scripts.`. The Builtin's notes stay in a merged workflow's header, because its files stay, and the manifest still names the Builtin.
+- **A line in `check`.** `check` names it: `removed    inline-scripts in .github/workflows/testing.yml by a Preset`.
+- **A required check waits for it.** If a ruleset requires the job's check, every pull request waits for a check that never reports. `doctor` warns about a required check that no job produces before you open the pull request, and the `rulesets` workflow warns after the merge ([workflow-layer.md](workflow-layer.md#the-rulesets-builtin)). Remove the check from the ruleset first.
+
+`removeJob` fails when another job `needs` the one you remove, as the workflow is when it is called. A later Preset that adds a job needing the removed one is not caught: GitHub rejects that workflow when it runs. A job you add and then remove is named nowhere; a built-in job you remove and then add back with `addJob` is named as replaced; a job you replace and then remove is named as removed. Like `addJob`, the contract carries the removed jobs in a field an older runner refuses, so a repository whose Preset calls `removeJob` needs a runner from the release that ships it or later ([contract-drift.md](contract-drift.md#changing-the-contract-safely)).
 
 **Append steps to a job.** Amending `steps { ... }` appends:
 
@@ -188,7 +202,7 @@ files.toMap().filter((path, _) -> path != "deny.toml").toMapping()
 | Command | What it does |
 |---|---|
 | `render` | Records `presets` in the manifest, `.scaffold/manifest.json` (path and hash of each listed Preset). Never writes or deletes a Preset. A listed file that is missing is an error, before anything is written. |
-| `check` | Prints `preset <path>` for each Preset in order. Names each built-in job a Preset replaced with `replaceJob`, one `replaced   <job> in <file> by a Preset` line each, then each job a Preset added with `addJob`, one `added     <job> in <file> by a Preset` line each. Warns, without changing the exit code, about a file under `presets/` or `.scaffold/presets/` that your config does not list (`presets/x.pkl is not applied by scaffold.pkl`) and about a Preset that changed since the last render (`presets/x.pkl changed since the last render`). Drift in a rendered file is still exit 4. |
+| `check` | Prints `preset <path>` for each Preset in order. Names each built-in job a Preset replaced with `replaceJob`, one `replaced   <job> in <file> by a Preset` line each, then each job a Preset added with `addJob`, one `added     <job> in <file> by a Preset` line each, then each built-in job a Preset removed with `removeJob`, one `removed    <job> in <file> by a Preset` line each. Warns, without changing the exit code, about a file under `presets/` or `.scaffold/presets/` that your config does not list (`presets/x.pkl is not applied by scaffold.pkl`) and about a Preset that changed since the last render (`presets/x.pkl changed since the last render`). Drift in a rendered file is still exit 4. |
 | `upgrade` | Moves the package imports in `presets/` and `.scaffold/presets/` with the config, then evaluates the config as it now reads, before `mise` runs. If a Preset no longer fits (a workflow or job it names was renamed or removed), it stops with exit 1 and puts every file back. `--dry-run` lists the Presets it would move and does not evaluate. |
 | `detach` | Leaves `presets/` and `.scaffold/presets/` alone, like any file that is yours. |
 
@@ -203,6 +217,9 @@ Editing a Preset is how you change what is rendered: edit it and run `render`. I
 | `preset: workflow "rust-cii" is not a builtin of this package version. Builtins: ...` | A typo, a package that no longer has that workflow, or a builtin that `options.without` leaves out (the message ends by saying so). |
 | `preset: job "build" does not exist in workflow "Rust CI". Jobs: build-test` | The same, for a job. |
 | `preset: job "extra" already exists in workflow "Rust CI". Jobs: build-test, extra. Use amendJob or replaceJob to change it` | `addJob` was given a key the workflow already has. It also appears on `render` or `upgrade` when a newer package adds a built-in job under the name your Preset added: rename your job. |
+| `preset: job "check" in workflow "testing" is needed by extra. Amend or remove those jobs first` | `removeJob` was given a job another job `needs`. Change that job's `needs` with `amendJob` first, or remove it too. It also appears on `render` or `upgrade` when a newer package makes a built-in job need the one your Preset removes. |
+| `preset: job "build-test" is the only job of workflow "Rust CI". Leave its Builtin out with options.without` | A workflow with no jobs is not valid: leave the whole Builtin out instead. |
+| `preset: job "check-cancel-run" does not exist in workflow "testing". Jobs: ... Watchers come from cancelOnFailure` | A watcher is not a job you can remove: remove the job it watches, or turn watchers off with `cancelOnFailure`. On `render` or `upgrade`, the plain `does not exist` message also means a newer package renamed the job your Preset removes. |
 | `preset: context key "cacheDirsX" does not exist in the template ".github/scripts/check-no-cache-files.sh". Keys: cacheDirs` | A misspelt variable, or a package version that renamed it. The message lists the keys. |
 | `preset: file "deny.toml" is not a template, so it has no context. Change its content with amendFile, or replace the file.` | The file is generated as `content` in Pkl (for example `deny.toml`, `.plumber.yaml` or `.rumdl.toml`), so it has no context. Use `Presets.amendFile` on it, or replace the file. |
 | `preset presets/x.pkl is listed by .scaffold/config.pkl but the file does not exist` | `presets { }` lists a file that is not there. |
@@ -214,7 +231,7 @@ Editing a Preset is how you change what is rendered: edit it and run `render`. I
 
 - **Order is precedence.** The Builtins come first, then your Presets in the order your config applies them. If two Presets change the same field, the later one wins, silently. The order is in `scaffold.pkl`, and `check` prints it.
 - **Presets are inputs, not outputs.** They are yours. Only owned files that the runner writes are protected from hand edits.
-- **A Preset cannot remove a builtin.** Leave it out with `options.without` ([adopting.md](adopting.md#leaving-builtins-out-optionswithout)). A Preset that amends a builtin that is left out fails, because the builtin is not in the mapping.
+- **A Preset cannot remove a builtin.** Leave it out with `options.without` ([adopting.md](adopting.md#leaving-builtins-out-optionswithout)). A Preset can remove one job of a builtin with `removeJob`, which keeps the builtin's files. A Preset that amends a builtin that is left out fails, because the builtin is not in the mapping.
 - **`workflowLayout` moves the workflow keys.** With `workflowLayout { ["analysis"] = "merged" }` the keys `zizmor`, `agnix`, `aislop` and `plumber` are not in the mapping: their jobs are in the workflow `analysis`, under their job ids (`zizmor`, `agnix`, `quality-gate`, `plumber`). A Preset that amends `zizmor` as a workflow fails with the list of builtins, as for any key that is not there. Amend the job instead: `Presets.amendWorkflow(workflows, "analysis", (w) -> w.amendJob("zizmor", (j) -> ...))`. What a tool set at workflow level (agnix's `env`) is on its job in the merged workflow. The same holds for `["testing"] = "merged"`: the keys `rust-ci`, `inline-scripts` and `scaffold-check` are gone, and their jobs (`build-test`, `inline-scripts`, `check`) are in `testing`.
 - **The escape hatch still counts.** A Preset that uses `raw` counts in the quality gate like any other use.
 - **`upgrade` moves the package imports in your Presets.** Every `.pkl` file under `presets/` or `.scaffold/presets/` next to your config that imports the package gets the new version and checksum, as `scaffold.pkl` does, because a Preset left at the old version makes pkl stop with `Module version conflict`. Files outside those two folders are not moved, so a helper module that imports the package from elsewhere must be updated by hand.

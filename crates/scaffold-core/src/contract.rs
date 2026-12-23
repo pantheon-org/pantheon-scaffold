@@ -54,6 +54,9 @@ pub struct ContractFile {
     /// The jobs a Preset added to this workflow (`Workflow.addJob`), by key. `check` names them (#773).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub added_jobs: Vec<String>,
+    /// The built-in jobs a Preset removed from this workflow (`Workflow.removeJob`), by key. `check` names them (#774).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub removed_jobs: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

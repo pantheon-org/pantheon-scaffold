@@ -107,6 +107,7 @@ fn full_file() -> ContractFile {
         builtins: vec!["hk".to_owned()],
         replaced_jobs: vec!["build-test".to_owned()],
         added_jobs: vec!["extra".to_owned()],
+        removed_jobs: vec!["gone".to_owned()],
     }
 }
 
@@ -122,6 +123,7 @@ fn minimal_file() -> ContractFile {
         builtins: Vec::new(),
         replaced_jobs: Vec::new(),
         added_jobs: Vec::new(),
+        removed_jobs: Vec::new(),
     }
 }
 

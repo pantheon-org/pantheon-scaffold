@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # Fails unless every place that names the Rust toolchain agrees with
-# rust-toolchain.toml, the single source of truth:
+# rust-toolchain.toml, the single source of truth. Its channel must be one
+# patch release, X.Y.Z: a two-part channel or a name such as stable lets rustup
+# install another release than the one pinned below, so it fails before any
+# comparison. The places compared with it:
 #   - .mise.toml                      rust = { version = "X.Y.Z", ... }
 #     (mise.toml when the repository has not adopted the split; .mise.toml wins)
 #   - .github/workflows/rust-ci.yml   rustup toolchain install / default X.Y.Z
@@ -17,6 +20,10 @@ cd "$(git rev-parse --show-toplevel)"
 channel=$(sed -nE 's/^channel *= *"([^"]+)".*/\1/p' rust-toolchain.toml | head -n 1)
 if [[ -z "$channel" ]]; then
   echo "error: no channel found in rust-toolchain.toml" >&2
+  exit 1
+fi
+if [[ ! "$channel" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+  echo "error: the channel in rust-toolchain.toml must be X.Y.Z, found '$channel'" >&2
   exit 1
 fi
 

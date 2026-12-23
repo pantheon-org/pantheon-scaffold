@@ -105,3 +105,21 @@ setup() {
   [ "$status" -eq 1 ]
   assert_output_has "no .mise.toml or mise.toml found"
 }
+
+@test "check-toolchain-version: fails once, before any comparison, when the channel is not X.Y.Z" {
+  write_file rust-toolchain.toml $'[toolchain]\nchannel = "1.92"'
+  write_file Cargo.toml 'rust-version = "1.92"'
+  run bash "$SCRIPTS/check-toolchain-version.sh"
+  [ "$status" -eq 1 ]
+  assert_output_has "error: the channel in rust-toolchain.toml must be X.Y.Z, found '1.92'"
+  [[ "$output" != *mismatch* ]]
+  [ "${#lines[@]}" -eq 1 ]
+}
+
+@test "check-toolchain-version: fails on a named channel such as stable" {
+  write_file rust-toolchain.toml $'[toolchain]\nchannel = "stable"'
+  run bash "$SCRIPTS/check-toolchain-version.sh"
+  [ "$status" -eq 1 ]
+  assert_output_has "must be X.Y.Z, found 'stable'"
+  [[ "$output" != *mismatch* ]]
+}

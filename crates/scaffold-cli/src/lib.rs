@@ -300,28 +300,14 @@ fn run_latest(flags: &Flags, env: &Env, io: &mut Io) -> Result<i32, String> {
     }
 }
 
-/// A folder in the system's temporary space for the config that `init` evaluates before it writes anything, removed when dropped.
-struct Scratch(PathBuf);
-
-impl Scratch {
-    fn new() -> Result<Self, String> {
-        let nanos = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map_or(0, |d| d.as_nanos());
-        let dir = std::env::temp_dir().join(format!(
-            "pantheon-scaffold-init-{}-{nanos}",
-            std::process::id()
-        ));
-        std::fs::create_dir_all(&dir)
-            .map_err(|e| format!("could not make a scratch folder {}: {e}", dir.display()))?;
-        Ok(Self(dir))
-    }
-}
-
-impl Drop for Scratch {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.0);
-    }
+/// A new folder in the system's temporary space for the config that `init` evaluates before it writes anything, removed when
+/// dropped. `tempfile` picks a random name and creates it only if nothing is there, so two callers never share one: a name built
+/// from the process id and the clock was the same for two threads that asked in one tick of the clock (#767).
+fn scratch_dir() -> Result<tempfile::TempDir, String> {
+    tempfile::Builder::new()
+        .prefix("pantheon-scaffold-init-")
+        .tempdir()
+        .map_err(|e| format!("could not make a scratch folder: {e}"))
 }
 
 /// Which package the new config amends: the folder given with `--allow-local-package` (for working on the package, so no release
@@ -369,9 +355,9 @@ fn evaluate_text(
     files: &[(String, String)],
     flags: &Flags,
 ) -> Result<scaffold_core::contract::Contract, String> {
-    let scratch = Scratch::new()?;
+    let scratch = scratch_dir()?;
     let write = |rel: &str, body: &str| -> Result<(), String> {
-        let path = scratch.0.join(rel);
+        let path = scratch.path().join(rel);
         if let Some(parent) = path.parent() {
             std::fs::create_dir_all(parent)
                 .map_err(|e| format!("could not make {}: {e}", parent.display()))?;
@@ -383,7 +369,7 @@ fn evaluate_text(
         write(rel, body)?;
     }
     let json = scaffold_core::pkl::eval_contract_json(
-        &scratch.0.join(CONFIG_NAME),
+        &scratch.path().join(CONFIG_NAME),
         &flags.root,
         &eval_options(flags),
     )
@@ -2641,11 +2627,32 @@ mod tests {
     #[test]
     fn the_scratch_folder_exists_while_it_is_held_and_is_removed_when_dropped() {
         let path = {
-            let scratch = Scratch::new().expect("a scratch folder");
-            assert!(scratch.0.is_dir());
-            scratch.0.clone()
+            let scratch = scratch_dir().expect("a scratch folder");
+            assert!(scratch.path().is_dir());
+            scratch.path().to_path_buf()
         };
         assert!(!path.exists(), "{} is still there", path.display());
+    }
+
+    #[test]
+    fn scratch_folders_made_at_the_same_time_are_never_shared() {
+        let start = std::sync::Barrier::new(16);
+        let folders: Vec<_> = std::thread::scope(|scope| {
+            let make = || {
+                start.wait();
+                (0..50)
+                    .map(|_| scratch_dir().expect("a scratch folder"))
+                    .collect::<Vec<_>>()
+            };
+            let threads: Vec<_> = (0..16).map(|_| scope.spawn(make)).collect();
+            threads
+                .into_iter()
+                .flat_map(|thread| thread.join().expect("the thread ends"))
+                .collect()
+        });
+        let paths: std::collections::HashSet<_> =
+            folders.iter().map(tempfile::TempDir::path).collect();
+        assert_eq!(paths.len(), folders.len());
     }
 
     #[test]

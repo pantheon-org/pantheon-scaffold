@@ -1,7 +1,7 @@
 // This repository's test fixtures and test-only crates are not product dependencies: the frozen upstream copies, the Cucumber fixture
 // projects and the test-only crates. Renovate must not update them, nor Cargo dev-dependencies anywhere in the workspace, so package
-// rules turn it off for these paths and dependency types. The Builtin already disables archive/** and the usual fixture folders
-// (**/fixtures/**, **/__fixtures__/** and **/testdata/**); these rules are this repository's own.
+// rules turn it off for these paths and dependency types. The Builtin already disables the usual fixture folders (**/fixtures/**,
+// **/__fixtures__/** and **/testdata/**); these rules are this repository's own.
 //
 // The fnox guide (#721): fnox and age are pinned in mise.toml and again in the `#MISE tools=` header of the script in
 // docs/guides/fnox-github-app-token.md, and tests/shell/fnox-github-app-token-guide.bats fails when the two differ. A custom

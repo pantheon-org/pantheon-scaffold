@@ -139,20 +139,19 @@ fn renovate_is_off_for_the_owned_tool_pins() {
 }
 
 #[test]
-fn renovate_is_off_for_test_fixtures_and_archived_files() {
+fn renovate_is_off_for_test_fixtures_and_not_for_an_archive_folder() {
     let c = render(&[], "updater = \"renovate\"");
     let files = disabled_files(&c);
-    for path in [
-        "archive/**",
-        "**/fixtures/**",
-        "**/__fixtures__/**",
-        "**/testdata/**",
-    ] {
+    for path in ["**/fixtures/**", "**/__fixtures__/**", "**/testdata/**"] {
         assert!(
             files.contains(&path.to_owned()),
             "{path} is not turned off: {files:?}"
         );
     }
+    assert!(
+        !files.contains(&"archive/**".to_owned()),
+        "the package assumes no archive folder (ADR-0063): {files:?}"
+    );
 }
 
 #[test]

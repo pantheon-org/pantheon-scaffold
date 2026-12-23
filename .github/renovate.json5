@@ -140,9 +140,8 @@
       "enabled": false
     },
     {
-      "description": "Archived material and test fixtures are not product dependencies: Renovate leaves them alone.",
+      "description": "Test fixtures are not product dependencies: Renovate leaves them alone.",
       "matchFileNames": [
-        "archive/**",
         "**/fixtures/**",
         "**/__fixtures__/**",
         "**/testdata/**"

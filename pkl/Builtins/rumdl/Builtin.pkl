@@ -15,7 +15,7 @@ local function quoted(items: List<String>): String =
 /// The `exclude` list entries, with the Rust build folder only for a Rust repository.
 local function excludeLines(opts: Config.Options): String =
   (if (opts.ecosystem == "rust") "  # The Rust build folder is generated.\n  \"target/**\",\n" else "") +
-  "  # release-please writes the changelog, so its formatting is not the repository's to change.\n  \"CHANGELOG.md\",\n  # Retired work keeps its wording (.agents/rules/docs.md), so its findings are not fixed in place.\n  \"archive/**\","
+  "  # release-please writes the changelog, so its formatting is not the repository's to change.\n  \"CHANGELOG.md\","
 
 /// The file of this builtin that `toolingFiles()` renders. The hint in its first line names `mise run lint` only when the mise builtin is present.
 /// Only a Rust repository excludes its `target/` build folder.

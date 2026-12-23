@@ -27,7 +27,7 @@ Feature: init
     And the file ".mise.toml" exists
     And the file "mise.toml" exists
     And the file ".github/workflows/rust-ci.yml" exists
-    And the file ".pkl-gen/manifest.json" exists
+    And the file ".scaffold/manifest.json" exists
     When I run "check <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
     When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"

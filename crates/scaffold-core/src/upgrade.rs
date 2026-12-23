@@ -14,8 +14,8 @@ use crate::dependency_dashboard;
 use crate::lock::{LockError, LockOptions, acquire_lock};
 use crate::lockcheck::{WINDOWS_PLATFORM, check_runner_lock, tools_without_platform};
 use crate::manifest::{
-    MANIFEST_PATH, Manifest, ManifestEntry, ManifestError, read_manifest, serialise_manifest,
-    sha256,
+    MANIFEST_PATH, Manifest, ManifestEntry, ManifestError, OLD_MANIFEST_PATH, find_manifest,
+    read_manifest, serialise_manifest, sha256,
 };
 use crate::pins::{
     MISE_CONFIG, NewPins, PinError, RUNNER_TOOL, count_package_imports, moved_imports, read_pins,
@@ -289,8 +289,10 @@ fn record_seal(root: &Path, seal: Seal) -> Result<(), UpgradeError> {
             ..entry
         },
     );
-    std::fs::write(root.join(MANIFEST_PATH), serialise_manifest(&manifest))
-        .map_err(|e| UpgradeError(format!("{MANIFEST_PATH}: {e}")))
+    // A seal exists only where a manifest does, so this is the file it was read from.
+    let path = find_manifest(root)?.unwrap_or(MANIFEST_PATH);
+    std::fs::write(root.join(path), serialise_manifest(&manifest))
+        .map_err(|e| UpgradeError(format!("{path}: {e}")))
 }
 
 /// Downloads the release's checksums file and returns the package checksum, after the attestation says the file is genuine.
@@ -404,6 +406,7 @@ pub fn upgrade(
         backup(root.join(MISE_CONFIG)),
         backup(root.join("mise.lock")),
         backup(root.join(MANIFEST_PATH)),
+        backup(root.join(OLD_MANIFEST_PATH)),
     ];
     saved.extend(moves.iter().map(|m| backup(m.path.clone())));
     let outcome = move_pins_and_refresh_mise(root, config, to, &checksum, &moves, &unset, deps);

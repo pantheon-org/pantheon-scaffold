@@ -48,7 +48,7 @@ Feature: Presets
     Then the exit code is 0
     And the file ".github/workflows/nightly.yml" exists
     And the file "presets/extra.pkl" exists
-    And the file ".pkl-gen/manifest.json" does not exist
+    And the file ".scaffold/manifest.json" does not exist
 
   Scenario: the helpers amend a workflow and one of its jobs, and the config names the Preset it applies
     Given a new empty repository
@@ -72,7 +72,7 @@ Feature: Presets
     When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 1
     And the error contains "#/presets/0: does not match"
-    And the file ".pkl-gen/manifest.json" does not exist
+    And the file ".scaffold/manifest.json" does not exist
 
   Scenario: a Preset that names a workflow the Builtins do not have fails and writes nothing
     Given a new empty repository
@@ -82,7 +82,7 @@ Feature: Presets
     And the error contains 'preset: workflow "rust-cii" is not a builtin of this package version'
     And the error contains "rust-ci"
     And the file ".github/workflows/rust-ci.yml" does not exist
-    And the file ".pkl-gen/manifest.json" does not exist
+    And the file ".scaffold/manifest.json" does not exist
 
   Scenario: the file helper adds to a rendered file
     Given a new empty repository
@@ -124,8 +124,8 @@ Feature: Presets
     And the project "preset-override"
     When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
-    And the file ".pkl-gen/manifest.json" contains '"presets"'
-    And the file ".pkl-gen/manifest.json" contains "presets/ci.pkl"
+    And the file ".scaffold/manifest.json" contains '"presets"'
+    And the file ".scaffold/manifest.json" contains "presets/ci.pkl"
 
   @rust-only
   Scenario: check lists the Presets in use and warns about one that nothing applies
@@ -144,7 +144,7 @@ Feature: Presets
     When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 1
     And the error contains "preset presets/ghost.pkl is listed by scaffold.pkl but the file does not exist"
-    And the file ".pkl-gen/manifest.json" does not exist
+    And the file ".scaffold/manifest.json" does not exist
 
   @rust-only
   Scenario: check warns about a Preset that changed since the last render, even when the files it renders are the same
@@ -270,7 +270,7 @@ Feature: Presets
     When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
     And the file ".github/workflows/rust-ci.yml" contains "timeout-minutes: 30"
-    And the file ".pkl-gen/manifest.json" contains '".scaffold/presets/ci.pkl"'
+    And the file ".scaffold/manifest.json" contains '".scaffold/presets/ci.pkl"'
     When I run "check <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
     And the output contains "preset .scaffold/presets/ci.pkl"
@@ -301,7 +301,7 @@ Feature: Presets
     When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 1
     And the error contains "presets/ and .scaffold/presets/ are both Presets directories"
-    And the file ".pkl-gen/manifest.json" does not exist
+    And the file ".scaffold/manifest.json" does not exist
     When I run "check <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 1
     And the error contains "presets/ and .scaffold/presets/ are both Presets directories"

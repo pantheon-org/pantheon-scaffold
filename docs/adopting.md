@@ -121,7 +121,7 @@ mise x -- pantheon-scaffold check scaffold.pkl      # exit 0: every owned file m
 mise x -- pantheon-scaffold render scaffold.pkl     # writes 0 files
 ```
 
-Commit the result, including `.pkl-gen/manifest.json` (what the runner knows it wrote) and `mise.lock`. Do **not** commit `.pkl-gen/cache/`: the rendered `.gitignore` already ignores it, and the cache rumdl writes in `.rumdl_cache/`.
+Commit the result, including `.scaffold/manifest.json` (what the runner knows it wrote) and `mise.lock`. Do **not** commit `.pkl-gen/cache/`: the rendered `.gitignore` already ignores it, and the cache rumdl writes in `.rumdl_cache/`.
 
 ## The options
 

@@ -47,7 +47,7 @@ The Rust CI workflow gives its job 15 minutes. Yours needs 30.
    check ok: 14 owned file(s) match the render
    ```
 
-5. **Commit** `scaffold.pkl`, `presets/` and the rendered files, including `.pkl-gen/manifest.json`, which now records a hash of every Preset.
+5. **Commit** `scaffold.pkl`, `presets/` and the rendered files, including `.scaffold/manifest.json`, which now records a hash of every Preset.
 
 Paths in `presets { }` are relative to the directory of `scaffold.pkl`, and must be a `.pkl` file under `presets/` or `.scaffold/presets/`. `.scaffold/presets/` is where Presets live from now on ([ADR-0062](adr/0062-keep-a-consumers-scaffold-files-under-scaffold-and-move-them-on-render.md)): with `scaffold.pkl` at the root, list them as `.scaffold/presets/ci.pkl` and import them by that path; a config at `.scaffold/config.pkl` lists and imports them as `presets/ci.pkl`, because that is `.scaffold/presets/` from its directory. A repository may have one of the two directories, not both.
 
@@ -187,7 +187,7 @@ files.toMap().filter((path, _) -> path != "deny.toml").toMapping()
 
 | Command | What it does |
 |---|---|
-| `render` | Records `presets` in `.pkl-gen/manifest.json` (path and hash of each listed Preset). Never writes or deletes a Preset. A listed file that is missing is an error, before anything is written. |
+| `render` | Records `presets` in the manifest, `.scaffold/manifest.json` (path and hash of each listed Preset). Never writes or deletes a Preset. A listed file that is missing is an error, before anything is written. |
 | `check` | Prints `preset <path>` for each Preset in order. Names each built-in job a Preset replaced with `replaceJob`, one `replaced   <job> in <file> by a Preset` line each, then each job a Preset added with `addJob`, one `added     <job> in <file> by a Preset` line each. Warns, without changing the exit code, about a file under `presets/` or `.scaffold/presets/` that your config does not list (`presets/x.pkl is not applied by scaffold.pkl`) and about a Preset that changed since the last render (`presets/x.pkl changed since the last render`). Drift in a rendered file is still exit 4. |
 | `upgrade` | Moves the package imports in `presets/` and `.scaffold/presets/` with the config, then evaluates the config as it now reads, before `mise` runs. If a Preset no longer fits (a workflow or job it names was renamed or removed), it stops with exit 1 and puts every file back. `--dry-run` lists the Presets it would move and does not evaluate. |
 | `detach` | Leaves `presets/` and `.scaffold/presets/` alone, like any file that is yours. |

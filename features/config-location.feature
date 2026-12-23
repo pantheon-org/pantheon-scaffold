@@ -9,7 +9,7 @@ Feature: where the config lives
     Then the exit code is 0
     And the file "rust-toolchain.toml" contains "channel = "
     And the file ".github/scripts/hello.sh" has the mode "755"
-    And the file ".pkl-gen/manifest.json" exists
+    And the file ".scaffold/manifest.json" exists
     When I run "check --root <repo> --allow-local-package <package>"
     Then the exit code is 0
     When I run "contract --root <repo> --allow-local-package <package>"
@@ -50,7 +50,7 @@ Feature: where the config lives
     Then the exit code is 0
     And the file "rust-toolchain.toml" contains "channel = "
     And the file ".github/scripts/hello.sh" has the mode "755"
-    And the file ".pkl-gen/manifest.json" exists
+    And the file ".scaffold/manifest.json" exists
     When I run "check --root <repo> --allow-local-package <package>"
     Then the exit code is 0
     When I run "contract --root <repo> --allow-local-package <package>"
@@ -91,7 +91,7 @@ Feature: where the config lives
     Then the exit code is 0
     And the file "rust-toolchain.toml" contains "channel = "
     And the file ".github/scripts/hello.sh" has the mode "755"
-    And the file ".pkl-gen/manifest.json" exists
+    And the file ".scaffold/manifest.json" exists
     When I run "check --root <repo> --allow-local-package <package>"
     Then the exit code is 0
     When I run "contract --root <repo> --allow-local-package <package>"
@@ -132,7 +132,7 @@ Feature: where the config lives
     When I run "render --root <repo> --allow-local-package <package>"
     Then the exit code is 1
     And the error contains "scaffold.pkl and .scaffold/config.pkl are all scaffold configs: keep one and delete the others"
-    And the file ".pkl-gen/manifest.json" does not exist
+    And the file ".scaffold/manifest.json" does not exist
     When I run "upgrade 0.1.0 --root <repo>"
     Then the exit code is 1
     And the error contains "scaffold.pkl and .scaffold/config.pkl are all scaffold configs"

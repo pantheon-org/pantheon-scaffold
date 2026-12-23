@@ -1,4 +1,5 @@
-//! The manifest the runner keeps in `.pkl-gen/manifest.json`.
+//! The manifest the runner keeps in `.scaffold/manifest.json`, or in `.pkl-gen/manifest.json` where it lived before the `.scaffold`
+//! layout (ADR-0062) and where the package's own repository keeps it (ADR-0064).
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -9,7 +10,31 @@ use crate::contract::FileClass;
 
 pub const MANIFEST_VERSION: u32 = 1;
 pub const TOOL_DIR: &str = ".pkl-gen";
-pub const MANIFEST_PATH: &str = ".pkl-gen/manifest.json";
+/// Where a consumer's manifest lives (ADR-0062).
+pub const MANIFEST_PATH: &str = ".scaffold/manifest.json";
+/// Where the manifest lived before ADR-0062, and where the package's own repository keeps it (ADR-0064).
+pub const OLD_MANIFEST_PATH: &str = ".pkl-gen/manifest.json";
+
+/// Where a render writes the manifest.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum ManifestPlace {
+    /// `.scaffold/manifest.json`, for a consumer; a render then removes the old file.
+    #[default]
+    Scaffold,
+    /// `.pkl-gen/manifest.json`, for the package's own repository.
+    PklGen,
+}
+
+impl ManifestPlace {
+    /// The path of the manifest file, relative to the root.
+    #[must_use]
+    pub fn path(self) -> &'static str {
+        match self {
+            Self::Scaffold => MANIFEST_PATH,
+            Self::PklGen => OLD_MANIFEST_PATH,
+        }
+    }
+}
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -182,18 +207,44 @@ pub fn parse_manifest(text: &str) -> Result<Manifest, ManifestError> {
     })
 }
 
-/// A missing manifest reads as empty.
+/// The manifest file a root holds: `.scaffold/manifest.json`, `.pkl-gen/manifest.json`, or none.
 ///
 /// # Errors
-/// Returns an error when the manifest file cannot be read or its text is not a valid manifest.
-pub fn read_manifest(root: &Path) -> Result<Manifest, ManifestError> {
-    let path = root.join(MANIFEST_PATH);
-    if !path.exists() {
-        return Ok(Manifest::empty());
+/// Returns an error naming both files when both exist.
+pub fn find_manifest(root: &Path) -> Result<Option<&'static str>, ManifestError> {
+    match (
+        root.join(MANIFEST_PATH).exists(),
+        root.join(OLD_MANIFEST_PATH).exists(),
+    ) {
+        (true, true) => Err(ManifestError(format!(
+            "{MANIFEST_PATH} and {OLD_MANIFEST_PATH} are both manifests: keep one and delete the other"
+        ))),
+        (true, false) => Ok(Some(MANIFEST_PATH)),
+        (false, true) => Ok(Some(OLD_MANIFEST_PATH)),
+        (false, false) => Ok(None),
     }
-    match std::fs::read_to_string(&path) {
+}
+
+/// The manifest in whichever of the two places holds it. A missing manifest reads as empty.
+///
+/// # Errors
+/// Returns an error when both places hold one, or the file cannot be read or is not a valid manifest; the message names the file.
+pub fn read_manifest(root: &Path) -> Result<Manifest, ManifestError> {
+    let Some(found) = find_manifest(root)? else {
+        return Ok(Manifest::empty());
+    };
+    let parsed = match std::fs::read_to_string(root.join(found)) {
         Ok(text) => parse_manifest(&text),
         Err(e) => fail(format!("could not be read: {e}")),
+    };
+    parsed.map_err(|error| named(found, error))
+}
+
+/// An error of `parse_manifest`, which names `.scaffold/manifest.json`, named after the file it came from.
+fn named(path: &str, error: ManifestError) -> ManifestError {
+    match error.0.strip_prefix(MANIFEST_PATH) {
+        Some(rest) => ManifestError(format!("{path}{rest}")),
+        None => error,
     }
 }
 
@@ -287,8 +338,7 @@ mod tests {
         let mut m = Manifest::empty();
         m.files
             .insert("a".into(), entry(FileClass::Owned, Some(&sha256("x"))));
-        std::fs::create_dir_all(dir.path().join(TOOL_DIR)).unwrap();
-        std::fs::write(dir.path().join(MANIFEST_PATH), serialise_manifest(&m)).unwrap();
+        write_at(dir.path(), MANIFEST_PATH, &m);
         assert_eq!(read_manifest(dir.path()).unwrap(), m);
     }
 
@@ -300,7 +350,7 @@ mod tests {
     fn an_unknown_manifest_version_is_refused() {
         assert_eq!(
             err(r#"{"manifestVersion":2,"files":{}}"#),
-            ".pkl-gen/manifest.json has manifestVersion 2, this runner supports 1"
+            ".scaffold/manifest.json has manifestVersion 2, this runner supports 1"
         );
     }
 
@@ -308,7 +358,7 @@ mod tests {
     fn a_missing_manifest_version_is_refused_as_undefined() {
         assert_eq!(
             err(r#"{"files":{}}"#),
-            ".pkl-gen/manifest.json has manifestVersion undefined, this runner supports 1"
+            ".scaffold/manifest.json has manifestVersion undefined, this runner supports 1"
         );
     }
 
@@ -316,7 +366,7 @@ mod tests {
     fn a_manifest_with_merge_conflict_markers_points_at_repair() {
         assert_eq!(
             err("<<<<<<< HEAD\n{}\n=======\n{}\n>>>>>>> x\n"),
-            ".pkl-gen/manifest.json is not valid JSON (a merge conflict? run with --repair)"
+            ".scaffold/manifest.json is not valid JSON (a merge conflict? run with --repair)"
         );
     }
 
@@ -324,11 +374,11 @@ mod tests {
     fn a_manifest_without_a_files_map_is_refused() {
         assert_eq!(
             err(r#"{"manifestVersion":1}"#),
-            ".pkl-gen/manifest.json has no files map"
+            ".scaffold/manifest.json has no files map"
         );
         assert_eq!(
             err(r#"{"manifestVersion":1,"files":null}"#),
-            ".pkl-gen/manifest.json has no files map"
+            ".scaffold/manifest.json has no files map"
         );
     }
 
@@ -336,7 +386,7 @@ mod tests {
     fn a_package_version_that_is_not_a_string_is_refused() {
         assert_eq!(
             err(r#"{"manifestVersion":1,"packageVersion":3,"files":{}}"#),
-            ".pkl-gen/manifest.json has a packageVersion that is not text"
+            ".scaffold/manifest.json has a packageVersion that is not text"
         );
     }
 
@@ -385,7 +435,7 @@ mod tests {
             parse_manifest("{\"manifestVersion\":1,\"files\":{},\"presets\":[]}")
                 .unwrap_err()
                 .to_string(),
-            ".pkl-gen/manifest.json has a presets map that is not an object"
+            ".scaffold/manifest.json has a presets map that is not an object"
         );
         assert_eq!(
             parse_manifest(
@@ -393,7 +443,59 @@ mod tests {
             )
             .unwrap_err()
             .to_string(),
-            ".pkl-gen/manifest.json has a hash for preset \"presets/a.pkl\" that is not text"
+            ".scaffold/manifest.json has a hash for preset \"presets/a.pkl\" that is not text"
         );
+    }
+
+    fn write_at(root: &Path, path: &str, m: &Manifest) {
+        let full = root.join(path);
+        std::fs::create_dir_all(full.parent().unwrap()).unwrap();
+        std::fs::write(full, serialise_manifest(m)).unwrap();
+    }
+
+    #[test]
+    fn the_manifest_is_read_from_scaffold_or_from_pkl_gen_whichever_is_there() {
+        let mut m = Manifest::empty();
+        m.files
+            .insert("a".into(), entry(FileClass::Owned, Some(&sha256("x"))));
+        for path in [MANIFEST_PATH, OLD_MANIFEST_PATH] {
+            let dir = tempfile::tempdir().unwrap();
+            write_at(dir.path(), path, &m);
+            assert_eq!(find_manifest(dir.path()), Ok(Some(path)), "{path}");
+            assert_eq!(read_manifest(dir.path()).unwrap(), m, "{path}");
+        }
+        let none = tempfile::tempdir().unwrap();
+        assert_eq!(find_manifest(none.path()), Ok(None));
+    }
+
+    #[test]
+    fn both_manifests_are_an_error_naming_both() {
+        let dir = tempfile::tempdir().unwrap();
+        write_at(dir.path(), MANIFEST_PATH, &Manifest::empty());
+        write_at(dir.path(), OLD_MANIFEST_PATH, &Manifest::empty());
+        let message = ".scaffold/manifest.json and .pkl-gen/manifest.json are both manifests: keep one and delete the other";
+        assert_eq!(find_manifest(dir.path()).unwrap_err().to_string(), message);
+        assert_eq!(read_manifest(dir.path()).unwrap_err().to_string(), message);
+    }
+
+    #[test]
+    fn a_broken_manifest_is_named_by_the_file_it_was_read_from() {
+        for path in [MANIFEST_PATH, OLD_MANIFEST_PATH] {
+            let dir = tempfile::tempdir().unwrap();
+            let full = dir.path().join(path);
+            std::fs::create_dir_all(full.parent().unwrap()).unwrap();
+            std::fs::write(full, "{").unwrap();
+            assert_eq!(
+                read_manifest(dir.path()).unwrap_err().to_string(),
+                format!("{path} is not valid JSON (a merge conflict? run with --repair)")
+            );
+        }
+    }
+
+    #[test]
+    fn each_place_names_its_path() {
+        assert_eq!(ManifestPlace::default(), ManifestPlace::Scaffold);
+        assert_eq!(ManifestPlace::Scaffold.path(), ".scaffold/manifest.json");
+        assert_eq!(ManifestPlace::PklGen.path(), ".pkl-gen/manifest.json");
     }
 }

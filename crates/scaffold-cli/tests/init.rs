@@ -180,7 +180,7 @@ fn init_picks_the_newest_stable_release_that_is_not_known_bad_and_pins_its_verif
     );
     // The manifest records the version the config was rendered from, as a render does.
     assert!(
-        s.get(".pkl-gen/manifest.json")
+        s.get(".scaffold/manifest.json")
             .contains("\"packageVersion\": \"0.2.0\"")
     );
     let calls = s.calls();

@@ -40,7 +40,7 @@ Feature: migrate
     And the output contains "Nothing was written."
     And the file "scaffold.pkl" does not exist
     And the file "mise.toml" does not exist
-    And the file ".pkl-gen/manifest.json" does not exist
+    And the file ".scaffold/manifest.json" does not exist
 
   Scenario: a workflow that differs only in quoting, comments and layout is identical
     Given the project "migrate-mixed"
@@ -128,10 +128,10 @@ Feature: migrate
     When I run "migrate --root <repo> --allow-local-package <package> --toolchain 1.96.1 --write"
     Then the exit code is 0
     And the file "scaffold.pkl" exists
-    And the file ".pkl-gen/manifest.json" exists
+    And the file ".scaffold/manifest.json" exists
     When I run "detach --root <repo>"
     Then the exit code is 0
-    And the file ".pkl-gen/manifest.json" does not exist
+    And the file ".scaffold/manifest.json" does not exist
     And the file "scaffold.pkl" exists
     And the file "mise.toml" exists
 
@@ -179,7 +179,7 @@ Feature: migrate
     Then the output contains "written 0 file(s), deleted 0"
     When I run "detach --root <repo>"
     Then the exit code is 0
-    And the file ".pkl-gen/manifest.json" does not exist
+    And the file ".scaffold/manifest.json" does not exist
     And the file "presets/aislop.pkl" exists
     And the file ".github/workflows/aislop.yml" contains "timeout-minutes: 20"
 
@@ -262,7 +262,7 @@ Feature: migrate
     And the output contains "replaced by --accept-builtins (the git diff of the adoption commit is the full record):"
     And the output contains "  .github/workflows/aislop.yml"
     And the file "scaffold.pkl" exists
-    And the file ".pkl-gen/manifest.json" exists
+    And the file ".scaffold/manifest.json" exists
     When I run "check <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
     When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
@@ -287,7 +287,7 @@ Feature: migrate
     And the error contains "not clean"
     And the file "scaffold.pkl" does not exist
     And the file "mise.toml" does not exist
-    And the file ".pkl-gen/manifest.json" does not exist
+    And the file ".scaffold/manifest.json" does not exist
 
   Scenario: --accept-builtins --write is refused for a drifted file git does not track, and nothing is written
     Given the project "migrate-mixed"

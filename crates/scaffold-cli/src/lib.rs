@@ -1553,7 +1553,8 @@ fn command_inner(
         for warning in scaffold_core::cache_folders::warnings(&contract, &flags.root) {
             io.complain(&format!("warning: {warning}"));
         }
-        run_render(&contract, flags, package_version, &presets, io)
+        let manifest = manifest_place(&flags.root, &resolve(cwd, config));
+        run_render(&contract, flags, package_version, &presets, manifest, io)
     }
 }
 
@@ -1806,15 +1807,30 @@ fn run_check(
     Ok(EXIT_DRIFT)
 }
 
+/// Where a render keeps the manifest: `.pkl-gen/manifest.json` in the package's own repository, `.scaffold/manifest.json`
+/// everywhere else (ADR-0062, ADR-0064).
+fn manifest_place(root: &Path, config: &Path) -> scaffold_core::manifest::ManifestPlace {
+    use scaffold_core::manifest::ManifestPlace;
+    if scaffold_core::own_repository::is_package_repository(root, config) {
+        ManifestPlace::PklGen
+    } else {
+        ManifestPlace::Scaffold
+    }
+}
+
 fn run_render(
     contract: &scaffold_core::contract::Contract,
     flags: &Flags,
     package_version: Option<String>,
     presets: &PresetInputs,
+    manifest: scaffold_core::manifest::ManifestPlace,
     io: &mut Io,
 ) -> Result<i32, String> {
-    use scaffold_core::apply::{Kind, apply};
-    let options = render_options(flags, package_version, presets);
+    use scaffold_core::apply::{Kind, Options, apply};
+    let options = Options {
+        manifest,
+        ..render_options(flags, package_version, presets)
+    };
     let report = apply(contract, &flags.root, &options).map_err(|e| e.to_string())?;
     for action in &report.actions {
         io.say(&format!("{:<9} {}", action.kind.name(), action.path));
@@ -2524,7 +2540,7 @@ mod tests {
             );
         }
         assert!(!project.path().join("a.txt").exists());
-        assert!(!project.path().join(".pkl-gen/manifest.json").exists());
+        assert!(!project.path().join(".scaffold/manifest.json").exists());
     }
 
     #[test]
@@ -2595,7 +2611,7 @@ mod tests {
     #[test]
     fn check_says_nothing_about_a_preset_when_the_last_render_recorded_none() {
         let project = preset_project(false);
-        let manifest = project.path().join(".pkl-gen/manifest.json");
+        let manifest = project.path().join(".scaffold/manifest.json");
         in_project("render", &[], project.path());
         let text = std::fs::read_to_string(&manifest).expect("the test setup works");
         let without = scaffold_core::manifest::parse_manifest(&text).map(|mut m| {
@@ -2829,7 +2845,7 @@ mod tests {
             ".mise.toml",
             "mise.toml",
             "rust-toolchain.toml",
-            ".pkl-gen/manifest.json",
+            ".scaffold/manifest.json",
             ".github/workflows/rust-ci.yml",
         ] {
             assert!(dir.path().join(file).exists(), "{file}");
@@ -3277,7 +3293,7 @@ mod tests {
         assert_eq!((code, out.as_str()), (EXIT_ERROR, ""));
         assert_eq!(
             err,
-            ".pkl-gen/manifest.json not found, there is nothing to detach\n"
+            "no manifest found (.scaffold/manifest.json or .pkl-gen/manifest.json), there is nothing to detach\n"
         );
     }
 
@@ -3287,12 +3303,12 @@ mod tests {
         let (code, out, err) = detach_in(repo.path(), &["--dry-run"]);
         assert_eq!((code, err.as_str()), (EXIT_OK, ""));
         assert!(out.starts_with("delete    "), "{out}");
-        assert!(out.contains("manifest  .pkl-gen/manifest.json\n"), "{out}");
+        assert!(out.contains("manifest  .scaffold/manifest.json\n"), "{out}");
         assert!(
             out.ends_with("dry run: would delete 1 file(s) and remove the manifest\n"),
             "{out}"
         );
-        assert!(repo.path().join(".pkl-gen/manifest.json").exists());
+        assert!(repo.path().join(".scaffold/manifest.json").exists());
     }
 
     #[test]
@@ -3301,7 +3317,7 @@ mod tests {
         let (code, out, err) = detach_in(repo.path(), &[]);
         assert_eq!((code, err.as_str()), (EXIT_OK, ""));
         assert!(out.ends_with("detached: deleted 1 file(s) and removed the manifest, every other file is a plain file now\n"), "{out}");
-        assert!(!repo.path().join(".pkl-gen").exists());
+        assert!(!repo.path().join(".pkl-gen").exists() && !repo.path().join(".scaffold").exists());
     }
 
     #[test]
@@ -3313,7 +3329,7 @@ mod tests {
         assert_eq!(code, EXIT_OK);
         assert_eq!(
             out,
-            "forget    tool.txt\nmanifest  .pkl-gen/manifest.json\ndry run: would delete 0 file(s) and remove the manifest\n"
+            "forget    tool.txt\nmanifest  .scaffold/manifest.json\ndry run: would delete 0 file(s) and remove the manifest\n"
         );
         let (_, out, _) = detach_in(repo.path(), &[]);
         assert!(out.ends_with("detached: deleted 0 file(s) and removed the manifest, every other file is a plain file now\n"), "{out}");
@@ -3336,7 +3352,7 @@ mod tests {
         let (code, out, err) = detach_in(repo.path(), &[]);
         assert_eq!(code, EXIT_REFUSED);
         // A refused file is not an action, so only the manifest line is listed.
-        assert_eq!(out, "manifest  .pkl-gen/manifest.json\n");
+        assert_eq!(out, "manifest  .scaffold/manifest.json\n");
         assert!(
             err.starts_with("refused, nothing was changed:\n  "),
             "{err}"

@@ -4,7 +4,7 @@ How `render` behaves when it deletes files, sets the executable bit and takes th
 
 ## Orphan deletion and the delete guard
 
-An orphan is an owned file listed in `.pkl-gen/manifest.json` that the contract no longer renders.
+An orphan is an owned file listed in the manifest that the contract no longer renders. The manifest is `.scaffold/manifest.json`; the runner still reads `.pkl-gen/manifest.json`, where it lived before ADR-0062 and where the package's own repository keeps it (ADR-0064), and a render moves it to the new place. Both files present is an error naming both.
 
 | Situation | Result |
 |---|---|

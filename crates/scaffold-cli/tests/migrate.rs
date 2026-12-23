@@ -187,7 +187,7 @@ fn a_dry_run_lists_every_file_with_its_class_and_writes_nothing() {
     }
     assert!(!s.exists("scaffold.pkl"));
     assert!(!s.exists("new.toml"));
-    assert!(!s.exists(".pkl-gen/manifest.json"));
+    assert!(!s.exists(".scaffold/manifest.json"));
     assert!(s.get(".github/workflows/ci.yml").starts_with("# mine"));
 }
 
@@ -227,7 +227,7 @@ fn write_is_refused_while_a_file_has_drifted_and_nothing_is_written() {
     );
     assert_eq!(s.get("a.toml"), "x = 2\n");
     assert!(
-        !s.exists("scaffold.pkl") && !s.exists("new.toml") && !s.exists(".pkl-gen/manifest.json")
+        !s.exists("scaffold.pkl") && !s.exists("new.toml") && !s.exists(".scaffold/manifest.json")
     );
 }
 
@@ -250,7 +250,7 @@ fn write_creates_the_new_files_and_adopts_the_yaml_text_and_leaves_the_repositor
             .contains("v0.2.0/pantheon-scaffold@0.2.0")
     );
     assert!(
-        s.get(".pkl-gen/manifest.json")
+        s.get(".scaffold/manifest.json")
             .contains("\"packageVersion\": \"0.2.0\"")
     );
 }
@@ -265,7 +265,7 @@ fn a_render_that_would_be_refused_for_another_reason_stops_before_anything_is_wr
     ]);
     s.put("a.toml", "x = 1\n");
     s.put(
-        ".pkl-gen/manifest.json",
+        ".scaffold/manifest.json",
         &format!(
             "{{\n  \"manifestVersion\": 1,\n  \"files\": {{\n    \"a.toml\": {{\n      \"class\": \"owned\",\n      \"hash\": \"{}\"\n    }}\n  }}\n}}\n",
             "0".repeat(64)
@@ -469,7 +469,7 @@ fn as_presets_with_write_keeps_the_file_in_a_preset_and_records_it() {
         config.contains("files = preset0.apply(standard)"),
         "{config}"
     );
-    let manifest = s.get(".pkl-gen/manifest.json");
+    let manifest = s.get(".scaffold/manifest.json");
     assert!(
         manifest.contains("\"presets\": {\n    \"presets/a.pkl\": \""),
         "{manifest}"
@@ -531,7 +531,7 @@ fn a_refusal_found_by_the_plan_stops_the_run_before_any_preset_is_written() {
     let s = drifted();
     s.put("new.toml", "n = 1\n");
     s.put(
-        ".pkl-gen/manifest.json",
+        ".scaffold/manifest.json",
         &format!(
             "{{\n  \"manifestVersion\": 1,\n  \"files\": {{\n    \"new.toml\": {{\n      \"class\": \"owned\",\n      \"hash\": \"{}\"\n    }}\n  }}\n}}\n",
             "0".repeat(64)
@@ -666,7 +666,9 @@ fn accept_builtins_with_write_replaces_the_drifted_file_and_names_it_last() {
     let r = s.run(&["--toolchain", "1.96.1", "--accept-builtins", "--write"]);
     assert_eq!(r.code, 0, "{} {}", r.out, r.err);
     assert_eq!(s.get("a.toml"), "x = 1\n");
-    assert!(s.exists("scaffold.pkl") && s.exists("new.toml") && s.exists(".pkl-gen/manifest.json"));
+    assert!(
+        s.exists("scaffold.pkl") && s.exists("new.toml") && s.exists(".scaffold/manifest.json")
+    );
     assert!(
         r.out.ends_with("replaced by --accept-builtins (the git diff of the adoption commit is the full record):\n  a.toml"),
         "{}",

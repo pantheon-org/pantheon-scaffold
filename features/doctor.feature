@@ -19,7 +19,7 @@ Feature: doctor
     When I run "doctor --root <repo> --allow-local-package <package>"
     Then the exit code is 0
     And the file ".github/workflows/rust-ci.yml" does not exist
-    And the file ".pkl-gen/manifest.json" does not exist
+    And the file ".scaffold/manifest.json" does not exist
 
   Scenario: a builtin that the ecosystem leaves out is reported as the ecosystem's
     Given a new empty repository

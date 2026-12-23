@@ -1,0 +1,9 @@
+// Adds a job under a key the Rust CI workflow already has: the helper fails, names the jobs there are and the helpers to use.
+import "@PACKAGE@/Workflows.pkl"
+import "@PACKAGE@/Jobs.pkl"
+import "@PACKAGE@/Presets.pkl"
+
+function apply(workflows: Mapping<String, Workflows.Workflow>): Mapping<String, Workflows.Workflow> =
+  Presets.amendWorkflow(workflows, "rust-ci", (w) -> w.addJob("build-test", new Jobs.Job {
+    steps { new { name = "Build"; run = "make" } }
+  }))

@@ -1,0 +1,12 @@
+// Adds a job of its own, extra, to the Rust CI workflow beside the built-in build-test job (#773).
+import "@PACKAGE@/Workflows.pkl"
+import "@PACKAGE@/Jobs.pkl"
+import "@PACKAGE@/Presets.pkl"
+
+function apply(workflows: Mapping<String, Workflows.Workflow>): Mapping<String, Workflows.Workflow> =
+  Presets.amendWorkflow(workflows, "rust-ci", (w) -> w.addJob("extra", new Jobs.Job {
+    name = "Extra check"
+    `if` = "github.actor != 'renovate[bot]'"
+    `timeout-minutes` = 5
+    steps { new { name = "Extra"; run = "make extra-check" } }
+  }))

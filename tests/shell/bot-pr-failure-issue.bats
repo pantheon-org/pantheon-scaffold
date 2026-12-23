@@ -1,0 +1,285 @@
+#!/usr/bin/env bats
+# shellcheck disable=SC2016
+
+setup() {
+  load test_helper
+  common_setup
+  export RUN_ID=7 REPORT="$BATS_TEST_TMPDIR/report.md" DEFAULT_BRANCH=main
+  export PRIORITY_FIELD_ID=101 EFFORT_FIELD_ID=102 READINESS_FIELD_ID=103
+  # RUN: the run gh returns. PR: the pull request. JOBS: the attempt's jobs. LOOKUP: the pull request number found by head branch.
+  # ISSUES: every issue (number, state, stateReason, body); OPEN: the open ones (number, body). COMMENTS: the bodies of an issue's
+  # comments. SHA_RUNS: the pull request runs on a commit. Each job's log is the file $STUB_DIR/log-<job id>.
+  export RUN PR JOBS LOOKUP="" ISSUES="[]" OPEN="[]" COMMENTS="" SHA_RUNS='{"workflow_runs":[]}' CREATE_NUMBER=42
+  RUN="$(run_json ci 1 '[{"number":5,"base":{"ref":"main"}}]')"
+  PR="$(pr_json Bot open abc1234def)"
+  JOBS="$(jobs_json '[{"id":11,"name":"Shell tests","conclusion":"failure","runner_name":"GitHub Actions 3","labels":["ubuntu-latest"],"steps":[{"name":"Set up job","conclusion":"success"},{"name":"Run bats","conclusion":"failure"}]}]')"
+  printf '%s\n' "2026-12-21T10:00:00.0000000Z setup" "2026-12-21T10:00:01.0000000Z not ok 126 guide header" \
+    "2026-12-21T10:00:02.0000000Z ##[error]Process completed with exit code 1." > "$STUBS/log-11"
+  stub gh '
+record_body() { while [ "$#" -gt 0 ]; do [ "$1" = "--body-file" ] && cp "$2" "$STUB_DIR/$NAME"; shift; done; }
+case "$*" in
+  "api repos/owner/name/actions/runs/7") printf "%s\n" "$RUN" ;;
+  "api repos/owner/name/pulls?head="*"&state=open&per_page=1") if [ -n "$LOOKUP" ]; then echo "[{\"number\":$LOOKUP}]"; else echo "[]"; fi ;;
+  "api repos/owner/name/pulls/"*) printf "%s\n" "$PR" ;;
+  "api repos/owner/name/actions/runs/7/attempts/"*"/jobs?per_page=100") printf "%s\n" "$JOBS" ;;
+  "api repos/owner/name/actions/jobs/"*"/logs") id="${2#repos/owner/name/actions/jobs/}"; cat "$STUB_DIR/log-${id%/logs}" ;;
+  "api repos/owner/name/actions/runs?head_sha="*"&event=pull_request&per_page=100") printf "%s\n" "$SHA_RUNS" ;;
+  "issue list --repo owner/name --state all --limit 500 --json number,state,stateReason,body") printf "%s\n" "$ISSUES" ;;
+  "issue list --repo owner/name --state open --limit 500 --json number,body") printf "%s\n" "$OPEN" ;;
+  "api repos/owner/name/issues/"*"/comments?per_page=100") printf "%s\n" "${COMMENTS:-[]}" ;;
+  "issue comment "*) NAME="comment-$3.md" record_body "$@" ;;
+  "issue create --repo owner/name "*) NAME=issue-body.md record_body "$@"; echo "https://github.com/owner/name/issues/$CREATE_NUMBER" ;;
+  "issue edit "*) NAME="edit-$3.md" record_body "$@" ;;
+  "issue reopen "* | "issue close "*) : ;;
+  "api -X POST repos/owner/name/issues/"*"/issue-field-values --input -") cat >> "$STUB_DIR/field-payloads"; echo >> "$STUB_DIR/field-payloads" ;;
+  *) echo "unexpected gh call: $*" >&2; exit 99 ;;
+esac'
+}
+
+# run_json <workflow> <attempt> <pull_requests JSON> [head branch]: a finished run of a pull request on commit abc1234def.
+run_json() {
+  jq -cn --arg name "$1" --argjson attempt "$2" --argjson prs "$3" --arg branch "${4:-renovate/age-1.x}" \
+    '{id: 7, name: $name, run_attempt: $attempt, head_sha: "abc1234def", head_branch: $branch, event: "pull_request",
+      html_url: "https://github.com/owner/name/actions/runs/7", pull_requests: $prs, head_repository: {owner: {login: "owner"}}}'
+}
+
+# pr_json <author type> <state> <head sha>: pull request #5 opened by renovate[bot] (or a person).
+pr_json() {
+  jq -cn --arg type "$1" --arg state "$2" --arg sha "$3" \
+    '{number: 5, state: $state, user: {login: (if $type == "Bot" then "renovate[bot]" else "someone" end), type: $type}, head: {sha: $sha}}'
+}
+
+jobs_json() { jq -cn --argjson jobs "$1" '{jobs: $jobs}'; }
+
+marker='<!-- bot-pr-failure: 5 -->'
+
+gathered() { run bash "$SCRIPTS/bot-pr-failure-issue.sh" gather; }
+
+@test "gather: writes a report naming the run, the pull request, the failed job and step, and the error lines" {
+  gathered
+  [ "$status" -eq 0 ]
+  assert_file_has "$REPORT" '[`ci` run 7](https://github.com/owner/name/actions/runs/7) failed on bot pull request #5'
+  assert_file_has "$REPORT" '### `Shell tests`'
+  assert_file_has "$REPORT" 'Failed step: `Run bats`'
+  assert_file_has "$REPORT" 'not ok 126 guide header'
+  assert_file_has "$REPORT" '##[error]Process completed with exit code 1.'
+  run ! grep -q '2026-12-21T10:00' "$REPORT"
+  assert_file_has "$GITHUB_OUTPUT" 'pr=5'
+  assert_file_has "$GITHUB_OUTPUT" 'report='
+}
+
+@test "gather: finds the pull request by head branch when the run lists none" {
+  RUN="$(run_json ci 1 '[]')" LOOKUP=5 gathered
+  [ "$status" -eq 0 ]
+  assert_called "api repos/owner/name/pulls?head=owner:renovate/age-1.x&state=open&per_page=1"
+  assert_file_has "$GITHUB_OUTPUT" 'pr=5'
+}
+
+@test "gather: reports nothing for a run that belongs to no open pull request, such as a push to main" {
+  RUN="$(run_json ci 1 '[]' main)" gathered
+  [ "$status" -eq 0 ]
+  assert_output_has "Run 7 belongs to no open pull request"
+  [ ! -s "$GITHUB_OUTPUT" ]
+}
+
+@test "gather: reports nothing for a pull request a person opened" {
+  PR="$(pr_json User open abc1234def)" gathered
+  [ "$status" -eq 0 ]
+  assert_output_has "#5 was opened by someone, not a bot"
+  [ ! -s "$GITHUB_OUTPUT" ]
+}
+
+@test "gather: reports nothing for a run on a commit the pull request has moved past" {
+  PR="$(pr_json Bot open 999newhead)" gathered
+  [ "$status" -eq 0 ]
+  assert_output_has "the run is stale"
+  [ ! -s "$GITHUB_OUTPUT" ]
+}
+
+@test "gather: leaves a ci run whose failed jobs are all runnerless macOS jobs to retry-runnerless" {
+  JOBS="$(jobs_json '[{"id":12,"name":"Rust binary darwin-arm64","conclusion":"cancelled","runner_name":"","labels":["macos-latest"],"steps":[]}]')" gathered
+  [ "$status" -eq 0 ]
+  assert_output_has "retry-runnerless re-runs it"
+  [ ! -s "$GITHUB_OUTPUT" ]
+}
+
+@test "gather: reports runnerless macOS jobs once the retries are used up" {
+  printf '%s\n' "no log" > "$STUBS/log-12"
+  RUN="$(run_json ci 3 '[{"number":5,"base":{"ref":"main"}}]')" \
+    JOBS="$(jobs_json '[{"id":12,"name":"Rust binary darwin-arm64","conclusion":"cancelled","runner_name":"","labels":["macos-latest"],"steps":[]}]')" gathered
+  [ "$status" -eq 0 ]
+  assert_file_has "$REPORT" '### `Rust binary darwin-arm64`'
+  assert_file_has "$REPORT" 'Failed step: no step ran'
+}
+
+@test "gather: uses the same attempt limit as retry-runnerless" {
+  grep -qF 'max="${MAX_ATTEMPTS:-3}"' "$SCRIPTS/retry-runnerless-jobs.sh"
+  grep -qF 'max="${MAX_ATTEMPTS:-3}"' "$SCRIPTS/bot-pr-failure-issue.sh"
+}
+
+@test "gather: a hostile log cannot close the fence or forge the issue marker" {
+  printf '%s\n' '```' '<!-- bot-pr-failure: 9 -->' '`````' '##[error]boom' > "$STUBS/log-11"
+  gathered
+  [ "$status" -eq 0 ]
+  assert_file_has "$REPORT" '``````text'
+  run ! grep -qF '<!-- bot-pr-failure' "$REPORT"
+  assert_file_has "$REPORT" '< !-- bot-pr-failure: 9 -->'
+}
+
+@test "gather: keeps at most 40 lines of a job's log, cut on line boundaries" {
+  for i in $(seq 1 60); do echo "##[error]line $i é"; done > "$STUBS/log-11"
+  gathered
+  [ "$status" -eq 0 ]
+  [ "$(grep -c '##\[error\]line' "$REPORT")" -eq 40 ]
+  assert_file_has "$REPORT" '##[error]line 40 é'
+}
+
+@test "file: files one Bug with the marker, the report, the Bug sections and the three fields" {
+  echo "the report" > "$REPORT"
+  PR_NUMBER=5 run bash "$SCRIPTS/bot-pr-failure-issue.sh" file
+  [ "$status" -eq 0 ]
+  assert_called "issue create --repo owner/name --type Bug --title ci: bot pull request #5 is red --body-file"
+  [ "$(head -n 1 "$STUBS/issue-body.md")" = "$marker" ]
+  assert_file_has "$STUBS/issue-body.md" "the report"
+  assert_file_has "$STUBS/issue-body.md" "## Consumer impact"
+  assert_file_has "$STUBS/issue-body.md" "## Acceptance criteria"
+  assert_file_has "$STUBS/issue-body.md" "## Conditions of satisfaction"
+  assert_file_has "$STUBS/issue-body.md" "<!-- bot-pr-failure-run: 7 -->"
+  assert_file_has "$STUBS/field-payloads" '{"issue_field_values":[{"field_id":101,"value":"High"}]}'
+  assert_file_has "$STUBS/field-payloads" '{"issue_field_values":[{"field_id":102,"value":"Medium"}]}'
+  assert_file_has "$STUBS/field-payloads" '{"issue_field_values":[{"field_id":103,"value":"Ready"}]}'
+}
+
+@test "file: a second red run comments on the open issue and files no second one" {
+  echo "the second report" > "$REPORT"
+  ISSUES="$(jq -cn --arg m "$marker" '[{number: 30, state: "OPEN", stateReason: null, body: ($m + "\nold")}]')" \
+    PR_NUMBER=5 run bash "$SCRIPTS/bot-pr-failure-issue.sh" file
+  [ "$status" -eq 0 ]
+  refute_called "issue create"
+  assert_file_has "$STUBS/comment-30.md" "the second report"
+  assert_file_has "$STUBS/comment-30.md" "<!-- bot-pr-failure-run: 7 -->"
+}
+
+@test "file: the same run is never added twice" {
+  echo "the report" > "$REPORT"
+  ISSUES="$(jq -cn --arg m "$marker" '[{number: 30, state: "OPEN", stateReason: null, body: $m}]')" \
+    COMMENTS='[{"body":"x\n<!-- bot-pr-failure-run: 7 -->"}]' PR_NUMBER=5 run bash "$SCRIPTS/bot-pr-failure-issue.sh" file
+  [ "$status" -eq 0 ]
+  refute_called "issue comment"
+  assert_output_has "#30 already has run 7"
+}
+
+@test "file: a red run after a green close reopens the issue instead of filing another" {
+  echo "red again" > "$REPORT"
+  ISSUES="$(jq -cn --arg m "$marker" '[{number: 30, state: "CLOSED", stateReason: "COMPLETED", body: $m}]')" \
+    PR_NUMBER=5 run bash "$SCRIPTS/bot-pr-failure-issue.sh" file
+  [ "$status" -eq 0 ]
+  assert_called "issue reopen 30 --repo owner/name"
+  assert_file_has "$STUBS/comment-30.md" "red again"
+  refute_called "issue create"
+}
+
+@test "file: a marker in the middle of another issue's body does not count" {
+  echo "the report" > "$REPORT"
+  ISSUES="$(jq -cn --arg m "$marker" '[{number: 30, state: "OPEN", stateReason: null, body: ("quoted\n" + $m)}]')" \
+    PR_NUMBER=5 run bash "$SCRIPTS/bot-pr-failure-issue.sh" file
+  [ "$status" -eq 0 ]
+  assert_called "issue create"
+}
+
+@test "file: an issue filed beside an older open one is closed as superseded by it" {
+  echo "the report" > "$REPORT"
+  OPEN="$(jq -cn --arg m "$marker" '[{number: 42, body: $m}, {number: 41, body: $m}]')" \
+    PR_NUMBER=5 run bash "$SCRIPTS/bot-pr-failure-issue.sh" file
+  [ "$status" -eq 0 ]
+  assert_file_has "$STUBS/comment-41.md" "the report"
+  assert_file_has "$STUBS/edit-42.md" "Superseded-by: #41"
+  assert_called "issue close 42 --repo owner/name --reason not planned"
+}
+
+@test "file: a dry run writes the issue it would file to the job summary and writes nothing" {
+  echo "the report" > "$REPORT"
+  DRY_RUN=1 PR_NUMBER=5 run bash "$SCRIPTS/bot-pr-failure-issue.sh" file
+  [ "$status" -eq 0 ]
+  assert_file_has "$GITHUB_STEP_SUMMARY" "ci: bot pull request #5 is red"
+  assert_file_has "$GITHUB_STEP_SUMMARY" "the report"
+  refute_called "issue "
+}
+
+@test "dry-run: gathers a past run of a closed pull request and shows the issue without writing" {
+  PR="$(pr_json Bot closed 000oldhead)" run bash "$SCRIPTS/bot-pr-failure-issue.sh" dry-run
+  [ "$status" -eq 0 ]
+  assert_file_has "$GITHUB_STEP_SUMMARY" '### `Shell tests`'
+  refute_called "issue "
+}
+
+@test "close-green: closes the issue when every pull request run on the head commit has passed" {
+  RUN="$(run_json testing 1 '[{"number":5,"base":{"ref":"main"}}]')"
+  OPEN="$(jq -cn --arg m "$marker" '[{number: 30, body: $m}]')" \
+    SHA_RUNS='{"workflow_runs":[{"name":"ci","run_number":4,"status":"completed","conclusion":"failure"},{"name":"ci","run_number":5,"status":"completed","conclusion":"success"},{"name":"testing","run_number":9,"status":"completed","conclusion":"skipped"}]}' \
+    run bash "$SCRIPTS/bot-pr-failure-issue.sh" close-green
+  [ "$status" -eq 0 ]
+  assert_file_has "$STUBS/comment-30.md" "passed on commit \`abc1234\`"
+  assert_called "issue close 30 --repo owner/name --reason completed"
+}
+
+@test "close-green: leaves the issue open while a run on the head commit is still red" {
+  OPEN="$(jq -cn --arg m "$marker" '[{number: 30, body: $m}]')" \
+    SHA_RUNS='{"workflow_runs":[{"name":"ci","run_number":5,"status":"completed","conclusion":"success"},{"name":"shell-tests","run_number":2,"status":"completed","conclusion":"failure"}]}' \
+    run bash "$SCRIPTS/bot-pr-failure-issue.sh" close-green
+  [ "$status" -eq 0 ]
+  refute_called "issue close"
+  assert_output_has "still red"
+}
+
+@test "close-green: leaves the issue open while a run on the head commit is still running" {
+  OPEN="$(jq -cn --arg m "$marker" '[{number: 30, body: $m}]')" \
+    SHA_RUNS='{"workflow_runs":[{"name":"ci","run_number":5,"status":"in_progress","conclusion":null}]}' \
+    run bash "$SCRIPTS/bot-pr-failure-issue.sh" close-green
+  [ "$status" -eq 0 ]
+  refute_called "issue close"
+  assert_output_has "still running"
+}
+
+@test "close-green: does nothing for a stale run" {
+  PR="$(pr_json Bot open 999newhead)" OPEN="$(jq -cn --arg m "$marker" '[{number: 30, body: $m}]')" \
+    run bash "$SCRIPTS/bot-pr-failure-issue.sh" close-green
+  [ "$status" -eq 0 ]
+  refute_called "issue close"
+}
+
+@test "close-closed: closes the open issue as completed and says the pull request merged" {
+  OPEN="$(jq -cn --arg m "$marker" '[{number: 30, body: $m}]')" PR_NUMBER=5 MERGED=true \
+    run bash "$SCRIPTS/bot-pr-failure-issue.sh" close-closed
+  [ "$status" -eq 0 ]
+  assert_file_has "$STUBS/comment-30.md" "#5 was merged."
+  assert_called "issue close 30 --repo owner/name --reason completed"
+}
+
+@test "close-closed: closes every open issue of the pull request, so a duplicate filed at the same moment does not stay open" {
+  OPEN="$(jq -cn --arg m "$marker" '[{number: 31, body: $m}, {number: 30, body: $m}, {number: 29, body: "other"}]')" PR_NUMBER=5 MERGED=true \
+    run bash "$SCRIPTS/bot-pr-failure-issue.sh" close-closed
+  [ "$status" -eq 0 ]
+  assert_called "issue close 30 --repo owner/name --reason completed"
+  assert_called "issue close 31 --repo owner/name --reason completed"
+  refute_called "issue close 29"
+}
+
+@test "close-closed: says when the pull request was closed without merging" {
+  OPEN="$(jq -cn --arg m "$marker" '[{number: 30, body: $m}]')" PR_NUMBER=5 MERGED=false \
+    run bash "$SCRIPTS/bot-pr-failure-issue.sh" close-closed
+  [ "$status" -eq 0 ]
+  assert_file_has "$STUBS/comment-30.md" "#5 was closed without merging."
+}
+
+@test "close-closed: does nothing when no issue is open for the pull request" {
+  PR_NUMBER=5 MERGED=true run bash "$SCRIPTS/bot-pr-failure-issue.sh" close-closed
+  [ "$status" -eq 0 ]
+  refute_called "issue close"
+}
+
+@test "bot-pr-failure-issue: an unknown mode is a usage error" {
+  run bash "$SCRIPTS/bot-pr-failure-issue.sh" frobnicate
+  [ "$status" -eq 2 ]
+  assert_output_has "usage: bot-pr-failure-issue.sh"
+}

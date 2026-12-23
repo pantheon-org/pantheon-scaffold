@@ -84,3 +84,4 @@ Where the other kinds of record live:
 | [0063](0063-retire-archive-and-cite-its-evidence-from-docs-evidence.md) | Retire archive/ and cite its evidence from docs/evidence.md | Accepted | 2026-12-22 |
 | [0064](0064-leave-the-packages-own-repository-out-of-the-scaffold-layout.md) | Leave the package's own repository out of the .scaffold layout | Accepted | 2026-12-23 |
 | [0065](0065-run-arbitre-as-an-advisory-workflow-linter.md) | Run arbitre as an advisory workflow linter | Accepted | 2026-12-23 |
+| [0066](0066-file-a-red-bot-pull-request-as-a-bug-issue.md) | File a red bot pull request as a Bug issue | Accepted | 2026-12-23 |

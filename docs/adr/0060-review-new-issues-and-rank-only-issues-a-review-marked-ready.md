@@ -1,6 +1,6 @@
 # ADR-0060: Review new issues and rank only issues a review marked Ready
 
-- **Status:** Accepted
+- **Status:** Accepted (its gate and its `Readiness` field are superseded by [ADR-0072](0072-gate-the-backlog-page-on-the-native-issue-status.md))
 - **Date:** 2026-12-21
 - **Provenance:** Decided by the owner on 2026-12-21: the request filed as
   [#684](https://github.com/pantheon-org/pantheon-scaffold/issues/684), the

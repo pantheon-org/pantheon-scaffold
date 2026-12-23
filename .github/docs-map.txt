@@ -14,6 +14,7 @@ docs/issues.md .github/ISSUE_TEMPLATE/*.yml .github/issue-types/** .github/scrip
 AGENTS.md hk.pkl mise.toml
 .agents/skills/session-handover/SKILL.md .opencode/plugins/handover/src/** .agents/skills/session-handover/references/**
 .opencode/plugins/handover/README.md .opencode/plugins/handover/src/** .opencode/plugins/handover/bunfig.toml .github/workflows/opencode-plugin.yml mise.toml
+.opencode/plugins/issue-session/README.md .opencode/plugins/issue-session/src/** .opencode/plugins/issue-session/bunfig.toml presets/claude-hooks.pkl .github/workflows/opencode-plugin.yml mise.toml
 docs/session-notices.md crates/scaffold-release/src/notify.rs
 docs/worktrees.md crates/scaffold-release/src/worktrees.rs crates/scaffold-release/src/worktrees/*.rs
 .agents/rules/validation.md .github/scripts/check-cli-reference.sh .github/scripts/check-links.sh .github/scripts/check-loosened-gates.sh .github/workflows/links.yml

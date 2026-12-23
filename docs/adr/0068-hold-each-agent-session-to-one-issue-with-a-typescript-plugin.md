@@ -36,6 +36,8 @@ The Claude Code entry reads one JSON document on stdin and takes no argument, fl
 
 ## Evidence
 
+- [.opencode/plugins/issue-session/README.md](../../.opencode/plugins/issue-session/README.md): the package, its hooks, the binding file and what it does not catch.
+- [presets/claude-hooks.pkl](../../presets/claude-hooks.pkl): the hooks added to the rendered settings.
 - [ADR-0027](0027-write-the-handover-plugin-in-typescript-outside-the-rust-workspace.md): the first TypeScript package, which this one follows.
 - [docs/not-doing.yaml](../not-doing.yaml): `no-luxon-zod-in-handover-plugin`, widened to both plugins.
 - #801: the issue.

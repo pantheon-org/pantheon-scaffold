@@ -1,10 +1,9 @@
-import { readCommand } from "../core/command/read-command"
-import { checkAction } from "../core/decide/check-action"
-import { currentBranch } from "../core/git/current-branch"
+import { checkCommand } from "../core/session/check-command"
+import type { SessionFacts } from "../core/types"
 import { ARCHIVE_TOOL, SHELL_TOOL } from "./constants"
 import { gateArchive } from "./gate-archive"
 import { shellCommand } from "./shell-command"
-import type { ClaudeDeps, HookInput, HookResult, SessionFacts } from "./types"
+import type { ClaudeDeps, HookInput, HookResult } from "./types"
 
 /**
  * `PreToolUse`: refuse a shell command that works on another issue's branch (exit 2, the reason on
@@ -16,12 +15,7 @@ export const onPreToolUse = async (input: HookInput, facts: SessionFacts, deps: 
     return target === "self" ? gateArchive(facts, deps) : { exitCode: 0 }
   }
   const command = input.tool_name === SHELL_TOOL ? shellCommand(input.tool_input) : undefined
-  if (command === undefined || !facts.binding) return { exitCode: 0 }
-  for (const action of readCommand(command)) {
-    const dir = action.kind === "branch" ? action.dir : undefined
-    const branch = dir === undefined ? facts.branch : await currentBranch(deps.run, dir)
-    const verdict = checkAction(action, { ...facts, currentBranch: branch })
-    if (!verdict.allow) return { exitCode: 2, stderr: verdict.reason }
-  }
-  return { exitCode: 0 }
+  if (command === undefined) return { exitCode: 0 }
+  const verdict = await checkCommand(command, facts, deps)
+  return verdict.allow ? { exitCode: 0 } : { exitCode: 2, stderr: verdict.reason }
 }

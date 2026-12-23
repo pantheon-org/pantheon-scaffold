@@ -1,10 +1,9 @@
-import { prForBranch } from "../core/gh/pr-for-branch"
-import { prView } from "../core/gh/pr-view"
-import { hasUpstream } from "../core/git/has-upstream"
-import { issueFromBranch } from "../core/issue/issue-from-branch"
-import type { Binding } from "../core/types"
+import { prForBranch } from "../gh/pr-for-branch"
+import { prView } from "../gh/pr-view"
+import { hasUpstream } from "../git/has-upstream"
+import { issueFromBranch } from "../issue/issue-from-branch"
+import type { Binding, SessionDeps, SessionFacts } from "../types"
 import { mergedNote } from "./merged-note"
-import type { ClaudeDeps, SessionFacts } from "./types"
 
 /**
  * Brings the binding's pull request up to date: finds the PR of the issue branch while none is
@@ -13,7 +12,7 @@ import type { ClaudeDeps, SessionFacts } from "./types"
 export const refreshPr = async (
   binding: Binding,
   facts: SessionFacts,
-  deps: ClaudeDeps,
+  deps: SessionDeps,
 ): Promise<{ binding: Binding; notes: string[] }> => {
   const { branch } = facts
   if (binding.pr === undefined) {

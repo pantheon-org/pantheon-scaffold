@@ -13,7 +13,7 @@ describe("asBinding", () => {
       titleOptOut: true,
       contextListed: [".context/a.md"],
     }
-    expect(asBinding(value)).toEqual(value)
+    expect(asBinding(value) as unknown).toEqual(value)
   })
 
   test("fills the defaults of a minimal record and drops unknown fields", () => {

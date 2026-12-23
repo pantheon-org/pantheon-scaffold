@@ -60,3 +60,18 @@ export interface RunOptions {
 }
 
 export type Run = (args: readonly string[], options: RunOptions) => Promise<ProcessResult>
+
+/** The I/O a harness adapter hands the core: a process runner and the environment `gh` runs with. */
+export interface SessionDeps {
+  readonly run: Run
+  readonly env: Readonly<Record<string, string | undefined>>
+}
+
+/** What every decision reads about a session first. */
+export interface SessionFacts {
+  readonly worktree: string
+  readonly branch: string | undefined
+  readonly types: readonly string[]
+  readonly bindingFile: string
+  readonly binding: Binding | undefined
+}

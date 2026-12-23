@@ -2,7 +2,7 @@
  * The Claude Code hook contract this adapter reads and writes, written out structurally: one JSON
  * document on stdin, an exit code, and JSON or text on stdout and stderr.
  */
-import type { Binding, Run } from "../core/types"
+import type { SessionDeps } from "../core/types"
 
 /** The fields of a hook's stdin that this adapter uses; anything else is ignored. */
 export interface HookInput {
@@ -26,16 +26,4 @@ export interface HookResult {
 }
 
 /** The I/O the adapter needs, injected so tests start no process. */
-export interface ClaudeDeps {
-  readonly run: Run
-  readonly env: Readonly<Record<string, string | undefined>>
-}
-
-/** What every handler reads about the session before it decides. */
-export interface SessionFacts {
-  readonly worktree: string
-  readonly branch: string | undefined
-  readonly types: readonly string[]
-  readonly bindingFile: string
-  readonly binding: Binding | undefined
-}
+export type ClaudeDeps = SessionDeps

@@ -551,14 +551,14 @@ Feature: migrate
     When I run "migrate --root <repo> --allow-local-package <package>"
     Then the exit code is 0
     And the output contains "per-repo   .github/workflows/ai-hygiene.yml"
-    And the output contains "duplicate  .github/workflows/ai-hygiene.yml runs aislop and ctxharness, which the aislop and ctxharness Builtins also run"
+    And the output contains "duplicate  .github/workflows/ai-hygiene.yml runs aislop and ctxharness in job `hygiene`, which the aislop and ctxharness Builtins also run"
     And the output contains "Or keep .github/workflows/ai-hygiene.yml: add"
     And the output contains "to duplicateIgnore in the options of scaffold.pkl"
     When I run "migrate --root <repo> --allow-local-package <package> --write"
     Then the exit code is 0
     When I run "check <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
-    And the error contains "warning: .github/workflows/ai-hygiene.yml runs aislop and ctxharness"
+    And the error contains "warning: .github/workflows/ai-hygiene.yml runs aislop and ctxharness in job `hygiene`"
     When I run "check <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package> --strict"
     Then the exit code is 4
     And the error contains "error: --strict: 1 workflow(s) of the repository's own duplicate a Builtin, so `check` fails"

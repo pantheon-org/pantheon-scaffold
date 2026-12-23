@@ -2,7 +2,7 @@ import { checkCommand } from "../core/session/check-command"
 import type { SessionFacts } from "../core/types"
 import { ARCHIVE_TOOL, SHELL_TOOL } from "./constants"
 import { gateArchive } from "./gate-archive"
-import { shellCommand } from "./shell-command"
+import { shellCommand } from "../core/command/shell-command"
 import type { ClaudeDeps, HookInput, HookResult } from "./types"
 
 /**

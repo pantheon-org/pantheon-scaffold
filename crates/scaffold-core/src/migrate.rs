@@ -436,7 +436,7 @@ pub fn verbatim_presets_of(
         let base = stem(&entry.path);
         let path = std::iter::once(format!("presets/{base}.pkl"))
             .chain((2..100).map(|n| format!("presets/{base}-{n}.pkl")))
-            .find(|path| !taken.contains(path) && !root.join(path).exists())
+            .find(|path| !taken.contains(path) && !root.join(".scaffold").join(path).exists())
             .ok_or_else(|| {
                 MigrateError(format!("{base}: there are too many Presets with this name"))
             })?;
@@ -895,7 +895,7 @@ mod tests {
         put(dir.path(), ".github/workflows/ci.yml", "x: 1\n");
         put(dir.path(), "ci.toml", "x = 1\n");
         put(dir.path(), ".gitignore", "a\n");
-        put(dir.path(), "presets/ci.pkl", "mine\n");
+        put(dir.path(), ".scaffold/presets/ci.pkl", "mine\n");
         let c = contract(&[
             (".github/workflows/ci.yml", "owned", "x: 2\n"),
             ("ci.toml", "owned", "x = 2\n"),

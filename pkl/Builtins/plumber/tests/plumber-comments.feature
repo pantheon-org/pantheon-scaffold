@@ -6,7 +6,7 @@ Feature: the Plumber findings issue and pull request comment
   Scenario: by default the job may write issues and comments and the two scripts are rendered
     Given a new git repository
     And the project "plumber-comments"
-    When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
     And the file ".github/workflows/plumber.yml" contains "      issues: write\n"
     And the file ".github/workflows/plumber.yml" contains "      pull-requests: write\n"
@@ -18,7 +18,7 @@ Feature: the Plumber findings issue and pull request comment
   Scenario: with the option off the job and the files are what they were
     Given a new git repository
     And the project "plumber-comments-off"
-    When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
     And the file ".github/workflows/plumber.yml" does not contain "issues: write"
     And the file ".github/workflows/plumber.yml" does not contain "pull-requests: write"

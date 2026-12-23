@@ -140,7 +140,7 @@ Feature: where the config lives
   Scenario: a config given on the command line is used even when another one exists
     Given a new empty repository
     And the project "config-in-scaffold-dir"
-    And I write "x\n" to the file "scaffold.pkl"
+    And I write "x\n" to the file ".scaffold.pkl"
     When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
     And the file "rust-toolchain.toml" exists

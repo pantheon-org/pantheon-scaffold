@@ -149,7 +149,7 @@ pantheon-scaffold migrate --toolchain 1.96.1 --as-presets           # lists the 
 pantheon-scaffold migrate --toolchain 1.96.1 --write --as-presets   # writes them, scaffold.pkl and the new files
 ```
 
-Each drifted file becomes one Preset under `presets/`, named after the file (`presets/aislop.pkl` for `.github/workflows/aislop.yml`; a name already taken gets `-2`, `-3`). The Preset holds the whole file as it was and replaces the Builtin's file with it. Its header lists what differed when it was written. `scaffold.pkl` imports it, lists it under `presets { }` and applies it, as in [presets.md](presets.md), so `check` lists it, the manifest records its hash, `upgrade` moves its package import, and `detach` leaves it alone.
+Each drifted file becomes one Preset under `.scaffold/presets/`, listed in the config as `presets/<name>.pkl` and named after the file (`presets/aislop.pkl` for `.github/workflows/aislop.yml`; a name already taken gets `-2`, `-3`). The Preset holds the whole file as it was and replaces the Builtin's file with it. Its header lists what differed when it was written. `scaffold.pkl` imports it, lists it under `presets { }` and applies it, as in [presets.md](presets.md), so `check` lists it, the manifest records its hash, `upgrade` moves its package import, and `detach` leaves it alone.
 
 A Preset made this way is a **fork**: the file no longer follows the Builtin when the package changes. That is the price of keeping it as it was. To follow the Builtin again, delete the Preset, take it out of `scaffold.pkl` and render.
 
@@ -235,14 +235,14 @@ The Preset follows the Builtin: when the package changes what it renders, the Pr
 |---|---|
 | 0 | A report was produced (even with drift), or `--write` finished. |
 | 2 | `--ecosystem rust` without `--toolchain`, `--toolchain` with a repository that is not Rust, or an option does not fit (for example `--binary` without `--crate-name`, or `--accept-builtins` with `--as-presets`, or `--keep` or `--overwrite` naming a file that has not drifted). |
-| 3 | `scaffold.pkl` already exists, or `--write` was asked while a drifted file has no choice, or `--overwrite` or `--accept-builtins` with `--write` found that git cannot hold what it would replace, or `--remove-orphans` with `--write` found that git cannot hold an orphan, or the render would be refused. Nothing is written. |
+| 3 | a config already exists (`scaffold.pkl`, `.scaffold.pkl` or `.scaffold/config.pkl`), or `--write` was asked while a drifted file has no choice, or `--overwrite` or `--accept-builtins` with `--write` found that git cannot hold what it would replace, or `--remove-orphans` with `--write` found that git cannot hold an orphan, or the render would be refused. Nothing is written. |
 | 1 | An error: the release could not be verified, a file could not be read, or the Presets would not reproduce a file. |
 
 ## What it never does
 
 - It deletes no file, with two exceptions: with `--write` it deletes a root Renovate configuration file once its rules are in a Preset (above), and with `--remove-orphans --write` it deletes the files a replaced file leaves behind, when git holds them (above).
 - It never overwrites a file that has drifted, unless you add `--overwrite <path>` or `--accept-builtins` and `--write` in a clean git tree (with `--as-presets` the file is kept by a Preset and is not changed). It overwrites an identical YAML file only to replace it with the same content in the render's text.
-- A failure after `scaffold.pkl` is written takes it back, as `init` does.
+- A failure after `.scaffold/config.pkl` is written takes it back, as `init` does.
 
 ## Checks
 

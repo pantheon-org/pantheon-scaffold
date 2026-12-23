@@ -32,7 +32,7 @@ Feature: doctor
   Scenario: the config path may be given instead of read from the root
     Given a new empty repository
     And the project "without-plumber"
-    When I run "doctor <repo>/scaffold.pkl --allow-local-package <package>"
+    When I run "doctor <repo>/.scaffold/config.pkl --allow-local-package <package>"
     Then the exit code is 0
     And the output contains "doctor ok"
 
@@ -56,7 +56,7 @@ Feature: doctor
   Scenario: a config that has drifted from the files on disk is still valid
     Given a new git repository
     And the project "without-plumber"
-    And I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    And I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     And I write "mine\n" to the file ".github/workflows/rust-ci.yml"
     When I run "doctor --root <repo> --allow-local-package <package>"
     Then the exit code is 0

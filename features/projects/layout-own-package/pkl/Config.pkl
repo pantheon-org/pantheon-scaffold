@@ -1,0 +1,2 @@
+// Stands in for the package this repository holds: it amends the package under test.
+amends "@PACKAGE@/Config.pkl"

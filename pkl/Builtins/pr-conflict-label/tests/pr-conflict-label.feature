@@ -6,7 +6,7 @@ Feature: the pr-conflict-label builtin
   Scenario: the default renders the workflow, the script and the label
     Given a new git repository
     And the project "pr-conflict-label"
-    When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
     And the file ".github/workflows/pr-conflict-label.yml" contains "name: Label conflicting PRs\n"
     And the file ".github/workflows/pr-conflict-label.yml" contains "bash .github/scripts/label-conflicts.sh\n"
@@ -16,7 +16,7 @@ Feature: the pr-conflict-label builtin
   Scenario: leaving the builtin out renders none of them
     Given a new git repository
     And the project "pr-conflict-label-left-out"
-    When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
     And the file ".github/workflows/pr-conflict-label.yml" does not exist
     And the file ".github/scripts/label-conflicts.sh" does not exist

@@ -24,7 +24,7 @@ Feature: migrate
     And the output does not contain "new        .github/workflows/rust-ci.yml"
     And the output does not contain "new        .github/workflows/cargo-deny.yml"
     And the output does not contain "new        .github/dependabot.yml"
-    And the file "scaffold.pkl" does not exist
+    And the file ".scaffold/config.pkl" does not exist
 
   Scenario: the dry run classifies every file and writes nothing
     Given the project "migrate-mixed"
@@ -38,7 +38,7 @@ Feature: migrate
     And the output contains "per-repo   .github/workflows/ci.yml"
     And the output contains "2 identical, 1 drifted, "
     And the output contains "Nothing was written."
-    And the file "scaffold.pkl" does not exist
+    And the file ".scaffold/config.pkl" does not exist
     And the file "mise.toml" does not exist
     And the file ".scaffold/manifest.json" does not exist
 
@@ -95,11 +95,11 @@ Feature: migrate
 
   Scenario: an existing scaffold.pkl is refused and nothing is written
     Given a new empty repository
-    And I write "mine\n" to the file "scaffold.pkl"
+    And I write "mine\n" to the file ".scaffold/config.pkl"
     When I run "migrate --root <repo> --allow-local-package <package> --toolchain 1.96.1"
     Then the exit code is 3
-    And the error contains "scaffold.pkl already exists"
-    And the file "scaffold.pkl" has the content "mine\n"
+    And the error contains ".scaffold/config.pkl already exists"
+    And the file ".scaffold/config.pkl" has the content "mine\n"
 
   Scenario: migrate needs a toolchain only for the Rust ecosystem
     Given a new empty repository
@@ -120,33 +120,33 @@ Feature: migrate
     Then the exit code is 3
     And the error contains "drifted"
     And the error contains ".github/workflows/aislop.yml"
-    And the file "scaffold.pkl" does not exist
+    And the file ".scaffold/config.pkl" does not exist
     And the file "mise.toml" does not exist
 
   Scenario: after a migrate with --write, detach leaves every file in place and removes the manifest
     Given a new empty repository
     When I run "migrate --root <repo> --allow-local-package <package> --toolchain 1.96.1 --write"
     Then the exit code is 0
-    And the file "scaffold.pkl" exists
+    And the file ".scaffold/config.pkl" exists
     And the file ".scaffold/manifest.json" exists
     When I run "detach --root <repo>"
     Then the exit code is 0
     And the file ".scaffold/manifest.json" does not exist
-    And the file "scaffold.pkl" exists
+    And the file ".scaffold/config.pkl" exists
     And the file "mise.toml" exists
 
   Scenario: --write adopts an identical YAML file with the render's text, and leaves the repository's own files alone
     Given the project "migrate-adopt"
     When I run "migrate --root <repo> --allow-local-package <package> --toolchain 1.96.1 --write"
     Then the exit code is 0
-    And the output contains "Wrote scaffold.pkl and "
+    And the output contains "Wrote .scaffold/config.pkl and "
     And the output contains "Next: run mise lock, then commit."
-    And the file "scaffold.pkl" exists
+    And the file ".scaffold/config.pkl" exists
     And the file ".github/workflows/sync-labels.yml" contains "# Creates the labels in .github/labels.txt"
     And the file "README.md" has the content "# Example\n"
-    When I run "check <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    When I run "check <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
-    When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the output contains "written 0 file(s), deleted 0"
 
   Scenario: --as-presets in a dry run lists the Preset each drifted file would become, and writes nothing
@@ -158,29 +158,29 @@ Feature: migrate
     And the output contains "timeout-minutes` = 20 (the scaffold's: "
     And the output contains "file an issue (migrate-repository skill, "
     And the output contains "Nothing was written. Run again with --write to write scaffold.pkl, 1 Preset(s) and the new files."
-    And the file "presets/aislop.pkl" does not exist
-    And the file "scaffold.pkl" does not exist
+    And the file ".scaffold/presets/aislop.pkl" does not exist
+    And the file ".scaffold/config.pkl" does not exist
 
   Scenario: a drifted workflow is kept as a Preset, and check, render and detach then behave as for any Preset
     Given the project "migrate-mixed"
     When I run "migrate --root <repo> --allow-local-package <package> --toolchain 1.96.1 --write --as-presets"
     Then the exit code is 0
-    And the output contains "Wrote scaffold.pkl, 1 Preset(s) and "
-    And the file "scaffold.pkl" contains 'presets/aislop.pkl'
-    And the file "presets/aislop.pkl" contains "// What differed when this was written:"
-    And the file "presets/aislop.pkl" contains "timeout-minutes: 20"
+    And the output contains "Wrote .scaffold/config.pkl, 1 Preset(s) and "
+    And the file ".scaffold/config.pkl" contains 'presets/aislop.pkl'
+    And the file ".scaffold/presets/aislop.pkl" contains "// What differed when this was written:"
+    And the file ".scaffold/presets/aislop.pkl" contains "timeout-minutes: 20"
     And the file ".github/workflows/aislop.yml" contains "timeout-minutes: 20"
     And the file ".github/workflows/sync-labels.yml" contains "# Creates the labels in .github/labels.txt"
     And the file "README.md" has the content "# Example\n"
-    When I run "check <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    When I run "check <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
     And the output contains "preset presets/aislop.pkl"
-    When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the output contains "written 0 file(s), deleted 0"
     When I run "detach --root <repo>"
     Then the exit code is 0
     And the file ".scaffold/manifest.json" does not exist
-    And the file "presets/aislop.pkl" exists
+    And the file ".scaffold/presets/aislop.pkl" exists
     And the file ".github/workflows/aislop.yml" contains "timeout-minutes: 20"
 
   Scenario: a drifted file that is not YAML, and has no final newline, is kept exactly
@@ -189,25 +189,25 @@ Feature: migrate
     When I run "migrate --root <repo> --allow-local-package <package> --toolchain 1.96.1 --write --as-presets"
     Then the exit code is 0
     And the file "rust-toolchain.toml" has the content '[toolchain]\nchannel   = "1.96.1"'
-    And the file "presets/rust-toolchain.pkl" exists
-    When I run "check <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    And the file ".scaffold/presets/rust-toolchain.pkl" exists
+    When I run "check <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
 
   Scenario: a Preset never takes the name of a file already under presets/
     Given the project "migrate-mixed"
-    And I write "mine\n" to the file "presets/aislop.pkl"
+    And I write "mine\n" to the file ".scaffold/presets/aislop.pkl"
     When I run "migrate --root <repo> --allow-local-package <package> --toolchain 1.96.1 --write --as-presets"
     Then the exit code is 0
-    And the file "presets/aislop.pkl" has the content "mine\n"
-    And the file "presets/aislop-2.pkl" exists
-    And the file "scaffold.pkl" contains 'presets/aislop-2.pkl'
+    And the file ".scaffold/presets/aislop.pkl" has the content "mine\n"
+    And the file ".scaffold/presets/aislop-2.pkl" exists
+    And the file ".scaffold/config.pkl" contains 'presets/aislop-2.pkl'
 
   Scenario: --as-presets with no drift writes no Preset
     Given the project "migrate-adopt"
     When I run "migrate --root <repo> --allow-local-package <package> --toolchain 1.96.1 --write --as-presets"
     Then the exit code is 0
     And the output does not contain "Preset"
-    And the file "scaffold.pkl" does not contain "presets"
+    And the file ".scaffold/config.pkl" does not contain "presets"
 
   Scenario: the plain --write refusal names --as-presets
     Given the project "migrate-mixed"
@@ -226,7 +226,7 @@ Feature: migrate
     Given a new empty repository
     When I run "migrate --root <repo> --allow-local-package <package> --toolchain 1.96.1 --composite-action --git-dependency-ignore pahdk-core --write"
     Then the exit code is 0
-    And the file "scaffold.pkl" contains "compositeAction = true"
+    And the file ".scaffold/config.pkl" contains "compositeAction = true"
     And the file ".github/dependabot.yml" contains "dependency-name: pahdk-core"
 
   # --accept-builtins (follow-up 1, docs/migrate-accept-builtins-design.md). It replaces every drifted file with the render, and
@@ -242,7 +242,7 @@ Feature: migrate
     And the output contains "git guard: ok, 1 file(s) to replace are tracked and the tree is clean"
     And the output contains "would replace 1 file(s)"
     And the output contains "Nothing was written."
-    And the file "scaffold.pkl" does not exist
+    And the file ".scaffold/config.pkl" does not exist
     And the file "mise.toml" does not exist
 
   Scenario: --accept-builtins in a dry run outside git says a write would be refused
@@ -251,7 +251,7 @@ Feature: migrate
     Then the exit code is 0
     And the output contains "git guard: a write would be refused"
     And the output contains "not a git repository"
-    And the file "scaffold.pkl" does not exist
+    And the file ".scaffold/config.pkl" does not exist
 
   Scenario: --accept-builtins --write replaces the drifted file in a clean git tree, and the repository is then in sync
     Given the project "migrate-mixed"
@@ -261,11 +261,11 @@ Feature: migrate
     Then the exit code is 0
     And the output contains "replaced by --accept-builtins (the git diff of the adoption commit is the full record):"
     And the output contains "  .github/workflows/aislop.yml"
-    And the file "scaffold.pkl" exists
+    And the file ".scaffold/config.pkl" exists
     And the file ".scaffold/manifest.json" exists
-    When I run "check <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    When I run "check <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
-    When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the output contains "written 0 file(s), deleted 0"
 
   Scenario: a second migrate on an adopted repository is still refused
@@ -275,7 +275,7 @@ Feature: migrate
     And I run "migrate --root <repo> --allow-local-package <package> --toolchain 1.96.1 --accept-builtins --write"
     When I run "migrate --root <repo> --allow-local-package <package> --toolchain 1.96.1 --accept-builtins --write"
     Then the exit code is 3
-    And the error contains "scaffold.pkl already exists"
+    And the error contains ".scaffold/config.pkl already exists"
 
   Scenario: --accept-builtins --write is refused while the tracked tree has uncommitted changes, and nothing is written
     Given the project "migrate-mixed"
@@ -285,7 +285,7 @@ Feature: migrate
     When I run "migrate --root <repo> --allow-local-package <package> --toolchain 1.96.1 --accept-builtins --write"
     Then the exit code is 3
     And the error contains "not clean"
-    And the file "scaffold.pkl" does not exist
+    And the file ".scaffold/config.pkl" does not exist
     And the file "mise.toml" does not exist
     And the file ".scaffold/manifest.json" does not exist
 
@@ -295,14 +295,14 @@ Feature: migrate
     When I run "migrate --root <repo> --allow-local-package <package> --toolchain 1.96.1 --accept-builtins --write"
     Then the exit code is 3
     And the error contains ".github/workflows/aislop.yml: not tracked by git"
-    And the file "scaffold.pkl" does not exist
+    And the file ".scaffold/config.pkl" does not exist
 
   Scenario: --accept-builtins --write is refused outside a git repository, and nothing is written
     Given the project "migrate-mixed"
     When I run "migrate --root <repo> --allow-local-package <package> --toolchain 1.96.1 --accept-builtins --write"
     Then the exit code is 3
     And the error contains "not a git repository"
-    And the file "scaffold.pkl" does not exist
+    And the file ".scaffold/config.pkl" does not exist
     And the file "mise.toml" does not exist
 
   Scenario: --accept-builtins cannot be combined with --as-presets
@@ -359,7 +359,7 @@ Feature: migrate
     And the output contains "  .github/workflows/aislop.yml"
     And the file "rust-toolchain.toml" contains "1.90.0"
     And the file ".github/workflows/aislop.yml" does not contain "timeout-minutes: 20"
-    When I run "check <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    When I run "check <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
 
   Scenario: a file named by a flag takes its choice, and the bulk flag covers the others
@@ -377,8 +377,8 @@ Feature: migrate
     Then the exit code is 3
     And the error contains "1 drifted file(s) have no choice"
     And the error contains "  .github/workflows/aislop.yml"
-    And the file "scaffold.pkl" does not exist
-    And the file "presets/rust-toolchain.pkl" does not exist
+    And the file ".scaffold/config.pkl" does not exist
+    And the file ".scaffold/presets/rust-toolchain.pkl" does not exist
 
   Scenario: a choice for a file that has not drifted, or named twice, is a usage error
     Given the project "migrate-two-drifted"
@@ -399,7 +399,7 @@ Feature: migrate
     Given a new empty repository
     When I run "migrate --root <repo> --allow-local-package <package> --toolchain 1.96.1 --features all --write"
     Then the exit code is 0
-    And the file "scaffold.pkl" contains 'features = "all"'
+    And the file ".scaffold/config.pkl" contains 'features = "all"'
     And the file ".github/workflows/rust-ci.yml" contains "--all-features"
 
   Scenario: migrate refuses a --features value other than default or all, and writes nothing
@@ -407,7 +407,7 @@ Feature: migrate
     When I run "migrate --root <repo> --allow-local-package <package> --toolchain 1.96.1 --features other --write"
     Then the exit code is 2
     And the error contains "--features must be default or all"
-    And the file "scaffold.pkl" does not exist
+    And the file ".scaffold/config.pkl" does not exist
 
   Scenario: a root renovate.json5 is moved into a Preset instead of stopping the dry run
     # Renovate reads renovate.json5 before .github/renovate.json5, so the Renovate Builtin refuses to render beside it (#437).
@@ -420,7 +420,7 @@ Feature: migrate
     And the output does not contain "per-repo   renovate.json5"
     And the output contains "Nothing was written."
     And the file "renovate.json5" exists
-    And the file "presets/renovate.pkl" does not exist
+    And the file ".scaffold/presets/renovate.pkl" does not exist
     And the file ".github/renovate.json5" does not exist
 
   Scenario: --write keeps the rules in a Preset, deletes the old file, and check passes
@@ -429,12 +429,12 @@ Feature: migrate
     Then the exit code is 0
     And the output contains "deleted renovate.json5: its rules are in presets/renovate.pkl"
     And the file "renovate.json5" does not exist
-    And the file "scaffold.pkl" contains 'presets/renovate.pkl'
+    And the file ".scaffold/config.pkl" contains 'presets/renovate.pkl'
     And the file ".github/renovate.json5" contains "      // GitHub merges it once the checks are green."
     And the file ".github/renovate.json5" contains "  schedule: ['* 6-9 * * 1'],"
     And the file ".github/renovate.json5" contains "The files the scaffold renders"
     And the file ".github/renovate.json5" contains "matchCurrentVersion: '!/^0\\./',"
-    When I run "check <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    When I run "check <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
     And the output contains "preset presets/renovate.pkl"
 
@@ -444,7 +444,7 @@ Feature: migrate
     When I run "migrate --root <repo> --allow-local-package <package>"
     Then the exit code is 1
     And the error contains "renovate.json5: not valid JSON5 at line"
-    And the file "scaffold.pkl" does not exist
+    And the file ".scaffold/config.pkl" does not exist
 
   Scenario: a repository that already lints Markdown with markdownlint keeps it and gets no second linter
     Given the project "migrate-own-tools"
@@ -458,13 +458,13 @@ Feature: migrate
     Given the project "migrate-own-tools"
     When I run "migrate --root <repo> --allow-local-package <package> --toolchain 1.96.1 --write"
     Then the exit code is 0
-    And the file "scaffold.pkl" contains "markdownlint = true"
-    And the file "scaffold.pkl" contains "biome = true"
+    And the file ".scaffold/config.pkl" contains "markdownlint = true"
+    And the file ".scaffold/config.pkl" contains "biome = true"
     And the file ".mise.toml" contains "markdownlint-cli2"
     And the file "hk.shared.pkl" contains "biome check"
     And the file ".rumdl.toml" does not exist
     And the file ".markdownlint.yaml" contains "MD013: false"
-    When I run "check <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    When I run "check <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
 
   Scenario: a repository adopted with both Markdown linters is warned, and the warning gives the way out
@@ -472,7 +472,7 @@ Feature: migrate
     When I run "init --root <repo> --allow-local-package <package> --toolchain 1.96.1 --write"
     Then the exit code is 0
     When I write 'default: true\n' to the file ".markdownlint.yaml"
-    And I run "check <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    And I run "check <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
     And the error contains "warning: markdownlint (.markdownlint.yaml) and the scaffold's rumdl both do markdown lint"
     And the error contains 'add `markdownlint = true` to options in scaffold.pkl, which leaves rumdl out'
@@ -490,8 +490,8 @@ Feature: migrate
     And the output contains "release    release-please-config.json gets release-type node: it is set in .github/workflows/release-please.yml"
     And the file ".release-please-manifest.json" has the content '{\n  ".": "1.2.2"\n}\n'
     And the file "release-please-config.json" contains '"release-type": "node"'
-    And the file "scaffold.pkl" contains 'seedReleaseVersion = "1.2.2"'
-    And the file "scaffold.pkl" contains 'seedReleaseType = "node"'
+    And the file ".scaffold/config.pkl" contains 'seedReleaseVersion = "1.2.2"'
+    And the file ".scaffold/config.pkl" contains 'seedReleaseType = "node"'
     When I run "doctor --root <repo> --allow-local-package <package>"
     Then the output does not contain "older than the latest release tag"
     When I write '{".": "0.0.0"}\n' to the file ".release-please-manifest.json"
@@ -504,7 +504,7 @@ Feature: migrate
     Then the exit code is 0
     And the output contains "release    .release-please-manifest.json starts at 0.0.0: there is no release tag and no version in package.json, Cargo.toml or pyproject.toml"
     And the output contains "release    release-please-config.json gets release-type simple: no release-please workflow or config sets one"
-    And the file "scaffold.pkl" does not exist
+    And the file ".scaffold/config.pkl" does not exist
 
   Scenario: the scripts a replaced workflow ran are reported as orphaned, and --remove-orphans deletes them
     # #536: claude-code-personalities kept three plumber scripts that the rendered plumber.yml no longer runs.
@@ -538,7 +538,7 @@ Feature: migrate
     And the output contains "docs/adopting.md#one-off-hkpkl"
     When I run "migrate --root <repo> --allow-local-package <package> --write"
     Then the exit code is 0
-    When I run "check <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    When I run "check <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the error contains "warning: hk.pkl is the repository's own and does not import hk.shared.pkl"
     When I run "doctor --root <repo> --allow-local-package <package>"
     Then the output contains "hk.pkl is the repository's own and does not import hk.shared.pkl"
@@ -556,10 +556,10 @@ Feature: migrate
     And the output contains "to duplicateIgnore in the options of scaffold.pkl"
     When I run "migrate --root <repo> --allow-local-package <package> --write"
     Then the exit code is 0
-    When I run "check <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    When I run "check <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
     And the error contains "warning: .github/workflows/ai-hygiene.yml runs aislop and ctxharness"
-    When I run "check <repo>/scaffold.pkl --root <repo> --allow-local-package <package> --strict"
+    When I run "check <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package> --strict"
     Then the exit code is 4
     And the error contains "error: --strict: 1 workflow(s) of the repository's own duplicate a Builtin, so `check` fails"
 
@@ -570,7 +570,7 @@ Feature: migrate
     When I run "migrate --root <repo> --allow-local-package <package> --ignore-duplicate .github/workflows/ai-hygiene.yml --write"
     Then the exit code is 0
     And the output does not contain "duplicate  "
-    And the file "scaffold.pkl" contains 'duplicateIgnore { ".github/workflows/ai-hygiene.yml" }'
-    When I run "check <repo>/scaffold.pkl --root <repo> --allow-local-package <package> --strict"
+    And the file ".scaffold/config.pkl" contains 'duplicateIgnore { ".github/workflows/ai-hygiene.yml" }'
+    When I run "check <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package> --strict"
     Then the exit code is 0
     And the error does not contain "duplicate"

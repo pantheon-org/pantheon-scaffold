@@ -53,8 +53,8 @@ Feature: what the runner refuses to do
 
   Scenario: a package that needs a newer runner and fails inside pkl says to upgrade the runner
     Given a new empty repository
-    And I write 'output {\n  renderer = new JsonRenderer {}\n  value = new Dynamic {\n    files = read("prop:other")\n    requires = new Dynamic { runner = "999.0.0" }\n  }\n}\n' to the file "scaffold.pkl"
-    When I run "render <repo>/scaffold.pkl --root <repo>"
+    And I write 'output {\n  renderer = new JsonRenderer {}\n  value = new Dynamic {\n    files = read("prop:other")\n    requires = new Dynamic { runner = "999.0.0" }\n  }\n}\n' to the file ".scaffold.pkl"
+    When I run "render <repo>/.scaffold.pkl --root <repo>"
     Then the exit code is 1
     And the error contains "is older than the 999.0.0 this package requires, upgrade the runner"
     And the error contains "Refusing to read resource"
@@ -62,8 +62,8 @@ Feature: what the runner refuses to do
 
   Scenario: a package this runner meets that fails inside pkl gives only the pkl error
     Given a new empty repository
-    And I write 'output {\n  renderer = new JsonRenderer {}\n  value = new Dynamic {\n    files = read("prop:other")\n    requires = new Dynamic { runner = "0.0.0" }\n  }\n}\n' to the file "scaffold.pkl"
-    When I run "check <repo>/scaffold.pkl --root <repo>"
+    And I write 'output {\n  renderer = new JsonRenderer {}\n  value = new Dynamic {\n    files = read("prop:other")\n    requires = new Dynamic { runner = "0.0.0" }\n  }\n}\n' to the file ".scaffold.pkl"
+    When I run "check <repo>/.scaffold.pkl --root <repo>"
     Then the exit code is 1
     And the error contains "Refusing to read resource"
     And the error does not contain "upgrade the runner"

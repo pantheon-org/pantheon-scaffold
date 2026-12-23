@@ -2,7 +2,7 @@ Feature: where the config lives
   The runner finds a repository's config at `scaffold.pkl`, `.scaffold.pkl` or `.scaffold/config.pkl` in the root, when no config is
   given on the command line. Exactly one may exist (ADR-0062). The config renders the same files from each place.
 
-  Scenario: every command finds the config at scaffold.pkl, and it renders the same files
+  Scenario: every command finds the config at scaffold.pkl and it renders the same files, but check fails it as retired
     Given a new empty repository
     And the project "config-at-root"
     When I run "render --root <repo> --allow-local-package <package>"
@@ -11,7 +11,8 @@ Feature: where the config lives
     And the file ".github/scripts/hello.sh" has the mode "755"
     And the file ".scaffold/manifest.json" exists
     When I run "check --root <repo> --allow-local-package <package>"
-    Then the exit code is 0
+    Then the exit code is 4
+    And the error contains "scaffold.pkl is retired (ADR-0062): it belongs at .scaffold/config.pkl"
     When I run "contract --root <repo> --allow-local-package <package>"
     Then the exit code is 0
     And the output contains "contract ok:"

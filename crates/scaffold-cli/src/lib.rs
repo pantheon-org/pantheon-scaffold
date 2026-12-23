@@ -1529,6 +1529,9 @@ fn command_inner(
     };
     if cmd == "render" || cmd == "check" {
         let warnings = layout_move::retired_warnings(cmd, config, cwd, flags);
+        if cmd == "check" && !warnings.is_empty() {
+            return Ok(layout_move::fail_retired(&warnings, io));
+        }
         if let Some(code) = layout_move::report_retired(&warnings, flags, io) {
             return Ok(code);
         }

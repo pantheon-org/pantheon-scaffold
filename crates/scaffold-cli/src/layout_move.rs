@@ -5,7 +5,7 @@ use std::path::Path;
 
 use scaffold_core::relocate::{Plan, RelocateError, plan, relocate};
 
-use super::{EXIT_REFUSED, Flags, Io, resolve};
+use super::{EXIT_DRIFT, EXIT_REFUSED, Flags, Io, resolve};
 
 /// The config path `render` goes on with: the one given, or where the move put it. `Err` carries the exit code when the
 /// move is refused because a retired path and its new place both exist.
@@ -91,4 +91,15 @@ pub(super) fn report_retired(warnings: &[String], flags: &Flags, io: &mut Io) ->
         io.complain(&format!("warning: {warning}"));
     }
     None
+}
+
+/// `check` on a consumer that still has a retired path fails with exit 4, as drift does (#623), and names each path and the fix.
+pub(super) fn fail_retired(warnings: &[String], io: &mut Io) -> i32 {
+    let lines: Vec<String> = warnings.iter().map(|w| format!("  {w}")).collect();
+    io.complain(&format!(
+        "check: {} retired path(s), so the repository is not on the .scaffold layout:\n{}",
+        warnings.len(),
+        lines.join("\n")
+    ));
+    EXIT_DRIFT
 }

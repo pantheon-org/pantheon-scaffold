@@ -294,7 +294,7 @@ Feature: Presets
     Then the exit code is 0
     And the output contains "preset presets/ci.pkl"
 
-  Scenario: a repository with both presets/ and .scaffold/presets/ is refused by render and check, naming both, and nothing is written
+  Scenario: a repository with both presets/ and .scaffold/presets/ is refused by render, naming both, and failed by check, and nothing is written
     Given a new empty repository
     And the project "preset-scaffold-dir"
     And I write "function old(base) = base\n" to the file "presets/old.pkl"
@@ -303,5 +303,5 @@ Feature: Presets
     And the error contains "presets/ and .scaffold/presets/ both exist"
     And the file ".scaffold/manifest.json" does not exist
     When I run "check <repo>/.scaffold.pkl --root <repo> --allow-local-package <package>"
-    Then the exit code is 1
-    And the error contains "presets/ and .scaffold/presets/ are both Presets directories"
+    Then the exit code is 4
+    And the error contains "presets/ is retired (ADR-0062): it belongs at .scaffold/presets/"

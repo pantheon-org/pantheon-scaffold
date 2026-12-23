@@ -65,8 +65,8 @@ Where the other kinds of record live:
 | [0044](0044-report-consumer-adoption-through-a-dedicated-github-app.md) | Report consumer adoption through a dedicated GitHub App | Superseded | 2026-12-17 |
 | [0045](0045-verify-adoption-reports-with-github-oidc-in-a-worker.md) | Verify adoption reports with GitHub OIDC in a Cloudflare Worker | Accepted | 2026-12-18 |
 | [0046](0046-promote-a-release-automatically-after-its-verify-jobs-pass.md) | Promote a release automatically after its verify jobs pass | Accepted | 2026-12-18 |
-| [0047](0047-gate-required-checks-at-the-job-level-on-changed-paths.md) | Gate required checks at the job level on changed paths | Proposed | 2026-12-17 |
-| [0048](0048-render-the-analysis-and-testing-recipes-by-default.md) | Render the analysis and testing recipes by default | Proposed | 2026-12-18 |
+| [0047](0047-gate-required-checks-at-the-job-level-on-changed-paths.md) | Gate required checks at the job level on changed paths | Accepted | 2026-12-17 |
+| [0048](0048-render-the-analysis-and-testing-recipes-by-default.md) | Render the analysis and testing recipes by default | Accepted | 2026-12-18 |
 | [0049](0049-detect-per-repo-files-that-duplicate-a-builtin.md) | Detect per-repo files that duplicate a Builtin | Accepted | 2026-12-18 |
 | [0050](0050-build-release-binaries-on-the-release-pull-request-not-on-every-pull-request.md) | Build the release binaries on the release pull request, not on every pull request | Proposed | 2026-12-18 |
 | [0051](0051-record-the-builtin-behind-each-file-in-the-manifest.md) | Record the Builtin behind each file in the manifest | Proposed | 2026-12-18 |

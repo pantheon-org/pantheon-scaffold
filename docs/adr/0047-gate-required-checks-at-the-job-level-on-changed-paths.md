@@ -1,8 +1,8 @@
 # ADR-0047: Gate required checks at the job level on changed paths
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-17
-- **Provenance:** Recommended in the change that addresses issue [#206](https://github.com/pantheon-org/pantheon-scaffold/issues/206).
+- **Provenance:** Recommended in the change that addresses issue [#206](https://github.com/pantheon-org/pantheon-scaffold/issues/206). Accepted by thoroc on 2026-12-23 in the project thread that reviewed Feature [#769](https://github.com/pantheon-org/pantheon-scaffold/issues/769), recorded by issue [#783](https://github.com/pantheon-org/pantheon-scaffold/issues/783).
 
 ## Context
 

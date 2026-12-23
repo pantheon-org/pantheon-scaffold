@@ -1,8 +1,8 @@
 # ADR-0048: Render the analysis and testing recipes by default
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-18
-- **Provenance:** Recommended in the change that addresses spike [#569](https://github.com/pantheon-org/pantheon-scaffold/issues/569). thoroc chose, in the thread for that issue on 2026-12-18, one workflow file per domain with each job still switchable, Presets that add jobs and change a built-in job's fields, and an automatic move of existing consumers on `upgrade`. The owner has not accepted this ADR.
+- **Provenance:** Recommended in the change that addresses spike [#569](https://github.com/pantheon-org/pantheon-scaffold/issues/569). thoroc chose, in the thread for that issue on 2026-12-18, one workflow file per domain with each job still switchable, Presets that add jobs and change a built-in job's fields, and an automatic move of existing consumers on `upgrade`. Accepted by thoroc on 2026-12-23 in the project thread that reviewed Feature [#769](https://github.com/pantheon-org/pantheon-scaffold/issues/769), recorded by issue [#783](https://github.com/pantheon-org/pantheon-scaffold/issues/783).
 
 ## Context
 

@@ -20,6 +20,7 @@ record_body() { while [ "$#" -gt 0 ]; do [ "$1" = "--body-file" ] && cp "$2" "$S
 case "$*" in
   "api repos/owner/name/actions/runs/7") printf "%s\n" "$RUN" ;;
   "api repos/owner/name/pulls?head="*"&state=open&per_page=1") if [ -n "$LOOKUP" ]; then echo "[{\"number\":$LOOKUP}]"; else echo "[]"; fi ;;
+  "api repos/owner/name/pulls?head="*"&state=all&per_page=1") echo "[{\"number\":5}]" ;;
   "api repos/owner/name/pulls/"*) printf "%s\n" "$PR" ;;
   "api repos/owner/name/actions/runs/7/attempts/"*"/jobs?per_page=100") printf "%s\n" "$JOBS" ;;
   "api repos/owner/name/actions/jobs/"*"/logs") id="${2#repos/owner/name/actions/jobs/}"; cat "$STUB_DIR/log-${id%/logs}" ;;
@@ -210,6 +211,14 @@ gathered() { run bash "$SCRIPTS/bot-pr-failure-issue.sh" gather; }
   PR="$(pr_json Bot closed 000oldhead)" run bash "$SCRIPTS/bot-pr-failure-issue.sh" dry-run
   [ "$status" -eq 0 ]
   assert_file_has "$GITHUB_STEP_SUMMARY" '### `Shell tests`'
+  refute_called "issue "
+}
+
+@test "dry-run: finds a closed pull request by head branch when its old run lists none" {
+  RUN="$(run_json shell-tests 1 '[]')" PR="$(pr_json Bot closed 000oldhead)" run bash "$SCRIPTS/bot-pr-failure-issue.sh" dry-run
+  [ "$status" -eq 0 ]
+  assert_called "api repos/owner/name/pulls?head=owner:renovate/age-1.x&state=all&per_page=1"
+  assert_file_has "$GITHUB_STEP_SUMMARY" "ci: bot pull request #5 is red"
   refute_called "issue "
 }
 

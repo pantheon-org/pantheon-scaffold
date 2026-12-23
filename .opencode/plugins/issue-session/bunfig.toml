@@ -1,3 +1,5 @@
 [test]
-# Every source file keeps at least 90% of its lines and functions covered.
+# Every source file of this adapter keeps at least 90% of its lines and functions covered. The shared core in
+# .agents/plugins/issue-session is measured by its own tests, so it is left out here.
 coverageThreshold = 0.9
+coveragePathIgnorePatterns = ["**/.agents/plugins/issue-session/**"]

@@ -9,7 +9,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "command -v bun >/dev/null 2>&1 || exit 0; exec bun \"$CLAUDE_PROJECT_DIR/.opencode/plugins/issue-session/src/claude/main.ts\"",
+            "command": "command -v bun >/dev/null 2>&1 || exit 0; exec bun \"$CLAUDE_PROJECT_DIR/.claude/hooks/issue-session/main.ts\"",
             "timeout": 15
           }
         ]
@@ -20,7 +20,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "command -v bun >/dev/null 2>&1 || exit 0; exec bun \"$CLAUDE_PROJECT_DIR/.opencode/plugins/issue-session/src/claude/main.ts\"",
+            "command": "command -v bun >/dev/null 2>&1 || exit 0; exec bun \"$CLAUDE_PROJECT_DIR/.claude/hooks/issue-session/main.ts\"",
             "timeout": 15
           }
         ]
@@ -32,7 +32,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "command -v bun >/dev/null 2>&1 || exit 0; exec bun \"$CLAUDE_PROJECT_DIR/.opencode/plugins/issue-session/src/claude/main.ts\"",
+            "command": "command -v bun >/dev/null 2>&1 || exit 0; exec bun \"$CLAUDE_PROJECT_DIR/.claude/hooks/issue-session/main.ts\"",
             "timeout": 15
           }
         ]
@@ -44,7 +44,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "command -v bun >/dev/null 2>&1 || exit 0; exec bun \"$CLAUDE_PROJECT_DIR/.opencode/plugins/issue-session/src/claude/main.ts\"",
+            "command": "command -v bun >/dev/null 2>&1 || exit 0; exec bun \"$CLAUDE_PROJECT_DIR/.claude/hooks/issue-session/main.ts\"",
             "timeout": 15
           }
         ]

@@ -1,7 +1,8 @@
 name: opencode-plugin
 
-# The tests of the two TypeScript plugins, .opencode/plugins/handover and .opencode/plugins/issue-session, each with the
-# 90% coverage threshold in its bunfig.toml (their READMEs). They use a fake OpenCode server, a fake context and a fake
+# The tests of the two TypeScript plugins, .opencode/plugins/handover and the issue-session plugin (its core in
+# .agents/plugins/issue-session, its adapters in .claude/hooks and .opencode/plugins), each folder with the 90% coverage
+# threshold in its bunfig.toml (their READMEs). They use a fake OpenCode server, a fake context and a fake
 # git and gh runner, so they are offline and quick; the workflow runs on every pull request and push to main with no
 # path filter. Bun is pinned in mise.toml.
 on:

@@ -3,8 +3,8 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 
-import { fakeRun } from "../core/git/fake-run"
-import type { ProcessResult } from "../core/types"
+import { fakeRun } from "../../../.agents/plugins/issue-session/src/core/git/fake-run"
+import type { ProcessResult } from "../../../.agents/plugins/issue-session/src/core/types"
 import { run } from "./run"
 
 const ok = (stdout: string): ProcessResult => ({ code: 0, stdout })

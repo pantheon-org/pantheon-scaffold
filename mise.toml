@@ -60,8 +60,12 @@ description = "Run the handover plugin tests in .opencode/plugins/handover (docs
 run = "bun --cwd .opencode/plugins/handover test --coverage"
 
 [tasks."test:issue-session"]
-description = "Run the issue-session plugin tests in .opencode/plugins/issue-session (docs: .opencode/plugins/issue-session/README.md)"
-run = "bun --cwd .opencode/plugins/issue-session test --coverage"
+description = "Run the issue-session plugin tests: the core, the Claude Code hooks and the OpenCode adapter (docs: .agents/plugins/issue-session/README.md)"
+run = [
+  "cd .agents/plugins/issue-session && bun test --coverage",
+  "cd .claude/hooks/issue-session && bun test --coverage",
+  "cd .opencode/plugins/issue-session && bun test --coverage",
+]
 
 [tasks.build]
 description = "Build the workspace with Mitts where it is installed, cargo where it is not (docs: .agents/rules/validation.md)"

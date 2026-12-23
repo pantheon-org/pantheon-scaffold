@@ -1,7 +1,8 @@
 # TypeScript standards
 
 These rules apply to every TypeScript file in this repository. That is `.opencode/plugins/handover/`
-and `.opencode/plugins/issue-session/` today: everything else is Rust ([AGENTS.md](../../AGENTS.md)), and
+and the issue-session plugin (`.agents/plugins/issue-session/`, `.claude/hooks/issue-session/`,
+`.opencode/plugins/issue-session/`) today: everything else is Rust ([AGENTS.md](../../AGENTS.md)), and
 the two packages are the recorded exceptions
 ([ADR-0027](../../docs/adr/0027-write-the-handover-plugin-in-typescript-outside-the-rust-workspace.md),
 [ADR-0067](../../docs/adr/0067-hold-each-agent-session-to-one-issue-with-a-typescript-plugin.md)).
@@ -767,7 +768,7 @@ install. Adding Luxon or Zod was considered and recorded as not doing in
 [docs/not-doing.yaml](../../docs/not-doing.yaml); the remaining two rules wait on that decision,
 and no further exception is added in the meantime.
 
-`.opencode/plugins/issue-session/` was added on 23-12-2026 under the same decision: no runtime
+The issue-session plugin was added on 23-12-2026 under the same decision: no runtime
 dependency, so its Claude Code hooks and its OpenCode plugin work in every worktree without an
 install. It meets Rule 9 because it handles no dates, and misses Rule 15: its boundary types are
 plain interfaces read by hand-written guards. Its Claude Code entry reads one JSON document on stdin

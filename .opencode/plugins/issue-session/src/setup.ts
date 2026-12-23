@@ -3,9 +3,9 @@
  * It refuses drift in `execute.before`, binds and renames in `execute.after`, the `title` and
  * `prompt` hooks, and adds the `issue_session_archive` tool. The decisions live in `core/`.
  */
-import { DISABLE_VARIABLE } from "../core/constants"
-import { runProcess } from "../core/git/run-process"
-import type { SessionDeps } from "../core/types"
+import { DISABLE_VARIABLE } from "../../../../.agents/plugins/issue-session/src/core/constants"
+import { runProcess } from "../../../../.agents/plugins/issue-session/src/core/git/run-process"
+import type { SessionDeps } from "../../../../.agents/plugins/issue-session/src/core/types"
 import { archiveTool } from "./archive-tool"
 import { onExecuteAfter } from "./on-execute-after"
 import { onExecuteBefore } from "./on-execute-before"

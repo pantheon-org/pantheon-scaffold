@@ -1,7 +1,7 @@
-import { afterCommand } from "../core/session/after-command"
-import type { SessionFacts } from "../core/types"
+import { afterCommand } from "../../../.agents/plugins/issue-session/src/core/session/after-command"
+import type { SessionFacts } from "../../../.agents/plugins/issue-session/src/core/types"
 import { hookJson } from "./hook-json"
-import { shellCommand } from "../core/command/shell-command"
+import { shellCommand } from "../../../.agents/plugins/issue-session/src/core/command/shell-command"
 import type { ClaudeDeps, HookInput, HookResult } from "./types"
 
 /**

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test"
 import { join } from "node:path"
 
-import { fakeRun } from "../core/git/fake-run"
+import { fakeRun } from "../../../.agents/plugins/issue-session/src/core/git/fake-run"
 import { main } from "./main"
 
 describe("main", () => {

@@ -1,7 +1,7 @@
 import { onBoundary } from "./on-boundary"
 import { onPostToolUse } from "./on-post-tool-use"
 import { onPreToolUse } from "./on-pre-tool-use"
-import { sessionFacts } from "../core/session/session-facts"
+import { sessionFacts } from "../../../.agents/plugins/issue-session/src/core/session/session-facts"
 import type { ClaudeDeps, HookInput, HookResult } from "./types"
 
 /** Sends one hook event to its handler; outside a git repository, and for any other event, it does nothing. */

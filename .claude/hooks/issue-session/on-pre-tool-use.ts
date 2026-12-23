@@ -1,8 +1,8 @@
-import { checkCommand } from "../core/session/check-command"
-import type { SessionFacts } from "../core/types"
+import { checkCommand } from "../../../.agents/plugins/issue-session/src/core/session/check-command"
+import type { SessionFacts } from "../../../.agents/plugins/issue-session/src/core/types"
 import { ARCHIVE_TOOL, SHELL_TOOL } from "./constants"
 import { gateArchive } from "./gate-archive"
-import { shellCommand } from "../core/command/shell-command"
+import { shellCommand } from "../../../.agents/plugins/issue-session/src/core/command/shell-command"
 import type { ClaudeDeps, HookInput, HookResult } from "./types"
 
 /**

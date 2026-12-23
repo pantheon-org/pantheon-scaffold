@@ -1,5 +1,5 @@
-import { atBoundary } from "../core/session/at-boundary"
-import type { SessionFacts } from "../core/types"
+import { atBoundary } from "../../../.agents/plugins/issue-session/src/core/session/at-boundary"
+import type { SessionFacts } from "../../../.agents/plugins/issue-session/src/core/types"
 import { hookJson } from "./hook-json"
 import type { ClaudeDeps, HookInput, HookResult } from "./types"
 

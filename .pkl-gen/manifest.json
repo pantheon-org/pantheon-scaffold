@@ -24,7 +24,7 @@
     },
     ".claude/settings.json": {
       "class": "owned",
-      "hash": "680994e04910a158dadca7419b92b379729dc323c3c2a98017c05193fd80c5a0",
+      "hash": "8d2b7bde12e8eb4da297ffe2887a4fdea6c51bec2a9a59fe1dca27a29b28d666",
       "builtins": [
         "claude-settings"
       ]
@@ -510,7 +510,7 @@
     },
     ".gitignore": {
       "class": "owned",
-      "hash": "0aa14070d9a7c8c8084a0ce8bfd3e657a1288a3cf4a0c6a671a4f8f40095750e",
+      "hash": "0b25055b7ac9c987d9e9d8f7c9e610a67073ca242199e3db5bfc0c32e1fb8c8a",
       "builtins": [
         "gitignore"
       ]
@@ -575,8 +575,8 @@
   "presets": {
     "presets/adoption-receiver.pkl": "186cf25cf095e118de08bead33e76ca4cfde2bf56921a31a98184b9d7e0c953d",
     "presets/backlog-issue.pkl": "176195d7c54ec94011959569a752375e9358cf6349f9d53542cdd6ddc6583ff3",
-    "presets/claude-hooks.pkl": "bb83a277f5e753cb406a6589bb3ed0a2fd0c7633cac2bb7bf7caf8c02d9b1671",
-    "presets/gitignore.pkl": "10d781896886f3e3dc1ed8d5c10c6f703511669a6926b24ac5bdc06a9260bf54",
+    "presets/claude-hooks.pkl": "7984f34000984087dcff5571b21d207db5b97c9c0283683886f07ac39b7bbdd0",
+    "presets/gitignore.pkl": "ffb50b562890054e63aca8a3b39000df086e8ed34fae52dcd1c897626e0ac03b",
     "presets/labels.pkl": "308c3729d9335fadb96ddb2a10334faa3c7dbadd765589020cfa76c3108174ad",
     "presets/own-deny.pkl": "d38d4d58785dc046fb7ebb4a9eb0d8fcf9a7b7b31d584befbd893f65d8f0d2e9",
     "presets/renovate.pkl": "4a16de92ed8785dcf195d993e9ad7d8fc3015ef1d043cc5e5961f7b77c0b7ddc",

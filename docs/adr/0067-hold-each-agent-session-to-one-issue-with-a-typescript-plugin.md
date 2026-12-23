@@ -12,7 +12,7 @@ The two harnesses can enforce different parts of it. A Claude Code command hook 
 
 ## Decision
 
-`.opencode/plugins/issue-session/` is a second self-contained TypeScript package on Bun, outside the cargo workspace, with no runtime dependency and no build step. Like the handover plugin it has a harness-neutral `src/core/` (reading the issue from a branch, reading a shell command, the per-session binding, the decisions, the git and `gh` reads) and one adapter per harness: `src/claude/`, a hook handler that `.claude/settings.json` runs on `SessionStart`, `UserPromptSubmit`, `PreToolUse` and `PostToolUse`, and `src/opencode/`, an OpenCode V2 plugin. The Claude Code hooks reach the rendered settings file through this repository's own preset, `presets/claude-hooks.pkl`.
+The issue-session plugin is self-contained TypeScript on Bun, outside the cargo workspace, with no runtime dependency and no build step, split by harness. The harness-neutral core (reading the issue from a branch, reading a shell command, the per-session binding, the decisions, the git and `gh` reads) is shared under `.agents/plugins/issue-session/`. The Claude Code adapter, a hook handler that `.claude/settings.json` runs on `SessionStart`, `UserPromptSubmit`, `PreToolUse` and `PostToolUse`, is under `.claude/hooks/issue-session/`. The OpenCode V2 plugin is under `.opencode/plugins/issue-session/`. No Claude Code code sits under `.opencode/`, and no OpenCode code under `.claude/`; each adapter imports the core by a relative path. The Claude Code hooks reach the rendered settings file through this repository's own preset, `presets/claude-hooks.pkl`.
 
 It is a guard on the commands an agent usually runs, not a seal: a script, an alias, the user's own terminal or GitHub's web UI does not pass through it. The archive gate fails closed; every other hook fails open.
 
@@ -36,7 +36,7 @@ The Claude Code entry reads one JSON document on stdin and takes no argument, fl
 
 ## Evidence
 
-- [.opencode/plugins/issue-session/README.md](../../.opencode/plugins/issue-session/README.md): the package, its hooks, the binding file and what it does not catch.
+- [.agents/plugins/issue-session/README.md](../../.agents/plugins/issue-session/README.md): the package, its hooks, the binding file and what it does not catch.
 - [presets/claude-hooks.pkl](../../presets/claude-hooks.pkl): the hooks added to the rendered settings.
 - [ADR-0027](0027-write-the-handover-plugin-in-typescript-outside-the-rust-workspace.md): the first TypeScript package, which this one follows.
 - [docs/not-doing.yaml](../not-doing.yaml): `no-luxon-zod-in-handover-plugin`, widened to both plugins.

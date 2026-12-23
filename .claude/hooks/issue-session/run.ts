@@ -1,4 +1,4 @@
-import { DISABLE_VARIABLE } from "../core/constants"
+import { DISABLE_VARIABLE } from "../../../.agents/plugins/issue-session/src/core/constants"
 import { ARCHIVE_TOOL } from "./constants"
 import { dispatch } from "./dispatch"
 import { readInput } from "./read-input"

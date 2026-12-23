@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
 
-import { runProcess } from "../core/git/run-process"
+import { runProcess } from "../../../.agents/plugins/issue-session/src/core/git/run-process"
 import { processDeps } from "./process-deps"
 
 describe("processDeps", () => {

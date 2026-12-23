@@ -1,6 +1,6 @@
-import { checkArchive } from "../core/session/check-archive"
-import { sessionFacts } from "../core/session/session-facts"
-import type { SessionDeps } from "../core/types"
+import { checkArchive } from "../../../../.agents/plugins/issue-session/src/core/session/check-archive"
+import { sessionFacts } from "../../../../.agents/plugins/issue-session/src/core/session/session-facts"
+import type { SessionDeps } from "../../../../.agents/plugins/issue-session/src/core/types"
 import { ARCHIVE_TOOL_NAME } from "./constants"
 import type { PluginContext, ToolDefinition } from "./types"
 

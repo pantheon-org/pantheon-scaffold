@@ -1,4 +1,4 @@
-import { runProcess } from "../core/git/run-process"
+import { runProcess } from "../../../.agents/plugins/issue-session/src/core/git/run-process"
 import type { MainDeps } from "./main"
 
 /** The real process: Bun's stdin, the process's stdout and stderr, its environment and a real runner. */

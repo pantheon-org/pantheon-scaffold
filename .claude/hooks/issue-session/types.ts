@@ -2,7 +2,7 @@
  * The Claude Code hook contract this adapter reads and writes, written out structurally: one JSON
  * document on stdin, an exit code, and JSON or text on stdout and stderr.
  */
-import type { SessionDeps } from "../core/types"
+import type { SessionDeps } from "../../../.agents/plugins/issue-session/src/core/types"
 
 /** The fields of a hook's stdin that this adapter uses; anything else is ignored. */
 export interface HookInput {

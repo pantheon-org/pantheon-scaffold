@@ -18,8 +18,9 @@ function apply(files: Mapping<String, GenFiles.GenFile>): Mapping<String, GenFil
       .wrangler/
       .secrets/
 
-      # The OpenCode plugins are tracked, even where a global ignore file leaves .opencode/ out;
-      # its worktrees are full checkouts of this repository, so they stay out.
+      # The agent folders are tracked, even where a global ignore file leaves .agents/ or .opencode/ out;
+      # OpenCode's worktrees are full checkouts of this repository, so they stay out.
+      !.agents/*
       !.opencode/
       .opencode/worktrees/
 

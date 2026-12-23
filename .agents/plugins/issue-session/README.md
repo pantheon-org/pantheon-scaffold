@@ -58,38 +58,42 @@ Measured on 23-12-2026 on this repository: a refused or allowed command takes 30
 
 - Claude Code: `presets/claude-hooks.pkl` adds the four hooks to the `.claude/settings.json` that the `claude-settings` Builtin renders. Change the preset and run `render`, never the file. A session reads its hooks when it starts, so a session that was running before the change does not have them.
 - The Claude desktop app starts a session in a worktree with `--project-config-root` set to the main checkout, so it reads the main checkout's `.claude/settings.json`, not the worktree's. A change to the hooks reaches desktop sessions only once the main checkout has it. On 23-12-2026 a desktop session in a worktree ran none of the hooks from that worktree's settings, while a `claude -p` session started in the same folder ran them all.
-- OpenCode discovers the package under `.opencode/plugins/`. `!.opencode/` in `.gitignore` (from `presets/gitignore.pkl`) keeps it tracked where a global ignore file leaves `.opencode/` out.
+- OpenCode discovers its adapter package under `.opencode/plugins/`. `!.agents/` and `!.opencode/` in `.gitignore` (from `presets/gitignore.pkl`) keep the plugin tracked where a global ignore file leaves those folders out.
 
 ## Layout
 
+The plugin is split by harness: the shared code is here, each harness's code under its own folder, and each adapter imports the core by a relative path.
+
 ```text
-src/core/        harness-neutral: no harness API
-  issue/         the issue of a branch or a title, the branch types
-  command/       a shell command into branch and pull-request actions
-  binding/       the per-session record: path, guard, read, write atomically, remove
-  decide/        bind, refuse, the wanted title, the archive verdict
-  git/           the git reads, the process runner and its test double
-  gh/            the gh reads, retried once without a stale GH_TOKEN
-  types.ts       the shared shapes; constants.ts
-src/claude/      the Claude Code adapter: main.ts reads stdin; run.ts decides
-src/opencode/    the OpenCode adapter: setup(ctx)
+.agents/plugins/issue-session/      shared: no harness API
+  src/core/
+    issue/        the issue of a branch or a title, the branch types
+    command/      a shell command into branch and pull-request actions
+    binding/      the per-session record: path, guard, read, write atomically, remove
+    decide/       bind, refuse, the wanted title, the archive verdict
+    git/          the git reads, the process runner and its test double
+    gh/           the gh reads, retried once without a stale GH_TOKEN
+    session/      the steps both adapters run: facts, boundary, command, after-command, archive check
+    types.ts      the shared shapes; constants.ts
+.claude/hooks/issue-session/        Claude Code only: main.ts reads the hook's stdin; run.ts decides
+.opencode/plugins/issue-session/    OpenCode only: the package OpenCode discovers; src/setup.ts registers it
 ```
 
-Each function is its own module, its tests sit beside it, each directory has an `index.ts` barrel, and imports carry no file extension. The package has no runtime dependency, so it works in every worktree with no install.
+Each function is its own module, its tests sit beside it, each directory has an `index.ts` barrel, and imports carry no file extension. Nothing has a runtime dependency, so the plugin works in every worktree with no install.
 
 ## Test
 
 ```bash
-bun test --coverage
+mise run test:issue-session
 ```
 
-From the repository root, `mise run test:issue-session` runs the same command in the package directory, and the `OpenCode plugin tests` workflow runs it on every pull request and push to `main`. The tests start no `git` or `gh`: a fake runner answers them. `bunfig.toml` fails any file below 90% coverage.
+The task runs `bun test --coverage` in each of the three folders, and the `OpenCode plugin tests` workflow runs it on every pull request and push to `main`. The tests start no `git` or `gh`: a fake runner answers them. Each folder's `bunfig.toml` fails any of its files below 90% coverage; the adapters leave the core out, as its own tests measure it.
 
 To try the Claude Code entry by hand, pipe it a hook payload:
 
 ```bash
 printf '%s' '{"session_id":"probe","cwd":"'"$PWD"'","hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"git switch -c feat/999-x"}}' \
-  | bun .opencode/plugins/issue-session/src/claude/main.ts; echo "exit $?"
+  | bun .claude/hooks/issue-session/main.ts; echo "exit $?"
 ```
 
 An unbound `probe` session exits 0. Bind it first with a `SessionStart` payload on an issue branch, and it exits 2 with the refusal. Then delete `<git common dir>/issue-sessions/probe.json`.

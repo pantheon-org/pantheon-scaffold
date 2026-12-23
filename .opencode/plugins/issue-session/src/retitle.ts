@@ -1,5 +1,5 @@
-import { wantedTitle } from "../core/decide/wanted-title"
-import type { Binding } from "../core/types"
+import { wantedTitle } from "../../../../.agents/plugins/issue-session/src/core/decide/wanted-title"
+import type { Binding } from "../../../../.agents/plugins/issue-session/src/core/types"
 import type { PluginContext } from "./types"
 
 /** Renames the session at once when its title is not the one its binding wants. */

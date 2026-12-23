@@ -229,7 +229,7 @@ mod tests {
     #[test]
     fn check_names_each_job_a_preset_removed_with_its_file_in_order() {
         let c = crate::contract::parse_contract(&serde_json::json!({
-            "schemaVersion": 2,
+            "schemaVersion": 3,
             "files": [
                 {"path": ".github/workflows/testing.yml", "class": "owned", "mode": "0644", "content": "x", "removedJobs": ["inline-scripts", "scaffold-check"]},
                 {"path": ".github/workflows/zizmor.yml", "class": "owned", "mode": "0644", "content": "x", "removedJobs": []},
@@ -252,7 +252,7 @@ mod tests {
     #[test]
     fn check_names_no_removed_job_when_no_preset_removed_one() {
         let c = crate::contract::parse_contract(&serde_json::json!({
-            "schemaVersion": 2,
+            "schemaVersion": 3,
             "files": [
                 {"path": ".github/workflows/rust-ci.yml", "class": "owned", "mode": "0644", "content": "x", "addedJobs": ["extra"]}
             ],

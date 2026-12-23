@@ -220,30 +220,56 @@ pub fn run_with_env<S: AsRef<OsStr>>(
             finish(run_upgrade(&version, &flags, env, &mut io), &mut io)
         }
         cli::Invocation::Skill(args) => skill::command(args, cwd, io.out, io.err),
+        cli::Invocation::BacklogMigrateStatus { field, apply } => {
+            let migration = scaffold_core::backlog::migrate::Migration {
+                field: &field,
+                apply,
+            };
+            scaffold_core::backlog::migrate::run(&migration, cwd, "gh", io.out, io.err)
+        }
         cli::Invocation::Backlog {
             action,
             issues,
             dry_run,
             gate,
             readiness,
-        } => match scaffold_core::backlog::Gate::choose(gate, readiness) {
-            Ok(gate) => scaffold_core::backlog::command(
-                &scaffold_core::backlog::Request {
-                    action,
-                    source: issues.as_deref(),
-                    dry_run,
-                    gate,
-                },
-                cwd,
-                "gh",
-                io.out,
-                io.err,
-            ),
-            Err(problem) => {
-                io.complain(&problem);
-                EXIT_USAGE
-            }
-        },
+        } => run_backlog(
+            action,
+            issues.as_deref(),
+            dry_run,
+            (gate, readiness),
+            cwd,
+            &mut io,
+        ),
+    }
+}
+
+/// Runs `backlog render` or `publish` under the gate `--gate` and `--readiness` ask for; both together is a usage error.
+fn run_backlog(
+    action: scaffold_core::backlog::Action,
+    source: Option<&str>,
+    dry_run: bool,
+    (gate, readiness): (Option<scaffold_core::backlog::GateName>, Option<String>),
+    cwd: &Path,
+    io: &mut Io,
+) -> i32 {
+    match scaffold_core::backlog::Gate::choose(gate, readiness) {
+        Ok(gate) => scaffold_core::backlog::command(
+            &scaffold_core::backlog::Request {
+                action,
+                source,
+                dry_run,
+                gate,
+            },
+            cwd,
+            "gh",
+            io.out,
+            io.err,
+        ),
+        Err(problem) => {
+            io.complain(&problem);
+            EXIT_USAGE
+        }
     }
 }
 
@@ -2106,6 +2132,17 @@ mod tests {
             err.contains("--gate must be status, not \"Status\""),
             "{err}"
         );
+    }
+
+    #[test]
+    fn backlog_migrate_status_needs_the_field_it_moves_from() {
+        let dir = tempfile::tempdir().unwrap();
+        let (code, _, err) = go(&["backlog", "migrate-status"], dir.path());
+        assert_eq!(code, EXIT_USAGE);
+        assert!(err.contains("--from"), "{err}");
+        let (code, out, err) = go(&["backlog", "migrate-status", "--help"], dir.path());
+        assert_eq!((code, err.as_str()), (EXIT_OK, ""));
+        assert!(out.contains("--apply"), "{out}");
     }
 
     #[test]

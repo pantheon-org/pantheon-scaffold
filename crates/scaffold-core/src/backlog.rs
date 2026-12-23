@@ -26,11 +26,13 @@ use serde_json::{Map, Value, json};
 
 use crate::template;
 
+pub mod migrate;
 mod readiness;
 mod shipped;
 
 pub use readiness::{
-    BACKLOG, CATEGORIES, Gate, GateName, PLANNED, READINESS, READY, STARTED, Status,
+    BACKLOG, BACKLOG_CATEGORY, CATEGORIES, Gate, GateName, PLANNED, READINESS, READY, STARTED,
+    Status,
 };
 pub use shipped::{SHIPPED_QUERY, Shipped, shipped, shipped_reason};
 

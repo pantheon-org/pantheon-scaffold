@@ -361,6 +361,17 @@ pub(crate) struct BacklogRenderArgs {
 }
 
 #[derive(Debug, Args)]
+pub(crate) struct BacklogMigrateStatusArgs {
+    /// The readiness field whose Ready issues move
+    #[usage(long, value_name = "FIELD")]
+    pub(crate) from: String,
+
+    /// Move them, rather than list what would move
+    #[usage(long)]
+    pub(crate) apply: bool,
+}
+
+#[derive(Debug, Args)]
 pub(crate) struct BacklogPublishArgs {
     /// Saved issues payload
     #[usage(long, value_name = "FILE")]
@@ -385,6 +396,8 @@ pub(crate) enum BacklogAction {
     Render(BacklogRenderArgs),
     /// Publish the backlog page to its issue
     Publish(BacklogPublishArgs),
+    /// Move issues whose readiness field reads Ready to the first planned native Status
+    MigrateStatus(BacklogMigrateStatusArgs),
 }
 
 #[derive(Debug, Args)]
@@ -481,6 +494,10 @@ pub(crate) enum Invocation {
         dry_run: bool,
         gate: Option<GateName>,
         readiness: Option<String>,
+    },
+    BacklogMigrateStatus {
+        field: String,
+        apply: bool,
     },
 }
 
@@ -665,6 +682,10 @@ fn backlog_invocation(c: BacklogArgs) -> Invocation {
             dry_run: p.dry_run,
             gate: p.gate,
             readiness: p.readiness,
+        },
+        BacklogAction::MigrateStatus(m) => Invocation::BacklogMigrateStatus {
+            field: m.from,
+            apply: m.apply,
         },
     }
 }

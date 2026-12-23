@@ -14,13 +14,15 @@ pub const BACKLOG: &str = "Backlog";
 /// The values a field gate knows. Any other is reported by `backlog check`, so a renamed option is not silently unranked.
 pub const READINESS: [&str; 2] = [BACKLOG, READY];
 
+/// The category key of a status that waits to be picked up: `Draft` and `Backlog` by default.
+pub const BACKLOG_CATEGORY: &str = "backlog";
 /// The category key of a status that is ready to be picked up: `Todo` by default.
 pub const PLANNED: &str = "planned";
 /// The category key of a status that is being worked: `In progress` and `In review` by default.
 pub const STARTED: &str = "started";
 /// The category keys GitHub gives a native Status. Any other is reported by `backlog check`.
 pub const CATEGORIES: [&str; 6] = [
-    "backlog",
+    BACKLOG_CATEGORY,
     PLANNED,
     STARTED,
     "completed",

@@ -341,3 +341,14 @@ Publish the backlog page to its issue
 - **`--readiness <FIELD>`** — Rank only issues whose FIELD reads Ready (deprecated: use --gate status)
 - **`--dry-run`** — Print and say what would change, writing nothing
 - **`-h --help`** — Print help
+
+## `pantheon-scaffold backlog migrate-status`
+
+- **Usage:** `pantheon-scaffold backlog migrate-status <--from <FIELD>> [--apply]`
+
+Move issues whose readiness field reads Ready to the first planned native Status
+
+### Flags
+- **`--from <FIELD>`** — The readiness field whose Ready issues move
+- **`--apply`** — Move them, rather than list what would move
+- **`-h --help`** — Print help

@@ -432,6 +432,11 @@ impl FakeGh {
     fn new(issues: &str) -> Self {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(dir.path().join("issues.json"), issues).unwrap();
+        std::fs::write(
+            dir.path().join("statuses.json"),
+            r#"{"data":{"repository":{"planningStatuses":{"nodes":[{"id":"IS_D","name":"Draft","category":{"key":"backlog"}},{"id":"IS_B","name":"Backlog","category":{"key":"backlog"}},{"id":"IS_T","name":"Todo","category":{"key":"planned"}},{"id":"IS_P","name":"In progress","category":{"key":"started"}}]}}}}"#,
+        )
+        .unwrap();
         let program = dir.path().join("gh");
         let script = format!(
             r#"#!/bin/sh
@@ -442,6 +447,12 @@ case "$1 $2" in
   "repo view") echo o/r ;;
   "api graphql")
     case "$*" in
+      *planningStatuses*) cat "$d/statuses.json" ;;
+      *setIssueStatus*)
+        for a in "$@"; do case "$a" in issue=*|status=*) printf '%s ' "$a" >> "$d/status-calls";; esac; done
+        echo >> "$d/status-calls"
+        [ -e "$d/set-fails" ] && {{ echo 'status refused' >&2; exit 1; }}
+        echo '{{}}' ;;
       *"refs("*) if [ -e "$d/branches.json" ]; then
         case "$*" in *after=*) cat "$d/next-branches.json" ;; *) cat "$d/branches.json" ;; esac
       else echo '{{"data":{{"repository":{{"refs":{{"pageInfo":{{"hasNextPage":false}},"nodes":[]}}}}}}}}'; fi ;;
@@ -486,6 +497,37 @@ esac
 
     fn body(&self) -> String {
         std::fs::read_to_string(self.dir.path().join("body")).unwrap_or_default()
+    }
+
+    /// The `issue=` and `status=` arguments of every `setIssueStatus` call, one call per line.
+    fn status_calls(&self) -> Vec<String> {
+        std::fs::read_to_string(self.dir.path().join("status-calls"))
+            .unwrap_or_default()
+            .lines()
+            .map(|line| line.trim_end().to_owned())
+            .collect()
+    }
+
+    /// Writes `name` in the fake's folder, as a payload it answers with or a switch that makes a call fail.
+    fn put(&self, name: &str, contents: &str) {
+        std::fs::write(self.dir.path().join(name), contents).unwrap();
+    }
+
+    fn migrate(&self, field: &str, apply: bool) -> (i32, String, String) {
+        let mut out = Vec::new();
+        let mut err = Vec::new();
+        let code = migrate::run(
+            &migrate::Migration { field, apply },
+            self.dir.path(),
+            &self.program.display().to_string(),
+            &mut out,
+            &mut err,
+        );
+        (
+            code,
+            String::from_utf8(out).unwrap(),
+            String::from_utf8(err).unwrap(),
+        )
     }
 
     fn run(&self, args: &[&str]) -> (i32, String, String) {
@@ -1133,6 +1175,7 @@ fn every_page_of_branches_is_read() {
     assert!(out.contains("## In progress (1)"), "{out}");
 }
 
+mod migration;
 mod readiness;
 mod shipped;
 mod status;

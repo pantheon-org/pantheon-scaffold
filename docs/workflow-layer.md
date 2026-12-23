@@ -308,6 +308,13 @@ and `scaffold-release backlog check` fails on a category key other than `backlog
 cannot be given together. Under it an issue is ranked only when the field reads `Ready`, every command warns when no issue carries
 a value for the field (a workflow token cannot list the owner's fields to check the name), and `scaffold-release backlog check`
 fails on a value other than `Backlog` or `Ready`.
+
+`backlog migrate-status --from <field>` moves a repository from the field gate to the Status gate. Each open work issue whose
+field reads `Ready` and whose Status is in the `backlog` category, or unset, moves to the repository's first status in the
+`planned` category (`Todo` by default); an issue at any other Status keeps it, so a second run moves nothing. Without `--apply` it
+only lists what it would move, one line per issue with its previous and new status. A refused write stops the run with exit 1,
+after the issues already moved; running it again moves the rest. It needs a token that can write the repository's issues.
+
 Non-work issues are left out of the page and the check: any issue of type `Dashboard`, which includes the published Backlog issue
 and Renovate's pinned Dependency Dashboard, with the published page's body marker and Renovate's fixed title together with its
 dashboard body signature kept as fallbacks for older payloads. A repository without the

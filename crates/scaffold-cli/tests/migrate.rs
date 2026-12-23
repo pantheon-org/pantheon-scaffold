@@ -785,6 +785,26 @@ fn the_release_history_is_reported_and_written_as_the_seed_options() {
 }
 
 #[test]
+fn the_release_warnings_follow_the_file_report_and_name_the_fix() {
+    let s = setup(&[("a.toml", "owned", "x = 1\n")]);
+    s.put("a.toml", "x = 1\n");
+    s.put("Cargo.toml", "[workspace.package]\nversion = \"1.0.0\"\n");
+    s.put("changelog.d/one.md", "a\n");
+    let r = s.run(&["--toolchain", "1.96.1"]);
+    assert_eq!(r.code, 0, "{} {}", r.out, r.err);
+    let file = r.out.find("identical  a.toml").expect("the file report");
+    let cargo = r
+        .out
+        .find("warning    release-please-config.json gets release-type simple, which does not bump the version in Cargo.toml [workspace.package]. Fix: after --write, add")
+        .unwrap_or_else(|| panic!("{}", r.out));
+    let fragments = r
+        .out
+        .find("warning    changelog.d/ holds changelog fragments")
+        .unwrap_or_else(|| panic!("{}", r.out));
+    assert!(file < cargo && cargo < fragments, "{}", r.out);
+}
+
+#[test]
 fn features_all_is_written_to_the_config_by_migrate_and_default_writes_nothing() {
     let s = setup(&[("a.toml", "owned", "x = 1\n")]);
     s.put("a.toml", "x = 1\n");

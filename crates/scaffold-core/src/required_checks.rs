@@ -641,6 +641,16 @@ jobs:
     }
 
     #[test]
+    fn a_middle_part_is_consumed_before_the_last_part_is_matched() {
+        let parts: Vec<String> = ["x", "b", "b"].iter().map(|p| (*p).to_owned()).collect();
+        assert!(matches(&parts, "x-b-b"));
+        assert!(
+            !matches(&parts, "x..b"),
+            "the one b is the middle part, so none is left for the last"
+        );
+    }
+
+    #[test]
     fn a_job_that_calls_a_reusable_workflow_produces_its_name_followed_by_a_slash() {
         let workflow = r#"name: CI
 'on': pull_request

@@ -6,7 +6,7 @@ Feature: the telemetry builtin
   Scenario: telemetry on renders the workflow and the script
     Given a new git repository
     And the project "telemetry"
-    When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
     And the file ".github/workflows/telemetry.yml" exists
     And the file ".github/workflows/telemetry.yml" contains "name: Adoption report\n"
@@ -18,7 +18,7 @@ Feature: the telemetry builtin
   Scenario: the job holds no secret and no App token
     Given a new git repository
     And the project "telemetry"
-    When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
     And the file ".github/workflows/telemetry.yml" does not contain "secrets."
     And the file ".github/workflows/telemetry.yml" does not contain "create-github-app-token"
@@ -28,7 +28,7 @@ Feature: the telemetry builtin
   Scenario: without the option nothing is rendered
     Given a new git repository
     And the project "telemetry-none"
-    When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
     And the file ".github/workflows/telemetry.yml" does not exist
     And the file ".github/scripts/send-adoption-report.sh" does not exist
@@ -36,7 +36,7 @@ Feature: the telemetry builtin
   Scenario: telemetry on while the builtin is left out fails and names both options
     Given a new empty repository
     And the project "telemetry-left-out"
-    When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 1
     And the error contains 'options.telemetry is true but options.without leaves out "telemetry"'
     And the file ".github/workflows/telemetry.yml" does not exist
@@ -44,9 +44,9 @@ Feature: the telemetry builtin
   Scenario: the manifest names the Builtin behind each file, so the report can say which Builtins render
     Given a new git repository
     And the project "telemetry"
-    And I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
-    When I run "check <repo>/scaffold.pkl --root <repo> --allow-local-package <package> --strict"
+    And I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
+    When I run "check <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package> --strict"
     Then the exit code is 0
-    And the file ".pkl-gen/manifest.json" contains '"builtins": ['
-    And the file ".pkl-gen/manifest.json" contains '"telemetry"'
+    And the file ".scaffold/manifest.json" contains '"builtins": ['
+    And the file ".scaffold/manifest.json" contains '"telemetry"'
     And the error does not contain "does not record which Builtin"

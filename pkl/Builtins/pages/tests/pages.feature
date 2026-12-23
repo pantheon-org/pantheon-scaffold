@@ -7,7 +7,7 @@ Feature: the pages builtin
   Scenario: the site is built on every change and deployed by hand on main
     Given a new git repository
     And the project "pages"
-    When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
     And the file ".github/workflows/pages.yml" exists
     And the file ".github/workflows/pages.yml" contains "name: Pages\n"
@@ -23,21 +23,21 @@ Feature: the pages builtin
   Scenario: push mode deploys on every push to main
     Given a new git repository
     And the project "pages-push"
-    When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
     And the file ".github/workflows/pages.yml" contains "github.event_name == 'push' && github.ref == 'refs/heads/main'"
 
   Scenario: no pages option renders no workflow
     Given a new git repository
     And the project "pages-none"
-    When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
     And the file ".github/workflows/pages.yml" does not exist
 
   Scenario: pages set while the builtin is left out fails and names both options
     Given a new empty repository
     And the project "pages-left-out"
-    When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 1
     And the error contains 'options.pages is set but options.without leaves out "pages"'
     And the file ".github/workflows/pages.yml" does not exist
@@ -45,7 +45,7 @@ Feature: the pages builtin
   Scenario: a needs entry that is not a job id fails and names the rule
     Given a new empty repository
     And the project "pages-bad-need"
-    When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 1
     And the error contains 'the job id "gate job"'
     And the error contains "not a GitHub job id"

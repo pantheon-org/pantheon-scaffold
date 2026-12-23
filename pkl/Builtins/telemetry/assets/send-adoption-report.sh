@@ -11,7 +11,7 @@
 # options.telemetry; the schema is docs/adoption-report.schema.json in pantheon-org/pantheon-scaffold.
 #
 # Environment: GITHUB_REPOSITORY (owner/name), BUILTINS (the Builtins the render did not leave out, separated
-# by spaces), SCAFFOLD_MANIFEST (the manifest, default .pkl-gen/manifest.json, which names the Builtin behind each file), PANTHEON_SCAFFOLD (the runner, default pantheon-scaffold), SCAFFOLD_PKL (default scaffold.pkl).
+# by spaces), SCAFFOLD_MANIFEST (the manifest, default .scaffold/manifest.json, or .pkl-gen/manifest.json where an older render left it, which names the Builtin behind each file), PANTHEON_SCAFFOLD (the runner, default pantheon-scaffold), SCAFFOLD_PKL (default: the config the runner finds in the repository).
 
 set -euo pipefail
 
@@ -44,14 +44,22 @@ if [ "$mode" != "--print" ]; then
 fi
 
 runner="${PANTHEON_SCAFFOLD:-pantheon-scaffold}"
-pkl="${SCAFFOLD_PKL:-scaffold.pkl}"
+pkl="${SCAFFOLD_PKL:-}"
 repository="${GITHUB_REPOSITORY:?GITHUB_REPOSITORY is owner/name}"
 
-manifest="${SCAFFOLD_MANIFEST:-.pkl-gen/manifest.json}"
-[ -f "$manifest" ] || manifest=/dev/null
-doctor=$("$runner" doctor "$pkl" --json)
+manifest="${SCAFFOLD_MANIFEST:-}"
+if [ -z "$manifest" ]; then
+	for candidate in .scaffold/manifest.json .pkl-gen/manifest.json; do
+		if [ -f "$candidate" ]; then
+			manifest="$candidate"
+			break
+		fi
+	done
+fi
+[ -n "$manifest" ] && [ -f "$manifest" ] || manifest=/dev/null
+doctor=$("$runner" doctor ${pkl:+"$pkl"} --json)
 set +e
-check_output=$("$runner" check "$pkl" 2>&1 >/dev/null)
+check_output=$("$runner" check ${pkl:+"$pkl"} 2>&1 >/dev/null)
 check_status=$?
 set -e
 drifted=0

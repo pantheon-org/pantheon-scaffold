@@ -4,7 +4,7 @@ This is the common instruction file for every agent working in this repository. 
 
 ## Project Purpose
 
-- Define the GitHub CI/CD of the `pantheon-*` repositories in pkl, as Builtins, and render it from one `scaffold.pkl` per repository.
+- Define the GitHub CI/CD of the `pantheon-*` repositories in pkl, as Builtins, and render it from one scaffold config per repository (`.scaffold/config.pkl` in a consumer; this repository keeps its root `scaffold.pkl`, ADR-0064).
 - Keep a small Rust runner (`pantheon-scaffold`) that renders, checks, upgrades and detaches those files, and sets up new projects (`init`, `migrate`).
 - Prefer small, targeted edits over broad rewrites. Read `README.md` for the current status.
 

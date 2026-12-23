@@ -11,3 +11,6 @@ SKILL.md
 docs/*.md
 .context/
 package.json
+
+# A consumer's config, named in AGENTS.md's project purpose: this repository keeps its root scaffold.pkl (ADR-0064).
+.scaffold/config.pkl

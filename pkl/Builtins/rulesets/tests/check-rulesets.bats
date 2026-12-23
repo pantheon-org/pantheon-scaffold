@@ -145,7 +145,7 @@ YAML
 )"
   run bash "$SCRIPTS/check-rulesets.sh"
   [ "$status" -eq 0 ]
-  assert_output_has '::warning::required check "Cargo Deny" in .github/rulesets/protect-main.json comes from .github/workflows/cargo-deny.yml, which is path-filtered on pull requests: set options.alwaysRun { "cargo-deny" } in scaffold.pkl and re-render, or remove the paths filter'
+  assert_output_has '::warning::required check "Cargo Deny" in .github/rulesets/protect-main.json comes from .github/workflows/cargo-deny.yml, which is path-filtered on pull requests: set options.alwaysRun { "cargo-deny" } in the scaffold config and re-render, or remove the paths filter'
 }
 
 @test "check-rulesets: a required check in an unfiltered or job-gated workflow does not warn" {

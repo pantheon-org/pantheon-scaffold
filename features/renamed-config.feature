@@ -7,7 +7,7 @@ Feature: pantheon.pkl was renamed to scaffold.pkl
     When I run "contract <repo>/pantheon.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 1
     And the error contains "pantheon.pkl was renamed to scaffold.pkl: rename the file"
-    And the file ".pkl-gen/manifest.json" does not exist
+    And the file ".scaffold/manifest.json" does not exist
 
   Scenario: a config path named pantheon.pkl is refused by render
     Given a new empty repository
@@ -15,7 +15,7 @@ Feature: pantheon.pkl was renamed to scaffold.pkl
     When I run "render <repo>/pantheon.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 1
     And the error contains "pantheon.pkl was renamed to scaffold.pkl: rename the file"
-    And the file ".pkl-gen/manifest.json" does not exist
+    And the file ".scaffold/manifest.json" does not exist
 
   Scenario: a config path named pantheon.pkl is refused by check
     Given a new empty repository
@@ -23,7 +23,7 @@ Feature: pantheon.pkl was renamed to scaffold.pkl
     When I run "check <repo>/pantheon.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 1
     And the error contains "pantheon.pkl was renamed to scaffold.pkl: rename the file"
-    And the file ".pkl-gen/manifest.json" does not exist
+    And the file ".scaffold/manifest.json" does not exist
 
   Scenario: a nested path with the old file name is refused too
     Given a new empty repository

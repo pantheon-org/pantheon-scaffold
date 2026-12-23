@@ -98,7 +98,7 @@ local noEntryNote: String = #"""
   There is no github-actions entry: the scaffold renders every workflow of this
   repository, so Dependabot would have nothing left to scan (dependency_file_not_found).
   The action pins move with the scaffold releases. A repository with workflows of its
-  own sets options.dependabotGithubActions = "on" in scaffold.pkl.
+  own sets options.dependabotGithubActions = "on" in the scaffold config.
   """#
 
 local yamlConfig = new YamlRenderer { omitNullProperties = true }

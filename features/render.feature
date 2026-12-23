@@ -7,7 +7,7 @@ Feature: render, check and detach
     When I run "render <fixture:minimal> --root <repo> --allow-local-package <package>"
     Then the exit code is 0
     And the file "rust-toolchain.toml" exists
-    And the file ".pkl-gen/manifest.json" exists
+    And the file ".scaffold/manifest.json" exists
 
   Scenario: the executable bit is set from the contract
     Given a new empty repository

@@ -2,16 +2,17 @@ Feature: where the config lives
   The runner finds a repository's config at `scaffold.pkl`, `.scaffold.pkl` or `.scaffold/config.pkl` in the root, when no config is
   given on the command line. Exactly one may exist (ADR-0062). The config renders the same files from each place.
 
-  Scenario: every command finds the config at scaffold.pkl, and it renders the same files
+  Scenario: every command finds the config at scaffold.pkl and it renders the same files, but check fails it as retired
     Given a new empty repository
     And the project "config-at-root"
     When I run "render --root <repo> --allow-local-package <package>"
     Then the exit code is 0
     And the file "rust-toolchain.toml" contains "channel = "
     And the file ".github/scripts/hello.sh" has the mode "755"
-    And the file ".pkl-gen/manifest.json" exists
+    And the file ".scaffold/manifest.json" exists
     When I run "check --root <repo> --allow-local-package <package>"
-    Then the exit code is 0
+    Then the exit code is 4
+    And the error contains "scaffold.pkl is retired (ADR-0062): it belongs at .scaffold/config.pkl"
     When I run "contract --root <repo> --allow-local-package <package>"
     Then the exit code is 0
     And the output contains "contract ok:"
@@ -50,7 +51,7 @@ Feature: where the config lives
     Then the exit code is 0
     And the file "rust-toolchain.toml" contains "channel = "
     And the file ".github/scripts/hello.sh" has the mode "755"
-    And the file ".pkl-gen/manifest.json" exists
+    And the file ".scaffold/manifest.json" exists
     When I run "check --root <repo> --allow-local-package <package>"
     Then the exit code is 0
     When I run "contract --root <repo> --allow-local-package <package>"
@@ -91,7 +92,7 @@ Feature: where the config lives
     Then the exit code is 0
     And the file "rust-toolchain.toml" contains "channel = "
     And the file ".github/scripts/hello.sh" has the mode "755"
-    And the file ".pkl-gen/manifest.json" exists
+    And the file ".scaffold/manifest.json" exists
     When I run "check --root <repo> --allow-local-package <package>"
     Then the exit code is 0
     When I run "contract --root <repo> --allow-local-package <package>"
@@ -132,7 +133,7 @@ Feature: where the config lives
     When I run "render --root <repo> --allow-local-package <package>"
     Then the exit code is 1
     And the error contains "scaffold.pkl and .scaffold/config.pkl are all scaffold configs: keep one and delete the others"
-    And the file ".pkl-gen/manifest.json" does not exist
+    And the file ".scaffold/manifest.json" does not exist
     When I run "upgrade 0.1.0 --root <repo>"
     Then the exit code is 1
     And the error contains "scaffold.pkl and .scaffold/config.pkl are all scaffold configs"
@@ -140,7 +141,7 @@ Feature: where the config lives
   Scenario: a config given on the command line is used even when another one exists
     Given a new empty repository
     And the project "config-in-scaffold-dir"
-    And I write "x\n" to the file "scaffold.pkl"
+    And I write "x\n" to the file ".scaffold.pkl"
     When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
     And the file "rust-toolchain.toml" exists

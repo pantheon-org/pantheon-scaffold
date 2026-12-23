@@ -47,6 +47,19 @@ pub fn replace_guard(root: &Path, paths: &[&str]) -> Vec<String> {
     reasons
 }
 
+/// Returns the reasons moving the paths at `paths` with `git mv` is refused, empty when it is allowed. The same checks as
+/// [`delete_guard`]: the move is a rename git records, so the commit that follows shows it and is the way back (ADR-0062).
+pub fn move_guard(root: &Path, paths: &[&str]) -> Vec<String> {
+    if !is_work_tree(root) {
+        return vec![
+            "not a git repository: the layout is moved with git mv, so nothing is moved without git".to_owned(),
+        ];
+    }
+    let mut reasons = unclean_tree(root, "moved");
+    reasons.extend(untracked(root, paths, "it is not moved"));
+    reasons
+}
+
 fn is_work_tree(root: &Path) -> bool {
     git(root, &["rev-parse", "--is-inside-work-tree"]).is_some_and(|out| out.trim() == "true")
 }
@@ -97,6 +110,25 @@ mod tests {
 
     fn joined(root: &Path, paths: &[&str]) -> String {
         delete_guard(root, paths).join("\n")
+    }
+
+    #[test]
+    fn the_move_guard_passes_a_clean_tree_and_names_what_it_refuses() {
+        let repo = git_repo(&[("scaffold.pkl", "x\n"), ("presets/a.pkl", "y\n")]);
+        assert!(move_guard(&repo.root, &["scaffold.pkl", "presets"]).is_empty());
+        put(&repo.root, "scaffold.pkl", "changed\n");
+        put(&repo.root, "new.pkl", "z\n");
+        assert_eq!(
+            move_guard(&repo.root, &["scaffold.pkl", "new.pkl"]).join("\n"),
+            "the tracked tree is not clean, commit or stash first:\n     M scaffold.pkl\nnew.pkl: not tracked by git, so it is not moved"
+        );
+        let bare = tempfile::tempdir().unwrap();
+        assert_eq!(
+            move_guard(bare.path(), &["scaffold.pkl"]),
+            [
+                "not a git repository: the layout is moved with git mv, so nothing is moved without git"
+            ]
+        );
     }
 
     #[test]

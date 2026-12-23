@@ -7,7 +7,7 @@ Feature: the no-cache-files builtin
   Scenario: the default renders the workflow and the script
     Given a new git repository
     And the project "no-cache-files"
-    When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
     And the file ".github/workflows/no-cache-files.yml" contains "name: No Cache Files\n"
     And the file ".github/scripts/check-no-cache-files.sh" contains 'cache_dirs="node_modules dist coverage .cache .pkl-gen/cache .rumdl_cache"\n'
@@ -19,7 +19,7 @@ Feature: the no-cache-files builtin
     And the project "no-cache-files"
     And I write "module.exports = 1\n" to the file "node_modules/left-pad/index.js"
     And I commit everything
-    When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
     And the error contains "warning: node_modules/ is tracked by git, and the no-cache-files check fails on it"
     And the error contains "git rm -r --cached node_modules && echo 'node_modules/' >> .gitignore"
@@ -32,7 +32,7 @@ Feature: the no-cache-files builtin
     And I commit everything
     When I run "doctor --root <repo> --allow-local-package <package>"
     Then the exit code is 0
-    And the output contains "doctor ok: scaffold.pkl"
+    And the output contains "doctor ok: .scaffold/config.pkl"
     And the output contains "warning: packages/app/dist/ is tracked by git"
 
   Scenario: a folder that is not tracked is not named
@@ -41,7 +41,7 @@ Feature: the no-cache-files builtin
     And I write "node_modules/\n" to the file ".git/info/exclude"
     And I write "x\n" to the file "node_modules/left-pad/index.js"
     And I commit everything
-    When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
     And the error does not contain "no-cache-files check"
 
@@ -50,7 +50,7 @@ Feature: the no-cache-files builtin
     And the project "no-cache-files-left-out"
     And I write "x\n" to the file "node_modules/left-pad/index.js"
     And I commit everything
-    When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
     And the file ".github/workflows/no-cache-files.yml" does not exist
     And the file ".github/scripts/check-no-cache-files.sh" does not exist

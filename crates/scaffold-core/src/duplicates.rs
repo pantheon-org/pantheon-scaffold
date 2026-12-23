@@ -428,7 +428,7 @@ mod tests {
 
     fn contract(extra: Value) -> Contract {
         let mut j = json!({
-            "schemaVersion": 2,
+            "schemaVersion": 3,
             "files": [
                 {"path": ".github/workflows/aislop.yml", "class": "owned", "mode": "0644", "content": "x", "builtins": ["aislop"]},
                 {"path": ".github/workflows/agent-docs.yml", "class": "owned", "mode": "0644", "content": "x", "builtins": ["ctxharness"]},

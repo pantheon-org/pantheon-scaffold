@@ -4,7 +4,7 @@ Workflows the four Rust repositories share, rendered from typed pkl by the built
 
 ## Where the builtins live
 
-`pkl/Builtins.pkl` is the API: every function a repository's `scaffold.pkl` calls (`standardWorkflows`, `standardFiles`, `rustCi`, `plumber` and the rest) is defined there, and each is one line that calls into a folder.
+`pkl/Builtins.pkl` is the API: every function a repository's scaffold config calls (`standardWorkflows`, `standardFiles`, `rustCi`, `plumber` and the rest) is defined there, and each is one line that calls into a folder.
 
 | Path | What it holds |
 |---|---|
@@ -574,7 +574,7 @@ The receiving end is this repository's own workflow, `adoption-receiver.yml`: af
 
 | Part | What it does |
 |---|---|
-| `.github/workflows/telemetry.yml` | runs on a push to `main` that changes `scaffold.pkl`, `.pkl-gen/manifest.json`, the mise file or the workflow itself, once a week, and by hand. It builds the report, writes it to the job summary, and only then asks GitHub for an OIDC token and sends the report with it |
+| `.github/workflows/telemetry.yml` | runs on a push to `main` that changes `.scaffold.pkl` or anything under `.scaffold/` (the config, the Presets and the manifest), the mise file or the workflow itself, once a week, and by hand. It builds the report, writes it to the job summary, and only then asks GitHub for an OIDC token and sends the report with it |
 | The permissions | the job holds `contents: read` and `id-token: write` and no secret. A test fails if any other permission, a `secrets.` reference or an App-token action appears |
 | The verifier | the report goes to a Cloudflare Worker with the OIDC token (audience `pantheon-scaffold-adoption`) as the bearer. The Worker checks the token, then posts the comment under the reporter App ([the guide](guides/deploy-the-adoption-verifier.md)) |
 | `.github/scripts/send-adoption-report.sh` | `--print` builds the report from `doctor --json` and `check`: package and runner version, ecosystem, the option values that are text, numbers or booleans, the Builtins present (loaded), the ones among them that render a file (read from the manifest), and left out, the Preset file names, the count of drifted files and whether `check` passes. `tools` is an empty list until the tool detection of [#488](https://github.com/pantheon-org/pantheon-scaffold/issues/488) exists. `--send` requests the OIDC token and posts the report to the verifier; it refuses with a message naming `id-token: write` when the job cannot request one |

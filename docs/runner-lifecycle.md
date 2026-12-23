@@ -6,7 +6,7 @@ How the runner treats the package it renders from, over time. Added in phase 2b,
 
 A released package is loaded from a `package://` URI that carries its version. The package reports that URI in the contract (`packageUri`, set by `Config.pkl` from the module's own location), and the runner reads the version from it. A package loaded from a local folder has no `packageUri`, so none of the rules below apply to it.
 
-A package URI with no readable version is an error, never ignored. After every render the runner records the version in `.pkl-gen/manifest.json` as `packageVersion`, and the Presets the config applied as `presets` (path to hash; see [presets-design.md](presets-design.md)).
+A package URI with no readable version is an error, never ignored. After every render the runner records the version in the manifest as `packageVersion`, and the Presets the config applied as `presets` (path to hash; see [presets-design.md](presets-design.md)).
 
 Each entry of the manifest also records the Builtin or Builtins that render the file (`builtins`), copied from the contract by `render`. A file no Builtin owns has none. `check` and `doctor` warn when an entry lacks the Builtins the contract names (the fix is a `render`, which rewrites only the manifest), and `check --strict` fails ([ADR-0051](adr/0051-record-the-builtin-behind-each-file-in-the-manifest.md)).
 
@@ -17,7 +17,7 @@ Each entry of the manifest also records the Builtin or Builtins that render the 
 | The package requires a newer runner than this one (`requires.runner`, raised by hand in the release that needs it) | Exit 1, "upgrade the runner". |
 | The package is older than the version that last rendered this repository | `render` refuses with exit 3 unless `--force`. `check` only warns, because it writes nothing. A pre-release of the recorded version counts as older. |
 | The package version is on the known-bad list | Warning with the reason. With `--strict`, exit 3 before anything is written. |
-| `scaffold.pkl` leaves `options.releaseAutomerge` unset | `render` and `upgrade` warn that the default changed to `"always"` and name `releaseAutomerge = "variable"` to keep the old behaviour. With `--strict`, exit 3 before anything is written (`render`) or changed (`upgrade`). `upgrade` otherwise adds `releaseAutomerge = "variable"` to the config. |
+| The scaffold config leaves `options.releaseAutomerge` unset | `render` and `upgrade` warn that the default changed to `"always"` and name `releaseAutomerge = "variable"` to keep the old behaviour. With `--strict`, exit 3 before anything is written (`render`) or changed (`upgrade`). `upgrade` otherwise adds `releaseAutomerge = "variable"` to the config. |
 | A required Security builtin is disabled (`securityBuiltins` in the contract) | Warning for each one. `--strict` does not change it. |
 | A workflow of the repository's own runs a tool a rendered Builtin also runs (`builtinTools` in the contract), and `duplicateIgnore` does not name it | `check` warns for each one. With `--strict`, exit 4. `migrate` reports it on a `duplicate` line ([migrate.md](migrate.md#a-workflow-that-duplicates-a-builtin)). |
 
@@ -41,7 +41,7 @@ A failed fetch never stops a run. The list can only produce a warning, or a refu
 
 ## `detach`
 
-`pantheon-scaffold detach [--root <dir>] [--dry-run] [--force]` ends management of a repository. It needs no `scaffold.pkl` and no network.
+`pantheon-scaffold detach [--root <dir>] [--dry-run] [--force]` ends management of a repository. It needs no scaffold config and no network.
 
 - It deletes the manifest, and the cache, stage and lock folders under `.pkl-gen/`.
 - It deletes the owned files the package marked `removeOnDetach` (the consumer upgrade workflow, which would fail on every run once detached). A file edited by hand is refused unless `--force`.

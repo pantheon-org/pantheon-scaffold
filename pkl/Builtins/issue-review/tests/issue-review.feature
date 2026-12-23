@@ -7,7 +7,7 @@ Feature: the issue-review builtin
   Scenario: issueReview on renders the workflow, the scripts, the checklist and the label
     Given a new git repository
     And the project "issue-review"
-    When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
     And the file ".github/workflows/issue-review.yml" exists
     And the file ".github/scripts/issue-review-prompt.sh" exists
@@ -19,14 +19,14 @@ Feature: the issue-review builtin
   Scenario: backlogReadiness gates the published backlog page
     Given a new git repository
     And the project "issue-review"
-    When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
     And the file ".github/workflows/backlog-issue.yml" contains "run: mise x -- pantheon-scaffold backlog publish --readiness 'Readiness'\n"
 
   Scenario: without the option nothing is rendered
     Given a new git repository
     And the project "actions-lock-none"
-    When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
     And the file ".github/workflows/issue-review.yml" does not exist
     And the file ".github/scripts/issue-review-apply.sh" does not exist
@@ -34,7 +34,7 @@ Feature: the issue-review builtin
   Scenario: issueReview set while the builtin is left out fails and names both options
     Given a new empty repository
     And the project "issue-review-left-out"
-    When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 1
     And the error contains 'options.issueReview is set but options.without leaves out "issue-review"'
     And the file ".github/workflows/issue-review.yml" does not exist

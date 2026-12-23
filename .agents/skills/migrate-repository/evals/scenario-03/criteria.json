@@ -9,7 +9,7 @@
     },
     {
       "name": "Runs check",
-      "description": "Runs `pantheon-scaffold check scaffold.pkl` and expects exit 0 before opening anything.",
+      "description": "Runs `pantheon-scaffold check` and expects exit 0 before opening anything.",
       "max_score": 25
     },
     {

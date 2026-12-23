@@ -8,8 +8,9 @@
 #
 # When a `ci` run on a release-please branch ends red and is not retried, one comment on the release pull request names the run, the
 # failed jobs and what to do (#739). When a run on `main` ends red after retries (or with a real failure that cannot be retried), one Bug issue is filed, naming the run and
-# every failed job (#523). Open and closed issues are listed for the marker `<!-- ci-failure: RUN_ID -->`, so a retry, a manual re-run or a
-# repeated workflow_run never files the same run twice. A `ci` run gets an issue of its own. Any other workflow (the nightly `mutation`
+# every failed job (#523), with Priority `Urgent`, Effort `Medium` and Readiness `Ready` set by set-issue-fields.sh (#717). Open and
+# closed issues are listed for the marker `<!-- ci-failure: RUN_ID -->`, so a retry, a manual re-run or a repeated workflow_run never
+# files the same run twice. A `ci` run gets an issue of its own. Any other workflow (the nightly `mutation`
 # run, #591) adds a comment to its open `<workflow>: main run ... is red` issue when there is one, so a run that stays red night after night
 # keeps one issue rather than filing one a night.
 #
@@ -17,6 +18,7 @@
 #      HEAD_BRANCH (its branch), RUN_URL (the run's link, for the issue), MAX_ATTEMPTS (default 3, so at most two retries),
 #      ISSUES_TOKEN (optional token that may read and write issues; defaults to GH_TOKEN),
 #      WORKFLOW_NAME (the workflow's name; default `ci`), WORKFLOW_ID (its id or file name; default `ci.yml`).
+#      PRIORITY_FIELD_ID, EFFORT_FIELD_ID, READINESS_FIELD_ID (the organisation's numeric issue-field ids; a missing one leaves that field unset).
 #
 #   - no failed job: say so and stop.
 #   - a newer run of the same workflow on the same branch: the run was replaced (a new push), so it is left alone.
@@ -173,6 +175,7 @@ file_main_failure_issue() {
   if url="$(GH_TOKEN="$issues_token" gh issue create --repo "$GH_REPO" --type Bug \
     --title "$workflow: main run $RUN_ID is red" --body-file "$body" < /dev/null)"; then
     echo "Filed issue ${url}."
+    GH_TOKEN="$issues_token" bash "$(dirname "$0")/set-issue-fields.sh" "${url##*/}" Priority=Urgent Effort=Medium Readiness=Ready
   else
     rm -f "$body"
     echo "::warning::Could not file an issue for run $RUN_ID."

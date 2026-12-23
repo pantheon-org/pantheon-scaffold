@@ -1,0 +1,3 @@
+[test]
+# Every source file keeps at least 90% of its lines and functions covered.
+coverageThreshold = 0.9

@@ -1,0 +1,13 @@
+{
+  "name": "@pantheon/issue-session-core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The harness-neutral core of the issue-session plugin, shared by its Claude Code hooks and its OpenCode plugin.",
+  "exports": {
+    ".": "./src/core/index.ts"
+  },
+  "scripts": {
+    "test": "bun test --coverage"
+  }
+}

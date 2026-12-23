@@ -15,6 +15,7 @@ bash .github/scripts/check-deny-due.sh
 bash .github/scripts/check-cli-reference.sh
 mise run test:shell
 mise run test:handover
+mise run test:issue-session
 rumdl check .
 bash .github/scripts/check-links.sh
 bash .github/scripts/check-docs-drift.sh "$(git merge-base origin/main HEAD)"

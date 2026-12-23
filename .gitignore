@@ -19,5 +19,8 @@ mutants.out*/
 .wrangler/
 .secrets/
 
-# OpenCode worktrees are full checkouts of this repository.
+# The agent folders are tracked, even where a global ignore file leaves .agents/ or .opencode/ out;
+# OpenCode's worktrees are full checkouts of this repository, so they stay out.
+!.agents/*
+!.opencode/
 .opencode/worktrees/

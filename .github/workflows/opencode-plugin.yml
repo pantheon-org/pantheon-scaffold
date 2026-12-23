@@ -1,8 +1,10 @@
 name: opencode-plugin
 
-# The OpenCode plugin tests in .opencode/plugins/handover, with the 90% coverage threshold in its
-# bunfig.toml (.opencode/plugins/handover/README.md). They use a fake OpenCode server, so they are offline and quick; the
-# workflow runs on every pull request and push to main with no path filter. Bun is pinned in mise.toml.
+# The tests of the two TypeScript plugins, .opencode/plugins/handover and the issue-session plugin (its core in
+# .agents/plugins/issue-session, its adapters in .claude/hooks and .opencode/plugins), each folder with the 90% coverage
+# threshold in its bunfig.toml (their READMEs). They use a fake OpenCode server, a fake context and a fake
+# git and gh runner, so they are offline and quick; the workflow runs on every pull request and push to main with no
+# path filter. Bun is pinned in mise.toml.
 on:
   pull_request:
     branches: [main]
@@ -39,3 +41,5 @@ jobs:
         run: mise install --locked
       - name: Run the OpenCode plugin tests with coverage
         run: mise run test:handover
+      - name: Run the issue-session plugin tests with coverage
+        run: mise run test:issue-session

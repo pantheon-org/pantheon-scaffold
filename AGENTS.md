@@ -24,7 +24,7 @@ Respect these, in this order of use:
 - The project's code is Rust. Write all new code in Rust, to the [idiomatic Rust rule](.agents/rules/rust.md).
 - GitHub Actions scripts are Shell scripts under `.github/scripts/`, each with a bats test beside the Builtin that ships it
   (`pkl/Builtins/<name>/tests/`), or in `tests/shell/` when it belongs to no Builtin.
-- No tool or test of this repository is TypeScript any more, with one recorded exception: `.opencode/plugins/handover/` is an OpenCode plugin, which can only be TypeScript ([ADR-0027](docs/adr/0027-write-the-handover-plugin-in-typescript-outside-the-rust-workspace.md)). It sits outside the cargo workspace, has no runtime dependency and is tested with `bun --cwd .opencode/plugins/handover test --coverage` (`mise run test:handover`). Everything else new is Rust. The `runner/` folder is gone (Phase 8 of `docs/ts-tooling-rust-port.md`; history: `docs/runner-file-sort.md`), and the `bun` pin stays for the handover plugin.
+- No tool or test of this repository is TypeScript any more, with two recorded exceptions: `.opencode/plugins/handover/` is an OpenCode plugin, which can only be TypeScript ([ADR-0027](docs/adr/0027-write-the-handover-plugin-in-typescript-outside-the-rust-workspace.md)), and the issue-session plugin shares one core, `.agents/plugins/issue-session/`, between its Claude Code hooks in `.claude/hooks/issue-session/` and its OpenCode plugin in `.opencode/plugins/issue-session/` ([ADR-0067](docs/adr/0067-hold-each-agent-session-to-one-issue-with-a-typescript-plugin.md)). Each sits outside the cargo workspace, has no runtime dependency and is tested with `bun test --coverage` in its folders (`mise run test:handover`, `mise run test:issue-session`). Everything else new is Rust. The `runner/` folder is gone (Phase 8 of `docs/ts-tooling-rust-port.md`; history: `docs/runner-file-sort.md`), and the `bun` pin stays for the handover plugin.
 
 ## Repository Map
 
@@ -38,6 +38,7 @@ Respect these, in this order of use:
 - `presets/`: this repository's own Presets, applied by `scaffold.pkl`.
 - `scaffold.pkl`: this repository, rendered by its own scaffold.
 - `.opencode/plugins/handover/`: the OpenCode handover plugin, a TypeScript package outside the workspace. `src/core/` is harness-neutral; `src/opencode/` is the adapter. [.opencode/plugins/handover/README.md](.opencode/plugins/handover/README.md).
+- `.agents/plugins/issue-session/`: the shared core of the issue-session plugin, which holds each session to one issue; `.claude/hooks/issue-session/` is its Claude Code hook entry, which `presets/claude-hooks.pkl` wires into `.claude/settings.json`; `.opencode/plugins/issue-session/` is its OpenCode adapter. Claude Code code stays out of `.opencode/` and OpenCode code out of `.claude/`. [.agents/plugins/issue-session/README.md](.agents/plugins/issue-session/README.md).
 - `docs/`: design and process documents. `README.md` has the reading table.
 - `docs/adr/`: architecture decision records, one file per decision, with an index in `docs/adr/README.md`. The [ADR rule](.agents/rules/adr.md) says when and how to write one.
 - `.context/`: gitignored working notes. Keep it out of every commit.

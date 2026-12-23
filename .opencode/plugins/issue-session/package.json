@@ -1,0 +1,17 @@
+{
+  "name": "@pantheon/issue-session",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The OpenCode adapter of the issue-session plugin: hold each session to one issue. The shared core is in .agents/plugins/issue-session.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "files": [
+    "src",
+    "!src/**/*.test.ts"
+  ],
+  "scripts": {
+    "test": "bun test --coverage"
+  }
+}

@@ -8,6 +8,7 @@ import { contextFiles } from "./context-files"
 import { currentBranch } from "./current-branch"
 import { fakeRun } from "./fake-run"
 import { isDirty } from "./is-dirty"
+import { hasUpstream } from "./has-upstream"
 import { headCommit } from "./head-commit"
 import { notOnRemotes } from "./not-on-remotes"
 
@@ -31,6 +32,12 @@ describe("git reads", () => {
     expect(await isDirty(fakeRun({ "git status --porcelain": ok(" M a\n") }), "/w")).toBe(true)
     expect(await isDirty(fakeRun({ "git status --porcelain": ok("") }), "/w")).toBe(false)
     expect(await isDirty(fakeRun({}), "/w")).toBeUndefined()
+  })
+
+  test("hasUpstream says whether the branch tracks a remote branch", async () => {
+    const run = fakeRun({ "git rev-parse --abbrev-ref --symbolic-full-name @{upstream}": ok("origin/x\n") })
+    expect(await hasUpstream(run, "/w")).toBe(true)
+    expect(await hasUpstream(fakeRun({}), "/w")).toBe(false)
   })
 
   test("headCommit reads HEAD, or none when git fails", async () => {

@@ -72,7 +72,7 @@ The workflow spends one short job on every completed pull request run of a watch
   2. Choose **Run workflow** and enter the id of a finished run of a bot pull request. The id is the number at the end of the run's URL.
   3. Open the **Show the issue a past run would file** job. Its summary holds the issue the workflow would file, and nothing is written.
 
-  The pull request may be closed, or on a newer commit.
+  The pull request may be closed, or on a newer commit. A closed pull request's old runs no longer name it, so the dry run finds it through the run's branch, taking the newest pull request on that branch.
 
 - **Turn it off.** Set the repository variable `BOT_PR_ISSUES` to `off`: **Settings**, then **Secrets and variables**, **Actions**, the **Variables** tab. Every job is then skipped. Delete the variable, or set any other value, to turn it back on.
 

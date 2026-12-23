@@ -27,6 +27,8 @@ The suite needs `git`, `jq`, `tar` and mikefarah `yq` v4 on the `PATH`; GitHub-h
 
 `tests/shell/tool-download.bats` tests no script file: it runs the `run:` blocks of the tool install steps of `secret-scan.yml` and of the `agnix` job of `analysis.yml` (this repository merges the `analysis` recipe), read from the rendered workflows with `yq`, with the real `curl` against a local server. It also needs `python3` for that server.
 
+`tests/shell/bot-pr-failures-workflow.bats` tests no script file either: it reads `.github/workflows/bot-pr-failures.yml` with `yq` and fails when its `workflow_run` list misses a workflow with a `pull_request` trigger, or when a job holds more scopes than its part needs ([docs/bot-pr-failures.md](../../docs/bot-pr-failures.md)). Like `tool-download.bats`, it skips when `yq` is not installed.
+
 ## A script that lives in a guide
 
 `pkl/Builtins/telemetry/tests/send-adoption-report.bats` runs the script from its asset folder, not from `.github/scripts/`, because this repository does not opt in to `telemetry`: it points `PANTHEON_SCAFFOLD` at a stand-in runner, and `curl` at a stub that answers the OIDC token request and records the report it is sent.

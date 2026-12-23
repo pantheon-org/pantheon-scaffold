@@ -154,20 +154,16 @@ pub fn relocate(root: &Path, moves: &[Move], config: &str) -> Result<String, Rel
         git(root, &["mv", m.from, m.to])
             .ok_or_else(|| RelocateError::Failed(format!("git mv {} {} failed", m.from, m.to)))?;
     }
-    let config_moved = moves.iter().any(|m| m.from == RETIRED_CONFIG);
+    let moved = moves.iter().find(|m| m.from == config);
     let presets_moved = moves.iter().any(|m| m.from == RETIRED_PRESETS);
-    let new_config = if config_moved && config == RETIRED_CONFIG {
-        NEW_CONFIG.to_owned()
-    } else {
-        config.to_owned()
-    };
+    let new_config = moved.map_or(config, |m| m.to).to_owned();
     if presets_moved {
         for preset in crate::presets::files(&root.join(".scaffold")) {
             rewrite(&root.join(".scaffold").join(&preset), one_level_deeper)?;
         }
     }
     let config_path = root.join(&new_config);
-    if config_moved && new_config == NEW_CONFIG {
+    if moved.is_some() {
         rewrite(&config_path, from_scaffold_folder)?;
         replace_in(&config_path, "\".scaffold/presets/", "\"presets/")?;
     } else if presets_moved && !new_config.starts_with(".scaffold/") {
@@ -409,6 +405,33 @@ mod tests {
             PRESET,
             "a Preset that did not move is left alone"
         );
+    }
+
+    #[test]
+    fn a_config_already_in_scaffold_is_left_alone_when_only_the_presets_move() {
+        let repo = git_repo(&[(".scaffold/config.pkl", CONFIG), ("presets/ci.pkl", PRESET)]);
+        let Plan::Moves(moves) = plan(&repo.root) else {
+            panic!("a move is planned")
+        };
+        assert_eq!(
+            relocate(&repo.root, &moves, ".scaffold/config.pkl").unwrap(),
+            ".scaffold/config.pkl"
+        );
+        assert_eq!(get(&repo.root, ".scaffold/config.pkl"), CONFIG);
+    }
+
+    #[test]
+    fn a_rendered_config_that_is_not_the_moved_one_keeps_its_path_and_text() {
+        let repo = git_repo(&[("scaffold.pkl", CONFIG), ("ci/other.pkl", CONFIG)]);
+        let Plan::Moves(moves) = plan(&repo.root) else {
+            panic!("a move is planned")
+        };
+        assert_eq!(
+            relocate(&repo.root, &moves, "ci/other.pkl").unwrap(),
+            "ci/other.pkl"
+        );
+        assert_eq!(get(&repo.root, "ci/other.pkl"), CONFIG);
+        assert!(repo.root.join(".scaffold/config.pkl").exists());
     }
 
     #[test]

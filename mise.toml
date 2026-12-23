@@ -59,6 +59,14 @@ run = "bats --print-output-on-failure tests/shell pkl/Builtins/*/tests"
 description = "Run the handover plugin tests in .opencode/plugins/handover (docs: .opencode/plugins/handover/README.md)"
 run = "bun --cwd .opencode/plugins/handover test --coverage"
 
+[tasks."test:issue-session"]
+description = "Run the issue-session plugin tests: the core, the Claude Code hooks and the OpenCode adapter (docs: .agents/plugins/issue-session/README.md)"
+run = [
+  "cd .agents/plugins/issue-session && bun test --coverage",
+  "cd .claude/hooks/issue-session && bun test --coverage",
+  "cd .opencode/plugins/issue-session && bun test --coverage",
+]
+
 [tasks.build]
 description = "Build the workspace with Mitts where it is installed, cargo where it is not (docs: .agents/rules/validation.md)"
 run = "bash .github/scripts/mitts-or-cargo.sh build --workspace --locked"

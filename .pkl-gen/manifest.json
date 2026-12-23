@@ -481,7 +481,7 @@
     },
     ".github/workflows/secret-scan.yml": {
       "class": "owned",
-      "hash": "f82843cab7bba7d4bb5193256148339d6150a5f3428bf8555420abcf72b533e3",
+      "hash": "ab489dd8d5c233e80d3e15964ef580bde5f0a376cd7053d5fce774f4969275e2",
       "builtins": [
         "secrets"
       ]

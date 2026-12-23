@@ -1,0 +1,91 @@
+{
+  "received": "2026-12-23",
+  "verified": true,
+  "report": {
+    "schema_version": 1,
+    "repository": "pantheon-org/claude-code-personalities",
+    "package_version": "0.6.1",
+    "runner_version": "0.6.1",
+    "ecosystem": "typescript",
+    "options": {
+      "binary": false,
+      "ecosystem": "typescript",
+      "features": "default",
+      "releaseShape": "published",
+      "reviewBot": "auto",
+      "skills": false
+    },
+    "builtins_present": [
+      "actionlint",
+      "actions-lock",
+      "agnix",
+      "aislop",
+      "audit-skill",
+      "backlog-issue",
+      "biome",
+      "branch-skew",
+      "claude-settings",
+      "coderabbit",
+      "commit-types",
+      "conventional-commits",
+      "ctxharness",
+      "dependabot",
+      "gitignore",
+      "hk",
+      "inline-scripts",
+      "issue-forms",
+      "markdownlint",
+      "mise",
+      "mise-ci",
+      "no-cache-files",
+      "pages",
+      "plumber",
+      "pr-agent",
+      "pr-auto-rebase",
+      "pr-issue",
+      "pull-request-template",
+      "release",
+      "release-automerge",
+      "release-bump",
+      "release-please",
+      "renovate",
+      "rulesets",
+      "rust-idioms",
+      "scaffold-check",
+      "scorecard",
+      "secrets",
+      "security",
+      "sync-labels",
+      "telemetry",
+      "upgrade",
+      "zizmor"
+    ],
+    "builtins_left_out": [
+      {
+        "name": "cargo-deny",
+        "reason": "ecosystem"
+      },
+      {
+        "name": "rumdl",
+        "reason": "option"
+      },
+      {
+        "name": "rust-ci",
+        "reason": "ecosystem"
+      },
+      {
+        "name": "rust-toolchain",
+        "reason": "ecosystem"
+      }
+    ],
+    "presets": [
+      "presets/cache-dirs.pkl",
+      "presets/gitignore.pkl",
+      "presets/plumber.pkl",
+      "presets/renovate.pkl"
+    ],
+    "drifted_files": 0,
+    "tools": [],
+    "check_passes": true
+  }
+}

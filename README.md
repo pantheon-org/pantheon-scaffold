@@ -2,19 +2,20 @@
 
 Built from the reports consumers push (see `docs/adoption.md`); nothing here is polled from GitHub, and a repository that has not opted in is not listed. A record marked unverified is a claim; one marked verified came through the verifier, which checked the repository against a GitHub OIDC token.
 
-Rendered for 2026-12-21.
+Rendered for 2026-12-23.
 
 ## Latest report per consumer
 
 | Repository | Last report | Age (days) | Package | Runner | Ecosystem | Drifted files | `check` |
 |---|---|---|---|---|---|---|---|
-| pantheon-org/claude-code-personalities | 2026-12-21 | 0 | 0.6.1 | 0.6.1 | typescript | 0 | passes |
+| pantheon-org/claude-code-personalities | 2026-12-23 | 0 | 0.6.1 | 0.6.1 | typescript | 0 | passes |
 
 ## Package versions over time
 
 | Date | Package versions in use that day |
 |---|---|
 | 2026-12-21 | 0.6.1 ×1 |
+| 2026-12-23 | 0.6.1 ×1 |
 
 ## Options and Builtins in use
 
@@ -51,4 +52,4 @@ None.
 
 | Repository | Reports (date: drifted files) |
 |---|---|
-| pantheon-org/claude-code-personalities | 2026-12-21: 0 |
+| pantheon-org/claude-code-personalities | 2026-12-21: 0, 2026-12-23: 0 |

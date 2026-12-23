@@ -224,7 +224,7 @@ Expect these, all of which were checked in the proof against the four repositori
 Your repository has an `hk.pkl` with the pre-commit and pre-push steps written out. The package's seed imports the same steps from `hk.shared.pkl`, which the runner owns. A seed is never written over an existing file, so until you migrate it the shared steps never run. `migrate` says so on a `warning` line, and `check`, `render` and `doctor` keep warning while `hk.pkl` has no `import "hk.shared.pkl"` line:
 
 ```text
-hk.pkl is the repository's own and does not import hk.shared.pkl, so the scaffold's hook steps in hk.shared.pkl never run. Fix: adopt them with the one-off steps in docs/adopting.md#one-off-hkpkl, which keep your own steps, or leave the hk Builtin out with `without { "hk" }` in the options of scaffold.pkl
+hk.pkl is the repository's own and does not import hk.shared.pkl, so the scaffold's hook steps in hk.shared.pkl never run. Fix: adopt them with the one-off steps in docs/adopting.md#one-off-hkpkl, which keep your own steps, or leave the hk Builtin out with `without { "hk" }` in the options of the scaffold config
 ```
 
 There are two ways out. To keep only your own steps, add `without { "hk" }` to the options of the scaffold config and render: `hk.shared.pkl` is no longer rendered and the warning stops (see [Leaving builtins out](#leaving-builtins-out-optionswithout) for what else leaving `hk` out removes and keeps). To adopt the shared steps and keep your own, migrate `hk.pkl` once, from the repository root:

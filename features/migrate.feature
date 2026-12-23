@@ -498,6 +498,34 @@ Feature: migrate
     And I run "doctor --root <repo> --allow-local-package <package>"
     Then the output contains ".release-please-manifest.json is at 0.0.0, older than the latest release tag v1.2.2"
 
+  Scenario: migrate warns when simple would not bump the Cargo.toml version and when a second tool writes releases
+    # #762: nakkash keeps its version in [workspace.package], releases from a tag-triggered workflow and writes CHANGELOG.md from changelog.d/.
+    Given a new git repository
+    And I write '[workspace]\nmembers = ["crates/*"]\n\n[workspace.package]\nversion = "1.0.0"\n' to the file "Cargo.toml"
+    And I write 'name: Release\non:\n  push:\n    tags: ["v*"]\njobs:\n  publish:\n    runs-on: ubuntu-latest\n    steps:\n      - run: gh release create "$GITHUB_REF_NAME"\n' to the file ".github/workflows/release.yml"
+    And I write 'Added a thing.\n' to the file "changelog.d/one.md"
+    And I commit everything
+    When I run "migrate --root <repo> --allow-local-package <package> --ecosystem rust --toolchain 1.96.1"
+    Then the exit code is 0
+    And the output contains "release    .release-please-manifest.json starts at 1.0.0: there is no release tag, and Cargo.toml holds 1.0.0"
+    And the output contains "release    release-please-config.json gets release-type simple: no release-please workflow or config sets one"
+    And the output contains "warning    release-please-config.json gets release-type simple, which does not bump the version in Cargo.toml [workspace.package]. Fix: after --write, add"
+    And the output contains "warning    .github/workflows/release.yml runs on a tag push, and release-please also creates the tag and a published GitHub release"
+    And the output contains "warning    changelog.d/ holds changelog fragments, and release-please also writes CHANGELOG.md from the commit messages"
+    And the file "scaffold.pkl" does not exist
+
+  Scenario: with --binary migrate leaves out the Cargo.toml and tag warnings, which cargo-dist covers
+    Given a new git repository
+    And I write '[workspace]\nmembers = ["crates/*"]\n\n[workspace.package]\nversion = "1.0.0"\n' to the file "Cargo.toml"
+    And I write 'name: Release\non:\n  push:\n    tags: ["v*"]\njobs: {}\n' to the file ".github/workflows/release.yml"
+    And I write 'Added a thing.\n' to the file "changelog.d/one.md"
+    And I commit everything
+    When I run "migrate --root <repo> --allow-local-package <package> --ecosystem rust --toolchain 1.96.1 --binary --crate-name demo"
+    Then the exit code is 0
+    And the output does not contain "which does not bump the version in Cargo.toml"
+    And the output does not contain "runs on a tag push"
+    And the output contains "warning    changelog.d/ holds changelog fragments"
+
   Scenario: with no release history migrate says so and seeds 0.0.0 and simple
     Given a new empty repository
     When I run "migrate --root <repo> --allow-local-package <package>"
@@ -555,7 +583,7 @@ Feature: migrate
     And the output contains "Job `hygiene` fits the analysis domain: add what it still needs there, in analysis.yml once"
     And the output contains "Presets.amendWorkflow(workflows, "
     And the output contains "Or keep .github/workflows/ai-hygiene.yml: add"
-    And the output contains "to duplicateIgnore in the options of scaffold.pkl"
+    And the output contains "to duplicateIgnore in the options of the scaffold config"
     When I run "migrate --root <repo> --allow-local-package <package> --write"
     Then the exit code is 0
     When I run "check <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"

@@ -1140,6 +1140,14 @@ fn run_migrate(flags: &Flags, env: &Env, io: &mut Io) -> Result<i32, String> {
         .entries
         .retain(|e| Some(&e.path) != shadowing.as_ref());
     let counts = print_migration_report(&report, io);
+    let shape = if request.binary {
+        scaffold_core::release_history::ReleaseShape::CargoDist
+    } else {
+        scaffold_core::release_history::ReleaseShape::Published
+    };
+    for warning in scaffold_core::release_history::detect(&flags.root).release_warnings(shape) {
+        io.say(&format!("warning    {warning}"));
+    }
     for warning in scaffold_core::hk_shared::warnings(&contract, &flags.root) {
         io.say(&format!("warning    {warning}"));
     }

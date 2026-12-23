@@ -31,7 +31,7 @@ pub fn warnings(contract: &Contract, root: &Path) -> Vec<String> {
         return Vec::new();
     }
     vec![format!(
-        "{HOOKS} is the repository's own and does not import {SHARED}, so the scaffold's hook steps in {SHARED} never run. Fix: adopt them with the one-off steps in docs/adopting.md#one-off-hkpkl, which keep your own steps, or leave the hk Builtin out with `without {{ \"hk\" }}` in the options of scaffold.pkl"
+        "{HOOKS} is the repository's own and does not import {SHARED}, so the scaffold's hook steps in {SHARED} never run. Fix: adopt them with the one-off steps in docs/adopting.md#one-off-hkpkl, which keep your own steps, or leave the hk Builtin out with `without {{ \"hk\" }}` in the options of the scaffold config"
     )]
 }
 

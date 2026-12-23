@@ -96,7 +96,7 @@ The report says what it found, one line each: `tool       markdown lint: markdow
 A repository often has its own workflow for a check the scaffold now renders: claude-code-personalities kept `ai-hygiene.yml`, which runs ctxharness and aislop through `mise run ctx` and `mise run slop:check`, beside the rendered `aislop.yml` and `agent-docs.yml`. `migrate` lists such a file as `per-repo` and, on a `duplicate` line, says what it duplicates:
 
 ```text
-duplicate  .github/workflows/ai-hygiene.yml runs aislop and ctxharness in job `hygiene`, which the aislop and ctxharness Builtins also run (.github/workflows/aislop.yml, .github/workflows/agent-docs.yml). Keep the Builtins: move what only .github/workflows/ai-hygiene.yml does into a Preset, then `git rm .github/workflows/ai-hygiene.yml`. Job `hygiene` fits the analysis domain: add what it still needs there, in analysis.yml once `workflowLayout { ["analysis"] = "merged" }` renders it, with `Presets.amendWorkflow(workflows, "analysis", (w) -> w.addJob("<name>", new Jobs.Job { ... }))`. Or keep .github/workflows/ai-hygiene.yml: add ".github/workflows/ai-hygiene.yml" to duplicateIgnore in the options of scaffold.pkl (docs/migrate.md#a-workflow-that-duplicates-a-builtin)
+duplicate  .github/workflows/ai-hygiene.yml runs aislop and ctxharness in job `hygiene`, which the aislop and ctxharness Builtins also run (.github/workflows/aislop.yml, .github/workflows/agent-docs.yml). Keep the Builtins: move what only .github/workflows/ai-hygiene.yml does into a Preset, then `git rm .github/workflows/ai-hygiene.yml`. Job `hygiene` fits the analysis domain: add what it still needs there, in analysis.yml once `workflowLayout { ["analysis"] = "merged" }` renders it, with `Presets.amendWorkflow(workflows, "analysis", (w) -> w.addJob("<name>", new Jobs.Job { ... }))`. Or keep .github/workflows/ai-hygiene.yml: add ".github/workflows/ai-hygiene.yml" to duplicateIgnore in the options of the scaffold config (docs/migrate.md#a-workflow-that-duplicates-a-builtin)
 ```
 
 - **What is read.** Every workflow directly under `.github/workflows/` that the package does not render: the actions of its `uses:` values, the text of its `run:` steps, and, one step further, the mise tasks (`mise run <task>`, from `mise.toml`, `.mise.toml`, `.mise/tasks/` or `mise-tasks/`) and package scripts (`npm run`, `bun run`, `pnpm run`, `yarn run`, from `package.json`) those steps call.
@@ -126,10 +126,20 @@ release    release-please-config.json gets release-type node: it is set in .gith
 ```
 
 - **Nothing is guessed.** A release type is seeded only when the repository sets one. A `package.json` alone does not make the type `node`, because many repositories keep one only for their tooling. When none is set, the report says `gets release-type simple: no release-please workflow or config sets one`; after `--write` the seeded file is the repository's to change.
+- **What would change is a warning, with its fix.** Under the report, `migrate` prints a `warning` line for each release behaviour the seeds would change, on a dry run and on `--write`, once: nothing checks the seeded files again afterwards. The lines and their fixes are in the table below.
 - **The tag wins over the version file.** A release tag is what release-please continues from. When the version file holds another version, the report says so on its own line. A version that is not `x.y.z` (such as `0.1.0.dev0`) is named and not used.
 - **When nothing is found**, the report says `starts at 0.0.0: there is no release tag and no version in package.json, Cargo.toml or pyproject.toml` and the options are not written, so the seeds are the package's own.
 - **A file the repository already has is kept**, as every seed is: the report says `is the repository's own and is kept`, and nothing is seeded into it.
 - **Fetch the tags first.** `migrate` reads the tags in the local clone; a shallow clone or one made with `--no-tags` has none, and the report then says there is no release tag. Run `git fetch --tags` before `migrate`.
+
+| When | The fix the line names |
+|---|---|
+| No type is set, the config is not the repository's own, no `--binary`, and the root `Cargo.toml` holds a version in `[package]` | Set `"release-type": "rust"` for the `.` package |
+| The same, with the version only in `[workspace.package]` (a virtual workspace, which the `rust` type cannot bump) | Add `{"type": "toml", "path": "Cargo.toml", "jsonpath": "$.workspace.package.version"}` to `extra-files` of the `.` package |
+| No `--binary`, and a workflow with no release-please step runs on `push: tags:` | release-please creates the tag and a published release, so a step that creates the release again fails: upload to that release instead |
+| `changelog.d/`, `.changeset/`, `.changes/` or `newsfragments/` is a folder | release-please also writes `CHANGELOG.md`: drop the fragment tool, or set `"skip-changelog": true` |
+
+With `--binary` the release is cargo-dist's: the type is `rust` and the tag-triggered `release.yml` is the scaffold's own, so only the fragment line can appear.
 
 `doctor` keeps the manifest in step afterwards: it warns when the `.` version of `.release-please-manifest.json` is older than the latest release tag, because release-please would then propose versions that already exist, and it names the version to set.
 

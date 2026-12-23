@@ -1,4 +1,4 @@
-# ADR-0068: Hold each agent session to one issue with a TypeScript plugin
+# ADR-0067: Hold each agent session to one issue with a TypeScript plugin
 
 - **Status:** Accepted
 - **Date:** 2026-12-23

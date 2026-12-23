@@ -1,4 +1,4 @@
-// The issue-session plugin's Claude Code hooks (#801, ADR-0068): this repository's own, so a preset adds them to the
+// The issue-session plugin's Claude Code hooks (#801, ADR-0067): this repository's own, so a preset adds them to the
 // .claude/settings.json the claude-settings Builtin renders. Each hook runs the plugin's one entry, which reads the event from
 // stdin. Where Bun is not on the path the hook exits 0 and does nothing; ISSUE_SESSION_DISABLE=1 turns every hook off.
 // .opencode/plugins/issue-session/README.md says what each hook does.

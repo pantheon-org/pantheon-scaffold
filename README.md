@@ -52,7 +52,7 @@ Dropped for now: the rest of repository governance (merge settings), pklr, Windo
 | Refuse a committed merge-conflict marker, in the pre-commit hook and in CI (`options.conflictMarkers`) | [docs/workflow-layer.md](docs/workflow-layer.md#the-conflict-markers-builtin) |
 | Tell the other live sessions what landed, and what not to duplicate | [docs/session-notices.md](docs/session-notices.md), the rule in [.agents/rules/notices.md](.agents/rules/notices.md) |
 | List the agent worktrees and remove the finished ones without losing work | [docs/worktrees.md](docs/worktrees.md) |
-| Hold each agent session to one issue: refuse another issue's branch, keep the title, gate the archive | [.opencode/plugins/issue-session/README.md](.opencode/plugins/issue-session/README.md), [ADR-0068](docs/adr/0068-hold-each-agent-session-to-one-issue-with-a-typescript-plugin.md) |
+| Hold each agent session to one issue: refuse another issue's branch, keep the title, gate the archive | [.opencode/plugins/issue-session/README.md](.opencode/plugins/issue-session/README.md), [ADR-0067](docs/adr/0067-hold-each-agent-session-to-one-issue-with-a-typescript-plugin.md) |
 | Write, pick up or close a session handover | [the session-handover skill](.agents/skills/session-handover/SKILL.md), the plugin in [.opencode/plugins/handover/README.md](.opencode/plugins/handover/README.md) |
 | Store a GitHub App token in fnox on a new machine | [docs/guides/fnox-github-app-token.md](docs/guides/fnox-github-app-token.md) |
 | Create the adoption reporter GitHub App | [docs/guides/create-reporter-github-app.md](docs/guides/create-reporter-github-app.md) |

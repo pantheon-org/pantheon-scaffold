@@ -4,7 +4,7 @@ These rules apply to every TypeScript file in this repository. That is `.opencod
 and `.opencode/plugins/issue-session/` today: everything else is Rust ([AGENTS.md](../../AGENTS.md)), and
 the two packages are the recorded exceptions
 ([ADR-0027](../../docs/adr/0027-write-the-handover-plugin-in-typescript-outside-the-rust-workspace.md),
-[ADR-0068](../../docs/adr/0068-hold-each-agent-session-to-one-issue-with-a-typescript-plugin.md)).
+[ADR-0067](../../docs/adr/0067-hold-each-agent-session-to-one-issue-with-a-typescript-plugin.md)).
 A new TypeScript file anywhere else needs an ADR before it exists.
 
 ## Rule 1: Arrow Functions Only
@@ -772,4 +772,4 @@ dependency, so its Claude Code hooks and its OpenCode plugin work in every workt
 install. It meets Rule 9 because it handles no dates, and misses Rule 15: its boundary types are
 plain interfaces read by hand-written guards. Its Claude Code entry reads one JSON document on stdin
 and takes no argument, so it is a hook handler, not a CLI script, and Rules 6, 12 and 13 do not apply
-([ADR-0068](../../docs/adr/0068-hold-each-agent-session-to-one-issue-with-a-typescript-plugin.md)).
+([ADR-0067](../../docs/adr/0067-hold-each-agent-session-to-one-issue-with-a-typescript-plugin.md)).

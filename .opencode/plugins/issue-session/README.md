@@ -1,6 +1,6 @@
 # @pantheon/issue-session
 
-Holds each Claude Code and OpenCode session in this repository to one GitHub issue. It binds the session to an issue, refuses a branch or a pull request for another issue, keeps the title `#<issue> <summary>` and then `· PR #<n>`, and lets the session archive only once its pull request has merged and nothing would be lost. [ADR-0068](../../../docs/adr/0068-hold-each-agent-session-to-one-issue-with-a-typescript-plugin.md) records why it exists and why it is TypeScript; #801 is its issue.
+Holds each Claude Code and OpenCode session in this repository to one GitHub issue. It binds the session to an issue, refuses a branch or a pull request for another issue, keeps the title `#<issue> <summary>` and then `· PR #<n>`, and lets the session archive only once its pull request has merged and nothing would be lost. [ADR-0067](../../../docs/adr/0067-hold-each-agent-session-to-one-issue-with-a-typescript-plugin.md) records why it exists and why it is TypeScript; #801 is its issue.
 
 It is a guard on the commands an agent usually runs, not a seal. A command built at run time (a script, an alias, `eval`, a variable), the user's own terminal and GitHub's web UI do not pass through it.
 
@@ -57,6 +57,7 @@ Measured on 23-12-2026 on this repository: a refused or allowed command takes 30
 ## Wiring
 
 - Claude Code: `presets/claude-hooks.pkl` adds the four hooks to the `.claude/settings.json` that the `claude-settings` Builtin renders. Change the preset and run `render`, never the file. A session reads its hooks when it starts, so a session that was running before the change does not have them.
+- The Claude desktop app starts a session in a worktree with `--project-config-root` set to the main checkout, so it reads the main checkout's `.claude/settings.json`, not the worktree's. A change to the hooks reaches desktop sessions only once the main checkout has it. On 23-12-2026 a desktop session in a worktree ran none of the hooks from that worktree's settings, while a `claude -p` session started in the same folder ran them all.
 - OpenCode discovers the package under `.opencode/plugins/`. `!.opencode/` in `.gitignore` (from `presets/gitignore.pkl`) keeps it tracked where a global ignore file leaves `.opencode/` out.
 
 ## Layout

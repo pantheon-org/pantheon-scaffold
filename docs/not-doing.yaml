@@ -6,7 +6,7 @@ entries:
   - id: no-luxon-zod-in-handover-plugin
     what: Adding Luxon and Zod as runtime dependencies of the handover and issue-session plugins
     why: >-
-      ADR-0027 and ADR-0068 promise no runtime dependency, so each package
+      ADR-0027 and ADR-0067 promise no runtime dependency, so each package
       loads in OpenCode, and runs as a Claude Code hook, in every worktree
       without an install. Luxon and Zod would break that property to satisfy
       Rules 9 and 15 of the TypeScript standards; the other rules are met

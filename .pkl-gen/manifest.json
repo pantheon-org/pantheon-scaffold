@@ -575,7 +575,7 @@
   "presets": {
     "presets/adoption-receiver.pkl": "186cf25cf095e118de08bead33e76ca4cfde2bf56921a31a98184b9d7e0c953d",
     "presets/backlog-issue.pkl": "176195d7c54ec94011959569a752375e9358cf6349f9d53542cdd6ddc6583ff3",
-    "presets/claude-hooks.pkl": "6db33983617892c3ce5545d20b4f9bd39422363c2e159d538682178e5cdcf08c",
+    "presets/claude-hooks.pkl": "bb83a277f5e753cb406a6589bb3ed0a2fd0c7633cac2bb7bf7caf8c02d9b1671",
     "presets/gitignore.pkl": "10d781896886f3e3dc1ed8d5c10c6f703511669a6926b24ac5bdc06a9260bf54",
     "presets/labels.pkl": "308c3729d9335fadb96ddb2a10334faa3c7dbadd765589020cfa76c3108174ad",
     "presets/own-deny.pkl": "d38d4d58785dc046fb7ebb4a9eb0d8fcf9a7b7b31d584befbd893f65d8f0d2e9",

@@ -1,4 +1,4 @@
-# ADR-0065: Let a Preset remove a built-in job with removeJob
+# ADR-0066: Let a Preset remove a built-in job with removeJob
 
 - **Status:** Accepted
 - **Date:** 2026-12-23

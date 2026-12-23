@@ -39,6 +39,8 @@ The workspace tests run real tools from the PATH: `pkl`, `hk`, `mise`, `shellche
 
 When a change touches a workflow Builtin, also run `zizmor --offline --min-severity high .github/workflows` with zizmor at the version in `pkl/Tools.pkl`, as the `zizmor` job does: an audit can crash on an expression with no finding listed, and actionlint does not see it.
 
+The `arbitre` workflow reports [arbitre](https://github.com/jdx/arbitre)'s findings on the workflows and never fails on them ([ADR-0065](../../docs/adr/0065-run-arbitre-as-an-advisory-workflow-linter.md)). To see them before pushing, run `mise install --locked github:jdx/arbitre` once, then `mise x github:jdx/arbitre -- arbitre`. A finding the repository accepts goes in `.github/arbitre.yaml` with its reason.
+
 When a change touches a skill under `.agents/skills/`, the `Audit skills` job validates and grades every skill, and fails below B. The auditor is not pinned in `mise.toml`, so a local run needs the release binary on the PATH; the two commands and the bar are in [agent-skills.md](../../docs/agent-skills.md#running-the-auditor), and the job runs the same script, `.github/scripts/audit-skills.sh`.
 
 These commands are the minimum, not the whole of CI. When a change can alter what a repository renders (anything under `pkl/`, the fixtures or the option matrix), also run the frozen-baseline snapshot and compare, as [rendered-files.md](rendered-files.md#the-frozen-baseline) says. A CI failure that none of these commands reproduces is written down in [failures.md](failures.md).

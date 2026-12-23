@@ -358,3 +358,23 @@ entries:
       text: "#521"
       url: https://github.com/pantheon-org/pantheon-scaffold/issues/521#issuecomment-8004574403
     review_by: "2027-06-23"
+  - id: no-diffora-review-pages
+    what: Diffora review pages for this repository's pull requests, hosted or built in CI
+    why: >-
+      Diffora turns a pull request into a written review and a map of the
+      system as one HTML page, but building that page here means an LLM API
+      key held as a repository secret and paid for on every pull request. The
+      owner judged that a step too far even for a one-off trial, so #807
+      stopped before any run. The hosted site cannot be used from the owner's
+      work browser, Diffora traces no Rust callers or callees, and PR-Agent
+      already reviews pull requests here.
+    decided: "2026-12-23"
+    status: active
+    reopen_if: >-
+      Diffora can build a page for this repository without an LLM key that
+      the repository holds, for example as an app that runs on its own
+      credentials.
+    decided_in:
+      text: "#807"
+      url: https://github.com/pantheon-org/pantheon-scaffold/issues/807
+    review_by: "2027-06-23"

@@ -82,7 +82,7 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
             ["GH_TOKEN"] = "${{ steps.app-token.outputs.token }}"
             ["LATEST"] = "${{ steps.latest.outputs.latest }}"
           }
-          run = "mise x -- pantheon-scaffold upgrade \"$LATEST\" --config scaffold.pkl\n"
+          run = "mise x -- pantheon-scaffold upgrade \"$LATEST\"\n"
         }
         when (opts.actionsLock && Presence.forOptions(opts).has("actions-lock")) { actionsLock.regenerate }
         new {

@@ -7,7 +7,7 @@ Feature: changed-path policy of the rendered workflows
   Scenario: the default render gates required jobs instead of filtering the workflow trigger
     Given a new git repository
     And the project "path-policy"
-    When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
     And the file ".github/scripts/changed-paths.sh" exists
     And the file ".github/workflows/rust-ci.yml" contains "  changes:\n"
@@ -19,7 +19,7 @@ Feature: changed-path policy of the rendered workflows
   Scenario: a documentation-only change sets docs and skips every compiling or scanning category
     Given a new git repository
     And the project "path-policy"
-    When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     And I commit everything
     And I write "# notes\n" to the file "docs/page.md"
     And I commit everything
@@ -32,7 +32,7 @@ Feature: changed-path policy of the rendered workflows
   Scenario: a pkl-only change sets pkl and the package gates and skips Rust
     Given a new git repository
     And the project "path-policy"
-    When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     And I commit everything
     And I write "// changed\n" to the file "pkl/Config.pkl"
     And I commit everything
@@ -45,7 +45,7 @@ Feature: changed-path policy of the rendered workflows
   Scenario: alwaysRun removes the job gating and the merged recipe loses its classifier
     Given a new git repository
     And the project "path-policy-always-run"
-    When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
     And the file ".github/workflows/rust-ci.yml" does not contain "Changed paths"
     And the file ".github/workflows/rust-ci.yml" does not contain "needs.changes"

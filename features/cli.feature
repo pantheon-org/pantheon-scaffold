@@ -25,12 +25,12 @@ Feature: command line
   Scenario: a config that reads a local package is refused without --allow-local-package
     Given a new empty repository
     And the project "without-none"
-    When I run "contract <repo>/scaffold.pkl"
+    When I run "contract <repo>/.scaffold/config.pkl"
     Then the exit code is 1
     And the error contains "Refusing to read"
 
   Scenario: contract --json prints the contract
     When I run "contract <fixture:minimal> --json --allow-local-package <package>"
     Then the exit code is 0
-    And the output contains '"schemaVersion":2'
+    And the output contains '"schemaVersion":3'
     And the output contains '"path":"rust-toolchain.toml"'

@@ -31,7 +31,7 @@ pub fn warnings(contract: &Contract, root: &Path) -> Vec<String> {
         return Vec::new();
     }
     vec![format!(
-        "{HOOKS} is the repository's own and does not import {SHARED}, so the scaffold's hook steps in {SHARED} never run. Fix: adopt them with the one-off steps in docs/adopting.md#one-off-hkpkl, which keep your own steps, or leave the hk Builtin out with `without {{ \"hk\" }}` in the options of scaffold.pkl"
+        "{HOOKS} is the repository's own and does not import {SHARED}, so the scaffold's hook steps in {SHARED} never run. Fix: adopt them with the one-off steps in docs/adopting.md#one-off-hkpkl, which keep your own steps, or leave the hk Builtin out with `without {{ \"hk\" }}` in the options of the scaffold config"
     )]
 }
 
@@ -48,7 +48,7 @@ mod tests {
             .map(|p| json!({"path": p, "class": if *p == HOOKS { "seed" } else { "owned" }, "mode": "0644", "content": "x"}))
             .collect();
         parse_contract(&json!({
-            "schemaVersion": 2, "files": files, "pins": [],
+            "schemaVersion": 3, "files": files, "pins": [],
             "escapeHatch": {"uses": 0, "constructs": 0}
         }))
         .expect("a valid contract")

@@ -279,7 +279,7 @@ if [ "${#files[@]}" -gt 0 ]; then
           wf_name="$(basename "$wf")"
           key="${wf_name%.yml}"
           key="${key%.yaml}"
-          warn "required check \"$context\" in $dir/$file_name comes from $workflows_dir/$wf_name, which is path-filtered on pull requests: set options.alwaysRun { \"$key\" } in scaffold.pkl and re-render, or remove the paths filter"
+          warn "required check \"$context\" in $dir/$file_name comes from $workflows_dir/$wf_name, which is path-filtered on pull requests: set options.alwaysRun { \"$key\" } in the scaffold config and re-render, or remove the paths filter"
         fi
       done
     done <<< "$contexts"

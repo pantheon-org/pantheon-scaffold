@@ -6,7 +6,7 @@ Feature: the branch-skew builtin
   Scenario: the default renders the script and the pre-push step
     Given a new git repository
     And the project "branch-skew"
-    When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
     And the file ".github/scripts/check-branch-skew.sh" contains "git merge origin/main"
     And the file ".github/scripts/check-branch-skew.sh" has the mode "755"
@@ -15,7 +15,7 @@ Feature: the branch-skew builtin
   Scenario: leaving the builtin out renders neither
     Given a new git repository
     And the project "branch-skew-left-out"
-    When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
     And the file ".github/scripts/check-branch-skew.sh" does not exist
     And the file "hk.shared.pkl" does not contain "branch-skew"

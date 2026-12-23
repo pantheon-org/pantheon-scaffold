@@ -1,6 +1,6 @@
 ---
 name: migrate-repository
-description: Walk an agent through bringing an existing repository under pantheon-scaffold with `pantheon-scaffold migrate`. Use when asked to onboard, adopt or migrate a repository, when a `migrate` dry run reports drifted files, or when someone must choose between keeping a file as a Preset and replacing it with the scaffold's file. It reads each drifted file's difference, sorts it as cosmetic, a pin or timeout, or a change of behaviour, recommends keep or overwrite per file, asks the owner about behaviour changes only, then writes, files an issue for each kept addition other repositories would want, checks and opens one pull request. Not for upgrading a repository that already has a scaffold.pkl, and not for adding a Builtin.
+description: Walk an agent through bringing an existing repository under pantheon-scaffold with `pantheon-scaffold migrate`. Use when asked to onboard, adopt or migrate a repository, when a `migrate` dry run reports drifted files, or when someone must choose between keeping a file as a Preset and replacing it with the scaffold's file. It reads each drifted file's difference, sorts it as cosmetic, a pin or timeout, or a change of behaviour, recommends keep or overwrite per file, asks the owner about behaviour changes only, then writes, files an issue for each kept addition other repositories would want, checks and opens one pull request. Not for upgrading a repository that already has a scaffold config, and not for adding a Builtin.
 ---
 
 # Migrate a repository under pantheon-scaffold
@@ -13,7 +13,7 @@ A drifted file is not a defect. It is a file the repository wrote before the sca
 
 - The repository root is your working directory, with `.git` in it and a clean tree.
 - `pantheon-scaffold`, `mise` and `gh` are on the `PATH`, and `gh` is signed in. `migrate` pins a verified release through `gh`.
-- The repository has no `scaffold.pkl` yet. With one, use `pantheon-scaffold upgrade` instead.
+- The repository has no scaffold config yet (`.scaffold/config.pkl`, `.scaffold.pkl` or an older `scaffold.pkl`). With one, use `pantheon-scaffold upgrade` instead.
 
 ## When to Use
 
@@ -23,7 +23,7 @@ A drifted file is not a defect. It is a file the repository wrote before the sca
 
 ## When Not to Use
 
-- The repository already renders from a `scaffold.pkl`: that is `upgrade` or `render`.
+- The repository already renders from a scaffold config: that is `upgrade` or `render`.
 - You need to change what a Builtin renders: that is a change to the scaffold itself, not a migration.
 - The owner wants every file replaced without review: run `migrate --accept-builtins --write` and skip the sorting.
 
@@ -45,7 +45,7 @@ pantheon-scaffold migrate --toolchain <version>   # a Rust repository; leave --t
 
 Pass `--ecosystem`, `--composite-action`, `--git-dependency-ignore` and `--features` the way the repository already works, or files will show as drifted for that reason alone. Save the report.
 
-Read the `tool` lines at the top: they name the linters and formatters the repository already runs (markdownlint, Biome, Prettier, ESLint). Where the scaffold has a Builtin for one (markdownlint, Biome), `migrate` writes the option (`markdownlint = true`, `biome = true`) into the generated `scaffold.pkl`, so the scaffold runs the tool the repository has and leaves `rumdl` out; never add the scaffold's second tool beside it. Prettier and ESLint are only reported. Read the `skill` lines too: a `skills/<name>/SKILL.md` makes `migrate` write `skills = true` and `skillName`, so the scaffold audits it, and the first audit can fail below B; tell the owner. With several skills `migrate` stops and asks for `--skills --skill-name <name>`; ask the owner which one. A skill under `.agents/skills/` is a development skill and is only reported (docs/migrate.md, "Skills the repository ships"). File an issue for any tool you meet that the matrix does not list (docs/migrate.md, "Tools the repository already uses").
+Read the `tool` lines at the top: they name the linters and formatters the repository already runs (markdownlint, Biome, Prettier, ESLint). Where the scaffold has a Builtin for one (markdownlint, Biome), `migrate` writes the option (`markdownlint = true`, `biome = true`) into the generated `.scaffold/config.pkl`, so the scaffold runs the tool the repository has and leaves `rumdl` out; never add the scaffold's second tool beside it. Prettier and ESLint are only reported. Read the `skill` lines too: a `skills/<name>/SKILL.md` makes `migrate` write `skills = true` and `skillName`, so the scaffold audits it, and the first audit can fail below B; tell the owner. With several skills `migrate` stops and asks for `--skills --skill-name <name>`; ask the owner which one. A skill under `.agents/skills/` is a development skill and is only reported (docs/migrate.md, "Skills the repository ships"). File an issue for any tool you meet that the matrix does not list (docs/migrate.md, "Tools the repository already uses").
 
 Read any `warning` line under the report. `hk.pkl is the repository's own and does not import hk.shared.pkl` means the scaffold's hook steps would never run: ask the owner whether to adopt them (the one-off steps in docs/adopting.md, "One-off: hk.pkl", which keep the repository's own steps) or to leave the hk Builtin out with `without { "hk" }`.
 
@@ -93,7 +93,7 @@ Read the `orphaned` lines of the dry run first: each names a script or action th
 mise lock
 ```
 
-Verify: the command exits 0 and prints the Presets proof for each kept file; `git status` lists `scaffold.pkl`, the new files and `presets/`.
+Verify: the command exits 0 and prints the Presets proof for each kept file; `git status` lists `.scaffold/config.pkl`, the new files and `.scaffold/presets/`.
 
 ### 6. Findings to feed back
 
@@ -111,7 +111,7 @@ Verify: every `adds` block is either covered by an issue (new or existing) or na
 ### 7. Check, then open one pull request
 
 ```bash
-pantheon-scaffold check scaffold.pkl
+pantheon-scaffold check
 ```
 
 Expected result: exit 0. Open one pull request from the branch. Its description lists each drifted file with the choice and the reason, so the reviewer reads the decisions, not the diff.
@@ -123,7 +123,7 @@ Verify: the repository's own CI is green and every review comment is answered be
 ```bash
 pantheon-scaffold migrate --toolchain 1.96.1                 # dry run
 pantheon-scaffold migrate --toolchain 1.96.1 --keep .gitignore --accept-builtins --write
-pantheon-scaffold check scaffold.pkl                         # Expected result: exit 0
+pantheon-scaffold check                         # Expected result: exit 0
 ```
 
 ## Anti-Patterns
@@ -162,7 +162,7 @@ Consequence: a step that merges a release or posts a comment is dropped without 
 
 WHY: a kept file is reproduced byte for byte by its Preset, and the runner proves it. An edit during the migration breaks that proof and mixes two reviews in one pull request.
 
-BAD: tidying a kept workflow while moving it into `presets/`.
+BAD: tidying a kept workflow while moving it into `.scaffold/presets/`.
 
 GOOD: migrate it unchanged, then open a separate pull request for the tidy-up.
 

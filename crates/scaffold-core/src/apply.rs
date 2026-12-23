@@ -7,8 +7,8 @@ use crate::contract::{Contract, ContractError, ContractFile, FileClass, Mode};
 use crate::guard::delete_guard;
 use crate::lock::{LockError, LockOptions, acquire_lock};
 use crate::manifest::{
-    MANIFEST_PATH, Manifest, ManifestEntry, ManifestError, TOOL_DIR, read_manifest,
-    serialise_manifest, sha256,
+    Manifest, ManifestEntry, ManifestError, ManifestPlace, OLD_MANIFEST_PATH, TOOL_DIR,
+    read_manifest, serialise_manifest, sha256,
 };
 use crate::mode::{ModeSource, set_executable};
 use crate::paths::{PathError, find_case_collisions, resolve_inside};
@@ -29,6 +29,9 @@ pub struct Options {
     pub adopt: std::collections::BTreeSet<String>,
     /// Turns a warning of the plan into a refusal, so nothing is written (`--strict`).
     pub strict: bool,
+    /// Where the manifest is written: `.scaffold/manifest.json` for a consumer, which also removes the old file, or
+    /// `.pkl-gen/manifest.json` for the package's own repository (ADR-0062, ADR-0064).
+    pub manifest: ManifestPlace,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -510,18 +513,30 @@ pub fn apply(contract: &Contract, root: &Path, opts: &Options) -> Result<Report,
     run(contract, root, opts)
 }
 
+/// Writes the manifest in `place`. Writing `.scaffold/manifest.json` removes `.pkl-gen/manifest.json` afterwards, so a consumer
+/// ends with one manifest; the old one is removed only once the new one is written.
 fn write_manifest(
     root: &Path,
     manifest: &Manifest,
     only_if_changed: bool,
+    place: ManifestPlace,
 ) -> Result<(), ApplyError> {
-    std::fs::create_dir_all(root.join(TOOL_DIR)).map_err(|e| io_error(TOOL_DIR, &e))?;
-    let path = root.join(MANIFEST_PATH);
-    let text = serialise_manifest(manifest);
-    if only_if_changed && std::fs::read_to_string(&path).is_ok_and(|existing| existing == text) {
-        return Ok(());
+    let name = place.path();
+    let path = root.join(name);
+    if let Some(folder) = path.parent() {
+        std::fs::create_dir_all(folder).map_err(|e| io_error(name, &e))?;
     }
-    std::fs::write(&path, text).map_err(|e| io_error(MANIFEST_PATH, &e))
+    let text = serialise_manifest(manifest);
+    let unchanged =
+        only_if_changed && std::fs::read_to_string(&path).is_ok_and(|existing| existing == text);
+    if !unchanged {
+        std::fs::write(&path, text).map_err(|e| io_error(name, &e))?;
+    }
+    let old = root.join(OLD_MANIFEST_PATH);
+    if place == ManifestPlace::Scaffold && old.exists() {
+        std::fs::remove_file(&old).map_err(|e| io_error(OLD_MANIFEST_PATH, &e))?;
+    }
+    Ok(())
 }
 
 fn run(contract: &Contract, root: &Path, opts: &Options) -> Result<Report, ApplyError> {
@@ -571,7 +586,7 @@ fn run(contract: &Contract, root: &Path, opts: &Options) -> Result<Report, Apply
     if stage.exists() {
         std::fs::remove_dir_all(&stage).map_err(|e| io_error(".pkl-gen/stage", &e))?;
     }
-    write_manifest(root, &next, true)?;
+    write_manifest(root, &next, true, opts.manifest)?;
     Ok(Report {
         actions,
         refusals,
@@ -619,7 +634,7 @@ fn repair(contract: &Contract, root: &Path, opts: &Options) -> Result<Report, Ap
         }
     }
     if !opts.dry_run {
-        write_manifest(root, &next, false)?;
+        write_manifest(root, &next, false, opts.manifest)?;
     }
     Ok(Report {
         actions: Vec::new(),
@@ -726,11 +741,55 @@ mod tests {
         let dir = tmp();
         let c = one("a.txt", "one\n");
         run(&c, dir.path());
-        let before = get(dir.path(), ".pkl-gen/manifest.json");
+        let before = get(dir.path(), ".scaffold/manifest.json");
         let r = run(&c, dir.path());
         assert_eq!(kinds(&r), ["unchanged:a.txt"]);
         assert_eq!(r.written, 0);
-        assert_eq!(get(dir.path(), ".pkl-gen/manifest.json"), before);
+        assert_eq!(get(dir.path(), ".scaffold/manifest.json"), before);
+    }
+
+    #[test]
+    fn a_consumer_render_writes_the_new_manifest_and_removes_the_old_one() {
+        let dir = tmp();
+        let c = one("a.txt", "one\n");
+        run(&c, dir.path());
+        let text = get(dir.path(), ".scaffold/manifest.json");
+        std::fs::remove_file(dir.path().join(".scaffold/manifest.json")).unwrap();
+        put(dir.path(), ".pkl-gen/manifest.json", &text);
+        let r = run(&c, dir.path());
+        assert_eq!(kinds(&r), ["unchanged:a.txt"], "the old manifest is read");
+        assert_eq!(get(dir.path(), ".scaffold/manifest.json"), text);
+        assert!(!has(dir.path(), ".pkl-gen/manifest.json"));
+    }
+
+    #[test]
+    fn the_package_repository_keeps_its_manifest_in_pkl_gen() {
+        let dir = tmp();
+        let opts = || Options {
+            manifest: ManifestPlace::PklGen,
+            ..Options::default()
+        };
+        let c = one("a.txt", "one\n");
+        run_with(&c, dir.path(), opts());
+        assert!(has(dir.path(), ".pkl-gen/manifest.json"));
+        assert!(!has(dir.path(), ".scaffold"));
+        assert_eq!(
+            kinds(&run_with(&c, dir.path(), opts())),
+            ["unchanged:a.txt"]
+        );
+    }
+
+    #[test]
+    fn both_manifests_stop_the_render_naming_both() {
+        let dir = tmp();
+        let c = one("a.txt", "one\n");
+        run(&c, dir.path());
+        put(
+            dir.path(),
+            ".pkl-gen/manifest.json",
+            &get(dir.path(), ".scaffold/manifest.json"),
+        );
+        assert!(fails(&c, dir.path(), &Options::default()).contains("are both manifests"));
     }
 
     #[test]
@@ -738,11 +797,13 @@ mod tests {
         let dir = tmp();
         run(&one("a.txt", "x\n"), dir.path());
         assert!(!has(dir.path(), ".pkl-gen/stage"));
-        let names: Vec<_> = std::fs::read_dir(dir.path().join(".pkl-gen"))
-            .unwrap()
-            .map(|e| e.unwrap().file_name())
-            .collect();
-        assert_eq!(names, ["manifest.json"]);
+        let names = |folder: &str| -> Vec<_> {
+            std::fs::read_dir(dir.path().join(folder))
+                .map(|entries| entries.map(|e| e.unwrap().file_name()).collect())
+                .unwrap_or_default()
+        };
+        assert_eq!(names(".scaffold"), ["manifest.json"]);
+        assert!(names(".pkl-gen").is_empty());
     }
 
     #[test]
@@ -1079,7 +1140,7 @@ mod tests {
         let dir = tmp();
         let c = one("a.txt", "one\n");
         run(&c, dir.path());
-        put(dir.path(), ".pkl-gen/manifest.json", "<<<<<<< x\n");
+        put(dir.path(), ".scaffold/manifest.json", "<<<<<<< x\n");
         assert!(fails(&c, dir.path(), &Options::default()).contains("--repair"));
         run_with(
             &c,
@@ -1322,7 +1383,7 @@ mod tests {
         );
         put(
             &repo.root,
-            ".pkl-gen/manifest.json",
+            ".scaffold/manifest.json",
             &crate::manifest::serialise_manifest(&m),
         );
         commit_all(&repo.root, "tampered manifest");

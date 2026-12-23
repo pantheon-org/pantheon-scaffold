@@ -151,7 +151,7 @@ local function sharedPkl(
       """
     else "")
   """
-      // Rendered by pantheon-scaffold from scaffold.pkl. Do not edit: the runner owns this file and refuses to overwrite a hand edit.
+      // Rendered by pantheon-scaffold from the scaffold config. Do not edit: the runner owns this file and refuses to overwrite a hand edit.
       // The steps of the shared hooks. hk.pkl imports this file and adds the repository's own steps.
 
       """ + miseNote + """

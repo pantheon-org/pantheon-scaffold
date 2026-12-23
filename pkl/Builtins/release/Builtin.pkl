@@ -72,7 +72,7 @@ function dryRunWorkflow(opts: Config.Options): Workflows.Workflow = new {
     starts the workflow and skips its jobs, which report neutral and wait for no runner. The matrix is the one
     that `dist plan` computes for the generated release.yml, so every target of dist-workspace.toml is built
     on the runner it releases on, and a new target needs no change here. It needs the `dist` profile that
-    `dist init` adds to Cargo.toml. Leave it out with options.releaseDryRun = false in scaffold.pkl.
+    `dist init` adds to Cargo.toml. Leave it out with options.releaseDryRun = false in the scaffold config.
     Not meant to be a required status check.
     """#
   name = "Release dry run"
@@ -152,7 +152,7 @@ local function targetList(targets: List<String>): String =
 /// external: `dist generate` writes it, and the `dist-check` workflow above verifies it against `dist-workspace.toml`.
 function verbatimFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
   let (targets = if (opts.windowsBinary) Values.distTargets + List(Values.windowsTarget) else Values.distTargets)
-  let (windowsNote = if (opts.windowsBinary) "Windows is built (`windowsBinary` in `options` of\n# scaffold.pkl), with a .zip next to the installer." else "Windows is deferred (add \"x86_64-pc-windows-msvc\" to\n# `targets` later).")
+  let (windowsNote = if (opts.windowsBinary) "Windows is built (`windowsBinary` in `options` of\n# the scaffold config), with a .zip next to the installer." else "Windows is deferred (add \"x86_64-pc-windows-msvc\" to\n# `targets` later).")
   let (windowsRunner = if (opts.windowsBinary) "\n\(Values.windowsTarget) = \"\(Values.windowsRunner)\"" else "")
   new {
   ["dist-workspace.toml"] = new GenFiles.GenFile {

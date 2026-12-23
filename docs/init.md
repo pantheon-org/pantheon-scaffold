@@ -1,17 +1,17 @@
 # `init`: putting a new project under the scaffold
 
-Written for the owner of a new repository. `pantheon-scaffold init` writes `scaffold.pkl` once and renders the standard set into the repository. It starts a repository that is not Rust (`typescript` is the default); a Rust repository names its ecosystem with `--ecosystem rust`. For a project that already has its own workflows and files, use [`migrate`](migrate.md) (it lists the differences and does not write over a file that differs, and is in release 0.1.8 and later); `init` refuses to overwrite anything. It needs the runner of release 0.1.7 or later. `--ecosystem`, and the `ecosystem` option it writes into `scaffold.pkl`, need release 0.5.2 or later: 0.5.0 added the option but is known bad, and 0.5.1 stayed a pre-release, so 0.5.2 is the first release that `latest` offers with it. A package older than that refuses the config, because it cannot find the property `ecosystem`.
+Written for the owner of a new repository. `pantheon-scaffold init` writes `.scaffold/config.pkl` once and renders the standard set into the repository. It starts a repository that is not Rust (`typescript` is the default); a Rust repository names its ecosystem with `--ecosystem rust`. For a project that already has its own workflows and files, use [`migrate`](migrate.md) (it lists the differences and does not write over a file that differs, and is in release 0.1.8 and later); `init` refuses to overwrite anything. It needs the runner of release 0.1.7 or later. `--ecosystem`, and the `ecosystem` option it writes into `.scaffold/config.pkl`, need release 0.5.2 or later: 0.5.0 added the option but is known bad, and 0.5.1 stayed a pre-release, so 0.5.2 is the first release that `latest` offers with it. A package older than that refuses the config, because it cannot find the property `ecosystem`.
 
 Run the commands from the **new repository's root** (the folder where `git init` has been run), in a terminal, with the runner already installed ([runner-install.md](runner-install.md)) and `gh` signed in (`gh auth login`), because `init` downloads and verifies a release.
 
 ```sh
 pantheon-scaffold init                               # a TypeScript project: shows what it would do, writes nothing
-pantheon-scaffold init --write                       # writes scaffold.pkl and the files
+pantheon-scaffold init --write                       # writes .scaffold/config.pkl and the files
 pantheon-scaffold init --ecosystem rust --toolchain 1.96.1 --write   # a Rust project
 mise lock                                            # records the checksums of the tools, then commit
 ```
 
-The first command is the success check for the dry run: it prints the config and the files it would write, then `dry run: init would write scaffold.pkl and N file(s). Run again with --write to write them.` With `--write`, the command exits 0 and `scaffold.pkl` and the rendered files are on disk. Read the files, then commit them on a branch and open a pull request; the rendered `Scaffold check` workflow then holds the result on every pull request. A refusal is in [When it refuses](#when-it-refuses-exit-3).
+The first command is the success check for the dry run: it prints the config and the files it would write, then `dry run: init would write .scaffold/config.pkl and N file(s). Run again with --write to write them.` With `--write`, the command exits 0 and `scaffold.pkl` and the rendered files are on disk. Read the files, then commit them on a branch and open a pull request; the rendered `Scaffold check` workflow then holds the result on every pull request. A refusal is in [When it refuses](#when-it-refuses-exit-3).
 
 `--toolchain` without `--ecosystem` still names a Rust project, so the older `init --toolchain 1.96.1` command keeps working. `python` and `go` are accepted values that reserve the ecosystem and render the same non-Rust set as `typescript` for now.
 
@@ -32,22 +32,22 @@ The first command is the success check for the dry run: it prints the config and
 | `--write` | Write. Without it `init` is a dry run. |
 | `--root <dir>` | The repository, default the current directory. |
 
-Both toggles are written out in `scaffold.pkl` (`skills = false`, `binary = false` unless you turn them on). They default on for `ecosystem = "rust"` and off otherwise, so the written values are explicit.
+Both toggles are written out in `.scaffold/config.pkl` (`skills = false`, `binary = false` unless you turn them on). They default on for `ecosystem = "rust"` and off otherwise, so the written values are explicit.
 
 ## What it does
 
 1. Picks the release and verifies it, as above. Any failure stops here with exit 1 and nothing is written.
-2. Builds the text of `scaffold.pkl` and evaluates it against the package, in a scratch folder, so the package itself says what it would render.
-3. Dry run: prints the config and the list of files the render would write, then `dry run: init would write scaffold.pkl and N file(s). Run again with --write to write them.`
-4. With `--write`: writes `scaffold.pkl` (never over an existing one), then renders. A failure after that removes `scaffold.pkl` again.
+2. Builds the text of `.scaffold/config.pkl` and evaluates it against the package, in a scratch folder, so the package itself says what it would render.
+3. Dry run: prints the config and the list of files the render would write, then `dry run: init would write .scaffold/config.pkl and N file(s). Run again with --write to write them.`
+4. With `--write`: writes `.scaffold/config.pkl` (never over an existing one), then renders. A failure after that removes `.scaffold/config.pkl` again.
 
 Before it builds the config, it looks at the root for a linter or formatter the project already uses. A tool the scaffold has a Builtin for (markdownlint, Biome) turns that option on in the generated `scaffold.pkl` (`markdownlint = true`, which leaves `rumdl` out, and `biome = true`), and each tool found is listed as a `tool` line; see [migrate.md](migrate.md#tools-the-repository-already-uses). It also looks for an agent skill: one `skills/<name>/SKILL.md` sets `skills = true` and `skillName = "<name>"`, several are a usage error until `--skills --skill-name` names one, and a skill under `.agents/skills/` is only reported ([migrate.md](migrate.md#skills-the-repository-ships)).
 
-`migrate` also reads how the repository releases today and writes `seedReleaseVersion` and `seedReleaseType` into `scaffold.pkl`, so the seeded release-please files continue its version line; `init` does not, because a new repository has no releases ([migrate.md](migrate.md#the-release-history)). `migrate --ignore-duplicate <path>` likewise writes `duplicateIgnore`, the workflows of the repository's own the duplicate check leaves alone; `init` has no such flag ([migrate.md](migrate.md#a-workflow-that-duplicates-a-builtin)).
+`migrate` also reads how the repository releases today and writes `seedReleaseVersion` and `seedReleaseType` into `.scaffold/config.pkl`, so the seeded release-please files continue its version line; `init` does not, because a new repository has no releases ([migrate.md](migrate.md#the-release-history)). `migrate --ignore-duplicate <path>` likewise writes `duplicateIgnore`, the workflows of the repository's own the duplicate check leaves alone; `init` has no such flag ([migrate.md](migrate.md#a-workflow-that-duplicates-a-builtin)).
 
 A dry run may leave pkl's download cache in `.pkl-gen/cache/`, as `render --dry-run` does. It is ignored by the `.gitignore` the render writes.
 
-## What `scaffold.pkl` holds
+## What `.scaffold/config.pkl` holds
 
 A repository that is not Rust:
 
@@ -85,4 +85,4 @@ A usage mistake (`--ecosystem rust` without `--toolchain`, `--toolchain` with a 
 
 ## For working on the package itself
 
-`--allow-local-package <dir>` makes `init` amend that folder instead of a release, and skips the release and the attestation. It writes the folder's absolute path into `scaffold.pkl` and pins the runner version of this binary, so it is for testing the package, never for a repository you will commit.
+`--allow-local-package <dir>` makes `init` amend that folder instead of a release, and skips the release and the attestation. It writes the folder's absolute path into `.scaffold/config.pkl` and pins the runner version of this binary, so it is for testing the package, never for a repository you will commit.

@@ -7,7 +7,7 @@ Feature: the pr-issue builtin
   Scenario: prIssue on renders the gate and its scripts
     Given a new git repository
     And the project "pr-issue"
-    When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
     And the file ".github/workflows/pr-issue.yml" exists
     And the file ".github/workflows/pr-issue.yml" contains "name: Pull Request Issue\n"
@@ -24,7 +24,7 @@ Feature: the pr-issue builtin
   Scenario: without the option nothing is rendered
     Given a new git repository
     And the project "pr-issue-none"
-    When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
     And the file ".github/workflows/pr-issue.yml" does not exist
     And the file ".github/scripts/check-pr-issue.sh" does not exist
@@ -34,7 +34,7 @@ Feature: the pr-issue builtin
   Scenario: prIssue on while the builtin is left out fails and names both options
     Given a new empty repository
     And the project "pr-issue-left-out"
-    When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 1
     And the error contains 'options.prIssue is true but options.without leaves out "pr-issue"'
     And the file ".github/workflows/pr-issue.yml" does not exist
@@ -42,7 +42,7 @@ Feature: the pr-issue builtin
   Scenario: prTemplate set while prIssue is off fails and names both options
     Given a new empty repository
     And the project "pr-template-without-pr-issue"
-    When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 1
     And the error contains 'options.prTemplate is "warn" but options.prIssue is false'
     And the file ".github/workflows/pr-issue.yml" does not exist
@@ -50,7 +50,7 @@ Feature: the pr-issue builtin
   Scenario: prIssueRefs set while prIssue is off fails and names both options
     Given a new empty repository
     And the project "pr-issue-refs-without-pr-issue"
-    When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 1
     And the error contains 'options.prIssueRefs is "warn" but options.prIssue is false'
     And the file ".github/workflows/pr-issue.yml" does not exist

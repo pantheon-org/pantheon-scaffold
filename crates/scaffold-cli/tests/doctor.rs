@@ -15,7 +15,7 @@ case "$*" in
     if [ -n "$DOCTOR_FAIL" ]; then echo "options.plumberMinPoints is 101" >&2; exit 1; fi
     echo '{"cargo-deny":true,"plumber":false}' ;;
   *)
-    echo '{"schemaVersion":2,"files":[{"path":"a.yml","class":"owned","mode":"0644","content":""}],"pins":[],"escapeHatch":{"uses":0,"constructs":0}}' ;;
+    echo '{"schemaVersion":3,"files":[{"path":"a.yml","class":"owned","mode":"0644","content":""}],"pins":[],"escapeHatch":{"uses":0,"constructs":0}}' ;;
 esac
 "#;
 

@@ -133,7 +133,7 @@ fn a_binary_that_finds_no_drift_and_cannot_detach_fails_those_two_checks() {
         names(&result.out, "FAIL"),
         [
             "check reports a hand edit as drift (exit 4)",
-            "detach removes .pkl-gen and leaves the files"
+            "detach removes the manifest and leaves the files"
         ]
     );
     assert_eq!(names(&result.out, "PASS").len(), 14);

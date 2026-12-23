@@ -12,7 +12,7 @@ import "../Shared.pkl"
 /// `pull_request` only, with no secrets, and reads the tools from the lock file.
 function workflow(opts: Config.Options): Workflows.Workflow = new {
   header = """
-    Checks that the files on disk match what scaffold.pkl renders. The workflow triggers on
+    Checks that the files on disk match what the scaffold config renders. The workflow triggers on
     every pull request, and its job runs only when the changed files are not documentation-only:
     a documentation-only change cannot make the render drift. The gate is at the job level so the
     required check still reports.
@@ -44,13 +44,13 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
           uses = Pins.cache
           `with` = new Mapping {
             ["path"] = ".pkl-gen/cache"
-            ["key"] = "pantheon-scaffold-${{ hashFiles('scaffold.pkl') }}"
+            ["key"] = "pantheon-scaffold-${{ hashFiles('.scaffold.pkl', '.scaffold/**') }}"
             ["restore-keys"] = "pantheon-scaffold-"
           }
         }
         new {
           name = "Check that the scaffold files match the render"
-          run = "mise x -- pantheon-scaffold check scaffold.pkl --attempts 3"
+          run = "mise x -- pantheon-scaffold check --attempts 3"
         }
       }
     }

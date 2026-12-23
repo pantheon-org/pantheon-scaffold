@@ -124,7 +124,7 @@ fn warning(found: &Duplicate) -> String {
         format!("move what only {path} does into a Preset, then `git rm {path}`")
     };
     format!(
-        "{path} runs {} in {jobs}, which the {} {noun} also {verb} ({}). Keep the {noun}: {resolve}. Or keep {path}: add \"{path}\" to duplicateIgnore in the options of scaffold.pkl (docs/migrate.md#a-workflow-that-duplicates-a-builtin)",
+        "{path} runs {} in {jobs}, which the {} {noun} also {verb} ({}). Keep the {noun}: {resolve}. Or keep {path}: add \"{path}\" to duplicateIgnore in the options of the scaffold config (docs/migrate.md#a-workflow-that-duplicates-a-builtin)",
         and_list(&tools),
         and_list(&builtins),
         files.join(", ")
@@ -368,7 +368,7 @@ mod tests {
 
     fn contract(extra: Value) -> Contract {
         let mut j = json!({
-            "schemaVersion": 2,
+            "schemaVersion": 3,
             "files": [
                 {"path": ".github/workflows/aislop.yml", "class": "owned", "mode": "0644", "content": "x", "builtins": ["aislop"]},
                 {"path": ".github/workflows/agent-docs.yml", "class": "owned", "mode": "0644", "content": "x", "builtins": ["ctxharness"]},
@@ -579,7 +579,7 @@ mod tests {
         for part in [
             ".github/workflows/ai-hygiene.yml runs aislop and ctxharness in job `hygiene`, which the aislop and ctxharness Builtins also run (.github/workflows/aislop.yml, .github/workflows/agent-docs.yml)",
             "Keep the Builtins: move what only .github/workflows/ai-hygiene.yml does into a Preset, then `git rm .github/workflows/ai-hygiene.yml`",
-            "add \".github/workflows/ai-hygiene.yml\" to duplicateIgnore in the options of scaffold.pkl",
+            "add \".github/workflows/ai-hygiene.yml\" to duplicateIgnore in the options of the scaffold config",
             "docs/migrate.md#a-workflow-that-duplicates-a-builtin",
         ] {
             assert!(found[0].contains(part), "{part}\n{}", found[0]);

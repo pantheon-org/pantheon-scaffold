@@ -5,11 +5,13 @@
 
 use scaffold_core::config_name::{CONFIG_NAME, refuse_old_name, refuse_old_name_in_root};
 use scaffold_core::init::Ecosystem;
+use scaffold_core::relocate::NEW_CONFIG;
 use std::ffi::OsStr;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
 pub mod cli;
+mod layout_move;
 pub mod skill;
 
 /// The version the binary was built for: `SCAFFOLD_VERSION` at build time, or 0.0.0 when it is not set.
@@ -553,7 +555,7 @@ fn run_init(flags: &Flags, env: &Env, io: &mut Io) -> Result<i32, String> {
         Ok(prepared) => prepared,
         Err(code) => return Ok(code),
     };
-    let config_path = flags.root.join(CONFIG_NAME);
+    let config_path = flags.root.join(NEW_CONFIG);
     let render = |dry_run| Options {
         dry_run,
         package_version: package_version.clone(),
@@ -573,7 +575,7 @@ fn run_init(flags: &Flags, env: &Env, io: &mut Io) -> Result<i32, String> {
         return Ok(refused(&plan.refusals, io));
     }
     if !flags.write {
-        io.say("scaffold.pkl would be written:");
+        io.say(".scaffold/config.pkl would be written:");
         io.say(text.trim_end());
         for action in &plan.actions {
             io.say(&format!("{:<9} {}", action.kind.name(), action.path));
@@ -584,7 +586,7 @@ fn run_init(flags: &Flags, env: &Env, io: &mut Io) -> Result<i32, String> {
             .filter(|a| matches!(a.kind, Kind::Create | Kind::Update | Kind::Seed))
             .count();
         io.say(&format!(
-            "dry run: init would write scaffold.pkl and {files} file(s). Run again with --write to write them."
+            "dry run: init would write .scaffold/config.pkl and {files} file(s). Run again with --write to write them."
         ));
         return Ok(EXIT_OK);
     }
@@ -604,7 +606,7 @@ fn run_init(flags: &Flags, env: &Env, io: &mut Io) -> Result<i32, String> {
         io.say(&format!("{:<9} {}", action.kind.name(), action.path));
     }
     io.say(&format!(
-        "init: wrote scaffold.pkl and {} file(s). Next: run mise lock, then commit.",
+        "init: wrote .scaffold/config.pkl and {} file(s). Next: run mise lock, then commit.",
         report.written
     ));
     Ok(EXIT_OK)
@@ -709,7 +711,9 @@ fn renovate_preset_path(
             1 => "presets/renovate.pkl".to_owned(),
             n => format!("presets/renovate-{n}.pkl"),
         })
-        .find(|path| !presets.iter().any(|p| &p.path == path) && !root.join(path).exists())
+        .find(|path| {
+            !presets.iter().any(|p| &p.path == path) && !root.join(".scaffold").join(path).exists()
+        })
         .ok_or_else(|| "there are too many Presets named renovate".to_owned())
 }
 
@@ -1052,7 +1056,7 @@ impl Migration {
         let mut written_files: Vec<PathBuf> = Vec::new();
         let undo = |files: &[PathBuf]| files.iter().for_each(|f| drop(std::fs::remove_file(f)));
         for preset in &self.presets {
-            let path = self.flags.root.join(&preset.path);
+            let path = self.flags.root.join(".scaffold").join(&preset.path);
             if let Some(parent) = path.parent() {
                 std::fs::create_dir_all(parent)
                     .map_err(|e| format!("could not make {}: {e}", parent.display()))?;
@@ -1063,7 +1067,7 @@ impl Migration {
             }
             written_files.push(path);
         }
-        let config_path = self.flags.root.join(CONFIG_NAME);
+        let config_path = self.flags.root.join(NEW_CONFIG);
         if let Err(e) = write_new(&config_path, &self.text) {
             undo(&written_files);
             return Err(e);
@@ -1093,7 +1097,7 @@ impl Migration {
         self.delete_orphans(io)?;
         let kept = self.kept_suffix();
         io.say(&format!(
-            "migrate: {}. Wrote scaffold.pkl{kept} and {written} file(s). Next: run mise lock, then commit.",
+            "migrate: {}. Wrote .scaffold/config.pkl{kept} and {written} file(s). Next: run mise lock, then commit.",
             self.counts
         ));
         if !self.accepted.is_empty() {
@@ -1208,7 +1212,10 @@ fn accept_drifted(flags: &Flags, paths: &[&str], io: &mut Io) -> Result<Vec<Stri
 /// Writes a file that must not exist yet, so a `scaffold.pkl` made in the meantime is never overwritten.
 fn write_new(path: &Path, text: &str) -> Result<(), String> {
     use std::io::Write;
-    let failed = |e: std::io::Error| format!("scaffold.pkl could not be written: {e}");
+    let failed = |e: std::io::Error| format!("{} could not be written: {e}", path.display());
+    if let Some(folder) = path.parent() {
+        std::fs::create_dir_all(folder).map_err(failed)?;
+    }
     std::fs::OpenOptions::new()
         .write(true)
         .create_new(true)
@@ -1268,6 +1275,15 @@ fn run_upgrade(version: &str, flags: &Flags, env: &Env, io: &mut Io) -> Result<i
         ""
     };
     io.say(&format!("upgraded {} -> {}{hint}", report.from, report.to));
+    // After the render with the new runner, which moves the layout; what is still retired is what it could not move.
+    let config = flags.config.clone().unwrap_or_else(|| {
+        scaffold_core::layout::find_config(&flags.root)
+            .map(str::to_owned)
+            .unwrap_or_default()
+    });
+    for warning in layout_move::retired_warnings("upgrade", &config, &flags.root, flags) {
+        io.complain(&format!("warning: {warning}"));
+    }
     Ok(EXIT_OK)
 }
 
@@ -1485,6 +1501,27 @@ fn command_inner(
     env: &Env,
     io: &mut Io,
 ) -> Result<i32, String> {
+    let moved;
+    let config = if cmd == "render" {
+        match layout_move::before_render(config, cwd, flags, io)? {
+            Ok(path) => {
+                moved = path;
+                moved.as_str()
+            }
+            Err(code) => return Ok(code),
+        }
+    } else {
+        config
+    };
+    if cmd == "render" || cmd == "check" {
+        let warnings = layout_move::retired_warnings(cmd, config, cwd, flags);
+        if cmd == "check" && !warnings.is_empty() {
+            return Ok(layout_move::fail_retired(&warnings, io));
+        }
+        if let Some(code) = layout_move::report_retired(&warnings, flags, io) {
+            return Ok(code);
+        }
+    }
     let contract = load_contract(config, cwd, flags)?;
     if cmd == "contract" && flags.json {
         let text = serde_json::to_string(&contract).map_err(|e| e.to_string())?;
@@ -1539,7 +1576,8 @@ fn command_inner(
         for warning in scaffold_core::cache_folders::warnings(&contract, &flags.root) {
             io.complain(&format!("warning: {warning}"));
         }
-        run_render(&contract, flags, package_version, &presets, io)
+        let manifest = manifest_place(&flags.root, &resolve(cwd, config));
+        run_render(&contract, flags, package_version, &presets, manifest, io)
     }
 }
 
@@ -1602,10 +1640,16 @@ fn read_presets(
     use scaffold_core::presets::{read_listed, refuse_two_directories, unused};
     refuse_two_directories(root).map_err(|e| e.to_string())?;
     let dir = config_path.parent().unwrap_or_else(|| Path::new("."));
-    let config_name = config_path
-        .file_name()
-        .map(|n| n.to_string_lossy().into_owned())
-        .unwrap_or_default();
+    // Named by its path from the root, so `.scaffold/config.pkl` is not just `config.pkl`; a config outside the root by its file name.
+    let config_name = config_path.strip_prefix(root).map_or_else(
+        |_| {
+            config_path
+                .file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_default()
+        },
+        |relative| relative.display().to_string(),
+    );
     let listed = contract.presets.clone().unwrap_or_default();
     let hashes = read_listed(dir, &config_name, &listed).map_err(|e| e.to_string())?;
     let unused = unused(dir, &listed);
@@ -1795,15 +1839,30 @@ fn run_check(
     Ok(EXIT_DRIFT)
 }
 
+/// Where a render keeps the manifest: `.pkl-gen/manifest.json` in the package's own repository, `.scaffold/manifest.json`
+/// everywhere else (ADR-0062, ADR-0064).
+fn manifest_place(root: &Path, config: &Path) -> scaffold_core::manifest::ManifestPlace {
+    use scaffold_core::manifest::ManifestPlace;
+    if scaffold_core::own_repository::is_package_repository(root, config) {
+        ManifestPlace::PklGen
+    } else {
+        ManifestPlace::Scaffold
+    }
+}
+
 fn run_render(
     contract: &scaffold_core::contract::Contract,
     flags: &Flags,
     package_version: Option<String>,
     presets: &PresetInputs,
+    manifest: scaffold_core::manifest::ManifestPlace,
     io: &mut Io,
 ) -> Result<i32, String> {
-    use scaffold_core::apply::{Kind, apply};
-    let options = render_options(flags, package_version, presets);
+    use scaffold_core::apply::{Kind, Options, apply};
+    let options = Options {
+        manifest,
+        ..render_options(flags, package_version, presets)
+    };
     let report = apply(contract, &flags.root, &options).map_err(|e| e.to_string())?;
     for action in &report.actions {
         io.say(&format!("{:<9} {}", action.kind.name(), action.path));
@@ -2442,19 +2501,20 @@ mod tests {
     fn preset_project(with_unused: bool) -> tempfile::TempDir {
         let dir = tempfile::tempdir().expect("the test setup works");
         let package = package();
-        std::fs::create_dir_all(dir.path().join("presets")).expect("the test setup works");
+        std::fs::create_dir_all(dir.path().join(".scaffold/presets"))
+            .expect("the test setup works");
         std::fs::write(
-            dir.path().join("scaffold.pkl"),
+            dir.path().join(".scaffold/config.pkl"),
             format!(
                 "amends \"{package}/Config.pkl\"\noptions {{ ecosystem = \"rust\"; toolchain = \"1.96.1\"; releaseAutomerge = \"always\" }}\npresets {{ \"presets/ci.pkl\" }}\nfiles {{ [\"a.txt\"] = new {{ content = \"one\\n\" }} }}\n"
             ),
         )
         .expect("the test setup works");
-        std::fs::write(dir.path().join("presets/ci.pkl"), "// a preset\n")
+        std::fs::write(dir.path().join(".scaffold/presets/ci.pkl"), "// a preset\n")
             .expect("the test setup works");
         if with_unused {
             std::fs::write(
-                dir.path().join("presets/forgotten.pkl"),
+                dir.path().join(".scaffold/presets/forgotten.pkl"),
                 "// nothing applies me\n",
             )
             .expect("the test setup works");
@@ -2464,7 +2524,7 @@ mod tests {
 
     fn in_project(command: &str, extra: &[&str], dir: &Path) -> (i32, String, String) {
         let (config, package, root) = (
-            dir.join("scaffold.pkl").display().to_string(),
+            dir.join(".scaffold/config.pkl").display().to_string(),
             package(),
             dir.display().to_string(),
         );
@@ -2499,7 +2559,8 @@ mod tests {
     #[test]
     fn a_listed_preset_that_is_missing_stops_render_and_check_before_anything_is_written() {
         let project = preset_project(false);
-        std::fs::remove_file(project.path().join("presets/ci.pkl")).expect("the test setup works");
+        std::fs::remove_file(project.path().join(".scaffold/presets/ci.pkl"))
+            .expect("the test setup works");
         for command in ["render", "check"] {
             let (code, out, err) = in_project(command, &[], project.path());
             assert_eq!(
@@ -2507,13 +2568,13 @@ mod tests {
                 (
                     EXIT_ERROR,
                     "",
-                    "preset presets/ci.pkl is listed by scaffold.pkl but the file does not exist\n"
+                    "preset presets/ci.pkl is listed by .scaffold/config.pkl but the file does not exist\n"
                 ),
                 "{command}"
             );
         }
         assert!(!project.path().join("a.txt").exists());
-        assert!(!project.path().join(".pkl-gen/manifest.json").exists());
+        assert!(!project.path().join(".scaffold/manifest.json").exists());
     }
 
     #[test]
@@ -2539,15 +2600,16 @@ mod tests {
         assert!(out.contains("preset presets/ci.pkl\n"), "{out}");
         assert_eq!(
             err,
-            "warning: presets/forgotten.pkl is not applied by scaffold.pkl\n"
+            "warning: presets/forgotten.pkl is not applied by .scaffold/config.pkl\n"
         );
     }
 
     #[test]
     fn check_warns_about_a_skill_the_repository_ships_while_skills_is_off_and_still_passes() {
         let dir = tempfile::tempdir().expect("the test setup works");
+        std::fs::create_dir_all(dir.path().join(".scaffold")).expect("the test setup works");
         std::fs::write(
-            dir.path().join("scaffold.pkl"),
+            dir.path().join(".scaffold/config.pkl"),
             format!(
                 "amends \"{}/Config.pkl\"\noptions {{ ecosystem = \"rust\"; toolchain = \"1.96.1\"; skills = false }}\n",
                 package()
@@ -2571,8 +2633,11 @@ mod tests {
     fn check_warns_about_a_preset_that_changed_since_the_last_render_and_still_passes() {
         let project = preset_project(false);
         in_project("render", &[], project.path());
-        std::fs::write(project.path().join("presets/ci.pkl"), "// edited\n")
-            .expect("the test setup works");
+        std::fs::write(
+            project.path().join(".scaffold/presets/ci.pkl"),
+            "// edited\n",
+        )
+        .expect("the test setup works");
         let (code, _, err) = in_project("check", &[], project.path());
         assert_eq!(code, EXIT_OK);
         assert_eq!(
@@ -2584,7 +2649,7 @@ mod tests {
     #[test]
     fn check_says_nothing_about_a_preset_when_the_last_render_recorded_none() {
         let project = preset_project(false);
-        let manifest = project.path().join(".pkl-gen/manifest.json");
+        let manifest = project.path().join(".scaffold/manifest.json");
         in_project("render", &[], project.path());
         let text = std::fs::read_to_string(&manifest).expect("the test setup works");
         let without = scaffold_core::manifest::parse_manifest(&text).map(|mut m| {
@@ -2593,8 +2658,11 @@ mod tests {
         });
         std::fs::write(&manifest, without.expect("the test setup works"))
             .expect("the test setup works");
-        std::fs::write(project.path().join("presets/ci.pkl"), "// edited\n")
-            .expect("the test setup works");
+        std::fs::write(
+            project.path().join(".scaffold/presets/ci.pkl"),
+            "// edited\n",
+        )
+        .expect("the test setup works");
         let (code, _, err) = in_project("check", &[], project.path());
         assert_eq!((code, err.as_str()), (EXIT_OK, ""));
     }
@@ -2798,7 +2866,7 @@ mod tests {
         assert_eq!((code, err.as_str()), (EXIT_OK, ""));
         assert!(
             out.starts_with(
-                "scaffold.pkl would be written:\n// Written by `pantheon-scaffold init`."
+                ".scaffold/config.pkl would be written:\n// Written by `pantheon-scaffold init`."
             ),
             "{out}"
         );
@@ -2811,7 +2879,7 @@ mod tests {
             "{out}"
         );
         assert!(
-            out.contains("dry run: init would write scaffold.pkl and "),
+            out.contains("dry run: init would write .scaffold/config.pkl and "),
             "{out}"
         );
         assert_eq!(
@@ -2833,13 +2901,16 @@ mod tests {
                 .ends_with("Next: run mise lock, then commit."),
             "{out}"
         );
-        assert!(out.contains("init: wrote scaffold.pkl and "), "{out}");
+        assert!(
+            out.contains("init: wrote .scaffold/config.pkl and "),
+            "{out}"
+        );
         for file in [
-            "scaffold.pkl",
+            ".scaffold/config.pkl",
             ".mise.toml",
             "mise.toml",
             "rust-toolchain.toml",
-            ".pkl-gen/manifest.json",
+            ".scaffold/manifest.json",
             ".github/workflows/rust-ci.yml",
         ] {
             assert!(dir.path().join(file).exists(), "{file}");
@@ -2938,7 +3009,7 @@ mod tests {
         );
         assert_eq!((code, err.as_str()), (EXIT_OK, ""));
         let json: serde_json::Value = serde_json::from_str(out.trim()).expect("one JSON document");
-        assert_eq!(json["schemaVersion"], 2);
+        assert_eq!(json["schemaVersion"], 3);
         assert_eq!(json["files"].as_array().map(Vec::len), Some(4));
         // `render --json` is a usage error now: a flag belongs to the command that declares it.
         let repo = tempfile::tempdir().unwrap();
@@ -2985,7 +3056,7 @@ mod tests {
     fn render_warns_when_renovate_renders_and_dependency_dashboard_is_unset() {
         let package = package();
         let make = |dir: &Path, extra: &str| {
-            let config = dir.join("scaffold.pkl");
+            let config = dir.join(".scaffold.pkl");
             std::fs::write(
                 &config,
                 format!(
@@ -3044,7 +3115,7 @@ mod tests {
     fn render_warns_when_release_automerge_is_unset_and_strict_refuses_before_writing() {
         let package = package();
         let make = |dir: &Path| {
-            let config = dir.join("scaffold.pkl");
+            let config = dir.join(".scaffold.pkl");
             std::fs::write(
                 &config,
                 format!(
@@ -3116,7 +3187,7 @@ mod tests {
             let repo = tempfile::tempdir().unwrap();
             git(repo.path(), &["init", "-q"]);
             git(repo.path(), &["config", "core.fileMode", "false"]);
-            let config = repo.path().join("scaffold.pkl");
+            let config = repo.path().join(".scaffold.pkl");
             std::fs::write(
                 &config,
                 format!(
@@ -3287,7 +3358,7 @@ mod tests {
         assert_eq!((code, out.as_str()), (EXIT_ERROR, ""));
         assert_eq!(
             err,
-            ".pkl-gen/manifest.json not found, there is nothing to detach\n"
+            "no manifest found (.scaffold/manifest.json or .pkl-gen/manifest.json), there is nothing to detach\n"
         );
     }
 
@@ -3297,12 +3368,12 @@ mod tests {
         let (code, out, err) = detach_in(repo.path(), &["--dry-run"]);
         assert_eq!((code, err.as_str()), (EXIT_OK, ""));
         assert!(out.starts_with("delete    "), "{out}");
-        assert!(out.contains("manifest  .pkl-gen/manifest.json\n"), "{out}");
+        assert!(out.contains("manifest  .scaffold/manifest.json\n"), "{out}");
         assert!(
             out.ends_with("dry run: would delete 1 file(s) and remove the manifest\n"),
             "{out}"
         );
-        assert!(repo.path().join(".pkl-gen/manifest.json").exists());
+        assert!(repo.path().join(".scaffold/manifest.json").exists());
     }
 
     #[test]
@@ -3311,7 +3382,7 @@ mod tests {
         let (code, out, err) = detach_in(repo.path(), &[]);
         assert_eq!((code, err.as_str()), (EXIT_OK, ""));
         assert!(out.ends_with("detached: deleted 1 file(s) and removed the manifest, every other file is a plain file now\n"), "{out}");
-        assert!(!repo.path().join(".pkl-gen").exists());
+        assert!(!repo.path().join(".pkl-gen").exists() && !repo.path().join(".scaffold").exists());
     }
 
     #[test]
@@ -3323,7 +3394,7 @@ mod tests {
         assert_eq!(code, EXIT_OK);
         assert_eq!(
             out,
-            "forget    tool.txt\nmanifest  .pkl-gen/manifest.json\ndry run: would delete 0 file(s) and remove the manifest\n"
+            "forget    tool.txt\nmanifest  .scaffold/manifest.json\ndry run: would delete 0 file(s) and remove the manifest\n"
         );
         let (_, out, _) = detach_in(repo.path(), &[]);
         assert!(out.ends_with("detached: deleted 0 file(s) and removed the manifest, every other file is a plain file now\n"), "{out}");
@@ -3346,7 +3417,7 @@ mod tests {
         let (code, out, err) = detach_in(repo.path(), &[]);
         assert_eq!(code, EXIT_REFUSED);
         // A refused file is not an action, so only the manifest line is listed.
-        assert_eq!(out, "manifest  .pkl-gen/manifest.json\n");
+        assert_eq!(out, "manifest  .scaffold/manifest.json\n");
         assert!(
             err.starts_with("refused, nothing was changed:\n  "),
             "{err}"

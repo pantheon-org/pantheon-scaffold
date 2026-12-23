@@ -118,7 +118,7 @@ local function header(opts: Config.Options, cargo: Boolean): String =
     keeps its Dependency Dashboard issue pinned (Renovate 45 or later).
 
     Rendered by pantheon-scaffold (options.updater). Do not edit it: change it with
-    a preset (Presets.amendFile) in scaffold.pkl.
+    a preset (Presets.amendFile) in the scaffold config.
     """# + (if (cargo) "\n\n" + cargoCaveat(opts) else "")
 
 local function cargoCaveat(opts: Config.Options): String =

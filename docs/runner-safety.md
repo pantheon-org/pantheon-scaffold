@@ -4,7 +4,7 @@ How `render` behaves when it deletes files, sets the executable bit and takes th
 
 ## Orphan deletion and the delete guard
 
-An orphan is an owned file listed in `.pkl-gen/manifest.json` that the contract no longer renders.
+An orphan is an owned file listed in the manifest that the contract no longer renders. The manifest is `.scaffold/manifest.json`; the runner still reads `.pkl-gen/manifest.json`, where it lived before ADR-0062 and where the package's own repository keeps it (ADR-0064), and a render moves it to the new place. Both files present is an error naming both.
 
 | Situation | Result |
 |---|---|
@@ -22,6 +22,10 @@ Before anything is written, the delete guard runs once. It refuses all deletion,
 - an orphan is not tracked by git (`git ls-files --error-unmatch`), because untracked files are never deleted
 
 A shallow checkout is allowed. `--force` overrides a hand-edit refusal only, never the guard. The guard removes every `GIT_*` environment variable before it runs git, so a hook or a linked worktree cannot point it at another repository. A render with no orphans does not need git. `--check` has no guard because it writes nothing.
+
+## Moving a retired layout
+
+A consumer's root `scaffold.pkl` and root `presets/` are retired ([ADR-0062](adr/0062-keep-a-consumers-scaffold-files-under-scaffold-and-move-them-on-render.md)). Before it evaluates the config, `render` moves them to `.scaffold/config.pkl` and `.scaffold/presets/` with `git mv`, printing `move      <from> -> <to>`, and rewrites the imports the move breaks: the moved config's relative imports outside `presets/` gain a `../`, a moved Preset's `../` imports gain another, and a root config whose Presets moved points at `.scaffold/presets/`. It moves only when the move guard passes: the same checks as the delete guard (a git work tree, a clean tracked tree, tracked paths). When the guard refuses, nothing moves and `render` says why and goes on from the old paths. A retired path whose new place already exists is refused with exit 3, naming both, and nothing is written. `--dry-run` prints the moves and moves nothing. The package's own repository, whose config amends a `Config.pkl` inside its root beside a `PklProject`, is never moved ([ADR-0064](adr/0064-leave-the-packages-own-repository-out-of-the-scaffold-layout.md)).
 
 `--dry-run` prints the same plan, deletions and guard refusals included, and changes nothing.
 

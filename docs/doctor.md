@@ -1,4 +1,4 @@
-# `doctor`: is this `scaffold.pkl` valid?
+# `doctor`: is this scaffold config valid?
 
 ```bash
 pantheon-scaffold doctor [<scaffold.pkl>] [--root <dir>] [--json] [--cache-dir <dir>] [--allow-local-package <dir>]... [--attempts <n>]

@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-pub const SUPPORTED_SCHEMA_VERSION: u32 = 2;
+pub const SUPPORTED_SCHEMA_VERSION: u32 = 3;
 
 /// The schema the pkl package is held to, compiled in so the runner needs no file next to it. It is generated from the types
 /// below by `examples/render-contract-schema.rs`; `contract_drift` fails when the committed file is not what the generator
@@ -251,7 +251,7 @@ mod tests {
 
     fn base() -> Value {
         json!({
-            "schemaVersion": 2,
+            "schemaVersion": 3,
             "files": [
                 { "path": ".github/workflows/ci.yml", "class": "owned", "mode": "0644", "content": "name: ci\n" },
                 { "path": "scripts/run.sh", "class": "seed", "mode": "0755", "content": "#!/bin/sh\n" },
@@ -362,16 +362,16 @@ mod tests {
     #[test]
     fn an_unknown_schema_version_is_refused_before_anything_else() {
         assert_eq!(
-            err(&json!({ "schemaVersion": 3 })),
-            "contract schemaVersion 3 is newer than this runner supports (2): the package needs a newer runner"
+            err(&json!({ "schemaVersion": 4 })),
+            "contract schemaVersion 4 is newer than this runner supports (3): the package needs a newer runner"
         );
         assert_eq!(
             err(&json!({})),
-            "unsupported contract schemaVersion undefined, this runner supports 2"
+            "unsupported contract schemaVersion undefined, this runner supports 3"
         );
         assert_eq!(
             err(&Value::Null),
-            "unsupported contract schemaVersion undefined, this runner supports 2"
+            "unsupported contract schemaVersion undefined, this runner supports 3"
         );
     }
 
@@ -592,7 +592,7 @@ mod tests {
         j["schemaVersion"] = json!(1);
         assert_eq!(
             err(&j),
-            "unsupported contract schemaVersion 1, this runner supports 2"
+            "unsupported contract schemaVersion 1, this runner supports 3"
         );
     }
 }

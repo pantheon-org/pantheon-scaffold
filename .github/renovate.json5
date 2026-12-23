@@ -8,7 +8,7 @@
 // keeps its Dependency Dashboard issue pinned (Renovate 45 or later).
 //
 // Rendered by pantheon-scaffold (options.updater). Do not edit it: change it with
-// a preset (Presets.amendFile) in scaffold.pkl.
+// a preset (Presets.amendFile) in the scaffold config.
 //
 // Cargo caveat: the pantheon-agentic-harness-dev-kit crates are git dependencies
 // pinned by tag in Cargo.toml. Bump that tag by hand when the dev-kit cuts a release.

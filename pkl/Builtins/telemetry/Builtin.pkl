@@ -25,7 +25,7 @@ function workflow(opts: Config.Options, builtinsPresent: List<String>): Workflow
   header = #"""
     Reports this repository's onboarding to pantheon-org/pantheon-scaffold, so the scaffold can see
     which package it is on and what it uses, without polling GitHub. Opt in with
-    options.telemetry in scaffold.pkl; leave it out with telemetry = false.
+    options.telemetry in the scaffold config; leave it out with telemetry = false.
 
     What is sent: the package and runner version, the ecosystem, the option values, the Builtins
     loaded (present), those that render a file, and left out, the Preset file names, the count of drifted files and whether `check`
@@ -36,13 +36,13 @@ function workflow(opts: Config.Options, builtinsPresent: List<String>): Workflow
     The job holds no secret. It asks GitHub for an OIDC token that proves which repository it runs in,
     and sends the report and that token to the verifier at \#(endpoint). The verifier checks the token
     and posts the report as a comment on the "Adoption reports" issue under the reporter App.
-    Sends on a push to main that changes scaffold.pkl, the manifest or the runner pin, and weekly.
+    Sends on a push to main that changes the scaffold config, the manifest or the runner pin, and weekly.
     """#
   name = "Adoption report"
   on = new Mapping<String, Any?> {
     ["push"] = new Mapping {
       ["branches"] = new Listing { "main" }
-      ["paths"] = new Listing { "scaffold.pkl"; ".pkl-gen/manifest.json"; ".mise.toml"; "mise.toml"; ".github/workflows/telemetry.yml" }
+      ["paths"] = new Listing { ".scaffold.pkl"; ".scaffold/**"; ".mise.toml"; "mise.toml"; ".github/workflows/telemetry.yml" }
     }
     ["schedule"] = new Listing { new Mapping { ["cron"] = "23 5 * * 1" } }
     ["workflow_dispatch"] = new Mapping {}

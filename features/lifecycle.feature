@@ -65,7 +65,7 @@ Feature: files over time
   Scenario: --repair rebuilds a manifest that is not JSON
     Given a new empty repository
     And I run "render <fixture:minimal> --root <repo> --allow-local-package <package>"
-    And I write "{ not json" to the file ".pkl-gen/manifest.json"
+    And I write "{ not json" to the file ".scaffold/manifest.json"
     When I run "render <fixture:minimal> --root <repo> --allow-local-package <package> --repair"
     And I run "render <fixture:minimal> --root <repo> --allow-local-package <package>"
     Then the exit code is 0
@@ -75,7 +75,7 @@ Feature: files over time
     Given a new empty repository
     And I run "render <fixture:minimal> --root <repo> --allow-local-package <package>"
     And I write "# mine\n" to the file "rust-toolchain.toml"
-    And I write "{ not json" to the file ".pkl-gen/manifest.json"
+    And I write "{ not json" to the file ".scaffold/manifest.json"
     When I run "render <fixture:minimal> --root <repo> --allow-local-package <package> --repair"
     Then the exit code is 0
     And the error contains "rust-toolchain.toml: differs from the render, left out of the repaired manifest"
@@ -91,7 +91,7 @@ Feature: files over time
     And the output contains "detached: deleted 1 file(s)"
     And the file "tool.txt" does not exist
     And the file "keep.txt" has the content "keep\n"
-    And the file ".pkl-gen/manifest.json" does not exist
+    And the file ".scaffold/manifest.json" does not exist
 
   @detach
   Scenario: a dry run of detach changes nothing
@@ -102,7 +102,7 @@ Feature: files over time
     Then the exit code is 0
     And the output contains "dry run: would delete 1 file(s) and remove the manifest"
     And the file "tool.txt" exists
-    And the file ".pkl-gen/manifest.json" exists
+    And the file ".scaffold/manifest.json" exists
 
   @detach
   Scenario: detach refuses a marked file that was edited by hand
@@ -114,7 +114,7 @@ Feature: files over time
     Then the exit code is 3
     And the error contains "edited by hand since the last render"
     And the file "tool.txt" has the content "mine\n"
-    And the file ".pkl-gen/manifest.json" exists
+    And the file ".scaffold/manifest.json" exists
 
   @detach
   Scenario: detach --force deletes a marked file that was edited by hand

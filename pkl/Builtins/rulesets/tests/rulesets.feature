@@ -7,7 +7,7 @@ Feature: the rulesets builtin
   Scenario: rulesets on renders the weekly check and its script
     Given a new git repository
     And the project "rulesets"
-    When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
     And the file ".github/workflows/rulesets.yml" exists
     And the file ".github/workflows/rulesets.yml" contains "name: Repository rulesets\n"
@@ -20,7 +20,7 @@ Feature: the rulesets builtin
   Scenario: without the option nothing is rendered and no secret is needed
     Given a new git repository
     And the project "rulesets-none"
-    When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
     And the file ".github/workflows/rulesets.yml" does not exist
     And the file ".github/scripts/check-rulesets.sh" does not exist
@@ -28,7 +28,7 @@ Feature: the rulesets builtin
   Scenario: rulesets on while the builtin is left out fails and names both options
     Given a new empty repository
     And the project "rulesets-left-out"
-    When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 1
     And the error contains 'options.rulesets is true but options.without leaves out "rulesets"'
     And the file ".github/workflows/rulesets.yml" does not exist

@@ -2,7 +2,7 @@
 
 ![pantheon-scaffold banner](docs/assets/banner.jpg)
 
-Defines the GitHub CI/CD of the `pantheon-*` repositories in pkl, and renders it from one `scaffold.pkl` per repository, in the style of hk's `hk.pkl`. The workflows, hooks and tooling files a repository needs are ported into this package as **Builtins**, whatever language the repository uses. A repository can add its own **Presets**: local custom versions of a Builtin that add to it or override it. A small runner renders the files and keeps them in sync.
+Defines the GitHub CI/CD of the `pantheon-*` repositories in pkl, and renders it from one scaffold config per repository, `.scaffold/config.pkl`, in the style of hk's `hk.pkl`. The workflows, hooks and tooling files a repository needs are ported into this package as **Builtins**, whatever language the repository uses. A repository can add its own **Presets**: local custom versions of a Builtin that add to it or override it. A small runner renders the files and keeps them in sync.
 
 ## Status
 
@@ -55,7 +55,7 @@ Dropped for now: the rest of repository governance (merge settings), pklr, Windo
 | Store a GitHub App token in fnox on a new machine | [docs/guides/fnox-github-app-token.md](docs/guides/fnox-github-app-token.md) |
 | Create the adoption reporter GitHub App | [docs/guides/create-reporter-github-app.md](docs/guides/create-reporter-github-app.md) |
 | Deploy the adoption verifier (Cloudflare Worker) | [docs/guides/deploy-the-adoption-verifier.md](docs/guides/deploy-the-adoption-verifier.md) |
-| Find out whether a `scaffold.pkl` is valid, without rendering it (`doctor`) | [docs/doctor.md](docs/doctor.md) |
+| Find out whether a scaffold config is valid, without rendering it (`doctor`) | [docs/doctor.md](docs/doctor.md) |
 | Run the repository's mise tasks as CI checks (`mise-ci`) | [docs/workflow-layer.md](docs/workflow-layer.md#the-mise-ci-builtin) |
 | Choose Dependabot or Renovate to keep dependencies current (`options.updater`) | [docs/feature-toggles.md](docs/feature-toggles.md#the-dependency-updater), the decision in [ADR-0030](docs/adr/0030-offer-renovate-as-the-dependency-updater-beside-dependabot.md) |
 | Pin and verify the actions a repository's workflows use (`options.actionsLock`) | [docs/workflow-layer.md](docs/workflow-layer.md#the-actions-lock-builtin) |

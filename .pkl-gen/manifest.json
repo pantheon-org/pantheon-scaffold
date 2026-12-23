@@ -441,7 +441,7 @@
     },
     ".github/workflows/pr-issue.yml": {
       "class": "owned",
-      "hash": "c53dced8d76c66e3638f205df653fbb647b29960b2e0fc26f42073558782f7ed",
+      "hash": "a56746906da7b9b118789517c82a9641c303f846d0b43348eaf1db7e06c337dc",
       "builtins": [
         "pr-issue"
       ]

@@ -47,7 +47,7 @@ permissions:
   pull-requests: read
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event.pull_request.user.type != 'Bot' }}
 jobs:
   pr-issue:
     name: Pull Request Issue

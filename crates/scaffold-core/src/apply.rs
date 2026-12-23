@@ -468,6 +468,10 @@ fn plan_orphans(
         }
         match read(&resolve_inside(root, path)?)? {
             None => plan.actions.push(Action { kind: Kind::Forget, path: path.clone() }),
+            // A file a recipe moved is kept when it was edited: the merged file renders beside it, and `moved::warnings` says so.
+            Some(text) if e.hash.as_deref().is_some_and(|h| sha256(&text) != h) && !opts.force && crate::moved::replacement(contract, path).is_some() => {
+                plan.actions.push(Action { kind: Kind::Forget, path: path.clone() });
+            }
             Some(text) if e.hash.as_deref().is_some_and(|h| sha256(&text) != h) && !opts.force => plan.refusals.push(format!(
                 "{path}: no longer rendered, but it was edited by hand since the last render, so it is not deleted (use --force)"
             )),
@@ -1316,6 +1320,25 @@ mod tests {
         let forced = run_with(&one("a.txt", "one\n"), &repo.root, force());
         assert!(kinds(&forced).contains(&"delete:b.txt".to_owned()));
         assert!(!has(&repo.root, "b.txt"));
+    }
+
+    #[test]
+    fn a_hand_edited_file_a_recipe_moved_is_kept_and_forgotten_while_the_merged_file_renders() {
+        let old = ".github/workflows/zizmor.yml";
+        let mut merged = file(".github/workflows/analysis.yml", "all\n");
+        merged.builtins = vec!["zizmor".into()];
+        let repo = rendered(vec![file(old, "one\n")]);
+        put(&repo.root, old, "mine\n");
+        commit_all(&repo.root, "hand edit");
+        let r = run(&contract_of(vec![merged]), &repo.root);
+        assert!(r.refusals.is_empty(), "{:?}", r.refusals);
+        assert!(kinds(&r).contains(&format!("forget:{old}")));
+        assert_eq!(get(&repo.root, old), "mine\n");
+        assert!(has(&repo.root, ".github/workflows/analysis.yml"));
+        assert_eq!(
+            manifest_paths(&repo.root),
+            [".github/workflows/analysis.yml"]
+        );
     }
 
     #[test]

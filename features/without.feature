@@ -14,7 +14,7 @@ Feature: leaving builtins out
     Then the exit code is 0
     And the file ".github/workflows/plumber.yml" does not exist
     And the file ".plumber.yaml" does not exist
-    And the file ".github/workflows/rust-ci.yml" exists
+    And the file ".github/workflows/testing.yml" exists
 
   Scenario: a file of a left-out builtin that was edited by hand is not deleted
     Given a new git repository

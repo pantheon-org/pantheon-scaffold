@@ -1806,6 +1806,21 @@ fn run_check(
     for text in &duplicates {
         io.complain(&format!("warning: {text}"));
     }
+    // A workflow a recipe moved and the render left behind (#579): a warning, and a failure under --strict or while the manifest records it.
+    let moved = scaffold_core::moved::warnings(contract, &flags.root);
+    for text in &moved {
+        io.complain(&format!("warning: {text}"));
+    }
+    let stale = scaffold_core::manifest::read_manifest(&flags.root)
+        .map(|m| scaffold_core::moved::stale(contract, &flags.root, &m))
+        .unwrap_or_default();
+    if scaffold_core::moved::fails_check(flags.strict, &stale, &moved) {
+        io.complain(&format!(
+            "error: {} workflow(s) a recipe moved are still there; run `render`, or delete them",
+            moved.len()
+        ));
+        return Ok(EXIT_DRIFT);
+    }
     if result.drift.is_empty() {
         if scaffold_core::attribution::fails_strict(flags.strict, &unrecorded) {
             io.complain("error: --strict: the manifest is missing the Builtin behind some files, so `check` fails");
@@ -1886,6 +1901,9 @@ fn run_render(
             lines.join("\n")
         ));
         return Ok(if flags.repair { EXIT_OK } else { EXIT_REFUSED });
+    }
+    for warning in scaffold_core::moved::warnings(contract, &flags.root) {
+        io.complain(&format!("warning: {warning}"));
     }
     let count = |kinds: &[Kind]| {
         report
@@ -2919,7 +2937,7 @@ mod tests {
             "mise.toml",
             "rust-toolchain.toml",
             ".scaffold/manifest.json",
-            ".github/workflows/rust-ci.yml",
+            ".github/workflows/testing.yml",
         ] {
             assert!(dir.path().join(file).exists(), "{file}");
         }

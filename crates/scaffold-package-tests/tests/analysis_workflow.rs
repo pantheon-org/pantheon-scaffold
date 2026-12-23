@@ -8,7 +8,7 @@ use scaffold_package_tests::repo::temp_dir;
 use serde_json::{Value, json};
 use std::process::Command;
 
-const TOOLS: [&str; 4] = ["zizmor", "agnix", "aislop", "plumber"];
+const TOOLS: [&str; 5] = ["zizmor", "agnix", "aislop", "plumber", "ctxharness"];
 
 fn render(options: &str) -> Value {
     let text = format!(
@@ -34,6 +34,12 @@ fn error_of(options: &str) -> String {
     let config = dir.path().join("analysis.pkl");
     std::fs::write(&config, text).unwrap();
     eval(&config).expect_err("the options are not valid")
+}
+
+fn separate(extra: &str) -> Value {
+    render(&format!(
+        "workflowLayout {{ [\"analysis\"] = \"separate\" }}; {extra}"
+    ))
 }
 
 fn merged(extra: &str) -> Value {
@@ -65,6 +71,15 @@ fn has_file(contract: &Value, path: &str) -> bool {
         .any(|f| f["path"] == path)
 }
 
+/// The separate workflow a tool has in the `separate` layout.
+fn file_of(tool: &str) -> &str {
+    if tool == "ctxharness" {
+        "agent-docs"
+    } else {
+        tool
+    }
+}
+
 /// The id of the job a tool has in the merged workflow. aislop's job is `quality-gate` in both layouts.
 fn job_id(tool: &str) -> &str {
     if tool == "aislop" {
@@ -75,34 +90,43 @@ fn job_id(tool: &str) -> &str {
 }
 
 #[test]
-fn the_default_renders_the_four_separate_workflows_and_no_analysis_workflow() {
+fn the_default_renders_analysis_yml_and_none_of_the_separate_workflows() {
     let contract = render("");
-    for tool in TOOLS {
+    for name in TOOLS {
         assert!(
-            has_file(&contract, &format!(".github/workflows/{tool}.yml")),
-            "{tool}"
+            !has_file(&contract, &format!(".github/workflows/{name}.yml")),
+            "{name}"
+        );
+    }
+    // An empty layout and a layout that says `merged` are the same render.
+    let path = ".github/workflows/analysis.yml";
+    assert_eq!(content(&contract, path), content(&merged(""), path));
+}
+
+#[test]
+fn a_separate_layout_renders_one_workflow_for_each_of_them() {
+    let contract = separate("");
+    for name in TOOLS {
+        let file = if name == "ctxharness" {
+            "agent-docs"
+        } else {
+            name
+        };
+        assert!(
+            has_file(&contract, &format!(".github/workflows/{file}.yml")),
+            "{name}"
         );
     }
     assert!(!has_file(&contract, ".github/workflows/analysis.yml"));
-    // An empty layout and a layout that says `separate` are the same render.
-    let explicit = render("workflowLayout { [\"analysis\"] = \"separate\" }");
-    for tool in TOOLS {
-        let path = format!(".github/workflows/{tool}.yml");
-        assert_eq!(
-            content(&contract, &path),
-            content(&explicit, &path),
-            "{tool}"
-        );
-    }
 }
 
 #[test]
 fn the_merged_jobs_keep_the_ids_names_and_steps_of_the_separate_workflows() {
-    let separate = render("");
+    let apart = separate("");
     let both = merged("");
     let analysis = workflow(&both, "analysis");
     for tool in TOOLS {
-        let alone = workflow(&separate, tool);
+        let alone = workflow(&apart, file_of(tool));
         let id = job_id(tool);
         let before = &alone["jobs"][id];
         let after = &analysis["jobs"][id];
@@ -111,7 +135,7 @@ fn the_merged_jobs_keep_the_ids_names_and_steps_of_the_separate_workflows() {
         }
     }
     // The `-cancel-run` watchers (options.cancelOnFailure, tests/cancel_on_failure.rs) are not merged jobs.
-    assert_eq!(own_jobs(&analysis).len(), 4);
+    assert_eq!(own_jobs(&analysis).len(), 5);
 }
 
 #[test]
@@ -126,6 +150,7 @@ fn the_merged_job_names_are_the_names_of_the_required_status_checks() {
         ("agnix", "agnix"),
         ("quality-gate", "aislop quality gate"),
         ("plumber", "Plumber Score"),
+        ("ctxharness", "ctxharness"),
     ];
     assert_eq!(
         names,
@@ -138,18 +163,18 @@ fn the_merged_job_names_are_the_names_of_the_required_status_checks() {
 
 #[test]
 fn the_workflow_holds_only_read_and_each_job_holds_the_scopes_its_tool_had() {
-    let separate = render("");
+    let apart = separate("");
     let analysis = workflow(&merged(""), "analysis");
     assert_eq!(analysis["permissions"], json!({ "contents": "read" }));
     assert!(analysis.get("env").is_none(), "no workflow-level env");
     // agnix and plumber carry their write scopes on their jobs; the other two read.
     assert_eq!(
         analysis["jobs"]["agnix"]["permissions"],
-        workflow(&separate, "agnix")["jobs"]["agnix"]["permissions"]
+        workflow(&apart, "agnix")["jobs"]["agnix"]["permissions"]
     );
     assert_eq!(
         analysis["jobs"]["plumber"]["permissions"],
-        workflow(&separate, "plumber")["jobs"]["plumber"]["permissions"]
+        workflow(&apart, "plumber")["jobs"]["plumber"]["permissions"]
     );
     for id in ["zizmor", "quality-gate"] {
         assert_eq!(
@@ -161,7 +186,7 @@ fn the_workflow_holds_only_read_and_each_job_holds_the_scopes_its_tool_had() {
     // agnix read AGNIX_VERSION and AGNIX_SHA256 from the workflow; the job carries them now.
     assert_eq!(
         analysis["jobs"]["agnix"]["env"],
-        workflow(&separate, "agnix")["env"]
+        workflow(&apart, "agnix")["env"]
     );
 }
 
@@ -209,8 +234,16 @@ fn without_plumber_there_is_no_schedule_and_no_guard() {
 
 #[test]
 fn leaving_every_tool_out_renders_no_analysis_workflow_and_no_separate_one() {
-    let contract = merged("without { \"zizmor\"; \"agnix\"; \"aislop\"; \"plumber\" }");
-    for name in ["analysis", "zizmor", "agnix", "aislop", "plumber"] {
+    let contract =
+        merged("without { \"zizmor\"; \"agnix\"; \"aislop\"; \"plumber\"; \"ctxharness\" }");
+    for name in [
+        "analysis",
+        "zizmor",
+        "agnix",
+        "aislop",
+        "plumber",
+        "agent-docs",
+    ] {
         assert!(
             !has_file(&contract, &format!(".github/workflows/{name}.yml")),
             "{name}"
@@ -290,23 +323,6 @@ fn a_preset_amends_a_job_of_the_merged_workflow() {
 }
 
 #[test]
-fn a_preset_that_names_a_tool_workflow_fails_because_the_merged_layout_moved_the_key() {
-    let error = merged_with_preset(
-        "Presets.amendWorkflow(Builtins.standardWorkflows(options), \"zizmor\", (w) -> w)",
-    )
-    .expect_err("zizmor is a job of analysis, not a workflow");
-    assert!(
-        error.contains("preset: workflow \"zizmor\" is not a builtin of this package version"),
-        "{error}"
-    );
-    assert!(error.contains("analysis"), "{error}");
-    assert!(
-        !error.contains("plumber") && !error.contains("aislop"),
-        "{error}"
-    );
-}
-
-#[test]
 fn compose_fails_naming_both_sources_on_a_duplicate_job_id() {
     let dir = temp_dir();
     let module = dir.path().join("compose.pkl");
@@ -331,4 +347,48 @@ fn compose_fails_naming_both_sources_on_a_duplicate_job_id() {
         stderr.contains("job \"build\" is in more than one part: zizmor and agnix"),
         "{stderr}"
     );
+}
+
+#[test]
+fn ctxharness_runs_on_every_change_and_its_failure_cancels_nothing() {
+    let analysis = workflow(&merged(""), "analysis");
+    let job = &analysis["jobs"]["ctxharness"];
+    assert_eq!(job["if"], "github.event_name != 'schedule'");
+    assert!(job.get("needs").is_none(), "{job}");
+    assert!(analysis["jobs"].get("ctxharness-cancel-run").is_none());
+    assert!(analysis["jobs"].get("zizmor-cancel-run").is_some());
+}
+
+#[test]
+fn ctxharness_alone_renders_an_analysis_workflow_without_a_classifier() {
+    let contract = merged("without { \"zizmor\"; \"agnix\"; \"aislop\"; \"plumber\" }");
+    let analysis = workflow(&contract, "analysis");
+    assert!(analysis["jobs"].get("changes").is_none());
+    assert!(analysis["jobs"]["ctxharness"].get("if").is_none());
+}
+
+#[test]
+fn always_run_naming_a_moved_workflow_ungates_the_merged_one() {
+    let analysis = workflow(&merged("alwaysRun { \"zizmor\" }"), "analysis");
+    assert!(analysis["jobs"].get("changes").is_none());
+}
+
+#[test]
+fn a_preset_that_names_a_moved_workflow_is_told_the_merged_workflow_and_job() {
+    for (old, job) in [
+        ("zizmor", "zizmor"),
+        ("aislop", "quality-gate"),
+        ("agent-docs", "ctxharness"),
+    ] {
+        let error = merged_with_preset(&format!(
+            "Presets.amendWorkflow(Builtins.standardWorkflows(options), \"{old}\", (w) -> w)"
+        ))
+        .expect_err("a moved workflow");
+        assert!(
+            error.contains(&format!(
+                "is now the job \"{job}\" of the workflow \"analysis\""
+            )),
+            "{old}: {error}"
+        );
+    }
 }

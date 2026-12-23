@@ -32,7 +32,7 @@ Feature: migrate
     Then the exit code is 0
     And the output contains "identical  rust-toolchain.toml"
     And the output contains "identical  .github/workflows/sync-labels.yml"
-    And the output contains "drifted    .github/workflows/aislop.yml"
+    And the output contains "drifted    .github/workflows/conventional-commits.yml"
     And the output contains "new        mise.toml"
     And the output contains "per-repo   README.md"
     And the output contains "per-repo   .github/workflows/ci.yml"
@@ -52,9 +52,9 @@ Feature: migrate
   Scenario: a workflow with one changed value is drifted, and the difference is shown
     Given the project "migrate-mixed"
     When I run "migrate --root <repo> --allow-local-package <package> --toolchain 1.96.1"
-    Then the output contains "drifted    .github/workflows/aislop.yml"
+    Then the output contains "drifted    .github/workflows/conventional-commits.yml"
     And the output contains "what differs, yours against the scaffold's file:"
-    And the output contains "timeout-minutes` is 20 in yours and 10 in the scaffold's"
+    And the output contains "timeout-minutes` is 20 in yours and 5 in the scaffold's"
 
   Scenario: a workflow nested too deeply is a drift entry, not a crash
     # 8,000 levels is the document on #277: 16,002 bytes of valid YAML, which used to abort the process inside the parser.
@@ -119,7 +119,7 @@ Feature: migrate
     When I run "migrate --root <repo> --allow-local-package <package> --toolchain 1.96.1 --write"
     Then the exit code is 3
     And the error contains "drifted"
-    And the error contains ".github/workflows/aislop.yml"
+    And the error contains ".github/workflows/conventional-commits.yml"
     And the file ".scaffold/config.pkl" does not exist
     And the file "mise.toml" does not exist
 
@@ -153,12 +153,12 @@ Feature: migrate
     Given the project "migrate-mixed"
     When I run "migrate --root <repo> --allow-local-package <package> --toolchain 1.96.1 --as-presets"
     Then the exit code is 0
-    And the output contains "preset     presets/aislop.pkl  keeps .github/workflows/aislop.yml"
+    And the output contains "preset     presets/conventional-commits.pkl  keeps .github/workflows/conventional-commits.yml"
     And the output contains "           adds beyond the scaffold's file:"
     And the output contains "timeout-minutes` = 20 (the scaffold's: "
     And the output contains "file an issue (migrate-repository skill, "
     And the output contains "Nothing was written. Run again with --write to write scaffold.pkl, 1 Preset(s) and the new files."
-    And the file ".scaffold/presets/aislop.pkl" does not exist
+    And the file ".scaffold/presets/conventional-commits.pkl" does not exist
     And the file ".scaffold/config.pkl" does not exist
 
   Scenario: a drifted workflow is kept as a Preset, and check, render and detach then behave as for any Preset
@@ -166,22 +166,22 @@ Feature: migrate
     When I run "migrate --root <repo> --allow-local-package <package> --toolchain 1.96.1 --write --as-presets"
     Then the exit code is 0
     And the output contains "Wrote .scaffold/config.pkl, 1 Preset(s) and "
-    And the file ".scaffold/config.pkl" contains 'presets/aislop.pkl'
-    And the file ".scaffold/presets/aislop.pkl" contains "// What differed when this was written:"
-    And the file ".scaffold/presets/aislop.pkl" contains "timeout-minutes: 20"
-    And the file ".github/workflows/aislop.yml" contains "timeout-minutes: 20"
+    And the file ".scaffold/config.pkl" contains 'presets/conventional-commits.pkl'
+    And the file ".scaffold/presets/conventional-commits.pkl" contains "// What differed when this was written:"
+    And the file ".scaffold/presets/conventional-commits.pkl" contains "timeout-minutes: 20"
+    And the file ".github/workflows/conventional-commits.yml" contains "timeout-minutes: 20"
     And the file ".github/workflows/sync-labels.yml" contains "# Creates the labels in .github/labels.txt"
     And the file "README.md" has the content "# Example\n"
     When I run "check <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
-    And the output contains "preset presets/aislop.pkl"
+    And the output contains "preset presets/conventional-commits.pkl"
     When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the output contains "written 0 file(s), deleted 0"
     When I run "detach --root <repo>"
     Then the exit code is 0
     And the file ".scaffold/manifest.json" does not exist
-    And the file ".scaffold/presets/aislop.pkl" exists
-    And the file ".github/workflows/aislop.yml" contains "timeout-minutes: 20"
+    And the file ".scaffold/presets/conventional-commits.pkl" exists
+    And the file ".github/workflows/conventional-commits.yml" contains "timeout-minutes: 20"
 
   Scenario: a drifted file that is not YAML, and has no final newline, is kept exactly
     Given a new empty repository
@@ -195,12 +195,12 @@ Feature: migrate
 
   Scenario: a Preset never takes the name of a file already under presets/
     Given the project "migrate-mixed"
-    And I write "mine\n" to the file ".scaffold/presets/aislop.pkl"
+    And I write "mine\n" to the file ".scaffold/presets/conventional-commits.pkl"
     When I run "migrate --root <repo> --allow-local-package <package> --toolchain 1.96.1 --write --as-presets"
     Then the exit code is 0
-    And the file ".scaffold/presets/aislop.pkl" has the content "mine\n"
-    And the file ".scaffold/presets/aislop-2.pkl" exists
-    And the file ".scaffold/config.pkl" contains 'presets/aislop-2.pkl'
+    And the file ".scaffold/presets/conventional-commits.pkl" has the content "mine\n"
+    And the file ".scaffold/presets/conventional-commits-2.pkl" exists
+    And the file ".scaffold/config.pkl" contains 'presets/conventional-commits-2.pkl'
 
   Scenario: --as-presets with no drift writes no Preset
     Given the project "migrate-adopt"
@@ -238,7 +238,7 @@ Feature: migrate
     And I commit everything
     When I run "migrate --root <repo> --allow-local-package <package> --toolchain 1.96.1 --accept-builtins"
     Then the exit code is 0
-    And the output contains "drifted    .github/workflows/aislop.yml"
+    And the output contains "drifted    .github/workflows/conventional-commits.yml"
     And the output contains "git guard: ok, 1 file(s) to replace are tracked and the tree is clean"
     And the output contains "would replace 1 file(s)"
     And the output contains "Nothing was written."
@@ -260,7 +260,7 @@ Feature: migrate
     When I run "migrate --root <repo> --allow-local-package <package> --toolchain 1.96.1 --accept-builtins --write"
     Then the exit code is 0
     And the output contains "replaced by --accept-builtins (the git diff of the adoption commit is the full record):"
-    And the output contains "  .github/workflows/aislop.yml"
+    And the output contains "  .github/workflows/conventional-commits.yml"
     And the file ".scaffold/config.pkl" exists
     And the file ".scaffold/manifest.json" exists
     When I run "check <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
@@ -294,7 +294,7 @@ Feature: migrate
     And a new git repository
     When I run "migrate --root <repo> --allow-local-package <package> --toolchain 1.96.1 --accept-builtins --write"
     Then the exit code is 3
-    And the error contains ".github/workflows/aislop.yml: not tracked by git"
+    And the error contains ".github/workflows/conventional-commits.yml: not tracked by git"
     And the file ".scaffold/config.pkl" does not exist
 
   Scenario: --accept-builtins --write is refused outside a git repository, and nothing is written
@@ -352,13 +352,13 @@ Feature: migrate
     Given the project "migrate-two-drifted"
     And a new git repository
     And I commit everything
-    When I run "migrate --root <repo> --allow-local-package <package> --toolchain 1.96.1 --keep rust-toolchain.toml --overwrite .github/workflows/aislop.yml --write"
+    When I run "migrate --root <repo> --allow-local-package <package> --toolchain 1.96.1 --keep rust-toolchain.toml --overwrite .github/workflows/conventional-commits.yml --write"
     Then the exit code is 0
     And the output contains "preset     presets/rust-toolchain.pkl  keeps rust-toolchain.toml"
-    And the output does not contain "preset     presets/aislop.pkl"
-    And the output contains "  .github/workflows/aislop.yml"
+    And the output does not contain "preset     presets/conventional-commits.pkl"
+    And the output contains "  .github/workflows/conventional-commits.yml"
     And the file "rust-toolchain.toml" contains "1.90.0"
-    And the file ".github/workflows/aislop.yml" does not contain "timeout-minutes: 20"
+    And the file ".github/workflows/conventional-commits.yml" does not contain "timeout-minutes: 20"
     When I run "check <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
 
@@ -376,7 +376,7 @@ Feature: migrate
     When I run "migrate --root <repo> --allow-local-package <package> --toolchain 1.96.1 --keep rust-toolchain.toml --write"
     Then the exit code is 3
     And the error contains "1 drifted file(s) have no choice"
-    And the error contains "  .github/workflows/aislop.yml"
+    And the error contains "  .github/workflows/conventional-commits.yml"
     And the file ".scaffold/config.pkl" does not exist
     And the file ".scaffold/presets/rust-toolchain.pkl" does not exist
 
@@ -400,7 +400,7 @@ Feature: migrate
     When I run "migrate --root <repo> --allow-local-package <package> --toolchain 1.96.1 --features all --write"
     Then the exit code is 0
     And the file ".scaffold/config.pkl" contains 'features = "all"'
-    And the file ".github/workflows/rust-ci.yml" contains "--all-features"
+    And the file ".github/workflows/testing.yml" contains "--all-features"
 
   Scenario: migrate refuses a --features value other than default or all, and writes nothing
     Given a new empty repository
@@ -572,7 +572,7 @@ Feature: migrate
     Then the output contains "hk.pkl is the repository's own and does not import hk.shared.pkl"
 
   Scenario: a workflow of the repository's own that runs a Builtin's tools is a duplicate for migrate and check, and fails check --strict
-    # #577: claude-code-personalities kept ai-hygiene.yml, which runs ctxharness and aislop through mise tasks, beside the rendered aislop.yml and agent-docs.yml.
+    # #577: claude-code-personalities kept ai-hygiene.yml, which runs ctxharness and aislop through mise tasks, beside the aislop and agent-docs workflows.
     Given a new git repository
     And I write 'name: AI hygiene\non: pull_request\njobs:\n  hygiene:\n    runs-on: ubuntu-latest\n    steps:\n      - run: mise run ctx\n      - run: mise run slop:check\n' to the file ".github/workflows/ai-hygiene.yml"
     And I write '[tasks.ctx]\nrun = "ctxharness run"\n\n[tasks."slop:check"]\nrun = "bunx aislop ci"\n' to the file "mise.toml"
@@ -580,7 +580,7 @@ Feature: migrate
     Then the exit code is 0
     And the output contains "per-repo   .github/workflows/ai-hygiene.yml"
     And the output contains "duplicate  .github/workflows/ai-hygiene.yml runs aislop and ctxharness in job `hygiene`, which the aislop and ctxharness Builtins also run"
-    And the output contains "Job `hygiene` fits the analysis domain: add what it still needs there, in analysis.yml once"
+    And the output contains "Job `hygiene` fits the analysis domain: add what it still needs there, in analysis.yml, with"
     And the output contains "Presets.amendWorkflow(workflows, "
     And the output contains "Or keep .github/workflows/ai-hygiene.yml: add"
     And the output contains "to duplicateIgnore in the options of the scaffold config"
@@ -595,10 +595,10 @@ Feature: migrate
 
   Scenario: a duplicate of a Builtin in no workflow recipe names no domain
     Given a new git repository
-    And I write 'name: Agent docs\non: pull_request\njobs:\n  docs:\n    runs-on: ubuntu-latest\n    steps:\n      - run: ctxharness run\n' to the file ".github/workflows/own-docs.yml"
+    And I write 'name: Secrets\non: pull_request\njobs:\n  docs:\n    runs-on: ubuntu-latest\n    steps:\n      - run: betterleaks git .\n' to the file ".github/workflows/own-docs.yml"
     When I run "migrate --root <repo> --allow-local-package <package>"
     Then the exit code is 0
-    And the output contains "duplicate  .github/workflows/own-docs.yml runs ctxharness in job `docs`"
+    And the output contains "duplicate  .github/workflows/own-docs.yml runs betterleaks in job `docs`"
     And the output does not contain "domain"
 
   Scenario: migrate --ignore-duplicate writes duplicateIgnore, and migrate and check leave the file alone

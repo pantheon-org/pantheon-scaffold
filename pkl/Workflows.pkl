@@ -45,6 +45,9 @@ class Workflow {
   /// instead of a workflow-level filter, so the check still reports when the paths were not touched.
   pathCategories: Listing<String>?
   raw: Mapping<String, Any>?
+  /// The jobs that report and never block, by id. The path policy does not gate them, so they run on every change, and their failure cancels
+  /// no other job. A merged recipe lists its advisory tools here.
+  advisoryJobs: List<String> = List()
 
   local jobList: List<Jobs.Job> = jobs.toMap().values
 
@@ -88,7 +91,7 @@ class Workflow {
     }
   }
 
-  local watchedJobs: List<String> = if (cancelOnFailure) jobs.keys.toList().filter((k) -> !besides(k).isEmpty) else List()
+  local watchedJobs: List<String> = if (cancelOnFailure) jobs.keys.toList().filter((k) -> !advisoryJobs.contains(k) && !besides(k).isEmpty) else List()
 
   /// The watcher jobs this workflow renders after its own, by job id. Fails when a job of the workflow already has a watcher's id.
   fixed watchers: Map<String, Jobs.Job> =
@@ -114,7 +117,7 @@ class Workflow {
       let (policy = if (categories != null) new Mapping { ["changes"] = PathPolicy.changesJob(categories.toList()) }.toMap() else new Mapping {}.toMap())
       let (gated =
         if (categories != null)
-          self.jobs.toMap().mapValues((_, j) -> PathPolicy.gateJob(j, categories.toList()))
+          self.jobs.toMap().mapValues((k, j) -> if (self.advisoryJobs.contains(k)) j else PathPolicy.gateJob(j, categories.toList()))
         else
           self.jobs.toMap())
       commentBlock(headerText) + withOnComment(onComment, yaml.renderValue(new Dynamic {

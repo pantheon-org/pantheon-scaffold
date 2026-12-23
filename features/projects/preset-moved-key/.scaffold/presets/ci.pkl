@@ -1,0 +1,5 @@
+import "@PACKAGE@/Presets.pkl"
+import "@PACKAGE@/Workflows.pkl"
+
+function apply(workflows: Mapping<String, Workflows.Workflow>): Mapping<String, Workflows.Workflow> =
+  Presets.amendWorkflow(workflows, "zizmor", (w) -> w)

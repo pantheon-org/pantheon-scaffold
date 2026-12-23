@@ -122,7 +122,7 @@
     },
     ".github/renovate.json5": {
       "class": "owned",
-      "hash": "31ac201e637879842b8c70f5123cde606933f30265b99e6129dd839997444345",
+      "hash": "5d45686d5b60fb198013d8563649badc9043ae8b3ccc23e5caadaa62b84d9420",
       "builtins": [
         "renovate"
       ]
@@ -352,21 +352,15 @@
       "class": "owned",
       "hash": "254a527631993d049d66d457c33579829b57217d645f961f50536d01d3121889"
     },
-    ".github/workflows/agent-docs.yml": {
-      "class": "owned",
-      "hash": "20087cec7a87263a54b4788cbda9b52ce3c5e9efa077846a8e46c06921234ae6",
-      "builtins": [
-        "ctxharness"
-      ]
-    },
     ".github/workflows/analysis.yml": {
       "class": "owned",
-      "hash": "750c55b9f4cdd0d038f05472bd085a06ff4d7da31bed846f505068631b339646",
+      "hash": "6c98031a7186ab549d4b90293e2cd429b1d758d3f5e005f94e5a3299ceec6cd8",
       "builtins": [
         "zizmor",
         "agnix",
         "aislop",
-        "plumber"
+        "plumber",
+        "ctxharness"
       ]
     },
     ".github/workflows/backlog-issue.yml": {

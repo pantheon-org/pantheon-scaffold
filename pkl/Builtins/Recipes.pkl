@@ -13,6 +13,7 @@ import "../Workflows.pkl"
 import "Shared.pkl"
 import "agnix/Builtin.pkl" as agnixBuiltin
 import "aislop/Builtin.pkl" as aislopBuiltin
+import "ctxharness/Builtin.pkl" as ctxharnessBuiltin
 import "inline-scripts/Builtin.pkl" as inlineScriptsBuiltin
 import "plumber/Builtin.pkl" as plumberBuiltin
 import "rust-ci/Builtin.pkl" as rustCiBuiltin
@@ -45,6 +46,12 @@ local function jobsWithOwnScope(w: Workflows.Workflow): Mapping<String, Jobs.Job
     }
   ).toMapping()
 
+/// The path categories of a merged recipe, or null when `options.alwaysRun` names the recipe or one of its tools. A tool's name is the key of its
+/// separate workflow, so a repository that asked for that gate to run on every change keeps it after the move: the whole file runs.
+local function recipeCategories(opts: Config.Options, recipe: String, tools: List<String>, union: List<String>): Listing<String>? =
+  if (tools.any((t) -> opts.alwaysRun.toList().contains(t))) null
+  else PathPolicy.categoriesFor(opts.alwaysRun.toList(), recipe, union)
+
 /// The job as it runs on a workflow that also runs on push: only on a pull request. The job's own condition is kept, in brackets, because it can hold `||`.
 local function onlyOnPullRequest(job: Jobs.Job): Jobs.Job =
   (job) {
@@ -61,9 +68,10 @@ local function notOnSchedule(job: Jobs.Job): Jobs.Job =
       else "(github.event_name != 'schedule') && (\(job.`if`))"
   }
 
-/// One workflow with the jobs of zizmor, agnix, aislop and plumber, for the tools that are present (`options.without`). Each job keeps its id, its name
+/// One workflow with the jobs of zizmor, agnix, aislop, plumber and ctxharness, for the tools that are present (`options.without`). Each job keeps its id, its name
 /// and its steps, so the status checks keep their names. Permissions and `env` that a tool set on its workflow move onto its job, and the workflow
 /// holds only `contents: read`. The schedule of a tool (plumber's) goes on the workflow and the jobs of the other tools skip it.
+/// ctxharness is advisory (`advisoryJobs`): any moved path can break the agent docs, so no path set gates it, and its failure cancels nothing.
 /// Call it only when at least one tool is present: a workflow with no jobs is not valid.
 function analysis(opts: Config.Options, p: Presence.Present): Workflows.Workflow =
   let (rawOpts = (opts) { alwaysRun = new Listing {} })
@@ -71,7 +79,8 @@ function analysis(opts: Config.Options, p: Presence.Present): Workflows.Workflow
     Pair("zizmor", zizmorBuiltin.workflow(rawOpts)),
     Pair("agnix", agnixBuiltin.workflow(rawOpts)),
     Pair("aislop", aislopBuiltin.workflow(rawOpts)),
-    Pair("plumber", plumberBuiltin.workflow(rawOpts))
+    Pair("plumber", plumberBuiltin.workflow(rawOpts)),
+    Pair("ctxharness", ctxharnessBuiltin.workflow(rawOpts))
   ))
   let (parts = all.filter((s) -> p.has(s.first)))
   let (hasSchedule = (s: Pair<String, Workflows.Workflow>) -> s.second.on.containsKey("schedule"))
@@ -90,7 +99,8 @@ function analysis(opts: Config.Options, p: Presence.Present): Workflows.Workflow
         when (hasSchedule.apply(s)) { ["schedule"] = s.second.on["schedule"] }
       }
     }
-    pathCategories = PathPolicy.categoriesFor(opts.alwaysRun.toList(), "analysis", union.toList())
+    pathCategories = if (union.isEmpty) null else recipeCategories(opts, "analysis", parts.map((s) -> s.first), union.toList())
+    advisoryJobs = if (p.has("ctxharness")) List("ctxharness") else List()
     permissions = Shared.readOnly
     concurrency = analysisConcurrency
     jobs = Shared.compose(parts.map((s) ->
@@ -121,7 +131,7 @@ function testing(opts: Config.Options, p: Presence.Present): Workflows.Workflow 
         + parts.map((s) -> "\(s.first)\n\n\(s.second.header ?? "")").join("\n\n").trim()
     name = "testing"
     on = Shared.mainTriggers()
-    pathCategories = PathPolicy.categoriesFor(opts.alwaysRun.toList(), "testing", union.toList())
+    pathCategories = recipeCategories(opts, "testing", parts.map((s) -> s.first), union.toList())
     permissions = Shared.readOnly
     concurrency = Shared.concurrencyPerRef
     jobs = Shared.compose(parts.map((s) ->

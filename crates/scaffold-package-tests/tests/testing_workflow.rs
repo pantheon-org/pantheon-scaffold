@@ -35,6 +35,12 @@ fn error_of(options: &str) -> String {
     eval(&config).expect_err("the options are not valid")
 }
 
+fn separate(extra: &str) -> Value {
+    render(&format!(
+        "workflowLayout {{ [\"testing\"] = \"separate\" }}; {extra}"
+    ))
+}
+
 fn merged(extra: &str) -> Value {
     render(&format!(
         "workflowLayout {{ [\"testing\"] = \"merged\" }}; {extra}"
@@ -76,34 +82,43 @@ fn job_id(check: &str) -> &str {
 }
 
 #[test]
-fn the_default_renders_the_three_separate_workflows_and_no_testing_workflow() {
+fn the_default_renders_testing_yml_and_none_of_the_separate_workflows() {
     let contract = render("");
-    for check in CHECKS {
+    for name in CHECKS {
         assert!(
-            has_file(&contract, &format!(".github/workflows/{check}.yml")),
-            "{check}"
+            !has_file(&contract, &format!(".github/workflows/{name}.yml")),
+            "{name}"
+        );
+    }
+    // An empty layout and a layout that says `merged` are the same render.
+    let path = ".github/workflows/testing.yml";
+    assert_eq!(content(&contract, path), content(&merged(""), path));
+}
+
+#[test]
+fn a_separate_layout_renders_one_workflow_for_each_of_them() {
+    let contract = separate("");
+    for name in CHECKS {
+        let file = if name == "ctxharness" {
+            "agent-docs"
+        } else {
+            name
+        };
+        assert!(
+            has_file(&contract, &format!(".github/workflows/{file}.yml")),
+            "{name}"
         );
     }
     assert!(!has_file(&contract, ".github/workflows/testing.yml"));
-    // An empty layout and a layout that says `separate` are the same render.
-    let explicit = render("workflowLayout { [\"testing\"] = \"separate\" }");
-    for check in CHECKS {
-        let path = format!(".github/workflows/{check}.yml");
-        assert_eq!(
-            content(&contract, &path),
-            content(&explicit, &path),
-            "{check}"
-        );
-    }
 }
 
 #[test]
 fn the_merged_jobs_keep_the_ids_names_and_steps_of_the_separate_workflows() {
-    let separate = render("");
+    let apart = separate("");
     let both = merged("");
     let testing = workflow(&both, "testing");
     for check in CHECKS {
-        let alone = workflow(&separate, check);
+        let alone = workflow(&apart, check);
         let id = job_id(check);
         let before = &alone["jobs"][id];
         let after = &testing["jobs"][id];
@@ -138,7 +153,7 @@ fn the_merged_job_names_are_the_names_of_the_required_status_checks() {
 
 #[test]
 fn the_workflow_holds_only_read_and_scaffold_check_keeps_its_env() {
-    let separate = render("");
+    let apart = separate("");
     let testing = workflow(&merged(""), "testing");
     assert_eq!(testing["permissions"], json!({ "contents": "read" }));
     assert!(testing.get("env").is_none(), "no workflow-level env");
@@ -151,7 +166,7 @@ fn the_workflow_holds_only_read_and_scaffold_check_keeps_its_env() {
     }
     assert_eq!(
         testing["jobs"]["check"]["env"],
-        workflow(&separate, "scaffold-check")["jobs"]["check"]["env"]
+        workflow(&apart, "scaffold-check")["jobs"]["check"]["env"]
     );
 }
 

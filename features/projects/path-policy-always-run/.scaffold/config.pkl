@@ -8,7 +8,7 @@ options {
   skills = false
   binary = false
   alwaysRun { "rust-ci"; "aislop"; "analysis" }
-  workflowLayout { ["analysis"] = "merged" }
+  workflowLayout { ["analysis"] = "merged"; ["testing"] = "separate" }
 }
 
 workflows { ...Builtins.standardWorkflows(options) }

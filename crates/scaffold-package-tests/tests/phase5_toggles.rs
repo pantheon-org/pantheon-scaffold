@@ -107,7 +107,7 @@ fn skills_off_removes_and_changes_exactly_the_files_that_toggle_owns_and_adds_no
         strings(&[
             ".agnix.toml",
             ".github/dependabot.yml",
-            ".github/workflows/agnix.yml",
+            ".github/workflows/analysis.yml",
             ".pr_agent.toml",
             "SECURITY.md"
         ])
@@ -137,8 +137,8 @@ fn binary_off_removes_and_changes_exactly_the_files_that_toggle_owns_and_adds_no
         changed,
         strings(&[
             ".github/dependabot.yml",
+            ".github/workflows/analysis.yml",
             ".github/workflows/release-please.yml",
-            ".github/workflows/zizmor.yml",
             "SECURITY.md",
             "release-please-config.json",
         ])
@@ -153,7 +153,7 @@ fn features_all_removes_and_changes_exactly_the_files_that_toggle_owns_and_adds_
         ..BASE
     });
     assert!(removed.is_empty());
-    assert_eq!(changed, strings(&[".github/workflows/rust-ci.yml"]));
+    assert_eq!(changed, strings(&[".github/workflows/testing.yml"]));
     assert!(added.is_empty());
 }
 
@@ -167,8 +167,8 @@ fn composite_action_on_removes_and_changes_exactly_the_files_that_toggle_owns_an
     assert_eq!(
         changed,
         strings(&[
+            ".github/workflows/analysis.yml",
             ".github/workflows/audit-skill.yml",
-            ".github/workflows/zizmor.yml",
             ".github/zizmor.yml"
         ])
     );
@@ -316,7 +316,7 @@ fn turning_skills_and_binary_off_deletes_only_the_files_they_owned_and_never_tou
         get(repo.path(), ".github/workflows/release.yml"),
         "# written by dist generate\n"
     );
-    assert!(has(repo.path(), ".github/workflows/plumber.yml"));
+    assert!(has(repo.path(), ".github/workflows/analysis.yml"));
 }
 
 #[test]

@@ -1,12 +1,19 @@
 Feature: the merged testing workflow
-  `options.workflowLayout["testing"] = "merged"` renders rust-ci, inline-scripts and scaffold-check as the jobs of one workflow, `testing.yml`,
-  instead of three workflows. The jobs keep their ids and names, so the status checks do not change, and scaffold-check keeps its pull-request-only
-  condition because the merged workflow also runs on push. `options.without` and the ecosystem still decide which jobs are present. The default
-  renders the three separate workflows, as before (docs/workflow-layer.md).
+  rust-ci, inline-scripts and scaffold-check are the jobs of one workflow, `testing.yml`, by default;
+  `options.workflowLayout["testing"] = "separate"` renders three workflows instead. The jobs keep their ids and names, so the status checks do not change, and scaffold-check keeps its pull-request-only
+  condition because the merged workflow also runs on push. `options.without` and the ecosystem still decide which jobs are present. See docs/workflow-layer.md.
 
-  Scenario: by default the three checks are separate workflows
+  Scenario: by default the three checks are the jobs of one workflow
     Given a new git repository
     And the project "without-none"
+    When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
+    Then the exit code is 0
+    And the file ".github/workflows/testing.yml" exists
+    And the file ".github/workflows/rust-ci.yml" does not exist
+
+  Scenario: separate, each check keeps its own workflow
+    Given a new git repository
+    And the project "layout-separate"
     When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
     And the file ".github/workflows/rust-ci.yml" exists
@@ -57,7 +64,7 @@ Feature: the merged testing workflow
 
   Scenario: switching from separate to merged deletes the three workflows and writes the new one
     Given a new git repository
-    And the project "without-none"
+    And the project "layout-separate"
     And I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     And I commit everything
     And the project "testing-merged"

@@ -4,7 +4,7 @@
 module pantheon.scaffold.RecipeTools
 
 /// The builtins the `analysis` recipe merges, in the order of their jobs.
-analysis: List<String> = List("zizmor", "agnix", "aislop", "plumber")
+analysis: List<String> = List("zizmor", "agnix", "aislop", "plumber", "ctxharness")
 
 /// The builtins the `testing` recipe merges, in the order of their jobs. Only builtins that run on pull requests and pushes of main: a trigger
 /// set and a workflow-level `paths` filter belong to the workflow file, not to a job, so `audit-skill` and `dist-check` stay separate. The

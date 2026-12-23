@@ -17,7 +17,7 @@ const IGNORE: &str = ".ctxharness-ignore";
 fn render(options: &str) -> Value {
     let text = format!(
         "amends \"file://{root}/pkl/Config.pkl\"\nimport \"file://{root}/pkl/Builtins.pkl\"\n\
-         options {{ ecosystem = \"typescript\"; runnerVersion = \"0.4.0\"; {options} }}\n\
+         options {{ ecosystem = \"typescript\"; runnerVersion = \"0.4.0\"; {options}; workflowLayout {{ [\"analysis\"] = \"separate\" }} }}\n\
          workflows {{ ...Builtins.standardWorkflows(options) }}\n\
          files {{ ...Builtins.standardFiles(options); ...Builtins.toolingFiles(options) }}\n",
         root = root().to_string_lossy()

@@ -9,13 +9,28 @@ module pantheon.scaffold.Presets
 import "GenFiles.pkl"
 import "Workflows.pkl"
 
+/// The workflows a recipe moved, by the key of the separate file: the merged workflow and the job that holds what the file did.
+local moved: Map<String, Pair<String, String>> = Map(
+  "zizmor", Pair("analysis", "zizmor"),
+  "agnix", Pair("analysis", "agnix"),
+  "aislop", Pair("analysis", "quality-gate"),
+  "plumber", Pair("analysis", "plumber"),
+  "agent-docs", Pair("analysis", "ctxharness"),
+  "rust-ci", Pair("testing", "build-test"),
+  "inline-scripts", Pair("testing", "inline-scripts"),
+  "scaffold-check", Pair("testing", "check")
+)
+
 /// Applies `change` to the workflow `key` of `base` and returns the whole mapping. Fails, naming the builtins there are, when `base` has no such workflow.
 function amendWorkflow(
   base: Mapping<String, Workflows.Workflow>,
   key: String,
   change: (Workflows.Workflow) -> Workflows.Workflow
 ): Mapping<String, Workflows.Workflow> =
-  if (!base.containsKey(key))
+  let (target = moved.getOrNull(key))
+  if (!base.containsKey(key) && target != null && base.containsKey(target.first) && base[target.first].jobs.containsKey(target.second))
+    throw("preset: workflow \"\(key)\" is now the job \"\(target.second)\" of the workflow \"\(target.first)\". Amend that: Presets.amendWorkflow(base, \"\(target.first)\", (w) -> w.amendJob(\"\(target.second)\", ...)). To keep the separate file, set workflowLayout { [\"\(target.first)\"] = \"separate\" } in the options of the scaffold config.")
+  else if (!base.containsKey(key))
     throw("preset: workflow \"\(key)\" is not a builtin of this package version. Builtins: \(base.keys.toList().sort().join(", ")). A builtin that options.without leaves out is not in the mapping either.")
   else
     (base) { [key] = change.apply(base[key]) }

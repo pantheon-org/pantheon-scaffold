@@ -3,16 +3,16 @@
 
 use regex::Regex;
 use scaffold_package_tests::pkg::{
-    actionlint, content, expect_pins, git_blob_sha, jobs, paths, read, render, root, unpin,
-    without_cargo_cache_step, without_download_retry, without_path_policy,
+    actionlint, content, expect_pins, git_blob_sha, jobs, paths, read, render_separate, root,
+    unpin, without_cargo_cache_step, without_download_retry, without_path_policy,
 };
 use scaffold_package_tests::{compare_directives, compare_workflows};
 use serde_json::Value;
 use std::sync::LazyLock;
 
-static ADR: LazyLock<Value> = LazyLock::new(|| render("workflows-b"));
-static KIT: LazyLock<Value> = LazyLock::new(|| render("workflows-b-kit"));
-static AUDITOR: LazyLock<Value> = LazyLock::new(|| render("workflows-b-auditor"));
+static ADR: LazyLock<Value> = LazyLock::new(|| render_separate("workflows-b"));
+static KIT: LazyLock<Value> = LazyLock::new(|| render_separate("workflows-b-kit"));
+static AUDITOR: LazyLock<Value> = LazyLock::new(|| render_separate("workflows-b-auditor"));
 
 fn text(rel: &str) -> String {
     read(&format!("crates/scaffold-package-tests/upstream/{rel}"))

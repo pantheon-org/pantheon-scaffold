@@ -170,7 +170,7 @@ fn domain_hint(recipe: &str, jobs: &[String], contract: &Contract) -> String {
     let layout = if contract.files.iter().any(|f| f.path == path) {
         ",".to_owned()
     } else {
-        format!(" once `workflowLayout {{ [\"{recipe}\"] = \"merged\" }}` renders it,")
+        format!(" once `workflowLayout` no longer sets `{recipe}` to `separate`,")
     };
     let phrase = job_phrase(jobs);
     let (fits, it_needs) = if jobs.len() == 1 {
@@ -697,7 +697,7 @@ mod tests {
             "jobs:\n  test:\n    steps:\n      - run: cargo test\n  scan:\n    steps:\n      - run: zizmor .\n  docs:\n    steps:\n      - run: ctxharness run\n",
         );
         let line = warnings(&contract(json!({})), dir.path()).remove(0);
-        let hint = "Job `scan` fits the analysis domain: add what it still needs there, in analysis.yml once `workflowLayout { [\"analysis\"] = \"merged\" }` renders it, with `Presets.amendWorkflow(workflows, \"analysis\", (w) -> w.addJob(\"<name>\", new Jobs.Job { ... }))`";
+        let hint = "Job `scan` fits the analysis domain: add what it still needs there, in analysis.yml once `workflowLayout` no longer sets `analysis` to `separate`, with `Presets.amendWorkflow(workflows, \"analysis\", (w) -> w.addJob(\"<name>\", new Jobs.Job { ... }))`";
         assert!(line.contains(hint), "{line}");
     }
 

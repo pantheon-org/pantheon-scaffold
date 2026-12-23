@@ -312,9 +312,9 @@ class Options {
   /// an error that names both. A name that is not a builtin, or one listed twice, is an error. Only the aggregators read it: calling a single builtin
   /// function (`rustCi(opts)`) still renders it, and not spreading an aggregator is not leaving its builtins out.
   without: Listing<String> = new {}
-  /// How the workflows of a group of builtins are laid out, by recipe name. `separate` (the default for every recipe, and for a recipe not listed) renders
-  /// one workflow file for each builtin. `merged` renders one workflow file for the recipe, with a job for each builtin that is present. The recipes are
-  /// `analysis` (zizmor, agnix, aislop and plumber as `analysis.yml`) and `testing` (rust-ci, inline-scripts and scaffold-check as `testing.yml`;
+  /// How the workflows of a group of builtins are laid out, by recipe name. `merged` (the default for every recipe, and for a recipe not listed) renders
+  /// one workflow file for the recipe, with a job for each builtin that is present. `separate` renders one workflow file for each builtin. The recipes are
+  /// `analysis` (zizmor, agnix, aislop, plumber and ctxharness as `analysis.yml`) and `testing` (rust-ci, inline-scripts and scaffold-check as `testing.yml`;
   /// scaffold-check keeps its pull-request-only condition). A recipe holds only builtins that share the workflow's triggers; the merged jobs
   /// are required checks, so they keep their trigger and gate at the job level on the union of their path categories ([workflow-layer.md](docs/workflow-layer.md#changed-path-policy)). A workflow-level `paths` filter belongs to the file, not to a job, which is why audit-skill, commit-types and dist-check stay separate. `without` still switches
   /// each builtin off by its own name, in both layouts. This is not a toggle: it removes nothing, it changes the shape. A name that is not a recipe is

@@ -1,17 +1,29 @@
 Feature: the merged analysis workflow
-  `options.workflowLayout["analysis"] = "merged"` renders zizmor, aislop, agnix and plumber as the jobs of one workflow, `analysis.yml`, instead of
-  four workflows. `options.without` still switches each tool off, by the tool's name. The default renders the four separate workflows, as before.
-  The scenarios start from small projects in features/projects, copied into a git repository (docs/workflow-layer.md).
+  zizmor, agnix, aislop, plumber and ctxharness are the jobs of one workflow, `analysis.yml`, by default. `options.workflowLayout["analysis"] =
+  "separate"` renders one workflow for each instead. `options.without` still switches each tool off, by the tool's name. A render moves the
+  separate files it wrote before; one edited by hand is kept and warned about. The scenarios start from small projects in features/projects,
+  copied into a git repository (docs/workflow-layer.md).
 
-  Scenario: by default the four tools are separate workflows
+  Scenario: by default the tools are the jobs of one workflow
     Given a new git repository
     And the project "without-none"
+    When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
+    Then the exit code is 0
+    And the file ".github/workflows/analysis.yml" contains "name: ctxharness\n"
+    And the file ".github/workflows/zizmor.yml" does not exist
+    And the file ".github/workflows/plumber.yml" does not exist
+    And the file ".github/workflows/agent-docs.yml" does not exist
+
+  Scenario: separate, each tool keeps its own workflow
+    Given a new git repository
+    And the project "layout-separate"
     When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
     And the file ".github/workflows/zizmor.yml" exists
     And the file ".github/workflows/agnix.yml" exists
     And the file ".github/workflows/aislop.yml" exists
     And the file ".github/workflows/plumber.yml" exists
+    And the file ".github/workflows/agent-docs.yml" exists
     And the file ".github/workflows/analysis.yml" does not exist
 
   Scenario: merged, the four tools are the jobs of one workflow
@@ -92,7 +104,7 @@ Feature: the merged analysis workflow
 
   Scenario: switching from separate to merged deletes the four workflows and writes the new one
     Given a new git repository
-    And the project "without-none"
+    And the project "layout-separate"
     And I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     And I commit everything
     And the project "analysis-merged"
@@ -102,6 +114,42 @@ Feature: the merged analysis workflow
     And the file ".github/workflows/analysis.yml" exists
     And the file ".github/workflows/zizmor.yml" does not exist
     And the file ".github/workflows/plumber.yml" does not exist
+
+  Scenario: a separate workflow edited by hand is kept, and render and check say it runs twice
+    Given a new git repository
+    And the project "layout-separate"
+    And I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
+    And I write "mine\n" to the file ".github/workflows/zizmor.yml"
+    And I commit everything
+    And the project "without-none"
+    And I commit everything
+    When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
+    Then the exit code is 0
+    And the file ".github/workflows/zizmor.yml" has the content "mine\n"
+    And the file ".github/workflows/agnix.yml" does not exist
+    And the error contains ".github/workflows/zizmor.yml is still there, and .github/workflows/analysis.yml now runs zizmor, so it runs twice"
+    When I run "check <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
+    Then the exit code is 0
+    And the error contains "so it runs twice"
+    When I run "check <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package> --strict"
+    Then the exit code is 4
+
+  Scenario: check fails while the separate workflows are still the rendered ones
+    Given a new git repository
+    And the project "layout-separate"
+    And I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
+    And I commit everything
+    And the project "without-none"
+    When I run "check <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
+    Then the exit code is 4
+    And the error contains "so it runs twice"
+
+  Scenario: a Preset that amends a moved workflow is told the merged workflow and the job
+    Given a new git repository
+    And the project "preset-moved-key"
+    When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
+    Then the exit code is 1
+    And the error contains 'workflow "zizmor" is now the job "zizmor" of the workflow "analysis"'
 
   Scenario: a layout key that is not a recipe fails and lists the recipes
     Given a new empty repository

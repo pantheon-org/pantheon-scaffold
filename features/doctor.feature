@@ -69,7 +69,7 @@ Feature: doctor
     Then the exit code is 0
     And the output contains '"valid":true'
     And the output contains '"ecosystem":"rust"'
-    And the output contains '"path":".github/workflows/rust-ci.yml"'
+    And the output contains '"path":".github/workflows/testing.yml"'
     And the output contains '"name":"plumber","reason":"without"'
 
   Scenario: --json for an invalid config says so and keeps the exit code

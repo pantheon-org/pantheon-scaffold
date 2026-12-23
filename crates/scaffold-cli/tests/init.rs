@@ -37,7 +37,7 @@ fn setup(routes: HashMap<String, String>) -> Setup {
         "#!/bin/sh\necho \"gh $*\" >> \"{calls}\"\nif [ -n \"$GH_FAIL\" ]; then echo \"no valid attestation\" >&2; exit 1; fi\nexit 0\n",
         calls = bin.path().join("calls").display()
     );
-    let pkl = "#!/bin/sh\nfor last; do :; done\nuri=$(grep -o 'package://[^\"#]*' \"$last\" | head -1)\necho \"{\\\"schemaVersion\\\":2,\\\"files\\\":[],\\\"pins\\\":[],\\\"escapeHatch\\\":{\\\"uses\\\":0,\\\"constructs\\\":0},\\\"packageUri\\\":\\\"$uri#/Config.pkl\\\"}\"\n";
+    let pkl = "#!/bin/sh\nfor last; do :; done\nuri=$(grep -o 'package://[^\"#]*' \"$last\" | head -1)\necho \"{\\\"schemaVersion\\\":3,\\\"files\\\":[],\\\"pins\\\":[],\\\"escapeHatch\\\":{\\\"uses\\\":0,\\\"constructs\\\":0},\\\"packageUri\\\":\\\"$uri#/Config.pkl\\\"}\"\n";
     for (name, body) in [("gh", gh.as_str()), ("pkl", pkl)] {
         let path = bin.path().join(name);
         std::fs::write(&path, body).unwrap();
@@ -165,7 +165,7 @@ fn init_picks_the_newest_stable_release_that_is_not_known_bad_and_pins_its_verif
     let s = setup(routes(&list, bad, &["0.2.0"]));
     let r = s.run(&["--write"], &[]);
     assert_eq!(r.code, 0, "{} {}", r.out, r.err);
-    let config = s.get("scaffold.pkl");
+    let config = s.get(".scaffold/config.pkl");
     assert!(config.contains(&amends("0.2.0")), "{config}");
     assert!(
         config.contains(
@@ -174,13 +174,14 @@ fn init_picks_the_newest_stable_release_that_is_not_known_bad_and_pins_its_verif
         "{config}"
     );
     assert!(
-        r.out.contains("init: wrote scaffold.pkl and 0 file(s)"),
+        r.out
+            .contains("init: wrote .scaffold/config.pkl and 0 file(s)"),
         "{}",
         r.out
     );
     // The manifest records the version the config was rendered from, as a render does.
     assert!(
-        s.get(".pkl-gen/manifest.json")
+        s.get(".scaffold/manifest.json")
             .contains("\"packageVersion\": \"0.2.0\"")
     );
     let calls = s.calls();
@@ -201,7 +202,7 @@ fn a_package_version_on_the_command_line_is_used_instead_of_the_newest() {
     let s = setup(routes(&list, NOTHING_BAD, &["0.1.5"]));
     let r = s.run(&["--write", "--package-version", "v0.1.5"], &[]);
     assert_eq!(r.code, 0, "{} {}", r.out, r.err);
-    assert!(s.get("scaffold.pkl").contains(&amends("0.1.5")));
+    assert!(s.get(".scaffold/config.pkl").contains(&amends("0.1.5")));
 }
 
 #[test]
@@ -211,12 +212,12 @@ fn a_dry_run_shows_the_config_with_the_release_and_writes_nothing() {
     let r = s.run(&[], &[]);
     assert_eq!(r.code, 0, "{} {}", r.out, r.err);
     assert!(
-        r.out.starts_with("scaffold.pkl would be written:"),
+        r.out.starts_with(".scaffold/config.pkl would be written:"),
         "{}",
         r.out
     );
     assert!(r.out.contains(&amends("0.2.0")), "{}", r.out);
-    assert!(!s.exists("scaffold.pkl"));
+    assert!(!s.exists(".scaffold/config.pkl"));
 }
 
 #[test]
@@ -226,7 +227,7 @@ fn a_failed_attestation_stops_with_exit_1_and_writes_nothing() {
     let r = s.run(&["--write"], &[("GH_FAIL", "1")]);
     assert_eq!(r.code, 1, "{}", r.out);
     assert!(r.err.contains("attestation check failed"), "{}", r.err);
-    assert!(!s.exists("scaffold.pkl"));
+    assert!(!s.exists(".scaffold/config.pkl"));
 }
 
 #[test]
@@ -235,7 +236,7 @@ fn a_release_whose_checksums_cannot_be_fetched_fails_closed_with_nothing_written
     let s = setup(routes(&list, NOTHING_BAD, &[]));
     let r = s.run(&["--write", "--attempts", "1"], &[]);
     assert_eq!(r.code, 1, "{}", r.out);
-    assert!(!s.exists("scaffold.pkl"));
+    assert!(!s.exists(".scaffold/config.pkl"));
     assert!(s.calls().is_empty(), "{:?}", s.calls());
 }
 
@@ -250,7 +251,7 @@ fn with_no_release_that_qualifies_init_says_so_and_offers_a_version_flag() {
         "{}",
         r.err
     );
-    assert!(!s.exists("scaffold.pkl"));
+    assert!(!s.exists(".scaffold/config.pkl"));
 }
 
 #[test]
@@ -264,5 +265,5 @@ fn a_release_on_the_known_bad_list_is_refused_even_when_named() {
         "{}",
         r.err
     );
-    assert!(!s.exists("scaffold.pkl"));
+    assert!(!s.exists(".scaffold/config.pkl"));
 }

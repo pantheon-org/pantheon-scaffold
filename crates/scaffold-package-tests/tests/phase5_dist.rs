@@ -166,7 +166,7 @@ fn the_windows_binary_option_adds_the_windows_target_and_runner_and_nothing_else
         .replace(", \"x86_64-pc-windows-msvc\"]", "]")
         .replace("\nx86_64-pc-windows-msvc = \"windows-latest\"", "")
         .replace(
-            "Windows is built (`windowsBinary` in `options` of\n# scaffold.pkl), with a .zip next to the installer.",
+            "Windows is built (`windowsBinary` in `options` of\n# the scaffold config), with a .zip next to the installer.",
             "Windows is deferred (add \"x86_64-pc-windows-msvc\" to\n# `targets` later).",
         );
     assert_eq!(restored, off);

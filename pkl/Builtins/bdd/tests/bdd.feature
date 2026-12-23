@@ -6,7 +6,7 @@ Feature: the bdd builtin
   Scenario: bdd on for typescript seeds the example, pins cucumber-js and renders the workflow
     Given a new git repository
     And the project "bdd-typescript"
-    When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
     And the file "features/example.feature" exists
     And the file "features/step_definitions/example.steps.cjs" exists
@@ -20,7 +20,7 @@ Feature: the bdd builtin
   Scenario: bdd on for rust seeds a standalone crate run by cargo
     Given a new git repository
     And the project "bdd-rust"
-    When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
     And the file "features/Cargo.toml" contains "[workspace]"
     And the file "features/tests/bdd.rs" exists
@@ -33,7 +33,7 @@ Feature: the bdd builtin
     Given a new git repository
     And the project "bdd-typescript"
     And I write "# Our own scenarios\n" to the file "features/README.md"
-    When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
     And the file "features/README.md" has the content "# Our own scenarios\n"
     And the file "features/example.feature" exists
@@ -41,7 +41,7 @@ Feature: the bdd builtin
   Scenario: without the option nothing is rendered
     Given a new git repository
     And the project "bdd-off"
-    When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
     And the file "features/example.feature" does not exist
     And the file ".github/workflows/bdd.yml" does not exist

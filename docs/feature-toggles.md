@@ -37,7 +37,7 @@ The skill auditor action is a typed pin built from `pkl/Tools.pkl` (commit, vers
 
 ## Wave C: the toggles
 
-The four toggles are options of `scaffold.pkl`: `skills`, `binary`, `features` and `compositeAction`. `Builtins.standardWorkflows(options)` and `Builtins.standardFiles(options)` give the whole workflow layer for a repository with those options, so a repository's `scaffold.pkl` is the options plus two spreads. Turning a toggle off removes its entries, and the runner then deletes the files it rendered before (the delete guard still applies: the file has to be tracked by git and unchanged).
+The four toggles are options of the scaffold config: `skills`, `binary`, `features` and `compositeAction`. `Builtins.standardWorkflows(options)` and `Builtins.standardFiles(options)` give the whole workflow layer for a repository with those options, so a repository's `scaffold.pkl` is the options plus two spreads. Turning a toggle off removes its entries, and the runner then deletes the files it rendered before (the delete guard still applies: the file has to be tracked by git and unchanged).
 
 | Toggle | Needs | On | What flipping it changes |
 |---|---|---|---|
@@ -119,7 +119,7 @@ Renovate needs the Renovate GitHub App installed on the repository; without it t
 |---|---|---|
 | `dist-check.yml` (`Builtins.distCheck(options)`) | `binary` | Runs `dist generate --check` with the cargo-dist version from `Tools.pkl` (`0.32.0`, which a test ties to the `cargo-dist-version` in `dist-workspace.toml`). Fails when `release.yml` is not what cargo-dist would write from `dist-workspace.toml`. Runs on a pull request or push that changes `dist-workspace.toml`, `release.yml` or `Cargo.toml`, and by hand. Reads contents only, no secrets. `options.alwaysRun` drops the path filter |
 | `release-dry-run.yml` (`Builtins.releaseDryRun(options)`) | `binary` and `releaseDryRun` | A `plan` job runs `dist plan` with the cargo-dist version from `Tools.pkl`, and a build job runs `dist build --artifacts=local` for each artifact it lists, on the release runner, so every target of `dist-workspace.toml` is built. Both jobs run only when the head branch starts `release-please--`; any other pull request skips them. Reads contents only, no secrets, publishes nothing. Needs the `dist` profile in `Cargo.toml`. `releaseDryRun = false` leaves it out |
-| `scaffold-check.yml` (`Builtins.scaffoldCheck(options)`) | always | `pantheon-scaffold check scaffold.pkl` on every pull request, the sample job of [check-in-ci.md](check-in-ci.md). Its job is gated at the job level on non-documentation changes, so the required check still reports. A test compares it with that sample under P.1 |
+| `scaffold-check.yml` (`Builtins.scaffoldCheck(options)`) | always | `pantheon-scaffold check` on every pull request, the sample job of [check-in-ci.md](check-in-ci.md). Its job is gated at the job level on non-documentation changes, so the required check still reports. A test compares it with that sample under P.1 |
 
 Both are new files: no repository has them yet, so the real-repository report lists them as "new". `actions/cache` is now a pin in `pkl/Pins.pkl` (v6.1.0), so the pin update workflow keeps it current.
 
@@ -179,7 +179,7 @@ script names a tool outside its comments whose builtin is not an owner.
 ### Which text is conditional, and which is kept
 
 Text is conditional only when it states or instructs something that is false without the other builtin. Verbatim assets stay verbatim, and workflow
-functions that take no `options` keep their text, because making them conditional would change a signature a repository's `scaffold.pkl` calls.
+functions that take no `options` keep their text, because making them conditional would change a signature a repository's scaffold config calls.
 
 | Where | Names | Treatment |
 |---|---|---|

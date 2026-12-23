@@ -5,6 +5,9 @@ use std::io::{Read, Write};
 use std::os::unix::fs::PermissionsExt;
 use std::process::Command;
 
+/// The warning for a root `scaffold.pkl`, which a real render would have moved (#624).
+const RETIRED_CONFIG_WARNING: &str = "scaffold.pkl is retired (ADR-0062): it belongs at .scaffold/config.pkl, and check fails while it is here. Run `pantheon-scaffold render` from a clean git tree to move it, then commit the move";
+
 const RUNNER_TOOL: &str = "github:pantheon-org/pantheon-scaffold";
 
 fn h(c: char) -> String {
@@ -164,7 +167,11 @@ fn upgrade_verifies_the_release_rewrites_the_pins_refreshes_mise_and_re_renders(
     assert_eq!(s.get(".mise.toml"), mise_toml("0.2.0"));
     assert_eq!(
         r.err,
-        format!("warning: {}", scaffold_core::release_automerge::NOTICE)
+        format!(
+            "warning: {}\nwarning: {}",
+            scaffold_core::release_automerge::NOTICE,
+            RETIRED_CONFIG_WARNING
+        )
     );
     let calls = s.calls();
     assert!(
@@ -485,7 +492,8 @@ fn upgrade_writes_release_automerge_variable_when_unset_and_leaves_an_explicit_v
     .unwrap();
     let r = s.run(&["upgrade", "0.2.0", "--root", &s.root()], &[]);
     assert_eq!(r.code, 0, "{}", r.err);
-    assert_eq!(r.err, "");
+    // The fake runner does not move the layout, so the retired config is still there.
+    assert_eq!(r.err, format!("warning: {RETIRED_CONFIG_WARNING}"));
     assert!(
         !r.out.contains("added releaseAutomerge"),
         "an explicit value is not replaced: {}",

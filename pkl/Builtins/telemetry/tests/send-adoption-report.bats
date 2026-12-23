@@ -50,6 +50,29 @@ runner_ok() {
   echo "$output" | jq -e '.builtins_present | length > 0'
 }
 
+@test "send-adoption-report: without SCAFFOLD_MANIFEST the manifest is read from .scaffold, else from .pkl-gen" {
+  local manifest="$SCAFFOLD_MANIFEST"
+  unset SCAFFOLD_MANIFEST
+  cd "$BATS_TEST_TMPDIR"
+  mkdir -p .pkl-gen
+  cp "$manifest" .pkl-gen/manifest.json
+  run bash "$SCRIPT" --print
+  [ "$status" -eq 0 ]
+  echo "$output" | jq -e '.builtins_rendered == ["hk","no-cache-files","rust-ci"]'
+  mkdir -p .scaffold
+  echo '{"manifestVersion":1,"files":{"a.yml":{"class":"owned","hash":"1","builtins":["rust-ci"]}}}' >.scaffold/manifest.json
+  run bash "$SCRIPT" --print
+  [ "$status" -eq 0 ]
+  echo "$output" | jq -e '.builtins_rendered == ["rust-ci"]'
+}
+
+@test "send-adoption-report: without SCAFFOLD_PKL the runner is given no config, so it finds it" {
+  stub runner 'if [ "$1" = doctor ]; then [ "$2" = --json ] || exit 9; printf "%s" "$DOCTOR"; else [ "$#" -eq 1 ] || exit 9; fi'
+  run bash "$SCRIPT" --print
+  [ "$status" -eq 0 ]
+  echo "$output" | jq -e '.check_passes == true'
+}
+
 @test "send-adoption-report: a missing manifest leaves builtins_rendered out" {
   export SCAFFOLD_MANIFEST="$BATS_TEST_TMPDIR/none.json"
   run bash "$SCRIPT" --print

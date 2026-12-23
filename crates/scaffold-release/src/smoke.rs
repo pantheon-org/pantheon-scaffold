@@ -319,7 +319,7 @@ fn render_flow(s: &mut Smoke) -> Result<(), String> {
         "render writes the files",
         r.code == 0
             && repo.join("rust-toolchain.toml").exists()
-            && repo.join(".pkl-gen/manifest.json").exists(),
+            && repo.join(".scaffold/manifest.json").exists(),
         &show(&r),
     );
     let hello = repo.join(".github/scripts/hello.sh");
@@ -363,8 +363,11 @@ fn render_flow(s: &mut Smoke) -> Result<(), String> {
     let root = repo.to_string_lossy().into_owned();
     let d = s.run(&["detach", "--root", &root])?;
     s.ok(
-        "detach removes .pkl-gen and leaves the files",
-        d.code == 0 && !repo.join(".pkl-gen").exists() && repo.join("rust-toolchain.toml").exists(),
+        "detach removes the manifest and leaves the files",
+        d.code == 0
+            && !repo.join(".scaffold/manifest.json").exists()
+            && !repo.join(".pkl-gen").exists()
+            && repo.join("rust-toolchain.toml").exists(),
         &show(&d),
     );
     Ok(())

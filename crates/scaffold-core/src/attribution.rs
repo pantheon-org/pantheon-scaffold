@@ -50,7 +50,7 @@ mod tests {
 
     fn contract(files: serde_json::Value) -> Contract {
         parse_contract(&json!({
-            "schemaVersion": 2, "files": files, "pins": [],
+            "schemaVersion": 3, "files": files, "pins": [],
             "escapeHatch": {"uses": 0, "constructs": 0}
         }))
         .expect("a valid contract")

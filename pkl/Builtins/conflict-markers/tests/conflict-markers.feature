@@ -6,7 +6,7 @@ Feature: the conflict-markers builtin
   Scenario: conflictMarkers on renders the workflow, the script and the hook step
     Given a new git repository
     And the project "conflict-markers"
-    When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
     And the file ".github/workflows/conflict-markers.yml" contains "name: Conflict Markers\n"
     And the file ".github/workflows/conflict-markers.yml" contains "run: bash .github/scripts/check-conflict-markers.sh --tracked"
@@ -16,7 +16,7 @@ Feature: the conflict-markers builtin
   Scenario: without the option nothing is rendered
     Given a new git repository
     And the project "conflict-markers-none"
-    When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
     And the file ".github/workflows/conflict-markers.yml" does not exist
     And the file ".github/scripts/check-conflict-markers.sh" does not exist
@@ -25,7 +25,7 @@ Feature: the conflict-markers builtin
   Scenario: conflictMarkers on while the builtin is left out fails and names both options
     Given a new empty repository
     And the project "conflict-markers-left-out"
-    When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 1
     And the error contains 'options.conflictMarkers is true but options.without leaves out "conflict-markers"'
     And the file ".github/workflows/conflict-markers.yml" does not exist

@@ -41,7 +41,7 @@
       "why_given": "new knowledge"
     },
     {
-      "instruction": "Run `pantheon-scaffold check scaffold.pkl` after the write and open one pull request listing each file's choice and reason.",
+      "instruction": "Run `pantheon-scaffold check` after the write and open one pull request listing each file's choice and reason.",
       "why_given": "preference"
     }
   ]

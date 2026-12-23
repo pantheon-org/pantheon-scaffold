@@ -8,7 +8,9 @@ use std::path::Path;
 use crate::apply::ApplyError;
 use crate::guard::delete_guard;
 use crate::lock::{LockOptions, acquire_lock};
-use crate::manifest::{MANIFEST_PATH, ManifestError, TOOL_DIR, read_manifest, sha256};
+use crate::manifest::{
+    MANIFEST_PATH, ManifestError, OLD_MANIFEST_PATH, TOOL_DIR, find_manifest, read_manifest, sha256,
+};
 use crate::paths::resolve_inside;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -53,12 +55,12 @@ pub struct DetachOptions {
 /// # Errors
 /// Returns an error when the manifest is missing or invalid, the lock cannot be acquired, a path escapes the repository, or a file cannot be read or removed.
 pub fn detach(root: &Path, opts: &DetachOptions) -> Result<DetachReport, ApplyError> {
-    if !root.join(MANIFEST_PATH).exists() {
+    let Some(manifest_path) = find_manifest(root)? else {
         return Err(ManifestError(format!(
-            "{MANIFEST_PATH} not found, there is nothing to detach"
+            "no manifest found ({MANIFEST_PATH} or {OLD_MANIFEST_PATH}), there is nothing to detach"
         ))
         .into());
-    }
+    };
     let lock = if opts.dry_run {
         None
     } else {
@@ -103,7 +105,7 @@ pub fn detach(root: &Path, opts: &DetachOptions) -> Result<DetachReport, ApplyEr
     }
     actions.push(DetachAction {
         kind: DetachKind::Manifest,
-        path: MANIFEST_PATH.to_owned(),
+        path: manifest_path.to_owned(),
     });
     if !refusals.is_empty() || opts.dry_run {
         return Ok(DetachReport {
@@ -117,8 +119,10 @@ pub fn detach(root: &Path, opts: &DetachOptions) -> Result<DetachReport, ApplyEr
         std::fs::remove_file(resolve_inside(root, path)?)
             .map_err(|e| ApplyError::Io(format!("{path}: {e}")))?;
     }
+    std::fs::remove_file(root.join(manifest_path))
+        .map_err(|e| ApplyError::Io(format!("{manifest_path}: {e}")))?;
     let tool = root.join(TOOL_DIR);
-    for name in ["manifest.json", "stage", "cache"] {
+    for name in ["stage", "cache"] {
         let target = tool.join(name);
         let removed = if target.is_dir() {
             std::fs::remove_dir_all(&target)
@@ -132,8 +136,11 @@ pub fn detach(root: &Path, opts: &DetachOptions) -> Result<DetachReport, ApplyEr
         }
     }
     drop(lock);
-    // The folder holds something the runner did not make: leave it.
+    // Each folder holds something the runner did not make, such as the config: leave it.
     let _ = std::fs::remove_dir(&tool);
+    if let Some(folder) = Path::new(manifest_path).parent() {
+        let _ = std::fs::remove_dir(root.join(folder));
+    }
     Ok(DetachReport {
         actions,
         refusals,
@@ -213,7 +220,7 @@ mod tests {
             kinds(&r),
             [
                 "delete:.github/workflows/upgrade.yml",
-                "manifest:.pkl-gen/manifest.json"
+                "manifest:.scaffold/manifest.json"
             ]
         );
         assert!(r.refusals.is_empty() && !r.dry_run);
@@ -244,7 +251,7 @@ mod tests {
         put(&repo.root, ".pkl-gen/notes.txt", "mine");
         go(&repo.root);
         assert!(has(&repo.root, ".pkl-gen/notes.txt"));
-        assert!(!has(&repo.root, ".pkl-gen/manifest.json"));
+        assert!(!has(&repo.root, ".scaffold/manifest.json"));
     }
 
     #[test]
@@ -261,7 +268,7 @@ mod tests {
         assert!(kinds(&r).contains(&"delete:.github/workflows/upgrade.yml".to_owned()));
         assert!(r.dry_run);
         assert!(has(&repo.root, ".github/workflows/upgrade.yml"));
-        assert!(has(&repo.root, ".pkl-gen/manifest.json"));
+        assert!(has(&repo.root, ".scaffold/manifest.json"));
     }
 
     #[test]
@@ -276,7 +283,7 @@ mod tests {
                 ".github/workflows/upgrade.yml: edited by hand since the last render, so detach will not delete it (use --force)"
             ]
         );
-        assert!(has(&repo.root, ".pkl-gen/manifest.json"));
+        assert!(has(&repo.root, ".scaffold/manifest.json"));
         assert!(has(&repo.root, ".github/workflows/upgrade.yml"));
         let forced = detach(
             &repo.root,
@@ -296,7 +303,7 @@ mod tests {
         put(&repo.root, "deny.toml", "# changed\n");
         let r = go(&repo.root);
         assert!(r.refusals.join("\n").contains("not clean"));
-        assert!(has(&repo.root, ".pkl-gen/manifest.json"));
+        assert!(has(&repo.root, ".scaffold/manifest.json"));
     }
 
     #[test]
@@ -308,7 +315,7 @@ mod tests {
             kinds(&go(&repo.root)),
             [
                 "forget:.github/workflows/upgrade.yml",
-                "manifest:.pkl-gen/manifest.json"
+                "manifest:.scaffold/manifest.json"
             ]
         );
         assert!(!has(&repo.root, ".pkl-gen"));
@@ -321,7 +328,7 @@ mod tests {
             &contract_of(vec![owned("a.txt", "x\n", Mode::Regular)]),
             dir.path(),
         );
-        assert_eq!(kinds(&go(dir.path())), ["manifest:.pkl-gen/manifest.json"]);
+        assert_eq!(kinds(&go(dir.path())), ["manifest:.scaffold/manifest.json"]);
         assert_eq!(get(dir.path(), "a.txt"), "x\n");
     }
 
@@ -348,9 +355,34 @@ mod tests {
                 "forget:a.yml",
                 "forget:b.yml",
                 "forget:c.yml",
-                "manifest:.pkl-gen/manifest.json"
+                "manifest:.scaffold/manifest.json"
             ]
         );
+    }
+
+    #[test]
+    fn a_manifest_still_in_pkl_gen_is_detached_from_there() {
+        let repo = managed();
+        let text = std::fs::read_to_string(repo.root.join(MANIFEST_PATH)).unwrap();
+        std::fs::remove_file(repo.root.join(MANIFEST_PATH)).unwrap();
+        put(&repo.root, OLD_MANIFEST_PATH, &text);
+        commit_all(&repo.root, "the manifest where an older runner kept it");
+        let r = go(&repo.root);
+        assert!(kinds(&r).contains(&"manifest:.pkl-gen/manifest.json".to_owned()));
+        assert!(!has(&repo.root, OLD_MANIFEST_PATH));
+    }
+
+    #[test]
+    fn the_scaffold_folder_is_kept_while_it_holds_the_config_and_removed_when_empty() {
+        let repo = managed();
+        put(&repo.root, ".scaffold/config.pkl", "mine\n");
+        commit_all(&repo.root, "the config");
+        go(&repo.root);
+        assert!(!has(&repo.root, MANIFEST_PATH));
+        assert!(has(&repo.root, ".scaffold/config.pkl"));
+        let bare = managed();
+        go(&bare.root);
+        assert!(!has(&bare.root, ".scaffold"));
     }
 
     #[test]
@@ -361,7 +393,7 @@ mod tests {
             .to_string();
         assert_eq!(
             message,
-            ".pkl-gen/manifest.json not found, there is nothing to detach"
+            "no manifest found (.scaffold/manifest.json or .pkl-gen/manifest.json), there is nothing to detach"
         );
     }
 
@@ -448,7 +480,7 @@ mod tests {
         );
         put(
             &repo.root,
-            ".pkl-gen/manifest.json",
+            ".scaffold/manifest.json",
             &crate::manifest::serialise_manifest(&m),
         );
         assert!(

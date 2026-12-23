@@ -12,7 +12,7 @@ import "Presence.pkl"
 import "BuiltinTools.pkl"
 
 /// Version of the JSON document. The runner rejects any other value.
-const schemaVersion: Int = 2
+const schemaVersion: Int = 3
 
 /// The oldest runner that can render this package. Raise it by hand in the release that needs a newer runner.
 const requiresRunner: String = "0.0.0"

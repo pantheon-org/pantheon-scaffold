@@ -85,4 +85,4 @@ A usage mistake (`--ecosystem rust` without `--toolchain`, `--toolchain` with a 
 
 ## For working on the package itself
 
-`--allow-local-package <dir>` makes `init` amend that folder instead of a release, and skips the release and the attestation. It writes the folder's absolute path into `scaffold.pkl` and pins the runner version of this binary, so it is for testing the package, never for a repository you will commit.
+`--allow-local-package <dir>` makes `init` amend that folder instead of a release, and skips the release and the attestation. It writes the folder's absolute path into `.scaffold/config.pkl` and pins the runner version of this binary, so it is for testing the package, never for a repository you will commit.

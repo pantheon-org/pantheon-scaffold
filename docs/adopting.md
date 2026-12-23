@@ -6,7 +6,7 @@ How to put one repository under the scaffold, keep it there, and take it out aga
 
 ## What you get
 
-A `scaffold.pkl` in your repository says which options you use. The runner renders a set of shared files from the package into your repository and keeps them in step.
+A scaffold config, `.scaffold/config.pkl` in your repository, says which options you use (`.scaffold.pkl` at the root works too). The runner renders a set of shared files from the package into your repository and keeps them in step.
 
 | Kind | Meaning | Examples |
 |---|---|---|
@@ -78,9 +78,9 @@ grep ' pantheon-scaffold@VERSION$' checksums.txt      # the checksum to use belo
 
 The `grep` line prints one line; that line, including the checksum at its start, is what the next step needs. If it prints nothing, the version has no package file under that name: check the version in both the download and the `grep`, or pick the newest release again. An `attestation verify` failure means the file was not attested by this repository's release workflow on the tag `vVERSION`; do not use it. `--signer-workflow` and `--source-ref` are what make it that check: with `--repo` alone, an attestation made by any workflow of the repository, on any branch, would pass.
 
-### 3. Write `scaffold.pkl`
+### 3. Write `.scaffold/config.pkl`
 
-Create `scaffold.pkl` at the repository root. Replace `SUM` with the checksum from the last command, and `VERSION` with the release from "Choosing a version". This example is the one used for the Rust tools with a binary and a skill; the options are explained in the next section.
+Create `.scaffold/config.pkl` in the repository (make the `.scaffold/` folder first). Replace `SUM` with the checksum from the last command, and `VERSION` with the release from "Choosing a version". This example is the one used for the Rust tools with a binary and a skill; the options are explained in the next section.
 
 ```pkl
 amends "package://github.com/pantheon-org/pantheon-scaffold/releases/download/vVERSION/pantheon-scaffold@VERSION::sha256:SUM#/Config.pkl"
@@ -110,15 +110,15 @@ A repository that is not Rust writes `ecosystem = "typescript"` (the default, so
 ### 4. Look before you write, then render
 
 ```sh
-mise x -- pantheon-scaffold render scaffold.pkl --dry-run
+mise x -- pantheon-scaffold render --dry-run
 ```
 
 The first render refuses every file that already exists and differs from the package's (exit 3), and lists them. That is the safe default. Look at each. When you accept the package's version of them, render with `--force`:
 
 ```sh
-mise x -- pantheon-scaffold render scaffold.pkl --force
-mise x -- pantheon-scaffold check scaffold.pkl      # exit 0: every owned file matches
-mise x -- pantheon-scaffold render scaffold.pkl     # writes 0 files
+mise x -- pantheon-scaffold render --force
+mise x -- pantheon-scaffold check      # exit 0: every owned file matches
+mise x -- pantheon-scaffold render     # writes 0 files
 ```
 
 Commit the result, including `.scaffold/manifest.json` (what the runner knows it wrote) and `mise.lock`. Do **not** commit `.pkl-gen/cache/`: the rendered `.gitignore` already ignores it, and the cache rumdl writes in `.rumdl_cache/`.
@@ -227,9 +227,9 @@ Your repository has an `hk.pkl` with the pre-commit and pre-push steps written o
 hk.pkl is the repository's own and does not import hk.shared.pkl, so the scaffold's hook steps in hk.shared.pkl never run. Fix: adopt them with the one-off steps in docs/adopting.md#one-off-hkpkl, which keep your own steps, or leave the hk Builtin out with `without { "hk" }` in the options of scaffold.pkl
 ```
 
-There are two ways out. To keep only your own steps, add `without { "hk" }` to the options in `scaffold.pkl` and render: `hk.shared.pkl` is no longer rendered and the warning stops (see [Leaving builtins out](#leaving-builtins-out-optionswithout) for what else leaving `hk` out removes and keeps). To adopt the shared steps and keep your own, migrate `hk.pkl` once, from the repository root:
+There are two ways out. To keep only your own steps, add `without { "hk" }` to the options of the scaffold config and render: `hk.shared.pkl` is no longer rendered and the warning stops (see [Leaving builtins out](#leaving-builtins-out-optionswithout) for what else leaving `hk` out removes and keeps). To adopt the shared steps and keep your own, migrate `hk.pkl` once, from the repository root:
 
-1. Copy the repository to a scratch folder, delete `hk.pkl` in the copy, and run `mise x -- pantheon-scaffold render scaffold.pkl` there. The render writes the seeded `hk.pkl`, because the file is absent. Open it; your own `hk.pkl` is untouched.
+1. Copy the repository to a scratch folder, delete `hk.pkl` in the copy, and run `mise x -- pantheon-scaffold render` there. The render writes the seeded `hk.pkl`, because the file is absent. Open it; your own `hk.pkl` is untouched.
 2. Compare its `hooks` block with yours. They are the same except that the inline steps are `shared.preCommit()` and `shared.prePush()`.
 3. Move any step of your own into the hook that needs it. A module can define `hooks` only once.
 4. Copy the seeded `hk.pkl` over yours, add those steps, delete the inline `local preCommit` and `local prePush`, and run `mise x -- hk check --all`. Success is exit 0 with no finding, and your next commit runs the same steps as before.
@@ -248,8 +248,8 @@ Work on a branch cut from an up-to-date main, with nothing uncommitted. The runn
 
 | Command | What it does | Exit |
 |---|---|---|
-| `check scaffold.pkl` | renders in memory, compares with the files on disk, writes nothing | 0 match, 4 drift |
-| `render scaffold.pkl` | writes what changed, refuses a hand edit | 3 refused |
+| `check` | renders in memory, compares with the files on disk, writes nothing | 0 match, 4 drift |
+| `render` | writes what changed, refuses a hand edit | 3 refused |
 | `upgrade VERSION` | moves the pins, installs and locks the new runner, renders | see below |
 | `detach` | ends management, keeps every file | 0 |
 
@@ -265,12 +265,12 @@ You need the GitHub CLI (`gh`), signed in to github.com with `gh auth login`, an
 
 1. Install the extension: `gh extension install github/gh-actions-lock`. It prints `Installed extension github/gh-actions-lock`.
    If it is already installed, `gh extension upgrade actions-lock` moves it to the latest release.
-2. Render first, so the workflows on disk are the ones the lock describes: `pantheon-scaffold render scaffold.pkl`.
+2. Render first, so the workflows on disk are the ones the lock describes: `pantheon-scaffold render`.
 3. From the root of the clone, type `gh actions-lock --no-narrow`. It ends by listing the actions it pinned and writes
    `.github/workflows/actions.lock`. Always pass `--no-narrow`: without it the command rewrites every rendered `uses:` line from a
    commit to a tag, and `pantheon-scaffold check` then fails with exit 4 on every workflow. If that happened, run
-   `pantheon-scaffold render scaffold.pkl --force` to put the lines back, then repeat this step.
-4. Check the result: `gh actions-lock --verify` prints no error and exits 0, and `pantheon-scaffold check scaffold.pkl` exits 0.
+   `pantheon-scaffold render --force` to put the lines back, then repeat this step.
+4. Check the result: `gh actions-lock --verify` prints no error and exits 0, and `pantheon-scaffold check` exits 0.
 5. Commit the lock with the workflows: `git add .github/workflows/` and commit.
 
 After that, `upgrade-scaffold.yml` regenerates the lock in each upgrade pull request. A render you run by hand, or any `uses:` line you
@@ -290,6 +290,8 @@ mise x -- pantheon-scaffold upgrade NEWVERSION
 ```
 
 It verifies the new release's attestation first, then rewrites the `amends` line, **every import of the package**, and the runner pin in one step, runs `mise install` and `mise lock`, and renders with the new runner. Success is the second command exiting 0, with the pins, the lock file and the rendered files updated; run `mise x -- pantheon-scaffold check scaffold.pkl` and expect exit 0, then commit. If `mise` fails, everything is put back. If the final render is refused, the pins stay updated: fix what it reports and run `render` again.
+
+**The scaffold files move under `.scaffold/` ([ADR-0062](adr/0062-keep-a-consumers-scaffold-files-under-scaffold-and-move-them-on-render.md), breaking).** The config moves from `scaffold.pkl` to `.scaffold/config.pkl` (`.scaffold.pkl` at the root is also a valid place), the Presets from `presets/` to `.scaffold/presets/`, and the manifest from `.pkl-gen/manifest.json` to `.scaffold/manifest.json`. The upgrade moves them for you: the new runner's `render`, which `upgrade` runs, moves them with `git mv` from a clean git tree and rewrites the imports the move breaks, so the upgrade pull request shows the renames beside the rendered files. From this release `check` exits 4 while any of the three old paths is still there, and `render` and `upgrade` print one warning line for each; under `--strict`, `render` exits 3 instead. If the upgrade ran from a tree with uncommitted changes, or outside git, nothing moved: commit, then run `mise x -- pantheon-scaffold render`. If an old path and its new place both exist, `render` refuses with exit 3 and names both: merge them by hand, then render. An import the rewrite cannot read is left as it is: fix it by hand if pkl reports it. The contract's `schemaVersion` is now 3, so the runner and the package move together, as `upgrade` moves them; an older runner on this package stops with "the package needs a newer runner". The rendered files no longer name `scaffold.pkl`: the `scaffold-check` workflow runs `check` and the runner finds the config, and most rendered files change their header line once. The repository that holds the package itself keeps its layout ([ADR-0064](adr/0064-leave-the-packages-own-repository-out-of-the-scaffold-layout.md)). To go back, revert the upgrade pull request, which puts back the old layout and the old pins together.
 
 **`pr-issue.yml` no longer cancels a run on a bot's pull request.** Renovate opens a pull request and labels it at once, which started two runs; the older was cancelled, and Renovate does not automerge a commit that carries a cancelled check run. `cancel-in-progress` is now false for a pull request a bot opened and true for a person's, as before. Only a repository with `prIssue` on renders the workflow: `upgrade` re-renders it, and `check` exits 4 until it has.
 
@@ -470,6 +472,8 @@ mise x -- pantheon-scaffold upgrade OLDVERSION --force   # moves the pins; its r
 mise x -- pantheon-scaffold render scaffold.pkl --force  # renders the older package
 mise x -- pantheon-scaffold check scaffold.pkl
 ```
+
+Going back across the release that moved the scaffold files under `.scaffold/` is different: revert the upgrade pull request instead, because an older runner cannot read `.scaffold/config.pkl`, and the revert puts back the old layout with the old pins.
 
 Going back across 0.4.0 does not remove what the upgrade wrote: the seeded release-please files stay (delete them by hand if you do not want them), and the older `release-automerge.yml` returns with its unconditional Monday schedule.
 

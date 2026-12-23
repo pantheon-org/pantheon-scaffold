@@ -435,7 +435,7 @@ jobs:
     assert_eq!(code, 0, "{out}");
     assert!(
         out.contains(
-            "::warning::required check \"Cargo Deny\" in rulesets/protect-main.json comes from workflows/cargo-deny.yml, which is path-filtered on pull requests: set options.alwaysRun { \"cargo-deny\" } in scaffold.pkl and re-render, or remove the paths filter"
+            "::warning::required check \"Cargo Deny\" in rulesets/protect-main.json comes from workflows/cargo-deny.yml, which is path-filtered on pull requests: set options.alwaysRun { \"cargo-deny\" } in the scaffold config and re-render, or remove the paths filter"
         ),
         "{out}"
     );

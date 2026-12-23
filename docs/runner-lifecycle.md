@@ -17,7 +17,7 @@ Each entry of the manifest also records the Builtin or Builtins that render the 
 | The package requires a newer runner than this one (`requires.runner`, raised by hand in the release that needs it) | Exit 1, "upgrade the runner". |
 | The package is older than the version that last rendered this repository | `render` refuses with exit 3 unless `--force`. `check` only warns, because it writes nothing. A pre-release of the recorded version counts as older. |
 | The package version is on the known-bad list | Warning with the reason. With `--strict`, exit 3 before anything is written. |
-| `scaffold.pkl` leaves `options.releaseAutomerge` unset | `render` and `upgrade` warn that the default changed to `"always"` and name `releaseAutomerge = "variable"` to keep the old behaviour. With `--strict`, exit 3 before anything is written (`render`) or changed (`upgrade`). `upgrade` otherwise adds `releaseAutomerge = "variable"` to the config. |
+| The scaffold config leaves `options.releaseAutomerge` unset | `render` and `upgrade` warn that the default changed to `"always"` and name `releaseAutomerge = "variable"` to keep the old behaviour. With `--strict`, exit 3 before anything is written (`render`) or changed (`upgrade`). `upgrade` otherwise adds `releaseAutomerge = "variable"` to the config. |
 | A required Security builtin is disabled (`securityBuiltins` in the contract) | Warning for each one. `--strict` does not change it. |
 | A workflow of the repository's own runs a tool a rendered Builtin also runs (`builtinTools` in the contract), and `duplicateIgnore` does not name it | `check` warns for each one. With `--strict`, exit 4. `migrate` reports it on a `duplicate` line ([migrate.md](migrate.md#a-workflow-that-duplicates-a-builtin)). |
 
@@ -41,7 +41,7 @@ A failed fetch never stops a run. The list can only produce a warning, or a refu
 
 ## `detach`
 
-`pantheon-scaffold detach [--root <dir>] [--dry-run] [--force]` ends management of a repository. It needs no `scaffold.pkl` and no network.
+`pantheon-scaffold detach [--root <dir>] [--dry-run] [--force]` ends management of a repository. It needs no scaffold config and no network.
 
 - It deletes the manifest, and the cache, stage and lock folders under `.pkl-gen/`.
 - It deletes the owned files the package marked `removeOnDetach` (the consumer upgrade workflow, which would fail on every run once detached). A file edited by hand is refused unless `--force`.

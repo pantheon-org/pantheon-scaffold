@@ -48,7 +48,7 @@ mod tests {
             .map(|p| json!({"path": p, "class": if *p == HOOKS { "seed" } else { "owned" }, "mode": "0644", "content": "x"}))
             .collect();
         parse_contract(&json!({
-            "schemaVersion": 2, "files": files, "pins": [],
+            "schemaVersion": 3, "files": files, "pins": [],
             "escapeHatch": {"uses": 0, "constructs": 0}
         }))
         .expect("a valid contract")

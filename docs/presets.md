@@ -12,7 +12,7 @@ Run the commands below from the repository root, with the runner installed ([ado
 
 The Rust CI workflow gives its job 15 minutes. Yours needs 30.
 
-1. **Write the Preset**, `presets/ci.pkl`. In the examples `PKG` stands for `package://github.com/pantheon-org/pantheon-scaffold/releases/download/vVERSION/pantheon-scaffold@VERSION::sha256:SUM`, the same address as in your `scaffold.pkl`.
+1. **Write the Preset**, `.scaffold/presets/ci.pkl`. In the examples `PKG` stands for `package://github.com/pantheon-org/pantheon-scaffold/releases/download/vVERSION/pantheon-scaffold@VERSION::sha256:SUM`, the same address as in your `scaffold.pkl`.
 
    ```pkl
    import "PKG#/Workflows.pkl"
@@ -23,7 +23,7 @@ The Rust CI workflow gives its job 15 minutes. Yours needs 30.
        w.amendJob("build-test", (j) -> (j) { `timeout-minutes` = 30 }))
    ```
 
-2. **Apply it in `scaffold.pkl`**: import it, list it in `presets`, and pass the Builtins through it.
+2. **Apply it in `.scaffold/config.pkl`**: import it, list it in `presets`, and pass the Builtins through it.
 
    ```pkl
    amends "PKG#/Config.pkl"
@@ -38,18 +38,18 @@ The Rust CI workflow gives its job 15 minutes. Yours needs 30.
    workflows = ci.apply(Builtins.standardWorkflows(options))
    ```
 
-3. **Render.** Run `mise x -- pantheon-scaffold render scaffold.pkl` (or `pantheon-scaffold render scaffold.pkl` if the runner is on the `PATH`). `.github/workflows/rust-ci.yml` now has `timeout-minutes: 30` and nothing else about it changed.
+3. **Render.** Run `mise x -- pantheon-scaffold render` (or `pantheon-scaffold render` if the runner is on the `PATH`). `.github/workflows/rust-ci.yml` now has `timeout-minutes: 30` and nothing else about it changed.
 
-4. **Check.** Run `mise x -- pantheon-scaffold check scaffold.pkl` (same fallback). `check` lists the Presets it applied, in order, before its verdict:
+4. **Check.** Run `mise x -- pantheon-scaffold check` (same fallback). `check` lists the Presets it applied, in order, before its verdict:
 
    ```text
    preset presets/ci.pkl
    check ok: 14 owned file(s) match the render
    ```
 
-5. **Commit** `scaffold.pkl`, `presets/` and the rendered files, including `.scaffold/manifest.json`, which now records a hash of every Preset.
+5. **Commit** `.scaffold/config.pkl`, `.scaffold/presets/` and the rendered files, including `.scaffold/manifest.json`, which now records a hash of every Preset.
 
-Paths in `presets { }` are relative to the directory of `scaffold.pkl`, and must be a `.pkl` file under `presets/` or `.scaffold/presets/`. `.scaffold/presets/` is where Presets live from now on ([ADR-0062](adr/0062-keep-a-consumers-scaffold-files-under-scaffold-and-move-them-on-render.md)): with `scaffold.pkl` at the root, list them as `.scaffold/presets/ci.pkl` and import them by that path; a config at `.scaffold/config.pkl` lists and imports them as `presets/ci.pkl`, because that is `.scaffold/presets/` from its directory. A repository may have one of the two directories, not both.
+Paths in `presets { }` are relative to the directory of the config, and must be a `.pkl` file under `presets/` or `.scaffold/presets/`. `.scaffold/presets/` is where Presets live from now on ([ADR-0062](adr/0062-keep-a-consumers-scaffold-files-under-scaffold-and-move-them-on-render.md)): with `.scaffold.pkl` at the root, list them as `.scaffold/presets/ci.pkl` and import them by that path; a config at `.scaffold/config.pkl` lists and imports them as `presets/ci.pkl`, because that is `.scaffold/presets/` from its directory. A repository may have one of the two directories, not both.
 
 ## The helpers
 
@@ -139,7 +139,7 @@ job.insertStepsBefore("Test", List(new Steps.Step { name = "Set up"; run = "echo
 **Add a workflow of your own.** Write it as a function in a Preset, and add its key to the mapping:
 
 ```pkl
-// presets/extra.pkl
+// .scaffold/presets/extra.pkl
 import "PKG#/Steps.pkl"
 import "PKG#/Workflows.pkl"
 
@@ -151,7 +151,7 @@ function nightly(): Workflows.Workflow = new {
 ```
 
 ```pkl
-// scaffold.pkl
+// .scaffold/config.pkl
 workflows = (Builtins.standardWorkflows(options)) { ["nightly"] = extra.nightly() }
 ```
 
@@ -173,7 +173,7 @@ With `options.updater = "renovate"` the list is the `matchFileNames` of the firs
 Presets.amendFile(files, ".github/renovate.json5", (f) -> (f) { content = f.content.replaceFirst("      \"matchFileNames\": [\n", "      \"matchFileNames\": [\n        \".github/workflows/nightly.yml\",\n") })
 ```
 
-Workflows you write by hand, outside `scaffold.pkl`, are not owned and Dependabot or Renovate still updates them.
+Workflows you write by hand, outside the scaffold config, are not owned and Dependabot or Renovate still updates them.
 
 **Keep your own version of a rendered file, or drop a Builtin.** Filter it out of the mapping, and the runner renders nothing for it:
 
@@ -205,10 +205,10 @@ Editing a Preset is how you change what is rendered: edit it and run `render`. I
 | `preset: job "extra" already exists in workflow "Rust CI". Jobs: build-test, extra. Use amendJob or replaceJob to change it` | `addJob` was given a key the workflow already has. It also appears on `render` or `upgrade` when a newer package adds a built-in job under the name your Preset added: rename your job. |
 | `preset: context key "cacheDirsX" does not exist in the template ".github/scripts/check-no-cache-files.sh". Keys: cacheDirs` | A misspelt variable, or a package version that renamed it. The message lists the keys. |
 | `preset: file "deny.toml" is not a template, so it has no context. Change its content with amendFile, or replace the file.` | The file is generated as `content` in Pkl (for example `deny.toml`, `.plumber.yaml` or `.rumdl.toml`), so it has no context. Use `Presets.amendFile` on it, or replace the file. |
-| `preset presets/x.pkl is listed by scaffold.pkl but the file does not exist` | `presets { }` lists a file that is not there. |
+| `preset presets/x.pkl is listed by .scaffold/config.pkl but the file does not exist` | `presets { }` lists a file that is not there. |
 | `scaffold.pkl does not evaluate with 0.1.8, so nothing was changed:` followed by pkl's message | `upgrade` found that the new package breaks the config or a Preset. |
 | `#/presets/0: does not match ...` | A path in `presets { }` is not a `.pkl` file under `presets/` or `.scaffold/presets/`. |
-| `presets/ and .scaffold/presets/ are both Presets directories: keep the Presets in .scaffold/presets/ and delete presets/` | `render` and `check` stop with exit 1 before anything is written: move the Presets into `.scaffold/presets/` and delete `presets/`. |
+| `presets/ and .scaffold/presets/ are both Presets directories: keep the Presets in .scaffold/presets/ and delete presets/` | `check` stops with exit 1 (and `render` refuses with exit 3, naming both) before anything is written: move the Presets into `.scaffold/presets/` and delete `presets/`. |
 
 ## Rules and limits
 

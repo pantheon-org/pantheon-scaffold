@@ -10,7 +10,7 @@ A repository that adopts the package already has this job: `Builtins.scaffoldChe
 
 The sample job is `crates/scaffold-package-tests/fixtures/consumer-check.yml`. It includes the `changes` classifier job and the job-level `if:` the rendered workflow uses, so a documentation-only pull request skips the check without leaving a required status check unreported; a repository that writes it by hand also needs `.github/scripts/changed-paths.sh` from `Builtins.baseFiles(options)` (or sets `options.alwaysRun { "scaffold-check" }` and omits both). A test asserts the properties that make it safe to run on code from forks:
 
-- It runs on `pull_request`, never `pull_request_target`, because it evaluates a `scaffold.pkl` that a fork can change.
+- It runs on `pull_request`, never `pull_request_target`, because it evaluates a scaffold config that a fork can change.
 - It uses no repository or organisation secrets. The only token is the built-in `GITHUB_TOKEN` with `contents: read`, which mise uses to avoid download rate limits.
 - Every action is pinned by SHA, and the tools come from the committed lock file with `mise install --locked`.
 - pkl runs with restricted modules and resources, so the evaluated file cannot read arbitrary files.

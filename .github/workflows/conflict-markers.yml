@@ -7,7 +7,7 @@
 # Runs on every change: any tracked file can hold a marker, and the check must
 # always report a conclusion for the ruleset to require it. Also runs on push to
 # main as a post-merge safety net. Deterministic and offline. Turned on with
-# options.conflictMarkers = true in scaffold.pkl.
+# options.conflictMarkers = true in the scaffold config.
 name: Conflict Markers
 'on':
   pull_request:

@@ -2999,7 +2999,7 @@ mod tests {
         );
         assert_eq!((code, err.as_str()), (EXIT_OK, ""));
         let json: serde_json::Value = serde_json::from_str(out.trim()).expect("one JSON document");
-        assert_eq!(json["schemaVersion"], 2);
+        assert_eq!(json["schemaVersion"], 3);
         assert_eq!(json["files"].as_array().map(Vec::len), Some(4));
         // `render --json` is a usage error now: a flag belongs to the command that declares it.
         let repo = tempfile::tempdir().unwrap();

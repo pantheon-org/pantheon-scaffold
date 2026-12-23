@@ -4099,6 +4099,7 @@ mod tests {
             builtin_tools: None,
             duplicate_ignore: None,
             presets: None,
+            deprecations: None,
         }
     }
 

@@ -223,6 +223,29 @@
         "type": "string",
         "pattern": "^(\\.scaffold/)?presets/([A-Za-z0-9_-][A-Za-z0-9_.-]*/)*[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.pkl$"
       }
+    },
+    "deprecations": {
+      "description": "The deprecated options the config sets (#757). Absent when it sets none, so an older runner only sees it from a config that\nstill uses one.",
+      "type": "array",
+      "items": {
+        "description": "An option the config sets that is deprecated, and what to do instead (#757). The runner warns about each one; `--strict` does not yet\nrefuse it.",
+        "type": "object",
+        "properties": {
+          "option": {
+            "description": "The option, as the config names it: `backlogReadiness`, `issueReview.fieldId`.",
+            "type": "string"
+          },
+          "instead": {
+            "description": "What to set or run instead, as a sentence.",
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "option",
+          "instead"
+        ]
+      }
     }
   }
 }

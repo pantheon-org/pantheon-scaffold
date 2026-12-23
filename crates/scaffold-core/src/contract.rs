@@ -108,6 +108,18 @@ pub struct BuiltinTools {
     pub recipe: Option<String>,
 }
 
+/// An option the config sets that is deprecated, and what to do instead (#757). The runner warns about each one; `--strict` does not yet
+/// refuse it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct Deprecation {
+    /// The option, as the config names it: `backlogReadiness`, `issueReview.fieldId`.
+    pub option: String,
+    /// What to set or run instead, as a sentence.
+    pub instead: String,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -135,6 +147,10 @@ pub struct Contract {
     /// it applies none.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub presets: Option<Vec<String>>,
+    /// The deprecated options the config sets (#757). Absent when it sets none, so an older runner only sees it from a config that
+    /// still uses one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub deprecations: Option<Vec<Deprecation>>,
 }
 
 #[derive(Debug, PartialEq, Eq)]

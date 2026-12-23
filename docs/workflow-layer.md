@@ -331,13 +331,15 @@ and the label shared with the runner, the option error and `actionlint`) and `pk
 
 ## The issue-review Builtin
 
-`options.issueReview` (null by default) reviews an issue when it is opened or reopened, or by hand with the `issue` input, and sets its
-`Readiness` issue field, which `backlog publish --readiness` reads ([#684](https://github.com/pantheon-org/pantheon-scaffold/issues/684),
+`options.issueReview` (null by default) reviews an issue when it is opened or reopened, or by hand with the `issue` input, and moves a
+passing issue to the planned native Status, which `backlog publish --gate status` reads
+([#684](https://github.com/pantheon-org/pantheon-scaffold/issues/684), [#757](https://github.com/pantheon-org/pantheon-scaffold/issues/757),
 [ADR-0060](adr/0060-review-new-issues-and-rank-only-issues-a-review-marked-ready.md)). Set it with
-`issueReview = new IssueReview { model = "opencode-go/<model>"; fieldId = <id> }`. The engine is the `opencode run` CLI (`engine = "opencode"`,
-the only value today); `secret` and `env` name the provider key and default to the one the PR Agent workflow reads. `fieldId` is the numeric
-id of the organisation's single-select field with the options `Backlog` and `Ready`: a workflow token can set the field but cannot list the
-organisation's fields to find it, so an organisation owner reads it once with `gh api orgs/<org>/issue-fields`.
+`issueReview = new IssueReview { model = "opencode-go/<model>" }`. The engine is the `opencode run` CLI (`engine = "opencode"`, the only
+value today); `secret` and `env` name the provider key and default to the one the PR Agent workflow reads. `fieldId` is deprecated: the
+numeric id of the organisation's single-select `Readiness` field with the options `Backlog` and `Ready`, which the review also writes while
+it is set, for a repository still gated on that field (an organisation owner reads it with `gh api orgs/<org>/issue-fields`).
+`render` and `check` warn while it is set.
 
 | File | What it does |
 |---|---|
@@ -348,7 +350,7 @@ organisation's fields to find it, so an organisation owner reads it once with `g
 
 The review is decision support: a person makes the final call and can change the Status at any time. The option also adds `needs-human` to
 `.github/labels.txt`. `options.issueReview` with `issue-review` in `options.without` is an error that names both, and so is
-`options.backlogReadiness` without `options.backlogIssue`.
+`options.backlogGate` or `options.backlogReadiness` without `options.backlogIssue`, or the two gates together.
 
 Checked by `crates/scaffold-package-tests/tests/issue_review.rs` (nothing by default, the files verbatim, the triggers, the permissions of each
 job, the model step's environment and config, the pins, the names shared with the runner, the readiness flag, the option errors and

@@ -150,6 +150,13 @@ pub fn preflight(contract: &Contract, manifest: &Manifest, opts: &PreflightOptio
             builtin.name
         ));
     }
+    // A deprecated option is a warning even under --strict for now (#757): the next release refuses it.
+    for deprecation in contract.deprecations.iter().flatten() {
+        out.warnings.push(format!(
+            "options.{} is deprecated: {}",
+            deprecation.option, deprecation.instead
+        ));
+    }
     out
 }
 
@@ -160,7 +167,7 @@ fn json(text: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::contract::{Mode as FileMode, Requires, SecurityBuiltin};
+    use crate::contract::{Deprecation, Mode as FileMode, Requires, SecurityBuiltin};
     use crate::testutil::{contract_of, owned};
 
     fn uri(v: &str) -> String {
@@ -543,6 +550,32 @@ mod tests {
             .refusals
             .is_empty()
         );
+    }
+
+    #[test]
+    fn a_deprecated_option_is_a_warning_that_strict_does_not_refuse_yet() {
+        let mut c = contract(Some("0.2.0"));
+        c.deprecations = Some(vec![Deprecation {
+            option: "backlogReadiness".into(),
+            instead: "set backlogGate = \"status\" instead".into(),
+        }]);
+        let r = run(&c, &Manifest::empty(), &base());
+        assert_eq!(
+            r.warnings,
+            ["options.backlogReadiness is deprecated: set backlogGate = \"status\" instead"]
+        );
+        let strict = run(
+            &c,
+            &Manifest::empty(),
+            &PreflightOptions {
+                strict: true,
+                ..base()
+            },
+        );
+        assert!(strict.refusals.is_empty(), "{strict:?}");
+        assert_eq!(strict.warnings, r.warnings);
+        c.deprecations = None;
+        assert!(run(&c, &Manifest::empty(), &base()).warnings.is_empty());
     }
 
     #[test]

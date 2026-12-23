@@ -8,6 +8,7 @@ import "../Config.pkl"
 import "../Jobs.pkl"
 import "../PathPolicy.pkl"
 import "../Presence.pkl"
+import "../RecipeTools.pkl"
 import "../Workflows.pkl"
 import "Shared.pkl"
 import "agnix/Builtin.pkl" as agnixBuiltin
@@ -19,12 +20,10 @@ import "scaffold-check/Builtin.pkl" as scaffoldCheckBuiltin
 import "zizmor/Builtin.pkl" as zizmorBuiltin
 
 /// The builtins the `analysis` recipe merges, in the order of their jobs.
-const analysisTools: List<String> = List("zizmor", "agnix", "aislop", "plumber")
+const analysisTools: List<String> = RecipeTools.analysis
 
-/// The builtins the `testing` recipe merges, in the order of their jobs. Only builtins that run on pull requests and pushes of main: a trigger
-/// set and a workflow-level `paths` filter belong to the workflow file, not to a job, so `audit-skill` and `dist-check` stay separate. The
-/// merged jobs are required checks, so they keep the trigger and gate at the job level on the union of their path categories.
-const testingTools: List<String> = List("rust-ci", "inline-scripts", "scaffold-check")
+/// The builtins the `testing` recipe merges, in the order of their jobs.
+const testingTools: List<String> = RecipeTools.testing
 
 /// A pull request cancels its own older run. Every other run has its own group, so a push to main or a schedule run is never replaced by a newer one.
 local analysisConcurrency: Mapping<String, Any> = new Mapping {

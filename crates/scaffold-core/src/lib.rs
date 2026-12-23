@@ -41,6 +41,7 @@ pub mod lockcheck;
 pub mod migrate;
 pub mod moved;
 pub mod orphans;
+pub mod own_report;
 pub mod own_repository;
 pub mod pinmask;
 pub mod pins;

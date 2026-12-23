@@ -122,7 +122,7 @@
     },
     ".github/renovate.json5": {
       "class": "owned",
-      "hash": "5d45686d5b60fb198013d8563649badc9043ae8b3ccc23e5caadaa62b84d9420",
+      "hash": "32807f802a27ebd69af3ef925b9f11a33a3e1c5ababb050e6ce4829b2059fb48",
       "builtins": [
         "renovate"
       ]
@@ -271,6 +271,13 @@
         "rust-ci"
       ]
     },
+    ".github/scripts/checks-summary.sh": {
+      "class": "owned",
+      "hash": "ca8e3f50b6b167861d32723d405c4c0816b3e55eeaea223e6594855769b17c22",
+      "builtins": [
+        "checks-summary"
+      ]
+    },
     ".github/scripts/ctxharness-file-issues.sh": {
       "class": "owned",
       "hash": "79a7fbab69a7d9e38d7d4cd0ea5be4f560369e74f6d434ac5878de1c25f65f0f",
@@ -389,6 +396,13 @@
       "hash": "b0e41088dd440bc894b2c9680cae32b347cd82766ba151e23d603e55472a23bb",
       "builtins": [
         "cargo-deny"
+      ]
+    },
+    ".github/workflows/checks-summary.yml": {
+      "class": "owned",
+      "hash": "6895cd3d3fa99689cad780780ac81642665abe71583d990e58760aec12b792f7",
+      "builtins": [
+        "checks-summary"
       ]
     },
     ".github/workflows/commit-types.yml": {

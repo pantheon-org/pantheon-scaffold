@@ -108,6 +108,7 @@ fn skills_off_removes_and_changes_exactly_the_files_that_toggle_owns_and_adds_no
             ".agnix.toml",
             ".github/dependabot.yml",
             ".github/workflows/analysis.yml",
+            ".github/workflows/checks-summary.yml",
             ".pr_agent.toml",
             "SECURITY.md"
         ])
@@ -138,6 +139,7 @@ fn binary_off_removes_and_changes_exactly_the_files_that_toggle_owns_and_adds_no
         strings(&[
             ".github/dependabot.yml",
             ".github/workflows/analysis.yml",
+            ".github/workflows/checks-summary.yml",
             ".github/workflows/release-please.yml",
             "SECURITY.md",
             "release-please-config.json",

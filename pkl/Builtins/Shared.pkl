@@ -136,6 +136,7 @@ class StickyComment {
   findName: String
   postName: String
   marker: String
+  number: String = "${{ github.event.pull_request.number }}"
   condition: String = "!cancelled() && \(commentGuard)"
   notice: String? = null
   noticeName: String = "Say why there is no comment"
@@ -150,7 +151,7 @@ function commentSteps(comment: StickyComment): List<Steps.Step> = List(
     `continue-on-error` = true
     uses = Pins.findComment
     `with` = new Mapping {
-      ["issue-number"] = "${{ github.event.pull_request.number }}"
+      ["issue-number"] = comment.number
       ["comment-author"] = "github-actions[bot]"
       ["body-includes"] = comment.marker
     }
@@ -162,7 +163,7 @@ function commentSteps(comment: StickyComment): List<Steps.Step> = List(
     uses = Pins.createOrUpdateComment
     `with` = new Mapping {
       ["comment-id"] = "${{ steps.find-comment.outputs.comment-id }}"
-      ["issue-number"] = "${{ github.event.pull_request.number }}"
+      ["issue-number"] = comment.number
       ["edit-mode"] = "replace"
       ["body-path"] = "comment.md"
     }

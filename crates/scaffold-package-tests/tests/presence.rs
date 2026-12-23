@@ -36,7 +36,7 @@ fn the_registry_of_builtin_names_in_shared_pkl_is_the_list_of_folders_under_pkl_
         .collect();
     names.sort();
     assert_eq!(names, folders());
-    assert_eq!(folders().len(), 53);
+    assert_eq!(folders().len(), 54);
 }
 
 // What leaving each builtin out removes from the full render (skills and binary on), read from the render and checked against what the builtin
@@ -122,6 +122,12 @@ fn expected_a() -> Vec<Expected> {
                 wf("rust-ci.yml"),
                 "deny.toml".into(),
             ],
+            true,
+        ),
+        e(
+            "checks-summary",
+            &[],
+            vec![sc("checks-summary.sh"), wf("checks-summary.yml")],
             true,
         ),
         e(
@@ -395,7 +401,8 @@ fn every_builtin_has_an_entry_in_the_table_of_what_leaving_it_out_removes() {
 
 // .mise.toml, mise.toml, hk.shared.pkl, the seeded hk.pkl, .rumdl.toml and the zizmor workflow header read which builtins are present and change too;
 // presence_templates.rs asserts exactly how.
-const READ_PRESENCE: [&str; 6] = [
+const READ_PRESENCE: [&str; 7] = [
+    ".github/workflows/checks-summary.yml",
     ".mise.toml",
     "mise.toml",
     "hk.shared.pkl",
@@ -408,7 +415,7 @@ const READ_PRESENCE: [&str; 6] = [
 fn leaving_a_builtin_out_removes_what_it_owns_changes_only_dependabot_yml_and_the_files_that_read_presence_and_adds_nothing()
  {
     let full = render(&[], "");
-    assert_eq!(full.len(), 81);
+    assert_eq!(full.len(), 83);
     for entry in expected() {
         let mut without = vec![entry.name];
         without.extend(entry.also);

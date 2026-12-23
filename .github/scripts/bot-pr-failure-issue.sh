@@ -25,7 +25,9 @@
 #
 # Env: GH_TOKEN, GH_REPO (owner/name), DEFAULT_BRANCH (default main), and per mode the variables above. Log text is untrusted: each
 #      excerpt is cut to the `##[error]` lines and the 5 lines before each, at most 40 lines a job and 8 KB in all, on line
-#      boundaries; it sits in a fence longer than any backtick run in it, and `<!--` is broken so it cannot forge a marker.
+#      boundaries, without terminal escape sequences or control characters; it sits in a fence longer than any backtick run in it,
+#      and `<!--` is broken so it cannot forge a marker. gh refuses to print a log that holds escape sequences unless asked
+#      (--allow-escape-sequences), so the flag is passed when the installed gh knows it; a log that cannot be read is a warning.
 
 set -euo pipefail
 
@@ -134,8 +136,20 @@ load_bot_pr() {
 
 # excerpt <job id>: the job's error lines, with the 5 lines before each, without timestamps, at most excerpt_lines lines.
 excerpt() {
-  local log lines
-  log="$(gh api "repos/$GH_REPO/actions/jobs/$1/logs" 2> /dev/null | sed -E 's/^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]+Z //')" || log=""
+  local raw log lines err esc
+  if [ -z "${allow_escapes+set}" ]; then
+    allow_escapes=""
+    if gh api --help 2>&1 | grep -q -- '--allow-escape-sequences'; then allow_escapes=--allow-escape-sequences; fi
+  fi
+  err="$(mktemp)"
+  if ! raw="$(gh api ${allow_escapes:+"$allow_escapes"} "repos/$GH_REPO/actions/jobs/$1/logs" 2> "$err")"; then
+    echo "::warning::Could not read the log of job $1: $(head -c 300 "$err" | tr '\n' ' ')" >&2
+    rm -f "$err"
+    return 0
+  fi
+  rm -f "$err"
+  esc="$(printf '\033')"
+  log="$(sed -E -e "s/${esc}\[[0-9;]*[A-Za-z]//g" -e 's/^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]+Z //' <<< "$raw" | LC_ALL=C tr -d '\000-\010\013\014\015\016-\037\177')"
   lines="$(awk '{ buf[NR] = $0 }
     /##\[error\]/ { s = NR - 5; if (s <= last) s = last + 1; if (s < 1) s = 1; for (i = s; i <= NR; i++) print buf[i]; last = NR }' <<< "$log")"
   [ -n "$lines" ] || lines="$(tail -n 20 <<< "$log")"
@@ -186,6 +200,8 @@ gather() {
       if [ -n "$text" ]; then
         f="$(fence "$text")"
         printf '\n%stext\n%s\n%s\n' "$f" "$text" "$f"
+      else
+        printf '\nThe job'"'"'s log could not be read; open the run.\n'
       fi
     done < <(jq -c '.[]' <<< "$failed")
   } > "$REPORT"

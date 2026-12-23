@@ -9,6 +9,7 @@ setup() {
   # RUN: the run gh returns. PR: the pull request. JOBS: the attempt's jobs. LOOKUP: the pull request number found by head branch.
   # ISSUES: every issue (number, state, stateReason, body); OPEN: the open ones (number, body). COMMENTS: the bodies of an issue's
   # comments. SHA_RUNS: the pull request runs on a commit. Each job's log is the file $STUB_DIR/log-<job id>.
+  export GH_KNOWS_FLAG=1 LOG_FAILS=""
   export RUN PR JOBS LOOKUP="" ISSUES="[]" OPEN="[]" COMMENTS="" SHA_RUNS='{"workflow_runs":[]}' CREATE_NUMBER=42
   RUN="$(run_json ci 1 '[{"number":5,"base":{"ref":"main"}}]')"
   PR="$(pr_json Bot open abc1234def)"
@@ -23,7 +24,10 @@ case "$*" in
   "api repos/owner/name/pulls?head="*"&state=all&per_page=1") echo "[{\"number\":5}]" ;;
   "api repos/owner/name/pulls/"*) printf "%s\n" "$PR" ;;
   "api repos/owner/name/actions/runs/7/attempts/"*"/jobs?per_page=100") printf "%s\n" "$JOBS" ;;
-  "api repos/owner/name/actions/jobs/"*"/logs") id="${2#repos/owner/name/actions/jobs/}"; cat "$STUB_DIR/log-${id%/logs}" ;;
+  "api --help") if [ -n "$GH_KNOWS_FLAG" ]; then echo "  --allow-escape-sequences  Print a response that holds terminal escape sequences"; else echo "  --jq string"; fi ;;
+  "api --allow-escape-sequences repos/owner/name/actions/jobs/"*"/logs" | "api repos/owner/name/actions/jobs/"*"/logs")
+    [ -z "$LOG_FAILS" ] || { echo "the response contains terminal escape sequences" >&2; exit 1; }
+    for a in "$@"; do case "$a" in repos/*) id="${a#repos/owner/name/actions/jobs/}" ;; esac; done; cat "$STUB_DIR/log-${id%/logs}" ;;
   "api repos/owner/name/actions/runs?head_sha="*"&event=pull_request&per_page=100") printf "%s\n" "$SHA_RUNS" ;;
   "issue list --repo owner/name --state all --limit 500 --json number,state,stateReason,body") printf "%s\n" "$ISSUES" ;;
   "issue list --repo owner/name --state open --limit 500 --json number,body") printf "%s\n" "$OPEN" ;;
@@ -125,6 +129,37 @@ gathered() { run bash "$SCRIPTS/bot-pr-failure-issue.sh" gather; }
   assert_file_has "$REPORT" '``````text'
   run ! grep -qF '<!-- bot-pr-failure' "$REPORT"
   assert_file_has "$REPORT" '< !-- bot-pr-failure: 9 -->'
+}
+
+@test "gather: asks gh to print a job log that holds escape sequences, when gh knows the flag" {
+  gathered
+  [ "$status" -eq 0 ]
+  assert_called "gh api --allow-escape-sequences repos/owner/name/actions/jobs/11/logs"
+  assert_file_has "$REPORT" "##[error]Process completed with exit code 1."
+}
+
+@test "gather: leaves the flag out for a gh that does not know it" {
+  GH_KNOWS_FLAG="" gathered
+  [ "$status" -eq 0 ]
+  assert_called "gh api repos/owner/name/actions/jobs/11/logs"
+  refute_called "--allow-escape-sequences repos"
+  assert_file_has "$REPORT" "not ok 126 guide header"
+}
+
+@test "gather: strips terminal escape sequences from the log" {
+  printf '\033[31mred text\033[0m\n##[error]\033[1mboom\033[0m\n' > "$STUBS/log-11"
+  gathered
+  [ "$status" -eq 0 ]
+  assert_file_has "$REPORT" "##[error]boom"
+  assert_file_has "$REPORT" "red text"
+  run ! grep -q "$(printf '\033')" "$REPORT"
+}
+
+@test "gather: a log that cannot be read is a warning, and the report says so" {
+  LOG_FAILS=1 gathered
+  [ "$status" -eq 0 ]
+  assert_output_has "::warning::Could not read the log of job 11"
+  assert_file_has "$REPORT" "The job's log could not be read; open the run."
 }
 
 @test "gather: keeps at most 40 lines of a job's log, cut on line boundaries" {

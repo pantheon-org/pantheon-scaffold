@@ -200,6 +200,10 @@ local function optionProblem(opts: Config.Options, without: List<String>): Strin
     opts.missingToolchainMessage()
   else if (opts.releaseShape == "draft" && opts.binary)
     "options.releaseShape = \"draft\" cannot be used with options.binary = true: cargo-dist creates the GitHub Release of a repository with a binary. Use releaseShape = \"cargo-dist\" (or leave it unset), or set binary = false."
+  else if (opts.releaseWorkflowName != "release-please" && without.contains("release-please"))
+    "options.releaseWorkflowName is set but options.without leaves out \"release-please\", which is the builtin that uses it. Remove one of the two."
+  else if (opts.releaseWorkflowName == "release" && (opts.binary || opts.releaseShape == "draft"))
+    "options.releaseWorkflowName = \"release\" is taken: .github/workflows/release.yml is the workflow that publishes the release of a repository with options.binary = true (cargo-dist) or releaseShape = \"draft\" (your own). Use another name."
   else if (opts.versionCommitScope != null && opts.versionFile == null)
     "options.versionCommitScope is set but options.versionFile is not: the scope is only used by the release-bump workflow, which needs versionFile."
   else if (opts.versionFile != null && opts.resolvedReleaseShape() != "draft")

@@ -1,6 +1,6 @@
 # ADR-0062: Keep a consumer's scaffold files under .scaffold and move them on render
 
-- **Status:** Accepted; the paragraph on this repository's own layout is superseded by [ADR-0064](0064-leave-the-packages-own-repository-out-of-the-scaffold-layout.md)
+- **Status:** Accepted (the paragraph on this repository's own layout is superseded by [ADR-0064](0064-leave-the-packages-own-repository-out-of-the-scaffold-layout.md))
 - **Date:** 2026-12-22
 - **Provenance:** Decided by the owner on 2026-12-22, in the project chat, in answer to the questions on the story
   [#620](https://github.com/pantheon-org/pantheon-scaffold/issues/620) and its sub-issues

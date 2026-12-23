@@ -168,3 +168,32 @@ fn the_option_with_the_builtin_left_out_fails_and_names_both() {
         "{error}"
     );
 }
+
+#[test]
+fn with_the_issue_review_the_page_also_refreshes_when_a_review_completes() {
+    assert!(
+        workflow(&on())["on"].get("workflow_run").is_none(),
+        "no review, nothing to follow"
+    );
+    let contract = render(
+        r#"backlogIssue = true; backlogGate = "status"; issueReview = new IssueReview { model = "opencode-go/deepseek-v4.1-flash" }"#,
+    );
+    let workflow = workflow(&contract);
+    let review = parse_yaml(content(&contract, ".github/workflows/issue-review.yml"))
+        .expect("the review workflow parses");
+    assert_eq!(
+        workflow["on"]["workflow_run"],
+        json!({ "workflows": [review["name"]], "types": ["completed"] }),
+        "the trigger names the review workflow as it is rendered"
+    );
+    assert!(
+        content(&contract, WORKFLOW)
+            .contains("'on': # zizmor: ignore[dangerous-triggers] follows the issue review"),
+        "the trigger carries the reason zizmor accepts it for"
+    );
+    assert!(
+        !content(&on(), WORKFLOW).contains("zizmor: ignore"),
+        "no review, no trigger to accept"
+    );
+    assert_eq!(actionlint(&[(WORKFLOW, content(&contract, WORKFLOW))]), "");
+}

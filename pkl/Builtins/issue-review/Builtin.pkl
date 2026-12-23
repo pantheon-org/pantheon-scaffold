@@ -13,6 +13,10 @@ import "../../Tools.pkl"
 import "../../Workflows.pkl"
 import "../Shared.pkl"
 
+/// The workflow's name. The backlog-issue builtin follows it with a `workflow_run` trigger (#757), so the page refreshes when a review
+/// completes.
+const workflowName: String = "Issue review"
+
 /// The marker of the one comment the review keeps on an issue. `issue-review-apply.sh` writes and finds it.
 const marker: String = "<!-- pantheon-scaffold:issue-review -->"
 /// Where the scripts and the checklist are rendered.
@@ -42,7 +46,7 @@ function workflow(opts: Config.Options): Workflows.Workflow =
       key, posts one marked comment and sets the Status. With no key set it posts
       a notice and stops.
       """#
-    name = "Issue review"
+    name = workflowName
     on = new Mapping<String, Any?> {
       ["issues"] = new Mapping { ["types"] = new Listing { "opened"; "reopened" } }
       ["workflow_dispatch"] = new Mapping {

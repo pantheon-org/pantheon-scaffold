@@ -59,13 +59,22 @@ pub fn eval_config(
     eval(&path)
 }
 
-/// The full composition rendered with these builtins left out: path to content (empty for an external file).
+/// The full composition rendered with these builtins left out: path to content (empty for an external file). Both recipes are laid out as
+/// `separate` unless `extra` chooses, so that each Builtin's workflow is its own file and leaving one out removes it.
 ///
 /// # Panics
 ///
 /// Panics when the configuration fails to render, or when the contract has no `files` list or a file lacks a path.
 pub fn render(without: &[&str], extra: &str) -> BTreeMap<String, String> {
-    let contract = eval_config(without, extra, COMPOSITION, "").expect("the configuration renders");
+    let extra = if extra.contains("workflowLayout") {
+        extra.to_owned()
+    } else {
+        format!(
+            "workflowLayout {{ [\"analysis\"] = \"separate\"; [\"testing\"] = \"separate\" }}\n  {extra}"
+        )
+    };
+    let contract =
+        eval_config(without, &extra, COMPOSITION, "").expect("the configuration renders");
     contract["files"]
         .as_array()
         .unwrap()

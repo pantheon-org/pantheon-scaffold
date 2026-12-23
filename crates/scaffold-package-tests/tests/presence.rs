@@ -584,7 +584,8 @@ fn a_single_builtin_function_still_renders_when_its_builtin_is_left_out_without_
 
 /// Renders a configuration into a repository with the CLI, the way a consumer would; returns the exit code and what it printed.
 fn cli_render(repo: &std::path::Path, without: &[&str]) -> (i32, String) {
-    let (_keep, path) = config(without, "", COMPOSITION, "");
+    let layout = "workflowLayout { [\"analysis\"] = \"separate\"; [\"testing\"] = \"separate\" }";
+    let (_keep, path) = config(without, layout, COMPOSITION, "");
     let pkl = root().join("pkl");
     let out = run(
         &[

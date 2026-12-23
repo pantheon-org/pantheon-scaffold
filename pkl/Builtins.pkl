@@ -354,14 +354,14 @@ function parameterisedFiles(opts: Config.Options): Mapping<String, GenFiles.GenF
 /// `skills` is on. Turning `skills` off drops the entry, so the runner deletes the file it rendered before.
 function standardWorkflows(opts: Config.Options): Mapping<String, Workflows.Workflow> =
   let (p = Presence.forOptions(opts))
-  let (analysisMerged = opts.workflowLayout.getOrNull("analysis") == "merged")
-  let (testingMerged = opts.workflowLayout.getOrNull("testing") == "merged")
+  let (analysisMerged = opts.workflowLayout.getOrNull("analysis") != "separate")
+  let (testingMerged = opts.workflowLayout.getOrNull("testing") != "separate")
   new {
     when (!analysisMerged && p.has("plumber")) { ["plumber"] = workflowOf(List("plumber"), plumber(opts)) }
     when (p.has("sync-labels")) { ["sync-labels"] = workflowOf(List("sync-labels"), syncLabels(opts)) }
     when (p.has("rulesets") && opts.rulesets) { ["rulesets"] = workflowOf(List("rulesets"), rulesets(opts)) }
     when (p.has("secrets")) { ["secret-scan"] = workflowOf(List("secrets"), secretScan(opts)) }
-    when (p.has("ctxharness")) { ["agent-docs"] = workflowOf(List("ctxharness"), agentDocs(opts)) }
+    when (!analysisMerged && p.has("ctxharness")) { ["agent-docs"] = workflowOf(List("ctxharness"), agentDocs(opts)) }
     when (p.has("pr-auto-rebase")) { ["pr-auto-rebase"] = workflowOf(List("pr-auto-rebase"), prAutoRebase(opts)) }
     when (p.has("pr-conflict-label")) { ["pr-conflict-label"] = workflowOf(List("pr-conflict-label"), prConflictLabel()) }
     when (p.has("release-automerge")) { ["release-automerge"] = workflowOf(List("release-automerge"), releaseAutomerge(opts)) }

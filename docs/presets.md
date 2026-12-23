@@ -19,7 +19,7 @@ The Rust CI workflow gives its job 15 minutes. Yours needs 30.
    import "PKG#/Presets.pkl"
 
    function apply(workflows: Mapping<String, Workflows.Workflow>): Mapping<String, Workflows.Workflow> =
-     Presets.amendWorkflow(workflows, "rust-ci", (w) ->
+     Presets.amendWorkflow(workflows, "testing", (w) ->
        w.amendJob("build-test", (j) -> (j) { `timeout-minutes` = 30 }))
    ```
 
@@ -38,7 +38,7 @@ The Rust CI workflow gives its job 15 minutes. Yours needs 30.
    workflows = ci.apply(Builtins.standardWorkflows(options))
    ```
 
-3. **Render.** Run `mise x -- pantheon-scaffold render` (or `pantheon-scaffold render` if the runner is on the `PATH`). `.github/workflows/rust-ci.yml` now has `timeout-minutes: 30` and nothing else about it changed.
+3. **Render.** Run `mise x -- pantheon-scaffold render` (or `pantheon-scaffold render` if the runner is on the `PATH`). `.github/workflows/testing.yml` now has `timeout-minutes: 30` and nothing else about it changed.
 
 4. **Check.** Run `mise x -- pantheon-scaffold check` (same fallback). `check` lists the Presets it applied, in order, before its verdict:
 
@@ -86,32 +86,32 @@ Presets.amendFile(files, ".github/ISSUE_TEMPLATE/config.yml", (f) -> (f) { conte
 **Replace a whole built-in job.** `replaceJob` swaps the job for one of your own under the same key, so anything that `needs` it, and a required status check on its name, still find it. Nothing of the built-in job is kept: give the new job its name, steps, timeout and `if:` yourself. Use `amendJob` instead to change a few fields.
 
 ```pkl
-Presets.amendWorkflow(workflows, "rust-ci", (w) -> w.replaceJob("build-test", new Jobs.Job {
+Presets.amendWorkflow(workflows, "testing", (w) -> w.replaceJob("build-test", new Jobs.Job {
   name = "Our own build"
   `timeout-minutes` = 5
   steps { new { name = "Build"; run = "make build" } }
 }))
 ```
 
-`render` writes the new job, and `check` passes on it like any rendered file, fails with exit 4 when the file is edited by hand, and names the replacement on a line of its own: `replaced   build-test in .github/workflows/rust-ci.yml by a Preset`.
+`render` writes the new job, and `check` passes on it like any rendered file, fails with exit 4 when the file is edited by hand, and names the replacement on a line of its own: `replaced   build-test in .github/workflows/testing.yml by a Preset`.
 
 **Add a job of your own.** `addJob` adds a job to a workflow the package renders, beside the built-in ones. It fails when the workflow already has a job under that key, so it never overwrites a built-in job; use `amendJob` or `replaceJob` to change one.
 
 ```pkl
-Presets.amendWorkflow(workflows, "rust-ci", (w) -> w.addJob("extra", new Jobs.Job {
+Presets.amendWorkflow(workflows, "testing", (w) -> w.addJob("extra", new Jobs.Job {
   name = "Extra check"
   `timeout-minutes` = 5
   steps { new { name = "Extra"; run = "make extra-check" } }
 }))
 ```
 
-With `workflowLayout { ["testing"] = "merged" }` the Rust CI job is in the `testing` workflow, so amend `"testing"` instead of `"rust-ci"`; `addJob` calls chain (`w.addJob(...).addJob(...)`).
+The Rust CI job is in the `testing` workflow (amend `"rust-ci"` only with `workflowLayout { ["testing"] = "separate" }`); `addJob` calls chain (`w.addJob(...).addJob(...)`).
 
 The added job renders like any job of the workflow:
 
 - **The changed-path gate.** In a workflow with a path policy it gains `needs: changes` and an `if:` on the workflow's path categories; an `if:` of its own is kept, in brackets, after it.
 - **A cancel-on-failure watcher.** With `cancelOnFailure` on, it gets a `<job>-cancel-run` watcher when it can run beside another job. Adding a job can also give a built-in job a watcher it did not have, because that job now has one beside it.
-- **A line in `check`.** `check` names it: `added     extra in .github/workflows/rust-ci.yml by a Preset`. A job you add and then replace with `replaceJob` stays named as added.
+- **A line in `check`.** `check` names it: `added     extra in .github/workflows/testing.yml by a Preset`. A job you add and then replace with `replaceJob` stays named as added.
 
 `addJob` does not check the job's own `needs`. A job added by plain pkl amending (`jobs { ["extra"] = ... }`) renders the same way, but `check` does not name it.
 
@@ -215,7 +215,7 @@ Editing a Preset is how you change what is rendered: edit it and run `render`. I
 - **Order is precedence.** The Builtins come first, then your Presets in the order your config applies them. If two Presets change the same field, the later one wins, silently. The order is in `scaffold.pkl`, and `check` prints it.
 - **Presets are inputs, not outputs.** They are yours. Only owned files that the runner writes are protected from hand edits.
 - **A Preset cannot remove a builtin.** Leave it out with `options.without` ([adopting.md](adopting.md#leaving-builtins-out-optionswithout)). A Preset that amends a builtin that is left out fails, because the builtin is not in the mapping.
-- **`workflowLayout` moves the workflow keys.** With `workflowLayout { ["analysis"] = "merged" }` the keys `zizmor`, `agnix`, `aislop` and `plumber` are not in the mapping: their jobs are in the workflow `analysis`, under their job ids (`zizmor`, `agnix`, `quality-gate`, `plumber`). A Preset that amends `zizmor` as a workflow fails with the list of builtins, as for any key that is not there. Amend the job instead: `Presets.amendWorkflow(workflows, "analysis", (w) -> w.amendJob("zizmor", (j) -> ...))`. What a tool set at workflow level (agnix's `env`) is on its job in the merged workflow. The same holds for `["testing"] = "merged"`: the keys `rust-ci`, `inline-scripts` and `scaffold-check` are gone, and their jobs (`build-test`, `inline-scripts`, `check`) are in `testing`.
+- **The recipes hold the workflow keys.** By default the keys `zizmor`, `agnix`, `aislop`, `plumber` and `agent-docs` are not in the mapping: their jobs are in the workflow `analysis`, under their job ids (`zizmor`, `agnix`, `quality-gate`, `plumber`, `ctxharness`). The keys `rust-ci`, `inline-scripts` and `scaffold-check` are likewise the jobs `build-test`, `inline-scripts` and `check` of `testing`. A Preset that amends one of these as a workflow fails, naming the merged workflow and the job. Amend the job instead: `Presets.amendWorkflow(workflows, "analysis", (w) -> w.amendJob("zizmor", (j) -> ...))`. What a tool set at workflow level (agnix's `env`) is on its job in the merged workflow. `workflowLayout { ["analysis"] = "separate" }`, or `["testing"]`, brings the separate keys back.
 - **The escape hatch still counts.** A Preset that uses `raw` counts in the quality gate like any other use.
 - **`upgrade` moves the package imports in your Presets.** Every `.pkl` file under `presets/` or `.scaffold/presets/` next to your config that imports the package gets the new version and checksum, as `scaffold.pkl` does, because a Preset left at the old version makes pkl stop with `Module version conflict`. Files outside those two folders are not moved, so a helper module that imports the package from elsewhere must be updated by hand.
 
@@ -233,5 +233,5 @@ Editing a Preset is how you change what is rendered: edit it and run `render`. I
 | `presets/labels.pkl` | Adds this repository's own `tech-debt` label to the rendered `.github/labels.txt`, leaving the Builtin unchanged for consumers (`amendFile`). |
 | `presets/own-deny.pkl` | Drops the Builtin's `deny.toml`, because this repository keeps its own licence list (a filter). |
 | `presets/renovate.pkl` | Turns Renovate off for this repository's test-only crates (`crates/scaffold-features/**`, `crates/scaffold-package-tests/**`), its Cucumber fixture projects (`features/projects/**`) and Cargo `dev-dependencies`, which the Builtin's fixture exclusions do not name. It also adds a custom manager for each of `fnox` and `age` in the `#MISE tools=` header of the script in `docs/guides/fnox-github-app-token.md`, groups each tool's `mise.toml` and header updates into one pull request, and strips the `v` from fnox's release tags, so a bump keeps the two pins equal. It turns on Renovate-based automerge as well: Renovate merges each of its pull requests itself once the required checks pass, with `platformAutomerge` off because the repository does not allow GitHub's auto-merge (`amendFile`). |
-| `presets/rust-ci.pkl` | Installs the pinned tools before the test step and leaves the features crate out of it. It amends the `build-test` job of the merged `testing` workflow, because this repository sets `workflowLayout` to merged (`amendJob`, `insertStepsBefore`, `amendStep`). |
+| `presets/rust-ci.pkl` | Installs the pinned tools before the test step and leaves the features crate out of it. It amends the `build-test` job of the merged `testing` workflow (`amendJob`, `insertStepsBefore`, `amendStep`). |
 | `presets/scaffold-check.pkl` | Builds the runner in this checkout and checks with it, instead of installing a released runner. It amends the `check` job of the merged `testing` workflow (`amendJob`, `insertStepsBefore`, `amendStep`). |

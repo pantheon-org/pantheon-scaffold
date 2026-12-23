@@ -358,6 +358,23 @@ pub fn render(fixture_name: &str) -> Value {
     eval(&fixture(fixture_name)).unwrap_or_else(|e| panic!("{fixture_name}: {e}"))
 }
 
+/// `render` with both recipes laid out as `separate`, for a comparison with the separate workflows a repository holds.
+///
+/// # Panics
+///
+/// Panics when the fixture does not evaluate.
+#[must_use]
+pub fn render_separate(fixture_name: &str) -> Value {
+    let dir = crate::repo::temp_dir();
+    let config = dir.path().join("separate.pkl");
+    let text = format!(
+        "amends \"file://{}\"\noptions {{ workflowLayout {{ [\"analysis\"] = \"separate\"; [\"testing\"] = \"separate\" }} }}\n",
+        fixture(fixture_name).display()
+    );
+    std::fs::write(&config, text).expect("writing the wrapper config");
+    eval(&config).unwrap_or_else(|e| panic!("{fixture_name}: {e}"))
+}
+
 /// The text of a file of a contract. Panics when the file has no content (an external file).
 ///
 /// # Panics

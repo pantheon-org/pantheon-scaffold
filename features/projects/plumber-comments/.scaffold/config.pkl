@@ -2,6 +2,7 @@ amends "@PACKAGE@/Config.pkl"
 import "@PACKAGE@/Builtins.pkl"
 
 options {
+  workflowLayout { ["analysis"] = "separate"; ["testing"] = "separate" }
   ecosystem = "typescript"
   runnerVersion = "0.1.9"
 }

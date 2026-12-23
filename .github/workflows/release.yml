@@ -398,7 +398,7 @@ jobs:
           mise x -- pantheon-scaffold check standard.pkl --root "$RUNNER_TEMP/standard" --attempts 8
           mise x -- pantheon-scaffold render standard.pkl --root "$RUNNER_TEMP/standard" --attempts 8 | tee again.txt
           grep -q "written 0 file(s)" again.txt
-          for f in .github/workflows/dist-check.yml .github/workflows/audit-skill.yml .github/workflows/scaffold-check.yml dist-workspace.toml; do test -f "$RUNNER_TEMP/standard/$f"; done
+          for f in .github/workflows/dist-check.yml .github/workflows/audit-skill.yml .github/workflows/testing.yml dist-workspace.toml; do test -f "$RUNNER_TEMP/standard/$f"; done
           test ! -e "$RUNNER_TEMP/standard/.github/workflows/release.yml"
       - name: Dry-run upgrade against the real release
         run: |

@@ -7,10 +7,16 @@ use scaffold_package_tests::pkg::{actionlint, content, eval, mode, root};
 use scaffold_package_tests::repo::temp_dir;
 use serde_json::Value;
 
+/// The path policy of each separate workflow is what these tests read, so a test that does not choose a layout gets `separate`.
 fn render(options: &str) -> Result<Value, String> {
+    let layout = if options.contains("workflowLayout") {
+        ""
+    } else {
+        "workflowLayout { [\"analysis\"] = \"separate\"; [\"testing\"] = \"separate\" }"
+    };
     let text = format!(
         "amends \"file://{root}/pkl/Config.pkl\"\nimport \"file://{root}/pkl/Builtins.pkl\"\n\
-         options {{ ecosystem = \"rust\"; toolchain = \"1.96.1\"; runnerVersion = \"0.4.0\"; skills = false; binary = false; {options} }}\n\
+         options {{ ecosystem = \"rust\"; toolchain = \"1.96.1\"; runnerVersion = \"0.4.0\"; skills = false; binary = false; {options}; {layout} }}\n\
          workflows {{ ...Builtins.standardWorkflows(options) }}\n\
          files {{ ...Builtins.standardFiles(options); ...Builtins.baseFiles(options); ...Builtins.toolingFiles(options) }}\n",
         root = root().to_string_lossy()

@@ -23,8 +23,10 @@ fn try_render(options: &str, layout: &str) -> Result<Value, String> {
     eval(&path)
 }
 
+const SEPARATE: &str = "workflowLayout { [\"analysis\"] = \"separate\" }";
+
 fn render(options: &str) -> Value {
-    try_render(options, "").unwrap_or_else(|e| panic!("{options}: {e}"))
+    try_render(options, SEPARATE).unwrap_or_else(|e| panic!("{options}: {e}"))
 }
 
 fn error_of(options: &str) -> String {

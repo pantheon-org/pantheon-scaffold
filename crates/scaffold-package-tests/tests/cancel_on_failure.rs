@@ -114,7 +114,7 @@ fn the_secret_scan_jobs_do_not_cancel_each_other() {
 #[test]
 fn a_workflow_of_one_job_gets_no_watcher() {
     let contract = render("");
-    for name in ["commit-types", "zizmor", "rust-ci", "no-cache-files"] {
+    for name in ["commit-types", "cargo-deny", "no-cache-files"] {
         assert!(watchers(&workflow(&contract, name)).is_empty(), "{name}");
     }
 }
@@ -158,7 +158,7 @@ fn every_job_of_the_merged_analysis_workflow_gets_a_watcher() {
     );
     let jobs: Vec<String> = job_ids(&doc)
         .into_iter()
-        .filter(|k| k != "changes" && !k.ends_with("-cancel-run"))
+        .filter(|k| k != "changes" && k != "ctxharness" && !k.ends_with("-cancel-run"))
         .collect();
     assert!(jobs.len() > 1);
     let expected: Vec<String> = jobs.iter().map(|j| format!("{j}-cancel-run")).collect();

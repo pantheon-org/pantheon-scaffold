@@ -3,14 +3,14 @@
 //! structure and scaffold-check is compared with the consumer-check sample that docs/check-in-ci.md describes.
 
 use regex::Regex;
-use scaffold_package_tests::pkg::{content, expect_pins, file, read, render, unpin};
+use scaffold_package_tests::pkg::{content, expect_pins, file, read, render_separate, unpin};
 use scaffold_package_tests::{compare_directives, compare_workflows, parse_yaml};
 use serde_json::{Value, json};
 use std::sync::LazyLock;
 
-static ADR: LazyLock<Value> = LazyLock::new(|| render("real-workflows-pantheon-adr"));
+static ADR: LazyLock<Value> = LazyLock::new(|| render_separate("real-workflows-pantheon-adr"));
 static KIT: LazyLock<Value> =
-    LazyLock::new(|| render("real-workflows-pantheon-agentic-harness-dev-kit"));
+    LazyLock::new(|| render_separate("real-workflows-pantheon-agentic-harness-dev-kit"));
 const DIST: &str = ".github/workflows/dist-check.yml";
 const CHECK: &str = ".github/workflows/scaffold-check.yml";
 

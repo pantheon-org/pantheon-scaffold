@@ -233,7 +233,7 @@ fn the_builtin_sits_beside_rust_ci_rather_than_replacing_it() {
     let config = dir.path().join("mise-ci-rust.pkl");
     std::fs::write(&config, text).unwrap();
     let contract = eval(&config).unwrap();
-    assert!(has_file(&contract, ".github/workflows/rust-ci.yml"));
+    assert!(has_file(&contract, ".github/workflows/testing.yml"));
     assert!(has_file(&contract, ".github/workflows/mise-ci.yml"));
 }
 

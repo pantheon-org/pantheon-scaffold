@@ -133,7 +133,7 @@ fn the_rust_ecosystem_renders_the_rust_set_and_defaults_binary_and_skills_on() {
     let files = paths(&contract);
     for path in [
         "rust-toolchain.toml",
-        ".github/workflows/rust-ci.yml",
+        ".github/workflows/testing.yml",
         ".github/workflows/cargo-deny.yml",
         "deny.toml",
         ".github/workflows/audit-skill.yml",

@@ -12,7 +12,7 @@ const PLAIN_CLIPPY: &str = "cargo clippy --workspace --all-targets --locked -- -
 fn try_render(options: &str) -> Result<Value, String> {
     let text = format!(
         "amends \"file://{root}/pkl/Config.pkl\"\nimport \"file://{root}/pkl/Builtins.pkl\"\n\
-         options {{ runnerVersion = \"0.4.0\"; skills = false; binary = false; {options} }}\n\
+         options {{ runnerVersion = \"0.4.0\"; skills = false; binary = false; {options}; workflowLayout {{ [\"analysis\"] = \"separate\"; [\"testing\"] = \"separate\" }} }}\n\
          workflows {{ ...Builtins.standardWorkflows(options) }}\n\
          files {{ ...Builtins.standardFiles(options); ...Builtins.toolingFiles(options) }}\n",
         root = root().to_string_lossy()

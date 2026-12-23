@@ -39,6 +39,7 @@ pub mod knownbad;
 pub mod latest;
 pub mod lockcheck;
 pub mod migrate;
+pub mod moved;
 pub mod orphans;
 pub mod own_repository;
 pub mod pinmask;

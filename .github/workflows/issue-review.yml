@@ -119,5 +119,4 @@ jobs:
         GH_TOKEN: ${{ github.token }}
         GH_REPO: ${{ github.repository }}
         ISSUE: ${{ github.event.issue.number || inputs.issue }}
-        FIELD_ID: '51745934'
         ENCODED: ${{ needs.review.outputs.verdict }}

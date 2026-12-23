@@ -400,7 +400,7 @@
     },
     ".github/workflows/backlog-issue.yml": {
       "class": "owned",
-      "hash": "2335135ac0986ebfb56dfa6a818e94aa26eba9c685dd60ff551fb24a9d79ffaf",
+      "hash": "49c16168584aa4a3d12bef2c513acffbaa7c9fc7ce954a67eccd3614f4c058bc",
       "builtins": [
         "backlog-issue"
       ]
@@ -442,7 +442,7 @@
     },
     ".github/workflows/issue-review.yml": {
       "class": "owned",
-      "hash": "d7b0019bb79e1ae2873d243558b1b72a53d7d6742e4819e31093a9b5ffc0549d",
+      "hash": "d4ed34dd0e3a206bdc38b7fa21d790d0c66df3a4b5285df1b21c78407dcc20bc",
       "builtins": [
         "issue-review"
       ]
@@ -610,7 +610,7 @@
   },
   "presets": {
     "presets/adoption-receiver.pkl": "186cf25cf095e118de08bead33e76ca4cfde2bf56921a31a98184b9d7e0c953d",
-    "presets/backlog-issue.pkl": "176195d7c54ec94011959569a752375e9358cf6349f9d53542cdd6ddc6583ff3",
+    "presets/backlog-issue.pkl": "699f9f97416dbf9ce82fca6a4afcf9e2938f631267c70d698da149a09ba3c853",
     "presets/claude-hooks.pkl": "7984f34000984087dcff5571b21d207db5b97c9c0283683886f07ac39b7bbdd0",
     "presets/gitignore.pkl": "ffb50b562890054e63aca8a3b39000df086e8ed34fae52dcd1c897626e0ac03b",
     "presets/labels.pkl": "308c3729d9335fadb96ddb2a10334faa3c7dbadd765589020cfa76c3108174ad",

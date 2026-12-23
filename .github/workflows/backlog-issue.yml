@@ -66,7 +66,7 @@ jobs:
         rustup toolchain install 1.96.1 --profile minimal
         rustup default 1.96.1
     - name: Rank the open issues and rewrite the backlog issue
-      run: mise x -- cargo run -q -p scaffold-cli --locked -- backlog publish --readiness 'Readiness'
+      run: mise x -- cargo run -q -p scaffold-cli --locked -- backlog publish --gate status
       env:
         GH_TOKEN: ${{ github.token }}
         GH_REPO: ${{ github.repository }}

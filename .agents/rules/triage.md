@@ -55,14 +55,17 @@ cargo run -p scaffold-release -- backlog render
 
 The type and the two fields are account settings: the type list in [`.github/issue-types/types.json`](../../.github/issue-types/types.json) and its [README](../../.github/issue-types/README.md), the fields created by GitHub with issue fields. The forms set the type; `.agents/skills/issue/` sets both fields, because `gh` has no flag for them.
 
-## Only a Ready issue is picked up
+## Only a planned issue is picked up
 
-The organisation's `Readiness` issue field (`Backlog` or `Ready`) says whether an issue has been checked against the repository.
-The `issue-review` workflow sets it when an issue is opened or reopened: `Ready` for a passing issue whose author has write access to the
-repository, `Backlog` otherwise, with `needs-human` on a failing review, which a later passing review removes again. The published backlog page runs with `--readiness Readiness`,
-so only `Ready` issues are ranked; the rest wait under "Needs review". Take the next work item from the ranked list. An issue still
-waiting is validated with the `work-issue` skill, which sets `Ready` when it passes; a person can set the field at any time, and the
-review is decision support for that call ([ADR-0060](../../docs/adr/0060-review-new-issues-and-rank-only-issues-a-review-marked-ready.md)).
+GitHub's native issue Status says whether an issue has been checked against the repository: `Backlog` until it has, `Todo` once it has,
+`In progress` while it is worked. The `issue-review` workflow runs when an issue is opened or reopened: it moves a passing issue whose
+author has write access to the repository from `Backlog`, or no Status, to `Todo`, and leaves any other at `Backlog`, with `needs-human`
+on a failing review, which a later passing review removes again. The published backlog page runs with `--gate status`, so only issues at
+a planned or started Status (`Todo`, `In progress`) are ranked; the rest wait under "Needs review". The gate reads the status's
+category, so a renamed status still counts. Take the next work item from the ranked list. An issue still waiting is validated with the
+`work-issue` skill, which moves it to `Todo` when it passes; a person can move the Status at any time, and the review is decision
+support for that call ([ADR-0072](../../docs/adr/0072-gate-the-backlog-page-on-the-native-issue-status.md)). The organisation's
+`Readiness` field, which gated the page before, is no longer read here.
 
 ## Labels are for what the type and the fields cannot say
 

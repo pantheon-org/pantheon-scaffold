@@ -25,6 +25,8 @@ class GenFile {
   replacedJobs: List<String> = List()
   /// The jobs a Preset added to this workflow file (`Workflow.addJob`). `check` names them (#773).
   addedJobs: List<String> = List()
+  /// The built-in jobs a Preset removed from this workflow file (`Workflow.removeJob`). `check` names them (#774).
+  removedJobs: List<String> = List()
 
   /// The file mode the runner writes it with.
   fixed mode: String = if (executable) "0755" else "0644"
@@ -45,6 +47,7 @@ class GenFile {
         when (!self.builtins.isEmpty) { builtins = self.builtins }
         when (!self.replacedJobs.isEmpty) { replacedJobs = self.replacedJobs }
         when (!self.addedJobs.isEmpty) { addedJobs = self.addedJobs }
+        when (!self.removedJobs.isEmpty) { removedJobs = self.removedJobs }
       }
 
   /// Replaces the context keys `overrides` names and returns the file, for the template file at `filePath`. `present` and `tools` are refused: they

@@ -264,6 +264,83 @@ Feature: Presets
     And the output contains "added     extra in .github/workflows/rust-ci.yml by a Preset"
     And the output does not contain "replaced"
 
+  Scenario: a Preset removes a built-in job, its watcher goes with it, and check names it
+    # #774: removeJob drops inline-scripts and its watcher; the two jobs left run beside each other and keep their watchers.
+    Given a new git repository
+    And the project "preset-remove-job"
+    When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    Then the exit code is 0
+    And the file ".github/workflows/testing.yml" contains "# A Preset removed: inline-scripts."
+    And the file ".github/workflows/testing.yml" does not contain "  inline-scripts:"
+    And the file ".github/workflows/testing.yml" does not contain "  inline-scripts-cancel-run:"
+    And the file ".github/workflows/testing.yml" contains "  build-test:"
+    And the file ".github/workflows/testing.yml" contains "  check:"
+    And the file ".github/workflows/testing.yml" contains "  build-test-cancel-run:"
+    And the file ".github/workflows/testing.yml" contains "  check-cancel-run:"
+    When I run "check <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    Then the exit code is 0
+    And the output contains "removed    inline-scripts in .github/workflows/testing.yml by a Preset"
+    And the output does not contain "replaced"
+    And the output does not contain "added"
+
+  Scenario: a Preset that removes a job another job needs fails and names both
+    Given a new empty repository
+    And the project "preset-remove-needed-job"
+    When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    Then the exit code is 1
+    And the error contains 'preset: job "check" in workflow "testing" is needed by extra. Amend or remove those jobs first'
+    And the file ".github/workflows/testing.yml" does not exist
+
+  Scenario: a Preset that removes a job the workflow does not have fails and says which jobs exist
+    Given a new empty repository
+    And the project "preset-remove-missing-job"
+    When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    Then the exit code is 1
+    And the error contains 'preset: job "lint" does not exist in workflow "Rust CI". Jobs: build-test'
+    And the file ".github/workflows/rust-ci.yml" does not exist
+
+  Scenario: a Preset that removes the only job of a workflow fails and points at options.without
+    Given a new empty repository
+    And the project "preset-remove-only-job"
+    When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    Then the exit code is 1
+    And the error contains 'preset: job "build-test" is the only job of workflow "Rust CI". Leave its Builtin out with options.without'
+    And the file ".github/workflows/rust-ci.yml" does not exist
+
+  Scenario: a Preset that removes a watcher by its id fails and says watchers come from cancelOnFailure
+    Given a new empty repository
+    And the project "preset-remove-watcher-job"
+    When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    Then the exit code is 1
+    And the error contains 'preset: job "check-cancel-run" does not exist in workflow "testing". Jobs: build-test, check, inline-scripts. Watchers come from cancelOnFailure'
+
+  Scenario: add then remove nets out, remove then add is a replace, and replace then remove is a removal
+    Given a new git repository
+    And the project "preset-remove-sequences"
+    When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    Then the exit code is 0
+    And the file ".github/workflows/testing.yml" contains "make inline-check"
+    And the file ".github/workflows/testing.yml" contains "# A Preset removed: check."
+    And the file ".github/workflows/testing.yml" does not contain "make extra-check"
+    And the file ".github/workflows/testing.yml" does not contain "  check:"
+    When I run "check <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    Then the exit code is 0
+    And the output contains "replaced   inline-scripts in .github/workflows/testing.yml by a Preset"
+    And the output contains "removed    check in .github/workflows/testing.yml by a Preset"
+    And the output does not contain "added"
+    And the output does not contain "extra"
+
+  Scenario: a Preset removes a job from a workflow with no watchers
+    Given a new git repository
+    And the project "preset-remove-job-no-watchers"
+    When I run "render <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    Then the exit code is 0
+    And the file ".github/workflows/testing.yml" does not contain "  inline-scripts:"
+    And the file ".github/workflows/testing.yml" does not contain "-cancel-run:"
+    When I run "check <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
+    Then the exit code is 0
+    And the output contains "removed    inline-scripts in .github/workflows/testing.yml by a Preset"
+
   Scenario: a Preset under .scaffold/presets/ is applied, hashed and reported like one under presets/
     Given a new empty repository
     And the project "preset-scaffold-dir"

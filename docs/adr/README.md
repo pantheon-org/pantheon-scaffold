@@ -83,3 +83,4 @@ Where the other kinds of record live:
 | [0062](0062-keep-a-consumers-scaffold-files-under-scaffold-and-move-them-on-render.md) | Keep a consumer's scaffold files under .scaffold and move them on render | Accepted | 2026-12-22 |
 | [0063](0063-retire-archive-and-cite-its-evidence-from-docs-evidence.md) | Retire archive/ and cite its evidence from docs/evidence.md | Accepted | 2026-12-22 |
 | [0064](0064-leave-the-packages-own-repository-out-of-the-scaffold-layout.md) | Leave the package's own repository out of the .scaffold layout | Accepted | 2026-12-23 |
+| [0065](0065-let-a-preset-remove-a-built-in-job-with-removejob.md) | Let a Preset remove a built-in job with removeJob | Accepted | 2026-12-23 |

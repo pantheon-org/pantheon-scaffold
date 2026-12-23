@@ -156,6 +156,7 @@ mod tests {
             builtins: Vec::new(),
             replaced_jobs: Vec::new(),
             added_jobs: Vec::new(),
+            removed_jobs: Vec::new(),
             ..owned(
                 ".github/workflows/upgrade.yml",
                 "name: upgrade\n",
@@ -333,6 +334,7 @@ mod tests {
             builtins: Vec::new(),
             replaced_jobs: Vec::new(),
             added_jobs: Vec::new(),
+            removed_jobs: Vec::new(),
             ..owned(p, "x\n", Mode::Regular)
         };
         render(

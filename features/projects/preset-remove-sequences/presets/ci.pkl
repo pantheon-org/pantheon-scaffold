@@ -1,0 +1,13 @@
+// Add then remove nets out, remove then add is a replace, replace then remove is a removal (#774).
+import "@PACKAGE@/Workflows.pkl"
+import "@PACKAGE@/Jobs.pkl"
+import "@PACKAGE@/Presets.pkl"
+
+function apply(workflows: Mapping<String, Workflows.Workflow>): Mapping<String, Workflows.Workflow> =
+  Presets.amendWorkflow(workflows, "testing", (w) -> w
+    .addJob("extra", new Jobs.Job { steps { new { name = "Extra"; run = "make extra-check" } } })
+    .removeJob("extra")
+    .removeJob("inline-scripts")
+    .addJob("inline-scripts", new Jobs.Job { name = "Inline Scripts"; steps { new { name = "Own"; run = "make inline-check" } } })
+    .replaceJob("check", new Jobs.Job { steps { new { name = "Own"; run = "make scaffold-check" } } })
+    .removeJob("check"))

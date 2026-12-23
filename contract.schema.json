@@ -74,6 +74,13 @@
             "items": {
               "type": "string"
             }
+          },
+          "removedJobs": {
+            "description": "The built-in jobs a Preset removed from this workflow (`Workflow.removeJob`), by key. `check` names them (#774).",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "additionalProperties": false,

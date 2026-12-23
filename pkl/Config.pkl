@@ -522,6 +522,7 @@ local generated: Map<String, GenFiles.GenFile> =
       builtins = w.builtins
       replacedJobs = w.replacedJobs
       addedJobs = w.addedJobs
+      removedJobs = w.removedJobs
     })
   + files.toMap()
 

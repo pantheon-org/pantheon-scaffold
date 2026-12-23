@@ -332,6 +332,7 @@ mod tests {
             builtins: Vec::new(),
             replaced_jobs: Vec::new(),
             added_jobs: Vec::new(),
+            removed_jobs: Vec::new(),
         }
     }
 

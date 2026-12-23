@@ -1,0 +1,9 @@
+# Findings of arbitre (the advisory workflow linter, .github/workflows/arbitre.yml) that this repository accepts, each with the
+# reason beside it (ADR-0065). Findings still to be fixed are not listed here: the report is where they stay visible.
+ignores:
+  - rule: dangerous-triggers
+    file: .github/workflows/adoption-receiver.yml
+    reason: the adoption receiver must run on issue_comment; .github/zizmor.yml records why it is safe
+  - rule: excessive-permissions
+    file: .github/workflows/pr-agent.yml
+    reason: the review job writes pull request and issue comments, and only a team member's comment can start it

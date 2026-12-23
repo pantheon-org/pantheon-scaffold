@@ -68,9 +68,12 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
     }
     ["pull-requests"] = "read"
   }
+  // A bot opens a pull request and labels it at once, so `opened` and `labeled` start two runs. A cancelled run stays on
+  // the commit, and Renovate automerges only when every check run passed, was skipped or is neutral (#716). A bot's pull
+  // request is exempt, so its runs all pass and none is cancelled; a person's still cancels the older run.
   concurrency = new Mapping {
     ["group"] = "${{ github.workflow }}-${{ github.event.pull_request.number }}"
-    ["cancel-in-progress"] = true
+    ["cancel-in-progress"] = "${{ github.event.pull_request.user.type != 'Bot' }}"
   }
   jobs {
     ["pr-issue"] {

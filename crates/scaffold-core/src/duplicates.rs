@@ -2,7 +2,7 @@
 //! Builtin's tools (`builtinTools`). A workflow under `.github/workflows/` that the contract does not render is read: the actions of its
 //! `uses:` values, the text of its `run:` steps, and one step further, the text of each mise task (`mise run <task>`) and package script
 //! (`npm run <script>`, `bun run`, `pnpm run`, `yarn run`) a step calls. A Builtin's tool found there is a duplicate. `migrate` and
-//! `check` report it and say which of the two to keep; `options.duplicateIgnore` names the files to leave alone. Nothing is changed.
+//! `check` report it, name the jobs that run it and say which of the two to keep; `options.duplicateIgnore` names the files to leave alone. Nothing is changed.
 
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -25,6 +25,10 @@ const MISE_TASK_DIRS: [&str; 2] = [".mise/tasks", "mise-tasks"];
 pub struct Duplicate {
     pub path: String,
     pub overlaps: Vec<Overlap>,
+    /// The ids of the jobs that run any of the tools, in the workflow's order.
+    pub jobs: Vec<String>,
+    /// Whether the workflow holds a job that runs none of the tools, so the file is not the Builtins' to replace.
+    pub has_other_jobs: bool,
 }
 
 /// One Builtin a workflow duplicates, the tool it was recognised by, and the files the Builtin renders.
@@ -33,6 +37,8 @@ pub struct Overlap {
     pub builtin: String,
     pub tool: String,
     pub rendered: Vec<String>,
+    /// The ids of the jobs that run the Builtin's tools, in the workflow's order.
+    pub jobs: Vec<String>,
 }
 
 /// The workflows of the repository's own under `root` that run a tool of a rendered Builtin, in path order, leaving out the
@@ -57,12 +63,21 @@ pub fn find(contract: &Contract, root: &Path) -> Vec<Duplicate> {
         .filter(|path| !rendered.contains(path.as_str()) && !ignored.contains(path.as_str()))
         .filter_map(|path| {
             let text = std::fs::read_to_string(root.join(&path)).ok()?;
-            let reads = Reads::of(&parse_yaml(&text).ok()?, root);
+            let jobs = job_reads(&parse_yaml(&text).ok()?, root);
             let overlaps: Vec<Overlap> = tools
                 .iter()
-                .filter_map(|tool| overlap(tool, &reads, contract))
+                .filter_map(|tool| overlap(tool, &jobs, contract))
                 .collect();
-            (!overlaps.is_empty()).then_some(Duplicate { path, overlaps })
+            let (duplicating, other): (Vec<String>, Vec<String>) = jobs
+                .into_iter()
+                .map(|(id, _)| id)
+                .partition(|id| overlaps.iter().any(|o| o.jobs.contains(id)));
+            (!overlaps.is_empty()).then_some(Duplicate {
+                path,
+                overlaps,
+                jobs: duplicating,
+                has_other_jobs: !other.is_empty(),
+            })
         })
         .collect()
 }
@@ -99,12 +114,29 @@ fn warning(found: &Duplicate) -> String {
     } else {
         ("Builtins", "run")
     };
+    let jobs = job_phrase(&found.jobs);
+    let resolve = if found.has_other_jobs {
+        let does = if found.jobs.len() == 1 { "does" } else { "do" };
+        format!(
+            "move anything else {jobs} {does} into a Preset, then remove {jobs} from {path}, with any `needs` on it, and keep the other jobs"
+        )
+    } else {
+        format!("move what only {path} does into a Preset, then `git rm {path}`")
+    };
     format!(
-        "{path} runs {}, which the {} {noun} also {verb} ({}). Keep the {noun}: move what only {path} does into a Preset, then `git rm {path}`. Or keep {path}: add \"{path}\" to duplicateIgnore in the options of scaffold.pkl (docs/migrate.md#a-workflow-that-duplicates-a-builtin)",
+        "{path} runs {} in {jobs}, which the {} {noun} also {verb} ({}). Keep the {noun}: {resolve}. Or keep {path}: add \"{path}\" to duplicateIgnore in the options of scaffold.pkl (docs/migrate.md#a-workflow-that-duplicates-a-builtin)",
         and_list(&tools),
         and_list(&builtins),
         files.join(", ")
     )
+}
+
+/// ``job `a` `` or ``jobs `a` and `b` ``.
+fn job_phrase(jobs: &[String]) -> String {
+    let noun = if jobs.len() == 1 { "job" } else { "jobs" };
+    let quoted: Vec<String> = jobs.iter().map(|id| format!("`{id}`")).collect();
+    let quoted: Vec<&str> = quoted.iter().map(String::as_str).collect();
+    format!("{noun} {}", and_list(&quoted))
 }
 
 /// `a`, `a and b`, `a, b and c`.
@@ -138,13 +170,23 @@ struct Reads {
     text: String,
 }
 
+/// Each job of a workflow, by id, with what it runs.
+fn job_reads(workflow: &Value, root: &Path) -> Vec<(String, Reads)> {
+    let Some(jobs) = workflow.get("jobs").and_then(Value::as_object) else {
+        return Vec::new();
+    };
+    jobs.iter()
+        .map(|(id, job)| (id.clone(), Reads::of(job, root)))
+        .collect()
+}
+
 impl Reads {
-    fn of(workflow: &Value, root: &Path) -> Self {
+    fn of(job: &Value, root: &Path) -> Self {
         let mut reads = Self {
             actions: Vec::new(),
             text: String::new(),
         };
-        reads.walk(workflow);
+        reads.walk(job);
         let called = called_text(&reads.text, root);
         reads.text.push('\n');
         reads.text.push_str(&called);
@@ -255,9 +297,9 @@ fn package_script(root: &Path, name: &str) -> Option<String> {
         .map(str::to_owned)
 }
 
-/// The tool of `tools` a workflow runs, with the files the Builtin renders; `None` when it runs none of them, or the Builtin
-/// renders no file.
-fn overlap(tools: &BuiltinTools, reads: &Reads, contract: &Contract) -> Option<Overlap> {
+/// The tool of `tools` a workflow's jobs run, with the files the Builtin renders and the jobs that run it; `None` when no job
+/// runs any, or the Builtin renders no file.
+fn overlap(tools: &BuiltinTools, jobs: &[(String, Reads)], contract: &Contract) -> Option<Overlap> {
     let rendered: Vec<String> = contract
         .files
         .iter()
@@ -267,20 +309,32 @@ fn overlap(tools: &BuiltinTools, reads: &Reads, contract: &Contract) -> Option<O
     if rendered.is_empty() {
         return None;
     }
+    let uses = |reads: &Reads, action: &str| reads.actions.iter().any(|u| uses_action(u, action));
     let tool = tools
         .actions
         .iter()
-        .find(|action| reads.actions.iter().any(|uses| uses_action(uses, action)))
+        .find(|action| jobs.iter().any(|(_, reads)| uses(reads, action)))
         .or_else(|| {
             tools
                 .commands
                 .iter()
-                .find(|command| runs_command(&reads.text, command))
+                .find(|command| jobs.iter().any(|(_, r)| runs_command(&r.text, command)))
         })?;
     Some(Overlap {
         builtin: tools.name.clone(),
         tool: tool.clone(),
         rendered,
+        jobs: jobs
+            .iter()
+            .filter(|(_, reads)| {
+                tools.actions.iter().any(|action| uses(reads, action))
+                    || tools
+                        .commands
+                        .iter()
+                        .any(|command| runs_command(&reads.text, command))
+            })
+            .map(|(id, _)| id.clone())
+            .collect(),
     })
 }
 
@@ -523,12 +577,54 @@ mod tests {
         let found = warnings(&contract(json!({})), dir.path());
         assert_eq!(found.len(), 1, "{found:?}");
         for part in [
-            ".github/workflows/ai-hygiene.yml runs aislop and ctxharness, which the aislop and ctxharness Builtins also run (.github/workflows/aislop.yml, .github/workflows/agent-docs.yml)",
+            ".github/workflows/ai-hygiene.yml runs aislop and ctxharness in job `hygiene`, which the aislop and ctxharness Builtins also run (.github/workflows/aislop.yml, .github/workflows/agent-docs.yml)",
             "Keep the Builtins: move what only .github/workflows/ai-hygiene.yml does into a Preset, then `git rm .github/workflows/ai-hygiene.yml`",
             "add \".github/workflows/ai-hygiene.yml\" to duplicateIgnore in the options of scaffold.pkl",
             "docs/migrate.md#a-workflow-that-duplicates-a-builtin",
         ] {
             assert!(found[0].contains(part), "{part}\n{}", found[0]);
+        }
+    }
+
+    #[test]
+    fn a_duplicating_job_among_others_is_named_and_the_file_is_not_removed() {
+        let dir = tempfile::tempdir().unwrap();
+        put(
+            dir.path(),
+            ".github/workflows/ci.yml",
+            "jobs:\n  test:\n    steps:\n      - run: cargo test\n  deny:\n    steps:\n      - uses: actions/checkout@v4\n      - uses: zizmorcore/zizmor-action@abc123\n  docs:\n    steps:\n      - run: echo docs\n",
+        );
+        let c = contract(json!({}));
+        let found = find(&c, dir.path());
+        assert_eq!(found[0].overlaps[0].jobs, vec!["deny"]);
+        assert!(found[0].has_other_jobs);
+        let line = warnings(&c, dir.path()).remove(0);
+        for part in [
+            "ci.yml runs zizmorcore/zizmor-action in job `deny`, which the zizmor Builtin also runs",
+            "move anything else job `deny` does into a Preset, then remove job `deny` from .github/workflows/ci.yml, with any `needs` on it, and keep the other jobs",
+        ] {
+            assert!(line.contains(part), "{part}\n{line}");
+        }
+        assert!(!line.contains("git rm"), "{line}");
+    }
+
+    #[test]
+    fn every_job_that_runs_a_tool_is_named_once_and_a_file_of_only_such_jobs_is_removed() {
+        let dir = tempfile::tempdir().unwrap();
+        put(
+            dir.path(),
+            ".github/workflows/scan.yml",
+            "jobs:\n  one:\n    steps:\n      - uses: zizmorcore/zizmor-action@abc123\n  two:\n    steps:\n      - run: zizmor . && aislop ci\n",
+        );
+        let c = contract(json!({}));
+        let found = find(&c, dir.path());
+        assert!(!found[0].has_other_jobs);
+        let line = warnings(&c, dir.path()).remove(0);
+        for part in [
+            "in jobs `one` and `two`, which the aislop and zizmor Builtins also run",
+            "then `git rm .github/workflows/scan.yml`",
+        ] {
+            assert!(line.contains(part), "{part}\n{line}");
         }
     }
 }

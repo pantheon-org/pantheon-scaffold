@@ -1,0 +1,17 @@
+{
+  "name": "@pantheon/issue-session",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Hold each Claude Code and OpenCode session to one issue: bind it, refuse drift, keep the title, gate the archive.",
+  "exports": {
+    ".": "./src/opencode/index.ts"
+  },
+  "files": [
+    "src",
+    "!src/**/*.test.ts"
+  ],
+  "scripts": {
+    "test": "bun test --coverage"
+  }
+}

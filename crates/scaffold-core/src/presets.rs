@@ -125,6 +125,21 @@ pub fn replaced_jobs(contract: &crate::contract::Contract) -> Vec<String> {
         .collect()
 }
 
+/// One line per job a Preset added (`Workflow.addJob`), for `check` to print, so an added job reads as the Preset's own rather than
+/// as a Builtin's (#773). In contract order, then in the order the Preset added them.
+#[must_use]
+pub fn added_jobs(contract: &crate::contract::Contract) -> Vec<String> {
+    contract
+        .files
+        .iter()
+        .flat_map(|file| {
+            file.added_jobs
+                .iter()
+                .map(move |job| format!("added     {job} in {} by a Preset", file.path))
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -157,6 +172,43 @@ mod tests {
                 "replaced   lint in .github/workflows/rust-ci.yml by a Preset",
             ]
         );
+    }
+
+    #[test]
+    fn check_names_each_job_a_preset_added_with_its_file_in_order() {
+        let c = crate::contract::parse_contract(&serde_json::json!({
+            "schemaVersion": 2,
+            "files": [
+                {"path": ".github/workflows/rust-ci.yml", "class": "owned", "mode": "0644", "content": "x", "addedJobs": ["extra", "docs"]},
+                {"path": ".github/workflows/zizmor.yml", "class": "owned", "mode": "0644", "content": "x", "addedJobs": []},
+                {"path": ".github/workflows/testing.yml", "class": "owned", "mode": "0644", "content": "x", "addedJobs": ["more"]}
+            ],
+            "pins": [],
+            "escapeHatch": {"uses": 0, "constructs": 0}
+        }))
+        .unwrap();
+        assert_eq!(
+            added_jobs(&c),
+            vec![
+                "added     extra in .github/workflows/rust-ci.yml by a Preset",
+                "added     docs in .github/workflows/rust-ci.yml by a Preset",
+                "added     more in .github/workflows/testing.yml by a Preset",
+            ]
+        );
+    }
+
+    #[test]
+    fn check_names_no_added_job_when_no_preset_added_one() {
+        let c = crate::contract::parse_contract(&serde_json::json!({
+            "schemaVersion": 2,
+            "files": [
+                {"path": ".github/workflows/rust-ci.yml", "class": "owned", "mode": "0644", "content": "x", "replacedJobs": ["build-test"]}
+            ],
+            "pins": [],
+            "escapeHatch": {"uses": 0, "constructs": 0}
+        }))
+        .unwrap();
+        assert!(added_jobs(&c).is_empty());
     }
 
     #[test]

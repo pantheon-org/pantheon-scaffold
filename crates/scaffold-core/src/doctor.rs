@@ -331,6 +331,7 @@ mod tests {
             remove_on_detach: None,
             builtins: Vec::new(),
             replaced_jobs: Vec::new(),
+            added_jobs: Vec::new(),
         }
     }
 

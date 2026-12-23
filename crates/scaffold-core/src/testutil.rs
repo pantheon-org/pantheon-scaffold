@@ -60,6 +60,7 @@ pub fn owned(path: &str, content: &str, mode: Mode) -> ContractFile {
         remove_on_detach: None,
         builtins: Vec::new(),
         replaced_jobs: Vec::new(),
+        added_jobs: Vec::new(),
     }
 }
 
@@ -74,6 +75,7 @@ pub fn seed(path: &str, content: &str) -> ContractFile {
         remove_on_detach: None,
         builtins: Vec::new(),
         replaced_jobs: Vec::new(),
+        added_jobs: Vec::new(),
     }
 }
 
@@ -88,6 +90,7 @@ pub fn external(path: &str) -> ContractFile {
         remove_on_detach: None,
         builtins: Vec::new(),
         replaced_jobs: Vec::new(),
+        added_jobs: Vec::new(),
     }
 }
 

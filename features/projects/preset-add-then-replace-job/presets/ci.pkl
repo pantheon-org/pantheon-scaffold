@@ -1,0 +1,9 @@
+// Adds a job of its own, then replaces it: it stays named as added, because replacedJobs names built-in jobs only (#773).
+import "@PACKAGE@/Workflows.pkl"
+import "@PACKAGE@/Jobs.pkl"
+import "@PACKAGE@/Presets.pkl"
+
+function apply(workflows: Mapping<String, Workflows.Workflow>): Mapping<String, Workflows.Workflow> =
+  Presets.amendWorkflow(workflows, "rust-ci", (w) -> w
+    .addJob("extra", new Jobs.Job { steps { new { name = "Extra"; run = "make extra-check" } } })
+    .replaceJob("extra", new Jobs.Job { steps { new { name = "Extra"; run = "make extra-check-v2" } } }))

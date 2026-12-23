@@ -51,6 +51,9 @@ pub struct ContractFile {
     /// The jobs of this workflow that a Preset replaced whole (`Workflow.replaceJob`), by key. `check` names them (#576).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub replaced_jobs: Vec<String>,
+    /// The jobs a Preset added to this workflow (`Workflow.addJob`), by key. `check` names them (#773).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub added_jobs: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

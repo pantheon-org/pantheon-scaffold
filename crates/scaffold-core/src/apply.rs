@@ -1569,6 +1569,7 @@ mod tests {
             remove_on_detach: Some(true),
             builtins: Vec::new(),
             replaced_jobs: Vec::new(),
+            added_jobs: Vec::new(),
             ..file("up.yml", "x\n")
         };
         run(
@@ -1594,6 +1595,7 @@ mod tests {
             remove_on_detach: Some(true),
             builtins: Vec::new(),
             replaced_jobs: Vec::new(),
+            added_jobs: Vec::new(),
             ..file("up.yml", "x\n")
         }]);
         let opts = || Options {

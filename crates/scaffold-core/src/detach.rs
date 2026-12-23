@@ -155,6 +155,7 @@ mod tests {
             remove_on_detach: Some(true),
             builtins: Vec::new(),
             replaced_jobs: Vec::new(),
+            added_jobs: Vec::new(),
             ..owned(
                 ".github/workflows/upgrade.yml",
                 "name: upgrade\n",
@@ -331,6 +332,7 @@ mod tests {
             remove_on_detach: Some(true),
             builtins: Vec::new(),
             replaced_jobs: Vec::new(),
+            added_jobs: Vec::new(),
             ..owned(p, "x\n", Mode::Regular)
         };
         render(

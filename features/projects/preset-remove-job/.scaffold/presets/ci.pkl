@@ -1,0 +1,8 @@
+// Removes one built-in job from the merged testing workflow (#774).
+import "@PACKAGE@/Workflows.pkl"
+import "@PACKAGE@/Jobs.pkl"
+import "@PACKAGE@/Presets.pkl"
+
+function apply(workflows: Mapping<String, Workflows.Workflow>): Mapping<String, Workflows.Workflow> =
+  Presets.amendWorkflow(workflows, "testing", (w) -> w
+    .removeJob("inline-scripts"))

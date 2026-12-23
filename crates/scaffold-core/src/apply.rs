@@ -1654,6 +1654,7 @@ mod tests {
             builtins: Vec::new(),
             replaced_jobs: Vec::new(),
             added_jobs: Vec::new(),
+            removed_jobs: Vec::new(),
             ..file("up.yml", "x\n")
         };
         run(
@@ -1680,6 +1681,7 @@ mod tests {
             builtins: Vec::new(),
             replaced_jobs: Vec::new(),
             added_jobs: Vec::new(),
+            removed_jobs: Vec::new(),
             ..file("up.yml", "x\n")
         }]);
         let opts = || Options {

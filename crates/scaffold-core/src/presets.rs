@@ -140,6 +140,21 @@ pub fn added_jobs(contract: &crate::contract::Contract) -> Vec<String> {
         .collect()
 }
 
+/// One line per built-in job a Preset removed (`Workflow.removeJob`), for `check` to print, so a missing job reads as intended
+/// rather than as drift (#774). In contract order, then in the order the Preset removed them.
+#[must_use]
+pub fn removed_jobs(contract: &crate::contract::Contract) -> Vec<String> {
+    contract
+        .files
+        .iter()
+        .flat_map(|file| {
+            file.removed_jobs
+                .iter()
+                .map(move |job| format!("removed    {job} in {} by a Preset", file.path))
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -209,6 +224,43 @@ mod tests {
         }))
         .unwrap();
         assert!(added_jobs(&c).is_empty());
+    }
+
+    #[test]
+    fn check_names_each_job_a_preset_removed_with_its_file_in_order() {
+        let c = crate::contract::parse_contract(&serde_json::json!({
+            "schemaVersion": 3,
+            "files": [
+                {"path": ".github/workflows/testing.yml", "class": "owned", "mode": "0644", "content": "x", "removedJobs": ["inline-scripts", "scaffold-check"]},
+                {"path": ".github/workflows/zizmor.yml", "class": "owned", "mode": "0644", "content": "x", "removedJobs": []},
+                {"path": ".github/workflows/analysis.yml", "class": "owned", "mode": "0644", "content": "x", "removedJobs": ["agnix"]}
+            ],
+            "pins": [],
+            "escapeHatch": {"uses": 0, "constructs": 0}
+        }))
+        .unwrap();
+        assert_eq!(
+            removed_jobs(&c),
+            vec![
+                "removed    inline-scripts in .github/workflows/testing.yml by a Preset",
+                "removed    scaffold-check in .github/workflows/testing.yml by a Preset",
+                "removed    agnix in .github/workflows/analysis.yml by a Preset",
+            ]
+        );
+    }
+
+    #[test]
+    fn check_names_no_removed_job_when_no_preset_removed_one() {
+        let c = crate::contract::parse_contract(&serde_json::json!({
+            "schemaVersion": 3,
+            "files": [
+                {"path": ".github/workflows/rust-ci.yml", "class": "owned", "mode": "0644", "content": "x", "addedJobs": ["extra"]}
+            ],
+            "pins": [],
+            "escapeHatch": {"uses": 0, "constructs": 0}
+        }))
+        .unwrap();
+        assert!(removed_jobs(&c).is_empty());
     }
 
     #[test]

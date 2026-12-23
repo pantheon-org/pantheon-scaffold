@@ -72,46 +72,84 @@ workflow_is_filtered() {
   ' "$1"
 }
 
-# Whether a workflow has a job whose status-check context (its name, or its id when unnamed) is the given context.
-workflow_has_context() {
-  awk -v context="$2" '
+# The jobs of a workflow, one line each, tab-separated: "C" and the job's status-check context (its name, or its id when unnamed), then
+# "P" and each bash pattern of the contexts the job can report. In a pattern every ${{ }} expression of the name is "*" and the rest is
+# literal; a matrix job also reports "<context> (*)", and a job that calls a reusable workflow reports "<context> / *" instead. Jobs sit at
+# the first indentation under jobs:, whatever its width, and their keys one level deeper.
+workflow_jobs() {
+  awk '
     function indent(s) { match(s, /^[ ]*/); return RLENGTH }
     function clean(v) {
       gsub(/^[ ]+|[ ]+$/, "", v)
       if (v ~ /^\047.*\047$/ || v ~ /^".*"$/) v = substr(v, 2, length(v) - 2)
       return v
     }
-    function finish() {
+    function esc(s,    out, k, c) {
+      out = ""
+      for (k = 1; k <= length(s); k++) {
+        c = substr(s, k, 1)
+        if (index("*?[]\\", c) > 0) out = out "\\"
+        out = out c
+      }
+      return out
+    }
+    function pattern(s,    out, i, j) {
+      out = ""
+      while ((i = index(s, "${{")) > 0) {
+        out = out esc(substr(s, 1, i - 1)) "*"
+        s = substr(s, i + 3)
+        j = index(s, "}}")
+        s = (j > 0) ? substr(s, j + 2) : ""
+      }
+      return out esc(s)
+    }
+    function finish(    ctx, base) {
       if (job_id != "") {
         ctx = (job_name == "" ? job_id : job_name)
-        if (ctx == context) found = 1
+        base = pattern(ctx)
+        printf "C\t%s\n", ctx
+        if (uses) {
+          printf "P\t%s / *\n", base
+        } else {
+          printf "P\t%s\n", base
+          if (matrix) printf "P\t%s (*)\n", base
+        }
       }
-      job_id = ""; job_name = ""
+      job_id = ""; job_name = ""; uses = 0; matrix = 0; in_strategy = 0; child_ind = -1
     }
-    BEGIN { in_jobs = 0; job_id = ""; job_name = ""; found = 0 }
+    BEGIN { in_jobs = 0; job_ind = -1; child_ind = -1; job_id = ""; job_name = ""; uses = 0; matrix = 0; in_strategy = 0 }
     {
       if ($0 ~ /^[ ]*#/ || $0 ~ /^[ ]*$/) next
       line = $0
       ind = indent(line)
       sub(/^[ ]+/, "", line)
-      if (!in_jobs && ind == 0 && line == "jobs:") { in_jobs = 1; next }
+      if (!in_jobs && ind == 0 && line == "jobs:") { in_jobs = 1; job_ind = -1; next }
       if (!in_jobs) next
       if (ind == 0) { finish(); in_jobs = 0; next }
-      if (job_id == "" && ind == 2 && line ~ /^[A-Za-z0-9_-]+:$/) {
-        job_id = line
-        sub(/:$/, "", job_id)
-        job_name = ""
+      if (job_ind < 0) job_ind = ind
+      if (ind <= job_ind) {
+        finish()
+        if (line ~ /^[A-Za-z0-9_-]+:$/) { job_id = line; sub(/:$/, "", job_id) }
         next
       }
-      if (job_id != "" && ind == 4 && line ~ /^name:/) {
-        job_name = line
-        sub(/^name:[ ]*/, "", job_name)
-        job_name = clean(job_name)
-        next
+      if (job_id == "") next
+      if (child_ind < 0) child_ind = ind
+      if (ind == child_ind) {
+        in_strategy = 0
+        if (line ~ /^name:/) { job_name = line; sub(/^name:[ ]*/, "", job_name); job_name = clean(job_name) }
+        else if (line ~ /^uses:/) uses = 1
+        else if (line ~ /^strategy:[ ]*$/) in_strategy = 1
+      } else if (in_strategy && line ~ /^matrix:/) {
+        matrix = 1
       }
     }
-    END { finish(); exit found ? 0 : 1 }
+    END { finish() }
   ' "$1"
+}
+
+# Whether a workflow has a job whose status-check context (its name, or its id when unnamed) is the given context.
+workflow_has_context() {
+  workflow_jobs "$1" | awk -F '\t' -v context="$2" '$1 == "C" && $2 == context { found = 1 } END { exit found ? 0 : 1 }'
 }
 
 # A sorted list in a file, joined for a message. An empty list reads as "none".
@@ -244,6 +282,42 @@ if [ "${#files[@]}" -gt 0 ]; then
           warn "required check \"$context\" in $dir/$file_name comes from $workflows_dir/$wf_name, which is path-filtered on pull requests: set options.alwaysRun { \"$key\" } in the scaffold config and re-render, or remove the paths filter"
         fi
       done
+    done <<< "$contexts"
+  done
+fi
+
+# A required status check that no job of any workflow produces, because a job was removed or renamed, never reports, so every pull request
+# waits for it. Warn about each one, naming the ruleset. A check pinned to an App other than GitHub Actions (integration_id 15368) is that
+# App's to report, so it is left out. Without a workflows folder the jobs are not known, so nothing is checked.
+if [ "${#files[@]}" -gt 0 ] && [ -d "$workflows_dir" ]; then
+  shopt -s nullglob
+  workflows=("$workflows_dir"/*.yml "$workflows_dir"/*.yaml)
+  shopt -u nullglob
+  : > "$tmp/patterns"
+  for wf in ${workflows[@]+"${workflows[@]}"}; do
+    workflow_jobs "$wf" | awk -F '\t' '$1 == "P" { print $2 }' >> "$tmp/patterns"
+  done
+  for file in "${files[@]}"; do
+    file_name="$(basename "$file")"
+    if ! jq -e 'type == "object" and (.rules | type == "array")' "$file" > /dev/null 2>&1; then
+      continue
+    fi
+    contexts="$(jq -r '.rules[]? | select(.type == "required_status_checks") | .parameters.required_status_checks[]? | select((.integration_id // 15368) == 15368) | .context // empty' "$file" 2>/dev/null | sort -u)"
+    while IFS= read -r context; do
+      if [ -z "$context" ]; then
+        continue
+      fi
+      produced=false
+      while IFS= read -r pattern; do
+        # shellcheck disable=SC2053 # the pattern is matched as a pattern on purpose
+        if [[ "$context" == $pattern ]]; then
+          produced=true
+          break
+        fi
+      done < "$tmp/patterns"
+      if [ "$produced" = false ]; then
+        warn "required check \"$context\" in $dir/$file_name is produced by no job in $workflows_dir: a job was removed or renamed, so pull requests wait for it. Remove it from the ruleset or restore the job (if an App reports it, set its integration_id)"
+      fi
     done <<< "$contexts"
   done
 fi

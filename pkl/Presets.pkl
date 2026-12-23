@@ -1,7 +1,7 @@
 /// Helpers for a Preset: a pkl file under presets/ that takes a Builtin and returns a changed one (docs/presets-design.md).
 /// The helpers that change a whole mapping fail when what they are asked to change does not exist. Plain pkl does not: amending a workflow
 /// that a newer package no longer has silently creates an empty one, so a Preset would stop working without anyone being told. The helpers
-/// that change one object are methods of it: `Workflow.amendJob`, `Workflow.replaceJob`, `Workflow.addJob`, `Job.amendStep`,
+/// that change one object are methods of it: `Workflow.amendJob`, `Workflow.replaceJob`, `Workflow.addJob`, `Workflow.removeJob`, `Job.amendStep`,
 /// `Job.insertStepsBefore`.
 @ModuleInfo { minPklVersion = "0.32.0" }
 module pantheon.scaffold.Presets

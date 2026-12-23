@@ -28,6 +28,35 @@ main_file() {
 JSON
 }
 
+# A ruleset requiring the given required_status_checks objects.
+required_file() {
+  cat <<JSON
+{
+  "name": "Protect main",
+  "target": "branch",
+  "enforcement": "active",
+  "rules": [
+    { "type": "required_status_checks", "parameters": { "required_status_checks": [ $1 ] } }
+  ]
+}
+JSON
+}
+
+# A workflow whose one job produces the Shell tests check of main_file.
+shell_tests_workflow() {
+  cat <<'YAML'
+name: Shell tests
+'on':
+  pull_request:
+    branches: [main]
+jobs:
+  shell-tests:
+    name: Shell tests
+    runs-on: ubuntu-latest
+    steps: []
+YAML
+}
+
 tags_file() {
   cat <<'JSON'
 {
@@ -168,9 +197,120 @@ jobs:
     steps: []
 YAML
 )"
+  write_file ".github/workflows/shell-tests.yml" "$(shell_tests_workflow)"
   run bash "$SCRIPTS/check-rulesets.sh"
   [ "$status" -eq 0 ]
   [[ "$output" != *"::warning::required check"* ]]
+}
+
+@test "check-rulesets: every job of a workflow is read, not only the first" {
+  ruleset protect-main "$(main_file)"
+  stub_live
+  write_file ".github/workflows/cargo-deny.yml" "$(cat <<'YAML'
+name: Cargo Deny
+'on':
+  pull_request:
+    paths:
+      - Cargo.toml
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    steps: []
+  cargo-deny:
+    name: Cargo Deny
+    runs-on: ubuntu-latest
+    steps: []
+YAML
+)"
+  write_file ".github/workflows/shell-tests.yml" "$(shell_tests_workflow)"
+  run bash "$SCRIPTS/check-rulesets.sh"
+  [ "$status" -eq 0 ]
+  assert_output_has '::warning::required check "Cargo Deny" in .github/rulesets/protect-main.json comes from .github/workflows/cargo-deny.yml'
+  [[ "$output" != *"is produced by no job"* ]]
+}
+
+@test "check-rulesets: a required check that no job produces warns, names the ruleset, and the run stays green" {
+  ruleset protect-main "$(main_file)"
+  stub_live
+  write_file ".github/workflows/shell-tests.yml" "$(shell_tests_workflow)"
+  run bash "$SCRIPTS/check-rulesets.sh"
+  [ "$status" -eq 0 ]
+  assert_output_has '::warning::required check "Cargo Deny" in .github/rulesets/protect-main.json is produced by no job in .github/workflows: a job was removed or renamed, so pull requests wait for it. Remove it from the ruleset or restore the job (if an App reports it, set its integration_id)'
+  [[ "$output" != *'"Shell tests" in .github/rulesets/protect-main.json is produced'* ]]
+}
+
+@test "check-rulesets: a check is produced by a name with expressions, an unnamed matrix job, a reusable-workflow call or an id" {
+  ruleset protect-main "$(required_file '{ "context": "Features (Rust) [linux] on x86_64" }, { "context": "test (ubuntu-latest)" }, { "context": "Release / build" }, { "context": "lint" }')"
+  stub_live
+  write_file ".github/workflows/ci.yml" "$(cat <<'YAML'
+name: CI
+on: pull_request
+jobs:
+    features:
+        name: Features (Rust) [${{ matrix.os }}] on ${{ matrix.target }}
+        runs-on: ubuntu-latest
+        steps:
+            - name: not a job name
+              run: "true"
+    test:
+        strategy:
+            matrix:
+                os: [ubuntu-latest, macos-latest]
+        runs-on: ${{ matrix.os }}
+        steps: []
+    call:
+        name: Release
+        uses: ./.github/workflows/release.yml
+    lint:
+        runs-on: ubuntu-latest
+        steps: []
+YAML
+)"
+  run bash "$SCRIPTS/check-rulesets.sh"
+  [ "$status" -eq 0 ]
+  [[ "$output" != *"is produced by no job"* ]]
+}
+
+@test "check-rulesets: a near miss of a pattern still warns" {
+  ruleset protect-main "$(required_file '{ "context": "Features (Go) [linux] on x86_64" }, { "context": "testing (ubuntu-latest)" }, { "context": "Release" }, { "context": "not a job name" }')"
+  stub_live
+  write_file ".github/workflows/ci.yml" "$(cat <<'YAML'
+name: CI
+on: pull_request
+jobs:
+  features:
+    name: Features (Rust) [${{ matrix.os }}] on ${{ matrix.target }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: not a job name
+        run: "true"
+  test:
+    strategy:
+      matrix:
+        os: [ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps: []
+  call:
+    name: Release
+    uses: ./.github/workflows/release.yml
+YAML
+)"
+  run bash "$SCRIPTS/check-rulesets.sh"
+  [ "$status" -eq 0 ]
+  assert_output_has 'required check "Features (Go) [linux] on x86_64" in'
+  assert_output_has 'required check "testing (ubuntu-latest)" in'
+  assert_output_has 'required check "Release" in'
+  assert_output_has 'required check "not a job name" in'
+}
+
+@test "check-rulesets: a check another App reports is skipped, and one pinned to GitHub Actions is checked" {
+  ruleset protect-main "$(required_file '{ "context": "CodeQL", "integration_id": 57789 }, { "context": "lint", "integration_id": 15368 }')"
+  stub_live
+  write_file ".github/workflows/shell-tests.yml" "$(shell_tests_workflow)"
+  run bash "$SCRIPTS/check-rulesets.sh"
+  [ "$status" -eq 0 ]
+  [[ "$output" != *'"CodeQL"'* ]]
+  assert_output_has 'required check "lint" in .github/rulesets/protect-main.json is produced by no job'
 }
 
 @test "check-rulesets: no ruleset folder warns once and stays green" {

@@ -1,0 +1,9 @@
+// Adds a job that needs check, then removes check: removeJob fails naming the job that needs it (#774).
+import "@PACKAGE@/Workflows.pkl"
+import "@PACKAGE@/Jobs.pkl"
+import "@PACKAGE@/Presets.pkl"
+
+function apply(workflows: Mapping<String, Workflows.Workflow>): Mapping<String, Workflows.Workflow> =
+  Presets.amendWorkflow(workflows, "testing", (w) -> w
+    .addJob("extra", new Jobs.Job { needs { "check" }; steps { new { name = "Extra"; run = "make extra-check" } } })
+    .removeJob("check"))

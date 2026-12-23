@@ -4,18 +4,21 @@
 version: 1
 entries:
   - id: no-luxon-zod-in-handover-plugin
-    what: Adding Luxon and Zod as runtime dependencies of the handover plugin
+    what: Adding Luxon and Zod as runtime dependencies of the handover and issue-session plugins
     why: >-
-      ADR-0027 and the plugin README promise no runtime dependency, so the
-      package loads in OpenCode without an install. Luxon and Zod would break
-      that property to satisfy Rules 9 and 15 of the TypeScript standards for
-      one plugin; the other rules are met without dependencies, and the Date
-      calls and plain interfaces stay documented under Existing code.
+      ADR-0027 and ADR-0067 promise no runtime dependency, so each package
+      loads in OpenCode, and runs as a Claude Code hook, in every worktree
+      without an install. Luxon and Zod would break that property to satisfy
+      Rules 9 and 15 of the TypeScript standards; the other rules are met
+      without dependencies, and the Date calls and plain interfaces stay
+      documented under Existing code. The issue-session plugin was added to
+      this entry on 23-12-2026 by the owner's choice (#801): with Zod it would
+      be off in every new worktree until an install.
     decided: "2026-12-15"
     status: active
     reopen_if: >-
       OpenCode installs a local plugin's dependencies automatically, or the
-      handover plugin moves to its own repository with a package install step.
+      plugins move to their own repository with a package install step.
     decided_in:
       text: "#336"
       url: https://github.com/pantheon-org/pantheon-scaffold/issues/336

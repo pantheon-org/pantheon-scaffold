@@ -117,6 +117,80 @@ function miseSetup(): List<Steps.Step> = List(
 )
 
 
+// The one recipe by which a Builtin reports to a reviewer and to the tracker (#530): the pull request comment a tool keeps, the guard for
+// a read-only token, the notice that says why there is no comment, and the step that files tracked issues.
+
+/// A pull request from a fork or from Dependabot has a read-only token.
+const readOnlyToken: String = "github.event.pull_request.head.repo.fork == true || github.event.pull_request.user.login == 'dependabot[bot]'"
+
+/// A pull request whose token can write a comment: the negation of `readOnlyToken`.
+const commentGuard: String =
+  "github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork == false && github.actor != 'dependabot[bot]'"
+
+const runUrl: String = "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+
+/// One tool's sticky comment. `marker` is the text by which the job finds its own comment: a hidden marker or the comment's heading.
+/// `findName` and `postName` are the step names, `condition` the `if` of both steps, and `notice` what the log says where no comment can be
+/// written (null for a comment that has nothing to say there).
+class StickyComment {
+  findName: String
+  postName: String
+  marker: String
+  condition: String = "!cancelled() && \(commentGuard)"
+  notice: String? = null
+  noticeName: String = "Say why there is no comment"
+}
+
+/// Find the tool's comment, replace or create it from `comment.md`, and say why there is none when the token is read-only.
+function commentSteps(comment: StickyComment): List<Steps.Step> = List(
+  new Steps.Step {
+    name = comment.findName
+    id = "find-comment"
+    `if` = comment.condition
+    `continue-on-error` = true
+    uses = Pins.findComment
+    `with` = new Mapping {
+      ["issue-number"] = "${{ github.event.pull_request.number }}"
+      ["comment-author"] = "github-actions[bot]"
+      ["body-includes"] = comment.marker
+    }
+  },
+  new Steps.Step {
+    name = comment.postName
+    `if` = comment.condition
+    `continue-on-error` = true
+    uses = Pins.createOrUpdateComment
+    `with` = new Mapping {
+      ["comment-id"] = "${{ steps.find-comment.outputs.comment-id }}"
+      ["issue-number"] = "${{ github.event.pull_request.number }}"
+      ["edit-mode"] = "replace"
+      ["body-path"] = "comment.md"
+    }
+  }
+) + (if (comment.notice == null) List() else List(
+  new Steps.Step {
+    name = comment.noticeName
+    `if` = "!cancelled() && github.event_name == 'pull_request' && (\(readOnlyToken))"
+    run = "echo \"::notice::\(comment.notice)\""
+  }
+))
+
+/// The step that keeps a tool's tracked issues. It never fails the job (`continue-on-error`). `labels` are the label variables the tool's
+/// script reads, and `env` the rest of what it needs.
+function issueStep(stepName: String, condition: String?, script: String, labels: Map<String, String>, extra: Map<String, String>): Steps.Step = new {
+  name = stepName
+  `if` = condition
+  `continue-on-error` = true
+  env = new Mapping {
+    ["GH_TOKEN"] = "${{ github.token }}"
+    ["GITHUB_REPOSITORY"] = "${{ github.repository }}"
+    for (key, value in extra) { [key] = value }
+    for (key, value in labels) { [key] = value }
+    ["RUN_URL"] = runUrl
+  }
+  run = script
+}
+
 /// Merges the jobs of several sources into one mapping, in order. `parts` pairs a source name with its jobs. Fails, naming both sources, when two
 /// sources have a job with the same id: a silent overwrite would drop a job from the rendered workflow.
 function compose(parts: List<Pair<String, Mapping<String, Jobs.Job>>>): Mapping<String, Jobs.Job> =

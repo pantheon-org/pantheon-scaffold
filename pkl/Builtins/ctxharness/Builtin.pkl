@@ -12,10 +12,6 @@ import "../Shared.pkl"
 /// The hidden first line of the comment, by which the job finds its own comment to update.
 const marker: String = "<!-- ctxharness-report -->"
 
-/// A pull request whose token can write a comment: not from a fork and not from Dependabot, whose token is read-only too.
-local commentGuard: String =
-  "github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork == false && github.actor != 'dependabot[bot]'"
-
 /// The paragraph of the header that says where the drift is tracked; empty with `options.ctxharnessIssues` off.
 local function issuesHeader(opts: Config.Options): String =
   if (!opts.ctxharnessIssues) ""
@@ -83,48 +79,20 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
           run = "bash .github/scripts/ctxharness-report.sh comment.md"
         }
         when (opts.ctxharnessIssues) {
-          new {
-            name = "File issues for agent-doc drift"
-            `if` = "!cancelled() && (github.event_name == 'push' || \(commentGuard))"
-            `continue-on-error` = true
-            env = new Mapping {
-              ["GH_TOKEN"] = "${{ github.token }}"
-              ["GITHUB_REPOSITORY"] = "${{ github.repository }}"
-              ["MODE"] = "${{ github.event_name == 'push' && 'main' || 'pr' }}"
-              ["RUN_URL"] = "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
-            }
-            run = "bash .github/scripts/ctxharness-file-issues.sh \(stateDir)"
-          }
+          Shared.issueStep(
+            "File issues for agent-doc drift",
+            "!cancelled() && (github.event_name == 'push' || \(Shared.commentGuard))",
+            "bash .github/scripts/ctxharness-file-issues.sh \(stateDir)",
+            Map("ISSUE_LABEL", "bug"),
+            Map("MODE", "${{ github.event_name == 'push' && 'main' || 'pr' }}")
+          )
         }
-        new {
-          name = "Find the agent docs comment"
-          id = "find-comment"
-          `if` = "!cancelled() && \(commentGuard)"
-          `continue-on-error` = true
-          uses = Pins.findComment
-          `with` = new Mapping {
-            ["issue-number"] = "${{ github.event.pull_request.number }}"
-            ["comment-author"] = "github-actions[bot]"
-            ["body-includes"] = marker
-          }
-        }
-        new {
-          name = "Post or update the agent docs comment"
-          `if` = "!cancelled() && \(commentGuard)"
-          `continue-on-error` = true
-          uses = Pins.createOrUpdateComment
-          `with` = new Mapping {
-            ["comment-id"] = "${{ steps.find-comment.outputs.comment-id }}"
-            ["issue-number"] = "${{ github.event.pull_request.number }}"
-            ["edit-mode"] = "replace"
-            ["body-path"] = "comment.md"
-          }
-        }
-        new {
-          name = "Say why there is no comment"
-          `if` = "!cancelled() && github.event_name == 'pull_request' && (github.event.pull_request.head.repo.fork == true || github.event.pull_request.user.login == 'dependabot[bot]')"
-          run = #"echo "::notice::No agent docs comment\#(if (opts.ctxharnessIssues) " or issue" else ""): a pull request from a fork or from Dependabot has a read-only token. The report is in the job summary.""#
-        }
+        ...Shared.commentSteps(new Shared.StickyComment {
+          findName = "Find the agent docs comment"
+          postName = "Post or update the agent docs comment"
+          marker = module.marker
+          notice = "No agent docs comment\(if (opts.ctxharnessIssues) " or issue" else ""): a pull request from a fork or from Dependabot has a read-only token. The report is in the job summary."
+        })
       }
     }
   }

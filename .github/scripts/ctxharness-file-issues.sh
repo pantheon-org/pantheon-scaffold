@@ -171,7 +171,7 @@ verify_body() {
 # number wins when another run filed the same finding at the same moment.
 create_issue() {
     local title="$1" mark="$2" url number first
-    if ! url="$(gh issue create --repo "$REPO" --title "$title" --body-file "$BODY_FILE" --label bug </dev/null)"; then
+    if ! url="$(gh issue create --repo "$REPO" --title "$title" --body-file "$BODY_FILE" --label "${ISSUE_LABEL:-bug}" </dev/null)"; then
         echo "::warning::Could not file an issue: ${title}."
         status=1
         return

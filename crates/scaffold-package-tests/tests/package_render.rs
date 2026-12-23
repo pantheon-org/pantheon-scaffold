@@ -4,8 +4,8 @@
 use scaffold_package_tests::cli::run;
 use scaffold_package_tests::compare_workflows;
 use scaffold_package_tests::pkg::{
-    fixture, read, root, unpin, without_cargo_cache_step, without_cargo_deny_cache_step,
-    without_path_policy,
+    fixture, read, root, unpin, without_cargo_cache_step, without_cargo_deny_advisory_report,
+    without_cargo_deny_cache_step, without_path_policy,
 };
 use scaffold_package_tests::repo::temp_dir;
 
@@ -38,7 +38,7 @@ fn the_rendered_workflows_carry_version_comments_and_still_equal_the_pinned_upst
         let comparison = compare_workflows(
             &unpin(&upstream),
             &unpin(&without_path_policy(&without_cargo_deny_cache_step(
-                &without_cargo_cache_step(&text),
+                &without_cargo_cache_step(&without_cargo_deny_advisory_report(&text)),
             ))),
         )
         .unwrap();

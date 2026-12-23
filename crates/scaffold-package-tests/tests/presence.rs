@@ -115,6 +115,7 @@ fn expected_a() -> Vec<Expected> {
             "cargo-deny",
             &["rust-ci"],
             vec![
+                sc("cargo-deny-report.sh"),
                 sc("cargo-deny.sh"),
                 sc("check-toolchain-version.sh"),
                 wf("cargo-deny.yml"),
@@ -332,7 +333,12 @@ fn expected_d() -> Vec<Expected> {
             ],
             true,
         ),
-        e("scaffold-check", &[], vec![wf("scaffold-check.yml")], true),
+        e(
+            "scaffold-check",
+            &[],
+            vec![sc("scaffold-check-comment.sh"), wf("scaffold-check.yml")],
+            true,
+        ),
         e("scorecard", &[], vec![wf("scorecard.yml")], true),
         e(
             "secrets",
@@ -402,7 +408,7 @@ const READ_PRESENCE: [&str; 6] = [
 fn leaving_a_builtin_out_removes_what_it_owns_changes_only_dependabot_yml_and_the_files_that_read_presence_and_adds_nothing()
  {
     let full = render(&[], "");
-    assert_eq!(full.len(), 79);
+    assert_eq!(full.len(), 81);
     for entry in expected() {
         let mut without = vec![entry.name];
         without.extend(entry.also);

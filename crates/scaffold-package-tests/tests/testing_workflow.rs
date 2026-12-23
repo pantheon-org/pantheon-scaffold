@@ -152,18 +152,23 @@ fn the_merged_job_names_are_the_names_of_the_required_status_checks() {
 }
 
 #[test]
-fn the_workflow_holds_only_read_and_scaffold_check_keeps_its_env() {
+fn the_workflow_holds_only_read_and_only_scaffold_check_may_comment_and_keeps_its_env() {
     let apart = separate("");
     let testing = workflow(&merged(""), "testing");
     assert_eq!(testing["permissions"], json!({ "contents": "read" }));
     assert!(testing.get("env").is_none(), "no workflow-level env");
-    for id in ["build-test", "inline-scripts", "check"] {
+    for id in ["build-test", "inline-scripts"] {
         assert_eq!(
             testing["jobs"][id]["permissions"],
             json!({ "contents": "read" }),
             "{id}"
         );
     }
+    // The scaffold check comments on a failed pull request (#481).
+    assert_eq!(
+        testing["jobs"]["check"]["permissions"],
+        json!({ "contents": "read", "pull-requests": "write" })
+    );
     assert_eq!(
         testing["jobs"]["check"]["env"],
         workflow(&apart, "scaffold-check")["jobs"]["check"]["env"]

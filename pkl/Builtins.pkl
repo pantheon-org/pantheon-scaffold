@@ -125,6 +125,7 @@ function toolingFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
     when (p.has("plumber") && opts.plumberComments) { ...ownedBy("plumber", plumberBuiltin.toolingFiles()) }
     when (p.has("secrets")) { ...ownedBy("secrets", secretsBuiltin.toolingFiles(opts)) }
     when (p.has("ctxharness")) { ...ownedBy("ctxharness", ctxharnessBuiltin.toolingFiles(opts)) }
+    when (p.has("scaffold-check")) { ...ownedBy("scaffold-check", scaffoldCheckBuiltin.toolingFiles()) }
     when (p.has("pr-agent") && opts.resolvedReviewBot() == "pr-agent") { ...ownedBy("pr-agent", prAgentBuiltin.toolingFiles()) }
     when (p.has("pr-auto-rebase")) { ...ownedBy("pr-auto-rebase", prAutoRebaseBuiltin.toolingFiles()) }
     when (p.has("pr-conflict-label")) { ...ownedBy("pr-conflict-label", prConflictLabelBuiltin.toolingFiles()) }

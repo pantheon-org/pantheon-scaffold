@@ -185,6 +185,29 @@ pub fn without_cargo_deny_cache_step(text: &str) -> String {
     .into_owned()
 }
 
+/// What `cargo-deny.yml` has that the frozen pantheon-adr copy does not: the advisory report of issue #423, a second job for the schedule
+/// and a manual run, and the event condition that keeps the first job to pull requests and pushes. A text without them is returned
+/// unchanged.
+///
+/// # Panics
+///
+/// Never panics; the regular expressions are fixed valid patterns.
+pub fn without_cargo_deny_advisory_report(text: &str) -> String {
+    // The advisory job is the last of the file, so everything from its key on is its own.
+    let text = match text.find("\n  advisories:\n") {
+        Some(start) => format!("{}\n", &text[..start]),
+        None => text.to_owned(),
+    };
+    let event = r"github\.event_name == 'pull_request' \|\| github\.event_name == 'push'";
+    let text = Regex::new(&format!(r"(?m)^    if: {event}\n"))
+        .expect("valid")
+        .replace(&text, "");
+    Regex::new(&format!(r" && \({event}\)"))
+        .expect("valid")
+        .replace(&text, "")
+        .into_owned()
+}
+
 /// What `release-automerge` renders that the frozen pantheon-adr copy does not have: the checks gate of issue #232, the main `ci` gate of
 /// issue #523 (the job's read permissions, including `actions: read`, its 30-minute timeout and `CHECKS_TOKEN`), and the release type
 /// files of the file guard of issue #348 (`RELEASE_TYPE_FILES`). A comparison with the pinned copy takes them out first;

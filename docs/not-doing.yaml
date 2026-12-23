@@ -336,3 +336,22 @@ entries:
       text: "#520"
       url: https://github.com/pantheon-org/pantheon-scaffold/issues/520
     review_by: "2027-06-22"
+  - id: no-apalis-job-queue
+    what: Adding apalis, with an async runtime and a queue backend, to the runner or the release tooling
+    why: >-
+      No command in the three crates is background-job work: each runs once and
+      exits, GitHub Actions owns the scheduling, and the retry loops apalis
+      would replace are a few lines each. Measured for #521 on linux-x64,
+      apalis 1.5.0 and tokio take scaffold-cli from 94 to 120 normal and build
+      crates. A worker over the in-memory backend did not stop when its queue
+      drained, and a job returning an error left the run returning success, so
+      each command would have to track both itself.
+    decided: "2026-12-23"
+    status: active
+    reopen_if: >-
+      A command has to keep running (a daemon or server mode), or queued work
+      has to survive the process and be resumed by it.
+    decided_in:
+      text: "#521"
+      url: https://github.com/pantheon-org/pantheon-scaffold/issues/521#issuecomment-8004574403
+    review_by: "2027-06-23"

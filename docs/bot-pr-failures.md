@@ -21,13 +21,14 @@ The issue's first line is a hidden marker naming the pull request, `<!-- bot-pr-
 
 - the run, with its link, the commit and the attempt;
 - each failed job, up to 20, with its failing step;
-- the job's error lines (`##[error]`) and the 5 lines before each, without timestamps. Each job gets at most 40 lines, and all jobs together at most 8 KB, cut on line boundaries;
+- the job's error lines (`##[error]`) and the 5 lines before each, without timestamps. Each job gets at most 40 lines, and all jobs together at most 8 KB, cut on line boundaries; When a log cannot be read, the issue says so and the run logs a warning.
 - the Consumer impact, Acceptance criteria and Conditions of satisfaction sections that `backlog check` asks of a Bug.
 
 The issue gets Priority `High`, Effort `Medium` and Readiness `Ready`, so it is ranked on the backlog page. `issue-review` never reviews it, because it skips issues a bot opened.
 
 Log text is untrusted input, so it is handled with care:
 
+- Terminal escape sequences, such as colour codes, and other control characters are removed. gh refuses to print a log that holds them unless it is passed `--allow-escape-sequences`, so the script passes that flag when the installed gh knows it.
 - It sits in a code fence longer than any run of backticks inside it, so it cannot close the fence.
 - Every `<!--` in it is broken up, so it cannot forge the marker.
 - The marker only counts on the body's first line.

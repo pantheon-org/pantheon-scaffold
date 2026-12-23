@@ -151,6 +151,7 @@ fn builtin_tools() -> BuiltinTools {
         name: "zizmor".to_owned(),
         commands: vec!["zizmor".to_owned()],
         actions: vec!["zizmorcore/zizmor-action".to_owned()],
+        recipe: Some("analysis".to_owned()),
     }
 }
 
@@ -159,6 +160,7 @@ fn bare_builtin_tools() -> BuiltinTools {
         name: "aislop".to_owned(),
         commands: Vec::new(),
         actions: Vec::new(),
+        recipe: None,
     }
 }
 

@@ -1,0 +1,18 @@
+/// Which Builtins each workflow recipe merges, one list per domain. `Builtins/Recipes.pkl` builds the merged workflows from them, and
+/// `BuiltinTools.pkl` names a Builtin's domain in the contract, so both read one list.
+@ModuleInfo { minPklVersion = "0.32.0" }
+module pantheon.scaffold.RecipeTools
+
+/// The builtins the `analysis` recipe merges, in the order of their jobs.
+analysis: List<String> = List("zizmor", "agnix", "aislop", "plumber")
+
+/// The builtins the `testing` recipe merges, in the order of their jobs. Only builtins that run on pull requests and pushes of main: a trigger
+/// set and a workflow-level `paths` filter belong to the workflow file, not to a job, so `audit-skill` and `dist-check` stay separate. The
+/// merged jobs are required checks, so they keep the trigger and gate at the job level on the union of their path categories.
+testing: List<String> = List("rust-ci", "inline-scripts", "scaffold-check")
+
+/// The recipe `builtin` belongs to; `null` for a Builtin in none.
+function of(builtin: String): String? =
+  if (analysis.contains(builtin)) "analysis"
+  else if (testing.contains(builtin)) "testing"
+  else null

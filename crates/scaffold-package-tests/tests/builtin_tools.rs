@@ -68,6 +68,17 @@ fn the_contract_lists_the_tools_of_the_builtins_it_renders_in_name_order() {
         .unwrap();
     assert_eq!(aislop["commands"], json!(["aislop"]));
     assert!(aislop.get("actions").is_none(), "an empty list is left out");
+    assert_eq!(aislop["recipe"], "analysis");
+    let ctxharness = contract["builtinTools"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|t| t["name"] == "ctxharness")
+        .unwrap();
+    assert!(
+        ctxharness.get("recipe").is_none(),
+        "a builtin in no recipe names none"
+    );
 }
 
 #[test]

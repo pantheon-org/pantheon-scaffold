@@ -8,6 +8,8 @@
 @ModuleInfo { minPklVersion = "0.32.0" }
 module pantheon.scaffold.BuiltinTools
 
+import "RecipeTools.pkl"
+
 class Tools {
   /// Command names, matched as whole words in `run:` text and in the tasks it calls.
   commands: Listing<String> = new {}
@@ -31,7 +33,8 @@ table: Mapping<String, Tools> = new {
   ["zizmor"] { commands { "zizmor" }; actions { "zizmorcore/zizmor-action" } }
 }
 
-/// The `builtinTools` entries for the Builtins in `rendered`, in name order. A list that is empty is left out of its entry.
+/// The `builtinTools` entries for the Builtins in `rendered`, in name order. A list that is empty is left out of its entry, and
+/// `recipe` is set only for a Builtin a workflow recipe merges (`RecipeTools.pkl`).
 function entries(rendered: Set<String>): List<Dynamic> =
   table.keys.toList().sort().filter((builtin) -> rendered.contains(builtin)).map((builtin) ->
     let (tools = table[builtin])
@@ -39,5 +42,6 @@ function entries(rendered: Set<String>): List<Dynamic> =
         name = builtin
         when (!tools.commands.isEmpty) { commands = tools.commands }
         when (!tools.actions.isEmpty) { actions = tools.actions }
+        when (RecipeTools.of(builtin) != null) { recipe = RecipeTools.of(builtin) }
       }
   )

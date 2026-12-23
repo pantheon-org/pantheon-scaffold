@@ -190,6 +190,10 @@
             "items": {
               "type": "string"
             }
+          },
+          "recipe": {
+            "description": "The workflow recipe that merges this Builtin (`analysis`, `testing`), so the duplicate advice can name the domain workflow\na job fits. Absent for a Builtin in no recipe.",
+            "type": "string"
           }
         },
         "additionalProperties": false,

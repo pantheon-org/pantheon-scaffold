@@ -552,6 +552,8 @@ Feature: migrate
     Then the exit code is 0
     And the output contains "per-repo   .github/workflows/ai-hygiene.yml"
     And the output contains "duplicate  .github/workflows/ai-hygiene.yml runs aislop and ctxharness in job `hygiene`, which the aislop and ctxharness Builtins also run"
+    And the output contains "Job `hygiene` fits the analysis domain: add what it still needs there, in analysis.yml once"
+    And the output contains "Presets.amendWorkflow(workflows, "
     And the output contains "Or keep .github/workflows/ai-hygiene.yml: add"
     And the output contains "to duplicateIgnore in the options of scaffold.pkl"
     When I run "migrate --root <repo> --allow-local-package <package> --write"
@@ -562,6 +564,14 @@ Feature: migrate
     When I run "check <repo>/scaffold.pkl --root <repo> --allow-local-package <package> --strict"
     Then the exit code is 4
     And the error contains "error: --strict: 1 workflow(s) of the repository's own duplicate a Builtin, so `check` fails"
+
+  Scenario: a duplicate of a Builtin in no workflow recipe names no domain
+    Given a new git repository
+    And I write 'name: Agent docs\non: pull_request\njobs:\n  docs:\n    runs-on: ubuntu-latest\n    steps:\n      - run: ctxharness run\n' to the file ".github/workflows/own-docs.yml"
+    When I run "migrate --root <repo> --allow-local-package <package>"
+    Then the exit code is 0
+    And the output contains "duplicate  .github/workflows/own-docs.yml runs ctxharness in job `docs`"
+    And the output does not contain "domain"
 
   Scenario: migrate --ignore-duplicate writes duplicateIgnore, and migrate and check leave the file alone
     Given a new git repository

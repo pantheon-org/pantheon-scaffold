@@ -102,6 +102,10 @@ pub struct BuiltinTools {
     pub commands: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub actions: Vec<String>,
+    /// The workflow recipe that merges this Builtin (`analysis`, `testing`), so the duplicate advice can name the domain workflow
+    /// a job fits. Absent for a Builtin in no recipe.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub recipe: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

@@ -39,6 +39,8 @@ pub struct Overlap {
     pub rendered: Vec<String>,
     /// The ids of the jobs that run the Builtin's tools, in the workflow's order.
     pub jobs: Vec<String>,
+    /// The workflow recipe that merges the Builtin, when one does.
+    pub recipe: Option<String>,
 }
 
 /// The workflows of the repository's own under `root` that run a tool of a rendered Builtin, in path order, leaving out the
@@ -85,7 +87,10 @@ pub fn find(contract: &Contract, root: &Path) -> Vec<Duplicate> {
 /// One warning per duplicate, naming the Builtins and the way to resolve it.
 #[must_use]
 pub fn warnings(contract: &Contract, root: &Path) -> Vec<String> {
-    find(contract, root).iter().map(warning).collect()
+    find(contract, root)
+        .iter()
+        .map(|found| warning(found, contract))
+        .collect()
 }
 
 /// The error `check --strict` stops on when `found` holds a duplicate warning; `None` otherwise.
@@ -99,7 +104,7 @@ pub fn strict_error(strict: bool, found: &[String]) -> Option<String> {
     })
 }
 
-fn warning(found: &Duplicate) -> String {
+fn warning(found: &Duplicate, contract: &Contract) -> String {
     let path = &found.path;
     let mut tools: Vec<&str> = found.overlaps.iter().map(|o| o.tool.as_str()).collect();
     tools.dedup();
@@ -123,11 +128,65 @@ fn warning(found: &Duplicate) -> String {
     } else {
         format!("move what only {path} does into a Preset, then `git rm {path}`")
     };
+    let domains = domain_hints(found, contract);
     format!(
-        "{path} runs {} in {jobs}, which the {} {noun} also {verb} ({}). Keep the {noun}: {resolve}. Or keep {path}: add \"{path}\" to duplicateIgnore in the options of the scaffold config (docs/migrate.md#a-workflow-that-duplicates-a-builtin)",
+        "{path} runs {} in {jobs}, which the {} {noun} also {verb} ({}). Keep the {noun}: {resolve}.{domains} Or keep {path}: add \"{path}\" to duplicateIgnore in the options of the scaffold config (docs/migrate.md#a-workflow-that-duplicates-a-builtin)",
         and_list(&tools),
         and_list(&builtins),
         files.join(", ")
+    )
+}
+
+/// One sentence per domain the duplicating jobs belong to, with the workflow to add them to and the Preset call that does it.
+/// Empty when none of the Builtins is in a recipe.
+fn domain_hints(found: &Duplicate, contract: &Contract) -> String {
+    let recipes: BTreeSet<&str> = found
+        .overlaps
+        .iter()
+        .filter_map(|o| o.recipe.as_deref())
+        .collect();
+    recipes
+        .into_iter()
+        .map(|recipe| {
+            let jobs: Vec<String> = found
+                .jobs
+                .iter()
+                .filter(|id| {
+                    found
+                        .overlaps
+                        .iter()
+                        .any(|o| o.recipe.as_deref() == Some(recipe) && o.jobs.contains(id))
+                })
+                .cloned()
+                .collect();
+            domain_hint(recipe, &jobs, contract)
+        })
+        .collect()
+}
+
+fn domain_hint(recipe: &str, jobs: &[String], contract: &Contract) -> String {
+    let file = format!("{recipe}.yml");
+    let path = format!("{WORKFLOWS}/{file}");
+    let layout = if contract.files.iter().any(|f| f.path == path) {
+        ",".to_owned()
+    } else {
+        format!(" once `workflowLayout {{ [\"{recipe}\"] = \"merged\" }}` renders it,")
+    };
+    let phrase = job_phrase(jobs);
+    let (fits, it_needs) = if jobs.len() == 1 {
+        ("fits", "it still needs")
+    } else {
+        ("fit", "they still need")
+    };
+    let mut chars = phrase.chars();
+    let phrase: String = chars
+        .next()
+        .map(|c| c.to_ascii_uppercase())
+        .into_iter()
+        .chain(chars)
+        .collect();
+    format!(
+        " {phrase} {fits} the {recipe} domain: add what {it_needs} there, in {file}{layout} with `Presets.amendWorkflow(workflows, \"{recipe}\", (w) -> w.addJob(\"<name>\", new Jobs.Job {{ ... }}))`."
     )
 }
 
@@ -323,6 +382,7 @@ fn overlap(tools: &BuiltinTools, jobs: &[(String, Reads)], contract: &Contract) 
     Some(Overlap {
         builtin: tools.name.clone(),
         tool: tool.clone(),
+        recipe: tools.recipe.clone(),
         rendered,
         jobs: jobs
             .iter()
@@ -377,9 +437,9 @@ mod tests {
             "pins": [],
             "escapeHatch": {"uses": 0, "constructs": 0},
             "builtinTools": [
-                {"name": "aislop", "commands": ["aislop"]},
+                {"name": "aislop", "commands": ["aislop"], "recipe": "analysis"},
                 {"name": "ctxharness", "commands": ["ctxharness"]},
-                {"name": "zizmor", "commands": ["zizmor"], "actions": ["zizmorcore/zizmor-action"]},
+                {"name": "zizmor", "commands": ["zizmor"], "actions": ["zizmorcore/zizmor-action"], "recipe": "analysis"},
                 {"name": "cargo-deny", "commands": ["cargo deny", "cargo-deny"]}
             ]
         });
@@ -626,5 +686,47 @@ mod tests {
         ] {
             assert!(line.contains(part), "{part}\n{line}");
         }
+    }
+
+    #[test]
+    fn a_duplicate_of_a_recipe_builtin_names_the_domain_workflow_and_the_preset_call() {
+        let dir = tempfile::tempdir().unwrap();
+        put(
+            dir.path(),
+            ".github/workflows/ci.yml",
+            "jobs:\n  test:\n    steps:\n      - run: cargo test\n  scan:\n    steps:\n      - run: zizmor .\n  docs:\n    steps:\n      - run: ctxharness run\n",
+        );
+        let line = warnings(&contract(json!({})), dir.path()).remove(0);
+        let hint = "Job `scan` fits the analysis domain: add what it still needs there, in analysis.yml once `workflowLayout { [\"analysis\"] = \"merged\" }` renders it, with `Presets.amendWorkflow(workflows, \"analysis\", (w) -> w.addJob(\"<name>\", new Jobs.Job { ... }))`";
+        assert!(line.contains(hint), "{line}");
+    }
+
+    #[test]
+    fn a_rendered_domain_workflow_needs_no_layout_setting() {
+        let dir = tempfile::tempdir().unwrap();
+        put(
+            dir.path(),
+            ".github/workflows/scan.yml",
+            "jobs:\n  one:\n    steps:\n      - run: zizmor .\n  two:\n    steps:\n      - run: aislop ci\n",
+        );
+        let c = contract(json!({"files": [
+            {"path": ".github/workflows/analysis.yml", "class": "owned", "mode": "0644", "content": "x", "builtins": ["aislop", "zizmor"]}
+        ]}));
+        let line = warnings(&c, dir.path()).remove(0);
+        let hint = "Jobs `one` and `two` fit the analysis domain: add what they still need there, in analysis.yml, with `Presets.amendWorkflow(";
+        assert!(line.contains(hint), "{line}");
+        assert_eq!(line.matches("domain").count(), 1, "{line}");
+    }
+
+    #[test]
+    fn a_duplicate_of_a_builtin_in_no_recipe_names_no_domain() {
+        let dir = tempfile::tempdir().unwrap();
+        put(
+            dir.path(),
+            ".github/workflows/docs.yml",
+            "jobs:\n  docs:\n    steps:\n      - run: ctxharness run\n",
+        );
+        let line = warnings(&contract(json!({})), dir.path()).remove(0);
+        assert!(!line.contains("domain"), "{line}");
     }
 }

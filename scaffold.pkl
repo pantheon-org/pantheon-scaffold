@@ -8,6 +8,7 @@ import "presets/adoption-receiver.pkl" as adoptionReceiver
 import "presets/reporter-worker.pkl" as reporterWorker
 import "presets/reporter-worker-deny.pkl" as reporterWorkerDeny
 import "presets/backlog-issue.pkl" as backlogIssue
+import "presets/claude-hooks.pkl" as claudeHooks
 import "presets/gitignore.pkl" as gitignore
 import "presets/labels.pkl" as labels
 import "presets/own-deny.pkl" as ownDeny
@@ -76,6 +77,7 @@ options {
 presets {
   "presets/adoption-receiver.pkl"
   "presets/backlog-issue.pkl"
+  "presets/claude-hooks.pkl"
   "presets/gitignore.pkl"
   "presets/labels.pkl"
   "presets/own-deny.pkl"
@@ -93,4 +95,4 @@ workflows = (reporterWorkerDeny.apply(backlogIssue.apply(scaffoldCheck.apply(rus
 // deny.toml and rust-toolchain.toml), toolingFiles the others (and .rumdl.toml and the Claude Code settings).
 local allFiles = (Builtins.standardFiles(options)) { ...Builtins.baseFiles(options); ...Builtins.toolingFiles(options) }
 
-files = labels.apply(renovate.apply(ownDeny.apply(gitignore.apply(allFiles))))
+files = claudeHooks.apply(labels.apply(renovate.apply(ownDeny.apply(gitignore.apply(allFiles)))))

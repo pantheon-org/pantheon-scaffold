@@ -1,0 +1,37 @@
+// The issue-session plugin's Claude Code hooks (#801, ADR-0068): this repository's own, so a preset adds them to the
+// .claude/settings.json the claude-settings Builtin renders. Each hook runs the plugin's one entry, which reads the event from
+// stdin. Where Bun is not on the path the hook exits 0 and does nothing; ISSUE_SESSION_DISABLE=1 turns every hook off.
+// .opencode/plugins/issue-session/README.md says what each hook does.
+import "pkl:json"
+
+import "../pkl/GenFiles.pkl"
+import "../pkl/Presets.pkl"
+
+local hookCommand = #"command -v bun >/dev/null 2>&1 || exit 0; exec bun "$CLAUDE_PROJECT_DIR/.opencode/plugins/issue-session/src/claude/main.ts""#
+
+local function entry(toolPattern: String?): Dynamic = new Dynamic {
+  when (toolPattern != null) {
+    matcher = toolPattern
+  }
+  hooks = new Listing {
+    new Dynamic {
+      `type` = "command"
+      command = hookCommand
+      timeout = 15
+    }
+  }
+}
+
+local allHooks = new Dynamic {
+  SessionStart = new Listing { entry(null) }
+  UserPromptSubmit = new Listing { entry(null) }
+  PreToolUse = new Listing { entry("Bash|mcp__ccd_session_mgmt__archive_session") }
+  PostToolUse = new Listing { entry("Bash") }
+}
+
+local renderer: JsonRenderer = new JsonRenderer { indent = "  " }
+
+function apply(files: Mapping<String, GenFiles.GenFile>): Mapping<String, GenFiles.GenFile> =
+  Presets.amendFile(files, ".claude/settings.json", (f) -> (f) {
+    content = renderer.renderValue((new json.Parser {}.parse(f.content) as Dynamic) { hooks = allHooks }) + "\n"
+  })

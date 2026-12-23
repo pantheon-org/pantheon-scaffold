@@ -19,5 +19,7 @@ mutants.out*/
 .wrangler/
 .secrets/
 
-# OpenCode worktrees are full checkouts of this repository.
+# The OpenCode plugins are tracked, even where a global ignore file leaves .opencode/ out;
+# its worktrees are full checkouts of this repository, so they stay out.
+!.opencode/
 .opencode/worktrees/

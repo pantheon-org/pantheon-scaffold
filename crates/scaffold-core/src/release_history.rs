@@ -48,6 +48,32 @@ pub struct History {
     /// The repository already has its own manifest or config, which a seed never replaces.
     pub manifest_exists: bool,
     pub config_exists: bool,
+    /// The section of the root `Cargo.toml` that holds a version, read on its own and not through `version_file`, which stops
+    /// at a `package.json`.
+    pub cargo_section: Option<CargoSection>,
+    /// The workflows that run on a tag push and are not release-please's own, in file name order.
+    pub tag_workflows: Vec<String>,
+    /// The changelog-fragment folders the repository has, in the order of [`FRAGMENT_DIRS`].
+    pub fragment_dirs: Vec<String>,
+}
+
+/// The folders a changelog-fragment tool keeps (scriv and towncrier, changesets, changie, towncrier's older default).
+pub const FRAGMENT_DIRS: [&str; 4] = ["changelog.d", ".changeset", ".changes", "newsfragments"];
+
+/// The section of the root `Cargo.toml` whose `version` release-please would have to bump. `[package]` wins when both hold
+/// one: the root is then a crate, which the `rust` type bumps.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CargoSection {
+    Package,
+    WorkspacePackage,
+}
+
+/// How the release is made, as far as the release warnings care: `cargo-dist` (`binary`) seeds `rust` and owns a
+/// tag-triggered `release.yml`; every other shape seeds `simple` and publishes the release from release-please.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ReleaseShape {
+    Published,
+    CargoDist,
 }
 
 /// What `migrate` seeds, and the report lines that say why.
@@ -73,6 +99,13 @@ pub fn detect(root: &Path) -> History {
         release_type: configured_type(root).or_else(|| workflow_type(root)),
         manifest_exists: root.join(MANIFEST).exists(),
         config_exists: root.join(CONFIG).exists(),
+        cargo_section: cargo_section(root),
+        tag_workflows: tag_workflows(root),
+        fragment_dirs: FRAGMENT_DIRS
+            .iter()
+            .filter(|dir| root.join(dir).is_dir())
+            .map(|dir| (*dir).to_owned())
+            .collect(),
     }
 }
 
@@ -88,6 +121,33 @@ impl History {
             release_type,
             report,
         }
+    }
+
+    /// The `migrate` warnings for release behaviour the seeds would change, each with its fix: a `Cargo.toml` version that
+    /// `simple` would not bump, a workflow that would create the release again, and a second tool that writes the changelog.
+    /// Nothing is seeded to avoid them (docs/migrate.md, "The release history").
+    #[must_use]
+    pub fn release_warnings(&self, shape: ReleaseShape) -> Vec<String> {
+        let mut lines = Vec::new();
+        match shape {
+            ReleaseShape::Published => {
+                if let Some(section) = self.unbumped_cargo_section() {
+                    lines.push(cargo_line(section));
+                }
+                lines.extend(self.tag_workflows.iter().map(|path| tag_line(path)));
+            }
+            ReleaseShape::CargoDist => {}
+        }
+        lines.extend(self.fragment_dirs.iter().map(|dir| fragment_line(dir)));
+        lines
+    }
+
+    /// The `Cargo.toml` section that would keep its version, when `simple` is what the config gets.
+    fn unbumped_cargo_section(&self) -> Option<CargoSection> {
+        if self.config_exists || self.release_type.is_some() {
+            return None;
+        }
+        self.cargo_section
     }
 
     fn seed_version(&self, report: &mut Vec<String>) -> Option<String> {
@@ -175,6 +235,85 @@ pub fn warnings(root: &Path) -> Vec<String> {
         "{MANIFEST} is at {current}, older than the latest release tag {}, so release-please would propose versions that already exist. Fix: set \".\" to \"{}\" in {MANIFEST} (docs/migrate.md#the-release-history)",
         tag.source, tag.value
     )]
+}
+
+const RELEASE_HISTORY_DOC: &str = "(docs/migrate.md#the-release-history)";
+
+fn cargo_line(section: CargoSection) -> String {
+    let (name, fix) = match section {
+        CargoSection::Package => (
+            "[package]",
+            "set \"release-type\": \"rust\" for the \".\" package",
+        ),
+        CargoSection::WorkspacePackage => (
+            "[workspace.package]",
+            "add {\"type\": \"toml\", \"path\": \"Cargo.toml\", \"jsonpath\": \"$.workspace.package.version\"} to \"extra-files\" of the \".\" package",
+        ),
+    };
+    format!(
+        "{CONFIG} gets release-type simple, which does not bump the version in Cargo.toml {name}. Fix: after --write, {fix} {RELEASE_HISTORY_DOC}"
+    )
+}
+
+fn tag_line(path: &str) -> String {
+    format!(
+        "{path} runs on a tag push, and release-please also creates the tag and a published GitHub release, so a step there that creates the release again fails. Fix: make it upload to the release release-please creates {RELEASE_HISTORY_DOC}"
+    )
+}
+
+fn fragment_line(dir: &str) -> String {
+    format!(
+        "{dir}/ holds changelog fragments, and release-please also writes CHANGELOG.md from the commit messages. Fix: keep one: drop the fragment tool, or set \"skip-changelog\": true in {CONFIG} after --write {RELEASE_HISTORY_DOC}"
+    )
+}
+
+/// The section of the root `Cargo.toml` that holds a version, `[package]` first.
+fn cargo_section(root: &Path) -> Option<CargoSection> {
+    let text = std::fs::read_to_string(root.join("Cargo.toml")).ok()?;
+    if toml_version(&text, &["package"]).is_some() {
+        Some(CargoSection::Package)
+    } else if toml_version(&text, &["workspace.package"]).is_some() {
+        Some(CargoSection::WorkspacePackage)
+    } else {
+        None
+    }
+}
+
+/// The workflows under `.github/workflows/` that parse, in file name order, with their paths.
+fn workflows(root: &Path) -> Vec<(String, Value)> {
+    let dir = root.join(".github/workflows");
+    let Ok(items) = std::fs::read_dir(&dir) else {
+        return Vec::new();
+    };
+    let mut names: Vec<String> = items
+        .filter_map(Result::ok)
+        .map(|item| item.file_name().to_string_lossy().into_owned())
+        .filter(|name| name.ends_with(".yml") || name.ends_with(".yaml"))
+        .collect();
+    names.sort();
+    names
+        .into_iter()
+        .filter_map(|name| {
+            let text = std::fs::read_to_string(dir.join(&name)).ok()?;
+            let workflow = parse_yaml(&text).ok()?;
+            Some((format!(".github/workflows/{name}"), workflow))
+        })
+        .collect()
+}
+
+/// The workflows that run on a tag push (`on.push.tags`, whatever its value) and have no release-please step.
+fn tag_workflows(root: &Path) -> Vec<String> {
+    workflows(root)
+        .into_iter()
+        .filter(|(_, workflow)| {
+            workflow
+                .pointer("/on/push")
+                .and_then(Value::as_object)
+                .is_some_and(|push| push.contains_key("tags"))
+                && release_please_steps(workflow).next().is_none()
+        })
+        .map(|(path, _)| path)
+        .collect()
 }
 
 /// The highest tag that reads as a semantic version, with or without a leading `v`.
@@ -277,29 +416,25 @@ fn configured_type(root: &Path) -> Option<Found> {
 
 /// The `release-type` given to a release-please step of a workflow, in file name order.
 fn workflow_type(root: &Path) -> Option<Found> {
-    let dir = root.join(".github/workflows");
-    let mut names: Vec<String> = std::fs::read_dir(&dir)
-        .ok()?
-        .filter_map(Result::ok)
-        .map(|item| item.file_name().to_string_lossy().into_owned())
-        .filter(|name| name.ends_with(".yml") || name.ends_with(".yaml"))
-        .collect();
-    names.sort();
-    names.into_iter().find_map(|name| {
-        let text = std::fs::read_to_string(dir.join(&name)).ok()?;
-        let workflow = parse_yaml(&text).ok()?;
-        step_release_type(&workflow).map(|value| Found {
-            value,
-            source: format!(".github/workflows/{name}"),
-        })
+    workflows(root).into_iter().find_map(|(source, workflow)| {
+        step_release_type(&workflow).map(|value| Found { value, source })
     })
 }
 
 fn step_release_type(workflow: &Value) -> Option<String> {
+    release_please_steps(workflow)
+        .find_map(|step| step.pointer("/with/release-type")?.as_str())
+        .filter(|value| is_type_name(value))
+        .map(str::to_owned)
+}
+
+/// The steps of every job that use the release-please action.
+fn release_please_steps(workflow: &Value) -> impl Iterator<Item = &Value> {
     workflow
-        .get("jobs")?
-        .as_object()?
-        .values()
+        .get("jobs")
+        .and_then(Value::as_object)
+        .into_iter()
+        .flat_map(serde_json::Map::values)
         .filter_map(|job| job.get("steps")?.as_array())
         .flatten()
         .filter(|step| {
@@ -307,9 +442,6 @@ fn step_release_type(workflow: &Value) -> Option<String> {
                 .and_then(Value::as_str)
                 .is_some_and(|uses| uses.contains("release-please-action"))
         })
-        .find_map(|step| step.pointer("/with/release-type")?.as_str())
-        .filter(|value| is_type_name(value))
-        .map(str::to_owned)
 }
 
 /// A release type `seedReleaseType` accepts, so an expression such as `${{ inputs.kind }}` is not taken for one.
@@ -550,5 +682,186 @@ mod tests {
         assert!(warnings(&repo.root).is_empty());
         put(&repo.root, MANIFEST, "not json\n");
         assert!(warnings(&repo.root).is_empty());
+    }
+
+    const PACKAGE_LINE: &str = "release-please-config.json gets release-type simple, which does not bump the version in Cargo.toml [package]. Fix: after --write, set \"release-type\": \"rust\" for the \".\" package (docs/migrate.md#the-release-history)";
+    const WORKSPACE_LINE: &str = "release-please-config.json gets release-type simple, which does not bump the version in Cargo.toml [workspace.package]. Fix: after --write, add {\"type\": \"toml\", \"path\": \"Cargo.toml\", \"jsonpath\": \"$.workspace.package.version\"} to \"extra-files\" of the \".\" package (docs/migrate.md#the-release-history)";
+    const TAG_WORKFLOW: &str = "name: Release\non:\n  push:\n    tags: [\"v*\"]\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - run: gh release create \"$GITHUB_REF_NAME\"\n";
+
+    fn expected_tag_line(path: &str) -> String {
+        format!(
+            "{path} runs on a tag push, and release-please also creates the tag and a published GitHub release, so a step there that creates the release again fails. Fix: make it upload to the release release-please creates (docs/migrate.md#the-release-history)"
+        )
+    }
+
+    fn expected_fragment_line(dir: &str) -> String {
+        format!(
+            "{dir}/ holds changelog fragments, and release-please also writes CHANGELOG.md from the commit messages. Fix: keep one: drop the fragment tool, or set \"skip-changelog\": true in release-please-config.json after --write (docs/migrate.md#the-release-history)"
+        )
+    }
+
+    fn published(root: &Path) -> Vec<String> {
+        detect(root).release_warnings(ReleaseShape::Published)
+    }
+
+    #[test]
+    fn a_cargo_version_that_simple_would_not_bump_is_warned_about_with_the_fix_for_its_section() {
+        let dir = tempfile::tempdir().unwrap();
+        put(
+            dir.path(),
+            "Cargo.toml",
+            "[workspace]\nmembers = [\"crates/*\"]\n\n[workspace.dependencies]\nserde = { version = \"1.0.0\" }\n\n[workspace.package]\nversion = \"1.0.0\"\n",
+        );
+        assert_eq!(published(dir.path()), vec![WORKSPACE_LINE.to_owned()]);
+        put(
+            dir.path(),
+            "Cargo.toml",
+            "[package]\nname = \"x\"\nversion = \"0.3.0\"\n\n[workspace.package]\nversion = \"1.0.0\"\n",
+        );
+        assert_eq!(
+            published(dir.path()),
+            vec![PACKAGE_LINE.to_owned()],
+            "[package] wins: the root is a crate, which the rust type bumps"
+        );
+    }
+
+    #[test]
+    fn the_cargo_version_is_read_even_when_package_json_holds_one_first() {
+        let dir = tempfile::tempdir().unwrap();
+        put(dir.path(), "package.json", "{\"version\": \"9.9.9\"}\n");
+        put(
+            dir.path(),
+            "Cargo.toml",
+            "[workspace.package]\nversion = \"1.0.0\"\n",
+        );
+        assert_eq!(published(dir.path()), vec![WORKSPACE_LINE.to_owned()]);
+    }
+
+    #[test]
+    fn no_cargo_warning_when_a_type_is_set_the_config_is_kept_there_is_no_version_or_the_shape_is_cargo_dist()
+     {
+        let cargo = "[package]\nname = \"x\"\nversion = \"0.3.0\"\n";
+        let dir = tempfile::tempdir().unwrap();
+        put(dir.path(), "Cargo.toml", cargo);
+        put(
+            dir.path(),
+            ".github/workflows/release-please.yml",
+            NODE_WORKFLOW,
+        );
+        assert!(published(dir.path()).is_empty(), "a workflow sets the type");
+        let dir = tempfile::tempdir().unwrap();
+        put(dir.path(), "Cargo.toml", cargo);
+        put(dir.path(), CONFIG, "{\"packages\": {\".\": {}}}\n");
+        assert!(
+            published(dir.path()).is_empty(),
+            "the config is the repository's own"
+        );
+        let dir = tempfile::tempdir().unwrap();
+        put(
+            dir.path(),
+            "Cargo.toml",
+            "[dependencies]\nserde = { version = \"1.0.0\" }\n",
+        );
+        assert!(
+            published(dir.path()).is_empty(),
+            "a dependency's version is not the crate's"
+        );
+        let dir = tempfile::tempdir().unwrap();
+        put(dir.path(), "Cargo.toml", cargo);
+        assert!(
+            detect(dir.path())
+                .release_warnings(ReleaseShape::CargoDist)
+                .is_empty(),
+            "cargo-dist seeds rust"
+        );
+    }
+
+    #[test]
+    fn a_workflow_that_runs_on_a_tag_push_is_named_in_the_published_shape_only() {
+        let dir = tempfile::tempdir().unwrap();
+        put(dir.path(), ".github/workflows/release.yml", TAG_WORKFLOW);
+        put(
+            dir.path(),
+            ".github/workflows/scalar.yaml",
+            "'on':\n  push:\n    tags: \"v*\"\njobs: {}\n",
+        );
+        put(
+            dir.path(),
+            ".github/workflows/null.yml",
+            "on:\n  push:\n    tags:\njobs: {}\n",
+        );
+        assert_eq!(
+            published(dir.path()),
+            vec![
+                expected_tag_line(".github/workflows/null.yml"),
+                expected_tag_line(".github/workflows/release.yml"),
+                expected_tag_line(".github/workflows/scalar.yaml"),
+            ]
+        );
+        assert!(
+            detect(dir.path())
+                .release_warnings(ReleaseShape::CargoDist)
+                .is_empty(),
+            "under cargo-dist the tag-triggered release.yml is the scaffold's own"
+        );
+    }
+
+    #[test]
+    fn a_workflow_that_does_not_run_on_a_tag_push_or_runs_release_please_is_not_named() {
+        let dir = tempfile::tempdir().unwrap();
+        for (name, text) in [
+            (
+                "branches.yml",
+                "on:\n  push:\n    branches: [main]\njobs: {}\n",
+            ),
+            ("push.yml", "on: push\njobs: {}\n"),
+            ("list.yml", "on: [push]\njobs: {}\n"),
+            ("broken.yml", "on: [\n"),
+            ("notes.txt", TAG_WORKFLOW),
+        ] {
+            put(dir.path(), &format!(".github/workflows/{name}"), text);
+        }
+        put(
+            dir.path(),
+            ".github/workflows/release-please.yml",
+            "on:\n  push:\n    tags: [\"v*\"]\njobs:\n  r:\n    steps:\n      - uses: googleapis/release-please-action@v4\n",
+        );
+        assert!(
+            published(dir.path()).is_empty(),
+            "{:?}",
+            published(dir.path())
+        );
+    }
+
+    #[test]
+    fn a_changelog_fragment_folder_is_named_in_every_shape() {
+        let dir = tempfile::tempdir().unwrap();
+        put(dir.path(), "changelog.d/one.md", "a\n");
+        put(dir.path(), ".changeset/two.md", "b\n");
+        std::fs::create_dir_all(dir.path().join(".changes")).unwrap();
+        std::fs::create_dir_all(dir.path().join("newsfragments")).unwrap();
+        let all = vec![
+            expected_fragment_line("changelog.d"),
+            expected_fragment_line(".changeset"),
+            expected_fragment_line(".changes"),
+            expected_fragment_line("newsfragments"),
+        ];
+        assert_eq!(published(dir.path()), all);
+        assert_eq!(
+            detect(dir.path()).release_warnings(ReleaseShape::CargoDist),
+            all
+        );
+    }
+
+    #[test]
+    fn a_fragment_name_that_is_a_file_or_nothing_at_all_gives_no_warning_and_simple_stays_the_seed()
+    {
+        let dir = tempfile::tempdir().unwrap();
+        put(dir.path(), "changelog.d", "not a folder\n");
+        assert!(published(dir.path()).is_empty());
+        let empty = tempfile::tempdir().unwrap();
+        let history = detect(empty.path());
+        assert!(history.release_warnings(ReleaseShape::Published).is_empty());
+        assert_eq!(history.seed().release_type, None);
     }
 }

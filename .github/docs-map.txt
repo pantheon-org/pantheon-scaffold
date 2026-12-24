@@ -24,4 +24,4 @@ docs/release-reference.md crates/scaffold-release/src/cli.rs
 tests/shell/README.md mise.toml .github/workflows/shell-tests.yml tests/shell/*.bats pkl/Builtins/*/tests/*.bats
 features/README.md crates/scaffold-features/tests/features.rs features/*.feature pkl/Builtins/*/tests/*.feature
 docs/adoption.md crates/scaffold-release/src/adoption.rs docs/adoption-report.schema.json presets/adoption-receiver.pkl crates/scaffold-reporter-verify/** crates/scaffold-reporter-worker/** presets/reporter-worker.pkl
-docs/bot-pr-failures.md .github/workflows/bot-pr-failures.yml .github/scripts/bot-pr-failure-issue.sh .github/scripts/set-issue-fields.sh
+docs/bot-pr-failures.md .github/workflows/bot-pr-failures.yml .github/scripts/bot-pr-failure-issue.sh pkl/Builtins/cargo-deny/assets/set-issue-fields.sh

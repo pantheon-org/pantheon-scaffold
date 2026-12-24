@@ -98,10 +98,16 @@ jobs:
       env:
         GH_TOKEN: ${{ github.token }}
         RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        PRIORITY_FIELD_ID: '35707026'
+        EFFORT_FIELD_ID: '35707029'
+        READINESS_FIELD_ID: '51745934'
     - name: Check the reporter Worker's advisories
       if: ${{ !cancelled() }}
       run: bash ../../.github/scripts/cargo-deny-report.sh
       env:
         GH_TOKEN: ${{ github.token }}
         RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        PRIORITY_FIELD_ID: '35707026'
+        EFFORT_FIELD_ID: '35707029'
+        READINESS_FIELD_ID: '51745934'
       working-directory: crates/scaffold-reporter-worker

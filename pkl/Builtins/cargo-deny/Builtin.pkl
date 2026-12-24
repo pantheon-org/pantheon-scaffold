@@ -62,6 +62,10 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
           env = new Mapping {
             ["GH_TOKEN"] = "${{ github.token }}"
             ["RUN_URL"] = Shared.runUrl
+            // Organisation issue field ids, as repository variables; a new tracking issue is filed without a field whose id is unset.
+            ["PRIORITY_FIELD_ID"] = "${{ vars.PRIORITY_FIELD_ID }}"
+            ["EFFORT_FIELD_ID"] = "${{ vars.EFFORT_FIELD_ID }}"
+            ["READINESS_FIELD_ID"] = "${{ vars.READINESS_FIELD_ID }}"
           }
           run = "bash .github/scripts/cargo-deny-report.sh"
         }
@@ -90,6 +94,7 @@ function baseFiles(): Mapping<String, GenFiles.GenFile> = new {
   }
   [".github/scripts/cargo-deny.sh"] = new GenFiles.GenFile { content = read("assets/cargo-deny.sh").text; executable = true }
   [".github/scripts/cargo-deny-report.sh"] = new GenFiles.GenFile { content = read("assets/cargo-deny-report.sh").text; executable = true }
+  [".github/scripts/set-issue-fields.sh"] = new GenFiles.GenFile { content = read("assets/set-issue-fields.sh").text; executable = true }
 }
 
 /// `deny.toml`, generated from the policy lists in Values.pkl.

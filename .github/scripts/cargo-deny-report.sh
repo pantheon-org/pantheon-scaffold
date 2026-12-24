@@ -4,12 +4,15 @@
 # cargo-deny-report.sh
 #
 # The scheduled and manual advisory run: checks the dependency tree against the RustSec advisories with cargo-deny.sh, and when that fails
-# opens one tracking issue, or comments on the one already open, with the run URL and the output. Exits with the status of the check.
+# opens one tracking issue, or comments on the one already open, with the run URL and the output. A new issue is a Bug with the sections
+# `backlog check` requires, and set-issue-fields.sh sets its Priority, Effort and Readiness. Exits with the status of the check.
 #
 # Usage: cargo-deny-report.sh
 # Env:   GH_TOKEN           a token with issues: write
 #        GITHUB_REPOSITORY  owner/name (required)
 #        RUN_URL            link to the workflow run (optional)
+#        PRIORITY_FIELD_ID, EFFORT_FIELD_ID, READINESS_FIELD_ID
+#                           the organisation's numeric issue field ids (optional; a field whose id is not set is skipped)
 
 set -uo pipefail
 
@@ -46,6 +49,31 @@ number="$(jq -r --arg t "$TITLE" '[.[] | select(.title == $t) | .number] | min /
 if [ -n "$number" ]; then
   gh issue comment "$number" --repo "$REPO" --body-file "$body" || echo "::warning::Could not comment on #${number}."
 else
-  gh issue create --repo "$REPO" --title "$TITLE" --body-file "$body" || echo "::warning::Could not open the tracking issue."
+  {
+    echo
+    echo "## Consumer impact"
+    echo
+    echo "None: an advisory against a dependency of this repository; a fix that changes what consumers receive says so itself."
+    echo
+    echo "## Acceptance criteria"
+    echo
+    echo '- [ ] `cargo deny check advisories` passes on the default branch'
+    echo '- [ ] the next scheduled or dispatched `Cargo Deny` run is green'
+    echo
+    echo "## Conditions of satisfaction"
+    echo
+    echo "No dependency has a RustSec advisory that is neither fixed nor deliberately accepted in deny.toml."
+  } >> "$body"
+  create=(gh issue create --repo "$REPO" --title "$TITLE")
+  if ! url="$("${create[@]}" --type Bug --body-file "$body")"; then
+    echo "::warning::Could not file a Bug; filing the issue without an issue type."
+    url="$("${create[@]}" --body-file "$body")" || url=""
+  fi
+  if [ -n "$url" ]; then
+    echo "Filed issue ${url}."
+    GH_REPO="$REPO" bash "$(dirname "$0")/set-issue-fields.sh" "${url##*/}" Priority=Urgent Effort=Medium Readiness=Ready
+  else
+    echo "::warning::Could not open the tracking issue."
+  fi
 fi
 exit "$status"

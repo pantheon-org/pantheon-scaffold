@@ -16,13 +16,27 @@ fn workspace() -> PathBuf {
         .unwrap()
 }
 
+/// The cargo that runs these tests. Under `mitts nextest run` that is Mitts, whose JSON messages name no executable for a unit it
+/// restored, so the cargo on the PATH builds instead, as it does under `mitts test`.
+fn cargo() -> &'static str {
+    let running = env!("CARGO");
+    if Path::new(running)
+        .file_stem()
+        .is_some_and(|name| name == "mitts")
+    {
+        "cargo"
+    } else {
+        running
+    }
+}
+
 /// The runner binary: built on first use, in the target folder these tests run from. Its path is the one cargo reports for
 /// the artifact, because where cargo puts a test binary and a built binary depends on its version (cargo 1.100 moved test
 /// binaries out of `<target>/debug/deps`).
 fn runner() -> &'static Path {
     static RUNNER: OnceLock<PathBuf> = OnceLock::new();
     RUNNER.get_or_init(|| {
-        let output = Command::new(env!("CARGO"))
+        let output = Command::new(cargo())
             .args([
                 "build",
                 "-p",

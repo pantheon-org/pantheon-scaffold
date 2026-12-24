@@ -456,6 +456,8 @@ Checked by `crates/scaffold-package-tests/tests/scorecard.rs` (every ecosystem r
 
 `options.agentPolicy = true` gates a pull request on what its diff touches ([issue #506](https://github.com/pantheon-org/pantheon-scaffold/issues/506), [ADR-0075](adr/0075-gate-pull-requests-on-their-diff-from-the-base-branch.md)). It is off by default. It renders:
 
+**It does not start on a public repository yet.** GitHub blocks `pull_request_target` there unless an Actions event policy allows it, so every run ends `startup_failure` and the check never reports. Do not require it until a run of it succeeds.
+
 | File | What it is |
 |---|---|
 | `.github/workflows/agent-policy.yml` | the `Agent Policy` job, the name a ruleset requires |

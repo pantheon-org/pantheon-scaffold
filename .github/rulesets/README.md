@@ -30,15 +30,14 @@ The ruleset targets the default branch, `main`, with no bypass. While it is acti
   description ends with `Closes #N` or `Refs #N`. An app's pull request (Dependabot, release-please, the release App) and one carrying the
   `no-issue-needed` label are exempt. The label is not in `.github/labels.txt`, which is `pantheon-adr`'s file, so create it once under
   **Issues** → **Labels** → **New label** before the first change that needs it.
-- A pull request whose diff touches what `.scaffold/agent-policy.conf` flags needs the `agent-policy-approved` label (`Agent Policy`,
-  [workflow-layer.md](../../docs/workflow-layer.md#the-agent-policy-builtin)). Import this rule only once the workflow is on `main`: it runs
-  from `main`, so before then no pull request reports the check and every one waits for it.
 - Only squash merges are allowed, as [commits.md](../../.agents/rules/commits.md) says.
 - Nobody can force-push to `main` or delete it.
 
+`Agent Policy` is deliberately not required: GitHub refuses the `pull_request_target` trigger its workflow starts on for this public
+repository, so the check never reports and requiring it would block every pull request.
+
 | Required check | Workflow | Job |
 |---|---|---|
-| `Agent Policy` | `.github/workflows/agent-policy.yml` | `agent-policy` |
 | `Build, test, lint` | `.github/workflows/testing.yml` | `build-test` |
 | `Cargo Deny` | `.github/workflows/cargo-deny.yml` | `cargo-deny` |
 | `Conflict Markers` | `.github/workflows/conflict-markers.yml` | `conflict-markers` |

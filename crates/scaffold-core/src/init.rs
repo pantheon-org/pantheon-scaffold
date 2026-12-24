@@ -75,6 +75,8 @@ pub struct InitOptions {
     pub seed_release_type: Option<String>,
     /// `duplicateIgnore`: the workflows of the repository's own that `migrate --ignore-duplicate` keeps out of the duplicate check.
     pub duplicate_ignore: Vec<String>,
+    /// The owner's answer about `telemetry`, written either way. Unset, nothing is written and `upgrade` asks again.
+    pub telemetry: Option<bool>,
 }
 
 /// Which package the config amends.
@@ -262,6 +264,9 @@ pub fn config_text_with(
         options.push_str(&format!("  skillName = \"{name}\"\n"));
     }
     options.push_str(&format!("  binary = {}\n", opts.binary));
+    if let Some(telemetry) = opts.telemetry {
+        options.push_str(&format!("  telemetry = {telemetry}\n"));
+    }
     if let Some(name) = &opts.crate_name {
         options.push_str(&format!("  crateName = \"{name}\"\n"));
     }
@@ -696,6 +701,25 @@ mod tests {
             "{text}"
         );
         assert!(!text.contains("\nfiles {"), "{text}");
+    }
+
+    #[test]
+    fn the_telemetry_answer_is_written_either_way_and_no_answer_writes_nothing() {
+        for (answer, line) in [
+            (Some(true), "  telemetry = true\n"),
+            (Some(false), "  telemetry = false\n"),
+        ] {
+            let o = InitOptions {
+                telemetry: answer,
+                ..opts()
+            };
+            assert!(config_text(&o, &release()).unwrap().contains(line));
+        }
+        assert!(
+            !config_text(&opts(), &release())
+                .unwrap()
+                .contains("telemetry")
+        );
     }
 
     #[test]

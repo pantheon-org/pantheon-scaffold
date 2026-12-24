@@ -159,7 +159,12 @@ fn upgrade_verifies_the_release_rewrites_the_pins_refreshes_mise_and_re_renders(
     let r = s.run(&["upgrade", "0.2.0", "--root", &s.root()], &[]);
     assert_eq!(r.code, 0, "{}", r.err);
     assert!(r.out.contains("0.1.0 -> 0.2.0"), "{}", r.out);
-    assert!(r.out.ends_with("upgraded 0.1.0 -> 0.2.0"), "{}", r.out);
+    assert!(
+        r.out
+            .contains("upgraded 0.1.0 -> 0.2.0\nnote: this repository has not said"),
+        "{}",
+        r.out
+    );
     assert_eq!(
         s.get("scaffold.pkl"),
         with_pinned_automerge(&amends("0.2.0", &h('c')))
@@ -396,8 +401,9 @@ fn no_render_stops_after_mise() {
     );
     assert_eq!(r.code, 0, "{}", r.err);
     assert!(
-        r.out
-            .ends_with("upgraded 0.1.0 -> 0.2.0, run render with the new runner"),
+        r.out.contains(
+            "upgraded 0.1.0 -> 0.2.0, run render with the new runner\nnote: this repository"
+        ),
         "{}",
         r.out
     );

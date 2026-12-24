@@ -1,6 +1,7 @@
 //! A moved file (ADR-0074) through the real binary, with a fake `pkl` on the PATH that answers with a contract listing one move.
 //! The rules of the move itself are the tests of `scaffold_core::path_moves`.
 
+use std::io::{Read, Write};
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use std::process::Command;
@@ -56,6 +57,10 @@ fn setup() -> Setup {
 
 impl Setup {
     fn run(&self, args: &[&str]) -> (i32, String, String) {
+        self.run_with_base(args, "")
+    }
+
+    fn run_with_base(&self, args: &[&str], base: &str) -> (i32, String, String) {
         let path = format!(
             "{}:{}",
             self.bin.path().display(),
@@ -65,6 +70,7 @@ impl Setup {
             .args(args)
             .current_dir(self.repo.path())
             .env("PATH", path)
+            .env("PANTHEON_SCAFFOLD_RELEASE_BASE", base)
             .output()
             .unwrap();
         (
@@ -132,6 +138,73 @@ fn a_downgrade_with_force_moves_the_file_back_first() {
         "{out}{err}"
     );
     assert!(s.has("deny.toml") && !s.has(".scaffold/deny.toml"));
+}
+
+/// A `mise` that renders with the binary under test, as the new runner would.
+fn fake_new_runner(s: &Setup) {
+    let mise = s.bin.path().join("mise");
+    std::fs::write(
+        &mise,
+        format!(
+            "#!/bin/sh\nif [ \"$1\" = x ]; then shift 3; exec \"{}\" \"$@\"; fi\nexit 0\n",
+            env!("CARGO_BIN_EXE_pantheon-scaffold")
+        ),
+    )
+    .unwrap();
+    std::fs::set_permissions(&mise, std::fs::Permissions::from_mode(0o755)).unwrap();
+}
+
+#[test]
+fn an_upgrade_dry_run_prints_the_plan_of_the_new_runner_and_writes_nothing() {
+    let s = setup();
+    fake_new_runner(&s);
+    let root = s.repo.path();
+    let pin = |v: &str, c: char| {
+        format!(
+            "amends \"package://github.com/pantheon-org/pantheon-scaffold/releases/download/v{v}/pantheon-scaffold@{v}::sha256:{}#/Config.pkl\"\n\nreleaseAutomerge = \"variable\"\n",
+            c.to_string().repeat(64)
+        )
+    };
+    std::fs::write(root.join(".scaffold/config.pkl"), pin("0.1.0", 'a')).unwrap();
+    std::fs::write(
+        root.join(".mise.toml"),
+        "[tools]\n\"github:pantheon-org/pantheon-scaffold\" = \"0.1.0\"\n",
+    )
+    .unwrap();
+    let gh = s.bin.path().join("gh");
+    std::fs::write(&gh, "#!/bin/sh\nexit 0\n").unwrap();
+    std::fs::set_permissions(&gh, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let release = format!("{}  pantheon-scaffold@0.2.0\n", "c".repeat(64));
+    let base = serve(release);
+    let (code, out, err) = s.run_with_base(&["upgrade", "0.2.0", "--dry-run"], &base);
+    assert_eq!(code, 0, "{out}{err}");
+    assert!(
+        out.contains("move      deny.toml -> .scaffold/deny.toml"),
+        "{out}{err}"
+    );
+    assert!(s.has("deny.toml") && !s.has(".scaffold/deny.toml"));
+    assert_eq!(
+        std::fs::read_to_string(root.join(".scaffold/config.pkl")).unwrap(),
+        pin("0.1.0", 'a')
+    );
+}
+
+/// Answers every request with `body`.
+fn serve(body: String) -> String {
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    std::thread::spawn(move || {
+        while let Ok((mut stream, _)) = listener.accept() {
+            let mut request = [0u8; 4096];
+            let _ = stream.read(&mut request);
+            let _ = write!(
+                stream,
+                "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                body.len()
+            );
+        }
+    });
+    base
 }
 
 #[test]

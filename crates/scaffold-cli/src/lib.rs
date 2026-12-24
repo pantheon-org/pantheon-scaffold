@@ -1400,6 +1400,9 @@ fn run_upgrade(version: &str, flags: &Flags, env: &Env, io: &mut Io) -> Result<i
         io.say(&format!("{verb}  {change}"));
     }
     if report.dry_run {
+        if !flags.no_render {
+            preview_plan(version, &options, flags, io);
+        }
         io.say("dry run: the release was verified, nothing was changed");
         return Ok(EXIT_OK);
     }
@@ -1424,6 +1427,38 @@ fn run_upgrade(version: &str, flags: &Flags, env: &Env, io: &mut Io) -> Result<i
     }
     say_telemetry_notice(&flags.root.join(&config), &mut *io);
     Ok(EXIT_OK)
+}
+
+/// The file plan of a dry run (#396). A plan that cannot be made is a warning: the release is still verified.
+fn preview_plan(
+    version: &str,
+    options: &scaffold_core::upgrade::UpgradeOptions,
+    flags: &Flags,
+    io: &mut Io,
+) {
+    use scaffold_core::upgrade::SystemDeps;
+    let planned = scratch_dir().and_then(|scratch| {
+        let deps = SystemDeps {
+            eval: eval_options(flags),
+            trusted: Some(scratch.path().to_path_buf()),
+            ..SystemDeps::default()
+        };
+        io.say("the file plan of the new runner, made on a throwaway copy:");
+        scaffold_core::upgrade_preview::preview(
+            &flags.root,
+            scratch.path(),
+            version,
+            options,
+            &deps,
+        )
+    });
+    match planned {
+        Ok(0) => {}
+        Ok(code) => io.complain(&format!(
+            "warning: the render after this upgrade would exit {code}, as reported above"
+        )),
+        Err(reason) => io.complain(&format!("warning: the file plan was not made: {reason}")),
+    }
 }
 
 /// Before a downgrade: the files a newer version moved go back, while the pins still name a package that lists them

@@ -540,7 +540,11 @@ fn dry_run_warns_and_lists_the_release_automerge_line_without_writing() {
     assert_eq!(r.code, 0, "{}", r.err);
     assert_eq!(
         r.err,
-        format!("warning: {}", scaffold_core::release_automerge::NOTICE)
+        // This repository has no git, so there is no file plan, which is a warning and no failure.
+        format!(
+            "warning: {}\nwarning: the file plan was not made: the root is not a git repository",
+            scaffold_core::release_automerge::NOTICE
+        )
     );
     assert!(
         r.out

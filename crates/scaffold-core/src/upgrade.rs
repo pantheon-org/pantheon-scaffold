@@ -71,6 +71,8 @@ pub struct SystemDeps {
     pub mise: OsString,
     /// How pkl is run for the evaluation that comes before the pins move.
     pub eval: crate::pkl::EvalOptions,
+    /// A folder whose mise config is trusted for this run: the throwaway copy a dry run previews in.
+    pub trusted: Option<PathBuf>,
 }
 
 impl Default for SystemDeps {
@@ -79,6 +81,7 @@ impl Default for SystemDeps {
             gh: "gh".into(),
             mise: "mise".into(),
             eval: crate::pkl::EvalOptions::default(),
+            trusted: None,
         }
     }
 }
@@ -119,7 +122,11 @@ impl Deps for SystemDeps {
         } else {
             (*program).into()
         };
-        let status = std::process::Command::new(program)
+        let mut command = std::process::Command::new(program);
+        if let Some(folder) = &self.trusted {
+            command.env("MISE_TRUSTED_CONFIG_PATHS", folder);
+        }
+        let status = command
             .args(args)
             .current_dir(cwd)
             .stdin(std::process::Stdio::null())

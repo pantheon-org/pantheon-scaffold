@@ -67,8 +67,8 @@ local function mittsSteps(): List<Steps.Step> = List(
     uses = Pins.cache
     `with` = new Mapping {
       ["path"] = "~/.cache/mitts"
-      ["key"] = "mitts-store-${{ runner.os }}-${{ hashFiles('**/Cargo.lock') }}"
-      ["restore-keys"] = "mitts-store-${{ runner.os }}-"
+      ["key"] = "mitts-store-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/Cargo.lock') }}"
+      ["restore-keys"] = "mitts-store-${{ runner.os }}-${{ runner.arch }}-"
     }
   },
   new Steps.Step {

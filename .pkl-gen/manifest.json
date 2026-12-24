@@ -537,7 +537,7 @@
     },
     ".github/workflows/testing.yml": {
       "class": "owned",
-      "hash": "ab33e6582a61efaae405456f50fd87309b2f6abdfe3911af7c6abc0be8946d86",
+      "hash": "dcd1e4db46dd7d299abab33b0d65d5d872899837491ca56bb12cf46f025e4290",
       "builtins": [
         "rust-ci",
         "inline-scripts",

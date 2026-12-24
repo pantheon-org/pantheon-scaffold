@@ -1154,6 +1154,9 @@ fn run_migrate(flags: &Flags, env: &Env, io: &mut Io) -> Result<i32, String> {
     for warning in scaffold_core::duplicates::warnings(&contract, &flags.root) {
         io.say(&format!("duplicate  {warning}"));
     }
+    for warning in scaffold_core::own_report::warnings(&contract, &flags.root) {
+        io.say(&format!("report     {warning}"));
+    }
     let mut migration = Migration {
         flags,
         shadowing,

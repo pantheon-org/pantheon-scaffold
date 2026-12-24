@@ -103,6 +103,25 @@ fn the_files_each_kind_of_repository_gets() {
     );
 }
 
+/// What the shared comment recipe of issue #530 changed in `agnix.yml`: the comment steps skip a read-only token, a notice says so, and the
+/// labels of the issue step are its parameters. The pinned upstream copy predates all three. Other workflows are returned unchanged.
+fn without_agnix_shared_recipe(text: &str) -> String {
+    if !text.contains("## agnix") {
+        return text.to_owned();
+    }
+    let labels = regex::Regex::new(r"(?m)^ *(?:WARNING_)?ISSUE_LABEL: .*\n").expect("valid");
+    let notice =
+        regex::Regex::new(r"(?m)^    - name: Say why there is no comment\n(?:      .*\n)+")
+            .expect("valid");
+    let text = labels.replace_all(text, "");
+    let text = notice.replace(&text, "");
+    // The guard as the YAML writes it: quoted, with each apostrophe doubled, or plain.
+    let guard = "github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork == false && github.actor != 'dependabot[bot]'";
+    let quoted = format!("'!cancelled() && {}'", guard.replace('\'', "''"));
+    text.replace(&quoted, "github.event_name == 'pull_request'")
+        .replace(guard, "github.event_name == 'pull_request'")
+}
+
 /// The path policy moved agnix's write permissions from the workflow to its job, so the `changes` classifier job does not inherit
 /// `issues: write` and `pull-requests: write` (zizmor's `excessive-permissions`). The pinned upstream copy predates that; move the
 /// permissions the same way before comparing.
@@ -125,6 +144,7 @@ fn equals_under_p1(contract: &Value, path: &str, upstream: &str) {
     let rendered = without_path_policy(&without_cargo_cache_step(&without_download_retry(
         content(contract, path),
     )));
+    let rendered = without_agnix_shared_recipe(&rendered);
     let upstream = if path.ends_with("agnix.yml") {
         with_agnix_permissions_on_the_job(upstream)
     } else {

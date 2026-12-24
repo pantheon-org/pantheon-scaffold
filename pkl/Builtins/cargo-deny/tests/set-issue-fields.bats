@@ -2,7 +2,7 @@
 # shellcheck disable=SC2016
 
 setup() {
-  load test_helper
+  load ../../../../tests/shell/test_helper
   common_setup
   export PRIORITY_FIELD_ID=101 EFFORT_FIELD_ID=102 READINESS_FIELD_ID=103 POST_FAILS=""
   stub gh '

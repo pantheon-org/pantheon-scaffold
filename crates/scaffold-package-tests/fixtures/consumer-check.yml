@@ -36,6 +36,7 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
+      pull-requests: write
     env:
       GITHUB_TOKEN: ${{ github.token }}
     steps:
@@ -48,6 +49,7 @@ jobs:
           install: false
           cache: false
       - name: Install the pinned tools from the lock file
+        id: install
         run: mise install --locked
       - name: Keep the package cache so an outage does not block the check
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -56,4 +58,37 @@ jobs:
           key: pantheon-scaffold-${{ hashFiles('.scaffold.pkl', '.scaffold/**') }}
           restore-keys: pantheon-scaffold-
       - name: Check that the scaffold files match the render
-        run: mise x -- pantheon-scaffold check --attempts 3
+        id: check
+        run: |
+          set -o pipefail
+          mise x -- pantheon-scaffold check --attempts 3 2>&1 | tee "$RUNNER_TEMP/scaffold-check.log"
+      - name: Assemble the scaffold check comment
+        if: "!cancelled() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork == false && github.actor != 'dependabot[bot]'"
+        continue-on-error: true
+        env:
+          INSTALL_OUTCOME: ${{ steps.install.outcome }}
+          CHECK_OUTCOME: ${{ steps.check.outcome }}
+          CHECK_LOG: ${{ runner.temp }}/scaffold-check.log
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: bash .github/scripts/scaffold-check-comment.sh comment.md
+      - name: Find the scaffold check comment
+        id: find-comment
+        if: "!cancelled() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork == false && github.actor != 'dependabot[bot]'"
+        continue-on-error: true
+        uses: peter-evans/find-comment@b30e6a3c0ed37e7c023ccd3f1db5c6c0b0c23aad # v4.0.0
+        with:
+          issue-number: ${{ github.event.pull_request.number }}
+          comment-author: github-actions[bot]
+          body-includes: <!-- scaffold-check-report -->
+      - name: Post or update the scaffold check comment
+        if: "!cancelled() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork == false && github.actor != 'dependabot[bot]' && (failure() || steps.find-comment.outputs.comment-id != '')"
+        continue-on-error: true
+        uses: peter-evans/create-or-update-comment@e8674b075228eee787fea43ef493e45ece1004c9 # v5.0.0
+        with:
+          comment-id: ${{ steps.find-comment.outputs.comment-id }}
+          issue-number: ${{ github.event.pull_request.number }}
+          edit-mode: replace
+          body-path: comment.md
+      - name: Say why there is no comment
+        if: "!cancelled() && github.event_name == 'pull_request' && (github.event.pull_request.head.repo.fork == true || github.event.pull_request.user.login == 'dependabot[bot]')"
+        run: 'echo "::notice::No scaffold check comment: a pull request from a fork or from Dependabot has a read-only token. The cause is in this log."'

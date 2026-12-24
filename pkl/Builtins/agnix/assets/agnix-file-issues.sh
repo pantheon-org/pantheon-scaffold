@@ -311,7 +311,7 @@ while IFS= read -r entry; do
         echo ""
     } >"$BODY_FILE"
 
-    create_issue "$title" "$(marker "$rule" "$file")" bug "$file"
+    create_issue "$title" "$(marker "$rule" "$file")" "${ISSUE_LABEL:-bug}" "$file"
     if [ -n "$CREATED" ]; then
         printf '%s\n' "- \`${rule}\` in \`${file}\`: #${CREATED}" >>"$TRACKED_FILE"
     fi
@@ -412,7 +412,7 @@ while IFS= read -r entry; do
         continue
     fi
 
-    create_issue "$title" "$mark" enhancement "${SHOWN_FILES[@]}"
+    create_issue "$title" "$mark" "${WARNING_ISSUE_LABEL:-enhancement}" "${SHOWN_FILES[@]}"
     if [ -n "$CREATED" ]; then
         printf '%s\n' "- warnings \`${rule}\` in ${count} ${plural}: #${CREATED}" >>"$TRACKED_FILE"
     fi

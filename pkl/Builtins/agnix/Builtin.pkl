@@ -105,19 +105,17 @@ function workflow(opts: Config.Options): Workflows.Workflow =
               (cd base && agnix -c ../.agnix.toml --format json . > ../agnix-base.json) || true\#n
               """#
           }
-          new {
-            name = "File issues for findings"
-            `continue-on-error` = true
-            env = new Mapping {
-              ["GH_TOKEN"] = "${{ github.token }}"
-              ["GITHUB_REPOSITORY"] = "${{ github.repository }}"
-              ["MODE"] = "${{ github.event_name == 'push' && 'main' || 'pr' }}"
-              ["PR_NUMBER"] = "${{ github.event.pull_request.number }}"
-              ["RUN_URL"] = "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
-              ["TRACKED_FILE"] = "tracked-issues.md"
-            }
-            run = "bash .github/scripts/agnix-file-issues.sh agnix.json"
-          }
+          Shared.issueStep(
+            "File issues for findings",
+            null,
+            "bash .github/scripts/agnix-file-issues.sh agnix.json",
+            Map("ISSUE_LABEL", "bug", "WARNING_ISSUE_LABEL", "enhancement"),
+            Map(
+              "MODE", "${{ github.event_name == 'push' && 'main' || 'pr' }}",
+              "PR_NUMBER", "${{ github.event.pull_request.number }}",
+              "TRACKED_FILE", "tracked-issues.md"
+            )
+          )
           new {
             name = "Find errors this pull request introduces"
             id = "gate"
@@ -131,30 +129,13 @@ function workflow(opts: Config.Options): Workflows.Workflow =
             `if` = "github.event_name == 'pull_request'"
             run = "bash .github/scripts/agnix-assemble-comment.sh"
           }
-          new {
-            name = "Find existing agnix comment"
-            id = "find-comment"
-            `if` = "github.event_name == 'pull_request'"
-            `continue-on-error` = true
-            uses = Pins.findComment
-            `with` = new Mapping {
-              ["issue-number"] = "${{ github.event.pull_request.number }}"
-              ["comment-author"] = "github-actions[bot]"
-              ["body-includes"] = "## agnix"
-            }
-          }
-          new {
-            name = "Post or update agnix comment"
-            `if` = "github.event_name == 'pull_request'"
-            `continue-on-error` = true
-            uses = Pins.createOrUpdateComment
-            `with` = new Mapping {
-              ["comment-id"] = "${{ steps.find-comment.outputs.comment-id }}"
-              ["issue-number"] = "${{ github.event.pull_request.number }}"
-              ["edit-mode"] = "replace"
-              ["body-path"] = "comment.md"
-            }
-          }
+          ...Shared.commentSteps(new Shared.StickyComment {
+            findName = "Find existing agnix comment"
+            postName = "Post or update agnix comment"
+            marker = "## agnix"
+            condition = Shared.commentGuard
+            notice = "No agnix comment: a pull request from a fork or from Dependabot has a read-only token. The findings are annotations on the changed files."
+          })
           new {
             name = "Fail on introduced errors"
             `if` = "github.event_name == 'pull_request' && steps.gate.outcome == 'failure'"

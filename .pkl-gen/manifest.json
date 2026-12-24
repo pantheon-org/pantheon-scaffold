@@ -122,7 +122,7 @@
     },
     ".github/renovate.json5": {
       "class": "owned",
-      "hash": "5d45686d5b60fb198013d8563649badc9043ae8b3ccc23e5caadaa62b84d9420",
+      "hash": "32807f802a27ebd69af3ef925b9f11a33a3e1c5ababb050e6ce4829b2059fb48",
       "builtins": [
         "renovate"
       ]
@@ -136,7 +136,7 @@
     },
     ".github/scripts/agnix-file-issues.sh": {
       "class": "owned",
-      "hash": "00b086909f7d1520688851aebbeb77fa42f776681c7c6b21b5bf3efded0f1ed1",
+      "hash": "8fd0fa86e472a9bbec6ced9c88485a7553761ec28896d0cdd2d93c20a66e98e3",
       "builtins": [
         "agnix"
       ]
@@ -167,6 +167,13 @@
       "hash": "198330e5b949058cba91bbfc679ed7c0319dabc6c669d47c536726c9bccdc7e2",
       "builtins": [
         "secrets"
+      ]
+    },
+    ".github/scripts/cargo-deny-report.sh": {
+      "class": "owned",
+      "hash": "9ed91ca1881d9c0d45ecf37018ec507764a254acba45e8c212b2bae0a24714d7",
+      "builtins": [
+        "cargo-deny"
       ]
     },
     ".github/scripts/cargo-deny.sh": {
@@ -264,9 +271,16 @@
         "rust-ci"
       ]
     },
+    ".github/scripts/checks-summary.sh": {
+      "class": "owned",
+      "hash": "ca8e3f50b6b167861d32723d405c4c0816b3e55eeaea223e6594855769b17c22",
+      "builtins": [
+        "checks-summary"
+      ]
+    },
     ".github/scripts/ctxharness-file-issues.sh": {
       "class": "owned",
-      "hash": "fb33c300e8f3546689811bf32ed9cf6029783b5fbb277ad84fb860a9b99688f9",
+      "hash": "79a7fbab69a7d9e38d7d4cd0ea5be4f560369e74f6d434ac5878de1c25f65f0f",
       "builtins": [
         "ctxharness"
       ]
@@ -341,6 +355,20 @@
         "release-bump"
       ]
     },
+    ".github/scripts/scaffold-check-comment.sh": {
+      "class": "owned",
+      "hash": "719c7afb73d6d8c22218c7017260e4f6d7c9140d4e8437d4bd691a83b0ea078a",
+      "builtins": [
+        "scaffold-check"
+      ]
+    },
+    ".github/scripts/set-issue-fields.sh": {
+      "class": "owned",
+      "hash": "68f18dc858d669b584765c6923e278915627c19db75dc7b697712a04ed156b8f",
+      "builtins": [
+        "cargo-deny"
+      ]
+    },
     ".github/scripts/sync-labels.sh": {
       "class": "owned",
       "hash": "678d96a3de3cdd340a2d7e1a0c358f3d1ce475d4fe46f2c6767dfe3c6edb6467",
@@ -354,7 +382,7 @@
     },
     ".github/workflows/analysis.yml": {
       "class": "owned",
-      "hash": "6c98031a7186ab549d4b90293e2cd429b1d758d3f5e005f94e5a3299ceec6cd8",
+      "hash": "ea1e483ddfffafbe382ef5a70718cc4191e531fd370a0dde5d1211e2682d32bc",
       "builtins": [
         "zizmor",
         "agnix",
@@ -372,9 +400,16 @@
     },
     ".github/workflows/cargo-deny.yml": {
       "class": "owned",
-      "hash": "83638a8382e7cfe287a43a8fae2885139022c589efc30451d4a268bb9d05f643",
+      "hash": "77183c9b0a14fabd8f5dee10affdc7404e4a22100c3191783e93923569b77a67",
       "builtins": [
         "cargo-deny"
+      ]
+    },
+    ".github/workflows/checks-summary.yml": {
+      "class": "owned",
+      "hash": "6895cd3d3fa99689cad780780ac81642665abe71583d990e58760aec12b792f7",
+      "builtins": [
+        "checks-summary"
       ]
     },
     ".github/workflows/commit-types.yml": {
@@ -495,7 +530,7 @@
     },
     ".github/workflows/testing.yml": {
       "class": "owned",
-      "hash": "555ac5750c351bcb8af1ef16ad18ec154729dede002d263f75afaffcae16276b",
+      "hash": "8f249c4d8bb4ecbe6534167116a4cac9c517e167794ef14fe74bd366eca51127",
       "builtins": [
         "rust-ci",
         "inline-scripts",
@@ -574,7 +609,7 @@
     "presets/labels.pkl": "308c3729d9335fadb96ddb2a10334faa3c7dbadd765589020cfa76c3108174ad",
     "presets/own-deny.pkl": "d38d4d58785dc046fb7ebb4a9eb0d8fcf9a7b7b31d584befbd893f65d8f0d2e9",
     "presets/renovate.pkl": "4a16de92ed8785dcf195d993e9ad7d8fc3015ef1d043cc5e5961f7b77c0b7ddc",
-    "presets/reporter-worker-deny.pkl": "98ccbea740244d35a08f6674b511e82173a1e3222f327439efeb299eb8054dee",
+    "presets/reporter-worker-deny.pkl": "1ced413e7474e8ffdd3845fe9782b60980c972f83da137df1f0d5692d49510b5",
     "presets/reporter-worker.pkl": "b376b1b8646fabdeff3be36b338b3ec05de87504e75fc378adae428953a389e1",
     "presets/rust-ci.pkl": "731643b59e5ba557c6c061abfb904a9ff16add295bfc9a74f4dec143368a69fe",
     "presets/scaffold-check.pkl": "24665bdcf0b2ec2a92544f595fd7638fd522359eaff1bd85c04dfc44ef2d565a"

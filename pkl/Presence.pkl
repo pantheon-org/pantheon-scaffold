@@ -20,6 +20,7 @@ const builtinNames: List<String> = List(
   "biome",
   "branch-skew",
   "cargo-deny",
+  "checks-summary",
   "claude-settings",
   "codeql",
   "coderabbit",
@@ -118,7 +119,7 @@ const toolOwners: Map<String, List<String>> = Map(
   "yq", List("hk", "inline-scripts"),
   "shellcheck", List("actionlint", "hk"),
   "betterleaks", List("secrets"),
-  "jq", List("agnix", "ctxharness", "inline-scripts", "issue-review", "plumber", "release-automerge", "release-bump", "release-please", "rulesets", "secrets", "telemetry")
+  "jq", List("agnix", "cargo-deny", "checks-summary", "ctxharness", "inline-scripts", "issue-review", "plumber", "release-automerge", "release-bump", "release-please", "rulesets", "secrets", "telemetry")
 )
 
 const alwaysTools: List<String> = List("pkl", "runner")

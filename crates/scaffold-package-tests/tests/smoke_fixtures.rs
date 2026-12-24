@@ -24,7 +24,7 @@ fn smoke_case_a_and_smoke_case_b_render_the_same_file_under_names_that_differ_on
 }
 
 #[test]
-fn the_phase_3_fixtures_render_the_same_26_files_with_the_default_and_with_all_features() {
+fn the_phase_3_fixtures_render_the_same_28_files_with_the_default_and_with_all_features() {
     let expected = [
         ".claude/settings.json",
         ".github/scripts/agnix-assemble-comment.sh",
@@ -33,6 +33,7 @@ fn the_phase_3_fixtures_render_the_same_26_files_with_the_default_and_with_all_f
         ".github/scripts/auto-rebase.sh",
         ".github/scripts/betterleaks-assemble-comment.sh",
         ".github/scripts/betterleaks-scan.sh",
+        ".github/scripts/cargo-deny-report.sh",
         ".github/scripts/cargo-deny.sh",
         ".github/scripts/changed-paths.sh",
         ".github/scripts/check-branch-skew.sh",
@@ -45,6 +46,8 @@ fn the_phase_3_fixtures_render_the_same_26_files_with_the_default_and_with_all_f
         ".github/scripts/label-conflicts.sh",
         ".github/scripts/pr-agent-served-by.sh",
         ".github/scripts/release-automerge.sh",
+        ".github/scripts/scaffold-check-comment.sh",
+        ".github/scripts/set-issue-fields.sh",
         ".github/scripts/sync-labels.sh",
         ".mise.toml",
         ".rumdl.toml",

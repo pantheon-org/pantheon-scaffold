@@ -2,7 +2,8 @@
 
 use scaffold_package_tests::pkg::{
     asset_path, content, expect_pins, file, git_blob_sha, mode, paths, read, render, unpin,
-    upstream_json, without_cargo_cache_step, without_cargo_deny_cache_step, without_path_policy,
+    upstream_json, without_cargo_cache_step, without_cargo_deny_advisory_report,
+    without_cargo_deny_cache_step, without_path_policy,
 };
 use scaffold_package_tests::{compare_workflows, parse_toml};
 use serde_json::Value;
@@ -11,14 +12,16 @@ use std::sync::LazyLock;
 static SLICE: LazyLock<Value> = LazyLock::new(|| render("slice"));
 
 #[test]
-fn the_slice_renders_the_three_workflows_five_verbatim_files_and_no_external_file() {
+fn the_slice_renders_the_three_workflows_seven_verbatim_files_and_no_external_file() {
     assert_eq!(
         paths(&SLICE),
         [
+            ".github/scripts/cargo-deny-report.sh",
             ".github/scripts/cargo-deny.sh",
             ".github/scripts/changed-paths.sh",
             ".github/scripts/check-inline-scripts.sh",
             ".github/scripts/check-toolchain-version.sh",
+            ".github/scripts/set-issue-fields.sh",
             ".github/workflows/cargo-deny.yml",
             ".github/workflows/inline-scripts.yml",
             ".github/workflows/rust-ci.yml",
@@ -34,7 +37,7 @@ fn yml_equals_the_pinned_copy(name: &str) {
     ));
     let rendered = content(&SLICE, &format!(".github/workflows/{name}.yml"));
     let rendered = without_path_policy(&without_cargo_deny_cache_step(&without_cargo_cache_step(
-        rendered,
+        &without_cargo_deny_advisory_report(rendered),
     )));
     let result = compare_workflows(&unpin(&upstream), &unpin(&rendered)).unwrap();
     assert!(result.equal, "{:?}", result.differences);

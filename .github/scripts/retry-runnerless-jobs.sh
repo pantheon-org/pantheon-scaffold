@@ -2,7 +2,7 @@
 #
 # retry-runnerless-jobs.sh
 #
-# Re-runs the failed jobs of a finished `ci` or `mutation` run when every one of them is a macOS job that never got a runner: GitHub
+# Re-runs the failed jobs of a finished `ci`, `mutation` or `release` run when every one of them is a macOS job that never got a runner: GitHub
 # sometimes cancels the `macos-latest` job of a pull request after it waited for a machine that never came, and the red check says nothing
 # about the change. Run by .github/workflows/retry-runnerless.yml when a run of a workflow it watches completes without success.
 #
@@ -13,6 +13,9 @@
 # files the same run twice. A `ci` run gets an issue of its own. Any other workflow (the nightly `mutation`
 # run, #591) adds a comment to its open `<workflow>: main run ... is red` issue when there is one, so a run that stays red night after night
 # keeps one issue rather than filing one a night.
+#
+# A `release` run is a tag push, so its branch is the tag. When one ends red and is not retried, one Bug issue says what was published:
+# nothing, a pre-release, or a release that is or is not marked Latest (#843). A dry run started by hand is on a branch and files nothing.
 #
 # Env: GH_TOKEN (a token that may re-run workflows and read the runs), GH_REPO (owner/name), RUN_ID, RUN_ATTEMPT (the run that finished),
 #      HEAD_BRANCH (its branch), RUN_URL (the run's link, for the issue), MAX_ATTEMPTS (default 3, so at most two retries),
@@ -125,15 +128,8 @@ comment_on_open_issue() {
 # file_main_failure_issue: files one Bug issue for the red run on main, unless an issue with its marker already exists. For a workflow
 # other than ci, an open issue of that workflow gets a comment instead.
 file_main_failure_issue() {
-  local marker="<!-- ci-failure: $RUN_ID -->" issues existing body url
-  if ! issues="$(GH_TOKEN="$issues_token" gh issue list --repo "$GH_REPO" --state all --limit 500 \
-    --json number,body 2> /dev/null)"; then
-    echo "::warning::Could not list the issues; no issue filed for run $RUN_ID."
-    return 1
-  fi
-  existing="$(jq -r --arg m "$marker" '
-    [ .[] | select((.body // "") | contains($m)) | .number ] | min // empty
-  ' <<< "$issues")"
+  local marker="<!-- ci-failure: $RUN_ID -->" existing body
+  existing="$(issue_for_marker "$marker")" || return 1
   if [ -n "$existing" ]; then
     echo "Issue #$existing already tracks run $RUN_ID."
     return 0
@@ -172,8 +168,25 @@ file_main_failure_issue() {
     echo "$marker"
   } > "$body"
 
+  create_bug_issue "$workflow: main run $RUN_ID is red" "$body"
+}
+
+# issue_for_marker <marker>: prints the number of the issue, open or closed, that carries the marker, or nothing.
+issue_for_marker() {
+  local issues
+  if ! issues="$(GH_TOKEN="$issues_token" gh issue list --repo "$GH_REPO" --state all --limit 500 \
+    --json number,body 2> /dev/null)"; then
+    echo "::warning::Could not list the issues; no issue filed for run $RUN_ID." >&2
+    return 1
+  fi
+  jq -r --arg m "$1" '[ .[] | select((.body // "") | contains($m)) | .number ] | min // empty' <<< "$issues"
+}
+
+# create_bug_issue <title> <body file>: files the Bug issue, sets its fields and removes the body file.
+create_bug_issue() {
+  local title="$1" body="$2" url
   if url="$(GH_TOKEN="$issues_token" gh issue create --repo "$GH_REPO" --type Bug \
-    --title "$workflow: main run $RUN_ID is red" --body-file "$body" < /dev/null)"; then
+    --title "$title" --body-file "$body" < /dev/null)"; then
     echo "Filed issue ${url}."
     GH_TOKEN="$issues_token" bash "$(dirname "$0")/set-issue-fields.sh" "${url##*/}" Priority=Urgent Effort=Medium Readiness=Ready
   else
@@ -182,6 +195,75 @@ file_main_failure_issue() {
     return 1
   fi
   rm -f "$body"
+}
+
+# release_state: one sentence saying how far the release of the tag got. A draft cannot be read with contents: read, so a tag
+# with no readable release is one that was not published.
+release_state() {
+  local prerelease latest
+  if ! prerelease="$(GH_TOKEN="$issues_token" gh api "repos/$GH_REPO/releases/tags/$HEAD_BRANCH" --jq .prerelease 2>&1)"; then
+    if [[ "$prerelease" == *"HTTP 404"* ]]; then
+      echo "$HEAD_BRANCH is not published: it is still a draft, or has no release."
+    else
+      echo "The release of $HEAD_BRANCH could not be read; check the Releases page."
+    fi
+  elif [ "$prerelease" = true ]; then
+    echo "$HEAD_BRANCH is published as a pre-release and not marked Latest."
+  elif latest="$(GH_TOKEN="$issues_token" gh api "repos/$GH_REPO/releases/latest" --jq .tag_name 2> /dev/null)" && [ "$latest" = "$HEAD_BRANCH" ]; then
+    echo "$HEAD_BRANCH is published and marked Latest."
+  else
+    echo "$HEAD_BRANCH is published, but not marked Latest."
+  fi
+}
+
+# file_release_failure_issue: files one Bug issue for a red release run of a tag, saying what was and was not published (#843).
+file_release_failure_issue() {
+  local marker="<!-- ci-failure: $RUN_ID -->" existing body
+  [ "$workflow" = "release" ] || return 0
+  case "$HEAD_BRANCH" in v[0-9]*) ;; *) return 0 ;; esac
+  existing="$(issue_for_marker "$marker")" || return 1
+  if [ -n "$existing" ]; then
+    echo "Issue #$existing already tracks run $RUN_ID."
+    return 0
+  fi
+  body="$(mktemp)"
+  {
+    echo "## What happened"
+    echo ""
+    run_summary
+    echo ""
+    release_state
+    echo ""
+    echo "What to do: docs/release-process.md says how to recover, by the job that failed."
+    echo ""
+    echo "## Consumer impact"
+    echo ""
+    echo "None: repository-internal CI of this repository."
+    echo ""
+    echo "## Acceptance criteria"
+    echo ""
+    echo "- [ ] the release run of \`$HEAD_BRANCH\` is green"
+    echo "- [ ] \`$HEAD_BRANCH\` is published and promoted, or a later version replaces it"
+    echo ""
+    echo "## Conditions of satisfaction"
+    echo ""
+    echo "The release of \`$HEAD_BRANCH\` is no longer part way."
+    echo ""
+    echo "$marker"
+  } > "$body"
+  create_bug_issue "release: $HEAD_BRANCH run $RUN_ID is red" "$body"
+}
+
+# report_red_run <reason>: says that the run stays red, where the workflow and the branch ask for it.
+report_red_run() {
+  if [ "$workflow" = "release" ]; then
+    file_release_failure_issue || return 1
+    return 0
+  fi
+  if [ "$HEAD_BRANCH" = "main" ]; then
+    file_main_failure_issue || return 1
+  fi
+  comment_on_release_pr "$1"
 }
 
 # comment_on_release_pr <reason>: a red `ci` run on a release-please branch says so on the open release pull request, once per run (the run's
@@ -227,19 +309,13 @@ comment_on_release_pr() {
 
 if [ -n "$retry_block" ]; then
   echo "Not retrying: $retry_block"
-  if [ "$HEAD_BRANCH" = "main" ]; then
-    file_main_failure_issue || exit 1
-  fi
-  comment_on_release_pr "$retry_block" || exit 1
+  report_red_run "$retry_block" || exit 1
   exit 0
 fi
 
 if [ "$RUN_ATTEMPT" -ge "$max" ]; then
   echo "::warning title=No macOS runner::Run $RUN_ID still had no macOS runner after $RUN_ATTEMPT attempts: ${names[*]}. Re-run it by hand."
-  if [ "$HEAD_BRANCH" = "main" ]; then
-    file_main_failure_issue || exit 1
-  fi
-  comment_on_release_pr "no macOS runner was available after $RUN_ATTEMPT attempts." || exit 1
+  report_red_run "no macOS runner was available after $RUN_ATTEMPT attempts." || exit 1
   exit 0
 fi
 

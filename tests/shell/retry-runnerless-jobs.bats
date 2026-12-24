@@ -9,7 +9,7 @@ setup() {
   # LATEST: the id of the newest ci run on the branch. RERUN_FAILS: the re-run call fails.
   # ISSUES: the open and closed issues gh lists; ISSUE_FAILS: creating the issue fails.
   # OPEN_ISSUES: the open issues (number, title) gh lists for a workflow other than ci; COMMENTS: the bodies of that issue's comments.
-  export COMMENT_FAILS="" JOBS="" LATEST=7 RERUN_FAILS="" ISSUES="[]" ISSUE_FAILS="" OPEN_ISSUES="[]" COMMENTS=""
+  export RELEASE_PRERELEASE="" RELEASE_ERROR="" LATEST_TAG=v1.1.0 COMMENT_FAILS="" JOBS="" LATEST=7 RERUN_FAILS="" ISSUES="[]" ISSUE_FAILS="" OPEN_ISSUES="[]" COMMENTS=""
   export RUN_URL="https://github.com/owner/name/actions/runs/7"
   stub gh '
 case "$*" in
@@ -28,6 +28,11 @@ case "$*" in
       shift
     done
     [ -z "$COMMENT_FAILS" ] || { echo "HTTP 403: Resource not accessible" >&2; exit 1; } ;;
+  "api repos/owner/name/releases/tags/v1.2.0 --jq .prerelease")
+    [ -z "$RELEASE_ERROR" ] || { echo "HTTP 502" >&2; exit 1; }
+    [ -n "$RELEASE_PRERELEASE" ] || { echo "gh: Not Found (HTTP 404)" >&2; exit 1; }
+    echo "$RELEASE_PRERELEASE" ;;
+  "api repos/owner/name/releases/latest --jq .tag_name") echo "$LATEST_TAG" ;;
   "issue comment "*)
     while [ "$#" -gt 0 ]; do
       if [ "$1" = "--body-file" ]; then cp "$2" "$STUB_DIR/comment-body.md"; fi
@@ -281,4 +286,71 @@ ran_and_failed=$'Mutation shard 3/8\x1fGitHub Actions 12\x1fubuntu-latest\x1f9\n
   HEAD_BRANCH=release-please--branches--main COMMENT_FAILS=1 JOBS=$'Docs drift\x1fGitHub Actions 12\x1fubuntu-latest\x1f5\n' run bash "$SCRIPTS/retry-runnerless-jobs.sh"
   [ "$status" -ne 0 ]
   assert_output_has "Could not comment on #55 for run 7: HTTP 403: Resource not accessible"
+}
+
+# A release run is a tag push, so its branch is the tag.
+release_env() {
+  export WORKFLOW_NAME=release WORKFLOW_ID=99 HEAD_BRANCH=v1.2.0
+}
+failed_build='Build the runner linux-x64\x1fGitHub Actions 12\x1fubuntu-latest\x1f9\n'
+
+@test "retry-runnerless-jobs: re-runs a release run whose macOS job never got a runner" {
+  release_env
+  JOBS="$runnerless_mac" run bash "$SCRIPTS/retry-runnerless-jobs.sh"
+  [ "$status" -eq 0 ]
+  assert_called "gh api -X POST repos/owner/name/actions/runs/7/rerun-failed-jobs"
+  refute_called "issue create"
+}
+
+@test "retry-runnerless-jobs: files an issue saying nothing was published when a release run stays red" {
+  release_env
+  RUN_ATTEMPT=3 JOBS="$runnerless_mac" run bash "$SCRIPTS/retry-runnerless-jobs.sh"
+  [ "$status" -eq 0 ]
+  refute_called "rerun-failed-jobs"
+  assert_called "issue create --repo owner/name --type Bug --title release: v1.2.0 run 7 is red --body-file "
+  assert_file_has "$STUBS/issue-body.md" "v1.2.0 is not published"
+  assert_file_has "$STUBS/issue-body.md" "- \`Rust binary darwin-arm64\`"
+  assert_file_has "$STUBS/issue-body.md" "<!-- ci-failure: 7 -->"
+}
+
+@test "retry-runnerless-jobs: says a red release run left a pre-release" {
+  release_env
+  RELEASE_PRERELEASE=true JOBS="$failed_build" run bash "$SCRIPTS/retry-runnerless-jobs.sh"
+  [ "$status" -eq 0 ]
+  assert_file_has "$STUBS/issue-body.md" "v1.2.0 is published as a pre-release"
+}
+
+@test "retry-runnerless-jobs: says a red release run's version is latest" {
+  release_env
+  RELEASE_PRERELEASE=false LATEST_TAG=v1.2.0 JOBS="$failed_build" run bash "$SCRIPTS/retry-runnerless-jobs.sh"
+  [ "$status" -eq 0 ]
+  assert_file_has "$STUBS/issue-body.md" "v1.2.0 is published and marked Latest"
+}
+
+@test "retry-runnerless-jobs: says a red release run's version is published but not latest" {
+  release_env
+  RELEASE_PRERELEASE=false LATEST_TAG=v1.3.0 JOBS="$failed_build" run bash "$SCRIPTS/retry-runnerless-jobs.sh"
+  [ "$status" -eq 0 ]
+  assert_file_has "$STUBS/issue-body.md" "v1.2.0 is published, but not marked Latest"
+}
+
+@test "retry-runnerless-jobs: still files the issue when the release cannot be read" {
+  release_env
+  RELEASE_ERROR=1 JOBS="$failed_build" run bash "$SCRIPTS/retry-runnerless-jobs.sh"
+  [ "$status" -eq 0 ]
+  assert_file_has "$STUBS/issue-body.md" "could not be read"
+}
+
+@test "retry-runnerless-jobs: does not file a second issue for the same release run" {
+  release_env
+  ISSUES='[{"number":12,"body":"<!-- ci-failure: 7 -->"}]' JOBS="$failed_build" run bash "$SCRIPTS/retry-runnerless-jobs.sh"
+  [ "$status" -eq 0 ]
+  refute_called "issue create"
+}
+
+@test "retry-runnerless-jobs: does not file an issue for a release dry run" {
+  release_env
+  HEAD_BRANCH=main JOBS="$failed_build" run bash "$SCRIPTS/retry-runnerless-jobs.sh"
+  [ "$status" -eq 0 ]
+  refute_called "issue create"
 }

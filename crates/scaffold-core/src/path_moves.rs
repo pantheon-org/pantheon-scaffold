@@ -335,10 +335,16 @@ mod tests {
             ("hk.shared.pkl", "a\n"),
             ("hk.pkl", hooks),
             ("own.pkl", "import \"hk.shared.pkl\"\n"),
+            ("owned.pkl", "import \"hk.shared.pkl\"\n"),
+            ("sub/seeded.pkl", "import \"hk.shared.pkl\"\n"),
+            ("notes.txt", "import \"hk.shared.pkl\"\n"),
         ]);
         let contract = contract_of(vec![
             owned(".scaffold/hk.shared.pkl", "a\n", Mode::Regular),
             seed("hk.pkl", "x\n"),
+            owned("owned.pkl", "x\n", Mode::Regular),
+            seed("sub/seeded.pkl", "x\n"),
+            seed("notes.txt", "x\n"),
         ]);
 
         repoint(
@@ -353,7 +359,13 @@ mod tests {
             hooks.replace("\"hk.shared.pkl\"", "\".scaffold/hk.shared.pkl\"")
         );
         // Only a file the contract seeds is rewritten: the rest is the owner's, and the move's `manual` text says so.
-        assert_eq!(get(&repo.root, "own.pkl"), "import \"hk.shared.pkl\"\n");
+        for kept in ["own.pkl", "owned.pkl", "sub/seeded.pkl", "notes.txt"] {
+            assert_eq!(
+                get(&repo.root, kept),
+                "import \"hk.shared.pkl\"\n",
+                "{kept}"
+            );
+        }
 
         repoint(
             &contract,

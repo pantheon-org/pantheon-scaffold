@@ -1,4 +1,4 @@
-//! The option tables of `docs/adopting.md` give each option one row (a repeated `mittsCi` row went unnoticed).
+//! The tables of `docs/adopting.md` give each option and command one row (a repeated `mittsCi` row went unnoticed).
 
 use std::collections::BTreeSet;
 
@@ -15,9 +15,9 @@ fn no_table_row_of_the_adopting_page_is_repeated() {
             seen.clear();
             continue;
         }
-        if let Some(name) = line
-            .strip_prefix("| `")
-            .and_then(|rest| rest.split('`').next())
+        // The first cell whole: two rows about one command may differ after its name.
+        if let Some(name) = line.split('|').nth(1).map(str::trim)
+            && name.starts_with('`')
             && !seen.insert(name)
         {
             repeated.push(name);

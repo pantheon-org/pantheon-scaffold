@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
-# Builds, checks or tests the workspace with Mitts where it is installed, and with cargo where it is not (ADR-0061, #735).
+# Builds, checks or tests the workspace with Mitts where it is installed, and with cargo where it is not.
 #
-#   bash .github/scripts/mitts-or-cargo.sh test --workspace --exclude scaffold-features --locked
+#   bash .github/scripts/mitts-or-cargo.sh test --workspace --locked
 #
-# The arguments are a cargo subcommand and its flags; Mitts takes the same ones. The mise tasks build, check and test:rust
-# call this script; run it through them, so the pinned tools the tests run (pkl, hk) are on the PATH rather than their shims. Mitts is pinned lazy in mise.toml, so it is installed only by `mise install --include-lazy`, and it has
-# no Intel macOS build. Once any version has been installed, mise keeps a `mitts` shim on the PATH, so the shim proves
-# nothing: `mise which mitts` resolves the pinned version, and only an executable it names counts as installed.
+# The arguments are a cargo subcommand and its flags; Mitts takes the same ones. Mitts restores the dependencies that another
+# worktree already built from one store on the machine. It counts as installed only when `mise which mitts` names an
+# executable: once any version has been installed, mise keeps a `mitts` shim on the PATH, so the shim proves nothing. Pin it
+# in mise.toml to use it; it has no Intel macOS build, so keep the pin lazy:
+#
+#   "github:alex09x/mitts" = { version = "0.6.3", lazy = true, lazy_bins = ["mitts"] }
 set -euo pipefail
 
 if [[ $# -eq 0 ]]; then
@@ -32,5 +34,5 @@ if [[ -n "$mitts" && -x "$mitts" ]]; then
 	exec "$mitts" "$@"
 fi
 
-echo "mitts-or-cargo: Mitts is not installed, building with cargo (mise install --include-lazy installs it)" >&2
+echo "mitts-or-cargo: Mitts is not installed, building with cargo (pin it in mise.toml, then: mise install --include-lazy)" >&2
 exec cargo "$@"

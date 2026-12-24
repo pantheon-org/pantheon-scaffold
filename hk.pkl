@@ -101,10 +101,12 @@ local prePush = new Mapping<String, Step> {
         glob = List("*.rs", "Cargo.toml", "Cargo.lock")
         check = "cargo clippy --workspace --all-targets --locked -- -W clippy::cognitive_complexity -W clippy::too_many_lines -W clippy::too_many_arguments -W clippy::type_complexity -D warnings"
     }
+    // Through Mitts where it is installed, so a push reuses the dependencies another worktree built, and cargo where it is not
+    // (ADR-0061). The script is rendered by the hk builtin (options.mittsHook).
     ["test"] {
         glob = List("*.rs", "Cargo.toml", "Cargo.lock")
         // A git hook exports GIT_DIR; clear it so tests that create their own repositories do not touch this one.
-        check = "env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE -u GIT_COMMON_DIR -u GIT_OBJECT_DIRECTORY -u GIT_ALTERNATE_OBJECT_DIRECTORIES -u GIT_QUARANTINE_PATH -u GIT_PREFIX -u GIT_CONFIG_PARAMETERS cargo test --workspace --exclude scaffold-features --locked"
+        check = "env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE -u GIT_COMMON_DIR -u GIT_OBJECT_DIRECTORY -u GIT_ALTERNATE_OBJECT_DIRECTORIES -u GIT_QUARANTINE_PATH -u GIT_PREFIX -u GIT_CONFIG_PARAMETERS bash .github/scripts/mitts-or-cargo.sh test --workspace --exclude scaffold-features --locked"
     }
     // CI's Mutation tests job runs cargo-mutants on the pull request diff. Do the same before the push when the branch changes mutated Rust
     // source or .cargo/mutants.toml, so a survivor is caught locally, but bound the run: run-mutation-tests.sh only mutates the packages

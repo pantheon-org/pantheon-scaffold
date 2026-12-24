@@ -143,6 +143,7 @@ function toolingFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
     when (p.has("rulesets") && opts.rulesets) { ...ownedBy("rulesets", rulesetsBuiltin.toolingFiles()) }
     when (p.has("rumdl")) { ...ownedBy("rumdl", rumdlBuiltin.toolingFiles(opts, p)) }
     when (p.has("claude-settings")) { ...ownedBy("claude-settings", claudeSettingsBuiltin.toolingFiles()) }
+    when (p.has("hk") && opts.mittsHook) { ...ownedBy("hk", hkBuiltin.toolingFiles()) }
   }
 
 /// .mise.toml, owned by the runner, holds the scaffold pins, settings, env and hooks; mise.toml is seeded once and belongs to the repository;

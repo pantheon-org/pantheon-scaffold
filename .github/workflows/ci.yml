@@ -143,6 +143,8 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -152,8 +154,14 @@ jobs:
         run: |
           rustup toolchain install 1.96.1 --profile minimal
           rustup default 1.96.1
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        with:
+          version: 2026.10.25
+          install: false
+          cache: false
+      - uses: ./.github/actions/mitts
       - name: Build the release tool
-        run: cargo build -p scaffold-release --locked
+        run: bash .github/scripts/mitts-or-cargo.sh build -p scaffold-release --locked
       - name: Check the record and report what is past review
         run: bash .github/scripts/check-not-doing.sh
 
@@ -168,6 +176,8 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -177,8 +187,14 @@ jobs:
         run: |
           rustup toolchain install 1.96.1 --profile minimal
           rustup default 1.96.1
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        with:
+          version: 2026.10.25
+          install: false
+          cache: false
+      - uses: ./.github/actions/mitts
       - name: Build the release tool
-        run: cargo build -p scaffold-release --locked
+        run: bash .github/scripts/mitts-or-cargo.sh build -p scaffold-release --locked
       - name: Check the verified dates
         run: bash .github/scripts/check-tools-freshness.sh
       - name: Report deny.toml ignores past their review date
@@ -209,10 +225,11 @@ jobs:
         run: |
           rustup toolchain install 1.96.1 --profile minimal
           rustup default 1.96.1
+      - uses: ./.github/actions/mitts
       - name: Install the pinned tools from the lock file
         run: mise install --locked
       - name: Build the CLIs
-        run: cargo build --locked -p scaffold-cli -p scaffold-release
+        run: bash .github/scripts/mitts-or-cargo.sh build --locked -p scaffold-cli -p scaffold-release
       - name: Check the reference pages and lint the specs
         run: mise x -- bash .github/scripts/check-cli-reference.sh
 
@@ -459,10 +476,11 @@ jobs:
         run: |
           rustup toolchain install 1.96.1 --profile minimal
           rustup default 1.96.1
+      - uses: ./.github/actions/mitts
       - name: Build the Rust runner
-        run: cargo build -p scaffold-cli --locked
+        run: bash .github/scripts/mitts-or-cargo.sh build -p scaffold-cli --locked
       - name: Build the Rust release tool
-        run: cargo build -p scaffold-release --locked
+        run: bash .github/scripts/mitts-or-cargo.sh build -p scaffold-release --locked
       - name: Render the 61 configurations and compare them with the frozen snapshot
         run: |
           mise x -- target/debug/scaffold-release baseline snapshot . target/debug/pantheon-scaffold "$RUNNER_TEMP/candidate"
@@ -498,8 +516,9 @@ jobs:
         run: |
           rustup toolchain install 1.96.1 --profile minimal
           rustup default 1.96.1
+      - uses: ./.github/actions/mitts
       - name: Build the Rust runner
-        run: cargo build -p scaffold-cli --locked
+        run: bash .github/scripts/mitts-or-cargo.sh build -p scaffold-cli --locked
       - name: Render a typescript and a rust consumer with options.bdd and run their seeded examples
         run: mise x -- bash .github/scripts/run-bdd-examples.sh "$PWD/target/debug/pantheon-scaffold" pkl
 

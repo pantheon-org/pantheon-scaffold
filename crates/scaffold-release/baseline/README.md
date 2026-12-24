@@ -113,3 +113,4 @@ Refresh history:
 - 2026-12-24, #864: 1 of the 61 configurations changed (the root render, which sets `agentPolicy`), in `.github/workflows/agent-policy.yml`, the new `agent-policy-trigger.yml`, `agent-policy-gate.sh`, `checks-summary.yml`, `.github/renovate.json5` and the manifest.
 - 2026-12-24, #864: 25 of the 61 configurations changed, in `checks-summary.sh` (it reads a commit status a tool entry asks for) and `checks-summary.yml` (the `Agent Policy` tool entry only where the gate is rendered); the root render also follows the gate and reads its `run-name`.
 - 2026-12-24, #868: 1 of the 61 configurations changed (the root render), only in the manifest, which records the hash of `presets/checks-summary.pkl`, whose comment changed.
+- 2026-12-24, #864: 1 of the 61 configurations changed (the root render), only in `check-rulesets.sh`, which counts the agent gate's commit status as produced.

@@ -308,6 +308,9 @@ mod tests {
                 .unwrap()
                 .is_empty()
         );
+        // A dry run lists the moves and makes none.
+        assert_eq!(undo(&after, &repo.root, "0.10.0", true).unwrap().len(), 2);
+        assert!(has(&repo.root, ".scaffold/a.toml") && !has(&repo.root, "a.toml"));
         let lines = undo(&after, &repo.root, "0.10.0", false).unwrap();
         assert_eq!(lines.len(), 2);
         assert_eq!(get(&repo.root, "s.json"), "{\"mine\":1}\n");

@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-pub const SUPPORTED_SCHEMA_VERSION: u32 = 3;
+pub const SUPPORTED_SCHEMA_VERSION: u32 = 4;
 
 /// The schema the pkl package is held to, compiled in so the runner needs no file next to it. It is generated from the types
 /// below by `examples/render-contract-schema.rs`; `contract_drift` fails when the committed file is not what the generator
@@ -120,6 +120,22 @@ pub struct Deprecation {
     pub instead: String,
 }
 
+/// A file the package has moved (ADR-0074): a copy at `from` fails `check`, and `render` moves it to `to` with its content.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct FileMove {
+    pub from: String,
+    pub to: String,
+    /// The package version that moved the file.
+    pub since: String,
+    /// Why, as a sentence without its full stop.
+    pub reason: String,
+    /// What the owner still has to edit by hand, when the move cannot rewrite it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub manual: Option<String>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -151,6 +167,9 @@ pub struct Contract {
     /// still uses one.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub deprecations: Option<Vec<Deprecation>>,
+    /// The files the package has moved (ADR-0074). Absent when none applies to this repository.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub moves: Option<Vec<FileMove>>,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -252,6 +271,7 @@ pub fn parse_contract(json: &serde_json::Value) -> Result<Contract, ContractErro
     {
         return Err(ContractError(format!("{}: listed twice", dup.path)));
     }
+    crate::path_moves::validate(&contract)?;
     let mut seen = std::collections::HashSet::new();
     if let Some(dup) = contract
         .presets
@@ -271,7 +291,7 @@ mod tests {
 
     fn base() -> Value {
         json!({
-            "schemaVersion": 3,
+            "schemaVersion": 4,
             "files": [
                 { "path": ".github/workflows/ci.yml", "class": "owned", "mode": "0644", "content": "name: ci\n" },
                 { "path": "scripts/run.sh", "class": "seed", "mode": "0755", "content": "#!/bin/sh\n" },
@@ -382,16 +402,16 @@ mod tests {
     #[test]
     fn an_unknown_schema_version_is_refused_before_anything_else() {
         assert_eq!(
-            err(&json!({ "schemaVersion": 4 })),
-            "contract schemaVersion 4 is newer than this runner supports (3): the package needs a newer runner"
+            err(&json!({ "schemaVersion": 5 })),
+            "contract schemaVersion 5 is newer than this runner supports (4): the package needs a newer runner"
         );
         assert_eq!(
             err(&json!({})),
-            "unsupported contract schemaVersion undefined, this runner supports 3"
+            "unsupported contract schemaVersion undefined, this runner supports 4"
         );
         assert_eq!(
             err(&Value::Null),
-            "unsupported contract schemaVersion undefined, this runner supports 3"
+            "unsupported contract schemaVersion undefined, this runner supports 4"
         );
     }
 
@@ -612,7 +632,7 @@ mod tests {
         j["schemaVersion"] = json!(1);
         assert_eq!(
             err(&j),
-            "unsupported contract schemaVersion 1, this runner supports 3"
+            "unsupported contract schemaVersion 1, this runner supports 4"
         );
     }
 }

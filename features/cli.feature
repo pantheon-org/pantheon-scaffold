@@ -32,5 +32,5 @@ Feature: command line
   Scenario: contract --json prints the contract
     When I run "contract <fixture:minimal> --json --allow-local-package <package>"
     Then the exit code is 0
-    And the output contains '"schemaVersion":3'
+    And the output contains '"schemaVersion":4'
     And the output contains '"path":"rust-toolchain.toml"'

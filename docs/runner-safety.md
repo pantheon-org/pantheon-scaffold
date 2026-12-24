@@ -2,6 +2,10 @@
 
 How `render` behaves when it deletes files, sets the executable bit and takes the write lock. Added in phase 2b, wave A.
 
+## Moved files
+
+A file the contract lists as moved ([ADR-0074](adr/0074-declare-a-moved-file-in-the-contract-and-move-it-on-render.md)) is renamed with `git mv` before anything is written, from a git work tree, when the file is tracked and has no uncommitted change. Other uncommitted changes do not stop it, because `upgrade` renders just after it has rewritten the pins. It is judged at its new path with what the manifest recorded at the old one, so a hand edit to an owned file still refuses the render, and a seed keeps the consumer's content. Both paths existing is refused. `upgrade <older> --force` moves the files back before it moves the pins. The package's own repository moves nothing (ADR-0064).
+
 ## Orphan deletion and the delete guard
 
 An orphan is an owned file listed in the manifest that the contract no longer renders. The manifest is `.scaffold/manifest.json`; the runner still reads `.pkl-gen/manifest.json`, where it lived before ADR-0062 and where the package's own repository keeps it (ADR-0064), and a render moves it to the new place. Both files present is an error naming both.

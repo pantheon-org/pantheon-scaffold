@@ -488,7 +488,7 @@ mod tests {
     fn the_minimal_fixture_evaluates_to_a_contract() {
         let fixture = root().join("crates/scaffold-package-tests/fixtures/minimal/scaffold.pkl");
         let json = eval_contract_json(&fixture, &root(), &EvalOptions::default()).unwrap();
-        assert_eq!(json["schemaVersion"], 3);
+        assert_eq!(json["schemaVersion"], 4);
         assert!(json["files"].as_array().unwrap().len() >= 4);
     }
 

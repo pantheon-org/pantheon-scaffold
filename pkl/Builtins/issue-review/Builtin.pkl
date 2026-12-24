@@ -30,6 +30,37 @@ const opencodeConfig: String = #"{"$schema":"https://opencode.ai/config.json","p
 /// The issue number of the event, or the one given by hand.
 local const issueNumber: String = "${{ github.event.issue.number || inputs.issue }}"
 
+/// The model step's script. With a fallback, a failed run of `MODEL` is followed by one run of `FALLBACK_MODEL`, which overwrites
+/// the verdict, so nothing the failed run printed is applied.
+local function modelScript(withFallback: Boolean): String =
+  #"""
+    set -euo pipefail
+    work="$RUNNER_TEMP/review"
+    mkdir -p "$work/home"
+    printf '%s' "$CONFIG" > "$work/opencode.json"
+    cd "$work"
+
+    """#
+  + (if (withFallback)
+      #"""
+        review() {
+          HOME="$work/home" opencode run --model "$1" --file "$RUNNER_TEMP/prompt.md" \
+            "Review the issue in the attached file and return only the JSON object it asks for." > verdict.txt
+        }
+        if ! review "$MODEL"; then
+          echo "::warning::The run of $MODEL failed; running the fallback $FALLBACK_MODEL."
+          review "$FALLBACK_MODEL"
+        fi
+
+        """#
+    else
+      #"""
+        HOME="$work/home" opencode run --model "$MODEL" --file "$RUNNER_TEMP/prompt.md" \
+          "Review the issue in the attached file and return only the JSON object it asks for." > verdict.txt
+
+        """#)
+  + #"echo "verdict=$(head -c 60000 verdict.txt | base64 -w0)" >> "$GITHUB_OUTPUT""#
+
 function workflow(opts: Config.Options): Workflows.Workflow =
   let (review = opts.issueReview!!)
   new {
@@ -132,18 +163,10 @@ function workflow(opts: Config.Options): Workflows.Workflow =
             env = new Mapping {
               [review.env] = "${{ secrets.\(review.secret) }}"
               ["MODEL"] = review.model
+              when (review.fallbackModel != null) { ["FALLBACK_MODEL"] = review.fallbackModel }
               ["CONFIG"] = opencodeConfig
             }
-            run = #"""
-              set -euo pipefail
-              work="$RUNNER_TEMP/review"
-              mkdir -p "$work/home"
-              printf '%s' "$CONFIG" > "$work/opencode.json"
-              cd "$work"
-              HOME="$work/home" opencode run --model "$MODEL" --file "$RUNNER_TEMP/prompt.md" \
-                "Review the issue in the attached file and return only the JSON object it asks for." > verdict.txt
-              echo "verdict=$(head -c 60000 verdict.txt | base64 -w0)" >> "$GITHUB_OUTPUT"
-              """#
+            run = modelScript(review.fallbackModel != null)
           }
         }
       }

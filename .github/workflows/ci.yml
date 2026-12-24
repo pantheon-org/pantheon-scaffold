@@ -112,6 +112,18 @@ jobs:
           PR_BODY="$(gh api "repos/$REPO/pulls/$PR_NUMBER" --jq '.body // ""')"
           export PR_BODY
           bash .github/scripts/check-consumer-impact.sh "$BASE_SHA"
+      # A file moved in consumer repositories is a breaking change (ADR-0074). The title is read when the job runs.
+      - name: Check a moved file is declared as breaking
+        if: success() || failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          PR_TITLE="$(gh api "repos/$REPO/pulls/$PR_NUMBER" --jq '.title')"
+          export PR_TITLE
+          bash .github/scripts/check-layout-move.sh "$BASE_SHA"
 
   # A pull request that adds a mutant exclusion to .cargo/mutants.toml says why, in a `Gate-Loosened: <reason>` line of a
   # commit message (#676). It runs on every pull request with no path filter and only reads git, so it always reports: it is

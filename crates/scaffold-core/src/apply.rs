@@ -4,7 +4,7 @@
 use std::path::Path;
 
 use crate::contract::{Contract, ContractError, ContractFile, FileClass, Mode};
-use crate::guard::delete_guard;
+use crate::guard::{delete_guard, move_guard};
 use crate::lock::{LockError, LockOptions, acquire_lock};
 use crate::manifest::{
     Manifest, ManifestEntry, ManifestError, ManifestPlace, OLD_MANIFEST_PATH, TOOL_DIR,
@@ -32,6 +32,8 @@ pub struct Options {
     /// Where the manifest is written: `.scaffold/manifest.json` for a consumer, which also removes the old file, or
     /// `.pkl-gen/manifest.json` for the package's own repository (ADR-0062, ADR-0064).
     pub manifest: ManifestPlace,
+    /// Leaves a file at a retired path where it is (ADR-0074): the package's own repository (ADR-0064).
+    pub keep_retired: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -46,6 +48,7 @@ pub enum Kind {
     Chmod,
     Delete,
     Forget,
+    Move,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -68,6 +71,7 @@ impl Kind {
             Self::Chmod => "chmod",
             Self::Delete => "delete",
             Self::Forget => "forget",
+            Self::Move => "move",
         }
     }
 }
@@ -144,6 +148,8 @@ pub struct Plan {
     pub writes: Vec<ContractFile>,
     pub chmods: Vec<ContractFile>,
     pub deletes: Vec<String>,
+    /// The files to move with `git mv` before anything is written, as `(from, to)`.
+    pub moves: Vec<(String, String)>,
 }
 
 fn io_error(what: &str, e: &std::io::Error) -> ApplyError {
@@ -403,6 +409,7 @@ pub fn plan(
         writes: Vec::new(),
         chmods: Vec::new(),
         deletes: Vec::new(),
+        moves: Vec::new(),
     };
 
     let paths: Vec<&str> = contract.files.iter().map(|f| f.path.as_str()).collect();
@@ -411,10 +418,26 @@ pub fn plan(
         return Err(PathError(collisions.join("; ")).into());
     }
 
+    let moving = if opts.keep_retired {
+        crate::path_moves::Pending::default()
+    } else {
+        crate::path_moves::pending(contract, root)?
+    };
+    plan.refusals.extend(moving.both.iter().cloned());
+
     for f in &contract.files {
-        let abs = resolve_inside(root, &f.path)?;
-        let prev = manifest.files.get(&f.path);
+        // A file about to move is judged by what is at its old path, with what the manifest recorded for it there.
+        let from = moving.moves.get(f.path.as_str()).copied();
+        let abs = resolve_inside(root, from.unwrap_or(&f.path))?;
+        let prev = manifest.files.get(from.unwrap_or(&f.path));
         let current = read(&abs)?;
+        if let Some(from) = from {
+            plan.moves.push((from.to_owned(), f.path.clone()));
+            plan.actions.push(Action {
+                kind: Kind::Move,
+                path: format!("{from} -> {}", f.path),
+            });
+        }
         if f.class == FileClass::External {
             plan.next
                 .files
@@ -428,7 +451,10 @@ pub fn plan(
             abs: &abs,
             source,
         };
-        plan.warnings.extend(index_mode_warning(place, f)?);
+        // A moved file keeps the mode git recorded for it, so there is nothing to say until it is at its new path.
+        if from.is_none() {
+            plan.warnings.extend(index_mode_warning(place, f)?);
+        }
         if f.class == FileClass::Seed {
             plan_seed(f, &content, current, prev, &mut plan);
         } else {
@@ -436,7 +462,7 @@ pub fn plan(
         }
     }
 
-    plan_orphans(contract, root, manifest, opts, &mut plan)?;
+    plan_orphans(contract, root, manifest, opts, &moving, &mut plan)?;
     Ok(plan)
 }
 
@@ -447,10 +473,15 @@ fn plan_orphans(
     root: &Path,
     manifest: &Manifest,
     opts: &Options,
+    moving: &crate::path_moves::Pending<'_>,
     plan: &mut Plan,
 ) -> Result<(), ApplyError> {
     for (path, e) in &manifest.files {
-        if e.class != FileClass::Owned || contract.files.iter().any(|f| f.path == *path) {
+        // A moved file, or one that both paths hold, is not an orphan to delete.
+        if moving.retired.contains(path.as_str())
+            || e.class != FileClass::Owned
+            || contract.files.iter().any(|f| f.path == *path)
+        {
             continue;
         }
         // On a case-insensitive filesystem the old and the new name are one file, and deleting the orphan would delete
@@ -556,11 +587,16 @@ fn run(contract: &Contract, root: &Path, opts: &Options) -> Result<Report, Apply
         writes,
         chmods,
         deletes,
+        moves,
     } = plan(contract, root, &manifest, opts)?;
     // The delete guard runs once, here, before anything is written. --force does not override it.
     if !deletes.is_empty() {
         let paths: Vec<&str> = deletes.iter().map(String::as_str).collect();
         refusals.extend(delete_guard(root, &paths));
+    }
+    if !moves.is_empty() {
+        let paths: Vec<&str> = moves.iter().map(|(from, _)| from.as_str()).collect();
+        refusals.extend(move_guard(root, &paths));
     }
     if opts.strict {
         refusals.extend(warnings.iter().map(|w| format!("{w} (--strict)")));
@@ -576,6 +612,9 @@ fn run(contract: &Contract, root: &Path, opts: &Options) -> Result<Report, Apply
         });
     }
 
+    for (from, to) in &moves {
+        crate::path_moves::git_move(root, from, to).map_err(ApplyError::Io)?;
+    }
     for f in &writes {
         write_atomic(root, f)?;
     }

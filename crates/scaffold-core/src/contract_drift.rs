@@ -13,8 +13,8 @@ use std::collections::BTreeSet;
 use serde_json::{Map, Value, json};
 
 use crate::contract::{
-    BuiltinTools, Contract, ContractFile, Deprecation, EscapeHatch, FileClass, Mode, Pin, Requires,
-    SCHEMA, SUPPORTED_SCHEMA_VERSION, SecurityBuiltin, parse_contract,
+    BuiltinTools, Contract, ContractFile, Deprecation, EscapeHatch, FileClass, FileMove, Mode, Pin,
+    Requires, SCHEMA, SUPPORTED_SCHEMA_VERSION, SecurityBuiltin, parse_contract,
 };
 
 fn schema() -> Value {
@@ -187,6 +187,13 @@ fn maximal() -> Contract {
             option: "backlogReadiness".to_owned(),
             instead: "set backlogGate = \"status\" instead".to_owned(),
         }]),
+        moves: Some(vec![FileMove {
+            from: "old.txt".to_owned(),
+            to: "a.txt".to_owned(),
+            since: "1.0.0".to_owned(),
+            reason: "consumer config lives under .scaffold/".to_owned(),
+            manual: Some("change the path your script passes".to_owned()),
+        }]),
     }
 }
 
@@ -207,6 +214,7 @@ fn minimal() -> Contract {
         duplicate_ignore: None,
         presets: None,
         deprecations: None,
+        moves: None,
     }
 }
 
@@ -319,7 +327,8 @@ fn the_schema_accepts_the_document_the_rust_types_write_and_the_rust_types_read_
 #[test]
 fn every_object_level_refuses_an_unknown_key() {
     let s = schema();
-    let nodes: [(&str, &Value); 6] = [
+    let nodes: [(&str, &Value); 7] = [
+        ("moves[]", &s["properties"]["moves"]["items"]),
         ("#", &s),
         ("files[]", &s["properties"]["files"]["items"]),
         ("pins[]", &s["properties"]["pins"]["items"]),

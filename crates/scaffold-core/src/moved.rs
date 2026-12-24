@@ -92,7 +92,7 @@ mod tests {
 
     fn contract(extra: Value) -> Contract {
         let mut doc = json!({
-            "schemaVersion": 3, "pins": [], "escapeHatch": {"uses": 0, "constructs": 0},
+            "schemaVersion": 4, "pins": [], "escapeHatch": {"uses": 0, "constructs": 0},
             "files": [{"path": ".github/workflows/analysis.yml", "class": "owned", "mode": "0644", "content": "x", "builtins": ["zizmor"]}]
         });
         for (key, value) in extra.as_object().expect("an object") {

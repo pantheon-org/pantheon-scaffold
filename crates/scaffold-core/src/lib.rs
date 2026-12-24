@@ -15,6 +15,7 @@ pub mod layout;
 pub mod lock;
 pub mod manifest;
 pub mod mode;
+pub mod path_moves;
 pub mod paths;
 pub mod pkl;
 pub mod schema;

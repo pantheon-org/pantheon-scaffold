@@ -362,6 +362,7 @@ mod tests {
             duplicate_ignore: None,
             presets: Some(vec!["presets/x.pkl".to_owned()]),
             deprecations: None,
+            moves: None,
         }
     }
 

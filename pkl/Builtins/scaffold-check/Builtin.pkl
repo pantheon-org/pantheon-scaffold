@@ -42,7 +42,7 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
       `timeout-minutes` = 10
       permissions = new Mapping {
         ["contents"] = "read"
-        ["pull-requests"] = "write"
+        when (!Shared.summaryOn(opts)) { ["pull-requests"] = "write" }
       }
       env = new Mapping { ["GITHUB_TOKEN"] = "${{ github.token }}" }
       steps {
@@ -81,7 +81,7 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
           }
           run = "bash .github/scripts/scaffold-check-comment.sh comment.md"
         }
-        ...commentSteps()
+        ...commentSteps(opts)
       }
     }
   }
@@ -89,14 +89,15 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
 
 /// The find and post steps of the failure comment. A passing run posts only to replace an earlier failure comment, so a pull request that
 /// never failed gets none.
-local function commentSteps(): List<Steps.Step> =
+local function commentSteps(opts: Config.Options): List<Steps.Step> =
   let (steps = Shared.commentSteps(new Shared.StickyComment {
     findName = "Find the scaffold check comment"
     postName = "Post or update the scaffold check comment"
     marker = module.marker
     notice = "No scaffold check comment: a pull request from a fork or from Dependabot has a read-only token. The cause is in this log."
+    inSummary = Shared.summaryOn(opts)
   }))
-  List(
+  if (Shared.summaryOn(opts)) steps else List(
     steps[0],
     (steps[1]) { `if` = "!cancelled() && \(Shared.commentGuard) && (failure() || steps.find-comment.outputs.comment-id != '')" },
     steps[2]

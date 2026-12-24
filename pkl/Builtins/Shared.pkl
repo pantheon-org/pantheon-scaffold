@@ -9,6 +9,7 @@ import "../GenFiles.pkl"
 import "../Jobs.pkl"
 import "../Steps.pkl"
 import "../Pins.pkl"
+import "../Presence.pkl"
 import "../Tools.pkl"
 
 function mainTriggers(): Mapping<String, Any?> = new Mapping<String, Any?> {
@@ -140,10 +141,44 @@ class StickyComment {
   condition: String = "!cancelled() && \(commentGuard)"
   notice: String? = null
   noticeName: String = "Say why there is no comment"
+  /// True where the checks summary speaks for this tool (`summaryOn`): the report goes to the job summary and no comment is posted.
+  inSummary: Boolean = false
+  /// An extended regular expression: a report that matches it has findings to read although the job passed.
+  needsLook: String? = null
+  /// False where the tool's own script has already written the job summary.
+  writeSummary: Boolean = true
 }
 
-/// Find the tool's comment, replace or create it from `comment.md`, and say why there is none when the token is read-only.
-function commentSteps(comment: StickyComment): List<Steps.Step> = List(
+/// Whether the checks summary is rendered, so a tool posts no comment of its own (#858).
+function summaryOn(opts: Config.Options): Boolean = Presence.forOptions(opts).has("checks-summary") && opts.checksSummary
+
+/// The name of the step that only runs when a passing job has findings. The checks summary looks for it by this name.
+const needsLookStep: String = "Needs a look"
+
+/// Where the summary speaks for a tool: put `comment.md` in the job summary and, when it matches `needsLook`, run the marker step.
+local function summarySteps(comment: StickyComment): List<Steps.Step> =
+  let (write = if (comment.writeSummary) List("cat comment.md >> \"$GITHUB_STEP_SUMMARY\"") else List())
+  let (flag = if (comment.needsLook == null) List() else List("if grep -qE \"$NEEDS_LOOK\" comment.md; then echo \"needs_look=true\" >> \"$GITHUB_OUTPUT\"; fi"))
+  (if ((write + flag).isEmpty) List() else List(
+    new Steps.Step {
+      name = "Report in the job summary"
+      id = "report"
+      `if` = comment.condition
+      `continue-on-error` = true
+      when (comment.needsLook != null) { env = new Mapping { ["NEEDS_LOOK"] = comment.needsLook } }
+      run = (write + flag).join("\n") + "\n"
+    }
+  )) + (if (comment.needsLook == null) List() else List(
+    new Steps.Step {
+      name = needsLookStep
+      `if` = "!cancelled() && steps.report.outputs.needs_look == 'true'"
+      run = "echo \"This check passed with findings to read; see the job summary.\""
+    }
+  ))
+
+/// Find the tool's comment, replace or create it from `comment.md`, and say why there is none when the token is read-only. With
+/// `inSummary`, the steps of `summarySteps` instead.
+function commentSteps(comment: StickyComment): List<Steps.Step> = if (comment.inSummary) summarySteps(comment) else List(
   new Steps.Step {
     name = comment.findName
     id = "find-comment"

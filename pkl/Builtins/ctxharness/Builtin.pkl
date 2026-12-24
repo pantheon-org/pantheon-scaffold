@@ -60,7 +60,7 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
       `timeout-minutes` = 10
       permissions = new Mapping {
         ["contents"] = "read"
-        ["pull-requests"] = "write"
+        when (!Shared.summaryOn(opts)) { ["pull-requests"] = "write" }
         when (opts.ctxharnessIssues) { ["issues"] = "write" }
       }
       steps {
@@ -91,6 +91,10 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
           findName = "Find the agent docs comment"
           postName = "Post or update the agent docs comment"
           marker = module.marker
+          inSummary = Shared.summaryOn(opts)
+          needsLook = #"^\*\*DRIFT\*\*"#
+          // ctxharness-report.sh writes the job summary itself.
+          writeSummary = false
           notice = "No agent docs comment\(if (opts.ctxharnessIssues) " or issue" else ""): a pull request from a fork or from Dependabot has a read-only token. The report is in the job summary."
         })
       }

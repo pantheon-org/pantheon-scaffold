@@ -118,3 +118,40 @@ fn render_moves_the_file_and_check_then_passes() {
     let (code, out, err) = s.run(&["check"]);
     assert_eq!(code, 0, "{out}{err}");
 }
+
+#[test]
+fn a_downgrade_with_force_moves_the_file_back_first() {
+    let s = setup();
+    assert_eq!(s.run(&["render"]).0, 0);
+    git(s.repo.path(), &["add", "-A"]);
+    git(s.repo.path(), &["commit", "-q", "-m", "moved"]);
+    // The upgrade itself then fails, as this config has no pins to move: what matters is what happened before it.
+    let (_, out, err) = s.run(&["upgrade", "0.10.0", "--force"]);
+    assert!(
+        out.contains("changed  move .scaffold/deny.toml -> deny.toml"),
+        "{out}{err}"
+    );
+    assert!(s.has("deny.toml") && !s.has(".scaffold/deny.toml"));
+}
+
+#[test]
+fn the_packages_own_repository_moves_nothing() {
+    let s = setup();
+    let root = s.repo.path();
+    std::fs::create_dir(root.join("pkl")).unwrap();
+    std::fs::write(root.join("pkl/PklProject"), "").unwrap();
+    std::fs::write(root.join("pkl/Config.pkl"), "").unwrap();
+    std::fs::remove_file(root.join(".scaffold/config.pkl")).unwrap();
+    std::fs::write(
+        root.join("scaffold.pkl"),
+        "amends \"pkl/Config.pkl\"\nreleaseAutomerge = \"variable\"\n",
+    )
+    .unwrap();
+    git(root, &["add", "-A"]);
+    git(root, &["commit", "-q", "-m", "package repository"]);
+    let (code, out, err) = s.run(&["render"]);
+    assert_eq!(code, 0, "{out}{err}");
+    assert!(!out.contains("move "), "{out}");
+    assert!(s.has("deny.toml") && s.has(".scaffold/deny.toml"));
+    assert_eq!(s.run(&["check"]).0, 0);
+}

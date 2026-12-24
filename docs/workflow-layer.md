@@ -698,6 +698,18 @@ How it is checked: `features/analysis.feature` (the behaviour through the runner
 
 How it is checked: `features/testing.feature` (the behaviour through the runner, including a repository that is not Rust and switching from separate to merged) and `crates/scaffold-package-tests/tests/testing_workflow.rs` (the merged jobs against the separate workflows: ids, names, steps, permissions, the `scaffold-check` condition, `actionlint`, the recipe list, Dependabot). The 61-configuration baseline renders the merged files.
 
+## The reporting recipe
+
+`agnix`, `plumber`, `ctxharness`, `secrets`, `scaffold-check` and `checks-summary` report through one recipe in `pkl/Builtins/Shared.pkl` (#530). `commentSteps` renders the find and create-or-update steps of one sticky comment and, for a tool that gives a `notice`, the step that says why there is none when the token is read-only (a fork or Dependabot). `issueStep` renders the step that keeps a tool's tracked issues, with the tool's labels as variables (`ISSUE_LABEL`, `WARNING_ISSUE_LABEL`); it never fails the job. A new tool adds one call, the text that marks its comment and the script that writes `comment.md`.
+
+**Scaffold check comment (#481).** A failed `Scaffold check` job on a pull request from the same repository leaves one comment that names the failing step and the fix: `mise lock` for a stale lock, the drifted files and `pantheon-scaffold render` for drift. The next passing run replaces it; a pull request that never failed gets none. `scaffold-check-comment.sh` writes it.
+
+**Advisory issue (#423).** On the schedule and a manual run, `cargo-deny.yml` runs its `advisories` job, the only one with `issues: write`. `cargo-deny-report.sh` checks the advisories and, when that fails, opens or comments on the one open issue `cargo-deny: new security advisories` with the run URL and at most 50,000 bytes of output, then fails.
+
+**Checks summary (#561, [ADR-0069](adr/0069-sum-up-every-check-in-one-comment-from-a-workflow-run-workflow.md)).** `checks-summary.yml` runs on `workflow_run` when a scaffold workflow that runs on pull requests finishes, and rewrites one comment: a line per job with ✅, ⚠️ (a passing job whose own comment reports findings), ❌ or ⏳, linked to that comment or to the job. Skipped jobs are left out. A workflow of the repository's own, or one a Preset adds, is not listed. A new tool with its own comment adds one entry to `tools` in the Builtin. `options.checksSummary = false` leaves the workflow out, and `migrate` suggests that where a workflow of the repository's own already comments a ✅ report.
+
+Checked by the bats tests of `pkl/Builtins/{checks-summary,scaffold-check,cargo-deny}/tests/` and the package tests of each tool.
+
 ## Cancelling the run when a job fails
 
 GitHub Actions has no workflow-level `fail-fast`, so the jobs of a run that have no `needs` between them all run to the end after one fails ([issue #413](https://github.com/pantheon-org/pantheon-scaffold/issues/413)). With `options.cancelOnFailure` on, the default, the package adds a watcher job, `<job>-cancel-run`, for each job that another job can still be running beside when it fails:

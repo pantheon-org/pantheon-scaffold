@@ -1,0 +1,19 @@
+# Mitts for a job of this repository's own workflows (#738, ADR-0071). The job runs mise-action and installs the Rust
+# toolchain itself. The store is only restored: the build-test job of testing.yml builds the whole workspace and saves it,
+# so these jobs add nothing to the repository's cache.
+name: mitts
+description: Restore the Mitts store and install Mitts from the mise pin
+
+runs:
+  using: composite
+  steps:
+    - name: Restore the Mitts store
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.cache/mitts
+        key: mitts-store-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/Cargo.lock') }}
+        restore-keys: mitts-store-${{ runner.os }}-${{ runner.arch }}-
+    - name: Install Mitts from the pin
+      shell: bash
+      # `mise which` fails the job when Mitts is missing: the script would otherwise build with cargo and the job look green.
+      run: mise install --locked "github:alex09x/mitts" && mise which mitts

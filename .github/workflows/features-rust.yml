@@ -43,7 +43,8 @@ jobs:
         run: |
           rustup toolchain install 1.96.1 --profile minimal
           rustup default 1.96.1
+      - uses: ./.github/actions/mitts
       - name: Build the Rust runner
-        run: cargo build -p scaffold-cli --locked
+        run: bash .github/scripts/mitts-or-cargo.sh build -p scaffold-cli --locked
       - name: Run the features against the Rust build
-        run: mise x -- cargo test -p scaffold-features --locked
+        run: mise x -- bash .github/scripts/mitts-or-cargo.sh test -p scaffold-features --locked

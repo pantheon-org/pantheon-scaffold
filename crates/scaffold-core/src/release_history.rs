@@ -605,9 +605,9 @@ mod tests {
         assert_eq!(
             seed.report,
             vec![
-                ".release-please-manifest.json starts at 1.2.2: the latest release tag is v1.2.2",
+                ".scaffold/release-please-manifest.json starts at 1.2.2: the latest release tag is v1.2.2",
                 "package.json holds 1.3.0, which is not the latest release tag; release-please continues from the tag",
-                "release-please-config.json gets release-type node: it is set in .github/workflows/release-please.yml",
+                ".scaffold/release-please-config.json gets release-type node: it is set in .github/workflows/release-please.yml",
             ]
         );
     }
@@ -622,7 +622,7 @@ mod tests {
         assert_eq!(seed.version.as_deref(), Some("0.3.0"));
         assert_eq!(
             seed.report[0],
-            ".release-please-manifest.json starts at 0.3.0: there is no release tag, and Cargo.toml holds 0.3.0"
+            ".scaffold/release-please-manifest.json starts at 0.3.0: there is no release tag, and Cargo.toml holds 0.3.0"
         );
     }
 
@@ -638,9 +638,9 @@ mod tests {
         assert_eq!(
             seed.report,
             vec![
-                ".release-please-manifest.json starts at 0.0.0: there is no release tag and no version in package.json, Cargo.toml or pyproject.toml",
+                ".scaffold/release-please-manifest.json starts at 0.0.0: there is no release tag and no version in package.json, Cargo.toml or pyproject.toml",
                 "pyproject.toml holds 0.1.0.dev0, which is not a semantic version, so it is not used",
-                "release-please-config.json gets release-type simple: no release-please workflow or config sets one; after --write the file is the repository's to change",
+                ".scaffold/release-please-config.json gets release-type simple: no release-please workflow or config sets one; after --write the file is the repository's to change",
             ]
         );
     }
@@ -660,8 +660,8 @@ mod tests {
         assert_eq!(
             seed.report,
             vec![
-                ".release-please-manifest.json is the repository's own and is kept; the latest release tag is v1.2.2",
-                "release-please-config.json is the repository's own and is kept",
+                ".scaffold/release-please-manifest.json is the repository's own and is kept; the latest release tag is v1.2.2",
+                ".scaffold/release-please-config.json is the repository's own and is kept",
             ]
         );
     }
@@ -677,7 +677,7 @@ mod tests {
         assert_eq!(
             warnings(&repo.root),
             vec![
-                ".release-please-manifest.json is at 0.0.0, older than the latest release tag v1.2.2, so release-please would propose versions that already exist. Fix: set \".\" to \"1.2.2\" in .release-please-manifest.json (docs/migrate.md#the-release-history)".to_owned()
+                ".scaffold/release-please-manifest.json is at 0.0.0, older than the latest release tag v1.2.2, so release-please would propose versions that already exist. Fix: set \".\" to \"1.2.2\" in .scaffold/release-please-manifest.json (docs/migrate.md#the-release-history)".to_owned()
             ]
         );
         put(&repo.root, MANIFEST, "{\".\": \"1.2.2\"}\n");
@@ -698,8 +698,8 @@ mod tests {
         assert!(warnings(&repo.root).is_empty());
     }
 
-    const PACKAGE_LINE: &str = "release-please-config.json gets release-type simple, which does not bump the version in Cargo.toml [package]. Fix: after --write, set \"release-type\": \"rust\" for the \".\" package (docs/migrate.md#the-release-history)";
-    const WORKSPACE_LINE: &str = "release-please-config.json gets release-type simple, which does not bump the version in Cargo.toml [workspace.package]. Fix: after --write, add {\"type\": \"toml\", \"path\": \"Cargo.toml\", \"jsonpath\": \"$.workspace.package.version\"} to \"extra-files\" of the \".\" package (docs/migrate.md#the-release-history)";
+    const PACKAGE_LINE: &str = ".scaffold/release-please-config.json gets release-type simple, which does not bump the version in Cargo.toml [package]. Fix: after --write, set \"release-type\": \"rust\" for the \".\" package (docs/migrate.md#the-release-history)";
+    const WORKSPACE_LINE: &str = ".scaffold/release-please-config.json gets release-type simple, which does not bump the version in Cargo.toml [workspace.package]. Fix: after --write, add {\"type\": \"toml\", \"path\": \"Cargo.toml\", \"jsonpath\": \"$.workspace.package.version\"} to \"extra-files\" of the \".\" package (docs/migrate.md#the-release-history)";
     const TAG_WORKFLOW: &str = "name: Release\non:\n  push:\n    tags: [\"v*\"]\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - run: gh release create \"$GITHUB_REF_NAME\"\n";
 
     fn expected_tag_line(path: &str) -> String {
@@ -710,7 +710,7 @@ mod tests {
 
     fn expected_fragment_line(dir: &str) -> String {
         format!(
-            "{dir}/ holds changelog fragments, and release-please also writes CHANGELOG.md from the commit messages. Fix: keep one: drop the fragment tool, or set \"skip-changelog\": true in release-please-config.json after --write (docs/migrate.md#the-release-history)"
+            "{dir}/ holds changelog fragments, and release-please also writes CHANGELOG.md from the commit messages. Fix: keep one: drop the fragment tool, or set \"skip-changelog\": true in .scaffold/release-please-config.json after --write (docs/migrate.md#the-release-history)"
         )
     }
 

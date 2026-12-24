@@ -660,8 +660,8 @@ mod tests {
         assert_eq!(
             seed.report,
             vec![
-                ".scaffold/release-please-manifest.json is the repository's own and is kept; the latest release tag is v1.2.2",
-                ".scaffold/release-please-config.json is the repository's own and is kept",
+                ".release-please-manifest.json is the repository's own and is kept; the latest release tag is v1.2.2",
+                "release-please-config.json is the repository's own and is kept",
             ]
         );
     }

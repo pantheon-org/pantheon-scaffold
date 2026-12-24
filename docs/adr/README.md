@@ -97,3 +97,4 @@ Where the other kinds of record live:
 | [0076](0076-let-a-render-through-on-the-scaffolds-own-uncommitted-changes.md) | Let a render through on the scaffold's own uncommitted changes | Proposed | 2026-12-24 |
 | [0077](0077-judge-pull-requests-from-the-default-branch-on-workflow-run.md) | Judge pull requests from the default branch on workflow_run | Accepted | 2026-12-24 |
 | [0078](0078-check-crate-dependency-direction-with-a-test-over-cargo-metadata.md) | Check crate dependency direction with a test over cargo metadata | Accepted | 2026-12-24 |
+| [0079](0079-scan-this-repositorys-rust-weekly-with-codeql.md) | Scan this repository's Rust weekly with CodeQL | Accepted | 2026-12-24 |

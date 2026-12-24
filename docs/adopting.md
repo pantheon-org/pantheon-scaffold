@@ -138,6 +138,7 @@ Commit the result, including `.scaffold/manifest.json` (what the runner knows it
 | `releaseShape` | follows `binary` (`"cargo-dist"` with a binary, otherwise `"published"`) | how a release is made: `"draft"` makes release-please create a draft that your own release workflow publishes (see [Releasing with release-please](#releasing-with-release-please)); it cannot be used with `binary` |
 | `releaseAutomerge` | `"always"` | `"always"`: the Monday schedule merges the release PR and so publishes a release, behind its checks and file gates; `"variable"`: the Monday merge only runs when the repository variable `RELEASE_AUTOMERGE_SCHEDULE` is `true`, so the pull request is merged by hand unless that switch is on. The default was `"variable"` in 0.4.0; an existing config that leaves this unset is pinned to `"variable"` by `upgrade`, and `render` and `upgrade` warn until the config sets it |
 | `releaseAutomergeCron` | `"37 8 * * 1"` | the cron of that Monday schedule, in the five fields GitHub reads (minute, hour, day of month, month, day of week) and in UTC. GitHub dispatches a scheduled run when it gets to it rather than at the minute it names, so read the hour as the earliest it starts; a repository that wants the merge in the small hours sets its own (`"17 2 * * 1"` for Monday 02:17 UTC). A value that is not five fields stops the render |
+| `releaseWorkflowName` | `"release-please"` | the file name, without `.yml`, of the release-please workflow under `.github/workflows/`, and its key in `standardWorkflows`: `dependabot.yml` or `renovate.json5` lists that file, and a Preset amends it under the same name (`Presets.amendWorkflow`). The next `render` deletes the file under the old name. `"release"` is refused with `binary` and with `releaseShape = "draft"`, which have a `release.yml` of their own |
 | `versionFile`, `versionCommitScope` | unset | adds the release-bump workflow, which sets the `version = "x.y.z"` line of that file to the next patch after a release (needs `releaseShape = "draft"`) |
 | `dependabotGithubActions` | `"auto"` | whether `dependabot.yml` has a github-actions entry. `"auto"` renders it for a repository with a `binary`, a `compositeAction`, `releaseShape = "draft"`, or a workflow Builtin left out with `without`, and leaves it out otherwise (a repository whose workflows are all rendered gives the entry nothing to scan, and Dependabot fails with `dependency_file_not_found`). A repository with workflows of its own and none of those, or with an `action.yml` but no `compositeAction`, sets `"on"`; `"off"` leaves it out. See [Upgrading](#upgrading) |
 | `seedReleaseConfig` | `true` | seeds `release-please-config.json` and `.release-please-manifest.json` once; `false` when your release-please configuration is elsewhere |
@@ -475,7 +476,7 @@ Leave out the `.github/renovate.json5` part if the repository uses Dependabot. S
 
 ## Releasing with release-please
 
-`release-please.yml` keeps one release pull request up to date; what happens after you merge it depends on `options.releaseShape`.
+`release-please.yml` (or the name in `options.releaseWorkflowName`) keeps one release pull request up to date; what happens after you merge it depends on `options.releaseShape`.
 
 | Shape | Who makes the GitHub Release | What the repository provides |
 |---|---|---|

@@ -411,3 +411,57 @@ fn release_bump_waits_for_the_workflow_that_the_release_shape_names() {
             .is_match(&release)
     );
 }
+
+#[test]
+fn release_workflow_name_moves_the_workflow_and_dependabot_follows_it() {
+    let files = render(
+        "binary = false; dependabotGithubActions = \"on\"; releaseWorkflowName = \"release\"",
+    );
+    assert!(!files.contains_key(RELEASE_PLEASE));
+    assert!(text(&files, ".github/workflows/release.yml").contains("name: Release Please"));
+    let dependabot = text(&files, ".github/dependabot.yml");
+    assert!(
+        dependabot.contains(".github/workflows/release.yml"),
+        "{dependabot}"
+    );
+    assert!(!dependabot.contains("release-please.yml"), "{dependabot}");
+    assert!(
+        text(&files, ".github/workflows/release-automerge.yml")
+            .contains("push to main fires release.yml")
+    );
+}
+
+#[test]
+fn release_workflow_name_is_named_by_the_tagging_script_of_a_binary() {
+    let files = render("binary = true; releaseWorkflowName = \"tagging\"");
+    assert!(files.contains_key(".github/workflows/tagging.yml"));
+    assert!(
+        text(&files, ".github/scripts/tag-release.sh")
+            .contains("Run by .github/workflows/tagging.yml.")
+    );
+}
+
+#[test]
+fn release_workflow_name_is_refused_where_it_cannot_be_used() {
+    let taken = "options\\.releaseWorkflowName = \"release\" is taken";
+    refused(
+        "binary = true; releaseWorkflowName = \"release\"",
+        &[],
+        taken,
+    );
+    refused(
+        &format!("{DRAFT}; releaseWorkflowName = \"release\""),
+        &[],
+        taken,
+    );
+    refused(
+        "binary = false; releaseWorkflowName = \"release\"",
+        &["release-please"],
+        "options\\.releaseWorkflowName is set but options\\.without leaves out \"release-please\"",
+    );
+    refused(
+        "binary = false; releaseWorkflowName = \"release.yml\"",
+        &[],
+        "releaseWorkflowName",
+    );
+}

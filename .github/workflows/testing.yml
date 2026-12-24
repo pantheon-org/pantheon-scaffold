@@ -114,7 +114,9 @@ jobs:
     - name: Build
       run: bash .github/scripts/mitts-or-cargo.sh build --workspace --locked
     - name: Test
-      run: mise x -- bash .github/scripts/mitts-or-cargo.sh test --workspace --exclude scaffold-features --locked
+      run: |-
+        mise x -- bash .github/scripts/mitts-or-cargo.sh nextest run --workspace --exclude scaffold-features --locked
+        mise x -- bash .github/scripts/mitts-or-cargo.sh test --doc --workspace --exclude scaffold-features --locked
   inline-scripts:
     name: Inline Scripts
     runs-on: ubuntu-latest

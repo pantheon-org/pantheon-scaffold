@@ -643,7 +643,7 @@ Decision 74 settled how the four repositories differ, so these builtins take opt
 
 ### One place for the versions
 
-`agnix.yml` pins agnix's version and SHA-256, `zizmor.yml` pins zizmor's version and `aislop.yml` pins aislop's, and `.mise.toml` pins agnix and zizmor too, while their builtins are present. They now all come from `pkl/Tools.pkl`, which ends the "keep in sync with the workflow" comments the repositories carried. The SHA-256 belongs to the agnix version, so they change together.
+`agnix.yml` pins agnix's version and SHA-256 and `zizmor.yml` pins zizmor's version, and `.mise.toml` pins agnix and zizmor too, while their builtins are present. They now all come from `pkl/Tools.pkl`. aislop is run by its own action, `scanaislop/aislop`, pinned by commit in `pkl/Pins.pkl`; the action runs the CLI version of that commit, so the weekly pin update moves both ([#817](https://github.com/pantheon-org/pantheon-scaffold/issues/817)). `Tools.pkl` ends the "keep in sync with the workflow" comments the repositories carried. The SHA-256 belongs to the agnix version, so they change together.
 
 ### How it is checked
 
@@ -653,7 +653,7 @@ Three renders stand for the three kinds of repository, each compared with that r
 - like the library repository (`pantheon-agentic-harness-dev-kit`): no binary, no skill, all features
 - like `pantheon-skill-auditor`: a composite action (its `zizmor.yml` and `.github/zizmor.yml`)
 
-The same `adr`-pinned file is also the file of `pantheon-journal` and `pantheon-skill-auditor` for `agnix`, `aislop` and `rust-ci`. `rust-ci.yml` equals the pinned copy except for the `Cache cargo` step (#234) and the changed-path policy (#206), which the comparison removes first (`without_cargo_cache_step` and `without_path_policy` in `crates/scaffold-package-tests/src/pkg.rs`); its `agnix.yml` install step also retries its download (#514), which `without_download_retry` turns back into the single `curl` call; `agnix.yml` also moves its write permissions from the workflow to its job so the classifier job does not inherit them, which the comparison moves back first; the rendered `.plumber.yaml` has one line more for the same reason, next to the `jdx/mise-action` line. `release-please.yml` differs between the three repositories with a binary only in a comment that names the crate.
+The same `adr`-pinned file is also the file of `pantheon-journal` and `pantheon-skill-auditor` for `agnix`, `aislop` and `rust-ci`. `aislop.yml` differs from the pinned copy by its job's steps, which the comparison replaces first (`with_the_aislop_action` in `crates/scaffold-package-tests/tests/workflows_b.rs`). `rust-ci.yml` equals the pinned copy except for the `Cache cargo` step (#234) and the changed-path policy (#206), which the comparison removes first (`without_cargo_cache_step` and `without_path_policy` in `crates/scaffold-package-tests/src/pkg.rs`); its `agnix.yml` install step also retries its download (#514), which `without_download_retry` turns back into the single `curl` call; `agnix.yml` also moves its write permissions from the workflow to its job so the classifier job does not inherit them, which the comparison moves back first; the rendered `.plumber.yaml` has one line more for the same reason, next to the `jdx/mise-action` line. `release-please.yml` differs between the three repositories with a binary only in a comment that names the crate.
 
 `actionlint` is run over the rendered workflows of the `adr`-like and the library-like render. Five new pins are each the commit of a release tag.
 

@@ -389,7 +389,7 @@
     },
     ".github/workflows/analysis.yml": {
       "class": "owned",
-      "hash": "ea1e483ddfffafbe382ef5a70718cc4191e531fd370a0dde5d1211e2682d32bc",
+      "hash": "9c899b208ee099bd98b3a1e0cac3a6b8edfac9d0104d4b0a849fc6fa59fd234d",
       "builtins": [
         "zizmor",
         "agnix",
@@ -553,7 +553,7 @@
     },
     ".plumber.yaml": {
       "class": "owned",
-      "hash": "b7654cb8d63bb2336c876fdf4134ff7f99436cabbd077f9c4ae1eca39c3af8c1",
+      "hash": "afdfcd32a05672352ced3176628b2d5ebbb9507c74e5b9861ac7ea52e01d6243",
       "builtins": [
         "plumber"
       ]

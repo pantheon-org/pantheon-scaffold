@@ -257,8 +257,8 @@ function zizmor(opts: Config.Options): Workflows.Workflow = zizmorBuiltin.workfl
 /// A pull request fails only on an error it introduces.
 function agnix(opts: Config.Options): Workflows.Workflow = agnixBuiltin.workflow(opts)
 
-/// The code-quality gate (aislop), scored out of 100. aislop's version is pinned in Tools.pkl, because Dependabot does not read an inline npx
-/// version.
+/// The code-quality gate (aislop), scored out of 100, run by the project's own action. The action, pinned by commit in Pins.pkl, runs the CLI
+/// version of that commit.
 function aislop(opts: Config.Options): Workflows.Workflow = aislopBuiltin.workflow(opts)
 
 /// How many workflows the repository would have as separate files: the keys of `standardWorkflows`, with a merged recipe's key counted as the builtins

@@ -4,7 +4,7 @@
 use std::path::Path;
 
 use crate::contract::{Contract, ContractError, ContractFile, FileClass, Mode};
-use crate::guard::{declared_move_guard, delete_guard};
+use crate::guard::{declared_move_guard, render_delete_guard};
 use crate::lock::{LockError, LockOptions, acquire_lock};
 use crate::manifest::{
     Manifest, ManifestEntry, ManifestError, ManifestPlace, OLD_MANIFEST_PATH, TOOL_DIR,
@@ -592,7 +592,7 @@ fn run(contract: &Contract, root: &Path, opts: &Options) -> Result<Report, Apply
     // The delete guard runs once, here, before anything is written. --force does not override it.
     if !deletes.is_empty() {
         let paths: Vec<&str> = deletes.iter().map(String::as_str).collect();
-        refusals.extend(delete_guard(root, &paths));
+        refusals.extend(render_delete_guard(root, &paths));
     }
     if !moves.is_empty() {
         let paths: Vec<&str> = moves.iter().map(|(from, _)| from.as_str()).collect();

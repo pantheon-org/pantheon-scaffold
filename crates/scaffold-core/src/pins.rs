@@ -175,6 +175,14 @@ fn only_amends<'t>(text: &'t str, file: &str) -> Result<regex::Captures<'t>, Pin
     }
 }
 
+/// The package version a config's text amends, `None` when it has no single amends line of the package.
+#[must_use]
+pub fn package_version_in(text: &str) -> Option<String> {
+    only_amends(text, "config")
+        .ok()
+        .map(|amends| amends[4].to_owned())
+}
+
 /// Reads the package version and checksum from the config's amends line, and the runner version from `.mise.toml`.
 ///
 /// # Errors

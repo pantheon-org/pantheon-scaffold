@@ -4,4 +4,5 @@ github-actions|000000|Pull requests that update GitHub Actions code
 rust|dea584|Pull requests that update Rust code
 needs-human|d93f0b|The next step is a decision or an action only a person can take
 conflict|b60205|The pull request has a merge conflict with its base branch
+agent-policy-approved|0e8a16|A person has read what the agent policy flagged
 tech-debt|5319e7|Work that makes the project easier to maintain, with no change in behaviour

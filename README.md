@@ -50,6 +50,7 @@ Dropped for now: the rest of repository governance (merge settings), pklr, Windo
 | Build a Windows binary in your release (`options.windowsBinary`) | [docs/adopting.md](docs/adopting.md#upgrading) |
 | Bound the size and nesting of Rust functions (`options.rustComplexity`) | [docs/workflow-layer.md](docs/workflow-layer.md#the-rust-complexity-builtin) |
 | Refuse a committed merge-conflict marker, in the pre-commit hook and in CI (`options.conflictMarkers`) | [docs/workflow-layer.md](docs/workflow-layer.md#the-conflict-markers-builtin) |
+| Hold a pull request whose diff touches sensitive files or adds risky lines until a person labels it (`options.agentPolicy`) | [docs/workflow-layer.md](docs/workflow-layer.md#the-agent-policy-builtin) |
 | Tell the other live sessions what landed, and what not to duplicate | [docs/session-notices.md](docs/session-notices.md), the rule in [.agents/rules/notices.md](.agents/rules/notices.md) |
 | List the agent worktrees and remove the finished ones without losing work | [docs/worktrees.md](docs/worktrees.md) |
 | Hold each agent session to one issue: refuse another issue's branch, keep the title, gate the archive | [.agents/plugins/issue-session/README.md](.agents/plugins/issue-session/README.md), [ADR-0067](docs/adr/0067-hold-each-agent-session-to-one-issue-with-a-typescript-plugin.md) |

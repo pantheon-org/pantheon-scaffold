@@ -1,0 +1,52 @@
+# Flags what a pull request's diff touches, and fails until a person approves it with a
+# label (.scaffold/agent-policy.conf says what is flagged and names the label). Every
+# pull request is checked, except one that an app opened and wrote every commit of.
+#
+# A pull request cannot change the check that judges it: `pull_request_target` reads
+# this file from the base branch, and the job checks out the base commit, so the
+# script and the policy are the base's too. The pull request's commits are fetched and
+# diffed as data. Never check out or run them here: this job can write to pull
+# requests, to take the label off again when a push changes the diff.
+#
+# The label is not proof that a person looked: anyone who can label can add it, an
+# agent that acts with a person's token included.
+#
+# Turned on with options.agentPolicy = true in the scaffold config.
+name: Agent Policy
+'on': # zizmor: ignore[dangerous-triggers] checks out the base commit only and runs nothing from the pull request
+  pull_request_target:
+    types:
+    - opened
+    - synchronize
+    - reopened
+    - edited
+    - labeled
+    - unlabeled
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  agent-policy:
+    name: Agent Policy
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+    - name: Check out the base commit
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        ref: ${{ github.event.pull_request.base.sha }}
+        fetch-depth: 0
+        persist-credentials: false
+    - name: Check the diff against the policy
+      run: |
+        bash .github/scripts/agent-policy-gate.sh
+      env:
+        GH_TOKEN: ${{ github.token }}
+        REPO: ${{ github.repository }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+        BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        PR_AUTHOR_TYPE: ${{ github.event.pull_request.user.type }}
+        ACTION: ${{ github.event.action }}
+        BEFORE_SHA: ${{ github.event.before }}
+        BASE_CHANGED: ${{ github.event.changes.base.ref.from }}

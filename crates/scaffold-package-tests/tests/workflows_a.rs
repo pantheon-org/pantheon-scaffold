@@ -3,7 +3,8 @@
 
 use scaffold_package_tests::pkg::{
     actionlint, content, expect_pins, file, git_blob_sha, jobs, mode, paths, read, render, unpin,
-    upstream_json, without_path_policy, without_release_checks_gate, without_retired_labels_path,
+    upstream_json, with_root_config_paths, without_path_policy, without_release_checks_gate,
+    without_retired_labels_path,
 };
 use scaffold_package_tests::presence::{COMPOSITION, eval_config, render as render_composition};
 use scaffold_package_tests::{compare_directives, compare_workflows, parse_toml};
@@ -52,9 +53,6 @@ fn wave_a_renders_the_six_workflows_the_config_files_they_use_the_seeds_and_the_
     assert_eq!(
         got,
         [
-            ".betterleaks.toml",
-            ".ctxharness-ignore",
-            ".ctxharness.yml",
             ".github/ISSUE_TEMPLATE/bug_report.yml",
             ".github/ISSUE_TEMPLATE/config.yml",
             ".github/ISSUE_TEMPLATE/documentation.yml",
@@ -71,7 +69,10 @@ fn wave_a_renders_the_six_workflows_the_config_files_they_use_the_seeds_and_the_
             ".github/workflows/pr-auto-rebase.yml",
             ".github/workflows/release-automerge.yml",
             ".github/workflows/sync-labels.yml",
-            ".plumber.yaml",
+            ".scaffold/betterleaks.toml",
+            ".scaffold/ctxharness-ignore",
+            ".scaffold/ctxharness.yml",
+            ".scaffold/plumber.yaml",
         ]
     );
 }
@@ -103,7 +104,12 @@ macro_rules! workflow {
                 } else {
                     rendered($name).to_owned()
                 };
-                let candidate = without_path_policy(&without_release_checks_gate(&candidate));
+                let candidate = with_root_config_paths(&without_path_policy(
+                    &without_release_checks_gate(&candidate),
+                ));
+                // The copies pass no `config-file`: plumber then reads `.plumber.yaml` itself (#389).
+                let (candidate, _) =
+                    without_lines_containing(&candidate, &["config-file: .plumber.yaml"]);
                 let result =
                     compare_workflows(&unpin(&upstream($name)), &unpin(&candidate)).unwrap();
                 assert!(result.equal, "{:?}", result.differences);
@@ -263,7 +269,12 @@ fn the_four_config_files_are_the_pinned_pantheon_adr_files_apart_from_the_labels
     let blobs = blobs.as_object().unwrap();
     assert_eq!(blobs.len(), 4);
     for (path, blob) in blobs {
-        let text = content(&CONTRACT, path);
+        let at = if path == ".plumber.yaml" {
+            ".scaffold/plumber.yaml"
+        } else {
+            path
+        };
+        let text = &with_root_config_paths(content(&CONTRACT, at));
         // .plumber.yaml has three trusted actions and two control blocks more than the pantheon-adr copy, labels.txt two lines fewer and
         // the pull request template another ending; every other file has none of these.
         let (text, changed, wanted) = if path == ".plumber.yaml" {
@@ -292,14 +303,15 @@ fn the_four_config_files_are_the_pinned_pantheon_adr_files_apart_from_the_labels
         };
         assert_eq!(changed, wanted, "{path}");
         assert_eq!(git_blob_sha(&text), blob.as_str().unwrap(), "{path}");
-        assert_eq!(mode(&CONTRACT, path), "0644", "{path}");
+        assert_eq!(mode(&CONTRACT, at), "0644", "{path}");
     }
 }
 
 #[test]
 fn the_plumber_configuration_trusts_the_mise_rust_cache_and_scorecard_actions_by_name_and_keeps_the_five_other_trusted_actions()
  {
-    let doc = scaffold_package_tests::parse_yaml(content(&CONTRACT, ".plumber.yaml")).unwrap();
+    let doc =
+        scaffold_package_tests::parse_yaml(content(&CONTRACT, ".scaffold/plumber.yaml")).unwrap();
     let trusted: Vec<&str> = doc["github"]["controls"]["githubActionMustComeFromAuthorizedSources"]
         ["trustedGithubActions"]
         .as_array()

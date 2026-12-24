@@ -81,8 +81,9 @@ function workflow(opts: Config.Options): Workflows.Workflow =
             uses = Pins.releasePleaseAction
             `with` = new Mapping {
               ["token"] = "${{ steps.app-token.outputs.token }}"
-              ["config-file"] = "release-please-config.json"
-              ["manifest-file"] = ".release-please-manifest.json"
+              // A repository that keeps its own files (`options.seedReleaseConfig = false`) keeps them at the root: nothing moves them.
+              ["config-file"] = if (opts.seedReleaseConfig) ".scaffold/release-please-config.json" else "release-please-config.json"
+              ["manifest-file"] = if (opts.seedReleaseConfig) ".scaffold/release-please-manifest.json" else ".release-please-manifest.json"
             }
           }
           when (opts.binary) {
@@ -197,8 +198,8 @@ function parameterisedFiles(opts: Config.Options): Mapping<String, GenFiles.GenF
     }
   }
   when (opts.seedReleaseConfig) {
-    ["release-please-config.json"] = new GenFiles.GenFile { `class` = "seed"; content = releaseConfig(opts) }
-    [".release-please-manifest.json"] = new GenFiles.GenFile {
+    [".scaffold/release-please-config.json"] = new GenFiles.GenFile { `class` = "seed"; content = releaseConfig(opts) }
+    [".scaffold/release-please-manifest.json"] = new GenFiles.GenFile {
       `class` = "seed"
       content = json.renderValue(new Mapping<String, String> { ["."] = opts.seedReleaseVersion ?? "0.0.0" }) + "\n"
     }

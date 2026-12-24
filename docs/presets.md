@@ -70,8 +70,8 @@ Paths in `presets { }` are relative to the directory of the config, and must be 
 A step is found by its `name`. A step without one cannot be targeted.
 
 Only a template file has a context. A config the Builtin generates as `content` in Pkl
-(for example `rust-toolchain.toml`, `.rumdl.toml`, `dist-workspace.toml`, `.betterleaks.toml`,
-`.github/actionlint.yaml`, `.coderabbit.yaml`, `.ctxharness.yml`, `.plumber.yaml`,
+(for example `rust-toolchain.toml`, `.rumdl.toml`, `dist-workspace.toml`, `.scaffold/betterleaks.toml`,
+`.github/actionlint.yaml`, `.coderabbit.yaml`, `.scaffold/ctxharness.yml`, `.scaffold/plumber.yaml`,
 `.github/zizmor.yml`, `.claude/settings.json`, the issue forms under `.github/ISSUE_TEMPLATE/`,
 `.scaffold/hk.shared.pkl`, `hk.pkl`, `mise.toml`, `.mise.toml`, `.agnix.toml` or `.scaffold/deny.toml`) rejects
 `Presets.amendContext` with `preset: file "..." is not a template, so it has no context.
@@ -221,7 +221,7 @@ Editing a Preset is how you change what is rendered: edit it and run `render`. I
 | `preset: job "build-test" is the only job of workflow "Rust CI". Leave its Builtin out with options.without` | A workflow with no jobs is not valid: leave the whole Builtin out instead. |
 | `preset: job "check-cancel-run" does not exist in workflow "testing". Jobs: ... Watchers come from cancelOnFailure` | A watcher is not a job you can remove: remove the job it watches, or turn watchers off with `cancelOnFailure`. On `render` or `upgrade`, the plain `does not exist` message also means a newer package renamed the job your Preset removes. |
 | `preset: context key "cacheDirsX" does not exist in the template ".github/scripts/check-no-cache-files.sh". Keys: cacheDirs` | A misspelt variable, or a package version that renamed it. The message lists the keys. |
-| `preset: file ".scaffold/deny.toml" is not a template, so it has no context. Change its content with amendFile, or replace the file.` | The file is generated as `content` in Pkl (for example `deny.toml`, `.plumber.yaml` or `.rumdl.toml`), so it has no context. Use `Presets.amendFile` on it, or replace the file. |
+| `preset: file ".scaffold/deny.toml" is not a template, so it has no context. Change its content with amendFile, or replace the file.` | The file is generated as `content` in Pkl (for example `deny.toml`, `.scaffold/plumber.yaml` or `.rumdl.toml`), so it has no context. Use `Presets.amendFile` on it, or replace the file. |
 | `preset presets/x.pkl is listed by .scaffold/config.pkl but the file does not exist` | `presets { }` lists a file that is not there. |
 | `scaffold.pkl does not evaluate with 0.1.8, so nothing was changed:` followed by pkl's message | `upgrade` found that the new package breaks the config or a Preset. |
 | `#/presets/0: does not match ...` | A path in `presets { }` is not a `.pkl` file under `presets/` or `.scaffold/presets/`. |

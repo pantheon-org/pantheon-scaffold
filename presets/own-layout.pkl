@@ -1,7 +1,40 @@
-// This repository keeps its root layout (ADR-0064), so the files a consumer gets under .scaffold/ are written at the root here.
+// This repository keeps its root layout (ADR-0064), so the files a consumer gets under .scaffold/ are written at the root here, and
+// the two workflow steps that name them are pointed at the root.
 import "../pkl/GenFiles.pkl"
+import "../pkl/Presets.pkl"
+import "../pkl/Workflows.pkl"
+
+local rootNames: Map<String, String> = Map(
+  ".scaffold/hk.shared.pkl", "hk.shared.pkl",
+  ".scaffold/release-please-config.json", "release-please-config.json",
+  ".scaffold/release-please-manifest.json", ".release-please-manifest.json",
+  ".scaffold/plumber.yaml", ".plumber.yaml",
+  ".scaffold/betterleaks.toml", ".betterleaks.toml",
+  ".scaffold/ctxharness.yml", ".ctxharness.yml",
+  ".scaffold/ctxharness-ignore", ".ctxharness-ignore"
+)
 
 function apply(files: Mapping<String, GenFiles.GenFile>): Mapping<String, GenFiles.GenFile> =
-  files.toMap()
-    .mapKeys((path, _) -> if (path == ".scaffold/hk.shared.pkl") "hk.shared.pkl" else path)
-    .toMapping()
+  files.toMap().mapKeys((path, _) -> rootNames.getOrNull(path) ?? path).toMapping()
+
+function applyWorkflows(workflows: Mapping<String, Workflows.Workflow>): Mapping<String, Workflows.Workflow> =
+  Presets.amendWorkflow(
+    Presets.amendWorkflow(workflows, "release-please", (w) ->
+      w.amendJob("release-please", (j) -> (j) {
+        steps {
+          [[`with`?.containsKey("manifest-file") ?? false]] {
+            `with` {
+              ["config-file"] = "release-please-config.json"
+              ["manifest-file"] = ".release-please-manifest.json"
+            }
+          }
+        }
+      })),
+    "analysis", (w) ->
+      w.amendJob("plumber", (j) -> (j) {
+        steps {
+          [[id == "plumber"]] {
+            `with` { ["config-file"] = ".plumber.yaml" }
+          }
+        }
+      }))

@@ -4,7 +4,8 @@
 use regex::Regex;
 use scaffold_package_tests::pkg::{
     actionlint, content, expect_pins, git_blob_sha, jobs, paths, read, render_separate, root,
-    unpin, without_cargo_cache_step, without_download_retry, without_path_policy,
+    unpin, with_root_config_paths, without_cargo_cache_step, without_download_retry,
+    without_path_policy,
 };
 use scaffold_package_tests::{compare_directives, compare_workflows};
 use serde_json::Value;
@@ -155,7 +156,7 @@ fn equals_under_p1(contract: &Value, path: &str, upstream: &str) {
     let rendered = without_path_policy(&without_cargo_cache_step(&without_download_retry(
         content(contract, path),
     )));
-    let rendered = without_agnix_shared_recipe(&rendered);
+    let rendered = with_root_config_paths(&without_agnix_shared_recipe(&rendered));
     let upstream = if path.ends_with("agnix.yml") {
         with_agnix_permissions_on_the_job(upstream)
     } else {

@@ -37,4 +37,52 @@ declared: Listing<Move> = new {
     reason = "consumer config lives under .scaffold/"
     manual = "render rewrites `import \"hk.shared.pkl\"` in hk.pkl; change any other import of the file, and a Preset that names it"
   }
+  new {
+    builtin = "release-please"
+    from = "release-please-config.json"
+    to = ".scaffold/release-please-config.json"
+    since = "0.12.0"
+    reason = "consumer config lives under .scaffold/"
+    manual = "merge or close an open release pull request first, and point your own scripts at the new path"
+  }
+  new {
+    builtin = "release-please"
+    from = ".release-please-manifest.json"
+    to = ".scaffold/release-please-manifest.json"
+    since = "0.12.0"
+    reason = "consumer config lives under .scaffold/"
+    manual = "merge or close an open release pull request first, and point your own scripts at the new path"
+  }
+  new {
+    builtin = "plumber"
+    from = ".plumber.yaml"
+    to = ".scaffold/plumber.yaml"
+    since = "0.12.0"
+    reason = "consumer config lives under .scaffold/"
+    manual = "pass `--config .scaffold/plumber.yaml` when you run plumber yourself"
+  }
+  new {
+    builtin = "secrets"
+    from = ".betterleaks.toml"
+    to = ".scaffold/betterleaks.toml"
+    since = "0.12.0"
+    reason = "consumer config lives under .scaffold/"
+    manual = "pass `--config .scaffold/betterleaks.toml` when you run betterleaks yourself"
+  }
+  new {
+    builtin = "ctxharness"
+    from = ".ctxharness.yml"
+    to = ".scaffold/ctxharness.yml"
+    since = "0.12.0"
+    reason = "consumer config lives under .scaffold/"
+    manual = "pass `--config .scaffold/ctxharness.yml` when you run ctxharness yourself"
+  }
+  new {
+    builtin = "ctxharness"
+    from = ".ctxharness-ignore"
+    to = ".scaffold/ctxharness-ignore"
+    since = "0.12.0"
+    reason = "consumer config lives under .scaffold/"
+    manual = "point your own scripts at the new path"
+  }
 }

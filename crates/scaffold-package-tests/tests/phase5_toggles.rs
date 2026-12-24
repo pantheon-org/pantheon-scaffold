@@ -141,8 +141,8 @@ fn binary_off_removes_and_changes_exactly_the_files_that_toggle_owns_and_adds_no
             ".github/workflows/analysis.yml",
             ".github/workflows/checks-summary.yml",
             ".github/workflows/release-please.yml",
+            ".scaffold/release-please-config.json",
             "SECURITY.md",
-            "release-please-config.json",
         ])
     );
     assert!(added.is_empty());

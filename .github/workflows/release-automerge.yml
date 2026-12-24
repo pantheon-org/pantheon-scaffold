@@ -55,7 +55,9 @@ jobs:
       if: steps.gate.outputs.run == 'true'
       with:
         persist-credentials: false
-        sparse-checkout: .github/scripts
+        sparse-checkout: |-
+          .github/scripts
+          .scaffold
     - name: Merge open release-please PR
       if: steps.gate.outputs.run == 'true'
       run: bash .github/scripts/release-automerge.sh

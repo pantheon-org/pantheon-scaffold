@@ -19,8 +19,11 @@ use crate::guard::git;
 use crate::semver::{compare_semver, parse_semver};
 
 /// The seeded manifest, and the release-please config the seeded release type goes into.
-pub const MANIFEST: &str = ".release-please-manifest.json";
-pub const CONFIG: &str = "release-please-config.json";
+pub const MANIFEST: &str = ".scaffold/release-please-manifest.json";
+pub const CONFIG: &str = ".scaffold/release-please-config.json";
+/// Where the two are before `render` moves them (ADR-0074), and where a repository that keeps its own leaves them.
+pub const ROOT_MANIFEST: &str = ".release-please-manifest.json";
+pub const ROOT_CONFIG: &str = "release-please-config.json";
 
 /// The version files read, in this order; the first that holds a version is used.
 const VERSION_FILES: [&str; 3] = ["package.json", "Cargo.toml", "pyproject.toml"];
@@ -46,8 +49,10 @@ pub struct History {
     /// A `release-type` set in `release-please-config.json` or in a release-please step of a workflow.
     pub release_type: Option<Found>,
     /// The repository already has its own manifest or config, which a seed never replaces.
-    pub manifest_exists: bool,
-    pub config_exists: bool,
+    /// The path of the manifest the repository has, when it has one.
+    pub manifest: Option<&'static str>,
+    /// The path of the release-please config the repository has, when it has one.
+    pub config: Option<&'static str>,
     /// The section of the root `Cargo.toml` that holds a version, read on its own and not through `version_file`, which stops
     /// at a `package.json`.
     pub cargo_section: Option<CargoSection>,
@@ -97,8 +102,8 @@ pub fn detect(root: &Path) -> History {
         version_file,
         unusable_version,
         release_type: configured_type(root).or_else(|| workflow_type(root)),
-        manifest_exists: root.join(MANIFEST).exists(),
-        config_exists: root.join(CONFIG).exists(),
+        manifest: held(root, MANIFEST, ROOT_MANIFEST),
+        config: held(root, CONFIG, ROOT_CONFIG),
         cargo_section: cargo_section(root),
         tag_workflows: tag_workflows(root),
         fragment_dirs: FRAGMENT_DIRS
@@ -144,20 +149,20 @@ impl History {
 
     /// The `Cargo.toml` section that would keep its version, when `simple` is what the config gets.
     fn unbumped_cargo_section(&self) -> Option<CargoSection> {
-        if self.config_exists || self.release_type.is_some() {
+        if self.config.is_some() || self.release_type.is_some() {
             return None;
         }
         self.cargo_section
     }
 
     fn seed_version(&self, report: &mut Vec<String>) -> Option<String> {
-        if self.manifest_exists {
+        if let Some(held) = self.manifest {
             report.push(match &self.tag {
                 Some(tag) => format!(
-                    "{MANIFEST} is the repository's own and is kept; the latest release tag is {}",
+                    "{held} is the repository's own and is kept; the latest release tag is {}",
                     tag.source
                 ),
-                None => format!("{MANIFEST} is the repository's own and is kept"),
+                None => format!("{held} is the repository's own and is kept"),
             });
             return None;
         }
@@ -199,8 +204,8 @@ impl History {
     }
 
     fn seed_type(&self, report: &mut Vec<String>) -> Option<String> {
-        if self.config_exists {
-            report.push(format!("{CONFIG} is the repository's own and is kept"));
+        if let Some(held) = self.config {
+            report.push(format!("{held} is the repository's own and is kept"));
             return None;
         }
         match &self.release_type {
@@ -231,10 +236,18 @@ pub fn warnings(root: &Path) -> Vec<String> {
     if compare_semver(&current, &tag.value) != Ok(Ordering::Less) {
         return Vec::new();
     }
+    let manifest = held(root, MANIFEST, ROOT_MANIFEST).unwrap_or(MANIFEST);
     vec![format!(
-        "{MANIFEST} is at {current}, older than the latest release tag {}, so release-please would propose versions that already exist. Fix: set \".\" to \"{}\" in {MANIFEST} (docs/migrate.md#the-release-history)",
+        "{manifest} is at {current}, older than the latest release tag {}, so release-please would propose versions that already exist. Fix: set \".\" to \"{}\" in {manifest} (docs/migrate.md#the-release-history)",
         tag.source, tag.value
     )]
+}
+
+/// The one of the two places that holds the file, the consumer's `.scaffold/` first.
+fn held(root: &Path, moved: &'static str, at_root: &'static str) -> Option<&'static str> {
+    [moved, at_root]
+        .into_iter()
+        .find(|path| root.join(path).exists())
 }
 
 const RELEASE_HISTORY_DOC: &str = "(docs/migrate.md#the-release-history)";
@@ -332,7 +345,7 @@ fn latest_tag(root: &Path) -> Option<Found> {
 
 /// The `"."` version of the repository's manifest, when it has one that reads.
 fn manifest_version(root: &Path) -> Option<String> {
-    let text = std::fs::read_to_string(root.join(MANIFEST)).ok()?;
+    let text = std::fs::read_to_string(root.join(held(root, MANIFEST, ROOT_MANIFEST)?)).ok()?;
     let manifest: Value = serde_json::from_str(&text).ok()?;
     manifest.get(".")?.as_str().map(str::to_owned)
 }
@@ -401,7 +414,8 @@ fn toml_version(text: &str, sections: &[&str]) -> Option<String> {
 
 /// The `release-type` of `release-please-config.json`: the root package's own, or the one set for every package.
 fn configured_type(root: &Path) -> Option<Found> {
-    let text = std::fs::read_to_string(root.join(CONFIG)).ok()?;
+    let path = held(root, CONFIG, ROOT_CONFIG)?;
+    let text = std::fs::read_to_string(root.join(path)).ok()?;
     let config: Value = serde_json::from_str(&text).ok()?;
     config
         .pointer("/packages/./release-type")
@@ -410,7 +424,7 @@ fn configured_type(root: &Path) -> Option<Found> {
         .filter(|value| is_type_name(value))
         .map(|value| Found {
             value: value.to_owned(),
-            source: CONFIG.to_owned(),
+            source: path.to_owned(),
         })
 }
 
@@ -490,7 +504,7 @@ mod tests {
             history.release_type,
             found("node", ".github/workflows/release-please.yml")
         );
-        assert!(!history.manifest_exists && !history.config_exists);
+        assert!(history.manifest.is_none() && history.config.is_none());
     }
 
     #[test]
@@ -510,7 +524,7 @@ mod tests {
         put(dir.path(), CONFIG, "{\"release-type\": \"rust\"}\n");
         let history = detect(dir.path());
         assert_eq!(history.release_type, found("rust", CONFIG));
-        assert!(history.config_exists);
+        assert_eq!(history.config, Some(CONFIG));
     }
 
     #[test]
@@ -636,8 +650,8 @@ mod tests {
         let seed = History {
             tag: found("1.2.2", "v1.2.2"),
             release_type: found("node", CONFIG),
-            manifest_exists: true,
-            config_exists: true,
+            manifest: Some(ROOT_MANIFEST),
+            config: Some(ROOT_CONFIG),
             ..History::default()
         }
         .seed();
@@ -863,5 +877,16 @@ mod tests {
         let history = detect(empty.path());
         assert!(history.release_warnings(ReleaseShape::Published).is_empty());
         assert_eq!(history.seed().release_type, None);
+    }
+
+    #[test]
+    fn the_files_at_the_root_are_read_until_they_move_and_the_moved_ones_win() {
+        let repo = git_repo(&[(ROOT_MANIFEST, "{\".\": \"1.0.0\"}\n")]);
+        assert_eq!(detect(&repo.root).manifest, Some(ROOT_MANIFEST));
+        assert_eq!(manifest_version(&repo.root), Some("1.0.0".to_owned()));
+        std::fs::create_dir(repo.root.join(".scaffold")).unwrap();
+        put(&repo.root, MANIFEST, "{\".\": \"2.0.0\"}\n");
+        assert_eq!(detect(&repo.root).manifest, Some(MANIFEST));
+        assert_eq!(manifest_version(&repo.root), Some("2.0.0".to_owned()));
     }
 }

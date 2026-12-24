@@ -233,6 +233,28 @@ pub fn without_release_checks_gate(text: &str) -> String {
         .into_owned()
 }
 
+/// A rendered file with the `.scaffold/` configuration paths written as the root paths the pinned upstream copies use (#388,
+/// #389). `release-automerge.yml` also checks `.scaffold/` out for its script, which the copies do not.
+#[must_use]
+pub fn with_root_config_paths(text: &str) -> String {
+    [
+        (
+            ".scaffold/release-please-config.json",
+            "release-please-config.json",
+        ),
+        (
+            ".scaffold/release-please-manifest.json",
+            ".release-please-manifest.json",
+        ),
+        (".scaffold/plumber.yaml", ".plumber.yaml"),
+        ("\n          .scaffold\n", "\n"),
+    ]
+    .iter()
+    .fold(text.to_owned(), |text, (moved, root)| {
+        text.replace(moved, root)
+    })
+}
+
 /// A workflow with the changed-path policy removed: its `changes` classifier job, the `needs: [changes]` each gated job gains, and the
 /// job-level `if:` condition that reads the classifier outputs (an existing `if:` is kept). The pinned upstream copies predate the policy,
 /// so the comparison tests strip it first; `tests/workflow_path_policy.rs` pins the policy itself.

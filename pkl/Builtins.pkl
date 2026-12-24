@@ -189,7 +189,7 @@ function codeql(opts: Config.Options): Workflows.Workflow = codeqlBuiltin.workfl
 /// kingfisher scans the whole history on a push to main, weekly and by hand.
 function secretScan(opts: Config.Options): Workflows.Workflow = secretsBuiltin.workflow(opts)
 
-/// The advisory agent-doc drift report: ctxharness runs the assertions in .ctxharness.yml and reports in the job summary and one pull request
+/// The advisory agent-doc drift report: ctxharness runs the assertions in .scaffold/ctxharness.yml and reports in the job summary and one pull request
 /// comment, and keeps a tracked issue for the drift on `main` (`options.ctxharnessIssues`). It never fails the build.
 function agentDocs(opts: Config.Options): Workflows.Workflow = ctxharnessBuiltin.workflow(opts)
 

@@ -13,21 +13,21 @@ Feature: leaving builtins out
     When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
     And the file ".github/workflows/plumber.yml" does not exist
-    And the file ".plumber.yaml" does not exist
+    And the file ".scaffold/plumber.yaml" does not exist
     And the file ".github/workflows/testing.yml" exists
 
   Scenario: a file of a left-out builtin that was edited by hand is not deleted
     Given a new git repository
     And the project "without-none"
     And I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
-    And I write "mine\n" to the file ".plumber.yaml"
+    And I write "mine\n" to the file ".scaffold/plumber.yaml"
     And I commit everything
     And the project "without-plumber"
     And I commit everything
     When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 3
     And the error contains "it is not deleted"
-    And the file ".plumber.yaml" has the content "mine\n"
+    And the file ".scaffold/plumber.yaml" has the content "mine\n"
 
   Scenario: leaving out hk deletes hk.shared.pkl and keeps the seeded hk.pkl
     Given a new git repository

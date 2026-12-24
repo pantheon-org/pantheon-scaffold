@@ -28,7 +28,7 @@ report() { printf '%s' "$1" > betterleaks.json; }
   assert_file_has comment.md "| Rule | File | Line | Commit |"
   assert_file_has comment.md "| github-pat | src/a&#124;b.rs | 4 | 0123456789ab |"
   assert_file_has comment.md "| generic-api-key | &#64;x/&lt;y&gt;.env | 1 | fedcba987654 |"
-  assert_file_has comment.md ".betterleaks.toml"
+  assert_file_has comment.md ".scaffold/betterleaks.toml"
   refute_file_has comment.md "REALSECRET"
   refute_file_has comment.md "s3cr3t"
 }

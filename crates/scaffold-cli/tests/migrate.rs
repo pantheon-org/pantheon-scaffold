@@ -767,13 +767,13 @@ fn the_release_history_is_reported_and_written_as_the_seed_options() {
     assert_eq!(r.code, 0, "{} {}", r.out, r.err);
     assert!(
         r.out.contains(
-            "release    .release-please-manifest.json starts at 2.0.1: there is no release tag, and package.json holds 2.0.1"
+            "release    .scaffold/release-please-manifest.json starts at 2.0.1: there is no release tag, and package.json holds 2.0.1"
         ),
         "{}",
         r.out
     );
     assert!(
-        r.out.contains("release    release-please-config.json gets release-type node: it is set in .github/workflows/release.yml"),
+        r.out.contains("release    .scaffold/release-please-config.json gets release-type node: it is set in .github/workflows/release.yml"),
         "{}",
         r.out
     );
@@ -795,7 +795,7 @@ fn the_release_warnings_follow_the_file_report_and_name_the_fix() {
     let file = r.out.find("identical  a.toml").expect("the file report");
     let cargo = r
         .out
-        .find("warning    release-please-config.json gets release-type simple, which does not bump the version in Cargo.toml [workspace.package]. Fix: after --write, add")
+        .find("warning    .scaffold/release-please-config.json gets release-type simple, which does not bump the version in Cargo.toml [workspace.package]. Fix: after --write, add")
         .unwrap_or_else(|| panic!("{}", r.out));
     let fragments = r
         .out

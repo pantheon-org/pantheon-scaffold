@@ -66,7 +66,7 @@
 # actions, untrusted shell input, over-broad permissions). Findings surface in the
 # Security tab (Code Scanning SARIF).
 #
-# Runs on every pull request with its job gated on workflow and .plumber.yaml changes
+# Runs on every pull request with its job gated on workflow and .scaffold/plumber.yaml changes
 # at the job level, so the required check still reports when the diff cannot affect it.
 # The weekly schedule always runs.
 #
@@ -74,7 +74,7 @@
 # everything else is visible in Code Scanning and never blocks. The Plumber action
 # runs with soft-fail + continue-on-error so its own A-E score gate and any
 # transient runtime error never block; the ONLY blocking signal is a Critical
-# finding in the gate step below. Config lives in .plumber.yaml.
+# finding in the gate step below. Config lives in .scaffold/plumber.yaml.
 #
 # The High, Medium and Low findings are also shown where a review sees them (the
 # scripts are under .github/scripts/): one rolling issue for what is on main,
@@ -91,8 +91,8 @@
 #
 # Checks that the agent docs (AGENTS.md, CLAUDE.md) still describe the
 # repository: ctxharness scan checks that every path they name exists, skipping
-# the names listed in .ctxharness-ignore, and ctxharness run checks the
-# assertions in .ctxharness.yml. The report goes to the job summary and, on a
+# the names listed in .scaffold/ctxharness-ignore, and ctxharness run checks the
+# assertions in .scaffold/ctxharness.yml. The report goes to the job summary and, on a
 # pull request from this repository, to one comment updated in place. A pull
 # request from a fork or from Dependabot has a read-only token, so it gets a
 # notice instead. It is advisory: it never fails the build. Both files are this
@@ -283,6 +283,7 @@ jobs:
       uses: getplumber/plumber@35d38449efa72a2192dc82fb9ff1fff9b169fd17 # v0.7.37
       continue-on-error: true
       with:
+        config-file: .plumber.yaml
         soft-fail: 'true'
         score-push: 'false'
         output: results.json

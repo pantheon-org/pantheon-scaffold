@@ -72,7 +72,9 @@ fn the_action_installs_mitts_from_the_pin_and_shares_the_store_of_the_testing_jo
         "{action}"
     );
     // Only a runner that build-test saves no store for (not x64 Linux) saves its own.
-    let save = action.find("uses: actions/cache@").expect("a store per other runner");
+    let save = action
+        .find("uses: actions/cache@")
+        .expect("a store per other runner");
     let step = &action[..save];
     assert!(
         step.ends_with("if: runner.os != 'Linux' || runner.arch != 'X64'\n      "),

@@ -12,7 +12,7 @@ policy=${POLICY:-.scaffold/agent-policy.conf}
 dir=$(dirname "$0")
 
 if [ "${PR_AUTHOR_TYPE:-}" = Bot ]; then
-  authors=$(gh api --paginate "repos/$REPO/pulls/$PR_NUMBER/commits?per_page=100" --jq '.[] | .author.type // "User"')
+  authors=$(gh api --paginate "repos/$REPO/pulls/$PR_NUMBER/commits?per_page=100" -q '.[] | .author.type // "User"')
   if [ -n "$authors" ] && ! grep -qvx Bot <<<"$authors"; then
     echo "An app opened this pull request and wrote all of its commits: exempt."
     exit 0
@@ -50,7 +50,7 @@ same_changes() {
 }
 
 has_label() {
-  gh api --paginate "repos/$REPO/issues/$PR_NUMBER/labels?per_page=100" --jq '.[].name' | grep -qxF -- "$label"
+  gh api --paginate "repos/$REPO/issues/$PR_NUMBER/labels?per_page=100" -q '.[].name' | grep -qxF -- "$label"
 }
 
 approved=false

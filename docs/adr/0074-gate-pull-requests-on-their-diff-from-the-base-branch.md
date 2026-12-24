@@ -1,4 +1,4 @@
-# ADR-0075: Gate pull requests on their diff from the base branch
+# ADR-0074: Gate pull requests on their diff from the base branch
 
 - **Status:** Accepted
 - **Date:** 2026-12-24

@@ -138,6 +138,17 @@ fn with_agnix_permissions_on_the_job(text: &str) -> String {
     )
 }
 
+/// The pinned upstream copy of `aislop.yml` sets Node up and runs aislop through `npx`. The Builtin runs the project's own action
+/// instead (#817), so make that change to the copy before comparing. Other workflows are returned unchanged.
+fn with_the_aislop_action(text: &str) -> String {
+    let steps = regex::Regex::new(
+        r"(?m)^      - uses: actions/setup-node@.*\n(?:(?:        .*|      #.*|)\n)+      - name: aislop ci\n        run: npx .*aislop@.*\n",
+    )
+    .expect("valid");
+    let action = "      - name: aislop ci\n        uses: scanaislop/aislop@0000000000000000000000000000000000000000\n        with:\n          format: human\n";
+    steps.replace(text, action).into_owned()
+}
+
 // Each rendering is compared with the pinned copy of the repository it stands for: P.1, the comments a tool acts on, job ids and names.
 
 fn equals_under_p1(contract: &Value, path: &str, upstream: &str) {
@@ -149,6 +160,11 @@ fn equals_under_p1(contract: &Value, path: &str, upstream: &str) {
         with_agnix_permissions_on_the_job(upstream)
     } else {
         upstream.to_owned()
+    };
+    let upstream = if path.ends_with("aislop.yml") {
+        with_the_aislop_action(&upstream)
+    } else {
+        upstream
     };
     let result = compare_workflows(&unpin(&upstream), &unpin(&rendered)).unwrap();
     assert!(result.equal, "{path}: {:?}", result.differences);
@@ -390,9 +406,11 @@ fn the_tool_versions_the_workflows_pin_are_the_ones_in_tools_pkl_the_same_ones_m
         content(&ADR, ".github/workflows/zizmor.yml")
             .contains(&format!("version: {}", tool("zizmor")))
     );
+    let aislop = content(&ADR, ".github/workflows/aislop.yml");
+    assert!(aislop.contains("uses: scanaislop/aislop@"), "{aislop}");
     assert!(
-        content(&ADR, ".github/workflows/aislop.yml")
-            .contains(&format!("aislop@{}", tool("aislop")))
+        !aislop.contains("npx"),
+        "the action runs the CLI version of its pinned commit"
     );
 }
 
@@ -401,7 +419,7 @@ fn the_new_pins_are_each_a_commit_with_a_version_tag_and_the_workflows_that_use_
     let wanted = [
         "googleapis/release-please-action",
         "zizmorcore/zizmor-action",
-        "actions/setup-node",
+        "scanaislop/aislop",
         "peter-evans/find-comment",
         "peter-evans/create-or-update-comment",
     ];

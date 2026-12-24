@@ -20,7 +20,7 @@ class Tools {
 table: Mapping<String, Tools> = new {
   ["actionlint"] { commands { "actionlint" } }
   ["agnix"] { commands { "agnix" } }
-  ["aislop"] { commands { "aislop" } }
+  ["aislop"] { commands { "aislop" }; actions { "scanaislop/aislop" } }
   ["biome"] { commands { "biome" } }
   ["cargo-deny"] { commands { "cargo deny"; "cargo-deny" }; actions { "EmbarkStudios/cargo-deny-action" } }
   ["codeql"] { actions { "github/codeql-action/init"; "github/codeql-action/analyze" } }

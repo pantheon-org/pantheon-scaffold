@@ -64,10 +64,6 @@ const kingfisher: String = "2.20.0"
 /// verified: 2026-12-16
 const kingfisherSha256: String = "825a5e89cdf6c0d52e85bf029061f76ad6ba7cc6e55406c6eb9f68572ee6b774"
 
-/// aislop is run by the aislop workflow as an inline npx version, which Dependabot does not read, so it is bumped here, by hand.
-/// verified: 2026-12-16
-const aislop: String = "0.17.0"
-
 /// ctxharness is run by the agent-docs workflow as an inline npx version, which Dependabot does not read, so it is bumped here, by hand.
 /// verified: 2026-12-16
 const ctxharness: String = "0.6.0"

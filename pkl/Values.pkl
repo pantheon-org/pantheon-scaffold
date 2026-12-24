@@ -53,6 +53,7 @@ const plumberTrustedActions: List<String> = List(
   "peter-evans/create-or-update-comment # PR comment upsert (agnix.yml)",
   "ossf/scorecard-action # OpenSSF Scorecard (scorecard.yml); published by the OpenSSF, pinned by SHA in Pins.pkl",
   "zizmorcore/zizmor-action # Workflow security scan (zizmor.yml); published by the zizmor project's own org, pinned by SHA",
+  "scanaislop/aislop # Code-quality gate (aislop.yml); published by the aislop project's own org, pinned by SHA in Pins.pkl",
   "jdx/mise-action # mise setup (the workflows that install the pinned tools); published by the mise project, pinned by SHA in Pins.pkl")
 /// Trusted only in a Rust repository, which is the one that renders rust-ci. ADR-007: a new action is blocked by Plumber until it is allowed here.
 const plumberRustTrustedActions: List<String> = List(

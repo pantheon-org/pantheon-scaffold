@@ -188,10 +188,11 @@ fn the_zizmor_ignore_comment_on_the_pull_request_target_trigger_is_rendered_on_t
 /// The lines the package adds to `.plumber.yaml` on top of the pantheon-adr copy: the trusted `jdx/mise-action` entry (0.4.2) and the trusted
 /// `Swatinem/rust-cache` entry of a Rust repository (#234), and the trusted `ossf/scorecard-action` entry of the scorecard workflow (#229). They are removed by content, not by position, so that the rest of the file is still
 /// compared with the pinned copy.
-const PLUMBER_ADDED: [&str; 3] = [
+const PLUMBER_ADDED: [&str; 4] = [
     "- jdx/mise-action",
     "- Swatinem/rust-cache",
     "- ossf/scorecard-action",
+    "- scanaislop/aislop",
 ];
 
 /// The labels this package removes from the pantheon-adr `labels.txt`: `bug` and `enhancement`, because the issue type
@@ -315,6 +316,7 @@ fn the_plumber_configuration_trusts_the_mise_rust_cache_and_scorecard_actions_by
             "peter-evans/create-or-update-comment",
             "ossf/scorecard-action",
             "zizmorcore/zizmor-action",
+            "scanaislop/aislop",
             "jdx/mise-action",
             "Swatinem/rust-cache",
         ]

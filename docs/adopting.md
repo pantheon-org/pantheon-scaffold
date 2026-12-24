@@ -297,6 +297,13 @@ mise x -- pantheon-scaffold upgrade NEWVERSION
 
 It verifies the new release's attestation first, then rewrites the `amends` line, **every import of the package**, and the runner pin in one step, runs `mise install` and `mise lock`, and renders with the new runner. Success is the second command exiting 0, with the pins, the lock file and the rendered files updated; run `mise x -- pantheon-scaffold check scaffold.pkl` and expect exit 0, then commit. If `mise` fails, everything is put back. If the final render is refused, the pins stay updated: fix what it reports and run `render` again.
 
+**The aislop gate runs the project's own action ([#817](https://github.com/pantheon-org/pantheon-scaffold/issues/817)).** `upgrade` re-renders `analysis.yml` (or `aislop.yml`) and `.plumber.yaml`; commit them.
+
+- The job runs `scanaislop/aislop`, pinned by commit, in place of `setup-node` and `npx aislop@0.17.0`. This moves aislop from 0.17.0 to 0.25.1 and Node from 22 to 24, so the gate can fail on content that passed before. Run `npx aislop@0.25.1 ci .` first to see. aislop now fails with "not scored" when one of its engines cannot run, for example `golangci-lint` on a `.go` file that belongs to no Go module; add such a file to `exclude` in `.aislop/config.yml`.
+- The action calls `actions/setup-node` by tag. A repository or organisation setting that requires every action to be pinned by commit refuses it; leave the builtin out with `without { "aislop" }` if you have that setting on.
+- A Preset that sets `run` or `env` on the `aislop ci` step no longer fits a step that uses an action; change it or remove it.
+- `check` also reports a workflow of your own that uses `scanaislop/aislop` as a duplicate of the builtin.
+
 **The runner asks about adoption reports and says what is missing.** Nothing changes for a repository that leaves `telemetry` out, and it stays off. `upgrade` prints a `note:` until the config says `telemetry = true` or `telemetry = false`; `pantheon-scaffold telemetry` says what would be sent. See [workflow-layer.md](workflow-layer.md#the-telemetry-builtin).
 
 **Every check reports the same way ([ADR-0070](adr/0070-sum-up-every-check-in-one-comment-from-a-workflow-run-workflow.md), breaking).** `upgrade` re-renders the reporting workflows; commit them.

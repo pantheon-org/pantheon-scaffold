@@ -275,11 +275,10 @@ jobs:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         persist-credentials: false
-    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-      with:
-        node-version: 22
     - name: aislop ci
-      run: npx --yes aislop@0.17.0 ci .
+      uses: scanaislop/aislop@6b2f3fb4eea73fa557167f7b63a71145765887b3 # v0.25.1
+      with:
+        format: human
   plumber:
     name: Plumber Score
     runs-on: ubuntu-24.04

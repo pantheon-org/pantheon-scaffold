@@ -8,8 +8,8 @@
 
 ## Context
 
-ADR-0061 adopted Mitts 0.6.3 for local builds and tests and left CI, `cargo mutants` and the features run to the spike
-#732. A part is a go when the features and `cargo mutants` results are identical on Mac and Linux, the warm median CI job
+ADR-0061 adopted Mitts 0.6.3 for local builds and tests and left CI, `cargo mutants` and the features run to the
+spike #732. A part is a go when the features and `cargo mutants` results are identical on Mac and Linux, the warm median CI job
 time is at most 5% above cargo's, the cold and lock-change times are at most 20% above, and Mitts adds at most 2 GB of
 cache.
 

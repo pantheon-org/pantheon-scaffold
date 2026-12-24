@@ -378,3 +378,21 @@ entries:
       text: "#807"
       url: https://github.com/pantheon-org/pantheon-scaffold/issues/807
     review_by: "2027-06-23"
+  - id: no-archunitrust
+    what: ArchUnitRust as the architecture test of this repository, or as a Builtin for Rust consumers
+    why: >-
+      In the trial for #292, version 0.0.9 missed two of five wrong crate
+      dependencies, because it reads source and not manifests. It counts code
+      under cfg(test) with no setting to leave it out, so it reported 35
+      module cycles on main where 12 remain without the test code. It would
+      add 26 packages to Cargo.lock. A small test over cargo metadata caught
+      all five with no new dependency (ADR-0078).
+    decided: "2026-12-24"
+    status: active
+    reopen_if: >-
+      ArchUnitRust can leave out code under cfg(test), and a cycle between
+      modules has caused a problem that a gate would have stopped.
+    decided_in:
+      text: "#292"
+      url: https://github.com/pantheon-org/pantheon-scaffold/issues/292
+    review_by: "2027-06-24"

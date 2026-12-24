@@ -129,7 +129,7 @@
     },
     ".github/scripts/agent-policy-gate.sh": {
       "class": "owned",
-      "hash": "f69cd568559f9e306caef0e8d5a276b2f9481d10004f3bb2595fcecda5c3a4aa",
+      "hash": "7d59647cc30aab03b9d6a4e3b7775c02becaa971734f9a65ccb2fc85f4c556f5",
       "builtins": [
         "agent-policy"
       ]

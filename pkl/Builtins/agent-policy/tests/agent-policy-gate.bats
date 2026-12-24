@@ -52,6 +52,8 @@ gate() {
   gate
   [ "$status" -eq 1 ]
   assert_output_has "add the ok-label label"
+  assert_file_has "$GITHUB_STEP_SUMMARY" 'add the `ok-label` label'
+  assert_file_has "$GITHUB_STEP_SUMMARY" "flag path .github/a.yml"
 }
 
 @test "agent-policy-gate: a flagged diff passes with the label" {

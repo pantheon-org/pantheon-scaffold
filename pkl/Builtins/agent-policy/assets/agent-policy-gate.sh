@@ -68,14 +68,26 @@ if has_label; then
 fi
 
 status=0
-bash "$dir/check-agent-policy.sh" "$BASE_SHA" "$HEAD_SHA" "$policy" || status=$?
+findings=$(bash "$dir/check-agent-policy.sh" "$BASE_SHA" "$HEAD_SHA" "$policy") || status=$?
+printf '%s\n' "$findings"
+
+# The run's summary page holds what was flagged. Every finding starts with `flag`, so a file name cannot close the block.
+summary() {
+  {
+    printf '### Agent Policy\n\n%s\n\n~~~~text\n' "$1"
+    grep '^flag ' <<<"$findings"
+    printf '~~~~\n'
+  } >>"${GITHUB_STEP_SUMMARY:-/dev/null}"
+}
 case "$status" in
   0) echo "Nothing flagged." ;;
   1)
     if [ "$approved" = true ]; then
       echo "Flagged, and approved by the $label label."
+      summary "Flagged, and approved by the \`$label\` label."
     else
       echo "::error::the diff is flagged above. Read it, then add the $label label to approve it."
+      summary "Read what is flagged below, then add the \`$label\` label to approve it."
       exit 1
     fi
     ;;

@@ -109,7 +109,14 @@ fn protect_main_needs_a_pull_request_with_the_checks_the_workflows_produce() {
     unique.sort();
     unique.dedup();
     assert_eq!(unique, contexts, "a check is listed twice");
-    let names = job_names();
+    let mut names = job_names();
+    // A commit status, not a job: agent-policy-gate.sh posts it on the pull request's head (ADR-0077).
+    let gate = read(".github/scripts/agent-policy-gate.sh");
+    assert!(
+        gate.contains("context=\"Agent Policy\""),
+        "the gate posts it"
+    );
+    names.insert("Agent Policy".to_owned());
     for context in &contexts {
         assert!(
             names.contains(context),

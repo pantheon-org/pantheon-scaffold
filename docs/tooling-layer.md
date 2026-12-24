@@ -15,7 +15,7 @@ The exception is `.rumdl.toml`. It differs from `pantheon-adr`'s file in two pla
 | `.github/scripts/agnix-assemble-comment.sh`, `agnix-file-issues.sh`, `agnix-introduced-errors.sh` | 0755 | `toolingFiles(options)` |
 | `.github/scripts/auto-rebase.sh`, `check-commit-types.sh`, `release-automerge.sh`, `sync-labels.sh` | 0755 | `toolingFiles(options)` |
 | `.github/scripts/cargo-deny.sh`, `check-inline-scripts.sh` | 0755 | `baseFiles()` (phase 2a) |
-| `.github/scripts/mitts-or-cargo.sh` | 0755 | `toolingFiles(options)` when `options.mittsHook` is on ([below](#testing-through-mitts)) |
+| `.github/scripts/mitts-or-cargo.sh` | 0755 | `toolingFiles(options)` when `options.mittsHook` or `options.mittsCi` is on ([below](#testing-through-mitts)) |
 | `.rumdl.toml`, `.claude/settings.json` | 0644 | `toolingFiles(options)` |
 | `clippy.toml` | 0644 | `toolingFiles(options)` when `options.rustComplexity` is on: the thresholds of the `rust-complexity` Builtin (`docs/workflow-layer.md`) |
 
@@ -99,14 +99,24 @@ No fixer matches a generated file today. The fixers are `rustfmt` (`*.rs`) and `
 
 With `options.mittsHook` (off by default) the pre-push `test` step of `hk.shared.pkl` is `bash .github/scripts/mitts-or-cargo.sh test --workspace --locked` instead of `cargo test`, with `--all-features` kept. `clippy` and `fmt` stay on cargo. [Mitts](https://github.com/alex09x/mitts) is a build tool that restores dependencies another worktree already built from one store on the machine ([ADR-0061](adr/0061-build-and-test-the-rust-workspace-with-mitts-locally-now-and-in-ci-after-measurement.md)).
 
-The script uses Mitts only when `mise which mitts` names an executable, and cargo otherwise, so a push works on a machine without it. The scaffold does not install it. To use it, add this line under `[tools]` in `mise.toml`, run `mise lock` and then `mise install --include-lazy`:
+The script uses Mitts only when `mise which mitts` names an executable, and cargo otherwise, so a push works on a machine without it.
+
+`options.mittsCi` (off by default) does the same for CI: the `rust-ci` job caches the Mitts store (`~/.cache/mitts`) beside `rust-cache`, installs Mitts from the pin, and builds and tests through the script. `clippy` stays on cargo. The job runs `mise which mitts` after the install, so it fails rather than building with cargo when Mitts is missing (ADR-0071).
+
+Either option adds this lazy pin to `.mise.toml`:
 
 ```toml
 "github:alex09x/mitts" = { version = "0.6.3", lazy = true, lazy_bins = ["mitts"] }
 ```
 
-The push succeeds with `mitts-or-cargo: building with Mitts` in its output. `building with cargo` means the pin is missing or was not installed. Mitts has no Intel macOS build, so that machine stays on cargo. To stop using it, set `mittsHook = false` and render: the runner removes the script and puts `cargo test` back.
+After the render, run these from the repository root and commit `mise.lock`:
 
+1. `mise lock`, which records Mitts in `mise.lock`. Without it the CI job's `mise install --locked` fails and says the tool is not in the lock file.
+2. `mise install --include-lazy`, which installs it on your machine for the hook.
+
+A push then prints `mitts-or-cargo: building with Mitts`. `building with cargo` means Mitts is not installed. It has no Intel macOS build, so that machine stays on cargo. To stop using it, set the options to `false` and render: the runner removes the pin and the script and puts `cargo` back.
+
+### Migrating an existing `hk.pkl`
  (one-off, in phase 7)
 
 Each repository already has an `hk.pkl` with the steps inline, so the seed is not written over it. For each repository, from its root:

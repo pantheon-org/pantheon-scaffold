@@ -26,7 +26,7 @@ function files(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
       content = miseSeed(present, tools)
     }
     [".mise.toml"] = new GenFiles.GenFile {
-      content = misePins(present, tools, toolchain, runner, opts.windows)
+      content = misePins(present, tools, toolchain, runner, opts.windows, opts.mittsHook || opts.mittsCi)
     }
     ["mise.lock"] = new GenFiles.GenFile { `class` = "external" }
   }
@@ -81,7 +81,12 @@ local function miseSeed(present: Mapping<String, Boolean>, tools: Mapping<String
   ) + setup + rumdl + markdownlint + fmt + check).join("\n") + "\n"
 
 /// `.mise.toml`, the owned pins, lockfile policy, env and hooks, from Tools.pkl and the package version.
-local function misePins(present: Mapping<String, Boolean>, tools: Mapping<String, Boolean>, toolchain: String, runner: String, windows: Boolean): String =
+local function misePins(present: Mapping<String, Boolean>, tools: Mapping<String, Boolean>, toolchain: String, runner: String, windows: Boolean, mitts: Boolean): String =
+  let (mittsPin = if (mitts) List(
+    "# Mitts, the build tool of options.mittsHook and options.mittsCi. Lazy: it has no Intel macOS build, so only",
+    "# `mise install --include-lazy` and the CI job that asks for it install it.",
+    "\"github:alex09x/mitts\" = { version = \"\(Tools.mitts)\", lazy = true, lazy_bins = [\"mitts\"] }"
+  ) else List())
   let (rust = if (tools["rust"])
     (if (present["rust-ci"]) List(
       "# Same toolchain as rust-toolchain.toml; .github/scripts/check-toolchain-version.sh",
@@ -166,7 +171,7 @@ local function misePins(present: Mapping<String, Boolean>, tools: Mapping<String
     "# tasks in mise.toml.",
     "",
     "[tools]"
-  ) + rust + actionlint + zizmor + hk + List(
+  ) + rust + actionlint + zizmor + hk + mittsPin + List(
     "pkl = \"latest\""
   ) + yq + jq + shellcheck + betterleaks + rumdl + markdownlint + biome + agnix + bddTools + List(
     "# The scaffold runner, released together with the package that rendered this file.",

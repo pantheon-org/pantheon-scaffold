@@ -1,23 +1,15 @@
 // The tests of this repository run pkl and hk, so the Rust CI job (build-test, in the merged testing workflow) installs the pinned tools through mise (`--include-lazy`, because `hk` is
 // lazy), and they leave out the features crate, which drives a built binary and has its own jobs in ci.yml.
-import "../pkl/Steps.pkl"
 import "../pkl/Workflows.pkl"
-import "../pkl/Pins.pkl"
 import "../pkl/Presets.pkl"
 
 function apply(workflows: Mapping<String, Workflows.Workflow>): Mapping<String, Workflows.Workflow> =
   Presets.amendWorkflow(workflows, "testing", (w) -> w.amendJob("build-test", (j) ->
     ((j) { env { ["GITHUB_TOKEN"] = "${{ github.token }}"; ["MISE_DISABLE_TOOLS"] = "rust" } })
-      .insertStepsBefore(
-        "Test",
-        List(
-          new Steps.Step {
-            uses = Pins.miseAction
-            `with` = new Mapping { ["version"] = "2026.10.25"; ["install"] = false; ["cache"] = false }
-          },
-          // `--include-lazy` because this repository's own tests run `hk`, which is a lazy pin: it has no
-            // Intel macOS build, so `mise install` skips it unless asked, and a consumer needs neither.
-            new Steps.Step { name = "Install the pinned tools from the lock file"; run = "mise install --locked --include-lazy" }
-        )
-      )
-      .amendStep("Test", (s) -> (s) { run = "mise x -- cargo test --workspace --exclude scaffold-features --locked" })))
+      // The Builtin installs Mitts alone (options.mittsCi). This repository's tests also run `hk`, a lazy pin, so install every tool:
+      // `--include-lazy` because hk has no Intel macOS build and `mise install` skips it unless asked; a consumer needs neither.
+      .amendStep("Install Mitts from the pin", (s) -> (s) {
+        name = "Install the pinned tools from the lock file"
+        run = "mise install --locked --include-lazy && mise which mitts"
+      })
+      .amendStep("Test", (s) -> (s) { run = "mise x -- bash .github/scripts/mitts-or-cargo.sh test --workspace --exclude scaffold-features --locked" })))

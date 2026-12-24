@@ -7,6 +7,8 @@ import "../../GenFiles.pkl"
 import "../../PathPolicy.pkl"
 import "../../Pins.pkl"
 import "../../Presence.pkl"
+import "../../Steps.pkl"
+import "../../Tools.pkl"
 import "../../Workflows.pkl"
 import "../Shared.pkl"
 import "../rust-complexity/Builtin.pkl" as rustComplexity
@@ -20,6 +22,9 @@ function workflow(opts: Config.Options): Workflows.Workflow =
   let (present = Presence.forOptions(opts))
   let (idioms = if (opts.rustIdioms && present.has("rust-idioms")) "\(rustIdioms.clippyFlags) " else "")
   let (complexity = if (opts.rustComplexity && present.has("rust-complexity")) "\(rustComplexity.clippyFlags) " else "")
+  let (mitts = opts.mittsCi)
+  let (build = if (mitts) "bash .github/scripts/mitts-or-cargo.sh build" else "cargo build")
+  let (test = if (mitts) "bash .github/scripts/mitts-or-cargo.sh test" else "cargo test")
   new {
   header = """
     Format, lint, build and test the Rust workspace. The workflow triggers on every pull
@@ -37,6 +42,7 @@ function workflow(opts: Config.Options): Workflows.Workflow =
     ["build-test"] {
       name = "Build, test, lint"
       `timeout-minutes` = 15
+      when (mitts) { env { ["GITHUB_TOKEN"] = "${{ github.token }}"; ["MISE_DISABLE_TOOLS"] = "rust" } }
       steps {
         Shared.checkout
         new { name = "Check toolchain versions"; run = "bash .github/scripts/check-toolchain-version.sh" }
@@ -44,13 +50,36 @@ function workflow(opts: Config.Options): Workflows.Workflow =
         new { name = "Cache cargo"; uses = Pins.rustCache }
         new { name = "Format check"; run = "cargo fmt --all --check" }
         new { name = "Clippy"; run = "cargo clippy --workspace --all-targets \(features)--locked -- \(idioms)\(complexity)-D warnings" }
-        new { name = "Build"; run = "cargo build --workspace \(features)--locked" }
-        when (opts.features == "all") { new { name = "Build with default features"; run = "cargo build --workspace --locked" } }
-        new { name = "Test"; run = "cargo test --workspace \(features)--locked" }
+        when (mitts) { ...mittsSteps() }
+        new { name = "Build"; run = "\(build) --workspace \(features)--locked" }
+        when (opts.features == "all") { new { name = "Build with default features"; run = "\(build) --workspace --locked" } }
+        new { name = "Test"; run = "\(test) --workspace \(features)--locked" }
       }
     }
   }
 }
+
+/// The steps `options.mittsCi` puts before the build: the store cache, and Mitts from the pin of `.mise.toml`. `mise which` fails the job when
+/// Mitts did not install, because the script would otherwise build with cargo and the job would look green.
+local function mittsSteps(): List<Steps.Step> = List(
+  new Steps.Step {
+    name = "Cache the Mitts store"
+    uses = Pins.cache
+    `with` = new Mapping {
+      ["path"] = "~/.cache/mitts"
+      ["key"] = "mitts-store-${{ runner.os }}-${{ hashFiles('**/Cargo.lock') }}"
+      ["restore-keys"] = "mitts-store-${{ runner.os }}-"
+    }
+  },
+  new Steps.Step {
+    uses = Pins.miseAction
+    `with` = new Mapping { ["version"] = Tools.mise; ["install"] = false; ["cache"] = false }
+  },
+  new Steps.Step {
+    name = "Install Mitts from the pin"
+    run = "mise install --locked \"github:alex09x/mitts\" && mise which mitts"
+  }
+)
 
 /// The verbatim file of this builtin that `baseFiles()` renders.
 function baseFiles(): Mapping<String, GenFiles.GenFile> = new {

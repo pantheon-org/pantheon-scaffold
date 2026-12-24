@@ -115,6 +115,11 @@ const dist: String = "0.32.0"
 /// verified: 2026-12-16
 const mise: String = "2026.10.25"
 
+/// Mitts, the build tool of `options.mittsHook` and `options.mittsCi` (ADR-0071), from its GitHub releases. Exact, because it releases
+/// several times a day and this is the version that was measured.
+/// verified: 2026-12-24
+const mitts: String = "0.6.3"
+
 /// The pr-agent image the pr-agent workflow runs as a docker step, pinned by the digest of its `0.51.0-github_action` tag (a multi-arch image). A docker
 /// reference has no 40-character commit, so it cannot be a `Pins.pkl` pin and the pin update workflow does not move it: bump it by hand, when the upstream
 /// tag moves or a model in the default providers is retired (docs/release-process.md).

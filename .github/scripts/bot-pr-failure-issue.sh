@@ -241,7 +241,7 @@ new_issue_body() {
   printf '\n## Acceptance criteria\n\n'
   printf -- '- [ ] Every pull request check on #%s passes on its latest commit, or #%s is closed\n' "$PR_NUMBER" "$PR_NUMBER"
   printf -- '- [ ] The cause is fixed, or recorded in a comment here or in an issue of its own\n'
-  printf '\n## Conditions of satisfaction\n\n#%s is green or closed, and this issue says why it was red.\n\n' "$PR_NUMBER"
+  printf '\n## Conditions of satisfaction\n\nPull request #%s is green or closed, and this issue says why it was red.\n\n' "$PR_NUMBER"
   run_marker "$RUN_ID"
   echo ""
 }

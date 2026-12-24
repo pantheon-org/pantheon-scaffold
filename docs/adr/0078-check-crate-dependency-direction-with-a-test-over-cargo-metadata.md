@@ -10,7 +10,7 @@ The shape of the workspace is written in `AGENTS.md` and nothing enforces it. Ca
 
 ## Decision
 
-A test in `crates/scaffold-package-tests` reads `cargo metadata` and fails when a path dependency between this repository's crates, of any kind (normal, dev or build), is not on a list of allowed edges. It also fails when the list names a crate that no longer exists. The follow-up issue that refers to #292 adds it; until then nothing enforces the direction.
+A test in `crates/scaffold-package-tests` reads `cargo metadata` and fails when a path dependency between this repository's crates, of any kind (normal, dev or build), is not on a list of allowed edges. It also fails when the list names a crate that no longer exists. [#869](https://github.com/pantheon-org/pantheon-scaffold/issues/869) adds it; until then nothing enforces the direction.
 
 The allowed edges are today's five:
 

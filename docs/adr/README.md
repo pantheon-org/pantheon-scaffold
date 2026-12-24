@@ -93,3 +93,4 @@ Where the other kinds of record live:
 | [0072](0072-gate-the-backlog-page-on-the-native-issue-status.md) | Gate the backlog page on the native issue Status | Accepted | 2026-12-22 |
 | [0073](0073-adopt-cargo-nextest-here-and-offer-it-in-rust-ci.md) | Adopt cargo-nextest here, and offer it in rust-ci as an opt-in | Accepted | 2026-12-24 |
 | [0074](0074-declare-a-moved-file-in-the-contract-and-move-it-on-render.md) | Declare a moved file in the contract and move it on render | Proposed | 2026-12-24 |
+| [0076](0076-let-a-render-through-on-the-scaffolds-own-uncommitted-changes.md) | Let a render through on the scaffold's own uncommitted changes | Proposed | 2026-12-24 |

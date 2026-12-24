@@ -6,7 +6,7 @@
 
 use std::path::Path;
 
-use crate::guard::{git, move_guard};
+use crate::guard::{git, render_move_guard};
 
 /// The retired config, at the root.
 pub const RETIRED_CONFIG: &str = "scaffold.pkl";
@@ -144,7 +144,7 @@ impl std::error::Error for RelocateError {}
 /// `git mv` or a rewrite fails.
 pub fn relocate(root: &Path, moves: &[Move], config: &str) -> Result<String, RelocateError> {
     let from: Vec<&str> = moves.iter().map(|m| m.from).collect();
-    let refused = move_guard(root, &from);
+    let refused = render_move_guard(root, &from);
     if !refused.is_empty() {
         return Err(RelocateError::Guarded(refused));
     }

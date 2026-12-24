@@ -4,6 +4,8 @@
 
 use std::path::Path;
 
+use crate::pins::package_version_in;
+
 /// Runs git in `root` with every GIT_* variable removed, so a hook or a linked worktree cannot redirect it. `None` when
 /// git fails or cannot be started.
 pub(crate) fn git(root: &Path, args: &[&str]) -> Option<String> {
@@ -84,12 +86,85 @@ pub fn declared_move_guard(root: &Path, paths: &[&str]) -> Vec<String> {
     reasons
 }
 
+/// The guard of the orphan deletion a `render` does: [`delete_guard`], except that the scaffold's own uncommitted changes
+/// ([`own_changes`]) do not count, unless one of them is to be deleted (ADR-0076).
+pub fn render_delete_guard(root: &Path, paths: &[&str]) -> Vec<String> {
+    if !is_work_tree(root) {
+        return delete_guard(root, paths);
+    }
+    let mut reasons = unclean_tree_but(root, "deleted", &|path| !paths.contains(&path));
+    reasons.extend(untracked(root, paths, "it is never deleted"));
+    reasons
+}
+
+/// The guard of the layout move a `render` does: [`move_guard`], except that the scaffold's own uncommitted changes do not
+/// count. `git mv` carries an uncommitted change to the new path, so a moved file keeps it.
+pub fn render_move_guard(root: &Path, paths: &[&str]) -> Vec<String> {
+    if !is_work_tree(root) {
+        return move_guard(root, paths);
+    }
+    let mut reasons = unclean_tree_but(root, "moved", &|_| true);
+    reasons.extend(untracked(root, paths, "it is not moved"));
+    reasons
+}
+
+/// Where a consumer's config can be, the oldest layout first.
+const CONFIGS: [&str; 3] = ["scaffold.pkl", ".scaffold.pkl", ".scaffold/config.pkl"];
+
+/// A file `upgrade` or the layout move writes: the config, its Presets, the runner pin, the lock and the manifest.
+fn is_scaffold_input(path: &str) -> bool {
+    let preset = (path.starts_with("presets/") || path.starts_with(".scaffold/presets/"))
+        && path.ends_with(".pkl");
+    preset
+        || CONFIGS.contains(&path)
+        || [
+            ".mise.toml",
+            "mise.lock",
+            ".pkl-gen/manifest.json",
+            ".scaffold/manifest.json",
+        ]
+        .contains(&path)
+}
+
+/// Whether the scaffold is part-way through its own change: `upgrade` has moved the package pin and nothing is committed
+/// yet, or the layout move to `.scaffold/` is staged.
+fn own_changes(root: &Path, status: &str) -> bool {
+    let staged_move = status.lines().any(|line| {
+        line.strip_prefix("R")
+            .and_then(|rest| rest.get(2..))
+            .and_then(|paths| paths.split_once(" -> "))
+            .is_some_and(|(from, to)| is_scaffold_input(from) && to.starts_with(".scaffold/"))
+    });
+    let committed = CONFIGS
+        .iter()
+        .find_map(|config| git(root, &["show", &format!("HEAD:{config}")]));
+    let current = CONFIGS
+        .iter()
+        .find_map(|config| std::fs::read_to_string(root.join(config)).ok());
+    let version = |text: Option<String>| text.as_deref().and_then(package_version_in);
+    let pins_moved = matches!(
+        (version(committed), version(current)),
+        (Some(before), Some(after)) if before != after
+    );
+    staged_move || pins_moved
+}
+
 fn is_work_tree(root: &Path) -> bool {
     git(root, &["rev-parse", "--is-inside-work-tree"]).is_some_and(|out| out.trim() == "true")
 }
 
 /// A sparse or partial checkout, a failing `git status`, or uncommitted changes to tracked files. `done` completes "so nothing is …".
 fn unclean_tree(root: &Path, done: &str) -> Vec<String> {
+    tree_reasons(root, done, None)
+}
+
+/// [`unclean_tree`] for a `render`: a change to a scaffold input that `allowed` accepts does not count while
+/// [`own_changes`] holds.
+fn unclean_tree_but(root: &Path, done: &str, allowed: &dyn Fn(&str) -> bool) -> Vec<String> {
+    tree_reasons(root, done, Some(allowed))
+}
+
+fn tree_reasons(root: &Path, done: &str, allowed: Option<&dyn Fn(&str) -> bool>) -> Vec<String> {
     let mut reasons = Vec::new();
     let sparse = git(root, &["config", "--get", "core.sparseCheckout"])
         .is_some_and(|out| out.trim() == "true");
@@ -100,22 +175,32 @@ fn unclean_tree(root: &Path, done: &str) -> Vec<String> {
             "a sparse or partial checkout is treated as not clean, so nothing is {done}"
         ));
     }
-    match git(root, &["status", "--porcelain", "--untracked-files=no"]) {
-        None => reasons.push("git status failed, so the tree cannot be confirmed clean".to_owned()),
-        Some(out) if !out.trim().is_empty() => {
-            let lines: Vec<String> = out
-                .trim_end()
-                .split('\n')
-                .map(|line| format!("    {line}"))
-                .collect();
-            reasons.push(format!(
-                "the tracked tree is not clean, commit or stash first:\n{}",
-                lines.join("\n")
-            ));
-        }
-        Some(_) => {}
+    let Some(status) = git(root, &["status", "--porcelain", "--untracked-files=no"]) else {
+        reasons.push("git status failed, so the tree cannot be confirmed clean".to_owned());
+        return reasons;
+    };
+    let own = allowed.filter(|_| own_changes(root, &status));
+    let lines: Vec<String> = status
+        .lines()
+        .filter(|line| !own.is_some_and(|allowed| is_own(line, allowed)))
+        .map(|line| format!("    {line}"))
+        .collect();
+    if !lines.is_empty() {
+        reasons.push(format!(
+            "the tracked tree is not clean, commit or stash first:\n{}",
+            lines.join("\n")
+        ));
     }
     reasons
+}
+
+/// Whether every path of a porcelain status line is a scaffold input that `allowed` accepts.
+fn is_own(line: &str, allowed: &dyn Fn(&str) -> bool) -> bool {
+    line.get(3..).is_some_and(|paths| {
+        paths
+            .split(" -> ")
+            .all(|path| is_scaffold_input(path) && allowed(path))
+    })
 }
 
 /// One reason per path git does not track, ending "so `because`".
@@ -343,5 +428,89 @@ mod tests {
     fn child_for_the_git_dir_test() {
         let root = std::env::var("SCAFFOLD_GUARD_CHILD_ROOT").unwrap();
         assert!(delete_guard(Path::new(&root), &["a.txt"]).is_empty());
+    }
+
+    fn pinned(version: &str) -> String {
+        format!(
+            "amends \"package://github.com/pantheon-org/pantheon-scaffold/releases/download/v{version}/pantheon-scaffold@{version}#/Config.pkl\"\n"
+        )
+    }
+
+    /// A committed consumer on 0.9.0 with an old workflow.
+    fn on_090() -> crate::testutil::Repo {
+        git_repo(&[
+            ("scaffold.pkl", &pinned("0.9.0")),
+            (".mise.toml", "a\n"),
+            ("presets/ci.pkl", "p\n"),
+            (".pkl-gen/manifest.json", "{}\n"),
+            ("old.yml", "o\n"),
+            ("README.md", "r\n"),
+        ])
+    }
+
+    fn upgrade_pins(root: &Path) {
+        put(root, "scaffold.pkl", &pinned("0.10.0"));
+        put(root, ".mise.toml", "b\n");
+        put(root, "presets/ci.pkl", "q\n");
+        put(root, ".pkl-gen/manifest.json", "{ }\n");
+    }
+
+    #[test]
+    fn a_render_after_an_upgrade_may_delete_and_move_with_the_pins_uncommitted() {
+        let repo = on_090();
+        upgrade_pins(&repo.root);
+        assert!(render_delete_guard(&repo.root, &["old.yml"]).is_empty());
+        assert!(render_move_guard(&repo.root, &["scaffold.pkl", "presets"]).is_empty());
+        // Every other command still wants a clean tree.
+        assert!(!delete_guard(&repo.root, &["old.yml"]).is_empty());
+        assert!(!move_guard(&repo.root, &["scaffold.pkl"]).is_empty());
+    }
+
+    #[test]
+    fn a_render_may_delete_after_it_moved_the_layout() {
+        let repo = on_090();
+        std::fs::create_dir(repo.root.join(".scaffold")).unwrap();
+        git(&repo.root, &["mv", "scaffold.pkl", ".scaffold/config.pkl"]);
+        assert_eq!(
+            render_delete_guard(&repo.root, &["old.yml"]),
+            Vec::<String>::new()
+        );
+    }
+
+    #[test]
+    fn other_uncommitted_changes_still_refuse_and_are_the_only_ones_named() {
+        let repo = on_090();
+        upgrade_pins(&repo.root);
+        put(&repo.root, "README.md", "mine\n");
+        assert_eq!(
+            render_delete_guard(&repo.root, &["old.yml"]),
+            ["the tracked tree is not clean, commit or stash first:\n     M README.md"]
+        );
+    }
+
+    #[test]
+    fn an_edited_config_on_the_same_package_is_not_the_scaffolds_own_change() {
+        let repo = on_090();
+        put(
+            &repo.root,
+            "scaffold.pkl",
+            &format!("{}// mine\n", pinned("0.9.0")),
+        );
+        assert!(!render_delete_guard(&repo.root, &["old.yml"]).is_empty());
+        assert!(!render_move_guard(&repo.root, &["scaffold.pkl"]).is_empty());
+    }
+
+    #[test]
+    fn a_file_to_delete_that_has_an_uncommitted_change_still_refuses() {
+        let repo = on_090();
+        upgrade_pins(&repo.root);
+        assert!(!render_delete_guard(&repo.root, &[".mise.toml"]).is_empty());
+    }
+
+    #[test]
+    fn the_render_guards_refuse_without_git() {
+        let bare = tempfile::tempdir().unwrap();
+        assert!(!render_delete_guard(bare.path(), &["a"]).is_empty());
+        assert!(!render_move_guard(bare.path(), &["a"]).is_empty());
     }
 }

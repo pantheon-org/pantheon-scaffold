@@ -266,7 +266,7 @@
     },
     ".github/scripts/check-pr-template.sh": {
       "class": "owned",
-      "hash": "278ea93b3350e93bcfabcfb1b2f334e942c637f1dd0f687ecbf08d3700c5a3d1",
+      "hash": "e47487a5f09d0ec20328edad5d885cc233e343844159ee5e07dc452036a33f16",
       "builtins": [
         "pr-issue"
       ]
@@ -287,7 +287,7 @@
     },
     ".github/scripts/checks-summary.sh": {
       "class": "owned",
-      "hash": "ca8e3f50b6b167861d32723d405c4c0816b3e55eeaea223e6594855769b17c22",
+      "hash": "ca5108741c43716f332dfda8d678158ee36b849ac16e2f59806600ba641b4204",
       "builtins": [
         "checks-summary"
       ]
@@ -410,7 +410,7 @@
     },
     ".github/workflows/analysis.yml": {
       "class": "owned",
-      "hash": "9c899b208ee099bd98b3a1e0cac3a6b8edfac9d0104d4b0a849fc6fa59fd234d",
+      "hash": "2660a08f2e4440ba91371100712abe840aedd14d8a5325358bf4b13f6f6257b7",
       "builtins": [
         "zizmor",
         "agnix",
@@ -435,7 +435,7 @@
     },
     ".github/workflows/checks-summary.yml": {
       "class": "owned",
-      "hash": "6895cd3d3fa99689cad780780ac81642665abe71583d990e58760aec12b792f7",
+      "hash": "2f923ec3451e0a04ef13e221348bfd454bca794847e43c2def21b15054fdb2c4",
       "builtins": [
         "checks-summary"
       ]
@@ -544,7 +544,7 @@
     },
     ".github/workflows/secret-scan.yml": {
       "class": "owned",
-      "hash": "ab489dd8d5c233e80d3e15964ef580bde5f0a376cd7053d5fce774f4969275e2",
+      "hash": "dff6558e0579aeecc3b697d08a1d70c34ef189310f873ee054f4fb03b364e70f",
       "builtins": [
         "secrets"
       ]
@@ -558,7 +558,7 @@
     },
     ".github/workflows/testing.yml": {
       "class": "owned",
-      "hash": "6564c9e18e7047bb02ea9115fdbff3d30947006f673c71a9daa4e0be9ee7c949",
+      "hash": "0800a789f4eac75606b86f64738febbba04b04a28e0b5cf8f401fa03a57b21f9",
       "builtins": [
         "rust-ci",
         "inline-scripts",
@@ -639,6 +639,7 @@
   "presets": {
     "presets/adoption-receiver.pkl": "186cf25cf095e118de08bead33e76ca4cfde2bf56921a31a98184b9d7e0c953d",
     "presets/backlog-issue.pkl": "699f9f97416dbf9ce82fca6a4afcf9e2938f631267c70d698da149a09ba3c853",
+    "presets/checks-summary.pkl": "af7263ad0322966c029c10aa55f5070776bdf5be89edda65aa9a77bf887ffb82",
     "presets/claude-hooks.pkl": "7984f34000984087dcff5571b21d207db5b97c9c0283683886f07ac39b7bbdd0",
     "presets/gitignore.pkl": "ffb50b562890054e63aca8a3b39000df086e8ed34fae52dcd1c897626e0ac03b",
     "presets/labels.pkl": "308c3729d9335fadb96ddb2a10334faa3c7dbadd765589020cfa76c3108174ad",

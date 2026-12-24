@@ -12,7 +12,7 @@ const WORKFLOW: &str = ".github/workflows/secret-scan.yml";
 fn render(options: &str) -> Value {
     let text = format!(
         "amends \"file://{root}/pkl/Config.pkl\"\nimport \"file://{root}/pkl/Builtins.pkl\"\n\
-         options {{ ecosystem = \"typescript\"; runnerVersion = \"0.4.0\"; {options} }}\n\
+         options {{ ecosystem = \"typescript\"; runnerVersion = \"0.4.0\"; checksSummary = false; {options} }}\n\
          workflows {{ ...Builtins.standardWorkflows(options) }}\n\
          files {{ ...Builtins.standardFiles(options); ...Builtins.toolingFiles(options); ...Builtins.hkFiles(options); ...Builtins.miseFiles(options) }}\n",
         root = root().to_string_lossy()
@@ -284,7 +284,7 @@ fn the_default_scanners_are_both() {
 fn render_error(options: &str) -> String {
     let text = format!(
         "amends \"file://{root}/pkl/Config.pkl\"\nimport \"file://{root}/pkl/Builtins.pkl\"\n\
-         options {{ ecosystem = \"typescript\"; runnerVersion = \"0.4.0\"; {options} }}\n\
+         options {{ ecosystem = \"typescript\"; runnerVersion = \"0.4.0\"; checksSummary = false; {options} }}\n\
          files {{ ...Builtins.standardFiles(options) }}\n",
         root = root().to_string_lossy()
     );

@@ -1,0 +1,16 @@
+// The checks notice also reads arbitre, this repository's own advisory workflow (ADR-0065), so a finding on a file a pull request
+// changes is listed (#858). The package renders no arbitre, so the Builtin cannot name it and consumers get nothing.
+import "../pkl/Presets.pkl"
+import "../pkl/Workflows.pkl"
+
+function apply(workflows: Mapping<String, Workflows.Workflow>): Mapping<String, Workflows.Workflow> =
+  Presets.amendWorkflow(workflows, "checks-summary", (w) ->
+    ((w) {
+      on {
+        ["workflow_run"] {
+          ["workflows"] { "arbitre" }
+        }
+      }
+    }).amendJob("summary", (j) -> j.amendStep("Write the notice", (s) -> (s) {
+      env { ["WORKFLOWS"] = s.env["WORKFLOWS"] + ",arbitre" }
+    })))

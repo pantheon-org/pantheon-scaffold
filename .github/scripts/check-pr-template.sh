@@ -58,8 +58,9 @@ fi
 # The text without carriage returns or HTML comments. A description edited in the browser arrives with CRLF line endings, and the template's
 # guidance sits in comments, which must never count as a filled-in section. The same state machine as check-pr-issue.sh, so a comment that
 # opens on one line and closes on a later one is removed too, and it runs the same on GNU and BSD systems.
+# The checks notice that the checks-summary workflow keeps in the description is not the author's text, so it is dropped first.
 strip() {
-  tr -d '\r' | awk '
+  tr -d '\r' | sed '/^<!-- checks-notice:start -->$/,/^<!-- checks-notice:end -->$/d' | awk '
     BEGIN { comment = 0 }
     {
       line = $0

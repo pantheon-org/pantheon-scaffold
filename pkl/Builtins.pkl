@@ -409,9 +409,9 @@ local function checkedWorkflows(opts: Config.Options): Mapping<String, Workflows
     when (opts.binary && opts.releaseDryRun && p.has("release")) { ["release-dry-run"] = workflowOf(List("release"), releaseDryRun(opts)) }
   }
 
-/// The names of the workflows that run on a pull request.
+/// The names of the workflows that run on a pull request, `pull_request_target` included.
 local function pullRequestWorkflowNames(workflows: Mapping<String, Workflows.Workflow>): List<String> =
-  workflows.toMap().values.filter((w) -> w.on.containsKey("pull_request")).map((w) -> w.name).distinct
+  workflows.toMap().values.filter((w) -> w.on.containsKey("pull_request") || w.on.containsKey("pull_request_target")).map((w) -> w.name).distinct
 
 /// `checkedWorkflows` and, with `options.checksSummary`, the workflow that sums up the verdicts of those that run on a pull request.
 function standardWorkflows(opts: Config.Options): Mapping<String, Workflows.Workflow> =

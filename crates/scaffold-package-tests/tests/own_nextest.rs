@@ -51,4 +51,11 @@ fn a_hung_test_is_stopped_and_the_tests_that_share_a_package_build_run_one_at_a_
         group["filter"].as_str(),
         Some("package(scaffold-package-tests) & binary(package_uri)")
     );
+    let heavy = &default["overrides"][1];
+    assert_eq!(heavy["threads-required"].as_str(), Some("num-test-threads"));
+    assert_eq!(heavy["priority"].as_integer(), Some(100));
+    assert_eq!(
+        heavy["filter"].as_str(),
+        Some("package(scaffold-package-tests) & binary(pin_update_chain)")
+    );
 }

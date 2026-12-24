@@ -13,3 +13,10 @@ fail-fast = false
 [[profile.default.overrides]]
 filter = "package(scaffold-package-tests) & binary(package_uri)"
 test-group = "package-build"
+
+# This test builds and renders with every core. Beside other tests it took 86 s in CI against 11 s alone, and ended the run, so it starts
+# first and runs alone.
+[[profile.default.overrides]]
+filter = "package(scaffold-package-tests) & binary(pin_update_chain)"
+threads-required = "num-test-threads"
+priority = 100

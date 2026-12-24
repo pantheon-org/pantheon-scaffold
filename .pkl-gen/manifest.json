@@ -122,14 +122,14 @@
     },
     ".github/renovate.json5": {
       "class": "owned",
-      "hash": "e85b1e19a8f1ae7c5421b0f5bf04d09570dd9c4cd54a3b25f38546009db1f2b8",
+      "hash": "1a2ab571145a250234ffe1fa22b7f1479d9130fffbec194d11f0eb18fad21d60",
       "builtins": [
         "renovate"
       ]
     },
     ".github/scripts/agent-policy-gate.sh": {
       "class": "owned",
-      "hash": "7d59647cc30aab03b9d6a4e3b7775c02becaa971734f9a65ccb2fc85f4c556f5",
+      "hash": "0c6cd3259b35be9aafd355ab6e027c6764a52c8c0dc3718c6400910fbc73f5c3",
       "builtins": [
         "agent-policy"
       ]
@@ -401,9 +401,16 @@
       "class": "owned",
       "hash": "254a527631993d049d66d457c33579829b57217d645f961f50536d01d3121889"
     },
+    ".github/workflows/agent-policy-trigger.yml": {
+      "class": "owned",
+      "hash": "09a557b5fe77d969afd496f32a831c16281dba7c0419e8ab213f990c11de29fe",
+      "builtins": [
+        "agent-policy"
+      ]
+    },
     ".github/workflows/agent-policy.yml": {
       "class": "owned",
-      "hash": "c0d5bdd146dc873d6aaebfd59eaf4a80ae2a6b03cbf49a00bcbabd49cfa4c276",
+      "hash": "373d2e8d9c6cac4acf6c138865d1f13b1299bdcde336a425d5e7db7fdc76b65d",
       "builtins": [
         "agent-policy"
       ]
@@ -435,7 +442,7 @@
     },
     ".github/workflows/checks-summary.yml": {
       "class": "owned",
-      "hash": "6895cd3d3fa99689cad780780ac81642665abe71583d990e58760aec12b792f7",
+      "hash": "80123ae6f3e27dcfa143d6187b18b5525dbf3854bb4528ca414c57f0fae8966e",
       "builtins": [
         "checks-summary"
       ]

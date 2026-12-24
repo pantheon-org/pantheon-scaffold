@@ -20,6 +20,7 @@ name: Checks summary
     - Cargo Deny
     - No Cache Files
     - Conflict Markers
+    - Agent Policy trigger
     types:
     - completed
 permissions: {}
@@ -52,7 +53,7 @@ jobs:
         GH_REPO: ${{ github.repository }}
         PR_NUMBER: ${{ github.event.workflow_run.pull_requests[0].number }}
         HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
-        WORKFLOWS: Secret scan,Label conflicting PRs,Commit Types,Conventional Commit Title,Pull Request Issue,analysis,PR Agent,testing,Cargo Deny,No Cache Files,Conflict Markers
+        WORKFLOWS: Secret scan,Label conflicting PRs,Commit Types,Conventional Commit Title,Pull Request Issue,analysis,PR Agent,testing,Cargo Deny,No Cache Files,Conflict Markers,Agent Policy trigger
         TOOLS: '{"agnix":{"marker":"## agnix"},"Plumber Score":{"marker":"## Plumber","needsLook":"\\n\\| [0-9]+ \\| (0*[1-9][0-9]* \\| [0-9]+ \\| [0-9]+|0 \\| 0*[1-9][0-9]* \\| [0-9]+|0 \\| 0 \\| 0*[1-9][0-9]*) \\|"},"ctxharness":{"marker":"<!-- ctxharness-report -->","needsLook":"\\*\\*DRIFT\\*\\*"},"betterleaks":{"marker":"## Secret scan"},"Scaffold check":{"marker":"<!-- scaffold-check-report -->"}}'
     - name: Find the summary comment
       id: find-comment

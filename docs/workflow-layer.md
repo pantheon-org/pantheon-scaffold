@@ -454,14 +454,13 @@ Checked by `crates/scaffold-package-tests/tests/scorecard.rs` (every ecosystem r
 
 ## The agent-policy Builtin
 
-`options.agentPolicy = true` gates a pull request on what its diff touches ([issue #506](https://github.com/pantheon-org/pantheon-scaffold/issues/506), [ADR-0075](adr/0075-gate-pull-requests-on-their-diff-from-the-base-branch.md)). It is off by default. It renders:
-
-**It does not start on a public repository yet.** GitHub blocks `pull_request_target` there unless an Actions event policy allows it, so every run ends `startup_failure` and the check never reports. Do not require it until a run of it succeeds.
+`options.agentPolicy = true` gates a pull request on what its diff touches ([issue #506](https://github.com/pantheon-org/pantheon-scaffold/issues/506), [ADR-0077](adr/0077-judge-pull-requests-from-the-default-branch-on-workflow-run.md)). It is off by default. It renders:
 
 | File | What it is |
 |---|---|
-| `.github/workflows/agent-policy.yml` | the `Agent Policy` job, the name a ruleset requires |
-| `.github/scripts/agent-policy-gate.sh` | the exemption, the approval label and the fetch of the pull request's commits |
+| `.github/workflows/agent-policy-trigger.yml` | runs on the pull request and does nothing, so that the gate has something to follow |
+| `.github/workflows/agent-policy.yml` | the gate, on `workflow_run`: it posts the `Agent Policy` commit status, the name a ruleset requires |
+| `.github/scripts/agent-policy-gate.sh` | the exemption, the approval label, the status and the fetch of the pull request's commits |
 | `.github/scripts/check-agent-policy.sh` | reads the diff against the policy: exit 0 clean, 1 flagged, 3 could not judge |
 | `.scaffold/agent-policy.conf` | the policy, written once and yours to edit; its comments list every key |
 
@@ -469,11 +468,11 @@ Checked by `crates/scaffold-package-tests/tests/scorecard.rs` (every ecosystem r
 
 **What is flagged.** A changed file that matches a `path` of the policy (workflows, agent instructions, dependency and build files); an added line with a URL, a process spawn, a network call, `unsafe`, a long encoded string or a secret read; a zero-width or bidirectional character in a line or a file name; a symlink, a new executable bit, a binary file or a submodule; and a diff over `max-lines` or `max-files`. `skip` globs (Markdown and lock files) are not read for the added-line rules, except the invisible characters. `off <rule>` turns a rule off. The line rules are patterns, not a parser: they point a person at a line and do not prove anything about it.
 
-**Approving.** Read what the job printed (also on the run's summary page; the job writes no pull request comment), then add the `agent-policy-approved` label (`sync-labels` creates it; the policy can name another). A later push that changes what the pull request changes removes the label. A rebase that leaves every changed file as it was keeps it. Changing the base branch or reopening the pull request removes it.
+**Approving.** Read the summary page of the run the status links to (the gate writes no pull request comment), then add the `agent-policy-approved` label (`sync-labels` creates it; the policy can name another). The label stays when it was added after GitHub first saw the head, or when the pull request changes what it changed when the label was last accepted (a rebase that leaves every changed file as it was). Otherwise the gate removes it: after a push that changes the diff, or a change of base branch.
 
-**Why a pull request cannot weaken it.** The workflow runs on `pull_request_target`, so GitHub reads it from the base branch, and it checks out the base commit, so the scripts and the policy are the base's. The pull request's commits are fetched and diffed, never checked out or run. The job holds `pull-requests: write`, to remove the label.
+**Why a pull request cannot weaken it.** `workflow_run` reads the gate from the default branch, and the gate checks that branch out, so the scripts and the policy are its own. The pull request's commits are fetched and diffed, never checked out or run. The trigger is read from the pull request, so the gate takes nothing from it but the head it was requested for; a pull request that stops it from running gets no status. It does not start on `pull_request_target`, which GitHub blocks on public repositories by default.
 
-**What it does not do.** The label does not prove that a person looked: anyone who can label can add it, an agent acting with a person's token included. The check starts on the first pull request after the workflow reaches the base branch, so require it in the ruleset only after that. It warns, in the job log, when no `path` of the policy matches any file of the base branch.
+**What it does not do.** The label does not prove that a person looked: anyone who can label can add it, an agent acting with a person's token included. Nor does the status prove that the gate posted it: a workflow with `statuses: write` can post one with the same name, so it informs a reviewer and is no barrier against someone who can push. It runs once both workflows are on the default branch: confirm that a pull request has the status before you require it. It warns, in the job log, when no `path` of the policy matches any file of the default branch.
 
 Checked by `crates/scaffold-package-tests/tests/agent_policy.rs` (the files, the trigger, the permissions, the option's error and `actionlint`) and the bats tests in `pkl/Builtins/agent-policy/tests/`.
 

@@ -95,8 +95,11 @@ function noCacheFiles(): Workflows.Workflow = noCacheFilesBuiltin.workflow()
 function conflictMarkers(): Workflows.Workflow = conflictMarkersBuiltin.workflow()
 
 /// Fails a pull request whose diff touches what the repository's policy flags, until a person approves it with a label
-/// (`options.agentPolicy`, #506). Runs from the base branch.
+/// (`options.agentPolicy`, #506). Runs from the default branch.
 function agentPolicy(): Workflows.Workflow = agentPolicyBuiltin.workflow()
+
+/// The workflow on the pull request that starts `agentPolicy()`.
+function agentPolicyTrigger(): Workflows.Workflow = agentPolicyBuiltin.triggerWorkflow()
 
 /// The Builtins whose workflows read `changed-paths.sh`, which each of them that is present shares.
 local policyBuiltins: List<String> = List("agnix", "aislop", "audit-skill", "cargo-deny", "commit-types", "inline-scripts", "plumber", "release", "rust-ci", "scaffold-check", "sync-labels", "zizmor")
@@ -403,6 +406,7 @@ local function checkedWorkflows(opts: Config.Options): Mapping<String, Workflows
     when (p.has("no-cache-files")) { ["no-cache-files"] = workflowOf(List("no-cache-files"), noCacheFiles()) }
     when (p.has("conflict-markers")) { ["conflict-markers"] = workflowOf(List("conflict-markers"), conflictMarkers()) }
     when (p.has("agent-policy") && opts.agentPolicy) { ["agent-policy"] = workflowOf(List("agent-policy"), agentPolicy()) }
+    when (p.has("agent-policy") && opts.agentPolicy) { ["agent-policy-trigger"] = workflowOf(List("agent-policy"), agentPolicyTrigger()) }
     when (opts.skills && p.has("audit-skill")) { ["audit-skill"] = workflowOf(List("audit-skill"), auditSkill(opts)) }
     when (!testingMerged && p.has("scaffold-check")) { ["scaffold-check"] = workflowOf(List("scaffold-check"), scaffoldCheck(opts)) }
     when (opts.binary && p.has("release")) { ["dist-check"] = workflowOf(List("release"), distCheck(opts)) }

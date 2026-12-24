@@ -24,7 +24,7 @@ Here, `mise run test:rust`, the pre-push `test` step and the CI `Build, test, li
 
 ## Consequences
 
-- A test here that runs longer than three minutes is stopped and named (`.config/nextest.toml`), and a warm test run was about 15 s faster in the trial.
+- A test here that runs longer than three minutes is stopped and named (`.config/nextest.toml`), and a warm test run was about 15 s faster in the trial on a 4-CPU cloud machine. CI does not get that gain: the Test step took 160 s and 180 s in the first two runs of this change, against 104 s to 133 s in six runs on `main`. So in CI this buys the timeout, not speed.
 - Each test runs in its own process, so tests that share files need a test group, as `package_uri` does.
 - Under `mitts nextest run`, `CARGO` is Mitts, so a test that reads what cargo built asks the cargo on the `PATH`.
 - A consumer can choose a per-test timeout. No rendered file changes for one that does not.

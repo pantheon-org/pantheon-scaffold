@@ -508,6 +508,23 @@ mod tests {
     }
 
     #[test]
+    fn only_a_pkl_file_among_the_presets_is_a_scaffold_input() {
+        assert!(is_scaffold_input("presets/ci.pkl"));
+        assert!(!is_scaffold_input("presets/notes.md"));
+        assert!(!is_scaffold_input("docs/other.pkl"));
+    }
+
+    #[test]
+    fn a_consumers_own_move_into_scaffold_does_not_excuse_a_changed_pin_file() {
+        let repo = on_090();
+        std::fs::create_dir(repo.root.join(".scaffold")).unwrap();
+        git(&repo.root, &["mv", "README.md", ".scaffold/README.md"]);
+        put(&repo.root, ".mise.toml", "b\n");
+        let reasons = render_delete_guard(&repo.root, &["old.yml"]);
+        assert!(reasons[0].contains(".mise.toml"), "{reasons:?}");
+    }
+
+    #[test]
     fn the_render_guards_refuse_without_git() {
         let bare = tempfile::tempdir().unwrap();
         assert!(!render_delete_guard(bare.path(), &["a"]).is_empty());

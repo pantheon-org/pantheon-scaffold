@@ -74,6 +74,10 @@ run = [
 description = "Preview the changes the files in .github/rulesets/ make to the live rulesets; add `-- --apply` to write them (docs: .github/rulesets/README.md)"
 run = "bash .github/scripts/update-rulesets.sh"
 
+[tasks."pr:approve"]
+description = "Show what the Agent Policy gate flags on a pull request and add the approval label: `mise run pr:approve <number>`. For a person, never an agent"
+run = "bash .github/scripts/approve-pr.sh"
+
 [tasks.build]
 description = "Build the workspace with Mitts where it is installed, cargo where it is not (docs: .agents/rules/validation.md)"
 run = "bash .github/scripts/mitts-or-cargo.sh build --workspace --locked"

@@ -11,6 +11,7 @@ env:
   MISE_DISABLE_TOOLS: rust
 jobs:
   cold:
+    if: false # measured in the first run
     name: ${{ matrix.tool }} cold
     strategy: { fail-fast: false, matrix: { tool: [cargo, mitts], sample: [1], change: [none] } }
     runs-on: ubuntu-latest
@@ -51,6 +52,7 @@ jobs:
         if: always()
         run: echo "::notice title=sizes::store=$(du -sm ~/.cache/mitts 2>/dev/null | cut -f1)MB target=$(du -sm target | cut -f1)MB"
   warm:
+    if: false # measured in the first run
     name: ${{ matrix.tool }} warm ${{ matrix.sample }}
     needs: cold
     strategy: { fail-fast: false, matrix: { tool: [cargo, mitts], sample: [1, 2, 3], change: [none] } }
@@ -58,6 +60,7 @@ jobs:
     timeout-minutes: 30
     steps: *steps
   lock:
+    if: false # measured in the first run
     name: ${{ matrix.tool }} lock change
     needs: cold
     strategy: { fail-fast: false, matrix: { tool: [cargo, mitts], sample: [1], change: [lock] } }
@@ -93,8 +96,9 @@ jobs:
             s=$SECONDS; "$c" build -p scaffold-cli --locked
             rc=0; SCAFFOLD_BIN="$PWD/target/debug/pantheon-scaffold" mise x -- "$c" test -p scaffold-features --locked > features-$tool.log 2>&1 || rc=$?
             echo "::notice title=features $tool::rc=$rc $((SECONDS-s))s $(grep -E '^[0-9]+ (scenarios|steps)' features-$tool.log | tr '\n' ' ')"
-            rm -rf mutants.out; s=$SECONDS; rc=0
-            CARGO="$([ $tool = mitts ] && echo "$c" || echo "$tc/cargo")" mise x -- cargo-mutants mutants --package scaffold-core --features schema --file crates/scaffold-core/src/freshness.rs --jobs 2 || rc=$?
+            rm -rf mutants.out; s=$SECONDS; rc=0; unset CARGO; [ $tool = mitts ] && export CARGO="$c"
+            mise x -- cargo-mutants mutants --package scaffold-core --features schema --file crates/scaffold-core/src/freshness.rs --jobs 2 || rc=$?
+            [ $rc = 0 ] || tail -40 mutants.out/log/baseline*.log
             for f in caught missed timeout unviable; do sort mutants.out/$f.txt > "$RUNNER_TEMP/$tool-$f"; done
             echo "::notice title=mutants $tool::rc=$rc $((SECONDS-s))s caught=$(wc -l < "$RUNNER_TEMP/$tool-caught") missed=$(wc -l < "$RUNNER_TEMP/$tool-missed") unviable=$(wc -l < "$RUNNER_TEMP/$tool-unviable") mitts-in-log=$(grep -c 'Mitts Build' mutants.out/log/baseline*.log)"
           done

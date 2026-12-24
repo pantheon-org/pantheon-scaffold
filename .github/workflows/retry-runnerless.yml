@@ -1,9 +1,11 @@
-# When a `ci` or `mutation` run finishes without success, re-runs its failed jobs if every one of them is a macOS job that never got a
+# When a `ci`, `mutation` or `release` run finishes without success, re-runs its failed jobs if every one of them is a macOS job that never got a
 # runner (GitHub sometimes cancels a queued `macos-latest` job after waiting for a machine that never came). A job that ran and failed is
 # never retried, and the run is retried at most twice (attempt 3 is the last). The rules are in .github/scripts/retry-runnerless-jobs.sh.
 # When a run on `main` ends red after retries, the same script files one Bug issue for the run, deduplicated by a marker in its body; a red
 # nightly `mutation` run adds a comment to that workflow's open issue instead of filing another (#591). The issue gets Priority Urgent,
 # Effort Medium and Readiness Ready, so it is ranked first on the backlog page (#717); the three ids are the organisation's issue fields.
+#
+# A red `release` run of a tag files one Bug issue saying what was published: nothing, a pre-release or a full release (#843).
 #
 # It uses the pantheon-ai-bot App token, not GITHUB_TOKEN, to re-run a workflow: a re-run that GITHUB_TOKEN starts would not trigger
 # this workflow again when it finishes, so the second retry would never happen. Needs the secret GH_APP_PRIVATE_KEY, and the App
@@ -15,6 +17,7 @@ name: retry-runnerless
     workflows:
     - ci
     - mutation
+    - release
     types:
     - completed
 permissions: {}

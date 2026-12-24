@@ -26,7 +26,7 @@ If it does not run or does not finish (a run that published nothing gets none, a
 
 A version is never re-published. If a release is bad, cut the next patch version and add the bad version to `known-bad.json` on `main`.
 
-**When a release does not finish.** The tag exists and cannot be moved. Look at what is left:
+**When a release does not finish.** `retry-runnerless.yml` re-runs a `release` run whose failed jobs are all macOS jobs that never got a runner, up to attempt 3 ([runner-binary.md](runner-binary.md)). The tag push already asked for the release, so a re-run can finish publishing it; a published release is still never published again. A run that stays red files one Bug issue, `release: <tag> run <id> is red`, that says whether the tag is unpublished, a pre-release, or published and marked Latest or not ([#843](https://github.com/pantheon-org/pantheon-scaffold/issues/843)). The tag exists and cannot be moved. Look at what is left:
 
 - The run failed before the release job (prepare, package, build, smoke): the draft release-please made is still there, with no assets. Re-run the failed jobs. The release job adopts the draft.
 - The release job failed after uploading some assets: the draft holds them, and `gh release upload` refuses names that already exist. Delete the uploaded assets from the draft (or the draft itself, then create it again by hand with `gh release create --draft`), then re-run the release job. Never re-run after the release is published: the job stops, because a published version is never re-published.

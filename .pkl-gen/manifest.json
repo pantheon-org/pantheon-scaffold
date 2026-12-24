@@ -108,7 +108,7 @@
     },
     ".github/labels.txt": {
       "class": "owned",
-      "hash": "ccc5084d83b145ea76bd0ef8e09a29879354fb9853908d939c3cc754fd33022e",
+      "hash": "817338de0bf344bc227f4250545b359d201161f15aea1606969581700bb30798",
       "builtins": [
         "sync-labels"
       ]
@@ -122,9 +122,16 @@
     },
     ".github/renovate.json5": {
       "class": "owned",
-      "hash": "32807f802a27ebd69af3ef925b9f11a33a3e1c5ababb050e6ce4829b2059fb48",
+      "hash": "e85b1e19a8f1ae7c5421b0f5bf04d09570dd9c4cd54a3b25f38546009db1f2b8",
       "builtins": [
         "renovate"
+      ]
+    },
+    ".github/scripts/agent-policy-gate.sh": {
+      "class": "owned",
+      "hash": "ce5bd5bbd0fe4a1caeed3b1692f326b8630016d373877c59ea65654bf2d3099e",
+      "builtins": [
+        "agent-policy"
       ]
     },
     ".github/scripts/agnix-assemble-comment.sh": {
@@ -199,6 +206,13 @@
         "scaffold-check",
         "sync-labels",
         "zizmor"
+      ]
+    },
+    ".github/scripts/check-agent-policy.sh": {
+      "class": "owned",
+      "hash": "00704dd20669065dd015b6d80a059bcae0a16af69832284b32c108b3ddcadffa",
+      "builtins": [
+        "agent-policy"
       ]
     },
     ".github/scripts/check-branch-issue.sh": {
@@ -386,6 +400,13 @@
     ".github/workflows/adoption-receiver.yml": {
       "class": "owned",
       "hash": "254a527631993d049d66d457c33579829b57217d645f961f50536d01d3121889"
+    },
+    ".github/workflows/agent-policy.yml": {
+      "class": "owned",
+      "hash": "c0d5bdd146dc873d6aaebfd59eaf4a80ae2a6b03cbf49a00bcbabd49cfa4c276",
+      "builtins": [
+        "agent-policy"
+      ]
     },
     ".github/workflows/analysis.yml": {
       "class": "owned",
@@ -577,6 +598,13 @@
       "hash": "39671d5669de7634568b7877f296f90629936662c2e1a6f892a7f591ea358599",
       "builtins": [
         "rumdl"
+      ]
+    },
+    ".scaffold/agent-policy.conf": {
+      "class": "seed",
+      "hash": "84abf4aecdb0d4a6451837b9508bc1635a578f41e82e34b7c9791758fc6df7a7",
+      "builtins": [
+        "agent-policy"
       ]
     },
     "SECURITY.md": {

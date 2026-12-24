@@ -47,6 +47,8 @@ options {
   rustComplexity = true
   // A committed merge-conflict marker fails the pre-commit hook and the `Conflict Markers` job, a required check of the ruleset (#675).
   conflictMarkers = true
+  // A pull request whose diff touches what .scaffold/agent-policy.conf flags waits for the `agent-policy-approved` label (#506).
+  agentPolicy = true
   // The pre-push test step builds through Mitts where it is installed (#736, ADR-0061); hk.pkl runs the script this renders.
   mittsHook = true
   // CI's rust-ci job builds and tests through Mitts with its store cached (#737, ADR-0071).

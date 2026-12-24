@@ -229,6 +229,11 @@ class Options {
   /// file, and a `conflict-markers` step in the `hk` pre-commit hook that runs it on the staged text. Off by default, because a Markdown
   /// heading underlined with exactly seven `=` is reported too: a consumer that does not opt in gets nothing new.
   conflictMarkers: Boolean = false
+  /// Whether pull requests are gated on what their diff touches (the `agent-policy` toggle, #506). Renders the `agent-policy` workflow,
+  /// whose `Agent Policy` job fails on a flagged diff until the pull request carries the approval label, its two scripts, and
+  /// `.scaffold/agent-policy.conf`, the policy, written once. Every pull request is checked except one an app opened and wrote every commit
+  /// of. Off by default: what needs a person's eyes is the repository's choice.
+  agentPolicy: Boolean = false
   /// Whether the `hk` pre-push test step runs through Mitts, a build tool that restores dependencies another worktree already built from
   /// one store on the machine (#736, ADR-0061). Renders `.github/scripts/mitts-or-cargo.sh`, which runs cargo where Mitts is not installed;
   /// the option adds a lazy Mitts pin to `.mise.toml`. Needs the `hk` and `rust-ci` builtins of a Rust repository. Clippy and fmt stay on cargo.

@@ -41,6 +41,7 @@ import "Builtins/zizmor/Builtin.pkl" as zizmorBuiltin
 import "Builtins/release-please/Builtin.pkl" as releasePleaseBuiltin
 import "Builtins/commit-types/Builtin.pkl" as commitTypesBuiltin
 import "Builtins/conflict-markers/Builtin.pkl" as conflictMarkersBuiltin
+import "Builtins/agent-policy/Builtin.pkl" as agentPolicyBuiltin
 import "Builtins/conventional-commits/Builtin.pkl" as conventionalCommitsBuiltin
 import "Builtins/pr-issue/Builtin.pkl" as prIssueBuiltin
 import "Builtins/telemetry/Builtin.pkl" as telemetryBuiltin
@@ -93,6 +94,10 @@ function noCacheFiles(): Workflows.Workflow = noCacheFilesBuiltin.workflow()
 /// which the `hk` pre-commit step runs on the staged text too.
 function conflictMarkers(): Workflows.Workflow = conflictMarkersBuiltin.workflow()
 
+/// Fails a pull request whose diff touches what the repository's policy flags, until a person approves it with a label
+/// (`options.agentPolicy`, #506). Runs from the base branch.
+function agentPolicy(): Workflows.Workflow = agentPolicyBuiltin.workflow()
+
 /// The Builtins whose workflows read `changed-paths.sh`, which each of them that is present shares.
 local policyBuiltins: List<String> = List("agnix", "aislop", "audit-skill", "cargo-deny", "commit-types", "inline-scripts", "plumber", "release", "rust-ci", "scaffold-check", "sync-labels", "zizmor")
 
@@ -134,6 +139,7 @@ function toolingFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
     when (p.has("commit-types")) { ...ownedBy("commit-types", commitTypesBuiltin.toolingFiles()) }
     when (p.has("no-cache-files")) { ...ownedBy("no-cache-files", noCacheFilesBuiltin.toolingFiles(opts)) }
     when (p.has("conflict-markers")) { ...ownedBy("conflict-markers", conflictMarkersBuiltin.toolingFiles()) }
+    when (p.has("agent-policy") && opts.agentPolicy) { ...ownedBy("agent-policy", agentPolicyBuiltin.toolingFiles(opts)) }
     when (p.has("branch-skew")) { ...ownedBy("branch-skew", branchSkewBuiltin.toolingFiles()) }
     when (p.has("pr-issue") && opts.prIssue) { ...ownedBy("pr-issue", prIssueBuiltin.toolingFiles(opts)) }
     when (p.has("issue-review")) { ...ownedBy("issue-review", issueReviewBuiltin.toolingFiles()) }
@@ -396,6 +402,7 @@ local function checkedWorkflows(opts: Config.Options): Mapping<String, Workflows
     when (!testingMerged && p.has("inline-scripts")) { ["inline-scripts"] = workflowOf(List("inline-scripts"), inlineScripts(opts)) }
     when (p.has("no-cache-files")) { ["no-cache-files"] = workflowOf(List("no-cache-files"), noCacheFiles()) }
     when (p.has("conflict-markers")) { ["conflict-markers"] = workflowOf(List("conflict-markers"), conflictMarkers()) }
+    when (p.has("agent-policy") && opts.agentPolicy) { ["agent-policy"] = workflowOf(List("agent-policy"), agentPolicy()) }
     when (opts.skills && p.has("audit-skill")) { ["audit-skill"] = workflowOf(List("audit-skill"), auditSkill(opts)) }
     when (!testingMerged && p.has("scaffold-check")) { ["scaffold-check"] = workflowOf(List("scaffold-check"), scaffoldCheck(opts)) }
     when (opts.binary && p.has("release")) { ["dist-check"] = workflowOf(List("release"), distCheck(opts)) }

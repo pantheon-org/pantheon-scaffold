@@ -25,7 +25,7 @@ Every rendered workflow either has a changed-path policy or says in its header w
 |---|---|---|
 | Job-level classifier | `rust-ci` (`rust`, `deps`), `cargo-deny` (`rust`, `deps`), `zizmor` (`workflows`), `agnix` (`skills`), `aislop` (`code`), `plumber` (`workflows`), `scaffold-check` (`code`), `inline-scripts` (`workflows`) | The workflow keeps its pull-request trigger. Its `changes` job runs `.github/scripts/changed-paths.sh` on the diff, and each tool job has `needs: changes` and an `if:` over its categories; an existing `if:` is kept in brackets. The job still reports when skipped, so it can be a required check |
 | Workflow `paths` filter | `commit-types`, `audit-skill`, `dist-check`, `sync-labels` | The workflow itself runs only for its paths; none of these is meant to be a required check |
-| Every change, stated in the header | `conventional-commits`, `pr-issue`, `no-cache-files`, `conflict-markers`, `actions-lock`, `agent-docs`, `secret-scan`, `pr-agent`, `mise-ci`, `pages` | The header says why the check must see every change (the diff does not narrow it, any file can carry a secret, a cache folder or a conflict marker, the description is the check, or the package cannot know the inputs) |
+| Every change, stated in the header | `conventional-commits`, `pr-issue`, `no-cache-files`, `conflict-markers`, `agent-policy`, `actions-lock`, `agent-docs`, `secret-scan`, `pr-agent`, `mise-ci`, `pages` | The header says why the check must see every change (the diff does not narrow it, any file can carry a secret, a cache folder or a conflict marker, the description is the check, or the package cannot know the inputs) |
 
 The classifier writes the categories `docs`, `code`, `rust`, `pkl`, `workflows`, `skills`, `deps`, `release` and `scripts` to `$GITHUB_OUTPUT`, plus this repository's own outputs (`package`, `features`, `baseline`, `binary`, `consumer`, `not_doing`, `cli_reference`, `mutation`). A documentation-only diff (`**/*.md`, `docs/**` and the files that only describe the project) sets `docs` and leaves `code` and every area category false, so it runs the title check and documentation checks and nothing that compiles, scans or renders. A change to `.github/workflows/` or `.github/scripts/` turns every category on, so the pipeline proves itself. `docs`, `code` and the area categories are computed from the files git reports against the pull request base or push `before`; an empty or all-zero base reads every tracked file.
 
@@ -451,6 +451,29 @@ The package cannot see whether a repository is public, so the default is the pub
 The SAST check scores low here: the package runs no SAST for Rust and decided not to add CodeQL for Rust (`no-codeql-for-rust`, [not-doing.md](not-doing.md); the opt-in [codeql Builtin](#the-codeql-builtin) covers the other ecosystems). That is a known cost of the score, not a reason to reopen the decision. The workflow key is `scorecard`, and `without { "scorecard" }` leaves the builtin out. It is not part of the `analysis` recipe: a merged workflow would share its triggers and its workflow-level permissions with the other jobs, and the Scorecard API restrictions apply to the whole workflow.
 
 Checked by `crates/scaffold-package-tests/tests/scorecard.rs` (every ecosystem renders it, `without` removes it, the triggers, the permissions with and without publishing, the Scorecard API restrictions, the pins and `actionlint`).
+
+## The agent-policy Builtin
+
+`options.agentPolicy = true` gates a pull request on what its diff touches ([issue #506](https://github.com/pantheon-org/pantheon-scaffold/issues/506), [ADR-0075](adr/0075-gate-pull-requests-on-their-diff-from-the-base-branch.md)). It is off by default. It renders:
+
+| File | What it is |
+|---|---|
+| `.github/workflows/agent-policy.yml` | the `Agent Policy` job, the name a ruleset requires |
+| `.github/scripts/agent-policy-gate.sh` | the exemption, the approval label and the fetch of the pull request's commits |
+| `.github/scripts/check-agent-policy.sh` | reads the diff against the policy: exit 0 clean, 1 flagged, 3 could not judge |
+| `.scaffold/agent-policy.conf` | the policy, written once and yours to edit; its comments list every key |
+
+**Which pull requests.** All of them, whatever the branch is called, except one that an app opened and wrote every commit of (Renovate, the release App). A person's or an agent's commit on an app's pull request brings it back under the check.
+
+**What is flagged.** A changed file that matches a `path` of the policy (workflows, agent instructions, dependency and build files); an added line with a URL, a process spawn, a network call, `unsafe`, a long encoded string or a secret read; a zero-width or bidirectional character in a line or a file name; a symlink, a new executable bit, a binary file or a submodule; and a diff over `max-lines` or `max-files`. `skip` globs (Markdown and lock files) are not read for the added-line rules, except the invisible characters. `off <rule>` turns a rule off. The line rules are patterns, not a parser: they point a person at a line and do not prove anything about it.
+
+**Approving.** Read what the job printed, then add the `agent-policy-approved` label (`sync-labels` creates it; the policy can name another). A later push that changes what the pull request changes removes the label. A rebase that leaves every changed file as it was keeps it. Changing the base branch or reopening the pull request removes it.
+
+**Why a pull request cannot weaken it.** The workflow runs on `pull_request_target`, so GitHub reads it from the base branch, and it checks out the base commit, so the scripts and the policy are the base's. The pull request's commits are fetched and diffed, never checked out or run. The job holds `pull-requests: write`, to remove the label.
+
+**What it does not do.** The label does not prove that a person looked: anyone who can label can add it, an agent acting with a person's token included. The check starts on the first pull request after the workflow reaches the base branch, so require it in the ruleset only after that. It warns, in the job log, when no `path` of the policy matches any file of the base branch.
+
+Checked by `crates/scaffold-package-tests/tests/agent_policy.rs` (the files, the trigger, the permissions, the option's error and `actionlint`) and the bats tests in `pkl/Builtins/agent-policy/tests/`.
 
 ## The codeql Builtin
 

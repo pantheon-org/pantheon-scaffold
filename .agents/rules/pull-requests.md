@@ -8,6 +8,8 @@ Name the branch `<type>/<issue>-<slug>` (`feat/312-require-an-issue`), with the 
 
 The number is the issue this pull request actually addresses. Do not use the line as an umbrella for the session, and do not put another pull request's number in the body: the review bot reads every `#N` in the description as this pull request's ticket and reports everything that ticket asks for as non-compliant. A pull request with no issue is not opened: file the issue first. Two kinds are exempt, and only these: one an app opened (Dependabot, release-please, the release App's own pull requests), and one carrying the `no-issue-needed` label, which a maintainer adds with the reason in the description. Cross-reference another pull request by title or URL.
 
+The `Agent Policy` check holds a pull request whose diff touches what `.scaffold/agent-policy.conf` flags until it carries the `agent-policy-approved` label ([workflow-layer.md](../../docs/workflow-layer.md#the-agent-policy-builtin)). The label is a person's approval: an agent says what was flagged and leaves the label to them.
+
 Pull requests are squash-merged, so the title becomes the commit message on `main` and is what release-please reads to pick the version bump and write the changelog. Allowed types are in `.github/commit-types.txt`, which the title workflow copies into a regex and `.github/scripts/check-commit-types.sh` keeps in step. Releases are described in `docs/release-process.md`.
 
 Write commit messages, pull request descriptions and comments without an agent session link, session ID or session trailer.

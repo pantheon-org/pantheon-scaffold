@@ -186,7 +186,7 @@ function parameterisedFiles(opts: Config.Options): Mapping<String, GenFiles.GenF
   when (opts.binary) {
     [".github/scripts/tag-release.sh"] = new GenFiles.GenFile {
       template = read("assets/tag-release.sh.j2").text
-      context = new Mapping { ["crate"] = opts.requireCrateName() }
+      context = new Mapping { ["crate"] = opts.requireCrateName(); ["workflow"] = opts.releaseWorkflowName }
       executable = true
     }
   }

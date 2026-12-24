@@ -374,7 +374,7 @@ function standardWorkflows(opts: Config.Options): Mapping<String, Workflows.Work
     when (p.has("backlog-issue") && opts.backlogIssue) { ["backlog-issue"] = workflowOf(List("backlog-issue"), backlogIssue(opts)) }
     when (p.has("issue-review")) { ["issue-review"] = workflowOf(List("issue-review"), issueReview(opts)) }
     when (p.has("bdd")) { ["bdd"] = workflowOf(List("bdd"), bdd(opts)) }
-    when (p.has("release-please")) { ["release-please"] = workflowOf(List("release-please"), releasePlease(opts)) }
+    when (p.has("release-please")) { [opts.releaseWorkflowName] = workflowOf(List("release-please"), releasePlease(opts)) }
     when (!analysisMerged && p.has("zizmor")) { ["zizmor"] = workflowOf(List("zizmor"), zizmor(opts)) }
     when (p.has("codeql") && opts.codeql) { ["codeql"] = workflowOf(List("codeql"), codeql(opts)) }
     when (p.has("scorecard")) { ["scorecard"] = workflowOf(List("scorecard"), scorecard(opts)) }

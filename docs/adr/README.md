@@ -79,7 +79,7 @@ Where the other kinds of record live:
 | [0058](0058-accept-refs-only-on-a-feature-or-with-the-remaining-criteria-listed.md) | Accept Refs only on a Feature or with the remaining criteria listed | Accepted | 2026-12-21 |
 | [0059](0059-depend-on-no-external-pkl-package-for-builtin-configs.md) | Depend on no external Pkl package for Builtin configs | Accepted | 2026-12-22 |
 | [0060](0060-review-new-issues-and-rank-only-issues-a-review-marked-ready.md) | Review new issues and rank only issues a review marked Ready | Accepted | 2026-12-21 |
-| [0061](0061-build-and-test-the-rust-workspace-with-mitts-locally-now-and-in-ci-after-measurement.md) | Build and test the Rust workspace with Mitts, locally now and in CI after measurement | Accepted | 2026-12-22 |
+| [0061](0061-build-and-test-the-rust-workspace-with-mitts-locally-now-and-in-ci-after-measurement.md) | Build and test the Rust workspace with Mitts, locally now and in CI after measurement | Superseded | 2026-12-22 |
 | [0062](0062-keep-a-consumers-scaffold-files-under-scaffold-and-move-them-on-render.md) | Keep a consumer's scaffold files under .scaffold and move them on render | Accepted | 2026-12-22 |
 | [0063](0063-retire-archive-and-cite-its-evidence-from-docs-evidence.md) | Retire archive/ and cite its evidence from docs/evidence.md | Accepted | 2026-12-22 |
 | [0064](0064-leave-the-packages-own-repository-out-of-the-scaffold-layout.md) | Leave the package's own repository out of the .scaffold layout | Accepted | 2026-12-23 |
@@ -89,3 +89,4 @@ Where the other kinds of record live:
 | [0068](0068-let-a-preset-remove-a-built-in-job-with-removejob.md) | Let a Preset remove a built-in job with removeJob | Accepted | 2026-12-23 |
 | [0069](0069-keep-installing-the-secret-scanners-by-pinned-download.md) | Keep installing the secret scanners by pinned download | Accepted | 2026-12-23 |
 | [0070](0070-sum-up-every-check-in-one-comment-from-a-workflow-run-workflow.md) | Sum up every check in one comment from a workflow_run workflow | Proposed | 2026-12-23 |
+| [0071](0071-build-and-test-with-mitts-in-ci-and-keep-cargo-mutants-on-cargo.md) | Build and test with Mitts in CI, and keep cargo mutants on cargo | Accepted | 2026-12-24 |

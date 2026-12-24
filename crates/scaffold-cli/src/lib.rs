@@ -3215,7 +3215,10 @@ mod tests {
             out.starts_with('{') && out.contains("\"runner_version\": \"9.9.9\""),
             "{out}"
         );
-        assert!(!out.contains("\"builtins_present\": []"), "{out}");
+        assert!(
+            !out.contains("\"rust-ci\""),
+            "a left-out Builtin is not present: {out}"
+        );
         let (code, out, _) = run(&["telemetry"]);
         assert_eq!(code, EXIT_OK);
         assert!(out.starts_with("telemetry, when on,"), "{out}");

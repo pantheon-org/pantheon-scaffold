@@ -7,6 +7,7 @@ use scaffold_package_tests::repo::temp_dir;
 use serde_json::{Value, json};
 
 const WORKFLOW: &str = ".github/workflows/agent-policy.yml";
+const NOTICE: &str = ".github/workflows/checks-summary.yml";
 const TRIGGER: &str = ".github/workflows/agent-policy-trigger.yml";
 const POLICY: &str = ".scaffold/agent-policy.conf";
 const SCRIPTS: [&str; 2] = ["agent-policy-gate.sh", "check-agent-policy.sh"];
@@ -141,6 +142,38 @@ fn the_trigger_is_named_as_the_gate_follows_it_and_holds_no_token() {
 }
 
 #[test]
+fn the_checks_notice_follows_the_gate_and_reads_its_status() {
+    let contract = render("typescript", "agentPolicy = true");
+    let gate = parse_yaml(content(&contract, WORKFLOW)).expect("the workflow parses");
+    assert_eq!(
+        gate["run-name"],
+        "Agent Policy for ${{ github.event.workflow_run.head_sha }}"
+    );
+    let notice = content(&contract, NOTICE);
+    let notice = parse_yaml(notice).expect("the workflow parses");
+    let follows = notice["on"]["workflow_run"]["workflows"]
+        .as_array()
+        .unwrap();
+    assert!(follows.contains(&json!("Agent Policy")), "{follows:?}");
+    let job = &notice["jobs"]["summary"];
+    assert_eq!(job["permissions"]["statuses"], "read");
+    assert!(
+        job["if"]
+            .as_str()
+            .unwrap()
+            .contains("github.event.workflow.name == 'Agent Policy'")
+    );
+}
+
+#[test]
+fn the_checks_notice_without_the_gate_asks_for_no_statuses() {
+    let contract = render("typescript", "");
+    let notice = content(&contract, NOTICE);
+    assert!(!notice.contains("Agent Policy"), "{notice}");
+    assert!(!notice.contains("statuses"), "{notice}");
+}
+
+#[test]
 fn the_option_with_its_builtin_left_out_is_an_error() {
     let err = try_render(
         "typescript",
@@ -159,6 +192,7 @@ fn actionlint_passes_the_workflow() {
     let out = actionlint(&[
         (WORKFLOW, content(&contract, WORKFLOW)),
         (TRIGGER, content(&contract, TRIGGER)),
+        (NOTICE, content(&contract, NOTICE)),
     ]);
     assert!(out.trim().is_empty(), "{out}");
 }

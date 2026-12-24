@@ -71,6 +71,8 @@ function workflow(): Workflows.Workflow = new {
     Turned on with options.agentPolicy = true in the scaffold config.
     """
   name = "Agent Policy"
+  // The checks notice reads the commit from the title: this run's own event payload is the default branch's.
+  runName = "Agent Policy for ${{ github.event.workflow_run.head_sha }}"
   onComment = "zizmor: ignore[dangerous-triggers] checks out the default branch only and runs nothing from the pull request"
   on = new Mapping<String, Any?> {
     ["workflow_run"] = new Mapping {

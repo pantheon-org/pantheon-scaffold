@@ -21,7 +21,7 @@ What the policy flags, which pull requests are checked and the label are as ADR-
 
 ## Consequences
 
-The verdict is a commit status, not a job, so anything that reads job names does not see it. The policy and scripts are the default branch's, also for a pull request into another branch. A pull request that changes the trigger so that it does not run gets no status, which holds it where the status is required. Anyone who can push a workflow can post a status with the same name from it, so the gate informs a reviewer and is no barrier against a writer. Nothing runs until both workflows are on the default branch.
+The verdict is a commit status, not a job, so anything that reads job names does not see it. The checks notice ([ADR-0070](0070-sum-up-every-check-in-one-comment-from-a-workflow-run-workflow.md)) therefore reads the status itself, follows the gate, and takes the commit from the gate's `run-name`. The policy and scripts are the default branch's, also for a pull request into another branch. A pull request that changes the trigger so that it does not run gets no status, which holds it where the status is required. Anyone who can push a workflow can post a status with the same name from it, so the gate informs a reviewer and is no barrier against a writer. Nothing runs until both workflows are on the default branch.
 
 ## Evidence
 

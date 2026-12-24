@@ -35,6 +35,8 @@ class Workflow {
   /// watcher holds `actions: write`. Set false to let every job of this workflow run to the end.
   cancelOnFailure: Boolean = true
   name: String
+  /// `run-name`: the title of each run, where another workflow has to read something from it.
+  runName: String?
   on: Mapping<String, Any?>
   permissions: Mapping<String, String>?
   concurrency: Mapping<String, Any>?
@@ -122,6 +124,7 @@ class Workflow {
           self.jobs.toMap())
       commentBlock(headerText) + withOnComment(onComment, yaml.renderValue(new Dynamic {
         name = self.name
+        when (self.runName != null) { `run-name` = self.runName }
         on = self.on
         when (self.permissions != null) { permissions = self.permissions }
         when (self.concurrency != null) { concurrency = self.concurrency }

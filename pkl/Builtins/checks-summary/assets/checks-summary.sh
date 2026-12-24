@@ -5,7 +5,8 @@
 # Keeps a notice at the end of a pull request's description, above every comment, that speaks only when a check needs action: one line
 # per check that failed (❌) or needs a look (⚠️), and a count of the rest. A green pull request gets nothing; a notice written earlier
 # becomes one line once every check passes. A job needs a look when it passed and ran its "Needs a look" step, or ended neither passed
-# nor failed. Only names, verdicts, links and the fixed hints are written, never the output of a tool. Only the text between the two
+# nor failed. A tool entry with `status` is read from the commit status of that name instead, as for a gate that runs on
+# `workflow_run`, whose job the run list of the commit does not hold. Only names, verdicts, links and the fixed hints are written, never the output of a tool. Only the text between the two
 # markers is ever changed. A release-please pull request is left alone, as release-please reads its description.
 #
 # Run by the checks-summary workflow each time one of the workflows it follows has finished.
@@ -15,11 +16,24 @@
 #        PR_NUMBER  the pull request
 #        HEAD_SHA   the commit the finished run checked
 #        WORKFLOWS  the names of the workflows to read, separated by commas
-#        TOOLS      JSON by job name: a `hint` for the line, and `report` true where the run page holds the tool's report
+#        TOOLS      JSON by job or status name: a `hint` for the line, `report` true where the run page holds the tool's report,
+#                   and `status` true where the verdict is a commit status
+#        GATE_TITLE set for a run of the gate, which has no pull request: "<name> for <sha>". HEAD_SHA and PR_NUMBER come from it
 
 set -euo pipefail
 
-: "${GH_REPO:?}" "${PR_NUMBER:?}" "${HEAD_SHA:?}" "${WORKFLOWS:?}"
+: "${GH_REPO:?}"
+if [ -n "${GATE_TITLE:-}" ]; then
+  HEAD_SHA="${GATE_TITLE##* }"
+  # A fork's and Dependabot's description is left alone, as for every other run.
+  PR_NUMBER="$(gh api "repos/$GH_REPO/commits/$HEAD_SHA/pulls" \
+    -q "[.[] | select(.state == \"open\" and .head.sha == \"$HEAD_SHA\" and .head.repo.full_name == \"$GH_REPO\" and .user.login != \"dependabot[bot]\") | .number][0] // empty")"
+  if [ -z "$PR_NUMBER" ]; then
+    echo "No pull request of this repository has this commit as its head; no notice."
+    exit 0
+  fi
+fi
+: "${PR_NUMBER:?}" "${HEAD_SHA:?}" "${WORKFLOWS:?}"
 TOOLS="${TOOLS:-"{}"}"
 start='<!-- checks-notice:start -->'
 end='<!-- checks-notice:end -->'
@@ -48,13 +62,21 @@ for run in $runs; do
   jobs="${jobs}${found}"$'\n'
 done
 
+# The commit statuses a tool entry asks for, as if each were a job.
+if jq -e 'any(.[]; .status == true)' <<< "$TOOLS" > /dev/null; then
+  found="$(gh api "repos/$GH_REPO/commits/$HEAD_SHA/status?per_page=100" | jq -c --argjson tools "$TOOLS" '
+    .statuses[] | select($tools[.context].status == true)
+    | { name: .context, status: (if .state == "pending" then "in_progress" else "completed" end), conclusion: .state, html_url: .target_url }')"
+  jobs="${jobs}${found}"$'\n'
+fi
+
 # The verdicts: {failed, look, passed, running, lines}.
 verdict="$(jq -c -s --argjson tools "$TOOLS" '
   [ .[]
     | select(.name != "Changed paths" and (.name | startswith("Cancel the run") | not) and .conclusion != "skipped")
     | ($tools[.name] // {}) as $tool
     | (if .status != "completed" then "running"
-       elif .conclusion == "failure" or .conclusion == "timed_out" then "failed"
+       elif .conclusion == "failure" or .conclusion == "error" or .conclusion == "timed_out" then "failed"
        elif .conclusion != "success" or any(.steps[]?; .name == "Needs a look" and .conclusion == "success") then "look"
        else "passed" end) as $state
     | { name: (.name | gsub("[\\[\\]<>`@|#]"; "")), state: $state, hint: $tool.hint,

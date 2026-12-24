@@ -11,7 +11,10 @@ setup() {
   echo '{"workflow_runs":[{"id":1,"name":"analysis","run_number":1,"event":"pull_request"},{"id":2,"name":"Secret scan","run_number":1,"event":"pull_request_target"},{"id":3,"name":"mine","run_number":1,"event":"pull_request"},{"id":4,"name":"analysis","run_number":9,"event":"push"}]}' > runs.json
   jobs 1 '{"name":"ctxharness","status":"completed","conclusion":"success","html_url":"u/runs/1/job/11"},{"name":"Changed paths","status":"completed","conclusion":"success","html_url":"u/c"},{"name":"zizmor","status":"completed","conclusion":"skipped","html_url":"u/z"}'
   jobs 2 '{"name":"betterleaks","status":"completed","conclusion":"success","html_url":"u/runs/2/job/22"}'
+  echo '{"statuses":[]}' > status.json
   stub gh 'case "$*" in
+    */commits/*/status*) cat "$BATS_TEST_TMPDIR/status.json" ;;
+    */commits/*/pulls*) echo 5 ;;
     *"-X PATCH"*) for a in "$@"; do case "$a" in body=@*) cp "${a#body=@}" "$BATS_TEST_TMPDIR/written" ;; esac; done ;;
     */pulls/*) cat "$BATS_TEST_TMPDIR/pull.json" ;;
     */actions/runs\?*) cat "$BATS_TEST_TMPDIR/runs.json" ;;
@@ -116,5 +119,43 @@ old_notice=$'Body text.\n\n<!-- checks-notice:start -->\n## Checks: 1 failed\n<!
   rm runs.json
   run bash "$SCRIPTS/checks-summary.sh"
   [ "$status" -ne 0 ]
+  refute_called "-X PATCH"
+}
+
+# gate <state>: the Agent Policy status on the commit, and the tool entry that asks for it.
+gate() {
+  export TOOLS='{"Agent Policy":{"hint":"the diff needs approval","status":true}}'
+  echo "{\"statuses\":[{\"context\":\"Agent Policy\",\"state\":\"$1\",\"target_url\":\"u/runs/9\"},{\"context\":\"other\",\"state\":\"failure\",\"target_url\":\"u/o\"}]}" > "$BATS_TEST_TMPDIR/status.json"
+}
+
+@test "checks summary: a failing commit status that a tool entry asks for is listed, and other statuses are not" {
+  gate failure
+  run bash "$SCRIPTS/checks-summary.sh"
+  [ "$status" -eq 0 ]
+  [[ "$(written)" == *"## Checks: 1 failed"*"- ❌ [Agent Policy](u/runs/9): the diff needs approval"* ]]
+  [[ "$(written)" != *"u/o"* ]]
+}
+
+@test "checks summary: a passing commit status only counts" {
+  pull "$old_notice"
+  gate success
+  run bash "$SCRIPTS/checks-summary.sh"
+  [[ "$(written)" == *"All checks pass."* ]]
+}
+
+@test "checks summary: a run of the gate names the commit in its title, and the pull request is looked up" {
+  gate failure
+  unset PR_NUMBER
+  HEAD_SHA=0000000 GATE_TITLE="Agent Policy for abcdef1234567890" run bash "$SCRIPTS/checks-summary.sh"
+  [ "$status" -eq 0 ]
+  [[ "$(written)" == *"- ❌ [Agent Policy](u/runs/9)"* ]]
+}
+
+@test "checks summary: a gate run on a fork's pull request writes nothing" {
+  gate failure
+  unset PR_NUMBER
+  stub gh 'case "$*" in */commits/*/pulls*) ;; *) exit 1 ;; esac'
+  GATE_TITLE="Agent Policy for abcdef1234567890" run bash "$SCRIPTS/checks-summary.sh"
+  [ "$status" -eq 0 ]
   refute_called "-X PATCH"
 }

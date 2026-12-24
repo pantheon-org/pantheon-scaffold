@@ -417,13 +417,17 @@ local function checkedWorkflows(opts: Config.Options): Mapping<String, Workflows
 local function pullRequestWorkflowNames(workflows: Mapping<String, Workflows.Workflow>): List<String> =
   workflows.toMap().values.filter((w) -> w.on.containsKey("pull_request") || w.on.containsKey("pull_request_target")).map((w) -> w.name).distinct
 
+/// The gate that judges a pull request from the default branch, which the checks notice follows too.
+local function gateNames(workflows: Mapping<String, Workflows.Workflow>): List<String> =
+  if (workflows.containsKey("agent-policy")) List(workflows["agent-policy"].name) else List()
+
 /// `checkedWorkflows` and, with `options.checksSummary`, the workflow that sums up the verdicts of those that run on a pull request.
 function standardWorkflows(opts: Config.Options): Mapping<String, Workflows.Workflow> =
   let (p = Presence.forOptions(opts))
   let (workflows = checkedWorkflows(opts))
   if (!p.has("checks-summary") || !opts.checksSummary) workflows
   // The names are read inside the entry, so a reader of the keys alone builds no workflow (`workflowUnits`).
-  else (workflows) { ["checks-summary"] = workflowOf(List("checks-summary"), checksSummaryBuiltin.workflow(pullRequestWorkflowNames(workflows))) }
+  else (workflows) { ["checks-summary"] = workflowOf(List("checks-summary"), checksSummaryBuiltin.workflow(pullRequestWorkflowNames(workflows) + gateNames(workflows))) }
 
 /// Every file of the workflow layer for a repository with these options: the config files the workflows read, the verbatim files and the
 /// parameterised ones. Files that belong to `binary` are dropped when it is off.

@@ -9,7 +9,8 @@
 #
 # It uses the pantheon-ai-bot App token, not GITHUB_TOKEN, to re-run a workflow: a re-run that GITHUB_TOKEN starts would not trigger
 # this workflow again when it finishes, so the second retry would never happen. Needs the secret GH_APP_PRIVATE_KEY, and the App
-# installed with actions write. Filing the issue uses the workflow token, which the job lets write issues (#523). It runs from main,
+# installed with actions write. Filing the issue uses the workflow token, which the job lets write issues (#523), and the
+# comment on a red release pull request needs it to write pull requests too (#852). It runs from main,
 # never checks out or runs code from a pull request, and reads only the run's job list.
 name: retry-runnerless
 'on': # zizmor: ignore[dangerous-triggers] runs from main only, checks out only .github/scripts from main, and executes nothing from a pull request
@@ -32,6 +33,7 @@ jobs:
     permissions:
       contents: read
       issues: write
+      pull-requests: write
     timeout-minutes: 5
     steps:
     - name: Mint pantheon-ai-bot token

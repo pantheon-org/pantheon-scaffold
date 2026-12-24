@@ -47,6 +47,8 @@ options {
   conflictMarkers = true
   // The pre-push test step builds through Mitts where it is installed (#736, ADR-0061); hk.pkl runs the script this renders.
   mittsHook = true
+  // CI's rust-ci job builds and tests through Mitts with its store cached (#737, ADR-0071).
+  mittsCi = true
   // Plumber also fails a pull request on a security job allowed to fail (securityJobsMustNotBeWeakened, ISSUE-410, Critical). No workflow here has a
   // job-level `continue-on-error`, so the control finds nothing today and blocks one added later (#704).
   plumberSecurityJobs = true

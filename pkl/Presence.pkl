@@ -338,6 +338,17 @@ local function rustComplexityProblem(opts: Config.Options, without: List<String>
   else if (opts.rustComplexity && without.contains("rust-complexity"))
     "options.rustComplexity is true but options.without leaves out \"rust-complexity\", which is the builtin that uses it. Remove one of the two."
   else
+    mittsCiProblem(opts, without)
+
+/// What is wrong with the `mittsCi` option, or null. The job it changes is `rust-ci`'s and the pin it installs from is in `.mise.toml`.
+local function mittsCiProblem(opts: Config.Options, without: List<String>): String? =
+  if (opts.mittsCi && opts.ecosystem != "rust")
+    "options.mittsCi is true but options.ecosystem is \"\(opts.ecosystem)\": Mitts builds Rust only. Remove mittsCi."
+  else if (opts.mittsCi && without.contains("rust-ci"))
+    "options.mittsCi is true but options.without leaves out \"rust-ci\", which is the job it changes. Remove one of the two."
+  else if (opts.mittsCi && without.contains("mise"))
+    "options.mittsCi is true but options.without leaves out \"mise\", which holds the Mitts pin the job installs from. Remove one of the two."
+  else
     mittsHookProblem(opts, without)
 
 /// What is wrong with the `mittsHook` option, or null. The step it changes is the `rust-ci` test step of the `hk` pre-push hook, so without

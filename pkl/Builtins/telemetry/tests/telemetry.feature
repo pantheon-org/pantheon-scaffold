@@ -50,3 +50,32 @@ Feature: the telemetry builtin
     And the file ".scaffold/manifest.json" contains '"builtins": ['
     And the file ".scaffold/manifest.json" contains '"telemetry"'
     And the error does not contain "does not record which Builtin"
+
+  Scenario: the report can be read without the script, before anything is sent
+    Given a new git repository
+    And the project "telemetry"
+    And the environment variable "GITHUB_REPOSITORY" is "octo/demo"
+    When I run "telemetry <repo>/.scaffold/config.pkl --print --root <repo> --allow-local-package <package>"
+    Then the exit code is 0
+    And the output contains '"repository": "octo/demo"'
+    And the output contains '"builtins_present": ['
+    And the file ".github/scripts/send-adoption-report.sh" does not exist
+
+  Scenario: render shows the report the first time the option is on
+    Given a new git repository
+    And the project "telemetry"
+    And the environment variable "GITHUB_REPOSITORY" is "octo/demo"
+    When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
+    Then the exit code is 0
+    And the output contains "The report this repository will send:"
+    And the output contains '"repository": "octo/demo"'
+    When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
+    Then the output does not contain "The report this repository will send:"
+
+  Scenario: init writes the answer and shows the report
+    Given a new empty repository
+    And the environment variable "GITHUB_REPOSITORY" is "octo/demo"
+    When I run "init --root <repo> --allow-local-package <package> --telemetry --write"
+    Then the exit code is 0
+    And the file ".scaffold/config.pkl" contains "telemetry = true"
+    And the output contains '"repository": "octo/demo"'

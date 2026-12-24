@@ -194,6 +194,30 @@ Upgrade a repository to a release
 
 - **`-h --help`** — Print help
 
+## `pantheon-scaffold telemetry`
+
+- **Usage:** `pantheon-scaffold telemetry [FLAGS] [SCAFFOLD_PKL]`
+
+Say what adoption reporting sends, or print this repository's report
+
+### Arguments
+- **`[SCAFFOLD_PKL]`** — The scaffold config to report on; default the one in --root
+
+### Flags
+- **`--print`** — Print the report as it would be sent, and send nothing
+
+- **`--root <DIR>`** — Repository root to work in
+
+- **`--cache-dir <DIR>`** — Package evaluation cache folder
+
+- **`--allow-local-package <DIR>`** — Let pkl read files under this local package folder
+
+- **`--attempts <N>`** — How many times a network fetch is tried
+
+  **Default:** `3`
+
+- **`-h --help`** — Print help
+
 ## `pantheon-scaffold init`
 
 - **Usage:** `pantheon-scaffold init [FLAGS]`
@@ -234,6 +258,10 @@ Set up a new project
 - **`--features <FEATURES>`** — Package features option
 
 - **`--write`** — Write the files
+
+- **`--telemetry`** — Report adoption to pantheon-scaffold (see `telemetry`); asked at a terminal when neither flag is given
+
+- **`--no-telemetry`** — Record that this repository does not report adoption
 
 - **`-h --help`** — Print help
 
@@ -277,6 +305,10 @@ Bring an existing repository under the scaffold
 - **`--features <FEATURES>`** — Package features option
 
 - **`--write`** — Write the files
+
+- **`--telemetry`** — Report adoption to pantheon-scaffold (see `telemetry`); asked at a terminal when neither flag is given
+
+- **`--no-telemetry`** — Record that this repository does not report adoption
 
 - **`--as-presets`** — Keep every drifted file as a Preset
 

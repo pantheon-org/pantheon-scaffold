@@ -132,6 +132,7 @@
         ".github/workflows/cargo-deny.yml",
         ".github/workflows/no-cache-files.yml",
         ".github/workflows/conflict-markers.yml",
+        ".github/workflows/checks-summary.yml",
         ".github/workflows/upgrade-scaffold.yml",
         ".mise.toml",
         "rust-toolchain.toml"

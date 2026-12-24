@@ -6,6 +6,7 @@ import "../../Config.pkl"
 import "../../GenFiles.pkl"
 import "../../PathPolicy.pkl"
 import "../../Pins.pkl"
+import "../../Steps.pkl"
 import "../../Tools.pkl"
 import "../../Workflows.pkl"
 import "../Shared.pkl"
@@ -21,7 +22,8 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
     commit here, so a weekly run catches new advisories on an idle repository.
 
     Runs on every pull request, with the job gated on the changed files (Rust and dependency
-    files) so the required check still reports; the weekly schedule and a manual run always run.
+    files) so the required check still reports. The weekly schedule and a manual run check the advisories alone and, when that fails,
+    open or comment on the issue "cargo-deny: new security advisories" (.github/scripts/cargo-deny-report.sh).
     """
   name = "Cargo Deny"
   on = new Mapping<String, Any?> {
@@ -32,26 +34,58 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
   pathCategories = PathPolicy.categoriesFor(opts.alwaysRun.toList(), "cargo-deny", List("rust", "deps"))
   permissions = Shared.readOnly
   concurrency = Shared.concurrencyPerRef
+  // The two jobs never run for the same event, so neither has a run of the other to cancel.
+  cancelOnFailure = false
   jobs {
     ["cargo-deny"] {
       name = "Cargo Deny"
+      `if` = "github.event_name == 'pull_request' || github.event_name == 'push'"
       `timeout-minutes` = 10
       steps {
-        Shared.checkout
-        Shared.installToolchain(opts.requireToolchain(), null)
-        new {
-          name = "Cache cargo-deny"
-          uses = Pins.cache
-          `with` = new Mapping {
-            ["path"] = "~/.cargo/bin/cargo-deny"
-            ["key"] = "cargo-deny-\(Tools.cargoDeny)-${{ runner.os }}"
-          }
-        }
+        ...setupSteps(opts)
         new { name = "Check dependencies"; run = "bash .github/scripts/cargo-deny.sh" }
+      }
+    }
+    // The only job with `issues: write`: it runs on the schedule and by hand, never for a pull request or a push.
+    ["advisories"] {
+      name = "Advisory report"
+      `if` = "github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'"
+      `timeout-minutes` = 10
+      permissions = new Mapping {
+        ["contents"] = "read"
+        ["issues"] = "write"
+      }
+      steps {
+        ...setupSteps(opts)
+        new {
+          name = "Check the advisories and report a failure"
+          env = new Mapping {
+            ["GH_TOKEN"] = "${{ github.token }}"
+            ["RUN_URL"] = Shared.runUrl
+            // Organisation issue field ids, as repository variables; a new tracking issue is filed without a field whose id is unset.
+            ["PRIORITY_FIELD_ID"] = "${{ vars.PRIORITY_FIELD_ID }}"
+            ["EFFORT_FIELD_ID"] = "${{ vars.EFFORT_FIELD_ID }}"
+            ["READINESS_FIELD_ID"] = "${{ vars.READINESS_FIELD_ID }}"
+          }
+          run = "bash .github/scripts/cargo-deny-report.sh"
+        }
       }
     }
   }
 }
+
+local function setupSteps(opts: Config.Options): List<Steps.Step> = List(
+  Shared.checkout,
+  Shared.installToolchain(opts.requireToolchain(), null),
+  new Steps.Step {
+    name = "Cache cargo-deny"
+    uses = Pins.cache
+    `with` = new Mapping {
+      ["path"] = "~/.cargo/bin/cargo-deny"
+      ["key"] = "cargo-deny-\(Tools.cargoDeny)-${{ runner.os }}"
+    }
+  }
+)
 
 /// The verbatim files of this builtin that `baseFiles()` renders: the policy `deny.toml` and the script that runs cargo-deny against it.
 function baseFiles(): Mapping<String, GenFiles.GenFile> = new {
@@ -59,6 +93,8 @@ function baseFiles(): Mapping<String, GenFiles.GenFile> = new {
     content = denyToml()
   }
   [".github/scripts/cargo-deny.sh"] = new GenFiles.GenFile { content = read("assets/cargo-deny.sh").text; executable = true }
+  [".github/scripts/cargo-deny-report.sh"] = new GenFiles.GenFile { content = read("assets/cargo-deny-report.sh").text; executable = true }
+  [".github/scripts/set-issue-fields.sh"] = new GenFiles.GenFile { content = read("assets/set-issue-fields.sh").text; executable = true }
 }
 
 /// `deny.toml`, generated from the policy lists in Values.pkl.

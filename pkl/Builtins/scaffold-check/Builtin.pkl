@@ -3,10 +3,15 @@
 module pantheon.scaffold.builtins.ScaffoldCheck
 
 import "../../Config.pkl"
+import "../../GenFiles.pkl"
 import "../../PathPolicy.pkl"
 import "../../Workflows.pkl"
 import "../../Pins.pkl"
+import "../../Steps.pkl"
 import "../Shared.pkl"
+
+/// The hidden first line of the comment, by which the job finds its own comment to update.
+const marker: String = "<!-- scaffold-check-report -->"
 
 /// `check` in consumer CI (every repository): the sample job of docs/check-in-ci.md. It evaluates a scaffold.pkl, so it runs on
 /// `pull_request` only, with no secrets, and reads the tools from the lock file.
@@ -16,6 +21,10 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
     every pull request, and its job runs only when the changed files are not documentation-only:
     a documentation-only change cannot make the render drift. The gate is at the job level so the
     required check still reports.
+
+    A failed job on a pull request from this repository leaves one comment, updated in place, that names the failing step and the command
+    that fixes it; the next passing run says so in the same comment. A pull request from a fork or from Dependabot has a read-only token,
+    so the log is all there is.
     """
   name = "scaffold-check"
   on = new Mapping<String, Any?> {
@@ -31,12 +40,16 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
     ["check"] {
       name = "Scaffold check"
       `timeout-minutes` = 10
-      permissions = Shared.readOnly
+      permissions = new Mapping {
+        ["contents"] = "read"
+        ["pull-requests"] = "write"
+      }
       env = new Mapping { ["GITHUB_TOKEN"] = "${{ github.token }}" }
       steps {
         ...Shared.miseSetup()
         new {
           name = "Install the pinned tools from the lock file"
+          id = "install"
           run = "mise install --locked"
         }
         new {
@@ -50,9 +63,46 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
         }
         new {
           name = "Check that the scaffold files match the render"
-          run = "mise x -- pantheon-scaffold check --attempts 3"
+          id = "check"
+          run = #"""
+            set -o pipefail
+            mise x -- pantheon-scaffold check --attempts 3 2>&1 | tee "$RUNNER_TEMP/scaffold-check.log"\#n
+            """#
         }
+        new {
+          name = "Assemble the scaffold check comment"
+          `if` = "!cancelled() && \(Shared.commentGuard)"
+          `continue-on-error` = true
+          env = new Mapping {
+            ["INSTALL_OUTCOME"] = "${{ steps.install.outcome }}"
+            ["CHECK_OUTCOME"] = "${{ steps.check.outcome }}"
+            ["CHECK_LOG"] = "${{ runner.temp }}/scaffold-check.log"
+            ["RUN_URL"] = Shared.runUrl
+          }
+          run = "bash .github/scripts/scaffold-check-comment.sh comment.md"
+        }
+        ...commentSteps()
       }
     }
   }
+}
+
+/// The find and post steps of the failure comment. A passing run posts only to replace an earlier failure comment, so a pull request that
+/// never failed gets none.
+local function commentSteps(): List<Steps.Step> =
+  let (steps = Shared.commentSteps(new Shared.StickyComment {
+    findName = "Find the scaffold check comment"
+    postName = "Post or update the scaffold check comment"
+    marker = module.marker
+    notice = "No scaffold check comment: a pull request from a fork or from Dependabot has a read-only token. The cause is in this log."
+  }))
+  List(
+    steps[0],
+    (steps[1]) { `if` = "!cancelled() && \(Shared.commentGuard) && (failure() || steps.find-comment.outputs.comment-id != '')" },
+    steps[2]
+  )
+
+/// The script that writes the comment, verbatim and executable.
+function toolingFiles(): Mapping<String, GenFiles.GenFile> = new {
+  [".github/scripts/scaffold-check-comment.sh"] = new GenFiles.GenFile { content = read("assets/scaffold-check-comment.sh").text; executable = true }
 }

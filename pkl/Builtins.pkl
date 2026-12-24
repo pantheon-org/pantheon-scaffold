@@ -34,6 +34,7 @@ import "Builtins/renovate/Builtin.pkl" as renovateBuiltin
 import "Builtins/upgrade/Builtin.pkl" as upgradeBuiltin
 import "Builtins/release/Builtin.pkl" as releaseBuiltin
 import "Builtins/scaffold-check/Builtin.pkl" as scaffoldCheckBuiltin
+import "Builtins/checks-summary/Builtin.pkl" as checksSummaryBuiltin
 import "Builtins/audit-skill/Builtin.pkl" as auditSkillBuiltin
 import "Builtins/aislop/Builtin.pkl" as aislopBuiltin
 import "Builtins/zizmor/Builtin.pkl" as zizmorBuiltin
@@ -125,6 +126,8 @@ function toolingFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
     when (p.has("plumber") && opts.plumberComments) { ...ownedBy("plumber", plumberBuiltin.toolingFiles()) }
     when (p.has("secrets")) { ...ownedBy("secrets", secretsBuiltin.toolingFiles(opts)) }
     when (p.has("ctxharness")) { ...ownedBy("ctxharness", ctxharnessBuiltin.toolingFiles(opts)) }
+    when (p.has("scaffold-check")) { ...ownedBy("scaffold-check", scaffoldCheckBuiltin.toolingFiles()) }
+    when (p.has("checks-summary") && opts.checksSummary) { ...ownedBy("checks-summary", checksSummaryBuiltin.toolingFiles()) }
     when (p.has("pr-agent") && opts.resolvedReviewBot() == "pr-agent") { ...ownedBy("pr-agent", prAgentBuiltin.toolingFiles()) }
     when (p.has("pr-auto-rebase")) { ...ownedBy("pr-auto-rebase", prAutoRebaseBuiltin.toolingFiles()) }
     when (p.has("pr-conflict-label")) { ...ownedBy("pr-conflict-label", prConflictLabelBuiltin.toolingFiles()) }
@@ -353,7 +356,7 @@ function parameterisedFiles(opts: Config.Options): Mapping<String, GenFiles.GenF
 
 /// Every workflow of the workflow layer for a repository with these options: the thirteen that every repository has, and `audit-skill` when
 /// `skills` is on. Turning `skills` off drops the entry, so the runner deletes the file it rendered before.
-function standardWorkflows(opts: Config.Options): Mapping<String, Workflows.Workflow> =
+local function checkedWorkflows(opts: Config.Options): Mapping<String, Workflows.Workflow> =
   let (p = Presence.forOptions(opts))
   let (analysisMerged = opts.workflowLayout.getOrNull("analysis") != "separate")
   let (testingMerged = opts.workflowLayout.getOrNull("testing") != "separate")
@@ -396,6 +399,18 @@ function standardWorkflows(opts: Config.Options): Mapping<String, Workflows.Work
     when (opts.binary && p.has("release")) { ["dist-check"] = workflowOf(List("release"), distCheck(opts)) }
     when (opts.binary && opts.releaseDryRun && p.has("release")) { ["release-dry-run"] = workflowOf(List("release"), releaseDryRun(opts)) }
   }
+
+/// The names of the workflows that run on a pull request.
+local function pullRequestWorkflowNames(workflows: Mapping<String, Workflows.Workflow>): List<String> =
+  workflows.toMap().values.filter((w) -> w.on.containsKey("pull_request")).map((w) -> w.name).distinct
+
+/// `checkedWorkflows` and, with `options.checksSummary`, the workflow that sums up the verdicts of those that run on a pull request.
+function standardWorkflows(opts: Config.Options): Mapping<String, Workflows.Workflow> =
+  let (p = Presence.forOptions(opts))
+  let (workflows = checkedWorkflows(opts))
+  if (!p.has("checks-summary") || !opts.checksSummary) workflows
+  // The names are read inside the entry, so a reader of the keys alone builds no workflow (`workflowUnits`).
+  else (workflows) { ["checks-summary"] = workflowOf(List("checks-summary"), checksSummaryBuiltin.workflow(pullRequestWorkflowNames(workflows))) }
 
 /// Every file of the workflow layer for a repository with these options: the config files the workflows read, the verbatim files and the
 /// parameterised ones. Files that belong to `binary` are dropped when it is off.

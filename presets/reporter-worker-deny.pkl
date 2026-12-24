@@ -9,14 +9,36 @@ import "../pkl/Presets.pkl"
 import "../pkl/Steps.pkl"
 import "../pkl/Workflows.pkl"
 
+local function workerStep(stepName: String, script: String): Steps.Step = new {
+  name = stepName
+  `if` = "${{ !cancelled() }}"
+  `working-directory` = "crates/scaffold-reporter-worker"
+  run = "bash ../../.github/scripts/\(script)"
+}
+
 function apply(workflows: Mapping<String, Workflows.Workflow>): Mapping<String, Workflows.Workflow> =
-  Presets.amendWorkflow(workflows, "cargo-deny", (w) -> w.amendJob("cargo-deny", (j) -> (j) {
-    steps {
-      new Steps.Step {
-        name = "Check the reporter Worker's dependencies"
-        `if` = "${{ !cancelled() }}"
-        `working-directory` = "crates/scaffold-reporter-worker"
-        run = "bash ../../.github/scripts/cargo-deny.sh"
+  Presets.amendWorkflow(workflows, "cargo-deny", (w) ->
+    w.amendJob("cargo-deny", (j) -> (j) {
+      steps { workerStep("Check the reporter Worker's dependencies", "cargo-deny.sh") }
+    }).amendJob("advisories", (j) -> (j) {
+      // The scheduled run reports the Worker's advisories on the same issue.
+      steps {
+        // This repository keeps the field ids in its workflows, as retry-runnerless.yml does, not in repository variables.
+        [[name == "Check the advisories and report a failure"]] {
+          env {
+            ["PRIORITY_FIELD_ID"] = "35707026"
+            ["EFFORT_FIELD_ID"] = "35707029"
+            ["READINESS_FIELD_ID"] = "51745934"
+          }
+        }
+        (workerStep("Check the reporter Worker's advisories", "cargo-deny-report.sh")) {
+          env = new Mapping {
+            ["GH_TOKEN"] = "${{ github.token }}"
+            ["RUN_URL"] = "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+            ["PRIORITY_FIELD_ID"] = "35707026"
+            ["EFFORT_FIELD_ID"] = "35707029"
+            ["READINESS_FIELD_ID"] = "51745934"
+          }
+        }
       }
-    }
-  }))
+    }))

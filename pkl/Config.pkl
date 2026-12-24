@@ -253,6 +253,10 @@ class Options {
   /// `pull-requests: write` on the job and renders `plumber-file-issues.sh` and `plumber-assemble-comment.sh` under `.github/scripts/`.
   /// Set false to keep the findings in the Security tab only.
   plumberComments: Boolean = true
+  /// Whether a `checks-summary` workflow keeps one comment on each pull request with the verdict of every check of the scaffold's workflows:
+  /// passed, needs a look, failed or running, each linked to the tool's comment or job. It runs when one of those workflows finishes
+  /// (`workflow_run`), needs `pull-requests: write` and renders `checks-summary.sh`. Set false where the repository already has its own report.
+  checksSummary: Boolean = true
   /// Whether `.plumber.yaml` turns on `securityJobsMustNotBeWeakened`. Plumber rates its finding (ISSUE-410) Critical, so it blocks a pull request.
   /// On GitHub it fires on a job with a job-level `continue-on-error: true` whose `<workflow>/<job id>` name matches a security pattern such as
   /// `*scan*` or `*-audit`: a scan that may fail without failing the run. No workflow this package renders has one, but a repository's own may,

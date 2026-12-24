@@ -208,7 +208,7 @@ fn and_list(items: &[&str]) -> String {
 }
 
 /// The workflow files directly under `.github/workflows/`, as paths from the root, in name order.
-fn own_workflows(root: &Path) -> Vec<String> {
+pub(crate) fn own_workflows(root: &Path) -> Vec<String> {
     let Ok(entries) = std::fs::read_dir(root.join(WORKFLOWS)) else {
         return Vec::new();
     };

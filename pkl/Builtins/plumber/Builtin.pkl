@@ -46,59 +46,27 @@ local function commentsHeader(opts: Config.Options): String =
 
 /// The steps that show the findings: the issue on a push or a schedule, the comment on a pull request. Only with `options.plumberComments`.
 local function commentSteps(): Listing<Steps.Step> = new Listing<Steps.Step> {
-  new {
-    name = "Keep the findings issue"
-    `if` = "!cancelled() && github.event_name != 'pull_request'"
-    `continue-on-error` = true
-    env = new Mapping {
-      ["GH_TOKEN"] = "${{ github.token }}"
-      ["GITHUB_REPOSITORY"] = "${{ github.repository }}"
-      ["RUN_URL"] = "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
-    }
-    run = "bash .github/scripts/plumber-file-issues.sh results.json"
-  }
+  Shared.issueStep(
+    "Keep the findings issue",
+    "!cancelled() && github.event_name != 'pull_request'",
+    "bash .github/scripts/plumber-file-issues.sh results.json",
+    Map(),
+    Map()
+  )
   new {
     name = "Assemble the pull request comment"
-    `if` = "!cancelled() && \(commentGuard)"
+    `if` = "!cancelled() && \(Shared.commentGuard)"
     `continue-on-error` = true
-    env = new Mapping { ["RUN_URL"] = "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" }
+    env = new Mapping { ["RUN_URL"] = Shared.runUrl }
     run = "bash .github/scripts/plumber-assemble-comment.sh results.json"
   }
-  new {
-    name = "Find the Plumber comment"
-    id = "find-comment"
-    `if` = "!cancelled() && \(commentGuard)"
-    `continue-on-error` = true
-    uses = Pins.findComment
-    `with` = new Mapping {
-      ["issue-number"] = "${{ github.event.pull_request.number }}"
-      ["comment-author"] = "github-actions[bot]"
-      ["body-includes"] = "## Plumber"
-    }
-  }
-  new {
-    name = "Post or update the Plumber comment"
-    `if` = "!cancelled() && \(commentGuard)"
-    `continue-on-error` = true
-    uses = Pins.createOrUpdateComment
-    `with` = new Mapping {
-      ["comment-id"] = "${{ steps.find-comment.outputs.comment-id }}"
-      ["issue-number"] = "${{ github.event.pull_request.number }}"
-      ["edit-mode"] = "replace"
-      ["body-path"] = "comment.md"
-    }
-  }
-  new {
-    name = "Say why there is no comment"
-    `if` = "!cancelled() && github.event_name == 'pull_request' && (github.event.pull_request.head.repo.fork == true || github.event.pull_request.user.login == 'dependabot[bot]')"
-    run = #"echo "::notice::No Plumber comment: a pull request from a fork or from Dependabot has a read-only token. The findings are in the Security tab.""#
-  }
+  ...Shared.commentSteps(new Shared.StickyComment {
+    findName = "Find the Plumber comment"
+    postName = "Post or update the Plumber comment"
+    marker = "## Plumber"
+    notice = "No Plumber comment: a pull request from a fork or from Dependabot has a read-only token. The findings are in the Security tab."
+  })
 }
-
-/// A pull request whose token can write a comment: not from a fork and not from Dependabot, whose token is read-only too. The steps that use it
-/// also run after a failed Critical gate (`!cancelled()`), which is when the comment matters most.
-local commentGuard: String =
-  "github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork == false && github.actor != 'dependabot[bot]'"
 
 /// The CI/CD security scan of the repository's workflows (Plumber). Without `options.plumberMinPoints` only a Critical finding blocks a pull
 /// request; with it a score under the minimum blocks too.

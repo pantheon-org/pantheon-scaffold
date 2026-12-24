@@ -34,12 +34,12 @@ fn the_consumer_check_uses_no_secrets() {
 }
 
 #[test]
-fn the_token_is_the_built_in_one_with_read_access_only() {
+fn the_token_is_the_built_in_one_and_may_only_read_and_comment_on_a_pull_request() {
     let wf = workflow();
     assert_eq!(wf["permissions"], json!({}));
     assert_eq!(
         wf["jobs"]["check"]["permissions"],
-        json!({ "contents": "read" })
+        json!({ "contents": "read", "pull-requests": "write" })
     );
     assert_eq!(
         wf["jobs"]["check"]["env"]["GITHUB_TOKEN"],

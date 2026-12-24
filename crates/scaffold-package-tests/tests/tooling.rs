@@ -26,6 +26,16 @@ fn as_pantheon_adr_rumdl(text: &str) -> String {
     text.replacen(RUMDL_EXCLUDE, RUMDL_UPSTREAM_EXCLUDE, 1)
 }
 
+/// The rendered agnix-file-issues.sh with its labels written out again, as pantheon-adr's copy has them: the shared recipe of issue #530
+/// passes them as variables whose defaults are those same labels.
+fn as_pantheon_adr_agnix_issues(text: &str) -> String {
+    text.replacen("\"${ISSUE_LABEL:-bug}\"", "bug", 1).replacen(
+        "\"${WARNING_ISSUE_LABEL:-enhancement}\"",
+        "enhancement",
+        1,
+    )
+}
+
 /// The nine scripts the four repos share (baseline SP-0.1): two come from baseFiles, seven from toolingFiles.
 const NINE: [&str; 9] = [
     "agnix-assemble-comment",
@@ -60,6 +70,7 @@ fn the_tooling_files_are_the_nine_shared_scripts_check_toolchain_version_sh_the_
             ".github/scripts/auto-rebase.sh",
             ".github/scripts/betterleaks-assemble-comment.sh",
             ".github/scripts/betterleaks-scan.sh",
+            ".github/scripts/cargo-deny-report.sh",
             ".github/scripts/cargo-deny.sh",
             ".github/scripts/changed-paths.sh",
             ".github/scripts/check-branch-skew.sh",
@@ -73,6 +84,8 @@ fn the_tooling_files_are_the_nine_shared_scripts_check_toolchain_version_sh_the_
             ".github/scripts/label-conflicts.sh",
             ".github/scripts/pr-agent-served-by.sh",
             ".github/scripts/release-automerge.sh",
+            ".github/scripts/scaffold-check-comment.sh",
+            ".github/scripts/set-issue-fields.sh",
             ".github/scripts/sync-labels.sh",
             ".rumdl.toml",
             "deny.toml",
@@ -117,6 +130,14 @@ fn each_pinned_file_renders_byte_for_byte_as_the_pinned_pantheon_adr_file_and_ru
     for (path, entry) in pinned {
         let blob = entry["blob"].as_str().unwrap();
         let text = content(&CONTRACT, path);
+        if path == ".github/scripts/agnix-file-issues.sh" {
+            assert_eq!(
+                git_blob_sha(&as_pantheon_adr_agnix_issues(text)),
+                blob,
+                "{path}"
+            );
+            continue;
+        }
         if path != ".rumdl.toml" {
             assert_eq!(git_blob_sha(text), blob, "{path}");
             continue;

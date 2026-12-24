@@ -33,11 +33,9 @@ The ruleset targets the default branch, `main`, with no bypass. While it is acti
 - Only squash merges are allowed, as [commits.md](../../.agents/rules/commits.md) says.
 - Nobody can force-push to `main` or delete it.
 
-`Agent Policy` is not required yet: it is a commit status that `agent-policy.yml` posts, and it is added once a pull request has been seen to
-get it ([#864](https://github.com/pantheon-org/pantheon-scaffold/issues/864)).
-
 | Required check | Workflow | Job |
 |---|---|---|
+| `Agent Policy` | `.github/workflows/agent-policy.yml` | a commit status `agent-policy` posts on the head |
 | `Build, test, lint` | `.github/workflows/testing.yml` | `build-test` |
 | `Cargo Deny` | `.github/workflows/cargo-deny.yml` | `cargo-deny` |
 | `Conflict Markers` | `.github/workflows/conflict-markers.yml` | `conflict-markers` |

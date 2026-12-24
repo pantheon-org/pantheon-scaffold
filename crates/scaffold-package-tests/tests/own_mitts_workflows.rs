@@ -62,11 +62,22 @@ fn every_job_that_builds_through_mitts_installs_it_first() {
 }
 
 #[test]
-fn the_action_installs_mitts_from_the_pin_and_only_restores_the_store() {
+fn the_action_installs_mitts_from_the_pin_and_shares_the_store_of_the_testing_job() {
     let action = read(".github/actions/mitts/action.yml");
     assert!(action.contains(r#"mise install --locked "github:alex09x/mitts" && mise which mitts"#));
     assert!(action.contains("uses: actions/cache/restore@"), "{action}");
-    assert!(!action.contains("uses: actions/cache@"), "{action}");
+    // Mitts keys a unit on the incremental setting, and rust-cache turns it off in the job that saves the store.
+    assert!(
+        action.contains(r#"echo "CARGO_INCREMENTAL=0" >> "$GITHUB_ENV""#),
+        "{action}"
+    );
+    // Only a runner that build-test saves no store for (not x64 Linux) saves its own.
+    let save = action.find("uses: actions/cache@").expect("a store per other runner");
+    let step = &action[..save];
+    assert!(
+        step.ends_with("if: runner.os != 'Linux' || runner.arch != 'X64'\n      "),
+        "{step}"
+    );
     // The testing workflow's build-test job saves the store these jobs restore, so the two keys are the same.
     let key = "mitts-store-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/Cargo.lock') }}";
     assert!(action.contains(key), "{action}");

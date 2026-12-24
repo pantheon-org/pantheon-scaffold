@@ -1,14 +1,28 @@
 # Mitts for a job of this repository's own workflows (#738, ADR-0071). The job runs mise-action and installs the Rust
-# toolchain itself. The store is only restored: the build-test job of testing.yml builds the whole workspace and saves it,
-# so these jobs add nothing to the repository's cache.
+# toolchain itself. On x64 Linux the store is only restored: the build-test job of testing.yml builds the whole workspace
+# and saves it, so these jobs add nothing to the repository's cache. No job saves one for another runner, so there the job
+# keeps its own.
 name: mitts
 description: Restore the Mitts store and install Mitts from the mise pin
 
 runs:
   using: composite
   steps:
+    # rust-cache turns incremental builds off in the job that saves the store, and Mitts keys a unit on that setting: with
+    # it on, nothing in the store matches and every unit compiles again.
+    - name: Match the incremental setting of the stored units
+      shell: bash
+      run: echo "CARGO_INCREMENTAL=0" >> "$GITHUB_ENV"
     - name: Restore the Mitts store
+      if: runner.os == 'Linux' && runner.arch == 'X64'
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.cache/mitts
+        key: mitts-store-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/Cargo.lock') }}
+        restore-keys: mitts-store-${{ runner.os }}-${{ runner.arch }}-
+    - name: Cache the Mitts store of this runner
+      if: runner.os != 'Linux' || runner.arch != 'X64'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ~/.cache/mitts
         key: mitts-store-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/Cargo.lock') }}

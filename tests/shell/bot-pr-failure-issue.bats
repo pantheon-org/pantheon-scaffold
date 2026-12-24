@@ -180,6 +180,9 @@ gathered() { run bash "$SCRIPTS/bot-pr-failure-issue.sh" gather; }
   assert_file_has "$STUBS/issue-body.md" "## Consumer impact"
   assert_file_has "$STUBS/issue-body.md" "## Acceptance criteria"
   assert_file_has "$STUBS/issue-body.md" "## Conditions of satisfaction"
+  # The backlog check ends a section at any line starting with "#", so the answer must not open with the pull request number (#851).
+  answer="$(awk '/^## Conditions of satisfaction$/ { found = 1; next } found && NF { print; exit }' "$STUBS/issue-body.md")"
+  [ "$answer" = "Pull request #5 is green or closed, and this issue says why it was red." ]
   assert_file_has "$STUBS/issue-body.md" "<!-- bot-pr-failure-run: 7 -->"
   assert_file_has "$STUBS/field-payloads" '{"issue_field_values":[{"field_id":101,"value":"High"}]}'
   assert_file_has "$STUBS/field-payloads" '{"issue_field_values":[{"field_id":102,"value":"Medium"}]}'

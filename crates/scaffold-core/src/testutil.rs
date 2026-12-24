@@ -113,6 +113,7 @@ pub fn contract_of(files: Vec<ContractFile>) -> Contract {
         duplicate_ignore: None,
         presets: None,
         deprecations: None,
+        moves: None,
     }
 }
 

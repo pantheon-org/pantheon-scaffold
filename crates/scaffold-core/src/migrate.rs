@@ -76,6 +76,8 @@ pub struct Resolved {
 #[derive(Debug, PartialEq, Eq)]
 pub struct Report {
     pub entries: Vec<Entry>,
+    /// The files found at a retired path, by new path, with the old one (ADR-0074). The write moves them.
+    pub moved: std::collections::BTreeMap<String, String>,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -286,8 +288,17 @@ fn candidates(root: &Path) -> Result<Vec<String>, MigrateError> {
 /// Returns an error when a contract path escapes the repository, a file's content cannot be rendered, or a candidate directory or file under `root` cannot be read.
 pub fn classify(contract: &Contract, root: &Path) -> Result<Report, MigrateError> {
     let mut entries = Vec::new();
+    let pending =
+        crate::path_moves::pending(contract, root).map_err(|e| MigrateError(e.to_string()))?;
+    let moved: std::collections::BTreeMap<String, String> = pending
+        .moves
+        .iter()
+        .map(|(to, from)| ((*to).to_owned(), (*from).to_owned()))
+        .collect();
     for file in &contract.files {
-        let abs = resolve_inside(root, &file.path).map_err(|e| MigrateError(e.to_string()))?;
+        // A file at a retired path is compared as the file it is about to become.
+        let at = moved.get(&file.path).unwrap_or(&file.path);
+        let abs = resolve_inside(root, at).map_err(|e| MigrateError(e.to_string()))?;
         if file.class == FileClass::External {
             entries.push(entry(Class::External, &file.path));
             continue;
@@ -312,11 +323,11 @@ pub fn classify(contract: &Contract, root: &Path) -> Result<Report, MigrateError
     }
     let listed: BTreeSet<&str> = contract.files.iter().map(|f| f.path.as_str()).collect();
     for path in candidates(root)? {
-        if !listed.contains(path.as_str()) {
+        if !listed.contains(path.as_str()) && !moved.values().any(|from| *from == path) {
             entries.push(entry(Class::PerRepo, &path));
         }
     }
-    Ok(Report { entries })
+    Ok(Report { entries, moved })
 }
 
 /// A Preset that keeps one drifted file as it is: `path` is where it goes (under `presets/`), `target` the file it replaces.
@@ -422,7 +433,8 @@ pub fn verbatim_presets_of(
         .into_iter()
         .filter(|e| keep.contains(&e.path))
     {
-        let abs = resolve_inside(root, &entry.path).map_err(|e| MigrateError(e.to_string()))?;
+        let at = report.moved.get(&entry.path).unwrap_or(&entry.path);
+        let abs = resolve_inside(root, at).map_err(|e| MigrateError(e.to_string()))?;
         let text = std::fs::read(&abs)
             .map_err(|e| MigrateError(format!("{} cannot be read: {e}", entry.path)))
             .and_then(|bytes| {
@@ -470,7 +482,7 @@ mod tests {
             })
             .collect();
         parse_contract(&json!({
-            "schemaVersion": 3, "files": files, "pins": [],
+            "schemaVersion": 4, "files": files, "pins": [],
             "escapeHatch": {"uses": 0, "constructs": 0}
         }))
         .expect("a valid contract")
@@ -999,5 +1011,34 @@ mod tests {
         assert_eq!(stem("a b.toml"), "a-b");
         assert_eq!(stem("...."), "file");
         assert_eq!(stem("my.file.name.yml"), "my");
+    }
+
+    #[test]
+    fn a_file_at_a_retired_path_is_compared_as_the_file_it_moves_to() {
+        let dir = tempfile::tempdir().unwrap();
+        put(dir.path(), "deny.toml", "a = 1\n");
+        let mut contract = crate::testutil::contract_of(vec![crate::testutil::owned(
+            ".scaffold/deny.toml",
+            "a = 1\n",
+            crate::contract::Mode::Regular,
+        )]);
+        contract.moves = Some(vec![crate::contract::FileMove {
+            from: "deny.toml".into(),
+            to: ".scaffold/deny.toml".into(),
+            since: "0.11.0".into(),
+            reason: "r".into(),
+            manual: None,
+        }]);
+        let report = classify(&contract, dir.path()).unwrap();
+        assert_eq!(
+            report.moved.get(".scaffold/deny.toml").map(String::as_str),
+            Some("deny.toml")
+        );
+        let classes: Vec<_> = report
+            .entries
+            .iter()
+            .map(|e| (e.class, e.path.as_str()))
+            .collect();
+        assert_eq!(classes, [(Class::Identical, ".scaffold/deny.toml")]);
     }
 }

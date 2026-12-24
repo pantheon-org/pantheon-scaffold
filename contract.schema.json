@@ -13,7 +13,7 @@
   ],
   "properties": {
     "schemaVersion": {
-      "const": 3
+      "const": 4
     },
     "files": {
       "type": "array",
@@ -244,6 +244,41 @@
         "required": [
           "option",
           "instead"
+        ]
+      }
+    },
+    "moves": {
+      "description": "The files the package has moved (ADR-0074). Absent when none applies to this repository.",
+      "type": "array",
+      "items": {
+        "description": "A file the package has moved (ADR-0074): a copy at `from` fails `check`, and `render` moves it to `to` with its content.",
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "since": {
+            "description": "The package version that moved the file.",
+            "type": "string"
+          },
+          "reason": {
+            "description": "Why, as a sentence without its full stop.",
+            "type": "string"
+          },
+          "manual": {
+            "description": "What the owner still has to edit by hand, when the move cannot rewrite it.",
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "from",
+          "to",
+          "since",
+          "reason"
         ]
       }
     }

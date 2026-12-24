@@ -10,9 +10,10 @@ import "GenFiles.pkl"
 import "Workflows.pkl"
 import "Presence.pkl"
 import "BuiltinTools.pkl"
+import "Moves.pkl"
 
 /// Version of the JSON document. The runner rejects any other value.
-const schemaVersion: Int = 3
+const schemaVersion: Int = 4
 
 /// The oldest runner that can render this package. Raise it by hand in the release that needs a newer runner.
 const requiresRunner: String = "0.0.0"
@@ -573,7 +574,20 @@ contract: Dynamic = new Dynamic {
   when (!renderedTools.isEmpty) { builtinTools = renderedTools.toListing() }
   when (!options.duplicateIgnore.isEmpty) { duplicateIgnore = options.duplicateIgnore }
   when (!deprecatedOptions.isEmpty) { deprecations = deprecatedOptions.toListing() }
+  when (!movedFiles.isEmpty) { moves = movedFiles.toListing() }
 }
+
+/// The moves of `Moves.pkl` that apply here: those of a Builtin that is present (ADR-0074). Rendered only when there is one.
+local movedFiles: List<Dynamic> =
+  Moves.declared.toList()
+    .filter((m) -> Presence.forOptions(options).has(m.builtin))
+    .map((m) -> new Dynamic {
+      from = m.from
+      to = m.to
+      since = m.since
+      reason = m.reason
+      when (m.manual != null) { manual = m.manual }
+    })
 
 /// The deprecated options this config sets (#757), each with what to do instead: the runner warns about each one. Rendered only when there
 /// is one, so an older runner, which refuses a property it does not know, only meets it from a config that still uses one.

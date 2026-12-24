@@ -57,7 +57,7 @@ mod tests {
             .map(|p| serde_json::json!({ "path": p, "content": "x", "class": "owned", "mode": "0644" }))
             .collect();
         crate::contract::parse_contract(&serde_json::json!({
-            "schemaVersion": 3,
+            "schemaVersion": 4,
             "files": files,
             "pins": [],
             "escapeHatch": { "uses": 0, "constructs": 0 },

@@ -1,0 +1,23 @@
+/// The files the package has moved in a consumer repository (ADR-0074). `check` fails on a copy left at `from`, every run
+/// warns about it, and `render` moves it to `to` with its content. An entry is kept for good, so a repository that upgrades
+/// late still moves. A pull request that adds one is breaking: its title carries `!` and `docs/adopting.md` says what moves.
+module pantheon.scaffold.Moves
+
+/// One moved file.
+class Move {
+  /// The Builtin that renders the file. A repository that leaves it out is asked to move nothing.
+  builtin: String
+  /// The retired path, from the repository root.
+  from: String
+  /// Where the Builtin renders the file now.
+  to: String
+  /// The package version that moved it.
+  since: String
+  /// Why, as a sentence without its full stop.
+  reason: String
+  /// What the owner still has to edit by hand, when the move cannot rewrite it.
+  manual: String?
+}
+
+/// Every move, oldest first.
+declared: Listing<Move> = new {}

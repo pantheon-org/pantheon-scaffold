@@ -1,0 +1,384 @@
+//! The files the package has moved
+//! ([ADR-0074](../../../docs/adr/0074-declare-a-moved-file-in-the-contract-and-move-it-on-render.md)): the contract lists each
+//! old path, `check` fails on a copy left there, and `render` moves it with `git mv` before it writes. The consumer's own
+//! `.scaffold/` inputs are not listed here: [`crate::relocate`] moves those (ADR-0062).
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
+
+use crate::contract::{Contract, ContractError, FileClass, FileMove};
+use crate::guard::{git, move_guard};
+use crate::manifest::{MANIFEST_PATH, read_manifest, serialise_manifest};
+use crate::paths::{PathError, resolve_inside};
+use crate::semver::compare_semver;
+
+/// What the declared moves mean for one repository.
+#[derive(Debug, Default)]
+pub struct Pending<'a> {
+    /// The moves to make, by new path.
+    pub moves: BTreeMap<&'a str, &'a str>,
+    /// Every old path that still holds a file, whether or not it can move.
+    pub retired: BTreeSet<&'a str>,
+    /// The refusals for the moves whose new path is taken: merging two files is the owner's call.
+    pub both: Vec<String>,
+}
+
+/// Whether something is at `path`, a broken link included.
+fn present(root: &Path, path: &str) -> Result<bool, PathError> {
+    Ok(resolve_inside(root, path)?.symlink_metadata().is_ok())
+}
+
+/// The declared moves whose old path still holds a file.
+///
+/// # Errors
+/// Returns an error when a declared path escapes the repository.
+pub fn retired<'a>(contract: &'a Contract, root: &Path) -> Result<Vec<&'a FileMove>, PathError> {
+    let mut found = Vec::new();
+    for m in contract.moves.iter().flatten() {
+        if present(root, &m.from)? {
+            found.push(m);
+        }
+    }
+    Ok(found)
+}
+
+/// Splits [`retired`] into what `render` moves and what it must refuse.
+///
+/// # Errors
+/// Returns an error when a declared path escapes the repository.
+pub fn pending<'a>(contract: &'a Contract, root: &Path) -> Result<Pending<'a>, PathError> {
+    let mut pending = Pending::default();
+    for m in retired(contract, root)? {
+        pending.retired.insert(&m.from);
+        if present(root, &m.to)? {
+            pending.both.push(format!(
+                "{} and {} both exist: keep the content you want in {}, delete {}, then render again",
+                m.from, m.to, m.to, m.from
+            ));
+        } else {
+            pending.moves.insert(&m.to, &m.from);
+        }
+    }
+    Ok(pending)
+}
+
+/// The warning `render` and `check` print for a file still at a retired path.
+#[must_use]
+pub fn warning(m: &FileMove) -> String {
+    let manual = m
+        .manual
+        .as_deref()
+        .map(|text| format!(". By hand: {text}"))
+        .unwrap_or_default();
+    format!(
+        "{} is at a path retired in {} (now {}): {}. Run `pantheon-scaffold render` from a clean git tree to move it, then commit the move{manual}",
+        m.from, m.since, m.to, m.reason
+    )
+}
+
+/// Moves one file with `git mv`, making the folder it goes into.
+///
+/// # Errors
+/// Returns the message when the folder cannot be made or `git mv` fails.
+pub fn git_move(root: &Path, from: &str, to: &str) -> Result<(), String> {
+    let target = resolve_inside(root, to).map_err(|e| e.to_string())?;
+    if let Some(folder) = target.parent() {
+        std::fs::create_dir_all(folder).map_err(|e| format!("{to}: {e}"))?;
+    }
+    git(root, &["mv", from, to])
+        .map(|_| ())
+        .ok_or_else(|| format!("git mv {from} {to} failed"))
+}
+
+/// Puts back every file that a version newer than `target` moved, for a downgrade: the older package does not know the list.
+/// Returns one line per move made. Nothing moves when the guard refuses or an old path is taken.
+///
+/// # Errors
+/// Returns the reasons when the move guard refuses, a version is not one, or a move or the manifest write fails.
+pub fn undo(
+    contract: &Contract,
+    root: &Path,
+    target: &str,
+    dry_run: bool,
+) -> Result<Vec<String>, String> {
+    let mut back = Vec::new();
+    for m in contract.moves.iter().flatten() {
+        if compare_semver(&m.since, target)?.is_gt()
+            && present(root, &m.to).map_err(|e| e.to_string())?
+            && !present(root, &m.from).map_err(|e| e.to_string())?
+        {
+            back.push(m);
+        }
+    }
+    let lines = back
+        .iter()
+        .map(|m| format!("move {} -> {}", m.to, m.from))
+        .collect();
+    if dry_run || back.is_empty() {
+        return Ok(lines);
+    }
+    let paths: Vec<&str> = back.iter().map(|m| m.to.as_str()).collect();
+    let refused = move_guard(root, &paths);
+    if !refused.is_empty() {
+        return Err(refused.join("\n"));
+    }
+    let mut manifest = read_manifest(root).map_err(|e| e.to_string())?;
+    for m in back {
+        git_move(root, &m.to, &m.from)?;
+        if let Some(entry) = manifest.files.remove(&m.to) {
+            manifest.files.insert(m.from.clone(), entry);
+        }
+    }
+    if root.join(MANIFEST_PATH).is_file() {
+        std::fs::write(root.join(MANIFEST_PATH), serialise_manifest(&manifest))
+            .map_err(|e| format!("{MANIFEST_PATH}: {e}"))?;
+    }
+    Ok(lines)
+}
+
+/// The rules the schema cannot say: each move goes to a file this contract writes, from a path it does not list.
+///
+/// # Errors
+/// Returns an error naming the first move that breaks a rule.
+pub(crate) fn validate(contract: &Contract) -> Result<(), ContractError> {
+    let mut seen = BTreeSet::new();
+    for m in contract.moves.iter().flatten() {
+        let refuse = |why: &str| Err(ContractError(format!("move {} -> {}: {why}", m.from, m.to)));
+        let inside = |path: &str| {
+            !path.is_empty()
+                && !path.starts_with('/')
+                && path.split('/').all(|part| !matches!(part, "" | "." | ".."))
+        };
+        if !inside(&m.from) || !inside(&m.to) {
+            return refuse("both paths are relative paths inside the repository");
+        }
+        if !contract
+            .files
+            .iter()
+            .any(|f| f.path == m.to && f.class != FileClass::External)
+        {
+            return refuse("the new path is not a file the runner writes");
+        }
+        if contract.files.iter().any(|f| f.path == m.from) {
+            return refuse("the old path is still rendered");
+        }
+        if !seen.insert(m.from.as_str()) || !seen.insert(m.to.as_str()) {
+            return refuse("a path is in two moves");
+        }
+        if let Err(message) = compare_semver(&m.since, &m.since) {
+            return refuse(&message);
+        }
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::apply::{Options, apply};
+    use crate::contract::Mode;
+    use crate::testutil::{commit_all, contract_of, get, git_repo, has, owned, put, seed};
+
+    fn moved(from: &str, to: &str) -> FileMove {
+        FileMove {
+            from: from.into(),
+            to: to.into(),
+            since: "0.11.0".into(),
+            reason: "consumer config lives under .scaffold/".into(),
+            manual: None,
+        }
+    }
+
+    /// `a.toml` owned and `s.json` seeded, at the root in `before` and under `.scaffold/` in `after`.
+    fn contracts() -> (Contract, Contract) {
+        let before = contract_of(vec![
+            owned("a.toml", "a = 1\n", Mode::Regular),
+            seed("s.json", "{}\n"),
+        ]);
+        let mut after = contract_of(vec![
+            owned(".scaffold/a.toml", "a = 2\n", Mode::Regular),
+            seed(".scaffold/s.json", "{}\n"),
+        ]);
+        after.moves = Some(vec![
+            moved("a.toml", ".scaffold/a.toml"),
+            moved("s.json", ".scaffold/s.json"),
+        ]);
+        (before, after)
+    }
+
+    /// A committed repository rendered with the old layout, with the seed edited.
+    fn old_layout() -> (crate::testutil::Repo, Contract) {
+        let (before, after) = contracts();
+        let repo = git_repo(&[("README.md", "r\n")]);
+        apply(&before, &repo.root, &Options::default()).unwrap();
+        put(&repo.root, "s.json", "{\"mine\":1}\n");
+        commit_all(&repo.root, "old layout");
+        (repo, after)
+    }
+
+    fn actions(report: &crate::apply::Report) -> Vec<String> {
+        report.actions.iter().map(ToString::to_string).collect()
+    }
+
+    #[test]
+    fn render_moves_both_files_and_keeps_the_edited_seed() {
+        let (repo, after) = old_layout();
+        let report = apply(&after, &repo.root, &Options::default()).unwrap();
+        assert_eq!(report.refusals, Vec::<String>::new());
+        assert_eq!(
+            actions(&report),
+            [
+                "move:a.toml -> .scaffold/a.toml",
+                "update:.scaffold/a.toml",
+                "move:s.json -> .scaffold/s.json",
+                "seed-kept:.scaffold/s.json",
+            ]
+        );
+        assert!(!has(&repo.root, "a.toml") && !has(&repo.root, "s.json"));
+        assert_eq!(get(&repo.root, ".scaffold/a.toml"), "a = 2\n");
+        assert_eq!(get(&repo.root, ".scaffold/s.json"), "{\"mine\":1}\n");
+        let manifest = read_manifest(&repo.root).unwrap();
+        assert!(manifest.files.contains_key(".scaffold/a.toml"));
+        assert!(!manifest.files.contains_key("a.toml"));
+    }
+
+    #[test]
+    fn a_dry_run_lists_the_moves_and_moves_nothing() {
+        let (repo, after) = old_layout();
+        let options = Options {
+            dry_run: true,
+            ..Options::default()
+        };
+        let report = apply(&after, &repo.root, &options).unwrap();
+        assert!(actions(&report).contains(&"move:s.json -> .scaffold/s.json".to_owned()));
+        assert!(has(&repo.root, "s.json") && !has(&repo.root, ".scaffold/s.json"));
+    }
+
+    #[test]
+    fn a_hand_edit_of_an_owned_file_refuses_the_move() {
+        let (repo, after) = old_layout();
+        put(&repo.root, "a.toml", "a = 9\n");
+        commit_all(&repo.root, "edit");
+        let report = apply(&after, &repo.root, &Options::default()).unwrap();
+        assert!(report.refusals[0].starts_with(".scaffold/a.toml: was edited by hand"));
+        assert!(has(&repo.root, "a.toml") && has(&repo.root, "s.json"));
+    }
+
+    #[test]
+    fn both_paths_existing_is_refused_and_names_both() {
+        let (repo, after) = old_layout();
+        put(&repo.root, ".scaffold/s.json", "{}\n");
+        commit_all(&repo.root, "two copies");
+        let report = apply(&after, &repo.root, &Options::default()).unwrap();
+        assert_eq!(
+            report.refusals[0],
+            "s.json and .scaffold/s.json both exist: keep the content you want in .scaffold/s.json, delete s.json, then render again"
+        );
+        assert!(has(&repo.root, "a.toml"));
+    }
+
+    #[test]
+    fn an_uncommitted_change_to_a_moved_file_refuses_the_move() {
+        let (repo, after) = old_layout();
+        put(&repo.root, "s.json", "{\"mine\": 1}\n");
+        let report = apply(&after, &repo.root, &Options::default()).unwrap();
+        assert_eq!(
+            report.refusals,
+            ["s.json: has uncommitted changes, commit or stash them so it can be moved"]
+        );
+        assert!(has(&repo.root, "s.json") && has(&repo.root, "a.toml"));
+    }
+
+    #[test]
+    fn an_uncommitted_change_elsewhere_does_not_stop_the_move() {
+        // As after `upgrade` has rewritten the pins.
+        let (repo, after) = old_layout();
+        put(&repo.root, "README.md", "changed\n");
+        let report = apply(&after, &repo.root, &Options::default()).unwrap();
+        assert!(report.refusals.is_empty(), "{:?}", report.refusals);
+        assert!(!has(&repo.root, "s.json") && has(&repo.root, ".scaffold/s.json"));
+    }
+
+    #[test]
+    fn a_repository_without_git_moves_nothing() {
+        let (repo, after) = old_layout();
+        std::fs::remove_dir_all(repo.root.join(".git")).unwrap();
+        let report = apply(&after, &repo.root, &Options::default()).unwrap();
+        assert!(report.refusals[0].starts_with("not a git repository"));
+        assert!(has(&repo.root, "s.json"));
+    }
+
+    #[test]
+    fn the_packages_own_repository_moves_nothing() {
+        let (repo, after) = old_layout();
+        let options = Options {
+            keep_retired: true,
+            dry_run: true,
+            ..Options::default()
+        };
+        let report = apply(&after, &repo.root, &options).unwrap();
+        assert!(actions(&report).iter().all(|a| !a.starts_with("move:")));
+    }
+
+    #[test]
+    fn a_downgrade_puts_the_moved_files_back() {
+        let (repo, after) = old_layout();
+        apply(&after, &repo.root, &Options::default()).unwrap();
+        commit_all(&repo.root, "moved");
+        assert!(
+            undo(&after, &repo.root, "0.11.0", false)
+                .unwrap()
+                .is_empty()
+        );
+        // A dry run lists the moves and makes none.
+        assert_eq!(undo(&after, &repo.root, "0.10.0", true).unwrap().len(), 2);
+        assert!(has(&repo.root, ".scaffold/a.toml") && !has(&repo.root, "a.toml"));
+        let lines = undo(&after, &repo.root, "0.10.0", false).unwrap();
+        assert_eq!(lines.len(), 2);
+        assert_eq!(get(&repo.root, "s.json"), "{\"mine\":1}\n");
+        assert!(!has(&repo.root, ".scaffold/a.toml"));
+        assert!(
+            read_manifest(&repo.root)
+                .unwrap()
+                .files
+                .contains_key("a.toml")
+        );
+    }
+
+    #[test]
+    fn the_warning_names_the_path_the_reason_the_command_and_the_hand_edit() {
+        let mut m = moved("deny.toml", ".scaffold/deny.toml");
+        m.manual = Some("change the path your script passes".into());
+        assert_eq!(
+            warning(&m),
+            "deny.toml is at a path retired in 0.11.0 (now .scaffold/deny.toml): consumer config lives under .scaffold/. Run `pantheon-scaffold render` from a clean git tree to move it, then commit the move. By hand: change the path your script passes"
+        );
+    }
+
+    #[test]
+    fn a_move_that_breaks_a_rule_is_refused() {
+        let cases = [
+            (moved("../x", ".scaffold/a.toml"), "inside the repository"),
+            (
+                moved("x", ".scaffold/missing"),
+                "not a file the runner writes",
+            ),
+            (
+                moved(".scaffold/s.json", ".scaffold/a.toml"),
+                "still rendered",
+            ),
+        ];
+        for (m, why) in cases {
+            let (_, mut after) = contracts();
+            after.moves = Some(vec![m]);
+            let error = validate(&after).unwrap_err().0;
+            assert!(error.contains(why), "{error}");
+        }
+        let (_, mut after) = contracts();
+        after.moves = Some(vec![
+            moved("x", ".scaffold/a.toml"),
+            moved("x", ".scaffold/s.json"),
+        ]);
+        assert!(validate(&after).unwrap_err().0.contains("two moves"));
+    }
+}

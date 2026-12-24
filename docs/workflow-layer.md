@@ -454,7 +454,7 @@ Checked by `crates/scaffold-package-tests/tests/scorecard.rs` (every ecosystem r
 
 ## The agent-policy Builtin
 
-`options.agentPolicy = true` gates a pull request on what its diff touches ([issue #506](https://github.com/pantheon-org/pantheon-scaffold/issues/506), [ADR-0074](adr/0074-gate-pull-requests-on-their-diff-from-the-base-branch.md)). It is off by default. It renders:
+`options.agentPolicy = true` gates a pull request on what its diff touches ([issue #506](https://github.com/pantheon-org/pantheon-scaffold/issues/506), [ADR-0075](adr/0075-gate-pull-requests-on-their-diff-from-the-base-branch.md)). It is off by default. It renders:
 
 | File | What it is |
 |---|---|

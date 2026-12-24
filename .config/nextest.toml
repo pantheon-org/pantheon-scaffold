@@ -1,0 +1,15 @@
+# cargo-nextest, which runs the workspace tests of this repository (ADR-0073): `mise run test:rust`, the pre-push `test` step and CI.
+# It runs no doctests, so `cargo test --doc` runs beside it. The feature harness stays on cargo: nextest cannot list its tests.
+
+[test-groups]
+# Each test of `package_uri` builds the package into one folder. nextest gives every test its own process, so they build it one at a time.
+package-build = { max-threads = 1 }
+
+[profile.default]
+# A test still running after three periods is stopped and named. Healthy tests here can take more than 20 s on a busy machine.
+slow-timeout = { period = "60s", terminate-after = 3 }
+fail-fast = false
+
+[[profile.default.overrides]]
+filter = "package(scaffold-package-tests) & binary(package_uri)"
+test-group = "package-build"

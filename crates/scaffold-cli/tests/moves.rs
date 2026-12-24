@@ -154,17 +154,11 @@ fn fake_new_runner(s: &Setup) {
     std::fs::set_permissions(&mise, std::fs::Permissions::from_mode(0o755)).unwrap();
 }
 
-#[test]
-fn an_upgrade_dry_run_prints_the_plan_of_the_new_runner_and_writes_nothing() {
+/// A committed repository pinned to 0.1.0 with a release 0.2.0 to move to.
+fn upgradable() -> (Setup, String) {
     let s = setup();
     fake_new_runner(&s);
     let root = s.repo.path();
-    let pin = |v: &str, c: char| {
-        format!(
-            "amends \"package://github.com/pantheon-org/pantheon-scaffold/releases/download/v{v}/pantheon-scaffold@{v}::sha256:{}#/Config.pkl\"\n\nreleaseAutomerge = \"variable\"\n",
-            c.to_string().repeat(64)
-        )
-    };
     std::fs::write(root.join(".scaffold/config.pkl"), pin("0.1.0", 'a')).unwrap();
     std::fs::write(
         root.join(".mise.toml"),
@@ -175,7 +169,22 @@ fn an_upgrade_dry_run_prints_the_plan_of_the_new_runner_and_writes_nothing() {
     std::fs::write(&gh, "#!/bin/sh\nexit 0\n").unwrap();
     std::fs::set_permissions(&gh, std::fs::Permissions::from_mode(0o755)).unwrap();
     let release = format!("{}  pantheon-scaffold@0.2.0\n", "c".repeat(64));
-    let base = serve(release);
+    git(root, &["add", "-A"]);
+    git(root, &["commit", "-q", "-m", "pinned"]);
+    (s, serve(release))
+}
+
+fn pin(v: &str, c: char) -> String {
+    format!(
+        "amends \"package://github.com/pantheon-org/pantheon-scaffold/releases/download/v{v}/pantheon-scaffold@{v}::sha256:{}#/Config.pkl\"\n\nreleaseAutomerge = \"variable\"\n",
+        c.to_string().repeat(64)
+    )
+}
+
+#[test]
+fn an_upgrade_dry_run_prints_the_plan_of_the_new_runner_and_writes_nothing() {
+    let (s, base) = upgradable();
+    let root = s.repo.path();
     let (code, out, err) = s.run_with_base(&["upgrade", "0.2.0", "--dry-run"], &base);
     assert_eq!(code, 0, "{out}{err}");
     assert!(
@@ -186,6 +195,17 @@ fn an_upgrade_dry_run_prints_the_plan_of_the_new_runner_and_writes_nothing() {
     assert_eq!(
         std::fs::read_to_string(root.join(".scaffold/config.pkl")).unwrap(),
         pin("0.1.0", 'a')
+    );
+}
+
+#[test]
+fn a_real_upgrade_moves_the_file_although_the_pins_are_not_committed_yet() {
+    let (s, base) = upgradable();
+    let (code, out, err) = s.run_with_base(&["upgrade", "0.2.0"], &base);
+    assert_eq!(code, 0, "{out}{err}");
+    assert!(
+        !s.has("deny.toml") && s.has(".scaffold/deny.toml"),
+        "{out}{err}"
     );
 }
 

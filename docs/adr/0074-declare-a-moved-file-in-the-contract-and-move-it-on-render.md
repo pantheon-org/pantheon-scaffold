@@ -22,10 +22,11 @@ The contract lists the paths the package has retired, and the runner enforces, r
   that moves a file declares it, so a consumer that leaves the Builtin out is not asked to move anything. The first release
   with the list raises the contract's `schemaVersion` to 4.
 - **Enforce.** `check` exits 4 when a declared `from` path exists, and names the fix.
-- **Warn.** `render`, `upgrade`, `check` and `doctor` print the same warning for each such path. `--strict` makes it exit 3.
+- **Warn.** `render`, `upgrade` and `check` print the same warning for each such path. `--strict` makes it exit 3.
   `upgrade --dry-run` lists the file plan, moves included.
-- **Migrate.** `render` moves `from` to `to` with `git mv` under `move_guard`, carries the manifest entry to the new path, and
-  then renders, so the hand-edit guard on an owned file still applies. Both paths existing is refused with exit 3.
+- **Migrate.** `render` moves `from` to `to` with `git mv` when `from` is tracked and unchanged, carries the manifest entry to the new path, and
+  then renders, so the hand-edit guard on an owned file still applies. Both paths existing is refused with exit 3. Unlike
+  the ADR-0062 layout move, the rest of the tree need not be clean, because `upgrade` renders with its new pins uncommitted.
 - **Undo.** `upgrade <older> --force` moves back every entry whose `since` is newer than `<older>`, before it moves the pins,
   because the older package does not know the list.
 - **Release.** A pull request that adds an entry carries `!` in its title and an Upgrading entry in `docs/adopting.md`, and a

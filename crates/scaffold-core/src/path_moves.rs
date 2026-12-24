@@ -278,11 +278,33 @@ mod tests {
     }
 
     #[test]
-    fn an_unclean_tree_refuses_the_move() {
+    fn an_uncommitted_change_to_a_moved_file_refuses_the_move() {
+        let (repo, after) = old_layout();
+        put(&repo.root, "s.json", "{\"mine\": 1}\n");
+        let report = apply(&after, &repo.root, &Options::default()).unwrap();
+        assert_eq!(
+            report.refusals,
+            ["s.json: has uncommitted changes, commit or stash them so it can be moved"]
+        );
+        assert!(has(&repo.root, "s.json") && has(&repo.root, "a.toml"));
+    }
+
+    #[test]
+    fn an_uncommitted_change_elsewhere_does_not_stop_the_move() {
+        // As after `upgrade` has rewritten the pins.
         let (repo, after) = old_layout();
         put(&repo.root, "README.md", "changed\n");
         let report = apply(&after, &repo.root, &Options::default()).unwrap();
-        assert!(report.refusals[0].starts_with("the tracked tree is not clean"));
+        assert!(report.refusals.is_empty(), "{:?}", report.refusals);
+        assert!(!has(&repo.root, "s.json") && has(&repo.root, ".scaffold/s.json"));
+    }
+
+    #[test]
+    fn a_repository_without_git_moves_nothing() {
+        let (repo, after) = old_layout();
+        std::fs::remove_dir_all(repo.root.join(".git")).unwrap();
+        let report = apply(&after, &repo.root, &Options::default()).unwrap();
+        assert!(report.refusals[0].starts_with("not a git repository"));
         assert!(has(&repo.root, "s.json"));
     }
 

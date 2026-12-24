@@ -4,7 +4,7 @@
 use std::path::Path;
 
 use crate::contract::{Contract, ContractError, ContractFile, FileClass, Mode};
-use crate::guard::{delete_guard, move_guard};
+use crate::guard::{declared_move_guard, delete_guard};
 use crate::lock::{LockError, LockOptions, acquire_lock};
 use crate::manifest::{
     Manifest, ManifestEntry, ManifestError, ManifestPlace, OLD_MANIFEST_PATH, TOOL_DIR,
@@ -596,7 +596,7 @@ fn run(contract: &Contract, root: &Path, opts: &Options) -> Result<Report, Apply
     }
     if !moves.is_empty() {
         let paths: Vec<&str> = moves.iter().map(|(from, _)| from.as_str()).collect();
-        refusals.extend(move_guard(root, &paths));
+        refusals.extend(declared_move_guard(root, &paths));
     }
     if opts.strict {
         refusals.extend(warnings.iter().map(|w| format!("{w} (--strict)")));

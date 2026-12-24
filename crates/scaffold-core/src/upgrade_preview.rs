@@ -25,7 +25,7 @@ fn copy_one(from: &Path, to: &Path) -> std::io::Result<()> {
     std::fs::copy(from, to).map(|_| ())
 }
 
-/// Copies what git would see in `root` into `scratch` and commits it there, so the render in the copy finds a clean tree.
+/// Copies what git would see in `root` into `scratch` and commits it there, so the render in the copy finds the tree a real upgrade would.
 fn copy_repository(root: &Path, scratch: &Path) -> Result<(), String> {
     let listed = git(
         root,
@@ -112,4 +112,132 @@ pub fn preview(
         "--dry-run",
     ];
     deps.exec(&render, scratch)
+}
+
+#[cfg(all(test, unix))]
+mod tests {
+    use super::*;
+    use crate::attestation::ReleaseSigner;
+    use crate::pins::{MISE_CONFIG, RUNNER_TOOL};
+    use crate::testutil::{get, put};
+    use crate::upgrade::SystemDeps;
+    use std::cell::RefCell;
+
+    /// Answers for the release and records, at the render, what the copy holds. The render exits 3.
+    #[derive(Default)]
+    struct Fake {
+        renders: RefCell<Vec<String>>,
+        seen: RefCell<Vec<String>>,
+    }
+
+    impl Deps for Fake {
+        fn fetch_text(&self, _: &str) -> Result<String, String> {
+            Ok(format!("{}  pantheon-scaffold@0.2.0\n", "c".repeat(64)))
+        }
+
+        fn verify_attestation(&self, _: &Path, _: &ReleaseSigner) -> Result<(), String> {
+            Ok(())
+        }
+
+        fn exec(&self, cmd: &[&str], cwd: &Path) -> Result<i32, String> {
+            if cmd.get(1) != Some(&"x") {
+                return Ok(0);
+            }
+            self.renders.borrow_mut().push(cmd.join(" "));
+            for path in ["tracked", "new", "ignored", "gone", "link"] {
+                if cwd.join(path).symlink_metadata().is_ok() {
+                    self.seen.borrow_mut().push(path.to_owned());
+                }
+            }
+            assert!(cwd.join("link").is_symlink());
+            // Only the pins differ from the commit, as after a real upgrade.
+            assert_eq!(
+                git(cwd, &["status", "--porcelain"]).unwrap(),
+                " M .mise.toml\n M scaffold.pkl\n"
+            );
+            assert!(get(cwd, "scaffold.pkl").contains("@0.2.0"));
+            Ok(3)
+        }
+
+        fn evaluate(&self, _: &Path) -> Result<(), String> {
+            Ok(())
+        }
+    }
+
+    fn config() -> String {
+        format!(
+            "amends \"package://github.com/pantheon-org/pantheon-scaffold/releases/download/v0.1.0/pantheon-scaffold@0.1.0::sha256:{}#/Config.pkl\"\n\nreleaseAutomerge = \"variable\"\n",
+            "a".repeat(64)
+        )
+    }
+
+    #[test]
+    fn the_new_runner_renders_a_committed_copy_and_the_repository_is_not_written() {
+        let repo = tempfile::tempdir().unwrap();
+        let root = repo.path();
+        put(root, "scaffold.pkl", &config());
+        put(
+            root,
+            MISE_CONFIG,
+            &format!("[tools]\n\"{RUNNER_TOOL}\" = \"0.1.0\"\n"),
+        );
+        put(root, ".gitignore", "ignored\n");
+        for path in ["tracked", "gone", "ignored"] {
+            put(root, path, "x\n");
+        }
+        std::os::unix::fs::symlink("tracked", root.join("link")).unwrap();
+        git(root, &["init", "--quiet"]).unwrap();
+        git(root, &["add", "--all"]).unwrap();
+        std::fs::remove_file(root.join("gone")).unwrap();
+        put(root, "new", "x\n");
+        let scratch = tempfile::tempdir().unwrap();
+        let fake = Fake::default();
+
+        let code = preview(
+            root,
+            scratch.path(),
+            "0.2.0",
+            &UpgradeOptions::default(),
+            &fake,
+        );
+
+        assert_eq!(code, Ok(3));
+        assert_eq!(*fake.seen.borrow(), ["tracked", "new", "link"]);
+        assert_eq!(
+            *fake.renders.borrow(),
+            [format!(
+                "mise x -- pantheon-scaffold render scaffold.pkl --root {} --dry-run",
+                scratch.path().display()
+            )]
+        );
+        assert_eq!(get(root, "scaffold.pkl"), config());
+    }
+
+    #[test]
+    fn a_folder_that_git_does_not_track_has_no_plan() {
+        let repo = tempfile::tempdir().unwrap();
+        let scratch = tempfile::tempdir().unwrap();
+        let result = preview(
+            repo.path(),
+            scratch.path(),
+            "0.2.0",
+            &UpgradeOptions::default(),
+            &Fake::default(),
+        );
+        assert_eq!(result, Err("the root is not a git repository".to_owned()));
+    }
+
+    #[test]
+    fn the_real_runner_is_told_to_trust_the_copy() {
+        let folder = tempfile::tempdir().unwrap();
+        let deps = SystemDeps {
+            trusted: Some(folder.path().to_path_buf()),
+            ..SystemDeps::default()
+        };
+        let script = format!(
+            "test \"$MISE_TRUSTED_CONFIG_PATHS\" = '{}'",
+            folder.path().display()
+        );
+        assert_eq!(deps.exec(&["sh", "-c", &script], folder.path()), Ok(0));
+    }
 }

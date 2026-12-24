@@ -21,6 +21,8 @@ env:
   MISE_DISABLE_TOOLS: rust
 
 jobs:
+  # The jobs below that build the workspace use Mitts through ./.github/actions/mitts, which restores the store the testing workflow
+  # saves (ADR-0071). Clippy, the release binaries and the mutation job stay on cargo.
   # What the diff can affect, so the expensive jobs do not run for a documentation, pin or ruleset change. A change to the pipeline itself turns all of
   # them on, so the pipeline proves itself. A skipped job reports as neutral, and none of the jobs gated here is a required check of
   # `.github/rulesets/protect-main.json`.

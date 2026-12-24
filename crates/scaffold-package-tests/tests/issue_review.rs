@@ -6,6 +6,9 @@ use scaffold_package_tests::parse_yaml;
 use scaffold_package_tests::pkg::{actionlint, content, eval, root};
 use scaffold_package_tests::repo::temp_dir;
 use serde_json::{Value, json};
+use std::fs::Permissions;
+use std::os::unix::fs::PermissionsExt;
+use std::process::Command;
 
 const WORKFLOW: &str = ".github/workflows/issue-review.yml";
 const BACKLOG: &str = ".github/workflows/backlog-issue.yml";
@@ -158,6 +161,86 @@ fn the_apply_job_writes_issues_and_never_sees_the_provider_key() {
     let env = &step(apply, "Comment, set the Status")["env"];
     assert_eq!(env["FIELD_ID"], "51745934");
     assert_eq!(env["ENCODED"], "${{ needs.review.outputs.verdict }}");
+}
+
+const FALLBACK: &str = r#"issueReview = new IssueReview { model = "opencode-go/deepseek-v4.1-flash"; fallbackModel = "opencode/deepseek-v4.1-flash-free" }"#;
+
+/// Runs the model step with an `opencode` that fails for every model named in `failing`, and returns whether the step passed, the models
+/// it called and the verdict it output.
+fn run_model_step(options: &str, failing: &str) -> (bool, Vec<String>, String) {
+    let workflow = workflow(&render(options));
+    let model = step(&workflow["jobs"]["review"], "Run the model");
+    let dir = temp_dir();
+    let at = |name: &str| dir.path().join(name);
+    std::fs::write(
+        at("opencode"),
+        "#!/bin/sh\necho \"$3\" >> \"$CALLS\"\necho \"from $3\"\ncase \" $FAILING \" in *\" $3 \"*) exit 1 ;; esac\n",
+    )
+    .unwrap();
+    std::fs::set_permissions(at("opencode"), Permissions::from_mode(0o755)).unwrap();
+    let mut command = Command::new("bash");
+    for (name, value) in model["env"].as_object().unwrap() {
+        command.env(name, value.as_str().unwrap());
+    }
+    let path = format!(
+        "{}:{}",
+        dir.path().display(),
+        std::env::var("PATH").unwrap()
+    );
+    let status = command
+        .args(["-e", "-c", model["run"].as_str().unwrap()])
+        .env("PATH", path)
+        .env("RUNNER_TEMP", dir.path())
+        .env("GITHUB_OUTPUT", at("output"))
+        .env("CALLS", at("calls"))
+        .env("FAILING", failing)
+        .status()
+        .unwrap();
+    let read = |name: &str| std::fs::read_to_string(at(name)).unwrap_or_default();
+    let calls = read("calls").lines().map(str::to_owned).collect();
+    let verdict = std::fs::read_to_string(at("review/verdict.txt")).unwrap_or_default();
+    assert_eq!(
+        read("output").starts_with("verdict="),
+        status.success(),
+        "a verdict is output only by a step that passes"
+    );
+    (status.success(), calls, verdict.trim().to_owned())
+}
+
+const PRIMARY: &str = "opencode-go/deepseek-v4.1-flash";
+const FREE: &str = "opencode/deepseek-v4.1-flash-free";
+
+#[test]
+fn a_primary_model_that_answers_is_the_only_one_called() {
+    let (passed, calls, verdict) = run_model_step(FALLBACK, "");
+    assert!(passed);
+    assert_eq!(calls, [PRIMARY]);
+    assert_eq!(verdict, format!("from {PRIMARY}"));
+}
+
+#[test]
+fn the_fallback_model_answers_when_the_primary_fails() {
+    let (passed, calls, verdict) = run_model_step(FALLBACK, PRIMARY);
+    assert!(passed);
+    assert_eq!(calls, [PRIMARY, FREE]);
+    assert_eq!(verdict, format!("from {FREE}"));
+}
+
+#[test]
+fn the_step_fails_when_both_models_fail() {
+    let (passed, calls, _) = run_model_step(FALLBACK, &format!("{PRIMARY} {FREE}"));
+    assert!(!passed);
+    assert_eq!(calls, [PRIMARY, FREE]);
+}
+
+#[test]
+fn without_a_fallback_model_the_step_calls_one_model_and_names_no_other() {
+    let (passed, calls, _) = run_model_step(ON, PRIMARY);
+    assert!(!passed);
+    assert_eq!(calls, [PRIMARY]);
+    let workflow = workflow(&render(ON));
+    let model = step(&workflow["jobs"]["review"], "Run the model");
+    assert!(model["env"].get("FALLBACK_MODEL").is_none());
 }
 
 #[test]

@@ -336,7 +336,9 @@ passing issue to the planned native Status, which `backlog publish --gate status
 ([#684](https://github.com/pantheon-org/pantheon-scaffold/issues/684), [#757](https://github.com/pantheon-org/pantheon-scaffold/issues/757),
 [ADR-0060](adr/0060-review-new-issues-and-rank-only-issues-a-review-marked-ready.md)). Set it with
 `issueReview = new IssueReview { model = "opencode-go/<model>" }`. The engine is the `opencode run` CLI (`engine = "opencode"`, the only
-value today); `secret` and `env` name the provider key and default to the one the PR Agent workflow reads. `fieldId` is deprecated: the
+value today). `fallbackModel` (null by default) names a second model that is run once, with the same key, when the run of `model`
+fails, for example `opencode/deepseek-v4.1-flash-free`, a free model of OpenCode Zen, for a Go plan whose limit is used up
+([#839](https://github.com/pantheon-org/pantheon-scaffold/issues/839)). The fallback's provider receives the same issue text. `secret` and `env` name the provider key and default to the one the PR Agent workflow reads. `fieldId` is deprecated: the
 numeric id of the organisation's single-select `Readiness` field with the options `Backlog` and `Ready`, which the review also writes while
 it is set, for a repository still gated on that field (an organisation owner reads it with `gh api orgs/<org>/issue-fields`).
 `render` and `check` warn while it is set.

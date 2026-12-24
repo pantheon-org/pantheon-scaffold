@@ -72,6 +72,10 @@ class IssueReview {
   /// The model, as the engine names it: `provider/model` for opencode, for example `opencode-go/deepseek-v4.1-flash`. No default: the
   /// repository picks it.
   model: String(matches(Regex(#"[A-Za-z0-9._-]+/[A-Za-z0-9._:-]+"#)))
+  /// A second model, run once when the run of `model` fails, for example when a plan's usage limit is used up:
+  /// `opencode/deepseek-v4.1-flash-free`. It is given the same key and the same issue text, so check what its provider does with the text.
+  /// Null (the default) runs `model` alone.
+  fallbackModel: String(matches(Regex(#"[A-Za-z0-9._-]+/[A-Za-z0-9._:-]+"#)))? = null
   /// The name of the repository secret that holds the provider key. With no such secret the review posts a notice and stops.
   secret: String(matches(Regex("[A-Z_][A-Z0-9_]*"))) = "OPENCODE_API_KEY"
   /// The variable the engine reads the key from.

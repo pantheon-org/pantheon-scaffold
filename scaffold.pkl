@@ -39,7 +39,8 @@ options {
   backlogIssue = true
   // An issue is ranked only at a Status in the planned or started category (Todo, In progress); the review moves a passing issue to Todo (ADR-0072).
   backlogGate = "status"
-  issueReview = new IssueReview { model = "opencode-go/deepseek-v4.1-flash" }
+  // The free model of OpenCode Zen reviews the issue when the Go plan's run fails, so a used-up monthly limit does not stop the reviews (#839).
+  issueReview = new IssueReview { model = "opencode-go/deepseek-v4.1-flash"; fallbackModel = "opencode/deepseek-v4.1-flash-free" }
   // The idiomatic Rust rule (.agents/rules/rust.md) and its lints on the Clippy step: this repository dogfoods the rust-idioms Builtin (ADR-0038).
   rustIdioms = true
   // Function size and nesting limits: this repository dogfoods the rust-complexity Builtin (#291).

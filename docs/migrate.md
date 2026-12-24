@@ -47,6 +47,8 @@ drifted    .github/workflows/plumber.yml
 
 A YAML file is compared by value, so quoting, comments and layout never appear. A list or a group is counted, not printed, and a long value is cut at 60 characters. Any other file is compared by line: a line only yours has is one an overwrite removes, and a line only the scaffold's file has is one it adds. At most eight differences are named per file, then a count of the rest. The header of a Preset written by `--keep` or `--as-presets` keeps the raw comparison, and the report lists what the kept file adds ([below](#what-a-kept-file-adds)).
 
+A file the package has moved ([ADR-0074](adr/0074-declare-a-moved-file-in-the-contract-and-move-it-on-render.md)) and the repository still has at its old path is reported as `move <old> -> <new>` and compared as the new file; `--write` moves it with `git mv`, which needs a clean tracked tree.
+
 ## Choosing per file: `--keep` and `--overwrite`
 
 ```sh

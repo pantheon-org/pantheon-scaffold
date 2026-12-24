@@ -1,6 +1,6 @@
 # ADR-0061: Build and test the Rust workspace with Mitts, locally now and in CI after measurement
 
-- **Status:** Accepted
+- **Status:** Superseded by [ADR-0071](0071-build-and-test-with-mitts-in-ci-and-keep-cargo-mutants-on-cargo.md)
 - **Date:** 2026-12-22
 - **Provenance:** Decided by the repository owner on 2026-12-22 after the measurements of the spike #520, which widened
   that spike's local scope to CI; recorded in the change that adds this file.

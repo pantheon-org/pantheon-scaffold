@@ -726,8 +726,8 @@
    0
   ],
   "files": [
-   ".github/workflows/upgrade-scaffold.yml 644 9829c9861b4fce7fe104ae64903d0cc0a3e1e4e7934b1301f0b35d6840f90444",
-   ".scaffold/manifest.json 644 a2fb0fa4f4defa1356c464b915ae8e09b14275f1c026496abff75177b7b297a6"
+   ".github/workflows/upgrade-scaffold.yml 644 75decbf343edb385012b7e7d8428682a84e096f4149b0325a0afa6b2426d1b41",
+   ".scaffold/manifest.json 644 e39187fab6a27877ac164bebdf6f603f64d19cf79670a14e6ad7e948f9d67b78"
   ],
   "manifest": "552e423045fcbd949252397b4bee754f0b8f99b1bbbe41edc9b25dbfc81b146a"
  },

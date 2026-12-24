@@ -296,6 +296,10 @@ if [ "${#files[@]}" -gt 0 ] && [ -d "$workflows_dir" ]; then
   : > "$tmp/patterns"
   for wf in ${workflows[@]+"${workflows[@]}"}; do
     workflow_jobs "$wf" | awk -F '\t' '$1 == "P" { print $2 }' >> "$tmp/patterns"
+    # The agent-policy gate posts a commit status that no job is named after (ADR-0077).
+    if grep -qF 'run: bash .github/scripts/agent-policy-gate.sh' "$wf"; then
+      echo "Agent Policy" >> "$tmp/patterns"
+    fi
   done
   for file in "${files[@]}"; do
     file_name="$(basename "$file")"

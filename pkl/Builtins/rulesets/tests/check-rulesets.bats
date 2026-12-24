@@ -239,6 +239,15 @@ YAML
   [[ "$output" != *'"Shell tests" in .github/rulesets/protect-main.json is produced'* ]]
 }
 
+@test "check-rulesets: the agent gate's commit status is produced by the workflow that runs its script" {
+  ruleset protect-main "$(required_file '{ "context": "Agent Policy" }')"
+  stub_live
+  write_file ".github/workflows/agent-policy.yml" "$(printf 'name: Agent Policy\non: workflow_run\njobs:\n  agent-policy:\n    name: Judge\n    steps:\n      - run: bash .github/scripts/agent-policy-gate.sh\n')"
+  run bash "$SCRIPTS/check-rulesets.sh"
+  [ "$status" -eq 0 ]
+  [[ "$output" != *"is produced by no job"* ]]
+}
+
 @test "check-rulesets: a check is produced by a name with expressions, an unnamed matrix job, a reusable-workflow call or an id" {
   ruleset protect-main "$(required_file '{ "context": "Features (Rust) [linux] on x86_64" }, { "context": "test (ubuntu-latest)" }, { "context": "Release / build" }, { "context": "lint" }')"
   stub_live

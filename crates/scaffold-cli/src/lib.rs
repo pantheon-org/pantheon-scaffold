@@ -7,7 +7,7 @@ use scaffold_core::config_name::{CONFIG_NAME, refuse_old_name, refuse_old_name_i
 use scaffold_core::init::Ecosystem;
 use scaffold_core::relocate::NEW_CONFIG;
 use std::ffi::OsStr;
-use std::io::{IsTerminal, Write};
+use std::io::{BufRead, IsTerminal, Write};
 use std::path::{Path, PathBuf};
 
 pub mod cli;
@@ -129,14 +129,16 @@ pub struct Env {
     /// This runner's own file, which the report script calls back.
     pub runner_exe: Option<PathBuf>,
     /// Reads one answer from the person. `None` when there is nobody to ask: standard input or output is not a terminal.
-    pub prompt: Option<fn() -> std::io::Result<String>>,
+    pub prompt: Option<Prompt>,
 }
 
-/// One line typed at the terminal.
-fn read_answer() -> std::io::Result<String> {
-    let mut line = String::new();
-    std::io::stdin().read_line(&mut line)?;
-    Ok(line)
+/// Where a typed answer is read from.
+pub type Prompt = fn() -> Box<dyn BufRead>;
+
+/// There is someone to ask only when they can both read the question and type the answer.
+fn someone_to_ask(stdin_is_terminal: bool, stdout_is_terminal: bool) -> Option<Prompt> {
+    (stdin_is_terminal && stdout_is_terminal)
+        .then_some((|| Box::new(std::io::stdin().lock())) as Prompt)
 }
 
 impl Env {
@@ -149,8 +151,10 @@ impl Env {
             release_base: var("PANTHEON_SCAFFOLD_RELEASE_BASE"),
             github_repository: var("GITHUB_REPOSITORY"),
             runner_exe: std::env::current_exe().ok(),
-            prompt: (std::io::stdin().is_terminal() && std::io::stdout().is_terminal())
-                .then_some(read_answer as fn() -> std::io::Result<String>),
+            prompt: someone_to_ask(
+                std::io::stdin().is_terminal(),
+                std::io::stdout().is_terminal(),
+            ),
         }
     }
 }
@@ -537,7 +541,10 @@ fn ask_telemetry(
         Some(prompt) => {
             io.say(DISCLOSURE);
             io.say("Report this repository's adoption? [y/N]");
-            let answer = prompt().map_err(|e| format!("the answer could not be read: {e}"))?;
+            let mut answer = String::new();
+            prompt()
+                .read_line(&mut answer)
+                .map_err(|e| format!("the answer could not be read: {e}"))?;
             request.telemetry = Some(is_yes(&answer));
         }
         _ => io.say(
@@ -3003,7 +3010,7 @@ mod tests {
     fn init_answering(
         dir: &Path,
         extra: &[&str],
-        prompt: Option<fn() -> std::io::Result<String>>,
+        prompt: Option<Prompt>,
         runner_exe: Option<PathBuf>,
     ) -> (i32, String, String) {
         let (package, root) = (package(), dir.display().to_string());
@@ -3038,14 +3045,14 @@ mod tests {
 
     #[test]
     fn init_asks_at_a_terminal_and_writes_either_answer() {
-        fn yes() -> std::io::Result<String> {
-            Ok("y\n".to_owned())
+        fn yes() -> Box<dyn BufRead> {
+            Box::new(std::io::Cursor::new("y\n"))
         }
-        fn no() -> std::io::Result<String> {
-            Ok("\n".to_owned())
+        fn no() -> Box<dyn BufRead> {
+            Box::new(std::io::Cursor::new("\n"))
         }
         for (answer, line) in [
-            (yes as fn() -> std::io::Result<String>, "telemetry = true"),
+            (yes as Prompt, "telemetry = true"),
             (no, "telemetry = false"),
         ] {
             let dir = tempfile::tempdir().expect("a folder");
@@ -3065,7 +3072,7 @@ mod tests {
 
     #[test]
     fn a_flag_answers_and_nothing_is_asked_without_a_write_or_a_terminal() {
-        fn unasked() -> std::io::Result<String> {
+        fn unasked() -> Box<dyn BufRead> {
             panic!("nothing should be asked")
         }
         for (extra, line) in [
@@ -3092,9 +3099,46 @@ mod tests {
     }
 
     #[test]
+    fn someone_is_asked_only_with_both_ends_at_a_terminal() {
+        assert!(someone_to_ask(true, true).is_some());
+        for (stdin, stdout) in [(true, false), (false, true), (false, false)] {
+            assert!(someone_to_ask(stdin, stdout).is_none(), "{stdin} {stdout}");
+        }
+    }
+
+    #[test]
+    fn migrate_shows_the_report_only_after_a_write_that_turned_telemetry_on() {
+        let migrate = |extra: &[&str]| {
+            let dir = tempfile::tempdir().expect("a folder");
+            let (package, root) = (package(), dir.path().display().to_string());
+            let mut items = vec![
+                "migrate",
+                "--root",
+                root.as_str(),
+                "--allow-local-package",
+                package.as_str(),
+            ];
+            items.extend_from_slice(extra);
+            let (code, out, err) = go(&items, &here());
+            assert_eq!(code, EXIT_OK, "{err}");
+            out.contains("telemetry is on.")
+        };
+        assert!(migrate(&["--write", "--telemetry"]));
+        assert!(!migrate(&["--telemetry"]));
+        assert!(!migrate(&["--write", "--no-telemetry"]));
+        assert!(!migrate(&["--write"]));
+    }
+
+    #[test]
     fn init_refuses_both_answers_and_an_unreadable_one() {
-        fn broken() -> std::io::Result<String> {
-            Err(std::io::Error::other("closed"))
+        struct Closed;
+        impl std::io::Read for Closed {
+            fn read(&mut self, _: &mut [u8]) -> std::io::Result<usize> {
+                Err(std::io::Error::other("closed"))
+            }
+        }
+        fn broken() -> Box<dyn BufRead> {
+            Box::new(std::io::BufReader::new(Closed))
         }
         let dir = tempfile::tempdir().expect("a folder");
         let (code, _, err) =

@@ -144,6 +144,10 @@ With `--binary` the release is cargo-dist's: the type is `rust` and the tag-trig
 
 `doctor` keeps the manifest in step afterwards: it warns when the `.` version of `.release-please-manifest.json` is older than the latest release tag, because release-please would then propose versions that already exist, and it names the version to set.
 
+## Adoption reports
+
+`migrate --write` at a terminal asks whether the repository reports its adoption, and `--telemetry` or `--no-telemetry` answers without asking, as with `init` ([workflow-layer.md](workflow-layer.md#the-telemetry-builtin)). The `migrate-repository` skill asks the owner and passes the flag, because an agent's shell has no terminal.
+
 ## Skills the repository ships
 
 A repository that publishes an agent skill has a `skills/<name>/SKILL.md`. `init` and `migrate` look for it before they build the config. With exactly one, they write `skills = true` and `skillName = "<name>"` into the generated `scaffold.pkl`, so the scaffold renders `audit-skill.yml` and the skill lines of `SECURITY.md` and the review-bot config, and report it with a line: `skill      skills/personality/SKILL.md: skills = true, skillName = "personality": the scaffold audits it, and the first audit can fail below B`. With several, the command stops with a usage error that names them; choose one with `--skills --skill-name <name>`. `--skill-name` given on the command line is used as it is, and the folders are not read.

@@ -100,16 +100,29 @@ local function preCommitStep(
     """
   else ""
 
+/// The script the `test` step runs with `options.mittsHook`.
+const mittsScriptPath: String = ".github/scripts/mitts-or-cargo.sh"
+
+/// The script, verbatim: no option changes it.
+function toolingFiles(): Mapping<String, GenFiles.GenFile> = new {
+  [mittsScriptPath] = new GenFiles.GenFile {
+    content = read("assets/mitts-or-cargo.sh").text
+    executable = true
+  }
+}
+
 /// The steps of the shared hooks module (`hk.shared.pkl`), owned by the runner.
 local function sharedPkl(
   hkVersion: String,
   allFeatures: Boolean,
   prIssue: Boolean,
   complexityFlags: String,
+  mitts: Boolean,
   present: Mapping<String, Boolean>,
   tools: Mapping<String, Boolean>
 ): String =
   let (allFeaturesFlag = if (allFeatures) "--all-features " else "")
+  let (testCommand = if (mitts) "bash \(mittsScriptPath) test" else "cargo test")
   let (miseNote = if (present["mise"]) "// Tools are pinned in .mise.toml; HK_MISE=1 runs each hook under `mise x`.\n" else "")
   let (prePushHeading =
     if (present["rust-ci"]) "/// The steps of the pre-push hook, matching the rust-ci workflow.\n"
@@ -145,7 +158,7 @@ local function sharedPkl(
           }
           ["test"] {
               glob = List("*.rs", "Cargo.toml", "Cargo.lock")
-              check = "cargo test --workspace \(allFeaturesFlag)--locked"
+              check = "\(testCommand) --workspace \(allFeaturesFlag)--locked"
           }
 
       """
@@ -238,7 +251,7 @@ function files(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
   let (complexity = if (opts.rustComplexity && p.has("rust-complexity")) "\(rustComplexity.clippyFlags) " else "")
   new {
     ["hk.shared.pkl"] = new GenFiles.GenFile {
-      content = sharedPkl(hkVersion, opts.features == "all", opts.prIssue, complexity, p.presentFlags, p.toolFlags)
+      content = sharedPkl(hkVersion, opts.features == "all", opts.prIssue, complexity, opts.mittsHook, p.presentFlags, p.toolFlags)
     }
     ["hk.pkl"] = new GenFiles.GenFile {
       `class` = "seed"

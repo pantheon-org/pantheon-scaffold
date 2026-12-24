@@ -2,7 +2,7 @@
 # shellcheck disable=SC2016
 
 setup() {
-  load test_helper
+  load ../../../../tests/shell/test_helper
   common_setup
   stub cargo 'exit "${CARGO_EXIT:-0}"'
   stub mitts 'exit "${MITTS_EXIT:-0}"'

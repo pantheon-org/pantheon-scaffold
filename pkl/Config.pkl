@@ -222,6 +222,11 @@ class Options {
   /// file, and a `conflict-markers` step in the `hk` pre-commit hook that runs it on the staged text. Off by default, because a Markdown
   /// heading underlined with exactly seven `=` is reported too: a consumer that does not opt in gets nothing new.
   conflictMarkers: Boolean = false
+  /// Whether the `hk` pre-push test step runs through Mitts, a build tool that restores dependencies another worktree already built from
+  /// one store on the machine (#736, ADR-0061). Renders `.github/scripts/mitts-or-cargo.sh`, which runs cargo where Mitts is not installed;
+  /// installing Mitts is the repository's own pin. Needs the `hk` and `rust-ci` builtins of a Rust repository. Clippy and fmt stay on cargo.
+  /// Off by default: a consumer that does not opt in gets nothing new.
+  mittsHook: Boolean = false
   /// Whether the repository lints its Markdown with markdownlint-cli2 instead of rumdl (the `markdownlint` toggle, #491). Pins `markdownlint-cli2`
   /// in `.mise.toml`, adds a `markdownlint` step to the hooks and the `lint` tasks of `mise.toml`. It renders no configuration: the repository owns
   /// its `.markdownlint.yaml` or `.markdownlint-cli2.*`. It replaces `rumdl`, which is left out for it, and leaving `markdownlint` out

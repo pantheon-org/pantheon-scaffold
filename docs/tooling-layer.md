@@ -15,6 +15,7 @@ The exception is `.rumdl.toml`. It differs from `pantheon-adr`'s file in two pla
 | `.github/scripts/agnix-assemble-comment.sh`, `agnix-file-issues.sh`, `agnix-introduced-errors.sh` | 0755 | `toolingFiles(options)` |
 | `.github/scripts/auto-rebase.sh`, `check-commit-types.sh`, `release-automerge.sh`, `sync-labels.sh` | 0755 | `toolingFiles(options)` |
 | `.github/scripts/cargo-deny.sh`, `check-inline-scripts.sh` | 0755 | `baseFiles()` (phase 2a) |
+| `.github/scripts/mitts-or-cargo.sh` | 0755 | `toolingFiles(options)` when `options.mittsHook` is on ([below](#testing-through-mitts)) |
 | `.rumdl.toml`, `.claude/settings.json` | 0644 | `toolingFiles(options)` |
 | `clippy.toml` | 0644 | `toolingFiles(options)` when `options.rustComplexity` is on: the thresholds of the `rust-complexity` Builtin (`docs/workflow-layer.md`) |
 
@@ -94,7 +95,19 @@ Edit a hook in `hk.pkl`. A module can define `hooks` only once, so a second `hoo
 
 No fixer matches a generated file today. The fixers are `rustfmt` (`*.rs`) and `rumdl` (`*.md`), and the render holds no Rust. Its Markdown files (`.github/pull_request_template.md`, and `SECURITY.md` in a new project) pass `rumdl` with the rendered `.rumdl.toml`. `yamllint`, `shellcheck` and `actionlint` only check. A test runs `hk fix --all` and `hk check --all` over a fresh render and asserts that both pass and that nothing changed. It needs `shellcheck` on the PATH.
 
-### Migrating an existing `hk.pkl` (one-off, in phase 7)
+### Testing through Mitts
+
+With `options.mittsHook` (off by default) the pre-push `test` step of `hk.shared.pkl` is `bash .github/scripts/mitts-or-cargo.sh test --workspace --locked` instead of `cargo test`, with `--all-features` kept. `clippy` and `fmt` stay on cargo. [Mitts](https://github.com/alex09x/mitts) is a build tool that restores dependencies another worktree already built from one store on the machine ([ADR-0061](adr/0061-build-and-test-the-rust-workspace-with-mitts-locally-now-and-in-ci-after-measurement.md)).
+
+The script uses Mitts only when `mise which mitts` names an executable, and cargo otherwise, so a push works on a machine without it. The scaffold does not install it. To use it, add this line under `[tools]` in `mise.toml`, run `mise lock` and then `mise install --include-lazy`:
+
+```toml
+"github:alex09x/mitts" = { version = "0.6.3", lazy = true, lazy_bins = ["mitts"] }
+```
+
+The push succeeds with `mitts-or-cargo: building with Mitts` in its output. `building with cargo` means the pin is missing or was not installed. Mitts has no Intel macOS build, so that machine stays on cargo. To stop using it, set `mittsHook = false` and render: the runner removes the script and puts `cargo test` back.
+
+ (one-off, in phase 7)
 
 Each repository already has an `hk.pkl` with the steps inline, so the seed is not written over it. For each repository, from its root:
 

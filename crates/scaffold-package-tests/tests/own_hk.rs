@@ -103,9 +103,19 @@ fn the_pre_push_hook_runs_the_workspace_tests_without_scaffold_features() {
     assert!(push.contains(r#"["test"]"#), "{push}");
     assert!(
         push.contains(
-            "env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE -u GIT_COMMON_DIR -u GIT_OBJECT_DIRECTORY -u GIT_ALTERNATE_OBJECT_DIRECTORIES -u GIT_QUARANTINE_PATH -u GIT_PREFIX -u GIT_CONFIG_PARAMETERS cargo test --workspace --exclude scaffold-features --locked"
+            "env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE -u GIT_COMMON_DIR -u GIT_OBJECT_DIRECTORY -u GIT_ALTERNATE_OBJECT_DIRECTORIES -u GIT_QUARANTINE_PATH -u GIT_PREFIX -u GIT_CONFIG_PARAMETERS bash .github/scripts/mitts-or-cargo.sh test --workspace --exclude scaffold-features --locked"
         ),
         "the hook must clear the hook's GIT_* variables before running the tests: {push}"
+    );
+    assert!(
+        render_composition(&[], "mittsHook = true")["hk.shared.pkl"].contains(
+            r#"check = "bash .github/scripts/mitts-or-cargo.sh test --workspace --locked""#
+        ),
+        "the Builtin's Mitts test command changed: update hk.pkl to match"
+    );
+    assert!(
+        read("scaffold.pkl").contains("\n  mittsHook = true\n"),
+        "scaffold.pkl does not turn on mittsHook, so the script hk.pkl runs is not rendered"
     );
     assert!(
         read(".agents/rules/validation.md")

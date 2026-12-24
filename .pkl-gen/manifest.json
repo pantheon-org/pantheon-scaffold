@@ -313,6 +313,13 @@
         "pr-conflict-label"
       ]
     },
+    ".github/scripts/mitts-or-cargo.sh": {
+      "class": "owned",
+      "hash": "b41a5431b4250b6115115277837cdd0e78b9d16068857479ea443c86077fa95a",
+      "builtins": [
+        "hk"
+      ]
+    },
     ".github/scripts/plumber-assemble-comment.sh": {
       "class": "owned",
       "hash": "9f8c20510fa1d4097ba06c4119e379411e44b117e0450b15421de77743ce5a32",

@@ -45,6 +45,8 @@ options {
   rustComplexity = true
   // A committed merge-conflict marker fails the pre-commit hook and the `Conflict Markers` job, a required check of the ruleset (#675).
   conflictMarkers = true
+  // The pre-push test step builds through Mitts where it is installed (#736, ADR-0061); hk.pkl runs the script this renders.
+  mittsHook = true
   // Plumber also fails a pull request on a security job allowed to fail (securityJobsMustNotBeWeakened, ISSUE-410, Critical). No workflow here has a
   // job-level `continue-on-error`, so the control finds nothing today and blocks one added later (#704).
   plumberSecurityJobs = true

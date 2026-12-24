@@ -338,6 +338,18 @@ local function rustComplexityProblem(opts: Config.Options, without: List<String>
   else if (opts.rustComplexity && without.contains("rust-complexity"))
     "options.rustComplexity is true but options.without leaves out \"rust-complexity\", which is the builtin that uses it. Remove one of the two."
   else
+    mittsHookProblem(opts, without)
+
+/// What is wrong with the `mittsHook` option, or null. The step it changes is the `rust-ci` test step of the `hk` pre-push hook, so without
+/// either builtin, or in a repository that is not Rust, the option is an error rather than a switch that silently changes nothing.
+local function mittsHookProblem(opts: Config.Options, without: List<String>): String? =
+  if (opts.mittsHook && opts.ecosystem != "rust")
+    "options.mittsHook is true but options.ecosystem is \"\(opts.ecosystem)\": Mitts builds Rust only. Remove mittsHook."
+  else if (opts.mittsHook && without.contains("hk"))
+    "options.mittsHook is true but options.without leaves out \"hk\", which holds the step it changes. Remove one of the two."
+  else if (opts.mittsHook && without.contains("rust-ci"))
+    "options.mittsHook is true but options.without leaves out \"rust-ci\", which is what puts the test step in the hook. Remove one of the two."
+  else
     lintersProblem(opts, without)
 
 /// What is wrong with the `markdownlint` and `biome` options, or null. A toggle with its builtin left out is an error rather than a tool that

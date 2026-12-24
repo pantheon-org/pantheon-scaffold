@@ -125,7 +125,7 @@ Feature: init
     Then the exit code is 0
     And the file ".scaffold/config.pkl" contains 'features = "all"'
     And the file ".github/workflows/testing.yml" contains "--all-features"
-    And the file "hk.shared.pkl" contains "--all-features"
+    And the file ".scaffold/hk.shared.pkl" contains "--all-features"
     When I run "check <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
 
@@ -135,7 +135,7 @@ Feature: init
     Then the exit code is 0
     And the file ".scaffold/config.pkl" does not contain "features ="
     And the file ".github/workflows/testing.yml" does not contain "--all-features"
-    And the file "hk.shared.pkl" does not contain "--all-features"
+    And the file ".scaffold/hk.shared.pkl" does not contain "--all-features"
 
   Scenario: --features takes only default or all, and a bad value writes nothing
     Given a new empty repository

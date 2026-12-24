@@ -111,7 +111,7 @@ function toolingFiles(): Mapping<String, GenFiles.GenFile> = new {
   }
 }
 
-/// The steps of the shared hooks module (`hk.shared.pkl`), owned by the runner.
+/// The steps of the shared hooks module (`.scaffold/hk.shared.pkl`), owned by the runner.
 local function sharedPkl(
   hkVersion: String,
   allFeatures: Boolean,
@@ -208,10 +208,10 @@ local function seedPkl(hkVersion: String, present: Mapping<String, Boolean>): St
   """
       amends "package://github.com/jdx/hk/releases/download/v\(hkVersion)/hk@\(hkVersion)#/Config.pkl"
       import "package://github.com/jdx/hk/releases/download/v\(hkVersion)/hk@\(hkVersion)#/Builtins.pkl"
-      import "hk.shared.pkl" as shared
+      import ".scaffold/hk.shared.pkl" as shared
 
       // This file is seeded once by pantheon-scaffold and is yours to edit. The steps every repository shares are in
-      // hk.shared.pkl, which the runner renders and owns: do not edit that file. To add a step of your own, edit a hook below (a module can
+      // .scaffold/hk.shared.pkl, which the runner renders and owns: do not edit that file. To add a step of your own, edit a hook below (a module can
       // define `hooks` only once), for example in the check hook
       //
       //   steps { ...shared.preCommit(); ["my-step"] { glob = List("*.txt"); check = "my-check {{files}}" } }
@@ -242,7 +242,7 @@ local function seedPkl(hkVersion: String, present: Mapping<String, Boolean>): St
 
       """
 
-/// The hook steps the four Rust repositories share (decision 31): `hk.shared.pkl`, owned by the runner, holds the steps, and `hk.pkl` is
+/// The hook steps the four Rust repositories share (decision 31): `.scaffold/hk.shared.pkl`, owned by the runner, holds the steps, and `hk.pkl` is
 /// seeded once, imports it and holds only the hooks. Each repository adds its own steps in `hk.pkl`. `options.features = "all"` is the
 /// library repository's `--all-features` in the pre-push clippy and test steps. Checked against real hk in crates/scaffold-package-tests/tests/hk.rs.
 function files(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
@@ -250,7 +250,7 @@ function files(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
   let (hkVersion = Tools.hkConfigVersion)
   let (complexity = if (opts.rustComplexity && p.has("rust-complexity")) "\(rustComplexity.clippyFlags) " else "")
   new {
-    ["hk.shared.pkl"] = new GenFiles.GenFile {
+    [".scaffold/hk.shared.pkl"] = new GenFiles.GenFile {
       content = sharedPkl(hkVersion, opts.features == "all", opts.prIssue, complexity, opts.mittsHook, p.presentFlags, p.toolFlags)
     }
     ["hk.pkl"] = new GenFiles.GenFile {

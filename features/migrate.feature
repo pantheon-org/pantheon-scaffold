@@ -461,7 +461,7 @@ Feature: migrate
     And the file ".scaffold/config.pkl" contains "markdownlint = true"
     And the file ".scaffold/config.pkl" contains "biome = true"
     And the file ".mise.toml" contains "markdownlint-cli2"
-    And the file "hk.shared.pkl" contains "biome check"
+    And the file ".scaffold/hk.shared.pkl" contains "biome check"
     And the file ".rumdl.toml" does not exist
     And the file ".markdownlint.yaml" contains "MD013: false"
     When I run "check <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
@@ -562,14 +562,14 @@ Feature: migrate
     When I run "migrate --root <repo> --allow-local-package <package>"
     Then the exit code is 0
     And the output contains "seed-kept  hk.pkl"
-    And the output contains "warning    hk.pkl is the repository's own and does not import hk.shared.pkl, so the scaffold's hook steps in hk.shared.pkl never run"
+    And the output contains "warning    hk.pkl is the repository's own and does not import .scaffold/hk.shared.pkl, so the scaffold's hook steps in .scaffold/hk.shared.pkl never run"
     And the output contains "docs/adopting.md#one-off-hkpkl"
     When I run "migrate --root <repo> --allow-local-package <package> --write"
     Then the exit code is 0
     When I run "check <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
-    Then the error contains "warning: hk.pkl is the repository's own and does not import hk.shared.pkl"
+    Then the error contains "warning: hk.pkl is the repository's own and does not import .scaffold/hk.shared.pkl"
     When I run "doctor --root <repo> --allow-local-package <package>"
-    Then the output contains "hk.pkl is the repository's own and does not import hk.shared.pkl"
+    Then the output contains "hk.pkl is the repository's own and does not import .scaffold/hk.shared.pkl"
 
   Scenario: a workflow of the repository's own that runs a Builtin's tools is a duplicate for migrate and check, and fails check --strict
     # #577: claude-code-personalities kept ai-hygiene.yml, which runs ctxharness and aislop through mise tasks, beside the aislop and agent-docs workflows.

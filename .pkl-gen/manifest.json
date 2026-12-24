@@ -178,21 +178,21 @@
     },
     ".github/scripts/cargo-deny-report.sh": {
       "class": "owned",
-      "hash": "9ed91ca1881d9c0d45ecf37018ec507764a254acba45e8c212b2bae0a24714d7",
+      "hash": "76022804fccb076b8b38ed98300617a9dd4fe192264af58cad9ca9e13a70706f",
       "builtins": [
         "cargo-deny"
       ]
     },
     ".github/scripts/cargo-deny.sh": {
       "class": "owned",
-      "hash": "fa054284bfebf7f47fc7912466c5049232f261500077b4b0b80d5e7e9fd3b480",
+      "hash": "6542f621d8eeafebc6321d539af18071e5bdda82e1af061f9751c115652f08f0",
       "builtins": [
         "cargo-deny"
       ]
     },
     ".github/scripts/changed-paths.sh": {
       "class": "owned",
-      "hash": "0b557388ccda9bdeb712e28fb957f660d5cb8a460c8f4ede246ff21bb5f1033b",
+      "hash": "4486c2bc8e1dfe7513e56ef60bf3a31fc936d364c78b902b87a749185f51cf92",
       "builtins": [
         "agnix",
         "aislop",
@@ -435,7 +435,7 @@
     },
     ".github/workflows/cargo-deny.yml": {
       "class": "owned",
-      "hash": "77183c9b0a14fabd8f5dee10affdc7404e4a22100c3191783e93923569b77a67",
+      "hash": "92d7812bffd4153ee31849e15f9ecc627634e59bc53151f54f9c1bb1f0447012",
       "builtins": [
         "cargo-deny"
       ]
@@ -650,7 +650,8 @@
     "presets/claude-hooks.pkl": "7984f34000984087dcff5571b21d207db5b97c9c0283683886f07ac39b7bbdd0",
     "presets/gitignore.pkl": "ffb50b562890054e63aca8a3b39000df086e8ed34fae52dcd1c897626e0ac03b",
     "presets/labels.pkl": "308c3729d9335fadb96ddb2a10334faa3c7dbadd765589020cfa76c3108174ad",
-    "presets/own-deny.pkl": "d38d4d58785dc046fb7ebb4a9eb0d8fcf9a7b7b31d584befbd893f65d8f0d2e9",
+    "presets/own-deny.pkl": "e73dc71036858a4fbe0fe61afccac360a8cf725ec4c732ee2686f1f550794788",
+    "presets/own-layout.pkl": "348008f17b7d3e005995c088457c6875dff8f1504d99788ae7dde4db7b4f8aff",
     "presets/renovate.pkl": "4a16de92ed8785dcf195d993e9ad7d8fc3015ef1d043cc5e5961f7b77c0b7ddc",
     "presets/reporter-worker-deny.pkl": "1ced413e7474e8ffdd3845fe9782b60980c972f83da137df1f0d5692d49510b5",
     "presets/reporter-worker.pkl": "b376b1b8646fabdeff3be36b338b3ec05de87504e75fc378adae428953a389e1",

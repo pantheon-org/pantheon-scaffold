@@ -581,6 +581,8 @@ contract: Dynamic = new Dynamic {
 local movedFiles: List<Dynamic> =
   Moves.declared.toList()
     .filter((m) -> Presence.forOptions(options).has(m.builtin))
+    // A Preset that drops the file at its new path, or writes it elsewhere, has nothing to move to.
+    .filter((m) -> generated.containsKey(m.to))
     .map((m) -> new Dynamic {
       from = m.from
       to = m.to

@@ -11,7 +11,7 @@ const WORKFLOW: &str = ".github/workflows/pr-issue.yml";
 const CHECK: &str = ".github/scripts/check-pr-issue.sh";
 const TEMPLATE: &str = ".github/scripts/check-pr-template.sh";
 const BRANCH: &str = ".github/scripts/check-branch-issue.sh";
-const HK_SHARED: &str = "hk.shared.pkl";
+const HK_SHARED: &str = ".scaffold/hk.shared.pkl";
 
 fn render(options: &str) -> Value {
     let text = format!(

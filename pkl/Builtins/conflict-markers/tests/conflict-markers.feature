@@ -11,7 +11,7 @@ Feature: the conflict-markers builtin
     And the file ".github/workflows/conflict-markers.yml" contains "name: Conflict Markers\n"
     And the file ".github/workflows/conflict-markers.yml" contains "run: bash .github/scripts/check-conflict-markers.sh --tracked"
     And the file ".github/scripts/check-conflict-markers.sh" has the mode "755"
-    And the file "hk.shared.pkl" contains 'check = "bash .github/scripts/check-conflict-markers.sh -- {{files}}"'
+    And the file ".scaffold/hk.shared.pkl" contains 'check = "bash .github/scripts/check-conflict-markers.sh -- {{files}}"'
 
   Scenario: without the option nothing is rendered
     Given a new git repository
@@ -20,7 +20,7 @@ Feature: the conflict-markers builtin
     Then the exit code is 0
     And the file ".github/workflows/conflict-markers.yml" does not exist
     And the file ".github/scripts/check-conflict-markers.sh" does not exist
-    And the file "hk.shared.pkl" does not contain "conflict-markers"
+    And the file ".scaffold/hk.shared.pkl" does not contain "conflict-markers"
 
   Scenario: conflictMarkers on while the builtin is left out fails and names both options
     Given a new empty repository

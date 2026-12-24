@@ -13,6 +13,7 @@ import "presets/claude-hooks.pkl" as claudeHooks
 import "presets/gitignore.pkl" as gitignore
 import "presets/labels.pkl" as labels
 import "presets/own-deny.pkl" as ownDeny
+import "presets/own-layout.pkl" as ownLayout
 import "presets/renovate.pkl" as renovate
 import "presets/rust-ci.pkl" as rustCi
 import "presets/scaffold-check.pkl" as scaffoldCheck
@@ -88,6 +89,7 @@ presets {
   "presets/gitignore.pkl"
   "presets/labels.pkl"
   "presets/own-deny.pkl"
+  "presets/own-layout.pkl"
   "presets/renovate.pkl"
   "presets/reporter-worker.pkl"
   "presets/reporter-worker-deny.pkl"
@@ -102,4 +104,4 @@ workflows = (checksSummary.apply(reporterWorkerDeny.apply(backlogIssue.apply(sca
 // deny.toml and rust-toolchain.toml), toolingFiles the others (and .rumdl.toml and the Claude Code settings).
 local allFiles = (Builtins.standardFiles(options)) { ...Builtins.baseFiles(options); ...Builtins.toolingFiles(options) }
 
-files = claudeHooks.apply(labels.apply(renovate.apply(ownDeny.apply(gitignore.apply(allFiles)))))
+files = claudeHooks.apply(labels.apply(renovate.apply(ownLayout.apply(ownDeny.apply(gitignore.apply(allFiles))))))

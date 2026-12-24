@@ -187,8 +187,8 @@ Feature: Presets
     And the project "preset-context-not-template"
     When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 1
-    And the error contains 'preset: file "deny.toml" is not a template, so it has no context. Change its content with amendFile, or replace the file.'
-    And the file "deny.toml" does not exist
+    And the error contains 'preset: file ".scaffold/deny.toml" is not a template, so it has no context. Change its content with amendFile, or replace the file.'
+    And the file ".scaffold/deny.toml" does not exist
 
   Scenario: a Preset replaces a whole built-in job, render writes it, and check names the replacement
     # #576: replaceJob swaps the job for one of the Preset's own; check passes on it and lists it.

@@ -208,6 +208,14 @@ fn rewrite(path: &Path, change: impl Fn(&str) -> Option<String>) -> Result<(), R
     Ok(())
 }
 
+/// Points every `amends`, `extends` and `import` of `from` in the file at `to` (ADR-0074), when the file is there.
+pub(crate) fn rewrite_import(path: &Path, from: &str, to: &str) -> Result<(), RelocateError> {
+    if !path.is_file() {
+        return Ok(());
+    }
+    rewrite(path, |target| (target == from).then(|| to.to_owned()))
+}
+
 fn rewrite_text(text: &str, change: impl Fn(&str) -> Option<String>) -> String {
     let mut out = String::with_capacity(text.len());
     for line in text.split_inclusive('\n') {

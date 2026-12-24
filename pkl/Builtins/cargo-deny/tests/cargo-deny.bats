@@ -44,3 +44,12 @@ setup() {
   [ "$status" -eq 101 ]
   refute_called "cargo deny"
 }
+
+@test "cargo-deny: passes the policy under .scaffold/ by path" {
+  stub cargo-deny 'echo "cargo-deny 0.20.2"'
+  cd "$WORK"
+  mkdir -p .scaffold && : >.scaffold/deny.toml
+  run bash "$SCRIPTS/cargo-deny.sh"
+  [ "$status" -eq 0 ]
+  assert_called "cargo deny --locked --config .scaffold/deny.toml check"
+}

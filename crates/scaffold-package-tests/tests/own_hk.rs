@@ -11,7 +11,7 @@ fn own() -> String {
 }
 
 fn shared() -> String {
-    content(&render("hk"), "hk.shared.pkl").to_owned()
+    content(&render("hk"), ".scaffold/hk.shared.pkl").to_owned()
 }
 
 /// The text from the line that starts `local <name> = new Mapping` to the first closing brace at column 0.
@@ -76,21 +76,21 @@ fn a_pre_push_hook_runs_clippy_as_the_builtin_does_without_all_features() {
         "the Builtin's clippy command changed: update hk.pkl to match"
     );
     assert!(
-        content(&render("hk-all"), "hk.shared.pkl").contains(
+        content(&render("hk-all"), ".scaffold/hk.shared.pkl").contains(
             r#"check = "cargo clippy --workspace --all-targets --all-features --locked -- -D warnings""#
         ),
         "the Builtin's all-features clippy command changed"
     );
     let with_complexity = render_composition(&[], "rustComplexity = true");
     assert!(
-        with_complexity["hk.shared.pkl"].contains(
+        with_complexity[".scaffold/hk.shared.pkl"].contains(
             r#"check = "cargo clippy --workspace --all-targets --locked -- -W clippy::cognitive_complexity -W clippy::too_many_lines -W clippy::too_many_arguments -W clippy::type_complexity -D warnings""#
         ),
         "the Builtin's rustComplexity clippy command changed: update hk.pkl to match"
     );
     let all = render_composition(&[], "rustComplexity = true; features = \"all\"");
     assert!(
-        all["hk.shared.pkl"].contains(
+        all[".scaffold/hk.shared.pkl"].contains(
             r#"check = "cargo clippy --workspace --all-targets --all-features --locked -- -W clippy::cognitive_complexity -W clippy::too_many_lines -W clippy::too_many_arguments -W clippy::type_complexity -D warnings""#
         ),
         "the Builtin's all-features rustComplexity clippy command changed"
@@ -108,7 +108,7 @@ fn the_pre_push_hook_runs_the_workspace_tests_without_scaffold_features() {
         "the hook must clear the hook's GIT_* variables before running the tests: {push}"
     );
     assert!(
-        render_composition(&[], "mittsHook = true")["hk.shared.pkl"].contains(
+        render_composition(&[], "mittsHook = true")[".scaffold/hk.shared.pkl"].contains(
             r#"check = "bash .github/scripts/mitts-or-cargo.sh test --workspace --locked""#
         ),
         "the Builtin's Mitts test command changed: update hk.pkl to match"
@@ -195,7 +195,7 @@ fn the_pre_push_hook_runs_the_branch_check_the_pr_issue_builtin_renders() {
         "{push}"
     );
     let with_pr_issue = render_composition(&[], "prIssue = true");
-    let with_pr = &with_pr_issue["hk.shared.pkl"];
+    let with_pr = &with_pr_issue[".scaffold/hk.shared.pkl"];
     assert!(with_pr.contains(r#"["issue-branch"]"#), "{with_pr}");
     assert!(
         with_pr.contains(r#"check = "bash .github/scripts/check-branch-issue.sh""#),
@@ -266,7 +266,8 @@ fn the_pre_push_hook_runs_the_branch_skew_check_the_branch_skew_builtin_renders(
         "the Builtin's pre-push step changed: update hk.pkl to match"
     );
     assert!(
-        !render_composition(&["branch-skew"], "")["hk.shared.pkl"].contains("branch-skew"),
+        !render_composition(&["branch-skew"], "")[".scaffold/hk.shared.pkl"]
+            .contains("branch-skew"),
         "the Builtin's step is no longer gated on the branch-skew builtin"
     );
 }

@@ -81,12 +81,12 @@ fn the_converted_configs_are_content_with_no_template_or_context() {
         ".github/ISSUE_TEMPLATE/spike.yml",
         ".github/ISSUE_TEMPLATE/documentation.yml",
         ".github/ISSUE_TEMPLATE/question.yml",
-        "hk.shared.pkl",
+        ".scaffold/hk.shared.pkl",
         "hk.pkl",
         "mise.toml",
         ".mise.toml",
         ".agnix.toml",
-        "deny.toml",
+        ".scaffold/deny.toml",
     ] {
         let file = files
             .iter()

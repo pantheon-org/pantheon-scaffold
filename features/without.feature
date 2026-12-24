@@ -38,7 +38,7 @@ Feature: leaving builtins out
     And I commit everything
     When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
-    And the file "hk.shared.pkl" does not exist
+    And the file ".scaffold/hk.shared.pkl" does not exist
     And the file "hk.pkl" exists
 
   Scenario: leaving out a builtin that another needs fails and names both

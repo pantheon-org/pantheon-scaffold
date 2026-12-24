@@ -229,7 +229,7 @@ records the decision.
 
 The two halves cover different moments. A git hook runs before a pull request exists, so it can only see the branch; the workflow sees the
 description, and is the one GitHub can require. Together they make the issue exist before the code does. The branch half reaches a consumer
-through `hk.shared.pkl`, which the `hk` Builtin renders, and it is gated on the same option.
+through `.scaffold/hk.shared.pkl`, which the `hk` Builtin renders, and it is gated on the same option.
 
 The `no-issue-needed` label is not in `.github/labels.txt`, which is `pantheon-adr`'s file apart from the two kind labels the issue type replaced: create it once under **Issues** →
 **Labels** → **New label**, as `docs-not-needed` was created for the docs check. An import of a ruleset is create-only, so a repository that
@@ -503,7 +503,7 @@ Neither scanner runs through a third-party action: each pinned release is downlo
 
 `options.secretScanners` (both by default) says which scanners are on. Leaving `betterleaks` out removes its job, its two scripts, the `.betterleaks.toml` seed, the hook step and the pin; leaving `kingfisher` out removes only its job. An empty list, a repeat, or a list while `without` leaves out `secrets` is a render error ([adopting.md](adopting.md#the-options)).
 
-The gate also runs locally. While `betterleaks` is on, the owned `hk.shared.pkl` has a `betterleaks` pre-commit step (`betterleaks git --pre-commit --staged --redact --no-banner`, with `--config .betterleaks.toml` when the seed exists) and `.mise.toml` pins the same `Tools.betterleaks` the workflow downloads. The step checks `command -v betterleaks` first: on a machine without it the commit passes, after saying the scan was skipped and that `mise install` installs it, so the hook warns and does not block. The CI job is the backstop for a commit made with `--no-verify`, in the web editor or by a bot.
+The gate also runs locally. While `betterleaks` is on, the owned `.scaffold/hk.shared.pkl` has a `betterleaks` pre-commit step (`betterleaks git --pre-commit --staged --redact --no-banner`, with `--config .betterleaks.toml` when the seed exists) and `.mise.toml` pins the same `Tools.betterleaks` the workflow downloads. The step checks `command -v betterleaks` first: on a machine without it the commit passes, after saying the scan was skipped and that `mise install` installs it, so the hook warns and does not block. The CI job is the backstop for a commit made with `--no-verify`, in the web editor or by a bot.
 
 Checked by `crates/scaffold-package-tests/tests/secrets.rs` (the files, the hook step, the pin, the scanner option, triggers, permissions, pins, comment guards, the kingfisher conditions and `actionlint`) and `pkl/Builtins/secrets/tests/betterleaks-scan.bats` and `pkl/Builtins/secrets/tests/betterleaks-assemble-comment.bats` (the scripts, with betterleaks stubbed).
 
@@ -570,7 +570,7 @@ A folder that a tool writes (a build, a package manager, a test runner, the scaf
 | Where | What it runs |
 |---|---|
 | `.github/workflows/no-cache-files.yml`, job `No Cache Files` | `bash .github/scripts/check-no-cache-files.sh --tracked` on every pull request to `main` and every push to `main`. No path filter, so it always reports a conclusion and can be required. Offline, no build, five minutes at most |
-| The `no-cache-files` step of the `hk` pre-commit hook (`hk.shared.pkl`) | the same script on the staged files. A deletion being committed is not checked, so removing a cache folder is always allowed |
+| The `no-cache-files` step of the `hk` pre-commit hook (`.scaffold/hk.shared.pkl`) | the same script on the staged files. A deletion being committed is not checked, so removing a cache folder is always allowed |
 | `render` (and `upgrade`, which ends in one) and `doctor` | the runner reads the folder list from the script's `cache_dirs` line in the contract, lists what git tracks, and prints one `warning:` per tracked cache folder, with the fix, before anything is written. It never changes an exit code ([doctor.md](doctor.md#what-it-reports)) |
 
 The script matches whole folder names at any depth (`target/` and `crates/a/target/`, not `target.md` or `my.cache/`), and a name with a slash matches only those folders in that order. It names the outermost match once, and prints `git rm -r --cached <folder>` and the `.gitignore` line that fix it.
@@ -596,7 +596,7 @@ A conflict resolved by hand can leave a merge-conflict marker behind in a file t
 | Where | What it runs |
 |---|---|
 | `.github/workflows/conflict-markers.yml`, job `Conflict Markers` | `bash .github/scripts/check-conflict-markers.sh --tracked` on every pull request to `main` and every push to `main`. No path filter, so it always reports a conclusion and can be required. Offline, no build, five minutes at most |
-| The `conflict-markers` step of the `hk` pre-commit hook (`hk.shared.pkl`) | the same script on the staged files, after `--`. It reads the staged text (`git grep --cached`), not the working tree, so a marker fixed on disk but not staged still fails and a deleted file has nothing to check |
+| The `conflict-markers` step of the `hk` pre-commit hook (`.scaffold/hk.shared.pkl`) | the same script on the staged files, after `--`. It reads the staged text (`git grep --cached`), not the working tree, so a marker fixed on disk but not staged still fails and a deleted file has nothing to check |
 
 A marker is a line that starts with seven `<` or seven `>` followed by a space or the end of the line, or a line of exactly seven `=`: the regular expression `^(<{7}( |$)|>{7}( |$)|={7}$)`, from `Nitjsefnie/Overflow` (MIT). The script lists each `path:line` and how to fix it. It exits 0 when clean, 1 on a marker, 2 on a usage error and 3 when `git` could not search, so a search that did not run is never read as a clean tree.
 
@@ -640,11 +640,11 @@ CI tests a pull request merged with `main`; the `hk` pre-push hook tests the bra
 | File | What it holds |
 |---|---|
 | `.github/scripts/check-branch-skew.sh` (through `Builtins.toolingFiles(options)`, executable) | Fetches `origin main` quietly, and when `origin/main` is not an ancestor of `HEAD`, compares the files `main` changed since the merge base with the files the branch changed. A file in both fails the push: the script names each one and prints `git merge origin/main` as the fix. A rename counts under both its paths |
-| The `branch-skew` step of the `hk` pre-push hook (`hk.shared.pkl`) | `bash .github/scripts/check-branch-skew.sh`, with no file list: it compares commits, not staged files |
+| The `branch-skew` step of the `hk` pre-push hook (`.scaffold/hk.shared.pkl`) | `bash .github/scripts/check-branch-skew.sh`, with no file list: it compares commits, not staged files |
 
 The script is silent and exits 0 when there is nothing to compare: on `main` or `master`, on a detached `HEAD`, when `origin` cannot be fetched (offline, or no `origin` remote), when `origin/main` is already an ancestor of the branch, when the two share no history, and when `main` moved but touched no file the branch changed. It reads the base branch as `main`.
 
-A repository that does not want the check leaves the builtin out with `without { "branch-skew" }`: the next render deletes the script and drops the step from `hk.shared.pkl`. Adapted from `block/buzz` at 5414efb (`scripts/check-branch-skew.sh`). Its companion warn-only lane for a push of a ref that is not the checked-out `HEAD` is not ported: that lane exists because buzz's checks are path-scoped, and these are not ([issue #206](https://github.com/pantheon-org/pantheon-scaffold/issues/206)).
+A repository that does not want the check leaves the builtin out with `without { "branch-skew" }`: the next render deletes the script and drops the step from `.scaffold/hk.shared.pkl`. Adapted from `block/buzz` at 5414efb (`scripts/check-branch-skew.sh`). Its companion warn-only lane for a push of a ref that is not the checked-out `HEAD` is not ported: that lane exists because buzz's checks are path-scoped, and these are not ([issue #206](https://github.com/pantheon-org/pantheon-scaffold/issues/206)).
 
 Checked by `crates/scaffold-package-tests/tests/branch_skew.rs` (the script, the step, `without`, another ecosystem), `pkl/Builtins/branch-skew/tests/check-branch-skew.bats` (the script against a bare `origin` on disk), `crates/scaffold-package-tests/tests/own_hk.rs` (this repository's hand-written `hk.pkl` runs the same step) and `pkl/Builtins/branch-skew/tests/branch-skew.feature` (`render` with the builtin on and left out).
 

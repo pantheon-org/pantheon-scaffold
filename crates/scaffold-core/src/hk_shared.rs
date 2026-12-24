@@ -4,14 +4,13 @@
 //! then never run, and nothing says so. `migrate`, `check`, `render` and `doctor` warn.
 
 use std::path::Path;
-use std::sync::LazyLock;
-
-use regex::Regex;
 
 use crate::contract::Contract;
 
 /// The shared steps the hk Builtin renders and owns.
 pub const SHARED: &str = "hk.shared.pkl";
+/// Where a consumer gets it (ADR-0074). The package's own repository keeps it at the root.
+pub const MOVED: &str = ".scaffold/hk.shared.pkl";
 /// The hooks file it seeds, which a repository may already have.
 pub const HOOKS: &str = "hk.pkl";
 
@@ -19,19 +18,26 @@ pub const HOOKS: &str = "hk.pkl";
 /// repository has no `hk.pkl` (the seed will import it) or the hk Builtin is left out.
 #[must_use]
 pub fn warnings(contract: &Contract, root: &Path) -> Vec<String> {
-    static IMPORT: LazyLock<Regex> =
-        LazyLock::new(|| Regex::new(r#"(?m)^[ \t]*import[ \t]+"hk\.shared\.pkl""#).expect("valid"));
-    if !contract.files.iter().any(|f| f.path == SHARED) {
+    let Some(shared) = [MOVED, SHARED]
+        .into_iter()
+        .find(|shared| contract.files.iter().any(|f| f.path == *shared))
+    else {
         return Vec::new();
-    }
+    };
     let Ok(text) = std::fs::read_to_string(root.join(HOOKS)) else {
         return Vec::new();
     };
-    if IMPORT.is_match(&text) {
+    let quoted = format!("\"{shared}\"");
+    let imports = text.lines().any(|line| {
+        line.trim_start()
+            .strip_prefix("import")
+            .is_some_and(|rest| rest.trim_start().starts_with(&quoted))
+    });
+    if imports {
         return Vec::new();
     }
     vec![format!(
-        "{HOOKS} is the repository's own and does not import {SHARED}, so the scaffold's hook steps in {SHARED} never run. Fix: adopt them with the one-off steps in docs/adopting.md#one-off-hkpkl, which keep your own steps, or leave the hk Builtin out with `without {{ \"hk\" }}` in the options of the scaffold config"
+        "{HOOKS} is the repository's own and does not import {shared}, so the scaffold's hook steps in {shared} never run. Fix: adopt them with the one-off steps in docs/adopting.md#one-off-hkpkl, which keep your own steps, or leave the hk Builtin out with `without {{ \"hk\" }}` in the options of the scaffold config"
     )]
 }
 
@@ -95,5 +101,21 @@ mod tests {
         assert!(warnings(&contract(&[SHARED, HOOKS]), dir.path()).is_empty());
         put(dir.path(), HOOKS, INLINE);
         assert!(warnings(&contract(&[HOOKS]), dir.path()).is_empty());
+    }
+
+    #[test]
+    fn the_moved_shared_module_is_the_one_a_consumer_must_import() {
+        let dir = tempfile::tempdir().unwrap();
+        let contract = contract(&[MOVED, HOOKS]);
+        put(dir.path(), HOOKS, "import \"hk.shared.pkl\" as shared\n");
+        assert!(
+            warnings(&contract, dir.path())[0].contains("does not import .scaffold/hk.shared.pkl")
+        );
+        put(
+            dir.path(),
+            HOOKS,
+            "  import  \".scaffold/hk.shared.pkl\" as shared\n",
+        );
+        assert!(warnings(&contract, dir.path()).is_empty());
     }
 }

@@ -121,7 +121,7 @@ fn expected_a() -> Vec<Expected> {
                 sc("check-toolchain-version.sh"),
                 wf("cargo-deny.yml"),
                 wf("rust-ci.yml"),
-                "deny.toml".into(),
+                ".scaffold/deny.toml".into(),
             ],
             true,
         ),
@@ -187,7 +187,12 @@ fn expected_b() -> Vec<Expected> {
         ),
         e("dependabot", &[], vec![DEPENDABOT.into()], false),
         e("gitignore", &[], paths(&[".gitignore"]), false),
-        e("hk", &[], paths(&["hk.pkl", "hk.shared.pkl"]), false),
+        e(
+            "hk",
+            &[],
+            paths(&["hk.pkl", ".scaffold/hk.shared.pkl"]),
+            false,
+        ),
         e(
             "inline-scripts",
             &[],
@@ -408,7 +413,7 @@ const READ_PRESENCE: [&str; 7] = [
     ".github/workflows/checks-summary.yml",
     ".mise.toml",
     "mise.toml",
-    "hk.shared.pkl",
+    ".scaffold/hk.shared.pkl",
     "hk.pkl",
     ".rumdl.toml",
     ".github/workflows/zizmor.yml",
@@ -545,7 +550,7 @@ fn mise_and_hk_are_not_hard_requirements_a_repository_can_supply_mise_toml_and_h
     let r = render(&["mise", "hk"], "");
     assert!(!r.contains_key("mise.toml"));
     assert!(!r.contains_key(".mise.toml"));
-    assert!(!r.contains_key("hk.shared.pkl"));
+    assert!(!r.contains_key(".scaffold/hk.shared.pkl"));
     assert!(r.contains_key(&wf("scaffold-check.yml")));
     assert!(r.contains_key(&wf("rust-ci.yml")));
 }
@@ -641,7 +646,7 @@ fn in_an_adopted_repository_leaving_a_builtin_out_deletes_the_files_it_rendered_
     assert_eq!(cli_render(repo.path(), &["plumber", "hk"]).0, 0);
     assert!(!has(repo.path(), ".plumber.yaml"));
     assert!(!has(repo.path(), &wf("plumber.yml")));
-    assert!(!has(repo.path(), "hk.shared.pkl"));
+    assert!(!has(repo.path(), ".scaffold/hk.shared.pkl"));
     // hk.pkl was seeded: it is never deleted, and it now imports a file that is gone, which the docs say.
     assert!(has(repo.path(), "hk.pkl"));
     assert!(has(repo.path(), &wf("rust-ci.yml")));

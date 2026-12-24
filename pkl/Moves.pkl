@@ -20,4 +20,21 @@ class Move {
 }
 
 /// Every move, oldest first.
-declared: Listing<Move> = new {}
+declared: Listing<Move> = new {
+  new {
+    builtin = "cargo-deny"
+    from = "deny.toml"
+    to = ".scaffold/deny.toml"
+    since = "0.12.0"
+    reason = "consumer config lives under .scaffold/"
+    manual = "run `cargo deny --config .scaffold/deny.toml check` in your own scripts and tasks, and use the new path in a Preset that names the file"
+  }
+  new {
+    builtin = "hk"
+    from = "hk.shared.pkl"
+    to = ".scaffold/hk.shared.pkl"
+    since = "0.12.0"
+    reason = "consumer config lives under .scaffold/"
+    manual = "render rewrites `import \"hk.shared.pkl\"` in hk.pkl; change any other import of the file, and a Preset that names it"
+  }
+}

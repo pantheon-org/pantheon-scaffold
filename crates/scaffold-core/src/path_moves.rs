@@ -90,6 +90,25 @@ pub fn git_move(root: &Path, from: &str, to: &str) -> Result<(), String> {
         .ok_or_else(|| format!("git mv {from} {to} failed"))
 }
 
+/// Keeps the seeded pkl files at the root importing a moved pkl module: they are the repository's own, so `render` rewrites
+/// nothing else in them.
+///
+/// # Errors
+/// Returns the message when a file cannot be read or written.
+pub fn repoint(contract: &Contract, root: &Path, from: &str, to: &str) -> Result<(), String> {
+    let is_pkl = |path: &str| Path::new(path).extension().is_some_and(|e| e == "pkl");
+    if !is_pkl(from) {
+        return Ok(());
+    }
+    for f in &contract.files {
+        if f.class == FileClass::Seed && is_pkl(&f.path) && !f.path.contains('/') {
+            let file = resolve_inside(root, &f.path).map_err(|e| e.to_string())?;
+            crate::relocate::rewrite_import(&file, from, to).map_err(|e| e.to_string())?;
+        }
+    }
+    Ok(())
+}
+
 /// Puts back every file that a version newer than `target` moved, for a downgrade: the older package does not know the list.
 /// Returns one line per move made. Nothing moves when the guard refuses or an old path is taken.
 ///
@@ -125,6 +144,7 @@ pub fn undo(
     let mut manifest = read_manifest(root).map_err(|e| e.to_string())?;
     for m in back {
         git_move(root, &m.to, &m.from)?;
+        repoint(contract, root, &m.to, &m.from)?;
         if let Some(entry) = manifest.files.remove(&m.to) {
             manifest.files.insert(m.from.clone(), entry);
         }
@@ -306,6 +326,52 @@ mod tests {
         let report = apply(&after, &repo.root, &Options::default()).unwrap();
         assert!(report.refusals[0].starts_with("not a git repository"));
         assert!(has(&repo.root, "s.json"));
+    }
+
+    #[test]
+    fn a_moved_pkl_module_stays_imported_by_the_seeded_file_at_the_root() {
+        let hooks = "amends \"package://x/hk@1#/Config.pkl\"\nimport \"hk.shared.pkl\" as shared\nlocal mine = 1\n";
+        let repo = git_repo(&[
+            ("hk.shared.pkl", "a\n"),
+            ("hk.pkl", hooks),
+            ("own.pkl", "import \"hk.shared.pkl\"\n"),
+        ]);
+        let contract = contract_of(vec![
+            owned(".scaffold/hk.shared.pkl", "a\n", Mode::Regular),
+            seed("hk.pkl", "x\n"),
+        ]);
+
+        repoint(
+            &contract,
+            &repo.root,
+            "hk.shared.pkl",
+            ".scaffold/hk.shared.pkl",
+        )
+        .unwrap();
+        assert_eq!(
+            get(&repo.root, "hk.pkl"),
+            hooks.replace("\"hk.shared.pkl\"", "\".scaffold/hk.shared.pkl\"")
+        );
+        // Only a file the contract seeds is rewritten: the rest is the owner's, and the move's `manual` text says so.
+        assert_eq!(get(&repo.root, "own.pkl"), "import \"hk.shared.pkl\"\n");
+
+        repoint(
+            &contract,
+            &repo.root,
+            ".scaffold/hk.shared.pkl",
+            "hk.shared.pkl",
+        )
+        .unwrap();
+        assert_eq!(get(&repo.root, "hk.pkl"), hooks);
+    }
+
+    #[test]
+    fn a_moved_file_that_is_not_pkl_rewrites_nothing() {
+        let hooks = "import \"deny.toml\"\n";
+        let repo = git_repo(&[("hk.pkl", hooks)]);
+        let contract = contract_of(vec![seed("hk.pkl", "x\n")]);
+        repoint(&contract, &repo.root, "deny.toml", ".scaffold/deny.toml").unwrap();
+        assert_eq!(get(&repo.root, "hk.pkl"), hooks);
     }
 
     #[test]

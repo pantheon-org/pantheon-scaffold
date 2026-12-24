@@ -222,7 +222,7 @@ fn the_rendered_workflow_passes_actionlint() {
 }
 
 fn shared_hooks(contract: &Value) -> &str {
-    content(contract, "hk.shared.pkl")
+    content(contract, ".scaffold/hk.shared.pkl")
 }
 
 #[test]

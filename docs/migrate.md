@@ -91,7 +91,7 @@ The report says what it found, one line each: `tool       markdown lint: markdow
 
 ## A kept `hk.pkl`
 
-`hk.pkl` is a seed, so a repository that already has one keeps it (`seed-kept  hk.pkl`). The hk Builtin still renders `hk.shared.pkl`, which holds the hook steps every repository shares, and only an `hk.pkl` that imports it runs them. When the kept `hk.pkl` has no `import "hk.shared.pkl"` line, `migrate` prints a `warning` line under the report, and `check`, `render` and `doctor` keep warning until it does. The two ways out (adopt the shared steps, or leave the hk Builtin out with `without { "hk" }`) are in [adopting.md](adopting.md#one-off-hkpkl).
+`hk.pkl` is a seed, so a repository that already has one keeps it (`seed-kept  hk.pkl`). The hk Builtin still renders `.scaffold/hk.shared.pkl`, which holds the hook steps every repository shares, and only an `hk.pkl` that imports it runs them. When the kept `hk.pkl` has no `import "hk.shared.pkl"` line, `migrate` prints a `warning` line under the report, and `check`, `render` and `doctor` keep warning until it does. The two ways out (adopt the shared steps, or leave the hk Builtin out with `without { "hk" }`) are in [adopting.md](adopting.md#one-off-hkpkl).
 
 ## A workflow that duplicates a Builtin
 

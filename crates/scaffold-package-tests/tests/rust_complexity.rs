@@ -8,7 +8,7 @@ use serde_json::Value;
 
 const CLIPPY_TOML: &str = "clippy.toml";
 const RUST_CI: &str = ".github/workflows/rust-ci.yml";
-const HOOKS: &str = "hk.shared.pkl";
+const HOOKS: &str = ".scaffold/hk.shared.pkl";
 const PLAIN_CLIPPY: &str = "cargo clippy --workspace --all-targets --locked -- -D warnings";
 
 fn try_render(options: &str) -> Result<Value, String> {

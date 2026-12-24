@@ -25,7 +25,7 @@ fn the_slice_renders_the_three_workflows_seven_verbatim_files_and_no_external_fi
             ".github/workflows/cargo-deny.yml",
             ".github/workflows/inline-scripts.yml",
             ".github/workflows/rust-ci.yml",
-            "deny.toml",
+            ".scaffold/deny.toml",
             "rust-toolchain.toml",
         ]
     );
@@ -85,12 +85,12 @@ fn check_toolchain_version_sh_is_byte_for_byte_the_asset_and_executable() {
 
 #[test]
 fn deny_toml_renders_as_valid_toml_with_the_shared_licence_list_and_is_not_executable() {
-    let toml = parse_toml(content(&SLICE, "deny.toml"));
+    let toml = parse_toml(content(&SLICE, ".scaffold/deny.toml"));
     let allow = toml["licenses"]["allow"]
         .as_array()
         .expect("licenses.allow");
     assert!(allow.iter().any(|l| l.as_str() == Some("Apache-2.0")));
-    assert_eq!(mode(&SLICE, "deny.toml"), "0644");
+    assert_eq!(mode(&SLICE, ".scaffold/deny.toml"), "0644");
 }
 
 #[test]
@@ -200,13 +200,19 @@ fn rust_ci_caches_cargo_right_after_the_toolchain_install() {
 /// Non-circular byte fidelity: the git blob hash of what pkl renders must equal the blob hash of the pinned upstream file. This is the
 /// TypeScript tests for the files that are still byte for byte pantheon-adr's. `check-toolchain-version.sh` is no longer one of them:
 /// it reads the rust pin from the owned `.mise.toml`, and neither is `rust-toolchain.toml`, which carries the comment that explains the
-/// pin (#311); the tests below check those differences instead.
+/// pin (#311), nor `cargo-deny.sh`, which passes the policy under `.scaffold/` (#388); the tests below check those differences instead.
 #[test]
 fn each_verbatim_file_renders_byte_for_byte_as_the_pinned_pantheon_adr_file() {
     let blobs = upstream_json("blobs.json");
     let blobs = blobs.as_object().expect("blobs.json is an object");
-    assert_eq!(blobs.len(), 3);
-    for (path, blob) in blobs {
+    assert_eq!(blobs.len(), 2);
+    for (name, blob) in blobs {
+        // The blobs keep pantheon-adr's names; a consumer gets the policy under .scaffold/ (ADR-0074).
+        let path = if name == "deny.toml" {
+            ".scaffold/deny.toml"
+        } else {
+            name
+        };
         assert_eq!(
             git_blob_sha(content(&SLICE, path)),
             blob.as_str().unwrap(),

@@ -55,7 +55,7 @@ fn git_records_the_nine_shared_scripts_as_100755_and_the_configs_as_100644_after
     for path in [
         ".rumdl.toml",
         ".claude/settings.json",
-        "deny.toml",
+        ".scaffold/deny.toml",
         "rust-toolchain.toml",
     ] {
         assert_eq!(m[path], "100644", "{path}");

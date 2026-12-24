@@ -6,7 +6,7 @@ use scaffold_package_tests::repo::temp_dir;
 use serde_json::Value;
 
 const PINS: &str = ".mise.toml";
-const HOOKS: &str = "hk.shared.pkl";
+const HOOKS: &str = ".scaffold/hk.shared.pkl";
 const TASKS: &str = "mise.toml";
 const RUMDL: &str = ".rumdl.toml";
 

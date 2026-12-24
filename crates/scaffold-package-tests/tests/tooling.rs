@@ -88,7 +88,7 @@ fn the_tooling_files_are_the_nine_shared_scripts_check_toolchain_version_sh_the_
             ".github/scripts/set-issue-fields.sh",
             ".github/scripts/sync-labels.sh",
             ".rumdl.toml",
-            "deny.toml",
+            ".scaffold/deny.toml",
             "rust-toolchain.toml",
         ]
     );
@@ -102,7 +102,7 @@ fn all_nine_shared_scripts_render_executable_and_every_config_renders_not_execut
     for path in [
         ".rumdl.toml",
         ".claude/settings.json",
-        "deny.toml",
+        ".scaffold/deny.toml",
         "rust-toolchain.toml",
     ] {
         assert_eq!(mode(&CONTRACT, path), "0644", "{path}");

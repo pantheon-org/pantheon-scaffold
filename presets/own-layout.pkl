@@ -1,0 +1,7 @@
+// This repository keeps its root layout (ADR-0064), so the files a consumer gets under .scaffold/ are written at the root here.
+import "../pkl/GenFiles.pkl"
+
+function apply(files: Mapping<String, GenFiles.GenFile>): Mapping<String, GenFiles.GenFile> =
+  files.toMap()
+    .mapKeys((path, _) -> if (path == ".scaffold/hk.shared.pkl") "hk.shared.pkl" else path)
+    .toMapping()

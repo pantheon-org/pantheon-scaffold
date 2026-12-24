@@ -7,7 +7,7 @@ use scaffold_package_tests::repo::temp_dir;
 use serde_json::Value;
 
 const SCRIPT: &str = ".github/scripts/check-branch-skew.sh";
-const HK_SHARED: &str = "hk.shared.pkl";
+const HK_SHARED: &str = ".scaffold/hk.shared.pkl";
 const STEP: &str = "[\"branch-skew\"]";
 
 fn render(options: &str) -> Value {

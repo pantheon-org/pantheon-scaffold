@@ -361,6 +361,7 @@ mod tests {
             builtin_tools: None,
             duplicate_ignore: None,
             presets: Some(vec!["presets/x.pkl".to_owned()]),
+            deprecations: None,
         }
     }
 

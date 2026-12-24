@@ -1,14 +1,14 @@
-# Reviews an issue when it is opened or reopened, or by hand, and sets its
-# Readiness field: Ready when the review passes an issue whose author has
-# write access to the repository, Backlog otherwise, with the needs-human label on a
-# failing review. The review is decision support: a person makes the final
-# call and can change Readiness at any time.
+# Reviews an issue when it is opened or reopened, or by hand. When the review
+# passes an issue whose author has write access to the repository, it moves
+# the issue's Status from the backlog category to the first planned status;
+# a failing review adds the needs-human label. The review is decision support:
+# a person makes the final call and can change the Status at any time.
 #
 # The model runs with no token, no checkout credentials and no tool: a script
 # gathers the issue, the project's comments, the lines it cites, its links and
 # its branches, and passes them as text. A second job, without the provider
-# key, posts one marked comment and sets the field. With no key set it posts a
-# notice and stops.
+# key, posts one marked comment and sets the Status. With no key set it posts
+# a notice and stops.
 name: Issue review
 'on':
   issues:
@@ -111,7 +111,7 @@ jobs:
       with:
         persist-credentials: false
         sparse-checkout: .github/scripts
-    - name: Comment, set Readiness, and label a failing review
+    - name: Comment, set the Status, and label a failing review
       run: |-
         printf '%s' "$ENCODED" | base64 -d > "$RUNNER_TEMP/verdict.txt"
         VERDICT="$RUNNER_TEMP/verdict.txt" bash .github/scripts/issue-review-apply.sh
@@ -119,5 +119,4 @@ jobs:
         GH_TOKEN: ${{ github.token }}
         GH_REPO: ${{ github.repository }}
         ISSUE: ${{ github.event.issue.number || inputs.issue }}
-        FIELD_ID: '51745934'
         ENCODED: ${{ needs.review.outputs.verdict }}

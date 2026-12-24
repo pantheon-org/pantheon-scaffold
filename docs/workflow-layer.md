@@ -282,7 +282,7 @@ same page in the body of one pinned issue, so it can be read on GitHub without a
 
 | Part | What it does |
 |---|---|
-| `.github/workflows/backlog-issue.yml` | job `Publish the backlog issue`, on every `issues` event that can move the order (`opened`, `edited`, `closed`, `reopened`, `deleted`, `transferred`, `labeled`, `unlabeled`, `typed`, `untyped`), nightly at 03:23 UTC and by hand. It installs the pinned tools with mise and runs `pantheon-scaffold backlog publish` with the job's token. The job holds `contents: read`, `issues: write` and `pull-requests: read`, and no `contents: write`, so the page is never a commit. A concurrency group cancels the runs in progress, so a burst of edits ends in one write, and the job skips the `edited` event of the backlog issue itself |
+| `.github/workflows/backlog-issue.yml` | job `Publish the backlog issue`, on every `issues` event that can move the order (`opened`, `edited`, `closed`, `reopened`, `deleted`, `transferred`, `labeled`, `unlabeled`, `typed`, `untyped`), when an `Issue review` run completes where `options.issueReview` is set (a `workflow_run` trigger, since the review's Status write with the workflow token starts no other workflow; it carries a `zizmor: ignore[dangerous-triggers]` comment with the reason, #757), nightly at 03:23 UTC and by hand. It installs the pinned tools with mise and runs `pantheon-scaffold backlog publish` with the job's token. The job holds `contents: read`, `issues: write` and `pull-requests: read`, and no `contents: write`, so the page is never a commit. A concurrency group cancels the runs in progress, so a burst of edits ends in one write, and the job skips the `edited` event of the backlog issue itself |
 | `needs-human` in `.github/labels.txt` | the label that moves an issue to the page's "Needs a person" section, created by `sync-labels` |
 | `pantheon-scaffold backlog publish` | reads every issue over GraphQL (`gh api graphql`), renders the page and writes it into the oldest open issue whose body starts with `<!-- pantheon-scaffold:backlog -->`. It writes nothing when the body is already the page, edits it when it is not, and creates the issue (titled `Backlog`) when there is none. An issue that is not pinned is pinned; a pin GitHub refuses (three issues are already pinned) is a warning, and the page is still written. It then gives each open Renovate Dependency Dashboard of another type the issue type `Dashboard`, because Renovate cannot set one: it reads the repository's issue types first and sends nothing where there is no `Dashboard` type, sends only the type (`PATCH` with `type=Dashboard`, never a body), and warns, without failing, when GitHub refuses the change or drops it (GitHub ignores a type change from a token without push access, and the job's token has `contents: read`). `--dry-run` prints the page and says what it would do, including which dashboard it would type. `render` and `publish` take `--issues <file>`, a saved GraphQL payload, in place of the live read; it names the branches too when its `data.repository.refs.nodes` array does (the live read lists `refs/heads/` with another query), and the `timelineItems` and `subIssuesSummary` fields of a node when it has them. The Type and Effort cells are pill images, one SVG per value in [`docs/assets/pills/`](assets/pills), linked by their `raw.githubusercontent.com` URL on `main` (a consumer's page loads them from this repository); an unset value shows `—` and a value the field no longer offers shows as plain text. The runner and release commands are listed in the [CLI reference](cli-reference.md#pantheon-scaffold-backlog) and the [release reference](release-reference.md#scaffold-release-backlog) |
 
@@ -291,15 +291,30 @@ person** (the `needs-human` label), **Blocked** (an open issue in its `blockedBy
 **Possibly shipped** (nothing above claims it and it looks finished: a merged pull request of this repository said `Refs #N` for an issue that is not a `Feature` and its description lists no `Remaining:` work, every `## Acceptance criteria` checkbox is ticked with at least one box, or a `Feature` has sub-issues and none is open), and otherwise a table under its priority. The page shows "Possibly shipped" after "Needs a person", so the candidates to close come first; it closes and labels nothing, and `scaffold-release backlog check` prints the same list without failing. A pull request counts only when its description names the issue as `Refs #N` or with a closing keyword: a changelog mention (release-please's release pull request) names nothing, HTML comments and fenced code are ignored, and `OWNER/REPO#N` is another repository's issue. A second query reads, for open issues only, the newest 50 cross-references and the sub-issue counts, so closed issues cost nothing; `--issues <file>` reads the same fields from a node when they are there. Within a section the order is priority, then effort, then the oldest first. The page reads no
 clock, so the same tracker renders the same page, and the issue changes only when the order does.
 
-A pull request opening or merging, and a field edited on its own, send no `issues` event, so those reach the page at the nightly run.
+A pull request opening or merging, a field edited on its own, and a Status a person changes by hand send no `issues` event, so those reach the page at the nightly run. A Status the issue review sets reaches it when the review completes.
 
-`render` and `publish` (and `scaffold-release backlog render` and `check`) take `--readiness <field>`, which gates the ranked tables on a
-single-select issue field ([#684](https://github.com/pantheon-org/pantheon-scaffold/issues/684)). An issue that no section above claims is
-ranked only when that field reads `Ready`; otherwise it is listed under **Needs review**, after "Possibly shipped" and before the
-priorities, and the summary line counts it. Without the flag the page is unchanged, whatever the field says. Under the flag every
-command warns, without failing, when no issue carries a value for the field (a misspelt or missing field would otherwise leave every
-open issue waiting; a workflow token cannot list the owner's fields to check the name), and `scaffold-release backlog check` fails on
-a value other than `Backlog` or `Ready`.
+`render` and `publish` (and `scaffold-release backlog render` and `check`) take `--gate status`, which gates the ranked tables on the
+issue's native Status ([#757](https://github.com/pantheon-org/pantheon-scaffold/issues/757)). An issue that no section above claims is
+ranked only when its Status is in the `planned` or `started` category (`Todo`, `In progress` or `In review` by default); otherwise,
+including an issue with no Status, it is listed under **Needs review**, after "Possibly shipped" and before the priorities, and the
+summary line counts it. The category key decides, not the status name, so a renamed status still gates, and an issue field that
+happens to be named `Status` is not read. Without the flag the page is unchanged. Under the flag every command warns, without
+failing, when no issue carries a Status (statuses not enabled for the repository would otherwise leave every open issue waiting),
+and `scaffold-release backlog check` fails on a category key other than `backlog`, `planned`, `started`, `completed`,
+`not_planned` or `duplicate`.
+
+`--readiness <field>` is the earlier gate on a single-select issue field
+([#684](https://github.com/pantheon-org/pantheon-scaffold/issues/684)), deprecated in favour of `--gate status`; the two flags
+cannot be given together. Under it an issue is ranked only when the field reads `Ready`, every command warns when no issue carries
+a value for the field (a workflow token cannot list the owner's fields to check the name), and `scaffold-release backlog check`
+fails on a value other than `Backlog` or `Ready`.
+
+`backlog migrate-status --from <field>` moves a repository from the field gate to the Status gate. Each open work issue whose
+field reads `Ready` and whose Status is in the `backlog` category, or unset, moves to the repository's first status in the
+`planned` category (`Todo` by default); an issue at any other Status keeps it, so a second run moves nothing. Without `--apply` it
+only lists what it would move, one line per issue with its previous and new status. A refused write stops the run with exit 1,
+after the issues already moved; running it again moves the rest. It needs a token that can write the repository's issues.
+
 Non-work issues are left out of the page and the check: any issue of type `Dashboard`, which includes the published Backlog issue
 and Renovate's pinned Dependency Dashboard, with the published page's body marker and Renovate's fixed title together with its
 dashboard body signature kept as fallbacks for older payloads. A repository without the
@@ -316,24 +331,26 @@ and the label shared with the runner, the option error and `actionlint`) and `pk
 
 ## The issue-review Builtin
 
-`options.issueReview` (null by default) reviews an issue when it is opened or reopened, or by hand with the `issue` input, and sets its
-`Readiness` issue field, which `backlog publish --readiness` reads ([#684](https://github.com/pantheon-org/pantheon-scaffold/issues/684),
+`options.issueReview` (null by default) reviews an issue when it is opened or reopened, or by hand with the `issue` input, and moves a
+passing issue to the planned native Status, which `backlog publish --gate status` reads
+([#684](https://github.com/pantheon-org/pantheon-scaffold/issues/684), [#757](https://github.com/pantheon-org/pantheon-scaffold/issues/757),
 [ADR-0060](adr/0060-review-new-issues-and-rank-only-issues-a-review-marked-ready.md)). Set it with
-`issueReview = new IssueReview { model = "opencode-go/<model>"; fieldId = <id> }`. The engine is the `opencode run` CLI (`engine = "opencode"`,
-the only value today); `secret` and `env` name the provider key and default to the one the PR Agent workflow reads. `fieldId` is the numeric
-id of the organisation's single-select field with the options `Backlog` and `Ready`: a workflow token can set the field but cannot list the
-organisation's fields to find it, so an organisation owner reads it once with `gh api orgs/<org>/issue-fields`.
+`issueReview = new IssueReview { model = "opencode-go/<model>" }`. The engine is the `opencode run` CLI (`engine = "opencode"`, the only
+value today); `secret` and `env` name the provider key and default to the one the PR Agent workflow reads. `fieldId` is deprecated: the
+numeric id of the organisation's single-select `Readiness` field with the options `Backlog` and `Ready`, which the review also writes while
+it is set, for a repository still gated on that field (an organisation owner reads it with `gh api orgs/<org>/issue-fields`).
+`render` and `check` warn while it is set.
 
 | File | What it does |
 |---|---|
 | `.github/workflows/issue-review.yml` | job `review` (`contents: read`, `issues: read`): checks out without credentials, posts a notice and stops when the key is not set, runs `issue-review-prompt.sh`, installs the pinned opencode release after checking its SHA-256, and runs the model from an empty folder with `HOME` there, a config that denies every permission and loads no plugin, and only the provider key in that step's environment. The verdict goes to job `apply` (`contents: read`, `issues: write`, no secret) as a base64 job output |
 | `.github/scripts/issue-review-prompt.sh` | gathers the checklist, the issue, the comments of people with write access to the repository (any other comment is left out and counted), each `path:line` the issue cites from the checkout (a path that leaves it is named, never read), the issues it links and the branches named for it, into one prompt. A bot's issue, a `Dashboard`, the published backlog page and Renovate's dashboard are skipped; an issue with no type fails |
-| `.github/scripts/issue-review-apply.sh` | reads the verdict's JSON object from the model's output, checks its shape and refuses one that looks like it holds a key, all before any write. It sets `Readiness` over REST: `Ready` for a passing issue whose author has write access to the repository (admin, maintain or write), read from the collaborator permission API rather than the author association, which a workflow token reports wrongly for a private organisation member, and `Backlog` otherwise. It posts one comment marked `<!-- pantheon-scaffold:issue-review -->`, edited in place on a rerun, built from the verdict's fields only (mentions stripped, cells capped), and adds `needs-human` on a failing review. A passing rerun removes `needs-human` only when the review's own earlier comment recorded a fail, so a label a person added stays |
+| `.github/scripts/issue-review-apply.sh` | reads the verdict's JSON object from the model's output, checks its shape and refuses one that looks like it holds a key, all before any write. On a pass from an author with write access to the repository (admin, maintain or write), read from the collaborator permission API rather than the author association, which a workflow token reports wrongly for a private organisation member, it moves the issue's native Status from the `backlog` category, or from no Status, to the repository's first status in the `planned` category (`Todo` by default) over GraphQL ([#757](https://github.com/pantheon-org/pantheon-scaffold/issues/757)). It never lowers a Status and never writes one on a fail; a Status it cannot read or set, or a repository with no `planned` status, is a warning, and the comment and label are still written. With `FIELD_ID` set (deprecated) it also sets `Readiness` over REST: `Ready` on such a pass, `Backlog` otherwise. It posts one comment marked `<!-- pantheon-scaffold:issue-review -->`, edited in place on a rerun, built from the verdict's fields only (mentions stripped, cells capped), and adds `needs-human` on a failing review. A passing rerun removes `needs-human` only when the review's own earlier comment recorded a fail, so a label a person added stays |
 | `.github/issue-review-checklist.md` | the checks the model answers: shape, evidence, scope, decision, dependencies, duplication and consumer impact |
 
-The review is decision support: a person makes the final call and can change `Readiness` at any time. The option also adds `needs-human` to
+The review is decision support: a person makes the final call and can change the Status at any time. The option also adds `needs-human` to
 `.github/labels.txt`. `options.issueReview` with `issue-review` in `options.without` is an error that names both, and so is
-`options.backlogReadiness` without `options.backlogIssue`.
+`options.backlogGate` or `options.backlogReadiness` without `options.backlogIssue`, or the two gates together.
 
 Checked by `crates/scaffold-package-tests/tests/issue_review.rs` (nothing by default, the files verbatim, the triggers, the permissions of each
 job, the model step's environment and config, the pins, the names shared with the runner, the readiness flag, the option errors and

@@ -6,7 +6,7 @@ mod common;
 
 use common::settle;
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Stdio};
 use std::sync::OnceLock;
 
 fn workspace() -> PathBuf {
@@ -16,27 +16,44 @@ fn workspace() -> PathBuf {
         .unwrap()
 }
 
-/// The runner binary: built on first use, in the target folder these tests run from.
+/// The runner binary: built on first use, in the target folder these tests run from. Its path is the one cargo reports for
+/// the artifact, because where cargo puts a test binary and a built binary depends on its version (cargo 1.100 moved test
+/// binaries out of `<target>/debug/deps`).
 fn runner() -> &'static Path {
     static RUNNER: OnceLock<PathBuf> = OnceLock::new();
     RUNNER.get_or_init(|| {
-        let status = Command::new(env!("CARGO"))
-            .args(["build", "-p", "scaffold-cli", "--locked"])
+        let output = Command::new(env!("CARGO"))
+            .args([
+                "build",
+                "-p",
+                "scaffold-cli",
+                "--locked",
+                "--message-format=json-render-diagnostics",
+            ])
             .current_dir(workspace())
-            .status()
+            .stderr(Stdio::inherit())
+            .output()
             .unwrap();
-        assert!(status.success(), "the runner builds");
-        // This test binary is <target>/debug/deps/smoke-<hash>, and the runner is <target>/debug/pantheon-scaffold.
-        let exe = std::env::current_exe().unwrap();
-        let binary = exe
-            .parent()
-            .unwrap()
-            .parent()
-            .unwrap()
-            .join("pantheon-scaffold");
+        assert!(output.status.success(), "the runner builds");
+        let binary = executable(
+            &String::from_utf8_lossy(&output.stdout),
+            "pantheon-scaffold",
+        )
+        .expect("cargo reports the runner's executable");
         assert!(binary.exists(), "{} exists", binary.display());
         binary
     })
+}
+
+/// The executable cargo reports for the target `name` in its JSON `messages`, one message per line.
+fn executable(messages: &str, name: &str) -> Option<PathBuf> {
+    messages
+        .lines()
+        .filter_map(|line| serde_json::from_str::<serde_json::Value>(line).ok())
+        .filter(|message| {
+            message["reason"] == "compiler-artifact" && message["target"]["name"] == name
+        })
+        .find_map(|message| message["executable"].as_str().map(PathBuf::from))
 }
 
 struct Outcome {
@@ -189,5 +206,35 @@ fn a_scenario_whose_setup_fails_is_one_failed_check_named_after_it_and_the_other
         names(&out, "PASS")
             .contains(&"--version prints the version the binary was built for".to_owned()),
         "the checks that need no fixture still pass: {out}"
+    );
+}
+
+#[test]
+fn the_runner_is_found_where_cargo_reports_it_in_either_target_layout() {
+    let messages = [
+        r#"{"reason":"compiler-artifact","target":{"name":"scaffold_core"},"executable":null}"#,
+        r#"{"reason":"compiler-artifact","target":{"name":"pantheon-scaffold"},"executable":"/t/debug/pantheon-scaffold"}"#,
+        r#"{"reason":"build-finished","success":true}"#,
+    ]
+    .join("\n");
+    assert_eq!(
+        executable(&messages, "pantheon-scaffold"),
+        Some(PathBuf::from("/t/debug/pantheon-scaffold"))
+    );
+    let newer = messages.replace(
+        "/t/debug/pantheon-scaffold",
+        "/t/debug/build/scaffold-cli/0123/pantheon-scaffold",
+    );
+    assert_eq!(
+        executable(&newer, "pantheon-scaffold"),
+        Some(PathBuf::from(
+            "/t/debug/build/scaffold-cli/0123/pantheon-scaffold"
+        ))
+    );
+    assert_eq!(executable("not json\n", "pantheon-scaffold"), None);
+    assert_eq!(
+        executable(&messages, "scaffold_core"),
+        None,
+        "a library has no executable"
     );
 }

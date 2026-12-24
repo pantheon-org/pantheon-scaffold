@@ -26,10 +26,14 @@ use serde_json::{Map, Value, json};
 
 use crate::template;
 
+pub mod migrate;
 mod readiness;
 mod shipped;
 
-pub use readiness::{BACKLOG, Gate, READINESS, READY};
+pub use readiness::{
+    BACKLOG, BACKLOG_CATEGORY, CATEGORIES, Gate, GateName, PLANNED, READINESS, READY, STARTED,
+    Status,
+};
 pub use shipped::{SHIPPED_QUERY, Shipped, shipped, shipped_reason};
 
 const TEMPLATE: &str = include_str!("../assets/backlog.md.j2");
@@ -70,6 +74,7 @@ pub const QUERY: &str = r#"query($owner: String!, $name: String!, $after: String
       nodes {
         id number title url createdAt state stateReason body isPinned
         issueType { name }
+        status { name category { key } }
         labels(first: 30) { nodes { name } }
         blockedBy(first: 20) { nodes { number state } }
         closedByPullRequestsReferences(first: 10) { nodes { number state url } }
@@ -148,6 +153,8 @@ pub struct Issue {
     pub retired: Vec<String>,
     /// The value of every other single-select issue field, by the field's name: what a readiness [`Gate`] reads.
     pub selects: BTreeMap<String, String>,
+    /// The native issue Status, when the issue has one: what the status [`Gate`] reads.
+    pub status: Option<Status>,
     /// A `Priority` or `Effort` value the field no longer offers, so a renamed option is reported rather than silently unranked.
     pub unknown: Vec<String>,
     /// `OPEN` or `CLOSED`.
@@ -444,6 +451,7 @@ fn parse_nodes(nodes: &Value) -> Result<Vec<Issue>, String> {
                 .pointer("/issueType/name")
                 .and_then(Value::as_str)
                 .map(str::to_owned),
+            status: read_status(entry),
             state: entry
                 .get("state")
                 .and_then(Value::as_str)
@@ -491,6 +499,14 @@ fn parse_nodes(nodes: &Value) -> Result<Vec<Issue>, String> {
         issues.push(issue);
     }
     Ok(issues)
+}
+
+/// Reads the native Status of `entry`: its name and its category key, or `None` when either is missing.
+fn read_status(entry: &Value) -> Option<Status> {
+    Some(Status {
+        name: entry.pointer("/status/name")?.as_str()?.to_owned(),
+        key: entry.pointer("/status/category/key")?.as_str()?.to_owned(),
+    })
 }
 
 /// Reads the single-select issue field values of `entry`: `Priority` and `Effort` onto their axes, reporting a value the
@@ -751,9 +767,9 @@ pub fn render_page(issues: &[Issue], gate: &Gate) -> Result<String, String> {
     context.insert("blocked".to_owned(), Value::Array(rows(Section::Blocked)));
     context.insert("progress".to_owned(), Value::Array(rows(Section::Progress)));
     context.insert("shipped".to_owned(), Value::Array(rows(Section::Shipped)));
-    context.insert("gated".to_owned(), json!(gate.field().is_some()));
-    context.insert("field".to_owned(), json!(gate.field().unwrap_or_default()));
-    context.insert("ready".to_owned(), json!(READY));
+    let rule = gate.rule();
+    context.insert("gated".to_owned(), json!(rule.is_some()));
+    context.insert("rule".to_owned(), json!(rule.unwrap_or_default()));
     context.insert("review".to_owned(), Value::Array(rows(Section::Review)));
 
     let mut page = template::render(NAME, TEMPLATE, &context).map_err(|e| e.to_string())?;

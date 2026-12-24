@@ -3,7 +3,7 @@
 use std::path::{Component, Path, PathBuf};
 use std::str::FromStr;
 
-use scaffold_core::backlog::Action;
+use scaffold_core::backlog::{Action, GateName};
 use usage_rs::{Args, Cli, Subcommands};
 
 use crate::Flags;
@@ -351,9 +351,24 @@ pub(crate) struct BacklogRenderArgs {
     #[usage(long, value_name = "FILE")]
     pub(crate) issues: Option<String>,
 
-    /// Rank only issues whose FIELD reads Ready
+    /// Rank only issues at a planned or started native Status: status
+    #[usage(long, value_name = "GATE")]
+    pub(crate) gate: Option<GateName>,
+
+    /// Rank only issues whose FIELD reads Ready (deprecated: use --gate status)
     #[usage(long, value_name = "FIELD")]
     pub(crate) readiness: Option<String>,
+}
+
+#[derive(Debug, Args)]
+pub(crate) struct BacklogMigrateStatusArgs {
+    /// The readiness field whose Ready issues move
+    #[usage(long, value_name = "FIELD")]
+    pub(crate) from: String,
+
+    /// Move them, rather than list what would move
+    #[usage(long)]
+    pub(crate) apply: bool,
 }
 
 #[derive(Debug, Args)]
@@ -362,7 +377,11 @@ pub(crate) struct BacklogPublishArgs {
     #[usage(long, value_name = "FILE")]
     pub(crate) issues: Option<String>,
 
-    /// Rank only issues whose FIELD reads Ready
+    /// Rank only issues at a planned or started native Status: status
+    #[usage(long, value_name = "GATE")]
+    pub(crate) gate: Option<GateName>,
+
+    /// Rank only issues whose FIELD reads Ready (deprecated: use --gate status)
     #[usage(long, value_name = "FIELD")]
     pub(crate) readiness: Option<String>,
 
@@ -377,6 +396,8 @@ pub(crate) enum BacklogAction {
     Render(BacklogRenderArgs),
     /// Publish the backlog page to its issue
     Publish(BacklogPublishArgs),
+    /// Move issues whose readiness field reads Ready to the first planned native Status
+    MigrateStatus(BacklogMigrateStatusArgs),
 }
 
 #[derive(Debug, Args)]
@@ -471,7 +492,12 @@ pub(crate) enum Invocation {
         action: Action,
         issues: Option<String>,
         dry_run: bool,
+        gate: Option<GateName>,
         readiness: Option<String>,
+    },
+    BacklogMigrateStatus {
+        field: String,
+        apply: bool,
     },
 }
 
@@ -647,13 +673,19 @@ fn backlog_invocation(c: BacklogArgs) -> Invocation {
             action: Action::Render,
             issues: r.issues,
             dry_run: false,
+            gate: r.gate,
             readiness: r.readiness,
         },
         BacklogAction::Publish(p) => Invocation::Backlog {
             action: Action::Publish,
             issues: p.issues,
             dry_run: p.dry_run,
+            gate: p.gate,
             readiness: p.readiness,
+        },
+        BacklogAction::MigrateStatus(m) => Invocation::BacklogMigrateStatus {
+            field: m.from,
+            apply: m.apply,
         },
     }
 }

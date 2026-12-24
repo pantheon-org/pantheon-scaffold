@@ -276,11 +276,15 @@ local function backlogIssueProblem(opts: Config.Options, without: List<String>):
   else
     issueReviewProblem(opts, without)
 
-/// What is wrong with the `issueReview` and `backlogReadiness` options, or null. The review with its builtin left out is an error, as it is for
-/// `backlogIssue`; so is a readiness gate with no backlog page to apply it to.
+/// What is wrong with the `issueReview`, `backlogGate` and `backlogReadiness` options, or null. The review with its builtin left out is an
+/// error, as it is for `backlogIssue`; so is a gate with no backlog page to apply it to, and two gates at once.
 local function issueReviewProblem(opts: Config.Options, without: List<String>): String? =
   if (opts.issueReview != null && without.contains("issue-review"))
     "options.issueReview is set but options.without leaves out \"issue-review\", which is the builtin that uses it. Remove one of the two."
+  else if (opts.backlogGate != null && opts.backlogReadiness != null)
+    "options.backlogGate and options.backlogReadiness cannot both be set: backlogGate = \"status\" replaces the deprecated readiness field. Remove backlogReadiness."
+  else if (opts.backlogGate != null && !opts.backlogIssue)
+    "options.backlogGate is set but options.backlogIssue is false: the gate applies to the backlog page. Set backlogIssue = true, or remove backlogGate."
   else if (opts.backlogReadiness != null && !opts.backlogIssue)
     "options.backlogReadiness is set but options.backlogIssue is false: the gate applies to the backlog page. Set backlogIssue = true, or remove backlogReadiness."
   else

@@ -1,6 +1,6 @@
 // This repository's runner is built from its own checkout, as the scaffold check is (presets/scaffold-check.pkl): the released runner may
 // not have the `backlog` command yet, and the page should be the one the code on main renders. Only the program is swapped, so the Builtin's flags
-// (`--readiness`) are kept.
+// (`--gate status`) are kept.
 import "../pkl/Steps.pkl"
 import "../pkl/Workflows.pkl"
 import "../pkl/Presets.pkl"

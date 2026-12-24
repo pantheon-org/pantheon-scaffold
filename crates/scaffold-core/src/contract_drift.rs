@@ -13,8 +13,8 @@ use std::collections::BTreeSet;
 use serde_json::{Map, Value, json};
 
 use crate::contract::{
-    BuiltinTools, Contract, ContractFile, EscapeHatch, FileClass, Mode, Pin, Requires, SCHEMA,
-    SUPPORTED_SCHEMA_VERSION, SecurityBuiltin, parse_contract,
+    BuiltinTools, Contract, ContractFile, Deprecation, EscapeHatch, FileClass, Mode, Pin, Requires,
+    SCHEMA, SUPPORTED_SCHEMA_VERSION, SecurityBuiltin, parse_contract,
 };
 
 fn schema() -> Value {
@@ -183,6 +183,10 @@ fn maximal() -> Contract {
         builtin_tools: Some(vec![builtin_tools()]),
         duplicate_ignore: Some(vec![".github/workflows/ai-hygiene.yml".to_owned()]),
         presets: Some(vec!["presets/ci.pkl".to_owned()]),
+        deprecations: Some(vec![Deprecation {
+            option: "backlogReadiness".to_owned(),
+            instead: "set backlogGate = \"status\" instead".to_owned(),
+        }]),
     }
 }
 
@@ -202,6 +206,7 @@ fn minimal() -> Contract {
         builtin_tools: None,
         duplicate_ignore: None,
         presets: None,
+        deprecations: None,
     }
 }
 

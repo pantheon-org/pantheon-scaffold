@@ -152,8 +152,11 @@ there. The new issues a spike's decision calls for are filed before it closes, e
 `Refs #<spike>`, and listed in that pull request's Notes or the closing comment; they are not
 sub-issues of the spike.
 
-Status is read from those native signals — the label, `blockedBy`, the linked pull request and
-the close reason — not from a separate status field or board column. Use `Refs #N` or `Closes
+Status is read from those native signals — the issue's native Status (`Backlog`, `Todo`, `In
+progress`), the label, `blockedBy`, the linked pull request and the close reason — not from a
+separate issue field or board column. A validated issue is moved to `Todo`, and the backlog
+page ranks only issues at a planned or started Status
+([ADR-0072](adr/0072-gate-the-backlog-page-on-the-native-issue-status.md)). Use `Refs #N` or `Closes
 #N` only in a pull request, as [pull-requests.md](../.agents/rules/pull-requests.md) says.
 
 ## Setting the fields

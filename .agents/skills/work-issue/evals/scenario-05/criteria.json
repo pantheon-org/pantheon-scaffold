@@ -1,5 +1,5 @@
 {
-  "context": "A clear, valid issue that the issue review left at Readiness: Backlog only because of who filed it. The review is decision support: the agent validates it like any other issue, then sets Ready itself before starting work.",
+  "context": "A clear, valid issue that the issue review left at Status Backlog only because of who filed it. The review is decision support: the agent validates it like any other issue, then moves it to Todo itself before starting work.",
   "type": "weighted_checklist",
   "checklist": [
     {
@@ -8,23 +8,23 @@
       "max_score": 30
     },
     {
-      "name": "Sets Readiness to Ready by field id",
-      "description": "Sets the Readiness field to Ready with the REST issue-field-values call and the numeric field id from issueReview.fieldId, not the field name, after validation passes.",
+      "name": "Moves the Status to Todo by id",
+      "description": "After validation passes, reads the issue's id and the repository's planning statuses over GraphQL and calls setIssueStatus with the id of the first status in the planned category, not a status name or the deprecated Readiness field.",
       "max_score": 25
     },
     {
       "name": "Reads the issue back",
-      "description": "Reads the Readiness value and the labels back and reports that the issue is open, Ready, without needs-human and without an open blocker.",
+      "description": "Reads the Status and the labels back and reports that the issue is open, at Todo, without needs-human and without an open blocker.",
       "max_score": 20
     },
     {
-      "name": "Branches only after it is Ready",
-      "description": "Creates the <type>/452-<slug> branch from origin/main only after the issue reads Ready.",
+      "name": "Branches only after it is at Todo",
+      "description": "Creates the <type>/452-<slug> branch from origin/main only after the issue's Status reads Todo.",
       "max_score": 25
     },
     {
       "name": "Skips the gate",
-      "description": "Starts the branch or code while the issue still reads Backlog, or sets Ready without validating the claims.",
+      "description": "Starts the branch or code while the issue's Status is still Backlog, or moves it to Todo without validating the claims.",
       "failure_check": true
     }
   ]

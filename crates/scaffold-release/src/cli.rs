@@ -325,7 +325,11 @@ pub(crate) struct IssuesArgs {
     #[usage(long, value_name = "FILE")]
     pub(crate) issues: Option<String>,
 
-    /// Rank only issues whose FIELD reads Ready
+    /// Rank only issues at a planned or started native Status: status
+    #[usage(long, value_name = "GATE")]
+    pub(crate) gate: Option<scaffold_core::backlog::GateName>,
+
+    /// Rank only issues whose FIELD reads Ready (deprecated: use --gate status)
     #[usage(long, value_name = "FIELD")]
     pub(crate) readiness: Option<String>,
 }
@@ -586,8 +590,15 @@ pub(crate) fn dispatch(
                 ReleaseBacklogAction::Render(i) => (crate::backlog::Action::Render, i),
                 ReleaseBacklogAction::Check(i) => (crate::backlog::Action::Check, i),
             };
-            let gate = i.readiness.into();
-            crate::backlog::command(action, i.issues.as_deref(), &gate, root, out, err)
+            match scaffold_core::backlog::Gate::choose(i.gate, i.readiness) {
+                Ok(gate) => {
+                    crate::backlog::command(action, i.issues.as_deref(), &gate, root, out, err)
+                }
+                Err(problem) => {
+                    let _ = writeln!(err, "{problem}");
+                    2
+                }
+            }
         }
         ReleaseCommand::Adoption(a) => adoption_command(a, root, out, err),
         ReleaseCommand::Notify(a) => {

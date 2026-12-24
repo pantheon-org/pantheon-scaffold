@@ -155,7 +155,7 @@ fn the_apply_job_writes_issues_and_never_sees_the_provider_key() {
         !serde_json::to_string(apply).unwrap().contains("secrets."),
         "the apply job reads no secret"
     );
-    let env = &step(apply, "Comment, set Readiness")["env"];
+    let env = &step(apply, "Comment, set the Status")["env"];
     assert_eq!(env["FIELD_ID"], "51745934");
     assert_eq!(env["ENCODED"], "${{ needs.review.outputs.verdict }}");
 }
@@ -262,5 +262,78 @@ fn the_option_with_its_builtin_left_out_is_an_error_and_a_bad_model_or_id_is_ref
 #[test]
 fn the_workflow_passes_actionlint() {
     let contract = render(ON);
+    assert_eq!(actionlint(&[(WORKFLOW, content(&contract, WORKFLOW))]), "");
+}
+
+const REVIEW: &str =
+    r#"issueReview = new IssueReview { model = "opencode-go/deepseek-v4.1-flash" }"#;
+
+fn deprecations(contract: &Value) -> Vec<String> {
+    contract["deprecations"]
+        .as_array()
+        .map(|list| {
+            list.iter()
+                .map(|d| {
+                    format!(
+                        "{}: {}",
+                        d["option"].as_str().unwrap(),
+                        d["instead"].as_str().unwrap()
+                    )
+                })
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+#[test]
+fn backlog_gate_status_publishes_under_the_status_gate_and_needs_the_backlog_issue() {
+    let contract = render("backlogIssue = true; backlogGate = \"status\"");
+    let backlog = content(&contract, BACKLOG);
+    assert!(
+        backlog.contains("run: mise x -- pantheon-scaffold backlog publish --gate status\n"),
+        "{backlog}"
+    );
+    assert!(deprecations(&contract).is_empty(), "{contract}");
+    let error = error_of("backlogGate = \"status\"");
+    assert!(
+        error.contains("options.backlogGate is set but options.backlogIssue is false"),
+        "{error}"
+    );
+    let error =
+        error_of("backlogIssue = true; backlogGate = \"status\"; backlogReadiness = \"Readiness\"");
+    assert!(
+        error.contains("options.backlogGate and options.backlogReadiness cannot both be set"),
+        "{error}"
+    );
+    assert!(
+        !error_of("backlogIssue = true; backlogGate = \"Status\"").is_empty(),
+        "only status is a gate"
+    );
+}
+
+#[test]
+fn the_readiness_field_options_are_listed_as_deprecated_in_the_contract() {
+    let contract = render(&format!(
+        "backlogIssue = true; backlogReadiness = \"Readiness\"; {ON}"
+    ));
+    assert_eq!(
+        deprecations(&contract),
+        [
+            "backlogReadiness: set backlogGate = \"status\" instead, and move the Ready issues to the planned Status with `pantheon-scaffold backlog migrate-status --from Readiness --apply`",
+            "issueReview.fieldId: remove it once backlogGate = \"status\" gates the page; the review moves a passing issue to the planned Status without it",
+        ]
+    );
+}
+
+#[test]
+fn the_review_without_a_field_id_writes_only_the_status() {
+    let contract = render(&format!(
+        "backlogIssue = true; backlogGate = \"status\"; {REVIEW}"
+    ));
+    let workflow = workflow(&contract);
+    let env = &step(&workflow["jobs"]["apply"], "Comment, set the Status")["env"];
+    assert!(env.get("FIELD_ID").is_none(), "{env}");
+    assert_eq!(env["ENCODED"], "${{ needs.review.outputs.verdict }}");
+    assert!(deprecations(&contract).is_empty(), "{contract}");
     assert_eq!(actionlint(&[(WORKFLOW, content(&contract, WORKFLOW))]), "");
 }

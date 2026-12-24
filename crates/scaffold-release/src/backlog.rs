@@ -551,6 +551,47 @@ mod tests {
     }
 
     #[test]
+    fn a_status_gated_check_reports_a_category_key_it_does_not_know() {
+        let parked = SHIPPED_NODE
+            .replace(r#""number":5"#, r#""number":4"#)
+            .replace("- [x] done", "- [ ] todo")
+            .replacen(
+                '{',
+                r#"{"status":{"name":"Parked","category":{"key":"parked"}},"#,
+                1,
+            );
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("issues.json"), format!("[{parked}]")).unwrap();
+        let run = |action, gate: &Gate| {
+            let (mut out, mut err) = (Vec::new(), Vec::new());
+            let code = command(
+                action,
+                Some("issues.json"),
+                gate,
+                dir.path(),
+                &mut out,
+                &mut err,
+            );
+            (
+                code,
+                String::from_utf8(out).unwrap(),
+                String::from_utf8(err).unwrap(),
+            )
+        };
+        let (code, _, err) = run(Action::Check, &Gate::Status);
+        assert_eq!(code, 1);
+        assert!(
+            err.contains(
+                "#4: Status \"Parked\" has the category key \"parked\", which the gate does not know"
+            ),
+            "{err}"
+        );
+        let (code, out, _) = run(Action::Render, &Gate::Status);
+        assert_eq!(code, 0);
+        assert!(out.contains("## Needs review (1)"), "{out}");
+    }
+
+    #[test]
     fn check_prints_possibly_shipped_issues_and_still_passes() {
         let (code, out, err) = check(&format!("[{SHIPPED_NODE}]"));
         assert_eq!((code, err.as_str()), (0, ""));

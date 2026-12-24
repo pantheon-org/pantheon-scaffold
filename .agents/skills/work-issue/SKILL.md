@@ -21,9 +21,10 @@ request.
 Status in this repository is derived from native tracker signals, never from a new label or
 board column: an open issue with `needs-human`, an open `blockedBy` issue, an open pull request
 that says `Closes #N`, and a closed issue whose reason is `completed` or `not planned`. The one
-field is the organisation's `Readiness` (`Backlog` or `Ready`, ADR-0060): the issue review sets
-it when an issue is filed, this flow sets `Ready` once the issue is validated, and the backlog
-page ranks only `Ready` issues. The page already shows each signal, so a second copy would drift.
+status is GitHub's native issue Status (`Backlog`, `Todo`, `In progress` and so on, ADR-0072):
+the issue review moves a passing issue to `Todo`, this flow moves it there once the issue is
+validated, and the backlog page ranks only issues at a planned or started Status. The page
+already shows each signal, so a second copy would drift.
 
 ## When to use
 
@@ -51,7 +52,7 @@ read-back queries are in [references/status.md](references/status.md).
 | Picked up, validating | Open, unchanged | Read-only. Leave labels and links alone while you validate. |
 | Needs information or a decision | Open + `needs-human` | Post the findings on the issue, add `needs-human`, reply to the user and stop. |
 | Blocked by another issue | Open + open `blockedBy` | Record the dependency if it is missing; report it and stop. |
-| Validated, ready | Open, `Readiness: Ready`, no `needs-human`, no open blocker | Post the confirmed scope on the issue, remove `needs-human`, set `Readiness` to `Ready`. |
+| Validated, ready | Open, Status `Todo`, no `needs-human`, no open blocker | Post the confirmed scope on the issue, remove `needs-human`, move the Status to `Todo`. |
 | In progress / in review | Open + open pull request saying `Closes #N` | Open the pull request; the backlog derives "In progress". Do not close the issue by hand. |
 | Done through a pull request | Closed, `completed` | Merge; verify the pull request closed the issue. |
 | Done without a pull request | Closed, `completed` or `not planned` | Post the outcome, then close with the reason that matches it. |
@@ -145,21 +146,23 @@ user has already confirmed that outcome; then go to step 7.
   user gave and the done criteria. Decisions made in chat are invisible to the next reader
   otherwise.
 
-- Transition to **Ready** by removing `needs-human` if it was set and setting `Readiness` to
-  `Ready` (the field id is `issueReview.fieldId` in `scaffold.pkl`), then read the issue back:
+- Transition to **Ready** by removing `needs-human` if it was set and moving the native Status
+  to the repository's planned status, `Todo`. The Status is set over GraphQL by id: read the
+  issue's id and the statuses, then set it, as
+  [references/status.md](references/status.md#ready-and-in-progress) shows, and read it back:
 
   ```bash
   gh issue edit 123 --remove-label needs-human
-  printf '{"issue_field_values":[{"field_id":51745934,"value":"Ready"}]}' |
-    gh api -X POST repos/pantheon-org/pantheon-scaffold/issues/123/issue-field-values --input -
-  gh api repos/pantheon-org/pantheon-scaffold/issues/123/issue-field-values \
-    --jq '.[] | select(.issue_field_name == "Readiness") | .single_select_option.name'
+  gh api graphql -f query='query($n: Int!) { repository(owner: "pantheon-org", name: "pantheon-scaffold") {
+    issue(number: $n) { status { name category { key } } } } }' -F n=123 \
+    --jq '.data.repository.issue.status'
   gh issue view 123 --json state,labels,blockedBy \
     --jq '{state, labels: [.labels[].name], blockedBy: [.blockedBy.nodes[].number]}'
   ```
 
-The issue is ready when it is open, reads `Readiness: Ready`, has no `needs-human` label and
-has no open blocker. An issue the review left at `Backlog` is validated here like any other:
+The issue is ready when it is open, its Status is `Todo` (category `planned`), it has no
+`needs-human` label and no open blocker. Leave an issue already at `In progress` where it is.
+An issue the review left at `Backlog` is validated here like any other:
 the review is decision support, and this validation is the person's call it supports. If the
 issue lacks its type, `Priority` or `Effort` and the issue itself answers them, set them as the
 triage rule says while you are here; otherwise treat the missing fact as a validation gap.

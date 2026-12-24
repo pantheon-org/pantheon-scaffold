@@ -112,6 +112,7 @@ pub fn contract_of(files: Vec<ContractFile>) -> Contract {
         builtin_tools: None,
         duplicate_ignore: None,
         presets: None,
+        deprecations: None,
     }
 }
 

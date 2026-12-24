@@ -1,10 +1,11 @@
 # Status transitions and commands
 
-This repository records work status in native GitHub signals and one organisation issue field,
-`Readiness` (`Backlog` or `Ready`, ADR-0060), not in a project board. The issue review sets the
-field when an issue is filed; a person or this flow sets `Ready` after validation. The backlog
-page (published with `--readiness Readiness`) and `backlog check` read those signals, so every
-transition below is one of the real states the tracker can show.
+This repository records work status in native GitHub signals, including the native issue
+Status (`Backlog`, `Todo`, `In progress` and so on, ADR-0072), not in a project board. The issue
+review moves a passing issue to `Todo` when it is filed; a person or this flow moves it there
+after validation. The backlog page (published with `--gate status`) and `backlog check` read
+those signals, so every transition below is one of the real states the tracker can show. The
+gate reads a status's category (`backlog`, `planned`, `started` and so on), not its name.
 
 ## The signals
 
@@ -12,8 +13,8 @@ transition below is one of the real states the tracker can show.
 |---|---|---|
 | Needs information or a person | Open issue with the `needs-human` label | Needs a person |
 | Blocked | Open issue with an open issue in `blockedBy` | Blocked |
-| Waiting on review | Open, `Readiness` unset or `Backlog`, nothing above applies | Needs review |
-| Ready | Open, `Readiness: Ready`, no `needs-human`, no open blocker | Under its `Priority` |
+| Waiting on review | Open, Status unset or in the `backlog` category, nothing above applies | Needs review |
+| Ready | Open, Status `Todo` or `In progress`, no `needs-human`, no open blocker | Under its `Priority` |
 | In progress | Open issue with a pushed remote branch named `<type>/<issue>-<slug>` | In progress |
 | In review | Open issue with an open pull request that says `Closes #N` | In progress |
 | Done through a pull request | Closed with reason `completed` | Leaves the page |
@@ -81,9 +82,11 @@ the issue back to its priority section, and validation should be run again befor
 
 ## Ready and in progress
 
-Post the confirmed scope, remove `needs-human` if present, set `Readiness` to `Ready` (the
-field id is `issueReview.fieldId` in `scaffold.pkl`; the REST call needs the id, not the name),
-and start the branch from `origin/main`:
+Post the confirmed scope, remove `needs-human` if present, move the native Status to the
+repository's first status in the `planned` category (`Todo`), and start the branch from
+`origin/main`. `gh issue edit` has no flag for the Status: read the issue's id and the
+repository's statuses over GraphQL, then set it by id. Move it only out of the `backlog`
+category or from no Status; leave an issue already at `In progress` where it is.
 
 ```bash
 cat > /tmp/issue-validation.md <<'EOF'
@@ -93,8 +96,13 @@ Checked against `origin/main` at abc1234. Scope: ...
 EOF
 gh issue comment 123 --body-file /tmp/issue-validation.md
 gh issue edit 123 --remove-label needs-human
-printf '{"issue_field_values":[{"field_id":51745934,"value":"Ready"}]}' |
-  gh api -X POST repos/pantheon-org/pantheon-scaffold/issues/123/issue-field-values --input -
+gh api graphql -F n=123 -f query='query($n: Int!) { repository(owner: "pantheon-org", name: "pantheon-scaffold") {
+  issue(number: $n) { id status { name category { key } } }
+  planningStatuses(first: 50) { nodes { id name category { key } } } } }' > /tmp/issue-status.json
+issue_id="$(jq -r '.data.repository.issue.id' /tmp/issue-status.json)"
+todo_id="$(jq -r '[.data.repository.planningStatuses.nodes[] | select(.category.key == "planned")][0].id' /tmp/issue-status.json)"
+gh api graphql -f issue="$issue_id" -f status="$todo_id" -f query='mutation($issue: ID!, $status: ID!) {
+  setIssueStatus(input: {issueId: $issue, statusId: $status}) { issue { status { name } } } }'
 git fetch origin main
 git switch -c feat/123-short-slug origin/main
 ```

@@ -9,6 +9,7 @@ module pantheon.scaffold.builtins.BacklogIssue
 import "../../Config.pkl"
 import "../../Workflows.pkl"
 import "../Shared.pkl"
+import "../issue-review/Builtin.pkl" as issueReview
 
 /// The label that moves an issue to the page's "Needs a person" section. `scaffold_core::backlog::HUMAN_LABEL` reads the same name, and a
 /// package test compares the two.
@@ -19,7 +20,8 @@ const labelLine: String = "\(humanLabel)|d93f0b|The next step is a decision or a
 
 /// Rewrites the backlog issue on every change to an issue, and nightly for what changes without an issue event: a pull request that opens
 /// or merges, and a field edited on its own. The rendered body is compared with the issue's, so a run that changes nothing writes nothing.
-/// With `options.backlogReadiness` the publish ranks only issues whose field of that name reads `Ready` (#684, ADR-0060).
+/// With `options.backlogGate = "status"` the publish ranks only issues at a planned or started native Status (#757); with the deprecated
+/// `options.backlogReadiness`, only issues whose field of that name reads `Ready` (#684, ADR-0060).
 function workflow(opts: Config.Options): Workflows.Workflow = new {
   header = #"""
     Keeps the backlog order in one pinned issue. `pantheon-scaffold backlog publish`
@@ -29,19 +31,31 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
     The fields on the issues are the source of truth: an edit to the backlog issue
     is overwritten on the next run.
 
-    Runs when an issue changes, nightly (a pull request opening or merging, and a
-    field edited on its own, send no issue event), and by hand. A burst of edits
+    Runs when an issue changes, when an issue review completes where the
+    repository runs one (its Status write starts no other workflow), nightly (a
+    pull request opening or merging, and a field edited on its own, send no issue
+    event), and by hand. A burst of edits
     cancels the runs in progress, so the last one writes. It writes the issue body,
     and gives Renovate's open Dependency Dashboard the issue type Dashboard where
     the repository has that type: no comment and no commit.
     """#
   name = "Backlog issue"
+  onComment =
+    if (opts.issueReview == null) null
+    else "zizmor: ignore[dangerous-triggers] follows the issue review, which runs on issue events; runs from main only and checks out and runs no pull request code"
   on = new Mapping<String, Any?> {
     ["issues"] = new Mapping {
       ["types"] = new Listing { "opened"; "edited"; "closed"; "reopened"; "deleted"; "transferred"; "labeled"; "unlabeled"; "typed"; "untyped" }
     }
     ["schedule"] = new Listing { new Mapping { ["cron"] = "23 3 * * *" } }
     ["workflow_dispatch"] = new Mapping {}
+    // A review writes the Status with the workflow token, which starts no other workflow: follow the review instead (#757).
+    when (opts.issueReview != null) {
+      ["workflow_run"] = new Mapping {
+        ["workflows"] = new Listing { issueReview.workflowName }
+        ["types"] = new Listing { "completed" }
+      }
+    }
   }
   permissions = new Mapping {}
   concurrency = new Mapping {
@@ -79,7 +93,9 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
   }
 }
 
-/// The `--readiness` flag of the publish step, or nothing. The field name is single-quoted for the shell, since a field name may hold a space;
-/// the option's type refuses a quote, so nothing needs escaping.
+/// The gate flag of the publish step, or nothing: `--gate status`, or the deprecated `--readiness <field>`. The field name is single-quoted
+/// for the shell, since a field name may hold a space; the option's type refuses a quote, so nothing needs escaping.
 function readinessFlag(opts: Config.Options): String =
-  if (opts.backlogReadiness == null) "" else " --readiness '\(opts.backlogReadiness)'"
+  if (opts.backlogGate != null) " --gate \(opts.backlogGate)"
+  else if (opts.backlogReadiness == null) ""
+  else " --readiness '\(opts.backlogReadiness)'"

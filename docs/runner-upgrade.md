@@ -38,7 +38,7 @@ With `--force`, `upgrade` first moves back every file that a version newer than 
 
 `upgrade <older> --force` moves the pins back, but the render that follows is refused with exit 3, because the package is older than the one that last rendered this repository (the version rule in [runner-lifecycle.md](runner-lifecycle.md)). Run it from the repository root with `<older>` replaced by a published version, for example `0.1.1`. `upgrade` does not pass `--force` on to the render: it would also overwrite hand edits. Run `pantheon-scaffold render scaffold.pkl --force` once the pins are back, and `check` then passes; `check` exiting 0 is the success check. This was run end to end for 0.1.3 back to 0.1.1 (Phase 7, [proof-report-0.1.3.md](evidence.md#release-proof)).
 
-If the new package drops or renames an owned file, the render after an upgrade is also refused until the pin change is committed, because the runner deletes an orphan only from a clean tracked tree. Commit the pins, then run `render`.
+The render after an upgrade moves and deletes files while the new pins are still uncommitted ([ADR-0076](adr/0076-let-a-render-through-on-the-scaffolds-own-uncommitted-changes.md), [runner-safety.md](runner-safety.md#orphan-deletion-and-the-delete-guard)). Any other uncommitted change to a tracked file refuses it: commit or stash that, then run `render`. This is the new runner's doing, so it covers an upgrade run by an older one. A release without it, 0.10.0 among them, refuses the render until the pins are committed ([#856](https://github.com/pantheon-org/pantheon-scaffold/issues/856)).
 
 ## Checked on the real releases
 

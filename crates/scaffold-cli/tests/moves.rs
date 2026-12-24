@@ -7,6 +7,7 @@ use std::path::Path;
 use std::process::Command;
 
 const FAKE_PKL: &str = r#"#!/bin/sh
+echo "$*" >> "$0.calls"
 # cat, not echo: dash's echo would turn the JSON's \n into a line break.
 cat <<'JSON'
 {"schemaVersion":4,"files":[{"path":".scaffold/deny.toml","class":"owned","mode":"0644","content":"a = 1\n"}],"pins":[],"escapeHatch":{"uses":0,"constructs":0},"moves":[{"from":"deny.toml","to":".scaffold/deny.toml","since":"0.11.0","reason":"consumer config lives under .scaffold/"}]}
@@ -146,7 +147,7 @@ fn fake_new_runner(s: &Setup) {
     std::fs::write(
         &mise,
         format!(
-            "#!/bin/sh\nif [ \"$1\" = x ]; then shift 3; exec \"{}\" \"$@\"; fi\nexit 0\n",
+            "#!/bin/sh\nif [ \"$1\" = x ]; then shift 3; echo \"$MISE_TRUSTED_CONFIG_PATHS\" \"$*\" >> \"$0.calls\"; exec \"{}\" \"$@\"; fi\nexit 0\n",
             env!("CARGO_BIN_EXE_pantheon-scaffold")
         ),
     )
@@ -185,13 +186,31 @@ fn pin(v: &str, c: char) -> String {
 fn an_upgrade_dry_run_prints_the_plan_of_the_new_runner_and_writes_nothing() {
     let (s, base) = upgradable();
     let root = s.repo.path();
-    let (code, out, err) = s.run_with_base(&["upgrade", "0.2.0", "--dry-run"], &base);
+    let (code, out, err) = s.run_with_base(
+        &[
+            "upgrade",
+            "0.2.0",
+            "--dry-run",
+            "--cache-dir",
+            "/tmp/preview-cache",
+        ],
+        &base,
+    );
     assert_eq!(code, 0, "{out}{err}");
     assert!(
         out.contains("move      deny.toml -> .scaffold/deny.toml"),
         "{out}{err}"
     );
     assert!(s.has("deny.toml") && !s.has(".scaffold/deny.toml"));
+    // The copy is evaluated with the options of this command line, and `mise` is told to trust its folder.
+    let calls = |name: &str| std::fs::read_to_string(s.bin.path().join(name)).unwrap();
+    assert!(calls("pkl.calls").contains("--cache-dir /tmp/preview-cache"));
+    let render = calls("mise.calls");
+    let (trusted, args) = render.trim().split_once(' ').unwrap();
+    assert!(
+        args.contains(&format!("--root {trusted} --dry-run")),
+        "{render}"
+    );
     assert_eq!(
         std::fs::read_to_string(root.join(".scaffold/config.pkl")).unwrap(),
         pin("0.1.0", 'a')

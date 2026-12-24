@@ -20,7 +20,7 @@ function workflow(opts: Config.Options): Workflows.Workflow =
     header =
       if (scheduled) #"""
         Squash-merges the open release-please PR under the \#(opts.appName) App token, so the
-        push to main fires release-please.yml, which then tags the version. Merging the
+        push to main fires \#(opts.releaseWorkflowName).yml, which then tags the version. Merging the
         release PR is the go for a release, so this runs only by hand (Run workflow) unless
         the repository variable \#(Values.releaseAutomergeVariable) is set to true: then the
         Monday schedule merges the release PR when there is one, which is only when there are
@@ -31,7 +31,7 @@ function workflow(opts: Config.Options): Workflows.Workflow =
       else #"""
         Mondays: squash-merges the open release-please PR so a release lands without a
         human clicking merge. The merge runs under the \#(opts.appName) App token so the
-        push to main fires release-please.yml, which then tags the version. It refuses to
+        push to main fires \#(opts.releaseWorkflowName).yml, which then tags the version. It refuses to
         merge while the latest ci run on main is not green.
         Ported from pantheon-org/tekhne. Needs the secret \#(opts.appPrivateKeySecret).
         """#

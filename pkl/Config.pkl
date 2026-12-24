@@ -369,6 +369,11 @@ class Options {
   /// resolves to `dependabot`, or while `without` leaves out `"renovate"`, is an error. `upgrade` writes `dependencyDashboard = false` into a
   /// `scaffold.pkl` that leaves it unset and renders Renovate, so an existing consumer keeps its old configuration (ADR-0053).
   dependencyDashboard: Boolean?
+  /// The file name, without `.yml`, of the workflow the release-please builtin renders under `.github/workflows/`. It is also the workflow's key
+  /// in `standardWorkflows`, so `.github/dependabot.yml` and `.github/renovate.json5` list that file and a Preset amends it under the same name.
+  /// `release` is refused where another release.yml exists: with `binary` (cargo-dist writes it) and with `releaseShape = "draft"` (your own
+  /// publishing workflow).
+  releaseWorkflowName: String(matches(Regex(#"^[A-Za-z0-9_-]+$"#))) = "release-please"
   /// Whether release-please-config.json and .release-please-manifest.json are seeded (written once, never overwritten). Set it to false when the
   /// repository keeps its release-please configuration somewhere else.
   seedReleaseConfig: Boolean = true

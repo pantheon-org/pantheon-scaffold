@@ -7,7 +7,7 @@
 # the GitHub Release, because cargo-dist creates it in release.yml and fails if one
 # already exists), so merging the release PR is what makes the version new here.
 # The tag is created under the pantheon-ai-bot App token so the push fires release.yml.
-# Run by .github/workflows/release-please.yml.
+# Run by .github/workflows/{{ workflow }}.yml.
 # Env: GH_TOKEN (App token), GH_REPO (owner/name), GITHUB_SHA (commit to tag)
 
 set -euo pipefail

@@ -101,7 +101,7 @@ With `options.mittsHook` (off by default) the pre-push `test` step of `hk.shared
 
 The script uses Mitts only when `mise which mitts` names an executable, and cargo otherwise, so a push works on a machine without it.
 
-`options.mittsCi` (off by default) does the same for CI: the `rust-ci` job caches the Mitts store (`~/.cache/mitts`) beside `rust-cache`, installs Mitts from the pin, and builds and tests through the script. `clippy` stays on cargo. The job runs `mise which mitts` after the install, so it fails rather than building with cargo when Mitts is missing (ADR-0071).
+`options.mittsCi` (off by default) does the same for CI: the `rust-ci` job caches the Mitts store (`~/.cache/mitts`) beside `rust-cache`, installs Mitts from the pin, and builds and tests through the script. `clippy` stays on cargo. The job runs `mise which mitts` after the install, so it fails rather than building with cargo when Mitts is missing ([ADR-0071](adr/0071-build-and-test-with-mitts-in-ci-and-keep-cargo-mutants-on-cargo.md)).
 
 Either option adds this lazy pin to `.mise.toml`:
 

@@ -152,7 +152,7 @@ fn the_merged_job_names_are_the_names_of_the_required_status_checks() {
 }
 
 #[test]
-fn the_workflow_holds_only_read_and_only_scaffold_check_may_comment_and_keeps_its_env() {
+fn the_workflow_holds_only_read_and_keeps_the_env_of_the_scaffold_check() {
     let apart = separate("");
     let testing = workflow(&merged(""), "testing");
     assert_eq!(testing["permissions"], json!({ "contents": "read" }));
@@ -164,10 +164,10 @@ fn the_workflow_holds_only_read_and_only_scaffold_check_may_comment_and_keeps_it
             "{id}"
         );
     }
-    // The scaffold check comments on a failed pull request (#481).
+    // The checks notice speaks for the scaffold check, so its job writes nothing to the pull request (#858).
     assert_eq!(
         testing["jobs"]["check"]["permissions"],
-        json!({ "contents": "read", "pull-requests": "write" })
+        json!({ "contents": "read" })
     );
     assert_eq!(
         testing["jobs"]["check"]["env"],

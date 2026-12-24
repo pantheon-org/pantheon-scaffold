@@ -3,13 +3,13 @@ Feature: the Plumber findings issue and pull request comment
   reads them during review. `options.plumberComments` (on by default) shows them in one rolling issue for what is on main and
   in one comment on each pull request from the same repository (docs/workflow-layer.md).
 
-  Scenario: by default the job may write issues and comments and the two scripts are rendered
+  Scenario: by default the job may write issues, only reads pull requests, and the two scripts are rendered
     Given a new git repository
     And the project "plumber-comments"
     When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
     And the file ".github/workflows/plumber.yml" contains "      issues: write\n"
-    And the file ".github/workflows/plumber.yml" contains "      pull-requests: write\n"
+    And the file ".github/workflows/plumber.yml" contains "      pull-requests: read\n"
     And the file ".github/workflows/plumber.yml" contains "run: bash .github/scripts/plumber-file-issues.sh results.json\n"
     And the file ".github/workflows/plumber.yml" contains "run: bash .github/scripts/plumber-assemble-comment.sh results.json\n"
     And the file ".github/scripts/plumber-file-issues.sh" has the mode "755"

@@ -140,7 +140,6 @@ jobs:
     if: (needs.changes.outputs.code == 'true' || needs.changes.outputs.rust == 'true' || needs.changes.outputs.workflows == 'true' || needs.changes.outputs.deps == 'true') && (github.event_name == 'pull_request')
     permissions:
       contents: read
-      pull-requests: write
     timeout-minutes: 10
     env:
       GITHUB_TOKEN: ${{ github.token }}
@@ -179,27 +178,12 @@ jobs:
         CHECK_OUTCOME: ${{ steps.check.outcome }}
         CHECK_LOG: ${{ runner.temp }}/scaffold-check.log
         RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-    - name: Find the scaffold check comment
-      id: find-comment
-      uses: peter-evans/find-comment@b30e6a3c0ed37e7c023ccd3f1db5c6c0b0c23aad # v4.0.0
+    - name: Report in the job summary
+      id: report
       if: '!cancelled() && github.event_name == ''pull_request'' && github.event.pull_request.head.repo.fork == false && github.actor != ''dependabot[bot]'''
       continue-on-error: true
-      with:
-        issue-number: ${{ github.event.pull_request.number }}
-        comment-author: github-actions[bot]
-        body-includes: <!-- scaffold-check-report -->
-    - name: Post or update the scaffold check comment
-      uses: peter-evans/create-or-update-comment@e8674b075228eee787fea43ef493e45ece1004c9 # v5.0.0
-      if: '!cancelled() && github.event_name == ''pull_request'' && github.event.pull_request.head.repo.fork == false && github.actor != ''dependabot[bot]'' && (failure() || steps.find-comment.outputs.comment-id != '''')'
-      continue-on-error: true
-      with:
-        comment-id: ${{ steps.find-comment.outputs.comment-id }}
-        issue-number: ${{ github.event.pull_request.number }}
-        edit-mode: replace
-        body-path: comment.md
-    - name: Say why there is no comment
-      if: '!cancelled() && github.event_name == ''pull_request'' && (github.event.pull_request.head.repo.fork == true || github.event.pull_request.user.login == ''dependabot[bot]'')'
-      run: 'echo "::notice::No scaffold check comment: a pull request from a fork or from Dependabot has a read-only token. The cause is in this log."'
+      run: |
+        cat comment.md >> "$GITHUB_STEP_SUMMARY"
   build-test-cancel-run:
     name: Cancel the run (build-test failed)
     runs-on: ubuntu-latest

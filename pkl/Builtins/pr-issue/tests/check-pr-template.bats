@@ -38,6 +38,27 @@ Closes #349"
   assert_output_has "fills in the template: What, Why, Notes"
 }
 
+@test "check-pr-template: the checks notice does not fill in an empty section" {
+  body "## What
+
+Adds a check.
+
+## Why
+
+The gate read one line.
+
+## Notes
+
+Closes #349
+
+<!-- checks-notice:start -->
+## Checks: 1 failed
+<!-- checks-notice:end -->"
+  run bash "$SCRIPTS/check-pr-template.sh"
+  [ "$status" -eq 1 ]
+  assert_output_has 'The section "## Notes" is empty'
+}
+
 @test "check-pr-template: Windows line endings are read like Unix ones" {
   body "$(printf '## What\r\n\r\nA change.\r\n\r\n## Why\r\n\r\nA reason.\r\n\r\n## Notes\r\n\r\nChecked.\r\n')"
   run bash "$SCRIPTS/check-pr-template.sh"

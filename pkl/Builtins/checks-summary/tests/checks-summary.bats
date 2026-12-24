@@ -5,60 +5,110 @@ setup() {
   load ../../../../tests/shell/test_helper
   common_setup
   cd "$BATS_TEST_TMPDIR" || return 1
-  export GH_REPO=org/repo PR_NUMBER=5 HEAD_SHA=abc WORKFLOWS="analysis,Secret scan" GITHUB_OUTPUT="$BATS_TEST_TMPDIR/out"
-  export TOOLS='{"ctxharness":{"marker":"<!-- ctxharness-report -->","needsLook":"\\*\\*DRIFT\\*\\*"},"Plumber Score":{"marker":"## Plumber","needsLook":"\\n\\| [0-9]+ \\| (0*[1-9][0-9]* \\| [0-9]+ \\| [0-9]+|0 \\| 0*[1-9][0-9]* \\| [0-9]+|0 \\| 0 \\| 0*[1-9][0-9]*) \\|"}}'
-  echo '{"head":{"sha":"abc"}}' > pull.json
-  echo '{"workflow_runs":[{"id":1,"name":"analysis","run_number":1},{"id":2,"name":"Secret scan","run_number":1},{"id":3,"name":"mine","run_number":1}]}' > runs.json
-  echo '{"jobs":[{"name":"ctxharness","status":"completed","conclusion":"success","html_url":"u/ctx"},{"name":"Plumber Score","status":"completed","conclusion":"success","html_url":"u/plumber"},{"name":"Changed paths","status":"completed","conclusion":"success","html_url":"u/c"},{"name":"zizmor","status":"completed","conclusion":"skipped","html_url":"u/z"}]}' > jobs1.json
-  echo '{"jobs":[{"name":"betterleaks","status":"completed","conclusion":"failure","html_url":"u/leaks"},{"name":"kingfisher","status":"in_progress","conclusion":null,"html_url":"u/king"}]}' > jobs2.json
-  echo '[]' > comments.json
-  stub gh 'case "$2" in
+  export GH_REPO=org/repo PR_NUMBER=5 HEAD_SHA=abcdef1234567890 WORKFLOWS="analysis,Secret scan"
+  export TOOLS='{"ctxharness":{"hint":"the agent docs name something that no longer holds","report":true}}'
+  pull "Body text."
+  echo '{"workflow_runs":[{"id":1,"name":"analysis","run_number":1,"event":"pull_request"},{"id":2,"name":"Secret scan","run_number":1,"event":"pull_request_target"},{"id":3,"name":"mine","run_number":1,"event":"pull_request"},{"id":4,"name":"analysis","run_number":9,"event":"push"}]}' > runs.json
+  jobs 1 '{"name":"ctxharness","status":"completed","conclusion":"success","html_url":"u/runs/1/job/11"},{"name":"Changed paths","status":"completed","conclusion":"success","html_url":"u/c"},{"name":"zizmor","status":"completed","conclusion":"skipped","html_url":"u/z"}'
+  jobs 2 '{"name":"betterleaks","status":"completed","conclusion":"success","html_url":"u/runs/2/job/22"}'
+  stub gh 'case "$*" in
+    *"-X PATCH"*) for a in "$@"; do case "$a" in body=@*) cp "${a#body=@}" "$BATS_TEST_TMPDIR/written" ;; esac; done ;;
     */pulls/*) cat "$BATS_TEST_TMPDIR/pull.json" ;;
     */actions/runs\?*) cat "$BATS_TEST_TMPDIR/runs.json" ;;
     */runs/1/jobs*) cat "$BATS_TEST_TMPDIR/jobs1.json" ;;
     */runs/2/jobs*) cat "$BATS_TEST_TMPDIR/jobs2.json" ;;
-    */comments*) cat "$BATS_TEST_TMPDIR/comments.json" ;;
     *) exit 1 ;;
   esac'
 }
 
-summary() { cat "$BATS_TEST_TMPDIR/comment.md"; }
+# pull <body> [branch]: the pull request as the API returns it.
+pull() { jq -cn --arg body "$1" --arg ref "${2:-topic}" '{body: $body, head: {sha: "abcdef1234567890", ref: $ref}}' > "$BATS_TEST_TMPDIR/pull.json"; }
+jobs() { echo "{\"jobs\":[$2]}" > "$BATS_TEST_TMPDIR/jobs$1.json"; }
+written() { cat "$BATS_TEST_TMPDIR/written"; }
+failing() { jobs 2 '{"name":"betterleaks","status":"completed","conclusion":"failure","html_url":"u/runs/2/job/22"}'; }
+flagged() { jobs 1 '{"name":"ctxharness","status":"completed","conclusion":"success","html_url":"u/runs/1/job/11","steps":[{"name":"Needs a look","conclusion":"success"}]}'; }
+old_notice=$'Body text.\n\n<!-- checks-notice:start -->\n## Checks: 1 failed\n<!-- checks-notice:end -->'
 
-@test "checks summary: one line per check, with its verdict and a link" {
+@test "checks summary: a green pull request is left alone" {
   run bash "$SCRIPTS/checks-summary.sh"
   [ "$status" -eq 0 ]
-  [[ "$(summary)" == "<!-- checks-summary -->"* ]]
-  [[ "$(summary)" == *'- ✅ [ctxharness](u/ctx)'* ]]
-  [[ "$(summary)" == *'- ❌ [betterleaks](u/leaks)'* ]]
-  [[ "$(summary)" == *'- ⏳ [kingfisher](u/king)'* ]]
-  grep -q '^write=true$' "$GITHUB_OUTPUT"
+  refute_called "-X PATCH"
 }
 
-@test "checks summary: leaves out skipped checks, the classifier and workflows it does not follow" {
+@test "checks summary: a failed check is named under the description, and passing ones are only counted" {
+  failing
   run bash "$SCRIPTS/checks-summary.sh"
-  [[ "$(summary)" != *zizmor* ]]
-  [[ "$(summary)" != *'Changed paths'* ]]
+  [ "$status" -eq 0 ]
+  [[ "$(written)" == "Body text."* ]]
+  [[ "$(written)" == *"<!-- checks-notice:start -->"*"## Checks: 1 failed"*"- ❌ [betterleaks](u/runs/2/job/22)"*"1 other passed. Commit abcdef123456."*"<!-- checks-notice:end -->" ]]
+  [[ "$(written)" != *ctxharness* ]]
+}
+
+@test "checks summary: a passing job that ran its needs-a-look step is listed with its hint and links the run report" {
+  flagged
+  run bash "$SCRIPTS/checks-summary.sh"
+  [[ "$(written)" == *"## Checks: 1 needs a look"*"- ⚠️ [ctxharness](u/runs/1): the agent docs name something that no longer holds"* ]]
+}
+
+@test "checks summary: replaces its earlier notice and keeps what a person wrote around it" {
+  pull "$old_notice"$'\n\nAdded later.'
+  failing
+  flagged
+  run bash "$SCRIPTS/checks-summary.sh"
+  [[ "$(written)" == "Body text."*"Added later."*"## Checks: 1 failed, 1 needs a look"* ]]
+  [ "$(grep -c 'checks-notice:start' "$BATS_TEST_TMPDIR/written")" -eq 1 ]
+}
+
+@test "checks summary: an earlier notice becomes one line once every check passes" {
+  pull "$old_notice"
+  run bash "$SCRIPTS/checks-summary.sh"
+  [[ "$(written)" == *"All checks pass. Commit abcdef123456."* ]]
+  [[ "$(written)" != *failed* ]]
+}
+
+@test "checks summary: keeps the notice while a check is still running and none has failed" {
+  pull "$old_notice"
+  jobs 2 '{"name":"betterleaks","status":"in_progress","conclusion":null,"html_url":"u"}'
+  run bash "$SCRIPTS/checks-summary.sh"
+  refute_called "-X PATCH"
+}
+
+@test "checks summary: does not write a description that already says the same" {
+  pull $'Body text.\n\n<!-- checks-notice:start -->\nAll checks pass. Commit abcdef123456.\n<!-- checks-notice:end -->'
+  run bash "$SCRIPTS/checks-summary.sh"
+  refute_called "-X PATCH"
+}
+
+@test "checks summary: leaves a description whose end marker was removed, rather than cut its text" {
+  pull $'Body.\n<!-- checks-notice:start -->\nkept'
+  failing
+  run bash "$SCRIPTS/checks-summary.sh"
+  [ "$status" -eq 0 ]
+  refute_called "-X PATCH"
+  [[ "$output" == *"end marker"* ]]
+}
+
+@test "checks summary: a release pull request's description is release-please's" {
+  pull "Release." "release-please--branches--main"
+  failing
+  run bash "$SCRIPTS/checks-summary.sh"
+  refute_called "-X PATCH"
+}
+
+@test "checks summary: leaves out skipped checks, the classifier, push runs and workflows it does not follow" {
+  failing
+  run bash "$SCRIPTS/checks-summary.sh"
+  [[ "$(written)" != *zizmor* ]]
+  [[ "$(written)" != *'Changed paths'* ]]
   refute_called "runs/3/jobs"
-}
-
-@test "checks summary: a passing check whose own comment reports findings needs a look and links the comment" {
-  echo '[{"user":{"login":"github-actions[bot]"},"html_url":"c/ctx","body":"<!-- ctxharness-report -->\n## Agent docs\n\n**DRIFT**: x"},{"user":{"login":"github-actions[bot]"},"html_url":"c/pl","body":"## Plumber\n\n| Critical | High | Medium | Low |\n| --- | --- | --- | --- |\n| 0 | 2 | 0 | 0 |\n"}]' > comments.json
-  run bash "$SCRIPTS/checks-summary.sh"
-  [[ "$(summary)" == *'- ⚠️ [ctxharness](c/ctx)'* ]]
-  [[ "$(summary)" == *'- ⚠️ [Plumber Score](c/pl)'* ]]
-}
-
-@test "checks summary: a comment another person wrote changes nothing" {
-  echo '[{"user":{"login":"someone"},"html_url":"c/x","body":"<!-- ctxharness-report -->\n**DRIFT**"}]' > comments.json
-  run bash "$SCRIPTS/checks-summary.sh"
-  [[ "$(summary)" == *'- ✅ [ctxharness](u/ctx)'* ]]
+  refute_called "runs/4/jobs"
 }
 
 @test "checks summary: writes nothing for a commit that is no longer the head" {
-  echo '{"head":{"sha":"newer"}}' > pull.json
+  export HEAD_SHA=older
+  failing
   run bash "$SCRIPTS/checks-summary.sh"
   [ "$status" -eq 0 ]
-  [ ! -e comment.md ]
   refute_called "actions/runs"
 }
 
@@ -66,5 +116,5 @@ summary() { cat "$BATS_TEST_TMPDIR/comment.md"; }
   rm runs.json
   run bash "$SCRIPTS/checks-summary.sh"
   [ "$status" -ne 0 ]
-  [ ! -e comment.md ]
+  refute_called "-X PATCH"
 }

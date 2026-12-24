@@ -445,6 +445,19 @@ fn leaving_a_builtin_out_removes_what_it_owns_changes_only_dependabot_yml_and_th
         } else {
             vec![]
         };
+        // Without the checks summary each tool posts its own comment again, so their workflows change (#858).
+        if entry.name == "checks-summary" {
+            want.extend(
+                [
+                    "agent-docs",
+                    "agnix",
+                    "plumber",
+                    "scaffold-check",
+                    "secret-scan",
+                ]
+                .map(|w| wf(&format!("{w}.yml"))),
+            );
+        }
         // `sync-labels` appends the `conflict` label line only while the builtin is present.
         if entry.name == "pr-conflict-label" {
             want.push(".github/labels.txt".into());

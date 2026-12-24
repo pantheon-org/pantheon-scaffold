@@ -62,7 +62,7 @@ function workflow(opts: Config.Options): Workflows.Workflow =
         permissions = new Mapping {
           ["contents"] = "read"
           ["issues"] = "write"
-          ["pull-requests"] = "write"
+          when (!Shared.summaryOn(opts)) { ["pull-requests"] = "write" }
         }
         steps {
           Shared.checkout
@@ -135,14 +135,15 @@ function workflow(opts: Config.Options): Workflows.Workflow =
             marker = "## agnix"
             condition = Shared.commentGuard
             notice = "No agnix comment: a pull request from a fork or from Dependabot has a read-only token. The findings are annotations on the changed files."
+            inSummary = Shared.summaryOn(opts)
           })
           new {
             name = "Fail on introduced errors"
             `if` = "github.event_name == 'pull_request' && steps.gate.outcome == 'failure'"
-            run = #"""
-              echo "::error::This pull request introduces agnix errors; see the agnix comment."
-              exit 1\#n
-              """#
+            run = if (Shared.summaryOn(opts))
+              "echo \"::error::This pull request introduces agnix errors; see the job summary.\"\nexit 1\n"
+            else
+              "echo \"::error::This pull request introduces agnix errors; see the agnix comment.\"\nexit 1\n"
           }
         }
       }

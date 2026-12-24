@@ -45,7 +45,7 @@ local function commentsHeader(opts: Config.Options): String =
     """# + "\n\n"
 
 /// The steps that show the findings: the issue on a push or a schedule, the comment on a pull request. Only with `options.plumberComments`.
-local function commentSteps(): Listing<Steps.Step> = new Listing<Steps.Step> {
+local function commentSteps(opts: Config.Options): Listing<Steps.Step> = new Listing<Steps.Step> {
   Shared.issueStep(
     "Keep the findings issue",
     "!cancelled() && github.event_name != 'pull_request'",
@@ -64,6 +64,9 @@ local function commentSteps(): Listing<Steps.Step> = new Listing<Steps.Step> {
     findName = "Find the Plumber comment"
     postName = "Post or update the Plumber comment"
     marker = "## Plumber"
+    inSummary = Shared.summaryOn(opts)
+    // A finding below Critical passes the job: the counts table of the report says whether there is one.
+    needsLook = #"^\| [0-9]+ \| (0*[1-9][0-9]* \| [0-9]+ \| [0-9]+|0 \| 0*[1-9][0-9]* \| [0-9]+|0 \| 0 \| 0*[1-9][0-9]*) \|"#
     notice = "No Plumber comment: a pull request from a fork or from Dependabot has a read-only token. The findings are in the Security tab."
   })
 }
@@ -102,7 +105,7 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
         ["security-events"] = "write"
         when (opts.plumberComments) {
           ["issues"] = "write"
-          ["pull-requests"] = "write"
+          ["pull-requests"] = if (Shared.summaryOn(opts)) "read" else "write"
         }
       }
       steps {
@@ -135,7 +138,7 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
             echo "No Critical-severity Plumber findings. Gate passed."\#n
             """#
         }
-        when (opts.plumberComments) { ...commentSteps() }
+        when (opts.plumberComments) { ...commentSteps(opts) }
       }
     }
   }

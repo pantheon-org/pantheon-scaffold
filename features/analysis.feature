@@ -48,7 +48,7 @@ Feature: the merged analysis workflow
     Then the exit code is 0
     And the file ".github/workflows/analysis.yml" contains "permissions:\n  contents: read\nconcurrency:"
     And the file ".github/workflows/analysis.yml" contains "      issues: write\n"
-    And the file ".github/workflows/analysis.yml" contains "      pull-requests: write\n"
+    And the file ".github/workflows/analysis.yml" does not contain "pull-requests: write"
     And the file ".github/workflows/analysis.yml" contains "      security-events: write\n"
 
   Scenario: merged, plumber's schedule runs plumber alone

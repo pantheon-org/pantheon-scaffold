@@ -15,7 +15,7 @@ const COMMENT_SCRIPT: &str = ".github/scripts/plumber-assemble-comment.sh";
 fn config(options: &str, layout: &str) -> String {
     format!(
         "amends \"file://{root}/pkl/Config.pkl\"\nimport \"file://{root}/pkl/Builtins.pkl\"\n\
-         options {{ ecosystem = \"typescript\"; runnerVersion = \"0.4.0\"; {options} {layout} }}\n\
+         options {{ ecosystem = \"typescript\"; runnerVersion = \"0.4.0\"; checksSummary = false; {options} {layout} }}\n\
          workflows {{ ...Builtins.standardWorkflows(options) }}\nfiles {{ ...Builtins.standardFiles(options); ...Builtins.toolingFiles(options) }}\n",
         root = root().to_string_lossy()
     )

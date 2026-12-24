@@ -23,6 +23,7 @@ name: arbitre
     - mise.lock
 permissions:
   contents: read
+  pull-requests: read
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -49,7 +50,7 @@ jobs:
       shell: bash
       run: |
         rc=0
-        mise x github:jdx/arbitre shellcheck -- arbitre --format github | sed 's/^::error /::warning /' || rc=$?
+        mise x github:jdx/arbitre shellcheck -- arbitre --format github | sed 's/^::error /::warning /' | tee "$RUNNER_TEMP/arbitre.txt" || rc=$?
         {
           echo '### arbitre (advisory)'
           echo '```text'
@@ -58,3 +59,16 @@ jobs:
         } >> "$GITHUB_STEP_SUMMARY"
         # 0 is clean and 1 is findings; anything else means arbitre did not run.
         [ "$rc" -le 1 ]
+    # The checks notice reads the step below by its name (.github/scripts/checks-summary.sh).
+    - name: Check for findings on changed files
+      id: report
+      if: github.event_name == 'pull_request'
+      continue-on-error: true
+      env:
+        GH_TOKEN: ${{ github.token }}
+        GH_REPO: ${{ github.repository }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+      run: bash .github/scripts/arbitre-needs-look.sh "$RUNNER_TEMP/arbitre.txt"
+    - name: Needs a look
+      if: steps.report.outputs.needs_look == 'true'
+      run: echo "arbitre reported findings on files this pull request changes; see the annotations on the diff."

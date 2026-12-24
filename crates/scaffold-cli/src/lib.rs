@@ -743,6 +743,9 @@ struct Migration {
 
 fn print_migration_report(report: &scaffold_core::migrate::Report, io: &mut Io) -> String {
     use scaffold_core::migrate::Class;
+    for (to, from) in &report.moved {
+        io.say(&format!("{:<10} {from} -> {to}", "move"));
+    }
     for entry in &report.entries {
         io.say(&format!("{:<10} {}", entry.class.label(), entry.path));
         if entry.class == Class::Drifted {
@@ -1375,6 +1378,9 @@ fn run_upgrade(version: &str, flags: &Flags, env: &Env, io: &mut Io) -> Result<i
         eval: eval_options(flags),
         ..SystemDeps::default()
     };
+    if flags.force {
+        move_back(version, flags, io)?;
+    }
     let report = upgrade(&flags.root, version, &options, &deps).map_err(|e| e.to_string())?;
     if let Some(refusal) = &report.refusal {
         io.complain(&format!(
@@ -1394,6 +1400,9 @@ fn run_upgrade(version: &str, flags: &Flags, env: &Env, io: &mut Io) -> Result<i
         io.say(&format!("{verb}  {change}"));
     }
     if report.dry_run {
+        if !flags.no_render {
+            preview_plan(version, &options, flags, io);
+        }
         io.say("dry run: the release was verified, nothing was changed");
         return Ok(EXIT_OK);
     }
@@ -1418,6 +1427,70 @@ fn run_upgrade(version: &str, flags: &Flags, env: &Env, io: &mut Io) -> Result<i
     }
     say_telemetry_notice(&flags.root.join(&config), &mut *io);
     Ok(EXIT_OK)
+}
+
+/// The file plan of a dry run (#396). A plan that cannot be made is a warning: the release is still verified.
+fn preview_plan(
+    version: &str,
+    options: &scaffold_core::upgrade::UpgradeOptions,
+    flags: &Flags,
+    io: &mut Io,
+) {
+    use scaffold_core::upgrade::SystemDeps;
+    let planned = scratch_dir().and_then(|scratch| {
+        let deps = SystemDeps {
+            eval: eval_options(flags),
+            trusted: Some(scratch.path().to_path_buf()),
+            ..SystemDeps::default()
+        };
+        io.say("the file plan of the new runner, made on a throwaway copy:");
+        scaffold_core::upgrade_preview::preview(
+            &flags.root,
+            scratch.path(),
+            version,
+            options,
+            &deps,
+        )
+    });
+    match planned {
+        Ok(0) => {}
+        Ok(code) => io.complain(&format!(
+            "warning: the render after this upgrade would exit {code}, as reported above"
+        )),
+        Err(reason) => io.complain(&format!("warning: the file plan was not made: {reason}")),
+    }
+}
+
+/// Before a downgrade: the files a newer version moved go back, while the pins still name a package that lists them
+/// (ADR-0074). A version that is not newer than any move is left to `upgrade`.
+fn move_back(version: &str, flags: &Flags, io: &mut Io) -> Result<(), String> {
+    if scaffold_core::semver::compare_semver(version, version).is_err() {
+        return Ok(());
+    }
+    let config = match flags.config.as_deref() {
+        Some(config) => config.to_owned(),
+        None => scaffold_core::layout::find_config(&flags.root)
+            .map_err(|e| e.to_string())?
+            .to_owned(),
+    };
+    let contract = match load_contract(&config, &flags.root, flags) {
+        Ok(contract) => contract,
+        Err(message) => {
+            io.complain(&format!(
+                "warning: the config could not be read, so no moved file was put back: {message}"
+            ));
+            return Ok(());
+        }
+    };
+    let verb = if flags.dry_run {
+        "would change"
+    } else {
+        "changed"
+    };
+    for line in scaffold_core::path_moves::undo(&contract, &flags.root, version, flags.dry_run)? {
+        io.say(&format!("{verb}  {line}"));
+    }
+    Ok(())
 }
 
 /// After an upgrade: the config that never answered about `telemetry` is told the option exists.
@@ -1673,6 +1746,11 @@ fn command_inner(
         }
     }
     let contract = load_contract(config, cwd, flags)?;
+    if cmd == "check"
+        && let Some(code) = fail_moved(&contract, config, cwd, flags, io)?
+    {
+        return Ok(code);
+    }
     if cmd == "contract" && flags.json {
         let text = serde_json::to_string(&contract).map_err(|e| e.to_string())?;
         io.say(&text);
@@ -2006,6 +2084,35 @@ fn gate(
     Ok(Gate::Go(pre.package_version))
 }
 
+/// `check` on a repository that still has a file the package has moved fails with exit 4, as drift does (ADR-0074). The
+/// package's own repository is exempt (ADR-0064).
+fn fail_moved(
+    contract: &scaffold_core::contract::Contract,
+    config: &str,
+    cwd: &Path,
+    flags: &Flags,
+    io: &mut Io,
+) -> Result<Option<i32>, String> {
+    if scaffold_core::own_repository::is_package_repository(&flags.root, &resolve(cwd, config)) {
+        return Ok(None);
+    }
+    let retired =
+        scaffold_core::path_moves::retired(contract, &flags.root).map_err(|e| e.to_string())?;
+    if retired.is_empty() {
+        return Ok(None);
+    }
+    let lines: Vec<String> = retired
+        .iter()
+        .map(|m| format!("  {}", scaffold_core::path_moves::warning(m)))
+        .collect();
+    io.complain(&format!(
+        "check: {} file(s) at a retired path:\n{}",
+        retired.len(),
+        lines.join("\n")
+    ));
+    Ok(Some(EXIT_DRIFT))
+}
+
 fn run_check(
     contract: &scaffold_core::contract::Contract,
     flags: &Flags,
@@ -2127,13 +2234,34 @@ fn run_render(
     io: &mut Io,
 ) -> Result<i32, String> {
     use scaffold_core::apply::{Kind, Options, apply};
+    let keep_retired = manifest != scaffold_core::manifest::ManifestPlace::Scaffold;
     let options = Options {
         manifest,
+        keep_retired,
         ..render_options(flags, package_version, presets)
     };
+    // Read before the render: a dry run or a refusal leaves these where they are, so they are warned about (ADR-0074).
+    let retired = if keep_retired {
+        Vec::new()
+    } else {
+        scaffold_core::path_moves::retired(contract, &flags.root).map_err(|e| e.to_string())?
+    };
     let report = apply(contract, &flags.root, &options).map_err(|e| e.to_string())?;
+    // Under `--strict` a dry run is refused, as it leaves the files where they are; a real render moves them.
+    let strict_dry_run = flags.strict && report.dry_run && !retired.is_empty();
+    let not_moved = report.dry_run || !report.refusals.is_empty();
+    for m in retired.iter().filter(|_| not_moved) {
+        io.complain(&format!(
+            "warning: {}",
+            scaffold_core::path_moves::warning(m)
+        ));
+    }
     for action in &report.actions {
         io.say(&format!("{:<9} {}", action.kind.name(), action.path));
+    }
+    if strict_dry_run {
+        io.complain("refused: --strict and a file is still at a retired path");
+        return Ok(EXIT_REFUSED);
     }
     for warning in &report.warnings {
         io.complain(&format!("warning: {warning}"));
@@ -2693,8 +2821,9 @@ mod tests {
         // With --force it gets past the refusal and fails on the download instead.
         let (code, _, err) = upgrade_in(repo.path(), "0.0.9", &["--force"]);
         assert_eq!(code, EXIT_ERROR);
+        // The config of this repository cannot be evaluated, which is said before the download (ADR-0074).
         assert!(
-            err.starts_with("could not fetch http://127.0.0.1:1/v0.0.9/checksums.txt: "),
+            err.contains("could not fetch http://127.0.0.1:1/v0.0.9/checksums.txt: "),
             "{err}"
         );
     }
@@ -3577,7 +3706,7 @@ mod tests {
         );
         assert_eq!((code, err.as_str()), (EXIT_OK, ""));
         let json: serde_json::Value = serde_json::from_str(out.trim()).expect("one JSON document");
-        assert_eq!(json["schemaVersion"], 3);
+        assert_eq!(json["schemaVersion"], 4);
         assert_eq!(json["files"].as_array().map(Vec::len), Some(4));
         // `render --json` is a usage error now: a flag belongs to the command that declares it.
         let repo = tempfile::tempdir().unwrap();
@@ -4563,6 +4692,7 @@ mod tests {
             duplicate_ignore: None,
             presets: None,
             deprecations: None,
+            moves: None,
         }
     }
 

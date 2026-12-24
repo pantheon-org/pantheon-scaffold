@@ -290,11 +290,13 @@ new commit, and never pass `--accept-moved` in automation. To stop locking, set 
 Run these from the repository root. `NEWVERSION` is a release from "Choosing a version".
 
 ```sh
-mise x -- pantheon-scaffold upgrade NEWVERSION --dry-run   # downloads and verifies, changes nothing
+mise x -- pantheon-scaffold upgrade NEWVERSION --dry-run   # verifies and prints the file plan, changes nothing
 mise x -- pantheon-scaffold upgrade NEWVERSION
 ```
 
 It verifies the new release's attestation first, then rewrites the `amends` line, **every import of the package**, and the runner pin in one step, runs `mise install` and `mise lock`, and renders with the new runner. Success is the second command exiting 0, with the pins, the lock file and the rendered files updated; run `mise x -- pantheon-scaffold check scaffold.pkl` and expect exit 0, then commit. If `mise` fails, everything is put back. If the final render is refused, the pins stay updated: fix what it reports and run `render` again.
+
+**The contract is version 4, so that a release can move a rendered file ([ADR-0074](adr/0074-declare-a-moved-file-in-the-contract-and-move-it-on-render.md), breaking).** Nothing moves in this release. The runner and the package move together, as `upgrade` moves them; an older runner on this package stops with "the package needs a newer runner". From a release that does move a file, `check` exits 4 while a copy is left at the old path, and `render`, which `upgrade` runs, moves it with `git mv` from a clean git tree. Under `--strict`, a dry run of `render` with a file still at the old path exits 3, and `check` exits 4 either way. `upgrade --dry-run` now prints the file plan, moves included, and the pull request the `upgrade` workflow opens carries the render report and a link to these notes for each release it crosses; `upgrade` re-renders that workflow.
 
 **The aislop gate runs the project's own action ([#817](https://github.com/pantheon-org/pantheon-scaffold/issues/817)).** `upgrade` re-renders `analysis.yml` (or `aislop.yml`) and `.plumber.yaml`; commit them.
 

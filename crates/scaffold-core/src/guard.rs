@@ -60,6 +60,30 @@ pub fn move_guard(root: &Path, paths: &[&str]) -> Vec<String> {
     reasons
 }
 
+/// Returns the reasons a move the contract declares is refused (ADR-0074). Only the files being moved must be tracked and
+/// unchanged: `upgrade` has just rewritten the pins when its render runs, and a rename of another, committed file loses nothing.
+pub fn declared_move_guard(root: &Path, paths: &[&str]) -> Vec<String> {
+    if !is_work_tree(root) {
+        return vec![
+            "not a git repository: a file is moved with git mv, so nothing is moved without git"
+                .to_owned(),
+        ];
+    }
+    let mut reasons = untracked(root, paths, "it is not moved");
+    for path in paths {
+        let status = git(
+            root,
+            &["status", "--porcelain", "--untracked-files=no", "--", path],
+        );
+        if status.is_none_or(|out| !out.trim().is_empty()) {
+            reasons.push(format!(
+                "{path}: has uncommitted changes, commit or stash them so it can be moved"
+            ));
+        }
+    }
+    reasons
+}
+
 fn is_work_tree(root: &Path) -> bool {
     git(root, &["rev-parse", "--is-inside-work-tree"]).is_some_and(|out| out.trim() == "true")
 }

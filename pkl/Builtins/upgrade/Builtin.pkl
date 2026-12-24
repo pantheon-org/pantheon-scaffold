@@ -66,6 +66,7 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
             latest="$(mise x -- pantheon-scaffold latest)"
             current="$(mise x -- pantheon-scaffold --version)"
             echo "latest=${latest}" >> "$GITHUB_OUTPUT"
+            echo "current=${current}" >> "$GITHUB_OUTPUT"
             if [ "$latest" = "$current" ]; then
               echo "Already on ${current}, nothing to propose."
               echo "needed=false" >> "$GITHUB_OUTPUT"
@@ -82,9 +83,38 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
             ["GH_TOKEN"] = "${{ steps.app-token.outputs.token }}"
             ["LATEST"] = "${{ steps.latest.outputs.latest }}"
           }
-          run = "mise x -- pantheon-scaffold upgrade \"$LATEST\"\n"
+          run = #"""
+            set -o pipefail
+            mise x -- pantheon-scaffold upgrade "$LATEST" 2>&1 | tee "$RUNNER_TEMP/upgrade.log"
+
+            """#
         }
         when (opts.actionsLock && Presence.forOptions(opts).has("actions-lock")) { actionsLock.regenerate }
+        new {
+          name = "Write the pull request body"
+          `if` = "steps.latest.outputs.needed == 'true'"
+          env = new Mapping {
+            ["GH_TOKEN"] = "${{ steps.app-token.outputs.token }}"
+            ["CURRENT"] = "${{ steps.latest.outputs.current }}"
+            ["LATEST"] = "${{ steps.latest.outputs.latest }}"
+          }
+          run = #"""
+            repo=pantheon-org/pantheon-scaffold
+            released="$(gh api "repos/${repo}/releases?per_page=100" --jq '.[] | select(.draft or .prerelease | not) | .tag_name')"
+            crossed="$(printf '%s\n' "v${CURRENT}" "$released" | sort -Vu | sed "1,/^v${CURRENT}\$/d" | sed "/^v${LATEST}\$/q")"
+            {
+              printf 'Moves the pinned runner and package to %s, then renders. Review the diff before merging.\n\n' "$LATEST"
+              printf '## Upgrading notes\n\n'
+              for tag in $crossed; do
+                printf -- '- [%s](https://github.com/%s/blob/%s/docs/adopting.md#upgrading)\n' "${tag#v}" "$repo" "$tag"
+              done
+              printf '\n## Render report\n\n```text\n'
+              head -c 50000 "$RUNNER_TEMP/upgrade.log"
+              printf '```\n'
+            } > "$RUNNER_TEMP/body.md"
+
+            """#
+        }
         new {
           name = "Open the pull request"
           `if` = "steps.latest.outputs.needed == 'true'"
@@ -101,7 +131,7 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
               commit --message "chore: upgrade pantheon-scaffold to ${LATEST}"
             git push "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" "$branch"
             gh pr create --head "$branch" --title "chore: upgrade pantheon-scaffold to ${LATEST}" \
-              --body "Moves the pinned runner and package to ${LATEST}, then renders. Review the diff before merging."
+              --body-file "$RUNNER_TEMP/body.md"
 
             """#
         }

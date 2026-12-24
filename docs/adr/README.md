@@ -92,3 +92,4 @@ Where the other kinds of record live:
 | [0071](0071-build-and-test-with-mitts-in-ci-and-keep-cargo-mutants-on-cargo.md) | Build and test with Mitts in CI, and keep cargo mutants on cargo | Accepted | 2026-12-24 |
 | [0072](0072-gate-the-backlog-page-on-the-native-issue-status.md) | Gate the backlog page on the native issue Status | Accepted | 2026-12-22 |
 | [0073](0073-adopt-cargo-nextest-here-and-offer-it-in-rust-ci.md) | Adopt cargo-nextest here, and offer it in rust-ci as an opt-in | Accepted | 2026-12-24 |
+| [0074](0074-declare-a-moved-file-in-the-contract-and-move-it-on-render.md) | Declare a moved file in the contract and move it on render | Proposed | 2026-12-24 |

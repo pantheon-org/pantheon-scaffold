@@ -12,7 +12,7 @@ use std::sync::LazyLock;
 static SLICE: LazyLock<Value> = LazyLock::new(|| render("slice"));
 
 #[test]
-fn the_slice_renders_the_three_workflows_six_verbatim_files_and_no_external_file() {
+fn the_slice_renders_the_three_workflows_seven_verbatim_files_and_no_external_file() {
     assert_eq!(
         paths(&SLICE),
         [
@@ -21,6 +21,7 @@ fn the_slice_renders_the_three_workflows_six_verbatim_files_and_no_external_file
             ".github/scripts/changed-paths.sh",
             ".github/scripts/check-inline-scripts.sh",
             ".github/scripts/check-toolchain-version.sh",
+            ".github/scripts/set-issue-fields.sh",
             ".github/workflows/cargo-deny.yml",
             ".github/workflows/inline-scripts.yml",
             ".github/workflows/rust-ci.yml",

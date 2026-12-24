@@ -47,6 +47,7 @@ fn the_phase_3_fixtures_render_the_same_28_files_with_the_default_and_with_all_f
         ".github/scripts/pr-agent-served-by.sh",
         ".github/scripts/release-automerge.sh",
         ".github/scripts/scaffold-check-comment.sh",
+        ".github/scripts/set-issue-fields.sh",
         ".github/scripts/sync-labels.sh",
         ".mise.toml",
         ".rumdl.toml",

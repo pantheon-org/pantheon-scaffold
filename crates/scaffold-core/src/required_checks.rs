@@ -272,6 +272,19 @@ pub fn findings(root: &Path) -> Vec<Finding> {
     found
 }
 
+/// The commit status a workflow posts where no job carries its name: the agent-policy gate judges a pull request from the default
+/// branch and posts `Agent Policy` on the head (ADR-0077).
+fn status_pattern(workflow: &Value) -> Option<Vec<String>> {
+    let gate = workflow["jobs"].as_object()?.values().any(|job| {
+        job["steps"].as_array().into_iter().flatten().any(|step| {
+            step["run"]
+                .as_str()
+                .is_some_and(|run| run.contains(".github/scripts/agent-policy-gate.sh"))
+        })
+    });
+    gate.then(|| vec!["Agent Policy".to_owned()])
+}
+
 /// Every required context in `.github/rulesets/*.json` that no job of any workflow under `.github/workflows/` produces, by ruleset
 /// file and context. A context another App reports (an `integration_id` other than GitHub Actions') is left out. Empty when there is
 /// no workflows folder or a workflow does not parse, because then the jobs are not known.
@@ -286,7 +299,11 @@ pub fn unproduced(root: &Path) -> Vec<Unproduced> {
     else {
         return Vec::new();
     };
-    let patterns: Vec<Vec<String>> = docs.iter().flat_map(job_patterns).collect();
+    let patterns: Vec<Vec<String>> = docs
+        .iter()
+        .flat_map(job_patterns)
+        .chain(docs.iter().filter_map(status_pattern))
+        .collect();
     let mut found = Vec::new();
     for (ruleset_file, doc) in ruleset_docs(root) {
         for check in required_checks(&doc) {
@@ -564,6 +581,23 @@ jobs:
             "required check \"Build, test, lint\" in .github/rulesets/protect-main.json is produced by no job in .github/workflows: a job was removed or renamed, so pull requests wait for it. Remove it from the ruleset or restore the job (if an App reports it, set its integration_id)"
         );
         assert_eq!(warnings(dir.path()), vec![text]);
+    }
+
+    #[test]
+    fn the_gates_commit_status_is_produced_by_the_workflow_that_runs_its_script() {
+        let gate = r"name: Agent Policy
+'on': workflow_run
+jobs:
+  agent-policy:
+    name: Judge the pull request
+    runs-on: ubuntu-latest
+    steps:
+      - run: bash .github/scripts/agent-policy-gate.sh
+";
+        let required = r#"{ "context": "Agent Policy" }"#;
+        assert!(unproduced_contexts(required, gate).is_empty());
+        let other = gate.replace("agent-policy-gate.sh", "other.sh");
+        assert_eq!(unproduced_contexts(required, &other), ["Agent Policy"]);
     }
 
     #[test]

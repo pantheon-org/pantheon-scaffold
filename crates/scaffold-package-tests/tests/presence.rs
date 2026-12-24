@@ -36,7 +36,7 @@ fn the_registry_of_builtin_names_in_shared_pkl_is_the_list_of_folders_under_pkl_
         .collect();
     names.sort();
     assert_eq!(names, folders());
-    assert_eq!(folders().len(), 54);
+    assert_eq!(folders().len(), 55);
 }
 
 // What leaving each builtin out removes from the full render (skills and binary on), read from the render and checked against what the builtin
@@ -155,6 +155,8 @@ fn expected_a() -> Vec<Expected> {
         // Rendered only when `options.conflictMarkers` is on, like `bdd`: the full render here leaves the option off, so leaving the
         // builtin out removes nothing. `conflict_markers.rs` covers the option on and its error.
         e("conflict-markers", &[], vec![], false),
+        // Rendered only when `options.agentPolicy` is on, like `codeql`: `agent_policy.rs` covers the option on and its error.
+        e("agent-policy", &[], vec![], false),
         e(
             "ctxharness",
             &[],
@@ -470,7 +472,7 @@ fn error_of(without: &[&str]) -> String {
 fn a_name_that_is_not_a_builtin_is_an_error_that_lists_the_builtins_and_so_is_an_empty_or_a_repeated_name()
  {
     assert!(
-        Regex::new(r#"(?s)"plumbr", which is not a builtin of this package version\. Builtins: actionlint, actions-lock, agnix, aislop.*plumber.*zizmor"#)
+        Regex::new(r#"(?s)"plumbr", which is not a builtin of this package version\. Builtins: actionlint, actions-lock, agent-policy, agnix, aislop.*plumber.*zizmor"#)
             .unwrap()
             .is_match(&error_of(&["plumbr"]))
     );

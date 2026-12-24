@@ -54,6 +54,8 @@ The release options are not toggles, and they remove nothing: `releaseShape` (`c
 
 `options.conflictMarkers` (`false` by default) is the same shape: `true` renders `conflict-markers.yml` and `check-conflict-markers.sh`, which fail on a committed merge-conflict marker, and a `conflict-markers` step in the `hk` pre-commit hook ([workflow-layer.md](workflow-layer.md#the-conflict-markers-builtin)).
 
+`options.agentPolicy` (`false` by default) is the same shape: `true` renders `agent-policy.yml`, its two scripts and the policy `.scaffold/agent-policy.conf`, and fails a pull request whose diff touches what the policy flags until it is labelled ([workflow-layer.md](workflow-layer.md#the-agent-policy-builtin)).
+
 `options.secretScanners` belongs to the `secrets` builtin: `betterleaks` (the gate: its job, scripts, seed, `hk` pre-commit step and `.mise.toml` pin) and `kingfisher` (the audit job) are both on by default, and naming one leaves the other's parts out ([workflow-layer.md](workflow-layer.md#the-secrets-builtin)).
 
 `options.prTemplate` belongs to the `pr-issue` builtin in the same way: with `prIssue` on, `enforce` (the default) and `warn` add the template step and `check-pr-template.sh`, and `off` leaves both out. See [workflow-layer.md](workflow-layer.md#the-template-check-enforce-warn-off). `options.prIssueRefs` belongs to it too: `enforce` (the default) fails a `Refs #N` to an issue that is not a Feature when the description lists nothing `Remaining:`, `warn` annotates it, and `off` looks nothing up. See [workflow-layer.md](workflow-layer.md#the-refs-rule-enforce-warn-off).

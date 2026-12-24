@@ -304,6 +304,8 @@ It verifies the new release's attestation first, then rewrites the `amends` line
 - A Preset that sets `run` or `env` on the `aislop ci` step no longer fits a step that uses an action; change it or remove it.
 - `check` also reports a workflow of your own that uses `scanaislop/aislop` as a duplicate of the builtin.
 
+**The runner asks about adoption reports and says what is missing.** Nothing changes for a repository that leaves `telemetry` out, and it stays off. `upgrade` prints a `note:` until the config says `telemetry = true` or `telemetry = false`; `pantheon-scaffold telemetry` says what would be sent. See [workflow-layer.md](workflow-layer.md#the-telemetry-builtin).
+
 **Every check reports the same way ([ADR-0070](adr/0070-sum-up-every-check-in-one-comment-from-a-workflow-run-workflow.md), breaking).** `upgrade` re-renders the reporting workflows; commit them.
 
 - A new `checks-summary.yml` keeps one comment per pull request with the verdict of every check. It runs on `workflow_run`, so it starts once it is on `main`. Set `checksSummary = false` if the repository has its own report.

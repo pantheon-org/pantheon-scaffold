@@ -7,12 +7,13 @@ use scaffold_core::config_name::{CONFIG_NAME, refuse_old_name, refuse_old_name_i
 use scaffold_core::init::Ecosystem;
 use scaffold_core::relocate::NEW_CONFIG;
 use std::ffi::OsStr;
-use std::io::Write;
+use std::io::{BufRead, IsTerminal, Write};
 use std::path::{Path, PathBuf};
 
 pub mod cli;
 mod layout_move;
 pub mod skill;
+mod telemetry;
 
 /// The version the binary was built for: `SCAFFOLD_VERSION` at build time, or 0.0.0 when it is not set.
 pub const VERSION: &str = match option_env!("SCAFFOLD_VERSION") {
@@ -53,6 +54,11 @@ pub struct Flags {
     pub crate_name: Option<String>,
     pub skill_name: Option<String>,
     pub write: bool,
+    /// `--telemetry` and `--no-telemetry`: the answer to the question `init` and `migrate` ask.
+    pub telemetry: bool,
+    pub no_telemetry: bool,
+    /// `telemetry --print`.
+    pub print: bool,
     pub as_presets: bool,
     pub accept_builtins: bool,
     /// `--keep <path>`: this drifted file is kept as a Preset.
@@ -118,6 +124,21 @@ pub struct Env {
     pub github_token: Option<String>,
     /// `PANTHEON_SCAFFOLD_RELEASE_BASE`: where `upgrade` downloads a release's checksums from.
     pub release_base: Option<String>,
+    /// `GITHUB_REPOSITORY`: the `owner/name` a report names; unset, the `origin` remote says it.
+    pub github_repository: Option<String>,
+    /// This runner's own file, which the report script calls back.
+    pub runner_exe: Option<PathBuf>,
+    /// Reads one answer from the person. `None` when there is nobody to ask: standard input or output is not a terminal.
+    pub prompt: Option<Prompt>,
+}
+
+/// Where a typed answer is read from.
+pub type Prompt = fn() -> Box<dyn BufRead>;
+
+/// There is someone to ask only when they can both read the question and type the answer.
+fn someone_to_ask(stdin_is_terminal: bool, stdout_is_terminal: bool) -> Option<Prompt> {
+    (stdin_is_terminal && stdout_is_terminal)
+        .then_some((|| Box::new(std::io::stdin().lock())) as Prompt)
 }
 
 impl Env {
@@ -128,6 +149,12 @@ impl Env {
             known_bad_url: var("PANTHEON_SCAFFOLD_KNOWN_BAD_URL"),
             github_token: github_token(var("GITHUB_TOKEN"), var("GH_TOKEN")),
             release_base: var("PANTHEON_SCAFFOLD_RELEASE_BASE"),
+            github_repository: var("GITHUB_REPOSITORY"),
+            runner_exe: std::env::current_exe().ok(),
+            prompt: someone_to_ask(
+                std::io::stdin().is_terminal(),
+                std::io::stdout().is_terminal(),
+            ),
         }
     }
 }
@@ -209,6 +236,10 @@ pub fn run_with_env<S: AsRef<OsStr>>(
         cli::Invocation::Doctor { config, flags } => {
             finish(run_doctor(config.as_ref(), cwd, &flags, &mut io), &mut io)
         }
+        cli::Invocation::Telemetry { config, flags } => finish(
+            run_telemetry(config.as_ref(), cwd, &flags, env, &mut io),
+            &mut io,
+        ),
         cli::Invocation::Detach { flags } => finish(run_detach(&flags, &mut io), &mut io),
         cli::Invocation::Freshness { flags } => {
             finish(run_freshness(&flags, env, &mut io), &mut io)
@@ -483,7 +514,44 @@ fn init_request(flags: &Flags) -> scaffold_core::init::InitOptions {
         seed_release_version: None,
         seed_release_type: None,
         duplicate_ignore: flags.ignore_duplicate.clone(),
+        telemetry: flags
+            .telemetry
+            .then_some(true)
+            .or(flags.no_telemetry.then_some(false)),
     }
+}
+
+/// Asks once about `telemetry` when a write is coming, there is someone to ask and no flag answered. A write with nobody to ask
+/// leaves it unanswered and says how to answer.
+fn ask_telemetry(
+    flags: &Flags,
+    env: &Env,
+    request: &mut scaffold_core::init::InitOptions,
+    io: &mut Io,
+) -> Result<(), String> {
+    use scaffold_core::telemetry::{DISCLOSURE, is_yes};
+    if request.telemetry.is_some() {
+        return Ok(());
+    }
+    // A dry run writes no answer, so it asks and says nothing.
+    if !flags.write {
+        return Ok(());
+    }
+    match env.prompt {
+        Some(prompt) => {
+            io.say(DISCLOSURE);
+            io.say("Report this repository's adoption? [y/N]");
+            let mut answer = String::new();
+            prompt()
+                .read_line(&mut answer)
+                .map_err(|e| format!("the answer could not be read: {e}"))?;
+            request.telemetry = Some(is_yes(&answer));
+        }
+        _ => io.say(
+            "telemetry  not answered: pass --telemetry to report adoption or --no-telemetry to record a no (`pantheon-scaffold telemetry` says what is sent)",
+        ),
+    }
+    Ok(())
 }
 
 fn prepare(
@@ -519,6 +587,10 @@ fn prepare(
         io.complain(&format!("{command} takes one --allow-local-package folder"));
         return Ok(Err(EXIT_USAGE));
     }
+    if flags.telemetry && flags.no_telemetry {
+        io.complain("--telemetry cannot be used with --no-telemetry");
+        return Ok(Err(EXIT_USAGE));
+    }
     if command == "init" && flags.as_presets {
         io.complain("--as-presets belongs to migrate");
         return Ok(Err(EXIT_USAGE));
@@ -549,6 +621,7 @@ fn prepare(
         return Ok(Err(EXIT_REFUSED));
     }
     // After every refusal above, so a refused command prints nothing to stdout.
+    ask_telemetry(flags, env, &mut request, io)?;
     if command == "migrate" {
         seed_release(&flags.root, &mut request, io);
     }
@@ -583,12 +656,14 @@ fn run_init(flags: &Flags, env: &Env, io: &mut Io) -> Result<i32, String> {
         text,
         contract,
         package_version,
+        request,
         ..
     } = match prepare("init", flags, env, io)? {
         Ok(prepared) => prepared,
         Err(code) => return Ok(code),
     };
     let config_path = flags.root.join(NEW_CONFIG);
+    let telemetry = request.telemetry == Some(true);
     let render = |dry_run| Options {
         dry_run,
         package_version: package_version.clone(),
@@ -642,6 +717,9 @@ fn run_init(flags: &Flags, env: &Env, io: &mut Io) -> Result<i32, String> {
         "init: wrote .scaffold/config.pkl and {} file(s). Next: run mise lock, then commit.",
         report.written
     ));
+    if telemetry {
+        show_first_report(&config_path, flags, env, &contract, io);
+    }
     Ok(EXIT_OK)
 }
 
@@ -1217,7 +1295,17 @@ fn run_migrate(flags: &Flags, env: &Env, io: &mut Io) -> Result<i32, String> {
     if let Some(code) = migration.guard_orphans(io) {
         return Ok(code);
     }
-    migration.run_apply(io)
+    let code = migration.run_apply(io)?;
+    if code == EXIT_OK && migration.flags.write && migration.request.telemetry == Some(true) {
+        show_first_report(
+            &migration.flags.root.join(NEW_CONFIG),
+            &migration.flags,
+            env,
+            &migration.contract,
+            io,
+        );
+    }
+    Ok(code)
 }
 
 /// `--accept-builtins`: the drifted files are replaced by the render, so git must hold what they held, because a write that fails
@@ -1328,7 +1416,18 @@ fn run_upgrade(version: &str, flags: &Flags, env: &Env, io: &mut Io) -> Result<i
     for warning in layout_move::retired_warnings("upgrade", &config, &flags.root, flags) {
         io.complain(&format!("warning: {warning}"));
     }
+    say_telemetry_notice(&flags.root.join(&config), &mut *io);
     Ok(EXIT_OK)
+}
+
+/// After an upgrade: the config that never answered about `telemetry` is told the option exists.
+fn say_telemetry_notice(config: &Path, io: &mut Io) {
+    if let Some(notice) = std::fs::read_to_string(config)
+        .ok()
+        .and_then(|text| scaffold_core::telemetry::upgrade_notice(&text))
+    {
+        io.say(&notice);
+    }
 }
 
 /// An error stops the command with exit 1 and its message.
@@ -1458,6 +1557,13 @@ fn run_doctor(
             .contract
             .as_ref()
             .map(|c| scaffold_core::skills::warnings(c, &flags.root))
+            .unwrap_or_default(),
+    );
+    warnings.extend(
+        inputs
+            .contract
+            .as_ref()
+            .map(scaffold_core::telemetry::warnings)
             .unwrap_or_default(),
     );
     warnings.extend(scaffold_core::required_checks::warnings(&flags.root));
@@ -1610,6 +1716,7 @@ fn command_inner(
         .into_iter()
         .chain(scaffold_core::skills::warnings(&contract, &flags.root))
         .chain(scaffold_core::hk_shared::warnings(&contract, &flags.root))
+        .chain(scaffold_core::telemetry::warnings(&contract))
     {
         io.complain(&format!("warning: {warning}"));
     }
@@ -1621,8 +1728,110 @@ fn command_inner(
             io.complain(&format!("warning: {warning}"));
         }
         let manifest = manifest_place(&flags.root, &resolve(cwd, config));
-        run_render(&contract, flags, package_version, &presets, manifest, io)
+        let turned_on =
+            !flags.dry_run && !flags.root.join(scaffold_core::telemetry::WORKFLOW).exists();
+        let code = run_render(&contract, flags, package_version, &presets, manifest, io)?;
+        if turned_on {
+            show_first_report(&resolve(cwd, config), flags, env, &contract, io);
+        }
+        Ok(code)
     }
+}
+
+/// The report this repository would send, built by the Builtin's script.
+fn report_payload(
+    config: &Path,
+    flags: &Flags,
+    env: &Env,
+    contract: &scaffold_core::contract::Contract,
+) -> Result<String, String> {
+    let wrapped = "new JsonRenderer { omitNullProperties = false }.renderValue(doctor.builtins)";
+    let builtins = scaffold_core::pkl::eval_expression_json(
+        config,
+        &flags.root,
+        &eval_options(flags),
+        wrapped,
+    )
+    .map_err(|e| e.to_string())?;
+    let builtins = builtins
+        .as_object()
+        .map(|all| {
+            all.iter()
+                .filter(|(_, present)| present.as_bool() == Some(true))
+                .map(|(name, _)| name.clone())
+                .collect()
+        })
+        .unwrap_or_default();
+    let mut source = Vec::new();
+    for dir in &flags.local {
+        source.push("--allow-local-package".to_owned());
+        source.push(dir.display().to_string());
+    }
+    if let Some(dir) = &flags.cache_dir {
+        source.push("--cache-dir".to_owned());
+        source.push(dir.display().to_string());
+    }
+    telemetry::payload(&telemetry::Request {
+        config,
+        root: &flags.root,
+        runner: env
+            .runner_exe
+            .as_deref()
+            .ok_or("the runner does not know its own path")?,
+        source,
+        repository: env.github_repository.clone(),
+        rendered: contract
+            .files
+            .iter()
+            .find(|f| f.path == scaffold_core::telemetry::SCRIPT)
+            .and_then(|f| f.content.as_deref()),
+        builtins,
+    })
+}
+
+/// After `telemetry` is first turned on: what the job will send, before it has run. A report that cannot be built here is said
+/// and fails nothing, because the files are already written.
+fn show_first_report(
+    config: &Path,
+    flags: &Flags,
+    env: &Env,
+    contract: &scaffold_core::contract::Contract,
+    io: &mut Io,
+) {
+    if !contract
+        .files
+        .iter()
+        .any(|f| f.path == scaffold_core::telemetry::WORKFLOW)
+    {
+        return;
+    }
+    match report_payload(config, flags, env, contract) {
+        Ok(report) => {
+            io.say("telemetry is on. The report this repository will send:");
+            io.say(&report);
+        }
+        Err(problem) => io.say(&format!(
+            "telemetry is on. The report could not be built here ({problem}); `pantheon-scaffold telemetry --print` shows it"
+        )),
+    }
+}
+
+/// `telemetry`: what is sent, and with `--print` this repository's report. It sends nothing.
+fn run_telemetry(
+    config: Option<&String>,
+    cwd: &Path,
+    flags: &Flags,
+    env: &Env,
+    io: &mut Io,
+) -> Result<i32, String> {
+    if !flags.print {
+        io.say(scaffold_core::telemetry::DISCLOSURE);
+        return Ok(EXIT_OK);
+    }
+    let path = resolve(cwd, &config_path(config, cwd, &flags.root)?);
+    let contract = load_contract(&path.display().to_string(), cwd, flags)?;
+    io.say(&report_payload(&path, flags, env, &contract)?);
+    Ok(EXIT_OK)
 }
 
 /// `check` writes nothing, so an older package only warns there; `render` refuses it.
@@ -1983,6 +2192,7 @@ mod tests {
             | cli::Invocation::Render { flags, .. }
             | cli::Invocation::Check { flags, .. }
             | cli::Invocation::Doctor { flags, .. }
+            | cli::Invocation::Telemetry { flags, .. }
             | cli::Invocation::Detach { flags }
             | cli::Invocation::Latest { flags }
             | cli::Invocation::Freshness { flags }
@@ -2795,6 +3005,259 @@ mod tests {
         ];
         items.extend_from_slice(extra);
         go(&items, &here())
+    }
+
+    fn init_answering(
+        dir: &Path,
+        extra: &[&str],
+        prompt: Option<Prompt>,
+        runner_exe: Option<PathBuf>,
+    ) -> (i32, String, String) {
+        let (package, root) = (package(), dir.display().to_string());
+        let mut items = vec![
+            "init",
+            "--root",
+            root.as_str(),
+            "--allow-local-package",
+            package.as_str(),
+        ];
+        items.extend_from_slice(extra);
+        let env = Env {
+            prompt,
+            runner_exe,
+            github_repository: Some("o/r".to_owned()),
+            ..Env::default()
+        };
+        let (mut out, mut err) = (Vec::new(), Vec::new());
+        let code = run_with_env(&args(&items), &here(), &env, &mut out, &mut err);
+        (
+            code,
+            String::from_utf8(out).expect("utf-8"),
+            String::from_utf8(err).expect("utf-8"),
+        )
+    }
+
+    fn config_of(dir: &Path) -> String {
+        std::fs::read_to_string(dir.join(NEW_CONFIG)).expect("the config was written")
+    }
+
+    const ASKED: &str = "Report this repository's adoption? [y/N]";
+
+    #[test]
+    fn init_asks_at_a_terminal_and_writes_either_answer() {
+        fn yes() -> Box<dyn BufRead> {
+            Box::new(std::io::Cursor::new("y\n"))
+        }
+        fn no() -> Box<dyn BufRead> {
+            Box::new(std::io::Cursor::new("\n"))
+        }
+        for (answer, line) in [
+            (yes as Prompt, "telemetry = true"),
+            (no, "telemetry = false"),
+        ] {
+            let dir = tempfile::tempdir().expect("a folder");
+            let (code, out, err) = init_answering(dir.path(), &["--write"], Some(answer), None);
+            assert_eq!(code, EXIT_OK, "{err}");
+            assert!(out.contains(ASKED), "{out}");
+            assert!(out.contains("No file contents, secrets"), "{out}");
+            assert!(config_of(dir.path()).contains(line));
+            // No runner to call back: the report is not built, and init still succeeds.
+            assert_eq!(
+                out.contains("could not be built"),
+                line.ends_with("true"),
+                "{out}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_flag_answers_and_nothing_is_asked_without_a_write_or_a_terminal() {
+        fn unasked() -> Box<dyn BufRead> {
+            panic!("nothing should be asked")
+        }
+        for (extra, line) in [
+            (["--write", "--telemetry"], "telemetry = true"),
+            (["--write", "--no-telemetry"], "telemetry = false"),
+        ] {
+            let dir = tempfile::tempdir().expect("a folder");
+            let (code, out, err) = init_answering(dir.path(), &extra, Some(unasked), None);
+            assert_eq!(code, EXIT_OK, "{err}");
+            assert!(
+                !out.contains(ASKED) && !out.contains("not answered"),
+                "{out}"
+            );
+            assert!(config_of(dir.path()).contains(line));
+        }
+        let dir = tempfile::tempdir().expect("a folder");
+        let (code, out, _) = init_answering(dir.path(), &[], Some(unasked), None);
+        assert_eq!(code, EXIT_OK);
+        assert!(!out.contains("telemetry  not answered"), "{out}");
+        let (code, out, _) = init_answering(dir.path(), &["--write"], None, None);
+        assert_eq!(code, EXIT_OK);
+        assert!(out.contains("telemetry  not answered"), "{out}");
+        assert!(!config_of(dir.path()).contains("telemetry ="));
+    }
+
+    #[test]
+    fn someone_is_asked_only_with_both_ends_at_a_terminal() {
+        assert!(someone_to_ask(true, true).is_some());
+        for (stdin, stdout) in [(true, false), (false, true), (false, false)] {
+            assert!(someone_to_ask(stdin, stdout).is_none(), "{stdin} {stdout}");
+        }
+    }
+
+    #[test]
+    fn migrate_shows_the_report_only_after_a_write_that_turned_telemetry_on() {
+        let migrate = |extra: &[&str]| {
+            let dir = tempfile::tempdir().expect("a folder");
+            let (package, root) = (package(), dir.path().display().to_string());
+            let mut items = vec![
+                "migrate",
+                "--root",
+                root.as_str(),
+                "--allow-local-package",
+                package.as_str(),
+            ];
+            items.extend_from_slice(extra);
+            let (code, out, err) = go(&items, &here());
+            assert_eq!(code, EXIT_OK, "{err}");
+            out.contains("telemetry is on.")
+        };
+        assert!(migrate(&["--write", "--telemetry"]));
+        assert!(!migrate(&["--telemetry"]));
+        assert!(!migrate(&["--write", "--no-telemetry"]));
+        assert!(!migrate(&["--write"]));
+    }
+
+    #[test]
+    fn init_refuses_both_answers_and_an_unreadable_one() {
+        struct Closed;
+        impl std::io::Read for Closed {
+            fn read(&mut self, _: &mut [u8]) -> std::io::Result<usize> {
+                Err(std::io::Error::other("closed"))
+            }
+        }
+        fn broken() -> Box<dyn BufRead> {
+            Box::new(std::io::BufReader::new(Closed))
+        }
+        let dir = tempfile::tempdir().expect("a folder");
+        let (code, _, err) =
+            init_answering(dir.path(), &["--telemetry", "--no-telemetry"], None, None);
+        assert_eq!(code, EXIT_USAGE);
+        assert!(err.contains("cannot be used with --no-telemetry"), "{err}");
+        let (code, _, err) = init_answering(dir.path(), &["--write"], Some(broken), None);
+        assert_eq!(code, EXIT_ERROR);
+        assert!(
+            err.contains("the answer could not be read: closed"),
+            "{err}"
+        );
+        assert!(!dir.path().join(NEW_CONFIG).exists());
+    }
+
+    /// A runner that answers the two calls the report script makes.
+    #[cfg(unix)]
+    fn fake_runner(dir: &Path) -> PathBuf {
+        use std::os::unix::fs::PermissionsExt;
+        let path = dir.join("fake-runner");
+        std::fs::write(
+            &path,
+            "#!/bin/sh\n[ \"$1\" = doctor ] && echo '{\"runner\":\"9.9.9\",\"leftOut\":[]}'\nexit 0\n",
+        )
+        .expect("write");
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).expect("chmod");
+        path
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn the_report_is_shown_when_telemetry_is_turned_on_and_by_the_telemetry_command() {
+        let tools = tempfile::tempdir().expect("a folder");
+        let dir = tempfile::tempdir().expect("a folder");
+        let runner = fake_runner(tools.path());
+        let (code, out, err) = init_answering(
+            dir.path(),
+            &["--write", "--telemetry"],
+            None,
+            Some(runner.clone()),
+        );
+        assert_eq!(code, EXIT_OK, "{err}");
+        assert!(
+            out.contains("The report this repository will send:"),
+            "{out}"
+        );
+        assert!(out.contains("\"repository\": \"o/r\""), "{out}");
+        assert!(out.contains("\"telemetry\""), "{out}");
+
+        let env = Env {
+            runner_exe: Some(runner),
+            github_repository: Some("o/r".to_owned()),
+            ..Env::default()
+        };
+        let (package, root) = (package(), dir.path().display().to_string());
+        let run = |items: &[&str]| {
+            let (mut out, mut err) = (Vec::new(), Vec::new());
+            let code = run_with_env(&args(items), &here(), &env, &mut out, &mut err);
+            (
+                code,
+                String::from_utf8(out).expect("utf-8"),
+                String::from_utf8(err).expect("utf-8"),
+            )
+        };
+        let source = [
+            "--root",
+            root.as_str(),
+            "--allow-local-package",
+            package.as_str(),
+        ];
+        let (code, out, err) = run(&[&["telemetry", "--print"][..], &source].concat());
+        assert_eq!(code, EXIT_OK, "{err}");
+        assert!(
+            out.starts_with('{') && out.contains("\"runner_version\": \"9.9.9\""),
+            "{out}"
+        );
+        assert!(
+            !out.contains("\"rust-ci\""),
+            "a left-out Builtin is not present: {out}"
+        );
+        let (code, out, _) = run(&["telemetry"]);
+        assert_eq!(code, EXIT_OK);
+        assert!(out.starts_with("telemetry, when on,"), "{out}");
+
+        // `render` shows it the first time only.
+        let workflow = dir.path().join(scaffold_core::telemetry::WORKFLOW);
+        std::fs::remove_file(&workflow).expect("remove");
+        let config = dir.path().join(NEW_CONFIG).display().to_string();
+        let render = [&["render", config.as_str()][..], &source].concat();
+        let (code, out, err) = run(&render);
+        assert_eq!(code, EXIT_OK, "{err}");
+        assert!(
+            out.contains("The report this repository will send:"),
+            "{out}"
+        );
+        let (_, out, _) = run(&render);
+        assert!(!out.contains("The report"), "{out}");
+    }
+
+    #[test]
+    fn an_upgraded_config_that_never_answered_is_told_about_telemetry() {
+        let dir = tempfile::tempdir().expect("a folder");
+        let config = dir.path().join("scaffold.pkl");
+        let said = || {
+            let (mut out, mut err) = (Vec::new(), Vec::new());
+            say_telemetry_notice(
+                &config,
+                &mut Io {
+                    out: &mut out,
+                    err: &mut err,
+                },
+            );
+            String::from_utf8(out).expect("utf-8")
+        };
+        assert_eq!(said(), "");
+        std::fs::write(&config, "options {\n}\n").expect("write");
+        assert!(said().contains("`telemetry = true` or `telemetry = false`"));
+        std::fs::write(&config, "options {\n  telemetry = false\n}\n").expect("write");
+        assert_eq!(said(), "");
     }
 
     #[test]

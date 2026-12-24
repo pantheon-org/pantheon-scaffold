@@ -144,6 +144,14 @@ pub(crate) struct InitRequestArgs {
     /// Write the files
     #[usage(long)]
     pub(crate) write: bool,
+
+    /// Report adoption to pantheon-scaffold (see `telemetry`); asked at a terminal when neither flag is given
+    #[usage(long)]
+    pub(crate) telemetry: bool,
+
+    /// Record that this repository does not report adoption
+    #[usage(long)]
+    pub(crate) no_telemetry: bool,
 }
 
 #[derive(Debug, Args)]
@@ -261,6 +269,20 @@ pub(crate) struct DoctorArgs {
     /// Print JSON
     #[usage(long)]
     pub(crate) json: bool,
+
+    #[usage(flatten)]
+    pub(crate) rooted: RootedSourceArgs,
+}
+
+#[derive(Debug, Args)]
+pub(crate) struct TelemetryArgs {
+    /// The scaffold config to report on; default the one in --root
+    #[usage(value_name = "SCAFFOLD_PKL")]
+    pub(crate) scaffold: Option<String>,
+
+    /// Print the report as it would be sent, and send nothing
+    #[usage(long)]
+    pub(crate) print: bool,
 
     #[usage(flatten)]
     pub(crate) rooted: RootedSourceArgs,
@@ -439,6 +461,8 @@ pub(crate) enum RunnerCommand {
     Freshness(FreshnessArgs),
     /// Upgrade a repository to a release
     Upgrade(UpgradeArgs),
+    /// Say what adoption reporting sends, or print this repository's report
+    Telemetry(TelemetryArgs),
     /// Set up a new project
     Init(InitArgs),
     /// Bring an existing repository under the scaffold
@@ -465,6 +489,10 @@ pub(crate) enum Invocation {
         flags: Flags,
     },
     Doctor {
+        config: Option<String>,
+        flags: Flags,
+    },
+    Telemetry {
         config: Option<String>,
         flags: Flags,
     },
@@ -554,6 +582,8 @@ fn with_init(mut flags: Flags, cwd: &Path, init: InitRequestArgs) -> Flags {
     flags.git_dependency_ignore = init.git_dependency_ignore;
     flags.features_all = init.features.is_some_and(|value| value.0);
     flags.write = init.write;
+    flags.telemetry = init.telemetry;
+    flags.no_telemetry = init.no_telemetry;
     flags
 }
 
@@ -597,6 +627,13 @@ pub(crate) fn invoke(cli: RunnerCli, cwd: &Path) -> Invocation {
             config: c.scaffold,
             flags: Flags {
                 strict: c.strict,
+                ..rooted_flags(cwd, c.rooted)
+            },
+        },
+        RunnerCommand::Telemetry(c) => Invocation::Telemetry {
+            config: c.scaffold,
+            flags: Flags {
+                print: c.print,
                 ..rooted_flags(cwd, c.rooted)
             },
         },

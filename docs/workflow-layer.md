@@ -598,7 +598,16 @@ The receiving end is this repository's own workflow, `adoption-receiver.yml`: af
 | The verifier | the report goes to a Cloudflare Worker with the OIDC token (audience `pantheon-scaffold-adoption`) as the bearer. The Worker checks the token, then posts the comment under the reporter App ([the guide](guides/deploy-the-adoption-verifier.md)) |
 | `.github/scripts/send-adoption-report.sh` | `--print` builds the report from `doctor --json` and `check`: package and runner version, ecosystem, the option values that are text, numbers or booleans, the Builtins present (loaded), the ones among them that render a file (read from the manifest), and left out, the Preset file names, the count of drifted files and whether `check` passes. `tools` is an empty list until the tool detection of [#488](https://github.com/pantheon-org/pantheon-scaffold/issues/488) exists. `--send` requests the OIDC token and posts the report to the verifier; it refuses with a message naming `id-token: write` when the job cannot request one |
 
-What is not sent: file contents, secrets, commits and author names. A consumer reads the exact payload in its first run's job summary, or locally with `bash .github/scripts/send-adoption-report.sh --print`.
+What is not sent: file contents, secrets, commits and author names. A consumer reads the exact payload before anything leaves with `pantheon-scaffold telemetry --print` (which sends nothing and works with the option off; it needs `bash`, `jq` and a GitHub `origin` remote or `GITHUB_REPOSITORY`), and again in each run's job summary. `pantheon-scaffold telemetry` alone says what is sent.
+
+The runner also says so at the points where an owner decides ([#551](https://github.com/pantheon-org/pantheon-scaffold/issues/551)):
+
+| When | What the runner does |
+|---|---|
+| `init --write` or `migrate --write` at a terminal | says what is sent, asks `[y/N]` once and writes `telemetry = true` or `false`. `--telemetry` or `--no-telemetry` answers without a question. With nobody to ask and no flag, nothing is written and the run says so |
+| The option is turned on | `init`, `migrate` and the first `render` print the report |
+| `upgrade` | a config that never says `telemetry` gets a `note:` naming the option. Either answer silences it |
+| `render`, `check`, `doctor` | warn when the option is on and the report job has no `id-token: write` (a Preset can remove it), or no `telemetry.yml` is rendered. The warning does not change a verdict |
 
 ## The branch-skew Builtin
 

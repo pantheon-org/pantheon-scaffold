@@ -55,6 +55,7 @@ pub mod renovate_move;
 pub mod required_checks;
 pub mod semver;
 pub mod skills;
+pub mod telemetry;
 pub mod template;
 #[cfg(test)]
 mod testutil;

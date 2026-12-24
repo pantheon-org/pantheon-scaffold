@@ -30,6 +30,7 @@ The first command is the success check for the dry run: it prints the config and
 | `--git-dependency-ignore <name>` | A git dependency Dependabot cannot resolve and must leave alone. Repeat it for each one. Names hold letters, digits, dots, dashes and underscores, and are given once. |
 | `--features <default\|all>` | The package's `features` option. `all` makes the Rust CI workflow and the hooks build, lint and test with `--all-features`, and adds a "Build with default features" step to the workflow. `default` is the package's default and writes nothing, so the config is the same as without the flag. The last one given wins. It is not cargo's list of features: `--features foo,bar` is refused. Only `init` and `migrate` read it. |
 | `--write` | Write. Without it `init` is a dry run. |
+| `--telemetry`, `--no-telemetry` | Answer whether the repository reports its adoption, written as `telemetry = true` or `false`. With neither, a `--write` run at a terminal says what is sent and asks `[y/N]`; with nobody to ask, nothing is written. `migrate` takes the same two ([workflow-layer.md](workflow-layer.md#the-telemetry-builtin)). |
 | `--root <dir>` | The repository, default the current directory. |
 
 Both toggles are written out in `.scaffold/config.pkl` (`skills = false`, `binary = false` unless you turn them on). They default on for `ecosystem = "rust"` and off otherwise, so the written values are explicit.

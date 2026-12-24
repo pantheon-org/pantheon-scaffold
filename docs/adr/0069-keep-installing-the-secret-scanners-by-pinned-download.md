@@ -1,8 +1,8 @@
 # ADR-0069: Keep installing the secret scanners by pinned download
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-23
-- **Provenance:** Recommended by the Spike [#515](https://github.com/pantheon-org/pantheon-scaffold/issues/515) in the change that adds this file; the owner has not decided.
+- **Provenance:** Recommended by the Spike [#515](https://github.com/pantheon-org/pantheon-scaffold/issues/515) in the change that adds this file. thoroc accepted it on 2026-12-24 in the project thread.
 
 ## Context
 

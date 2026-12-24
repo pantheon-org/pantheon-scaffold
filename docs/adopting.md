@@ -292,7 +292,7 @@ mise x -- pantheon-scaffold upgrade NEWVERSION
 
 It verifies the new release's attestation first, then rewrites the `amends` line, **every import of the package**, and the runner pin in one step, runs `mise install` and `mise lock`, and renders with the new runner. Success is the second command exiting 0, with the pins, the lock file and the rendered files updated; run `mise x -- pantheon-scaffold check scaffold.pkl` and expect exit 0, then commit. If `mise` fails, everything is put back. If the final render is refused, the pins stay updated: fix what it reports and run `render` again.
 
-**Every check reports the same way ([ADR-0069](adr/0069-sum-up-every-check-in-one-comment-from-a-workflow-run-workflow.md), breaking).** `upgrade` re-renders the reporting workflows; commit them.
+**Every check reports the same way ([ADR-0070](adr/0070-sum-up-every-check-in-one-comment-from-a-workflow-run-workflow.md), breaking).** `upgrade` re-renders the reporting workflows; commit them.
 
 - A new `checks-summary.yml` keeps one comment per pull request with the verdict of every check. It runs on `workflow_run`, so it starts once it is on `main`. Set `checksSummary = false` if the repository has its own report.
 - `scaffold-check` comments on a failed pull request and its job gains `pull-requests: write`.
@@ -318,6 +318,8 @@ See [workflow-layer.md](workflow-layer.md#merged-workflows-recipes).
 **`pr-issue.yml` no longer cancels a run on a bot's pull request.** Renovate opens a pull request and labels it at once, which started two runs; the older was cancelled, and Renovate does not automerge a commit that carries a cancelled check run. `cancel-in-progress` is now false for a pull request a bot opened and true for a person's, as before. Only a repository with `prIssue` on renders the workflow: `upgrade` re-renders it, and `check` exits 4 until it has.
 
 **The Monday merge accepts a `node` release when `seedReleaseType = "node"`.** `release-automerge.yml` now passes the files of the `node` release type (`package.json`, `package-lock.json`, `npm-shrinkwrap.json`, `samples/package.json`, and `changelog.json` at the repository root) to its file gate when the config sets `seedReleaseType = "node"`, so a release pull request that bumps them is merged instead of refused with `release-type node is not one this check knows the files of`. A repository on `simple` or `rust` renders the same workflow as before. A repository that releases with its own `node` config adds `seedReleaseType = "node"` to the options of `scaffold.pkl` and renders; its kept `release-please-config.json` does not change. See [workflow-layer.md](workflow-layer.md).
+
+**A secret scan that did not finish no longer says a secret was found.** When betterleaks fails to install or to run, the last error of `secret-scan.yml` now says that it did not finish and points at the log above; the rotate-or-allow-list message is printed for a finding only. `upgrade` re-renders the owned workflow and `check` exits 4 until the repository commits it. When the job passes or fails does not change, and this is not breaking.
 
 **Workflow tool downloads are retried.** The install steps of `secret-scan.yml` (betterleaks, kingfisher) and `agnix.yml` now try a failed download three more times before failing, and name the HTTP status and URL when they give up. `upgrade` re-renders the two owned files and `check` exits 4 until the repository commits them. There is no option to set, and this is not breaking.
 

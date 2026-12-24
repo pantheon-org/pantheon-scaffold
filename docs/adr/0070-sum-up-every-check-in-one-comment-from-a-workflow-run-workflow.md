@@ -1,4 +1,4 @@
-# ADR-0069: Sum up every check in one comment from a workflow_run workflow
+# ADR-0070: Sum up every check in one comment from a workflow_run workflow
 
 - **Status:** Proposed
 - **Date:** 2026-12-23

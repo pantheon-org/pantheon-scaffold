@@ -1,7 +1,7 @@
 # Repository rulesets
 
-GitHub rulesets for this repository, kept as files you can import. GitHub does not read this folder: each one is applied by hand in the
-repository's settings, and nothing applies them automatically.
+GitHub rulesets for this repository, kept as files you can import. GitHub does not read this folder: each one is imported by hand in the
+repository's settings and later updated with [one task](#update-an-applied-ruleset), and nothing applies them automatically.
 
 Drift is checked: `.github/workflows/rulesets.yml` (rendered because this repository sets `options.rulesets = true`) runs on every push
 to `main`, every Monday and by hand. It compares each file below with the live ruleset of the same name, by target, enforcement, rule
@@ -30,15 +30,14 @@ The ruleset targets the default branch, `main`, with no bypass. While it is acti
   description ends with `Closes #N` or `Refs #N`. An app's pull request (Dependabot, release-please, the release App) and one carrying the
   `no-issue-needed` label are exempt. The label is not in `.github/labels.txt`, which is `pantheon-adr`'s file, so create it once under
   **Issues** → **Labels** → **New label** before the first change that needs it.
-- A pull request whose diff touches what `.scaffold/agent-policy.conf` flags needs the `agent-policy-approved` label (`Agent Policy`,
-  [workflow-layer.md](../../docs/workflow-layer.md#the-agent-policy-builtin)). Import this rule only once the workflow is on `main`: it runs
-  from `main`, so before then no pull request reports the check and every one waits for it.
 - Only squash merges are allowed, as [commits.md](../../.agents/rules/commits.md) says.
 - Nobody can force-push to `main` or delete it.
 
+`Agent Policy` is not required yet: it is a commit status that `agent-policy.yml` posts, and it is added once a pull request has been seen to
+get it ([#864](https://github.com/pantheon-org/pantheon-scaffold/issues/864)).
+
 | Required check | Workflow | Job |
 |---|---|---|
-| `Agent Policy` | `.github/workflows/agent-policy.yml` | `agent-policy` |
 | `Build, test, lint` | `.github/workflows/testing.yml` | `build-test` |
 | `Cargo Deny` | `.github/workflows/cargo-deny.yml` | `cargo-deny` |
 | `Conflict Markers` | `.github/workflows/conflict-markers.yml` | `conflict-markers` |
@@ -104,19 +103,19 @@ creates a second ruleset. To apply a change to one that is already active:
   edit the **Require status checks to pass** rule, add or remove the check and **Save changes**. Protection stays on, and fields
   the JSON file does not model are left as the applied ruleset has them.
 
-- **Update it with the API.** Run these from the repository root, with `gh` signed in as an account that has the admin access above. The
-  file is the request body for `PUT /repos/{owner}/{repo}/rulesets/{id}`:
+- **Update every applied ruleset with one task.** From the repository root, on an up-to-date `main`, with `gh` signed in as an account
+  that has the admin access above:
 
   ```bash
-  id=$(gh api repos/pantheon-org/pantheon-scaffold/rulesets --jq '.[] | select(.name == "Protect main") | .id')
-  gh api --method PUT "repos/pantheon-org/pantheon-scaffold/rulesets/$id" --input .github/rulesets/protect-main.json
+  mise run rulesets:update              # shows what would change, and writes nothing
+  mise run rulesets:update -- --apply   # writes it
   ```
 
-  Success is the second command printing the updated ruleset as JSON; if it prints an error, nothing changed. The API returns fields the
-  file does not carry (today `dismissal_restriction`, `require_extra_approval_for_unattributed_changes` and `required_reviewers` in the
-  pull request rule), so a PUT can set them to the file's defaults. Read the response after it, and reload the **Rulesets** page to see
-  the changed rule. For **Protect all tags** the file deliberately has no bypass actor: a PUT removes the release App, so add it back
-  under **Bypass list**.
+  The first command prints a diff for each ruleset that differs from its file, or `already matches`. Success for the second is `updated`
+  under each diff; if it says the update was refused, that ruleset is unchanged and the message above it from `gh` says why. The task keeps
+  what a file does not say: the live bypass actors when the file names none, so **Protect all tags** keeps the release App, and the rule
+  parameters the file does not carry. It does not create a ruleset: for a file with no live ruleset of the same name it fails and names the
+  file to import.
 
 - **Delete and import it again** (the fallback). On the **Rulesets** page, click the menu beside "Protect main" and click **Delete
   ruleset**, confirm, then import the file again as in [Import it](#import-it). Protection is off between the two steps, so do it when no

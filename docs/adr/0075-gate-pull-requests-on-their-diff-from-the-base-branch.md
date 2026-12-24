@@ -1,6 +1,6 @@
 # ADR-0075: Gate pull requests on their diff from the base branch
 
-- **Status:** Accepted
+- **Status:** Superseded by [ADR-0077](0077-judge-pull-requests-from-the-default-branch-on-workflow-run.md)
 - **Date:** 2026-12-24
 - **Provenance:** Decided in the change that adds this file. thoroc asked for #506 to be built without waiting for a consumer, and chose on 2026-12-24 that the gate checks every pull request except a bot's. The other points were proposed to thoroc with that choice.
 

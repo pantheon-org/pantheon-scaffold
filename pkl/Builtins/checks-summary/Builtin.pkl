@@ -18,11 +18,22 @@ local const tools: Dynamic = new {
   ctxharness { hint = "the agent docs name something that no longer holds"; report = true }
   betterleaks { report = true }
   `Scaffold check` { hint = "run `pantheon-scaffold render scaffold.pkl` and commit the result"; report = true }
-  `Agent Policy` { hint = "the diff needs a person's approval"; report = true }
+}
+
+/// The agent-policy gate. It runs on `workflow_run`, so its verdict is read as the commit status of the same name, and its run has no
+/// pull request: the commit is read from its title. Followed only where it is rendered.
+local const gate: String = "Agent Policy"
+
+/// Whether the finished run is the gate's.
+local const gateRun: String = "github.event.workflow.name == '\(gate)'"
+
+local const gatedTools: Dynamic = (tools) {
+  `Agent Policy` { hint = "the diff needs a person's approval"; status = true }
 }
 
 /// `follow` is the names of the workflows whose jobs the notice reads. It runs when one of them finishes, so nothing polls.
 function workflow(follow: List<String>): Workflows.Workflow = new {
+  local gated = follow.contains(gate)
   header = """
     A notice at the end of each pull request's description, above every comment, that lists only the checks that failed or need a look
     (.github/scripts/checks-summary.sh). A green pull request gets none. It is rewritten each time one of the workflows below finishes. A
@@ -43,31 +54,39 @@ function workflow(follow: List<String>): Workflows.Workflow = new {
   }
   permissions = new Mapping {}
   concurrency = new Mapping {
-    ["group"] = "checks-summary-${{ github.event.workflow_run.head_branch }}"
+    // The gate's runs are all on the default branch: group them by their title, which holds the commit.
+    ["group"] =
+      if (gated) "checks-summary-${{ \(gateRun) && github.event.workflow_run.display_title || github.event.workflow_run.head_branch }}"
+      else "checks-summary-${{ github.event.workflow_run.head_branch }}"
     ["cancel-in-progress"] = true
   }
+  local guard = if (gated) "\(gateRun) || (\(sameRepository))" else sameRepository
   jobs {
     ["summary"] {
       name = "Checks summary"
-      `if` = "github.event.workflow_run.event == 'pull_request' || github.event.workflow_run.event == 'pull_request_target'"
+      `if` =
+        "github.event.workflow_run.event == 'pull_request' || github.event.workflow_run.event == 'pull_request_target'"
+          + if (gated) " || \(gateRun)" else ""
       `timeout-minutes` = 5
       permissions = new Mapping {
         ["actions"] = "read"
         ["contents"] = "read"
         ["pull-requests"] = "write"
+        when (gated) { ["statuses"] = "read" }
       }
       steps {
-        (Shared.checkoutScripts) { `if` = sameRepository }
+        (Shared.checkoutScripts) { `if` = guard }
         new {
           name = "Write the notice"
-          `if` = sameRepository
+          `if` = guard
           env = new Mapping {
             ["GH_TOKEN"] = "${{ github.token }}"
             ["GH_REPO"] = "${{ github.repository }}"
             ["PR_NUMBER"] = "${{ github.event.workflow_run.pull_requests[0].number }}"
             ["HEAD_SHA"] = "${{ github.event.workflow_run.head_sha }}"
+            when (gated) { ["GATE_TITLE"] = "${{ \(gateRun) && github.event.workflow_run.display_title || '' }}" }
             ["WORKFLOWS"] = follow.join(",")
-            ["TOOLS"] = new JsonRenderer { indent = "" }.renderValue(tools)
+            ["TOOLS"] = new JsonRenderer { indent = "" }.renderValue(if (gated) gatedTools else tools)
           }
           run = "bash .github/scripts/checks-summary.sh"
         }

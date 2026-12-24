@@ -9,7 +9,10 @@ ignores:
     reason: the review job writes pull request and issue comments, and only a team member's comment can start it
   - rule: excessive-permissions
     file: .github/workflows/agent-policy.yml
-    reason: the job removes the approval label when a push changes the diff; it checks out the base commit and runs nothing from the pull request
+    reason: the job removes a stale approval label and posts the status; it checks out the default branch and runs nothing from the pull request
   - rule: concurrency-limits
     file: .github/workflows/agent-policy.yml
-    reason: a cancelled synchronize run would leave the approval label on commits nobody approved (ADR-0075)
+    reason: every requested run judges the head it was requested for, so none may be cancelled (ADR-0077)
+  - rule: concurrency-limits
+    file: .github/workflows/agent-policy-trigger.yml
+    reason: the job only starts the gate, and a cancelled run would tell it nothing different

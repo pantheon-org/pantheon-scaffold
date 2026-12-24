@@ -1,7 +1,7 @@
 /// The agent-policy builtin (#506). `Builtins.pkl` re-exports it; import `Builtins.pkl`, not this file.
 ///
 /// A deterministic gate on what a pull request's diff touches, for repositories where agents write the code. The workflow, the checker and
-/// the policy all come from the base branch, so a pull request cannot weaken the check that judges it. Off by default
+/// the policy all come from the default branch, so a pull request cannot weaken the check that judges it. Off by default
 /// (`options.agentPolicy`), because the policy is a choice about which changes a person must look at.
 @ModuleInfo { minPklVersion = "0.32.0" }
 module pantheon.scaffold.builtins.AgentPolicy
@@ -17,47 +17,86 @@ const approvalLabel: String = "agent-policy-approved"
 /// The `labels.txt` line `sync-labels` creates the label from.
 const labelLine: String = "\(approvalLabel)|0e8a16|A person has read what the agent policy flagged\n"
 
-/// One job, `Agent Policy`, the same name a ruleset requires. It runs on `pull_request_target` so that GitHub reads this file from the base
-/// branch, and checks out the base commit, so the script and the policy are the base's too. No concurrency group: a cancelled `synchronize`
-/// run would leave an approval label on commits nobody approved.
+/// The name of the workflow that starts the gate. The gate's `workflow_run` trigger and its script's run list name it.
+const triggerName: String = "Agent Policy trigger"
+
+/// Runs on the pull request and does nothing: it exists so that `workflow_run` has something to follow. It is read from the pull request,
+/// which can change it, so the gate takes nothing from it but the fact that it was requested, and a pull request that stops it from
+/// running gets no status, which holds it where the status is required.
+function triggerWorkflow(): Workflows.Workflow = new {
+  header = """
+    Starts the Agent Policy check, which judges the pull request from the default branch (agent-policy.yml). This file does
+    nothing itself. The check's verdict is the `Agent Policy` commit status.
+
+    Turned on with options.agentPolicy = true in the scaffold config.
+    """
+  name = triggerName
+  on = new Mapping<String, Any?> {
+    ["pull_request"] = new Mapping {
+      ["types"] = new Listing { "opened"; "synchronize"; "reopened"; "edited"; "labeled"; "unlabeled" }
+    }
+  }
+  permissions = new Mapping {}
+  jobs {
+    ["start"] {
+      name = triggerName
+      `timeout-minutes` = 5
+      steps {
+        new {
+          name = "Start the check"
+          run = "echo 'The Agent Policy check runs from the default branch.'\n"
+        }
+      }
+    }
+  }
+}
+
+/// The gate. It runs on `workflow_run`, so GitHub reads this file from the default branch and the checkout is that branch's: the script
+/// and the policy are the base's, whatever the pull request says. GitHub refuses `pull_request_target` on public repositories, which is why
+/// it does not start on that. No concurrency group: every requested run judges the head it was requested for.
 function workflow(): Workflows.Workflow = new {
   header = """
-    Flags what a pull request's diff touches, and fails until a person approves it with a
-    label (.scaffold/agent-policy.conf says what is flagged and names the label). Every
-    pull request is checked, except one that an app opened and wrote every commit of.
+    Flags what a pull request's diff touches, and posts a failing `Agent Policy` commit status until a person approves it
+    with a label (.scaffold/agent-policy.conf says what is flagged and names the label). Every pull request is checked,
+    except one that an app opened and wrote every commit of.
 
-    A pull request cannot change the check that judges it: `pull_request_target` reads
-    this file from the base branch, and the job checks out the base commit, so the
-    script and the policy are the base's too. The pull request's commits are fetched and
-    diffed as data. Never check out or run them here: this job can write to pull
-    requests, to take the label off again when a push changes the diff.
+    A pull request cannot change the check that judges it: `workflow_run` reads this file from the default branch, and the
+    job checks out that branch, so the script and the policy are its too. The pull request's commits are fetched and diffed
+    as data. Never check out or run them here: this job can write to pull requests and statuses.
 
-    The label is not proof that a person looked: anyone who can label can add it, an
-    agent that acts with a person's token included.
+    The label is not proof that a person looked: anyone who can label can add it, an agent that acts with a person's token
+    included. Nor is the status proof against someone who can push a workflow: any workflow with `statuses: write` can post
+    one with the same name. It takes effect once this file is on the default branch.
 
     Turned on with options.agentPolicy = true in the scaffold config.
     """
   name = "Agent Policy"
-  onComment = "zizmor: ignore[dangerous-triggers] checks out the base commit only and runs nothing from the pull request"
+  // The checks notice reads the commit from the title: this run's own event payload is the default branch's.
+  runName = "Agent Policy for ${{ github.event.workflow_run.head_sha }}"
+  onComment = "zizmor: ignore[dangerous-triggers] checks out the default branch only and runs nothing from the pull request"
   on = new Mapping<String, Any?> {
-    ["pull_request_target"] = new Mapping {
-      ["types"] = new Listing { "opened"; "synchronize"; "reopened"; "edited"; "labeled"; "unlabeled" }
+    ["workflow_run"] = new Mapping {
+      ["workflows"] = new Listing { triggerName }
+      ["types"] = new Listing { "requested" }
     }
   }
-  permissions = new Mapping {
-    ["contents"] = "read"
-    ["pull-requests"] = "write"
-  }
+  permissions = new Mapping {}
   jobs {
     ["agent-policy"] {
-      name = "Agent Policy"
+      name = "Judge the pull request"
+      `if` = "github.event.workflow_run.event == 'pull_request'"
       `timeout-minutes` = 10
+      permissions = new Mapping {
+        ["actions"] = "read"
+        ["contents"] = "read"
+        ["pull-requests"] = "write"
+        ["statuses"] = "write"
+      }
       steps {
         new {
-          name = "Check out the base commit"
+          name = "Check out the default branch"
           uses = Pins.checkout
           `with` = new Mapping {
-            ["ref"] = "${{ github.event.pull_request.base.sha }}"
             ["fetch-depth"] = 0
             ["persist-credentials"] = false
           }
@@ -67,13 +106,10 @@ function workflow(): Workflows.Workflow = new {
           env = new Mapping {
             ["GH_TOKEN"] = "${{ github.token }}"
             ["REPO"] = "${{ github.repository }}"
-            ["PR_NUMBER"] = "${{ github.event.pull_request.number }}"
-            ["BASE_SHA"] = "${{ github.event.pull_request.base.sha }}"
-            ["HEAD_SHA"] = "${{ github.event.pull_request.head.sha }}"
-            ["PR_AUTHOR_TYPE"] = "${{ github.event.pull_request.user.type }}"
-            ["ACTION"] = "${{ github.event.action }}"
-            ["BEFORE_SHA"] = "${{ github.event.before }}"
-            ["BASE_CHANGED"] = "${{ github.event.changes.base.ref.from }}"
+            ["HEAD_SHA"] = "${{ github.event.workflow_run.head_sha }}"
+            ["HEAD_BRANCH"] = "${{ github.event.workflow_run.head_branch }}"
+            ["HEAD_OWNER"] = "${{ github.event.workflow_run.head_repository.owner.login }}"
+            ["RUN_URL"] = "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
           }
           run = "bash .github/scripts/agent-policy-gate.sh\n"
         }

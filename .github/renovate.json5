@@ -133,6 +133,7 @@
         ".github/workflows/no-cache-files.yml",
         ".github/workflows/conflict-markers.yml",
         ".github/workflows/agent-policy.yml",
+        ".github/workflows/agent-policy-trigger.yml",
         ".github/workflows/checks-summary.yml",
         ".github/workflows/upgrade-scaffold.yml",
         ".mise.toml",

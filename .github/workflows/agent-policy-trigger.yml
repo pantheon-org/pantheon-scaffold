@@ -1,0 +1,24 @@
+# Starts the Agent Policy check, which judges the pull request from the default branch (agent-policy.yml). This file does
+# nothing itself. The check's verdict is the `Agent Policy` commit status.
+#
+# Turned on with options.agentPolicy = true in the scaffold config.
+name: Agent Policy trigger
+'on':
+  pull_request:
+    types:
+    - opened
+    - synchronize
+    - reopened
+    - edited
+    - labeled
+    - unlabeled
+permissions: {}
+jobs:
+  start:
+    name: Agent Policy trigger
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+    - name: Start the check
+      run: |
+        echo 'The Agent Policy check runs from the default branch.'

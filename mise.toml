@@ -70,6 +70,10 @@ run = [
   "cd .opencode/plugins/issue-session && bun test --coverage",
 ]
 
+[tasks."rulesets:update"]
+description = "Preview the changes the files in .github/rulesets/ make to the live rulesets; add `-- --apply` to write them (docs: .github/rulesets/README.md)"
+run = "bash .github/scripts/update-rulesets.sh"
+
 [tasks.build]
 description = "Build the workspace with Mitts where it is installed, cargo where it is not (docs: .agents/rules/validation.md)"
 run = "bash .github/scripts/mitts-or-cargo.sh build --workspace --locked"

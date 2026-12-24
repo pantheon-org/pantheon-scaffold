@@ -1,4 +1,4 @@
-//! The `agent-policy` builtin (#506): the workflow that fails a pull request whose diff touches what the policy flags, its two scripts
+//! The `agent-policy` builtin (#506): the two workflows that hold a pull request whose diff touches what the policy flags, their two scripts
 //! and the seeded policy. Off by default. The scripts' own behaviour is covered by the bats tests beside the Builtin.
 
 use scaffold_package_tests::parse_yaml;
@@ -7,6 +7,8 @@ use scaffold_package_tests::repo::temp_dir;
 use serde_json::{Value, json};
 
 const WORKFLOW: &str = ".github/workflows/agent-policy.yml";
+const NOTICE: &str = ".github/workflows/checks-summary.yml";
+const TRIGGER: &str = ".github/workflows/agent-policy-trigger.yml";
 const POLICY: &str = ".scaffold/agent-policy.conf";
 const SCRIPTS: [&str; 2] = ["agent-policy-gate.sh", "check-agent-policy.sh"];
 
@@ -47,7 +49,7 @@ fn a_consumer_that_does_not_opt_in_gets_nothing_new() {
         "rust",
         "toolchain = \"1.96.1\"; skills = false; binary = false",
     );
-    for path in [WORKFLOW, POLICY] {
+    for path in [WORKFLOW, TRIGGER, POLICY] {
         assert!(file(&contract, path).is_none(), "{path} without the option");
     }
     assert!(
@@ -93,35 +95,82 @@ fn the_seeded_policy_lists_the_dependency_files_of_its_ecosystem() {
 }
 
 #[test]
-fn the_check_is_read_from_the_base_branch_and_runs_nothing_from_the_pull_request() {
+fn the_check_is_read_from_the_default_branch_and_runs_nothing_from_the_pull_request() {
     let contract = render("typescript", "agentPolicy = true");
     let workflow = parse_yaml(content(&contract, WORKFLOW)).expect("the workflow parses");
-    assert!(
-        workflow["on"].get("pull_request").is_none(),
-        "a pull_request workflow is read from the pull request, which could then weaken it"
+    for event in ["pull_request", "pull_request_target"] {
+        assert!(workflow["on"].get(event).is_none(), "starts on {event}");
+    }
+    assert_eq!(
+        workflow["on"]["workflow_run"],
+        json!({ "workflows": ["Agent Policy trigger"], "types": ["requested"] })
     );
-    assert!(workflow["on"].get("pull_request_target").is_some());
     assert!(
         workflow.get("concurrency").is_none(),
-        "a cancelled synchronize run would leave a stale approval label"
+        "every requested run judges its head"
     );
-    assert_eq!(
-        workflow["permissions"],
-        json!({ "contents": "read", "pull-requests": "write" })
-    );
+    assert_eq!(workflow["permissions"], json!({}));
     let job = &workflow["jobs"]["agent-policy"];
-    assert_eq!(job["name"], "Agent Policy", "the check context");
+    assert_eq!(
+        job["permissions"],
+        json!({ "actions": "read", "contents": "read", "pull-requests": "write", "statuses": "write" })
+    );
     let steps = job["steps"].as_array().unwrap();
     assert_eq!(steps.len(), 2);
-    assert_eq!(
-        steps[0]["with"]["ref"],
-        "${{ github.event.pull_request.base.sha }}"
+    assert!(
+        steps[0]["with"].get("ref").is_none(),
+        "the default branch is checked out"
     );
     assert_eq!(steps[0]["with"]["persist-credentials"], false);
     assert_eq!(
         steps[1]["run"],
         "bash .github/scripts/agent-policy-gate.sh\n"
     );
+}
+
+#[test]
+fn the_trigger_is_named_as_the_gate_follows_it_and_holds_no_token() {
+    let contract = render("typescript", "agentPolicy = true");
+    let trigger = parse_yaml(content(&contract, TRIGGER)).expect("the workflow parses");
+    assert_eq!(trigger["name"], "Agent Policy trigger");
+    assert_eq!(trigger["permissions"], json!({}));
+    assert!(trigger["on"].get("pull_request").is_some());
+    assert!(
+        content(&contract, ".github/scripts/agent-policy-gate.sh")
+            .contains("trigger=agent-policy-trigger.yml")
+    );
+}
+
+#[test]
+fn the_checks_notice_follows_the_gate_and_reads_its_status() {
+    let contract = render("typescript", "agentPolicy = true");
+    let gate = parse_yaml(content(&contract, WORKFLOW)).expect("the workflow parses");
+    assert_eq!(
+        gate["run-name"],
+        "Agent Policy for ${{ github.event.workflow_run.head_sha }}"
+    );
+    let notice = content(&contract, NOTICE);
+    let notice = parse_yaml(notice).expect("the workflow parses");
+    let follows = notice["on"]["workflow_run"]["workflows"]
+        .as_array()
+        .unwrap();
+    assert!(follows.contains(&json!("Agent Policy")), "{follows:?}");
+    let job = &notice["jobs"]["summary"];
+    assert_eq!(job["permissions"]["statuses"], "read");
+    assert!(
+        job["if"]
+            .as_str()
+            .unwrap()
+            .contains("github.event.workflow.name == 'Agent Policy'")
+    );
+}
+
+#[test]
+fn the_checks_notice_without_the_gate_asks_for_no_statuses() {
+    let contract = render("typescript", "");
+    let notice = content(&contract, NOTICE);
+    assert!(!notice.contains("Agent Policy"), "{notice}");
+    assert!(!notice.contains("statuses"), "{notice}");
 }
 
 #[test]
@@ -140,6 +189,10 @@ fn the_option_with_its_builtin_left_out_is_an_error() {
 #[test]
 fn actionlint_passes_the_workflow() {
     let contract = render("typescript", "agentPolicy = true");
-    let out = actionlint(&[(WORKFLOW, content(&contract, WORKFLOW))]);
+    let out = actionlint(&[
+        (WORKFLOW, content(&contract, WORKFLOW)),
+        (TRIGGER, content(&contract, TRIGGER)),
+        (NOTICE, content(&contract, NOTICE)),
+    ]);
     assert!(out.trim().is_empty(), "{out}");
 }

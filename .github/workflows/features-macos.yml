@@ -1,0 +1,24 @@
+# The feature suite on macOS, nightly and by hand (ADR-0080). It left ci.yml so that a macOS job that gets no runner never turns `main`
+# red. retry-runnerless.yml re-runs a lost job and files or updates an issue when a run of `main` stays red.
+name: features-macos
+
+'on':
+  schedule:
+    - cron: '23 2 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  features-rust-macos:
+    name: Features (Rust) darwin-arm64
+    permissions:
+      contents: read
+    uses: ./.github/workflows/features-rust.yml
+    with:
+      os: macos-latest
+      target: darwin-arm64

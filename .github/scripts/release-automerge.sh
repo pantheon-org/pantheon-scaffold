@@ -126,7 +126,7 @@ if ! checks --watch --fail-fast --interval "$interval"; then
   exit 1
 fi
 
-# A consumer keeps both under .scaffold/; a repository that keeps its own has them at the root.
+# A consumer keeps both under .github/; a repository that keeps its own has them at the root.
 config="${RELEASE_CONFIG:-.github/release-please-config.json}"
 [ -n "${RELEASE_CONFIG:-}" ] || [ -f "$config" ] || config=release-please-config.json
 manifest="${RELEASE_MANIFEST:-.github/release-please-manifest.json}"

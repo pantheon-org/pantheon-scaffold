@@ -59,9 +59,13 @@ fn wave_a_renders_the_six_workflows_the_config_files_they_use_the_seeds_and_the_
             ".github/ISSUE_TEMPLATE/enhancement.yml",
             ".github/ISSUE_TEMPLATE/question.yml",
             ".github/ISSUE_TEMPLATE/spike.yml",
+            ".github/betterleaks.toml",
             ".github/commit-types.txt",
+            ".github/ctxharness-ignore",
+            ".github/ctxharness.yml",
             ".github/labels.retired.txt",
             ".github/labels.txt",
+            ".github/plumber.yaml",
             ".github/pull_request_template.md",
             ".github/workflows/commit-types.yml",
             ".github/workflows/conventional-commits.yml",
@@ -69,10 +73,6 @@ fn wave_a_renders_the_six_workflows_the_config_files_they_use_the_seeds_and_the_
             ".github/workflows/pr-auto-rebase.yml",
             ".github/workflows/release-automerge.yml",
             ".github/workflows/sync-labels.yml",
-            ".github/betterleaks.toml",
-            ".github/ctxharness-ignore",
-            ".github/ctxharness.yml",
-            ".github/plumber.yaml",
         ]
     );
 }

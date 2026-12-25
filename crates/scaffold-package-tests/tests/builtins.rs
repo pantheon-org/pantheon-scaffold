@@ -16,6 +16,7 @@ fn the_slice_renders_the_three_workflows_seven_verbatim_files_and_no_external_fi
     assert_eq!(
         paths(&SLICE),
         [
+            ".github/deny.toml",
             ".github/scripts/cargo-deny-report.sh",
             ".github/scripts/cargo-deny.sh",
             ".github/scripts/changed-paths.sh",
@@ -25,7 +26,6 @@ fn the_slice_renders_the_three_workflows_seven_verbatim_files_and_no_external_fi
             ".github/workflows/cargo-deny.yml",
             ".github/workflows/inline-scripts.yml",
             ".github/workflows/rust-ci.yml",
-            ".github/deny.toml",
             "rust-toolchain.toml",
         ]
     );

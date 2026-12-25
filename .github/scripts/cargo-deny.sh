@@ -17,7 +17,7 @@ if ! command -v cargo-deny >/dev/null 2>&1 || ! cargo-deny --version | grep -q "
   cargo install cargo-deny --version "${VERSION}" --locked
 fi
 
-# cargo-deny does not look in .scaffold/, so the policy there is passed by path.
+# cargo-deny does not look in .github/, so the policy there is passed by path.
 config=()
 if [ -f .github/deny.toml ]; then config=(--config .github/deny.toml); fi
 

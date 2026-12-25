@@ -62,6 +62,29 @@ pub fn pending<'a>(contract: &'a Contract, root: &Path) -> Result<Pending<'a>, P
     Ok(pending)
 }
 
+/// The declared moves already made while the manifest still records the old path, by new path: a render stopped between the
+/// move and the manifest, or the owner moved the file (ADR-0082). The old entry judges the file, as in a render that did not stop.
+///
+/// # Errors
+/// Returns an error when a declared path escapes the repository.
+pub fn made<'a>(
+    contract: &'a Contract,
+    root: &Path,
+    manifest: &crate::manifest::Manifest,
+) -> Result<BTreeMap<&'a str, &'a str>, PathError> {
+    let mut made = BTreeMap::new();
+    for m in contract.moves.iter().flatten() {
+        if manifest.files.contains_key(&m.from)
+            && !manifest.files.contains_key(&m.to)
+            && !present(root, &m.from)?
+            && present(root, &m.to)?
+        {
+            made.insert(m.to.as_str(), m.from.as_str());
+        }
+    }
+    Ok(made)
+}
+
 /// The warning `render` and `check` print for a file still at a retired path.
 #[must_use]
 pub fn warning(m: &FileMove) -> String {

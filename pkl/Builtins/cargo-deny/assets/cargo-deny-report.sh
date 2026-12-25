@@ -62,7 +62,7 @@ else
     echo
     echo "## Conditions of satisfaction"
     echo
-    echo "No dependency has a RustSec advisory that is neither fixed nor deliberately accepted in deny.toml."
+    echo "No dependency has a RustSec advisory that is neither fixed nor deliberately accepted in the cargo-deny policy."
   } >> "$body"
   create=(gh issue create --repo "$REPO" --title "$TITLE")
   if ! url="$("${create[@]}" --type Bug --body-file "$body")"; then

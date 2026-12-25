@@ -15,7 +15,7 @@ setup() {
 @test "fail on findings: leaks asks to rotate or allow-list the secret" {
   OUTCOME=leaks run bash -e "$WORK/step.sh"
   [ "$status" -eq 1 ]
-  assert_output_has "A found secret must be rotated and removed, or allow-listed in .betterleaks.toml."
+  assert_output_has "A found secret must be rotated and removed, or allow-listed in .github/betterleaks.toml."
 }
 
 # did_not_finish <outcome>: the step fails, blames the run and never mentions a secret to rotate.

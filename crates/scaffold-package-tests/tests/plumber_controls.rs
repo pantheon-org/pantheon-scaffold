@@ -28,7 +28,8 @@ fn try_render(options: &str) -> Result<Value, String> {
 /// The `github.controls` mapping of the rendered `.plumber.yaml`.
 fn controls(options: &str) -> Value {
     let contract = try_render(options).unwrap_or_else(|e| panic!("{options}: {e}"));
-    let config = parse_yaml(content(&contract, ".plumber.yaml")).expect(".plumber.yaml parses");
+    let config =
+        parse_yaml(content(&contract, ".github/plumber.yaml")).expect(".plumber.yaml parses");
     config["github"]["controls"].clone()
 }
 

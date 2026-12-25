@@ -53,12 +53,12 @@ else
   emit_if code false
 fi
 
-emit rust '^(crates/|src/|tests/|benches/|examples/|Cargo\.toml$|Cargo\.lock$|.*\.rs$|rust-toolchain\.toml$|\.cargo/|deny\.toml$|build\.rs$)'
+emit rust '^(crates/|src/|tests/|benches/|examples/|Cargo\.toml$|Cargo\.lock$|.*\.rs$|rust-toolchain\.toml$|\.cargo/|deny\.toml$|\.github/deny\.toml$|build\.rs$)'
 emit pkl '^(pkl/|presets/|scaffold\.pkl$|.*\.pkl$|contract\.schema\.json$)'
-emit workflows '^(\.github/|action\.yml$|\.plumber\.yaml$)'
+emit workflows '^(\.github/|action\.yml$|\.plumber\.yaml$|\.github/plumber\.yaml$)'
 emit skills '^(skills/|\.agents/|\.claude/|\.opencode/|\.agnix\.toml$|AGENTS\.md$|CLAUDE\.md$)'
-emit deps '^(Cargo\.(toml|lock)$|deny\.toml$|\.mise\.toml$|mise\.toml$|mise\.lock$|mise\..*\.toml$|rust-toolchain\.toml$|\.cargo/|dist-workspace\.toml$|package(-lock)?\.json$|pnpm-lock\.yaml$|yarn\.lock$|bun\.lockb?$|go\.(mod|sum)$|pyproject\.toml$|requirements.*\.txt$|Pipfile(\.lock)?$|poetry\.lock$|uv\.lock$|Gemfile(\.lock)?$|\.github/dependabot\.yml$|\.github/renovate\.json5$)'
-emit release '^(CHANGELOG\.md$|Cargo\.toml$|Cargo\.lock$|dist-workspace\.toml$|release-please-config\.json$|\.release-please-manifest\.json$|pkl/PklProject(\.pkl)?$|\.github/workflows/release.*|\.github/scripts/(tag-release|publish-release)\.sh$)'
+emit deps '^(Cargo\.(toml|lock)$|deny\.toml$|\.github/deny\.toml$|\.mise\.toml$|mise\.toml$|mise\.lock$|mise\..*\.toml$|rust-toolchain\.toml$|\.cargo/|dist-workspace\.toml$|package(-lock)?\.json$|pnpm-lock\.yaml$|yarn\.lock$|bun\.lockb?$|go\.(mod|sum)$|pyproject\.toml$|requirements.*\.txt$|Pipfile(\.lock)?$|poetry\.lock$|uv\.lock$|Gemfile(\.lock)?$|\.github/dependabot\.yml$|\.github/renovate\.json5$)'
+emit release '^(CHANGELOG\.md$|Cargo\.toml$|Cargo\.lock$|dist-workspace\.toml$|release-please-config\.json$|\.release-please-manifest\.json$|\.github/release-please-(config|manifest)\.json$|pkl/PklProject(\.pkl)?$|\.github/workflows/release.*|\.github/scripts/(tag-release|publish-release)\.sh$)'
 emit scripts '^(\.github/scripts/|.*\.sh$|Makefile$|justfile$|mise\.toml$|\.mise\.toml$)'
 
 # This repository's own gates (ci.yml).

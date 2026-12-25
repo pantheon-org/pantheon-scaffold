@@ -12,11 +12,11 @@ import "../../Workflows.pkl"
 import "../Shared.pkl"
 import "../../Values.pkl"
 
-/// Checks the dependency tree against deny.toml. The cargo-deny binary is cached under a key that names its version, so only a cold cache
+/// Checks the dependency tree against .github/deny.toml. The cargo-deny binary is cached under a key that names its version, so only a cold cache
 /// compiles it; the script keeps its version check, so a missing or stale binary is installed as before.
 function workflow(opts: Config.Options): Workflows.Workflow = new {
   header = """
-    Checks the dependency tree against deny.toml: RustSec advisories (including
+    Checks the dependency tree against .github/deny.toml: RustSec advisories (including
     yanked and unmaintained crates), licences, banned or duplicate crates, and
     allowed registries and git sources. The advisory database changes without a
     commit here, so a weekly run catches new advisories on an idle repository.
@@ -87,9 +87,9 @@ local function setupSteps(opts: Config.Options): List<Steps.Step> = List(
   }
 )
 
-/// The verbatim files of this builtin that `baseFiles()` renders: the policy `deny.toml` and the script that runs cargo-deny against it.
+/// The verbatim files of this builtin that `baseFiles()` renders: the policy `.github/deny.toml` and the script that runs cargo-deny against it.
 function baseFiles(): Mapping<String, GenFiles.GenFile> = new {
-  ["deny.toml"] = new GenFiles.GenFile {
+  [".github/deny.toml"] = new GenFiles.GenFile {
     content = denyToml()
   }
   [".github/scripts/cargo-deny.sh"] = new GenFiles.GenFile { content = read("assets/cargo-deny.sh").text; executable = true }

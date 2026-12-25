@@ -57,7 +57,7 @@ fn every_repository_gets_the_workflow_the_two_scripts_and_the_seeded_config() {
         WORKFLOW,
         ".github/scripts/betterleaks-scan.sh",
         ".github/scripts/betterleaks-assemble-comment.sh",
-        ".betterleaks.toml",
+        ".github/betterleaks.toml",
     ] {
         assert!(got.iter().any(|p| p == path), "{path}");
     }
@@ -69,7 +69,7 @@ fn every_repository_gets_the_workflow_the_two_scripts_and_the_seeded_config() {
         mode(&contract, ".github/scripts/betterleaks-assemble-comment.sh"),
         "0755"
     );
-    assert_eq!(file(&contract, ".betterleaks.toml")["class"], "seed");
+    assert_eq!(file(&contract, ".github/betterleaks.toml")["class"], "seed");
 }
 
 #[test]
@@ -222,7 +222,7 @@ fn the_rendered_workflow_passes_actionlint() {
 }
 
 fn shared_hooks(contract: &Value) -> &str {
-    content(contract, "hk.shared.pkl")
+    content(contract, ".github/hk.shared.pkl")
 }
 
 #[test]
@@ -231,7 +231,12 @@ fn the_betterleaks_hook_step_scans_the_staged_diff_and_says_so_when_the_tool_is_
     let hooks = shared_hooks(&contract);
     assert!(hooks.contains(r#"["betterleaks"] {"#), "{hooks}");
     assert!(hooks.contains("betterleaks git --pre-commit --staged --redact --no-banner"));
-    assert!(hooks.contains("--config .betterleaks.toml"));
+    assert!(
+        hooks.contains(
+            "config=.github/betterleaks.toml; [ -f $config ] || config=.betterleaks.toml;"
+        )
+    );
+    assert!(hooks.contains("--no-banner --config $config"));
     assert!(hooks.contains("command -v betterleaks"));
     assert!(hooks.contains("betterleaks is not installed, so the secret scan was skipped. Install it with: mise install"));
     let mise = content(&contract, ".mise.toml");

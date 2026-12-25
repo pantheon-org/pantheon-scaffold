@@ -1,0 +1,40 @@
+// This repository keeps its root layout (ADR-0064), so the files a consumer gets under .github/ are written at the root here, and
+// the two workflow steps that name them are pointed at the root.
+import "../pkl/GenFiles.pkl"
+import "../pkl/Presets.pkl"
+import "../pkl/Workflows.pkl"
+
+local rootNames: Map<String, String> = Map(
+  ".github/hk.shared.pkl", "hk.shared.pkl",
+  ".github/release-please-config.json", "release-please-config.json",
+  ".github/release-please-manifest.json", ".release-please-manifest.json",
+  ".github/plumber.yaml", ".plumber.yaml",
+  ".github/betterleaks.toml", ".betterleaks.toml",
+  ".github/ctxharness.yml", ".ctxharness.yml",
+  ".github/ctxharness-ignore", ".ctxharness-ignore"
+)
+
+function apply(files: Mapping<String, GenFiles.GenFile>): Mapping<String, GenFiles.GenFile> =
+  files.toMap().mapKeys((path, _) -> rootNames.getOrNull(path) ?? path).toMapping()
+
+function applyWorkflows(workflows: Mapping<String, Workflows.Workflow>): Mapping<String, Workflows.Workflow> =
+  Presets.amendWorkflow(
+    Presets.amendWorkflow(workflows, "release-please", (w) ->
+      w.amendJob("release-please", (j) -> (j) {
+        steps {
+          [[`with`?.containsKey("manifest-file") ?? false]] {
+            `with` {
+              ["config-file"] = "release-please-config.json"
+              ["manifest-file"] = ".release-please-manifest.json"
+            }
+          }
+        }
+      })),
+    "analysis", (w) ->
+      w.amendJob("plumber", (j) -> (j) {
+        steps {
+          [[id == "plumber"]] {
+            `with` { ["config-file"] = ".plumber.yaml" }
+          }
+        }
+      }))

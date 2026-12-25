@@ -27,6 +27,8 @@ fn smoke_case_a_and_smoke_case_b_render_the_same_file_under_names_that_differ_on
 fn the_phase_3_fixtures_render_the_same_28_files_with_the_default_and_with_all_features() {
     let expected = [
         ".claude/settings.json",
+        ".github/deny.toml",
+        ".github/hk.shared.pkl",
         ".github/scripts/agnix-assemble-comment.sh",
         ".github/scripts/agnix-file-issues.sh",
         ".github/scripts/agnix-introduced-errors.sh",
@@ -51,9 +53,7 @@ fn the_phase_3_fixtures_render_the_same_28_files_with_the_default_and_with_all_f
         ".github/scripts/sync-labels.sh",
         ".mise.toml",
         ".rumdl.toml",
-        "deny.toml",
         "hk.pkl",
-        "hk.shared.pkl",
         "mise.lock",
         "mise.toml",
         "rust-toolchain.toml",

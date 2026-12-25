@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 
 const WORKFLOW: &str = ".github/workflows/no-cache-files.yml";
 const SCRIPT: &str = ".github/scripts/check-no-cache-files.sh";
-const HK_SHARED: &str = "hk.shared.pkl";
+const HK_SHARED: &str = ".github/hk.shared.pkl";
 const SHARED: [&str; 3] = [".cache", ".pkl-gen/cache", ".rumdl_cache"];
 
 fn render(options: &str) -> Value {

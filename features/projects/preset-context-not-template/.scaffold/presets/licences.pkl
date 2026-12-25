@@ -3,4 +3,4 @@ import "@PACKAGE@/GenFiles.pkl"
 import "@PACKAGE@/Presets.pkl"
 
 function apply(files: Mapping<String, GenFiles.GenFile>): Mapping<String, GenFiles.GenFile> =
-  Presets.amendContext(files, "deny.toml", new Mapping { ["licences"] = List("MIT") })
+  Presets.amendContext(files, ".github/deny.toml", new Mapping { ["licences"] = List("MIT") })

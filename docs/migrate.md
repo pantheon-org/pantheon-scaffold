@@ -52,7 +52,7 @@ A file the package has moved ([ADR-0074](adr/0074-declare-a-moved-file-in-the-co
 ## Choosing per file: `--keep` and `--overwrite`
 
 ```sh
-pantheon-scaffold migrate --toolchain 1.96.1 --keep .gitignore --keep .plumber.yaml --overwrite .github/workflows/pr-agent.yml
+pantheon-scaffold migrate --toolchain 1.96.1 --keep .gitignore --keep .github/plumber.yaml --overwrite .github/workflows/pr-agent.yml
 pantheon-scaffold migrate --toolchain 1.96.1 --accept-builtins --keep .gitignore --write
 ```
 
@@ -91,7 +91,7 @@ The report says what it found, one line each: `tool       markdown lint: markdow
 
 ## A kept `hk.pkl`
 
-`hk.pkl` is a seed, so a repository that already has one keeps it (`seed-kept  hk.pkl`). The hk Builtin still renders `hk.shared.pkl`, which holds the hook steps every repository shares, and only an `hk.pkl` that imports it runs them. When the kept `hk.pkl` has no `import "hk.shared.pkl"` line, `migrate` prints a `warning` line under the report, and `check`, `render` and `doctor` keep warning until it does. The two ways out (adopt the shared steps, or leave the hk Builtin out with `without { "hk" }`) are in [adopting.md](adopting.md#one-off-hkpkl).
+`hk.pkl` is a seed, so a repository that already has one keeps it (`seed-kept  hk.pkl`). The hk Builtin still renders `.github/hk.shared.pkl`, which holds the hook steps every repository shares, and only an `hk.pkl` that imports it runs them. When the kept `hk.pkl` has no `import "hk.shared.pkl"` line, `migrate` prints a `warning` line under the report, and `check`, `render` and `doctor` keep warning until it does. The two ways out (adopt the shared steps, or leave the hk Builtin out with `without { "hk" }`) are in [adopting.md](adopting.md#one-off-hkpkl).
 
 ## A workflow that duplicates a Builtin
 
@@ -113,19 +113,19 @@ The report changes nothing: no file is edited or deleted.
 
 ## The release history
 
-The scaffold seeds `release-please-config.json` and `.release-please-manifest.json`: it writes them once, when the repository does not have them, and never again. Left alone, the manifest starts at `0.0.0` and the config uses the release type of the release shape (`simple`, or `rust` for `cargo-dist`). A repository that already releases would then start its version line again and stop bumping the file it bumped before. So `migrate` reads how the repository releases today, writes what it found into `scaffold.pkl` as `seedReleaseVersion` and `seedReleaseType`, and the seeds are written from those.
+The scaffold seeds `.github/release-please-config.json` and `.github/release-please-manifest.json`: it writes them once, when the repository does not have them, and never again. Left alone, the manifest starts at `0.0.0` and the config uses the release type of the release shape (`simple`, or `rust` for `cargo-dist`). A repository that already releases would then start its version line again and stop bumping the file it bumped before. So `migrate` reads how the repository releases today, writes what it found into `scaffold.pkl` as `seedReleaseVersion` and `seedReleaseType`, and the seeds are written from those.
 
 | What | Where `migrate` reads it | What it seeds |
 |---|---|---|
 | The latest release tag | `git tag --list`: the highest tag that is a semantic version, with or without a leading `v` | `seedReleaseVersion`, the tag without its `v` |
 | The version file | `version` in `package.json`, then `[package]` or `[workspace.package]` of `Cargo.toml`, then `[project]` or `[tool.poetry]` of `pyproject.toml` | `seedReleaseVersion`, only when there is no release tag |
-| The release type | `release-type` in `release-please-config.json` (the `.` package's, then the top-level one), then the `release-type` input of a `release-please-action` step in `.github/workflows/` | `seedReleaseType` |
+| The release type | `release-type` in `.github/release-please-config.json` (the `.` package's, then the top-level one), then the `release-type` input of a `release-please-action` step in `.github/workflows/` | `seedReleaseType` |
 
 The report says what it found and what it chose, one line per file, before the file lines:
 
 ```text
-release    .release-please-manifest.json starts at 1.2.2: the latest release tag is v1.2.2
-release    release-please-config.json gets release-type node: it is set in .github/workflows/release-please.yml
+release    .github/release-please-manifest.json starts at 1.2.2: the latest release tag is v1.2.2
+release    .github/release-please-config.json gets release-type node: it is set in .github/workflows/release-please.yml
 ```
 
 - **Nothing is guessed.** A release type is seeded only when the repository sets one. A `package.json` alone does not make the type `node`, because many repositories keep one only for their tooling. When none is set, the report says `gets release-type simple: no release-please workflow or config sets one`; after `--write` the seeded file is the repository's to change.
@@ -144,7 +144,7 @@ release    release-please-config.json gets release-type node: it is set in .gith
 
 With `--binary` the release is cargo-dist's: the type is `rust` and the tag-triggered `release.yml` is the scaffold's own, so only the fragment line can appear.
 
-`doctor` keeps the manifest in step afterwards: it warns when the `.` version of `.release-please-manifest.json` is older than the latest release tag, because release-please would then propose versions that already exist, and it names the version to set.
+`doctor` keeps the manifest in step afterwards: it warns when the `.` version of `.github/release-please-manifest.json` is older than the latest release tag, because release-please would then propose versions that already exist, and it names the version to set.
 
 ## Adoption reports
 
@@ -175,10 +175,10 @@ Before it writes anything, `migrate` evaluates the new config with the Presets a
 
 ### What a kept file adds
 
-Under each `preset` line, for `--keep` and `--as-presets` alike, with or without `--write`, the report lists what the kept file has beyond the scaffold's file. That is what the Preset carries and what would be lost to every other repository if it stays there. A consumer that kept its own `.plumber.yaml` and `.gitignore` sees:
+Under each `preset` line, for `--keep` and `--as-presets` alike, with or without `--write`, the report lists what the kept file has beyond the scaffold's file. That is what the Preset carries and what would be lost to every other repository if it stays there. A consumer that kept its own `.github/plumber.yaml` and `.gitignore` sees:
 
 ```text
-preset     presets/plumber.pkl  keeps .plumber.yaml
+preset     presets/plumber.pkl  keeps .github/plumber.yaml
            adds beyond the scaffold's file:
              - `github.controls.branchMustBeProtected.defaultMustBeProtected` = true (inert: enabled is false)
              - `github.controls.securityJobsMustNotBeWeakened` = enabled, securityJobPatterns (13 items), allowFailureMustBeFalse (1 setting), rulesMustNotBeRedefined (1 setting), whenMustNotBeManual (1 setting)

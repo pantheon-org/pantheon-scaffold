@@ -461,7 +461,7 @@ Feature: migrate
     And the file ".scaffold/config.pkl" contains "markdownlint = true"
     And the file ".scaffold/config.pkl" contains "biome = true"
     And the file ".mise.toml" contains "markdownlint-cli2"
-    And the file "hk.shared.pkl" contains "biome check"
+    And the file ".github/hk.shared.pkl" contains "biome check"
     And the file ".rumdl.toml" does not exist
     And the file ".markdownlint.yaml" contains "MD013: false"
     When I run "check <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
@@ -486,17 +486,17 @@ Feature: migrate
     And I tag the last commit "v1.2.2"
     When I run "migrate --root <repo> --allow-local-package <package> --accept-builtins --write"
     Then the exit code is 0
-    And the output contains "release    .release-please-manifest.json starts at 1.2.2: the latest release tag is v1.2.2"
-    And the output contains "release    release-please-config.json gets release-type node: it is set in .github/workflows/release-please.yml"
-    And the file ".release-please-manifest.json" has the content '{\n  ".": "1.2.2"\n}\n'
-    And the file "release-please-config.json" contains '"release-type": "node"'
+    And the output contains "release    .github/release-please-manifest.json starts at 1.2.2: the latest release tag is v1.2.2"
+    And the output contains "release    .github/release-please-config.json gets release-type node: it is set in .github/workflows/release-please.yml"
+    And the file ".github/release-please-manifest.json" has the content '{\n  ".": "1.2.2"\n}\n'
+    And the file ".github/release-please-config.json" contains '"release-type": "node"'
     And the file ".scaffold/config.pkl" contains 'seedReleaseVersion = "1.2.2"'
     And the file ".scaffold/config.pkl" contains 'seedReleaseType = "node"'
     When I run "doctor --root <repo> --allow-local-package <package>"
     Then the output does not contain "older than the latest release tag"
-    When I write '{".": "0.0.0"}\n' to the file ".release-please-manifest.json"
+    When I write '{".": "0.0.0"}\n' to the file ".github/release-please-manifest.json"
     And I run "doctor --root <repo> --allow-local-package <package>"
-    Then the output contains ".release-please-manifest.json is at 0.0.0, older than the latest release tag v1.2.2"
+    Then the output contains ".github/release-please-manifest.json is at 0.0.0, older than the latest release tag v1.2.2"
 
   Scenario: migrate warns when simple would not bump the Cargo.toml version and when a second tool writes releases
     # #762: nakkash keeps its version in [workspace.package], releases from a tag-triggered workflow and writes CHANGELOG.md from changelog.d/.
@@ -507,9 +507,9 @@ Feature: migrate
     And I commit everything
     When I run "migrate --root <repo> --allow-local-package <package> --ecosystem rust --toolchain 1.96.1"
     Then the exit code is 0
-    And the output contains "release    .release-please-manifest.json starts at 1.0.0: there is no release tag, and Cargo.toml holds 1.0.0"
-    And the output contains "release    release-please-config.json gets release-type simple: no release-please workflow or config sets one"
-    And the output contains "warning    release-please-config.json gets release-type simple, which does not bump the version in Cargo.toml [workspace.package]. Fix: after --write, add"
+    And the output contains "release    .github/release-please-manifest.json starts at 1.0.0: there is no release tag, and Cargo.toml holds 1.0.0"
+    And the output contains "release    .github/release-please-config.json gets release-type simple: no release-please workflow or config sets one"
+    And the output contains "warning    .github/release-please-config.json gets release-type simple, which does not bump the version in Cargo.toml [workspace.package]. Fix: after --write, add"
     And the output contains "warning    .github/workflows/release.yml runs on a tag push, and release-please also creates the tag and a published GitHub release"
     And the output contains "warning    changelog.d/ holds changelog fragments, and release-please also writes CHANGELOG.md from the commit messages"
     And the file "scaffold.pkl" does not exist
@@ -530,8 +530,8 @@ Feature: migrate
     Given a new empty repository
     When I run "migrate --root <repo> --allow-local-package <package>"
     Then the exit code is 0
-    And the output contains "release    .release-please-manifest.json starts at 0.0.0: there is no release tag and no version in package.json, Cargo.toml or pyproject.toml"
-    And the output contains "release    release-please-config.json gets release-type simple: no release-please workflow or config sets one"
+    And the output contains "release    .github/release-please-manifest.json starts at 0.0.0: there is no release tag and no version in package.json, Cargo.toml or pyproject.toml"
+    And the output contains "release    .github/release-please-config.json gets release-type simple: no release-please workflow or config sets one"
     And the file ".scaffold/config.pkl" does not exist
 
   Scenario: the scripts a replaced workflow ran are reported as orphaned, and --remove-orphans deletes them
@@ -562,14 +562,14 @@ Feature: migrate
     When I run "migrate --root <repo> --allow-local-package <package>"
     Then the exit code is 0
     And the output contains "seed-kept  hk.pkl"
-    And the output contains "warning    hk.pkl is the repository's own and does not import hk.shared.pkl, so the scaffold's hook steps in hk.shared.pkl never run"
+    And the output contains "warning    hk.pkl is the repository's own and does not import .github/hk.shared.pkl, so the scaffold's hook steps in .github/hk.shared.pkl never run"
     And the output contains "docs/adopting.md#one-off-hkpkl"
     When I run "migrate --root <repo> --allow-local-package <package> --write"
     Then the exit code is 0
     When I run "check <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
-    Then the error contains "warning: hk.pkl is the repository's own and does not import hk.shared.pkl"
+    Then the error contains "warning: hk.pkl is the repository's own and does not import .github/hk.shared.pkl"
     When I run "doctor --root <repo> --allow-local-package <package>"
-    Then the output contains "hk.pkl is the repository's own and does not import hk.shared.pkl"
+    Then the output contains "hk.pkl is the repository's own and does not import .github/hk.shared.pkl"
 
   Scenario: a workflow of the repository's own that runs a Builtin's tools is a duplicate for migrate and check, and fails check --strict
     # #577: claude-code-personalities kept ai-hygiene.yml, which runs ctxharness and aislop through mise tasks, beside the aislop and agent-docs workflows.

@@ -99,3 +99,4 @@ Where the other kinds of record live:
 | [0078](0078-check-crate-dependency-direction-with-a-test-over-cargo-metadata.md) | Check crate dependency direction with a test over cargo metadata | Accepted | 2026-12-24 |
 | [0079](0079-scan-this-repositorys-rust-weekly-with-codeql.md) | Scan this repository's Rust weekly with CodeQL | Accepted | 2026-12-24 |
 | [0080](0080-publish-releases-without-waiting-for-a-macos-runner.md) | Publish releases without waiting for a macOS runner | Accepted | 2026-12-25 |
+| [0081](0081-keep-ci-tool-config-under-github-and-only-scaffold-files-under-scaffold.md) | Keep CI tool config under .github/ and only the scaffold's own files under .scaffold/ | Accepted | 2026-12-25 |

@@ -258,9 +258,19 @@ struct Backup {
     bytes: Option<Vec<u8>>,
 }
 
-fn backup(path: PathBuf) -> Backup {
-    let bytes = std::fs::read(&path).ok();
-    Backup { path, bytes }
+/// Reads a file to put back. One that is there and cannot be read is an error: taken for a missing file, `restore` would delete it.
+fn backup(path: PathBuf) -> Result<Backup, UpgradeError> {
+    let bytes = match std::fs::read(&path) {
+        Ok(bytes) => Some(bytes),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+        Err(e) => {
+            return Err(UpgradeError(format!(
+                "{} could not be read, so nothing was changed: {e}",
+                path.display()
+            )));
+        }
+    };
+    Ok(Backup { path, bytes })
 }
 
 /// Puts every file back. Returns what could not be put back, so a failure to restore is never silent.
@@ -377,7 +387,7 @@ pub fn verified_checksum(
 /// Upgrades the repository to `requested`: verifies the release checksum, moves the pins and the Presets that import the package, refreshes mise, and renders with the new runner unless `opts.no_render`.
 ///
 /// # Errors
-/// Returns an error when the requested version is not a version, is already pinned or is older without `--force`, the config, pins or Presets cannot be read or written, the release checksum cannot be verified, the lock cannot be taken, evaluating the config fails, mise or the lock check fails (the touched files are restored, the ones a downgrade moved back included), or the render cannot be started.
+/// Returns an error when the requested version is not a version, is already pinned or is older without `--force`, the config, pins or Presets cannot be read or written, the release checksum cannot be verified, the lock cannot be taken, a file it may have to put back cannot be read, evaluating the config fails, mise or the lock check fails (the touched files are restored, the ones a downgrade moved back included), or the render cannot be started.
 pub fn upgrade(
     root: &Path,
     requested: &str,
@@ -454,14 +464,19 @@ pub fn upgrade(
     }
 
     let lock = acquire_lock(root, &opts.lock)?;
-    let mut saved = vec![
-        backup(root.join(config)),
-        backup(root.join(MISE_CONFIG)),
-        backup(root.join("mise.lock")),
-        backup(root.join(MANIFEST_PATH)),
-        backup(root.join(OLD_MANIFEST_PATH)),
+    let touched = [
+        config,
+        MISE_CONFIG,
+        "mise.lock",
+        MANIFEST_PATH,
+        OLD_MANIFEST_PATH,
     ];
-    saved.extend(moves.iter().map(|m| backup(m.path.clone())));
+    let saved = touched
+        .iter()
+        .map(|path| root.join(path))
+        .chain(moves.iter().map(|m| m.path.clone()))
+        .map(backup)
+        .collect::<Result<Vec<_>, _>>()?;
     let outcome = back
         .as_ref()
         .map_or(Ok(()), |b| b.make(root))
@@ -1568,6 +1583,24 @@ mod tests {
             mise("0.1.0"),
             "the other files were still put back"
         );
+    }
+
+    #[test]
+    fn a_file_that_is_there_but_cannot_be_read_stops_the_upgrade_and_is_not_deleted() {
+        let dir = repo("0.1.0");
+        let lock = dir.path().join("mise.lock");
+        std::fs::remove_file(&lock).unwrap();
+        // A link to itself: no user can read it, root included.
+        std::os::unix::fs::symlink("mise.lock", &lock).unwrap();
+        let f = failing("mise install");
+        let message = run(dir.path(), &f, "0.2.0").unwrap_err().to_string();
+        assert!(lock.is_symlink(), "{message}");
+        assert!(
+            message.contains("mise.lock could not be read, so nothing was changed"),
+            "{message}"
+        );
+        assert_eq!(get(dir.path(), "scaffold.pkl"), amends("0.1.0", &h('a')));
+        assert!(!calls(&f).iter().any(|c| c.starts_with("exec")));
     }
 
     #[test]

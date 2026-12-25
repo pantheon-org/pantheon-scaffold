@@ -14,6 +14,8 @@ did not change: same binary, same inputs, only `pkl/` differs.
 
 A snapshot names no host: the three paths it renders with are replaced by `<dir>` (the scratch directory the runner runs in, resolved so that the `$PWD` a shell prints matches it), `<out>` and `<tree>`, so a snapshot made on one machine compares with one made on another.
 
+The pinned action commits in the files under `.github/` and in `dist-workspace.toml` are masked before hashing, and so are the hashes of those files in the manifest, so a pin that moves needs no refresh. The manifest is read at `.scaffold/manifest.json`. A render that exits 0 and leaves no manifest there fails the snapshot, so a runner from before #631, which writes `.pkl-gen/manifest.json`, can no longer be used for one.
+
 The commands are in `crates/scaffold-release`; `cargo build -p scaffold-release` makes the binary. They were TypeScript scripts (`snapshot.ts`, `compare.ts`, `freeze.ts`, `packaged.ts` and `check.sh`) until Phase 6 of `docs/ts-tooling-rust-port.md` deleted them; the Rust ones wrote the same snapshot folders byte for byte, which was checked on every pull request until then.
 
 ## Making the baseline
@@ -115,3 +117,4 @@ Refresh history:
 - 2026-12-24, #868: 1 of the 61 configurations changed (the root render), only in the manifest, which records the hash of `presets/checks-summary.pkl`, whose comment changed.
 - 2026-12-24, #864: 1 of the 61 configurations changed (the root render), only in `check-rulesets.sh`, which counts the agent gate's commit status as produced.
 - 2026-12-25, #388 and #389: 37 of the 61 configurations changed, as far as each renders them: the tool config moves under `.github/` (`deny.toml`, `hk.shared.pkl`, `.betterleaks.toml`, `.ctxharness.yml`, `.ctxharness-ignore`, `.plumber.yaml`, the release-please files), with the scripts and workflows that read them, the seeded `hk.pkl` import and the manifest.
+- 2026-12-26, #898: 53 of the 61 configurations changed (every one that renders a manifest), only in the hashes. The manifest hash is now the hash of the masked `.scaffold/manifest.json` (it was the hash of `(none)` since the manifest moved), the `.scaffold/manifest.json` row is masked again (37 configurations) and the action commits in `dist-workspace.toml` are masked (19 configurations). No rendered file changed.

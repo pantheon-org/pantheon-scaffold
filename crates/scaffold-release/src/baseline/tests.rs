@@ -1,5 +1,6 @@
 use super::*;
 use crate::json::stringify_indent_1;
+use scaffold_core::manifest::{MANIFEST_PATH, OLD_MANIFEST_PATH};
 use serde_json::{Value, json};
 use sha2::Digest;
 use std::path::{Path, PathBuf};
@@ -626,7 +627,7 @@ fn the_files_are_listed_with_their_mode_and_hash_sorted_and_without_the_scratch_
     };
     put("b.txt", "b", 0o644);
     put("a/z.sh", "script", 0o755);
-    put(".pkl-gen/manifest.json", "{}", 0o600);
+    put(MANIFEST_PATH, "{}", 0o600);
     put(".pkl-gen/stage/x", "scratch", 0o644);
     put(".pkl-gen/cache/y", "scratch", 0o644);
     put(".pkl-gen/lock", "scratch", 0o644);
@@ -641,8 +642,8 @@ fn the_files_are_listed_with_their_mode_and_hash_sorted_and_without_the_scratch_
     assert_eq!(
         listed,
         [
-            format!(".pkl-gen/manifest.json 600 {}", hash("{}")),
             format!(".pkl-gen/other 644 {}", hash("kept")),
+            format!("{MANIFEST_PATH} 600 {}", hash("{}")),
             format!("a/z.sh 755 {}", hash("script")),
             format!("b.txt 644 {}", hash("b")),
         ]
@@ -662,12 +663,18 @@ fn the_directory_is_replaced_before_the_out_folder_and_the_tree() {
 /// A stand-in for the runner: it prints what the commands print, writes a file and a manifest into the render root, and fails for the
 /// configuration `e-no-crate-name`.
 fn fake_runner(dir: &Path, extra_file: bool) -> PathBuf {
-    let script = dir.join("runner");
     let extra = if extra_file {
         "echo more > \"$root/extra.txt\""
     } else {
         "true"
     };
+    fake_runner_with(dir, MANIFEST_PATH, extra)
+}
+
+/// The stand-in of [`fake_runner`] with its manifest at `manifest_path` and `extra` run at the end of the render.
+fn fake_runner_with(dir: &Path, manifest_path: &str, extra: &str) -> PathBuf {
+    std::fs::create_dir_all(dir).unwrap();
+    let script = dir.join("runner");
     std::fs::write(
         &script,
         format!(
@@ -677,7 +684,7 @@ while [ $# -gt 0 ]; do [ "$1" = "--root" ] && root="$2"; shift; done
 case "$config" in *e-no-crate-name*) echo "error in $config at $PWD" >&2; exit 1 ;; esac
 case "$cmd" in
   contract) echo "contract ok CI=[$CI] cwd=$PWD config=$config" ;;
-  render) mkdir -p "$root/.pkl-gen/stage"; echo '{{"manifest":1}}' > "$root/.pkl-gen/manifest.json"
+  render) mkdir -p "$root/.pkl-gen/stage" "$(dirname "$root/{manifest_path}")"; echo '{{"manifest":1}}' > "$root/{manifest_path}"
           echo hello > "$root/a.txt"; chmod 755 "$root/a.txt"; echo scratch > "$root/.pkl-gen/stage/s"; {extra}
           echo "rendered into $root" ;;
   check) echo "check ok" ;;
@@ -767,7 +774,7 @@ fn assert_snapshot_files(out: &Path, tree: &Path) {
         root["files"][0]
             .as_str()
             .unwrap()
-            .starts_with(".pkl-gen/manifest.json 644 ")
+            .starts_with(&format!("{MANIFEST_PATH} 644 "))
     );
     assert!(root["files"][1].as_str().unwrap().starts_with("a.txt 755 "));
     let failing = snapshot_json(out, "e-no-crate-name.json");
@@ -838,6 +845,28 @@ fn a_snapshot_of_a_tree_with_no_fixtures_folder_or_a_runner_that_does_not_run_is
     );
     assert_eq!(code, 1);
     assert!(err.contains("no-such-runner"), "{err}");
+}
+
+#[test]
+fn a_render_that_exits_0_and_leaves_no_manifest_fails_the_snapshot_and_names_the_configuration() {
+    let (tree, work) = (mini_tree(), tempfile::tempdir().unwrap());
+    let none = fake_runner_with(
+        &work.path().join("none"),
+        MANIFEST_PATH,
+        &format!("rm \"$root/{MANIFEST_PATH}\""),
+    );
+    let old = fake_runner_with(&work.path().join("old"), OLD_MANIFEST_PATH, "true");
+    for (name, runner) in [("none", none), ("old", old)] {
+        let out = work.path().join(format!("out-{name}"));
+        let (code, log, err) = snapshot_of(tree.path(), &runner, &out, &[]);
+        assert_eq!((code, log.as_str()), (1, ""), "{name}");
+        assert_eq!(
+            err,
+            format!("root: render exited 0 and left no manifest at {MANIFEST_PATH}\n"),
+            "{name}"
+        );
+        assert!(!out.join("root.json").exists(), "{name}");
+    }
 }
 
 // check
@@ -1213,7 +1242,7 @@ fn a_pin_that_moves_changes_neither_the_manifest_text_nor_the_manifest_row_and_a
         let real = sha_hex(&workflow(pin, "v1", run));
         write(
             dir.path(),
-            ".pkl-gen/manifest.json",
+            MANIFEST_PATH,
             &manifest(".github/workflows/ci.yml", &real),
         );
         dir
@@ -1222,22 +1251,17 @@ fn a_pin_that_moves_changes_neither_the_manifest_text_nor_the_manifest_row_and_a
     let text = |d: &tempfile::TempDir| {
         snapshot::mask_manifest_for_test(
             d.path(),
-            &std::fs::read_to_string(d.path().join(".pkl-gen/manifest.json")).unwrap(),
+            &std::fs::read_to_string(d.path().join(MANIFEST_PATH)).unwrap(),
         )
     };
     assert_eq!(text(&one), text(&two));
     assert_ne!(text(&one), text(&other));
-    let row_of = |d: &tempfile::TempDir| {
-        row(
-            &snapshot::files_for_test(d.path()),
-            ".pkl-gen/manifest.json",
-        )
-    };
+    let row_of = |d: &tempfile::TempDir| row(&snapshot::files_for_test(d.path()), MANIFEST_PATH);
     assert_eq!(row_of(&one), row_of(&two));
     assert_ne!(row_of(&one), row_of(&other));
     assert_eq!(
         row_of(&one),
-        format!(".pkl-gen/manifest.json 644 {}", sha_hex(&text(&one)))
+        format!("{MANIFEST_PATH} 644 {}", sha_hex(&text(&one)))
     );
 }
 
@@ -1258,5 +1282,95 @@ fn only_the_manifest_is_listed_with_recomputed_hashes_a_file_that_looks_like_one
             "notes/manifest-copy.json"
         ),
         format!("notes/manifest-copy.json 644 {}", sha_hex(&lookalike))
+    );
+}
+
+#[test]
+fn two_snapshots_that_differ_only_by_a_moved_pin_compare_equal_and_a_changed_manifest_does_not() {
+    let (tree, work) = (mini_tree(), tempfile::tempdir().unwrap());
+    let path = ".github/workflows/ci.yml";
+    let snap = |name: &str, pin: char, class: &str| {
+        let file = workflow(pin, "v1", "echo");
+        let text = manifest(path, &sha_hex(&file)).replace("\"seed\"", &format!("\"{class}\""));
+        let extra = format!(
+            "mkdir -p \"$root/.github/workflows\"\nprintf '%s' '{file}' > \"$root/{path}\"\nprintf '%s' '{text}' > \"$root/{MANIFEST_PATH}\""
+        );
+        let runner = fake_runner_with(&work.path().join(name), MANIFEST_PATH, &extra);
+        let out = work.path().join(format!("out-{name}"));
+        let (code, _, err) = snapshot_of(tree.path(), &runner, &out, &[]);
+        assert_eq!((code, err.as_str()), (0, ""), "{name}");
+        out
+    };
+    let (one, moved, changed) = (
+        snap("one", 'a', "seed"),
+        snap("moved", 'b', "seed"),
+        snap("changed", 'a', "external"),
+    );
+    let (_holder, frozen) = frozen_of(&one);
+    assert_eq!(
+        compare_dirs(&frozen, &moved),
+        (
+            0,
+            "28 configurations compared with the frozen baseline, 0 differences\n".to_owned(),
+            String::new()
+        )
+    );
+    let (code, _, err) = compare_dirs(&frozen, &changed);
+    assert_eq!(code, 1);
+    assert!(err.contains("root: manifest differs\n"), "{err}");
+    assert!(
+        err.contains(&format!(
+            "root: files differ: only in baseline {MANIFEST_PATH} 644 "
+        )),
+        "{err}"
+    );
+}
+
+fn dist_workspace(pin: char, version: &str) -> String {
+    format!(
+        "[dist]\ncargo-dist-version = \"{version}\"\n\n[dist.github-action-commits]\n\"actions/checkout\" = \"{}\"       # v7\n",
+        pin.to_string().repeat(40)
+    )
+}
+
+#[test]
+fn a_pin_that_moves_in_dist_workspace_toml_changes_neither_its_row_nor_the_manifest_and_a_change_elsewhere_does()
+ {
+    let list = |text: &str| {
+        let dir = tempfile::tempdir().unwrap();
+        write(dir.path(), "dist-workspace.toml", text);
+        write(
+            dir.path(),
+            MANIFEST_PATH,
+            &manifest("dist-workspace.toml", &sha_hex(text)),
+        );
+        snapshot::files_for_test(dir.path())
+    };
+    let one = list(&dist_workspace('a', "0.30.0"));
+    assert_eq!(one, list(&dist_workspace('b', "0.30.0")));
+    let other = list(&dist_workspace('a', "0.31.0"));
+    for path in ["dist-workspace.toml", MANIFEST_PATH] {
+        assert_ne!(row(&one, path), row(&other, path), "{path}");
+    }
+    let masked = dist_workspace('a', "0.30.0").replace(&"a".repeat(40), "<pin>");
+    assert_eq!(
+        row(&one, "dist-workspace.toml"),
+        format!("dist-workspace.toml 644 {}", sha_hex(&masked))
+    );
+}
+
+#[test]
+fn a_commit_outside_dist_workspace_toml_or_that_is_not_an_action_pin_in_it_is_listed_as_it_is() {
+    let list = |path: &str, text: &str| {
+        let dir = tempfile::tempdir().unwrap();
+        write(dir.path(), path, text);
+        snapshot::files_for_test(dir.path())
+    };
+    let (one, two) = (dist_workspace('a', "0.30.0"), dist_workspace('b', "0.30.0"));
+    assert_ne!(list("other.toml", &one), list("other.toml", &two));
+    let commit = |c: char| format!("revision = \"{}\"\n", c.to_string().repeat(40));
+    assert_ne!(
+        list("dist-workspace.toml", &commit('a')),
+        list("dist-workspace.toml", &commit('b'))
     );
 }

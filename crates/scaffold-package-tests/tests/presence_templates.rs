@@ -658,7 +658,7 @@ fn steps_except(left: &[&str]) -> Vec<&'static str> {
 
 fn hk_case(without: &[&str], steps: &[&str]) {
     let files = render(without, "");
-    let shared = text(&files, ".scaffold/hk.shared.pkl");
+    let shared = text(&files, ".github/hk.shared.pkl");
     assert_eq!(steps_in(shared), steps);
     let lines: Vec<&str> = shared.split('\n').collect();
     assert!(
@@ -732,7 +732,7 @@ const MISE_LINE: &str = "Tools are pinned in .mise.toml; HK_MISE=1 runs each hoo
 fn the_hk_files_say_where_tools_are_pinned_only_when_mise_is_present() {
     let full = render(&[], "");
     let no_mise_files = render(&["mise"], "");
-    for path in [".scaffold/hk.shared.pkl", "hk.pkl"] {
+    for path in [".github/hk.shared.pkl", "hk.pkl"] {
         assert!(text(&full, path).contains(MISE_LINE), "{path}");
         assert!(
             !text(&no_mise_files, path).contains("mise"),
@@ -744,11 +744,11 @@ fn the_hk_files_say_where_tools_are_pinned_only_when_mise_is_present() {
 #[test]
 fn the_pre_push_comment_names_the_rust_ci_workflow_only_when_rust_ci_is_present() {
     assert!(
-        text(&render(&[], ""), ".scaffold/hk.shared.pkl")
+        text(&render(&[], ""), ".github/hk.shared.pkl")
             .contains("/// The steps of the pre-push hook, matching the rust-ci workflow.\n")
     );
     let no_ci = render(&["rust-ci"], "");
-    let no_ci = text(&no_ci, ".scaffold/hk.shared.pkl");
+    let no_ci = text(&no_ci, ".github/hk.shared.pkl");
     assert!(no_ci.contains("/// The steps of the pre-push hook.\n"));
     assert!(!no_ci.contains("rust-ci"));
 }

@@ -10,7 +10,7 @@ use crate::contract::Contract;
 /// The shared steps the hk Builtin renders and owns.
 pub const SHARED: &str = "hk.shared.pkl";
 /// Where a consumer gets it (ADR-0074). The package's own repository keeps it at the root.
-pub const MOVED: &str = ".scaffold/hk.shared.pkl";
+pub const MOVED: &str = ".github/hk.shared.pkl";
 /// The hooks file it seeds, which a repository may already have.
 pub const HOOKS: &str = "hk.pkl";
 
@@ -109,12 +109,12 @@ mod tests {
         let contract = contract(&[MOVED, HOOKS]);
         put(dir.path(), HOOKS, "import \"hk.shared.pkl\" as shared\n");
         assert!(
-            warnings(&contract, dir.path())[0].contains("does not import .scaffold/hk.shared.pkl")
+            warnings(&contract, dir.path())[0].contains("does not import .github/hk.shared.pkl")
         );
         put(
             dir.path(),
             HOOKS,
-            "  import  \".scaffold/hk.shared.pkl\" as shared\n",
+            "  import  \".github/hk.shared.pkl\" as shared\n",
         );
         assert!(warnings(&contract, dir.path()).is_empty());
     }

@@ -28,7 +28,7 @@ local function issuesHeader(opts: Config.Options): String =
 local stateDir: String = "ctxharness-state"
 
 /// Checks that the agent docs (AGENTS.md, CLAUDE.md) still describe the repository, with ctxharness scan (every path they name exists) and the
-/// assertions in .scaffold/ctxharness.yml, and reports the result in the job summary and in one pull request comment. Advisory: it never fails the build. ctxharness's version is pinned in Tools.pkl,
+/// assertions in .github/ctxharness.yml, and reports the result in the job summary and in one pull request comment. Advisory: it never fails the build. ctxharness's version is pinned in Tools.pkl,
 /// because Dependabot does not read an inline npx version.
 function workflow(opts: Config.Options): Workflows.Workflow = new {
   header = """
@@ -36,8 +36,8 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
 
     Checks that the agent docs (AGENTS.md, CLAUDE.md) still describe the
     repository: ctxharness scan checks that every path they name exists, skipping
-    the names listed in .scaffold/ctxharness-ignore, and ctxharness run checks the
-    assertions in .scaffold/ctxharness.yml. The report goes to the job summary and, on a
+    the names listed in .github/ctxharness-ignore, and ctxharness run checks the
+    assertions in .github/ctxharness.yml. The report goes to the job summary and, on a
     pull request from this repository, to one comment updated in place. A pull
     request from a fork or from Dependabot has a read-only token, so it gets a
     notice instead. It is advisory: it never fails the build. Both files are this
@@ -118,7 +118,7 @@ local function ctxharnessConfig(): String = """
   # Seeded once by pantheon-scaffold: the assertions belong to the repository, and the scaffold never overwrites this file.
   # Syntax: https://ctxharness.bruniaux.com (ctxharness \(Tools.ctxharness))
   #
-  # The workflow already checks every path the agent docs name, with `ctxharness scan`; list a name that is not a path in .scaffold/ctxharness-ignore.
+  # The workflow already checks every path the agent docs name, with `ctxharness scan`; list a name that is not a path in .github/ctxharness-ignore.
   # Add an assertion here for a claim scan cannot check, such as a version or a command. A file under include that does not exist is skipped.
   version: 1
 
@@ -143,11 +143,11 @@ local function ctxharnessConfig(): String = """
 
 /// The ctxharness configuration and the names scan skips, seeded once: both belong to the repository.
 function seedFiles(): Mapping<String, GenFiles.GenFile> = new {
-  [".scaffold/ctxharness-ignore"] = new GenFiles.GenFile {
+  [".github/ctxharness-ignore"] = new GenFiles.GenFile {
     `class` = "seed"
     content = read("assets/ctxharness-ignore").text
   }
-  [".scaffold/ctxharness.yml"] = new GenFiles.GenFile {
+  [".github/ctxharness.yml"] = new GenFiles.GenFile {
     `class` = "seed"
     content = ctxharnessConfig()
   }

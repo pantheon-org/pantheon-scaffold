@@ -69,10 +69,10 @@ fn wave_a_renders_the_six_workflows_the_config_files_they_use_the_seeds_and_the_
             ".github/workflows/pr-auto-rebase.yml",
             ".github/workflows/release-automerge.yml",
             ".github/workflows/sync-labels.yml",
-            ".scaffold/betterleaks.toml",
-            ".scaffold/ctxharness-ignore",
-            ".scaffold/ctxharness.yml",
-            ".scaffold/plumber.yaml",
+            ".github/betterleaks.toml",
+            ".github/ctxharness-ignore",
+            ".github/ctxharness.yml",
+            ".github/plumber.yaml",
         ]
     );
 }
@@ -270,7 +270,7 @@ fn the_four_config_files_are_the_pinned_pantheon_adr_files_apart_from_the_labels
     assert_eq!(blobs.len(), 4);
     for (path, blob) in blobs {
         let at = if path == ".plumber.yaml" {
-            ".scaffold/plumber.yaml"
+            ".github/plumber.yaml"
         } else {
             path
         };
@@ -311,7 +311,7 @@ fn the_four_config_files_are_the_pinned_pantheon_adr_files_apart_from_the_labels
 fn the_plumber_configuration_trusts_the_mise_rust_cache_and_scorecard_actions_by_name_and_keeps_the_five_other_trusted_actions()
  {
     let doc =
-        scaffold_package_tests::parse_yaml(content(&CONTRACT, ".scaffold/plumber.yaml")).unwrap();
+        scaffold_package_tests::parse_yaml(content(&CONTRACT, ".github/plumber.yaml")).unwrap();
     let trusted: Vec<&str> = doc["github"]["controls"]["githubActionMustComeFromAuthorizedSources"]
         ["trustedGithubActions"]
         .as_array()

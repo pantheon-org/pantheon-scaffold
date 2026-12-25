@@ -39,7 +39,7 @@ fn rust_files(paths: &[String]) -> Vec<&String> {
             p.ends_with("rust-toolchain.toml")
                 || p.contains("rust-ci")
                 || p.contains("cargo-deny")
-                || p.ends_with(".scaffold/deny.toml")
+                || p.ends_with(".github/deny.toml")
                 || p.ends_with("check-toolchain-version.sh")
         })
         .collect()
@@ -135,7 +135,7 @@ fn the_rust_ecosystem_renders_the_rust_set_and_defaults_binary_and_skills_on() {
         "rust-toolchain.toml",
         ".github/workflows/testing.yml",
         ".github/workflows/cargo-deny.yml",
-        ".scaffold/deny.toml",
+        ".github/deny.toml",
         ".github/workflows/audit-skill.yml",
         "dist-workspace.toml",
         ".github/dependabot.yml",

@@ -1,17 +1,17 @@
-// This repository keeps its root layout (ADR-0064), so the files a consumer gets under .scaffold/ are written at the root here, and
+// This repository keeps its root layout (ADR-0064), so the files a consumer gets under .github/ are written at the root here, and
 // the two workflow steps that name them are pointed at the root.
 import "../pkl/GenFiles.pkl"
 import "../pkl/Presets.pkl"
 import "../pkl/Workflows.pkl"
 
 local rootNames: Map<String, String> = Map(
-  ".scaffold/hk.shared.pkl", "hk.shared.pkl",
-  ".scaffold/release-please-config.json", "release-please-config.json",
-  ".scaffold/release-please-manifest.json", ".release-please-manifest.json",
-  ".scaffold/plumber.yaml", ".plumber.yaml",
-  ".scaffold/betterleaks.toml", ".betterleaks.toml",
-  ".scaffold/ctxharness.yml", ".ctxharness.yml",
-  ".scaffold/ctxharness-ignore", ".ctxharness-ignore"
+  ".github/hk.shared.pkl", "hk.shared.pkl",
+  ".github/release-please-config.json", "release-please-config.json",
+  ".github/release-please-manifest.json", ".release-please-manifest.json",
+  ".github/plumber.yaml", ".plumber.yaml",
+  ".github/betterleaks.toml", ".betterleaks.toml",
+  ".github/ctxharness.yml", ".ctxharness.yml",
+  ".github/ctxharness-ignore", ".ctxharness-ignore"
 )
 
 function apply(files: Mapping<String, GenFiles.GenFile>): Mapping<String, GenFiles.GenFile> =

@@ -10,7 +10,7 @@ Feature: the branch-skew builtin
     Then the exit code is 0
     And the file ".github/scripts/check-branch-skew.sh" contains "git merge origin/main"
     And the file ".github/scripts/check-branch-skew.sh" has the mode "755"
-    And the file ".scaffold/hk.shared.pkl" contains '["branch-skew"] {\n        check = "bash .github/scripts/check-branch-skew.sh"\n'
+    And the file ".github/hk.shared.pkl" contains '["branch-skew"] {\n        check = "bash .github/scripts/check-branch-skew.sh"\n'
 
   Scenario: leaving the builtin out renders neither
     Given a new git repository
@@ -18,4 +18,4 @@ Feature: the branch-skew builtin
     When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
     And the file ".github/scripts/check-branch-skew.sh" does not exist
-    And the file ".scaffold/hk.shared.pkl" does not contain "branch-skew"
+    And the file ".github/hk.shared.pkl" does not contain "branch-skew"

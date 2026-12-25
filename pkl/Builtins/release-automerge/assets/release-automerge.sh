@@ -20,7 +20,7 @@
 # changelog and extra files, and the version files of its release type. Only `simple` (version.txt, or its version-file) is built in;
 # the workflow passes the files of any other type the repository uses in RELEASE_TYPE_FILES, a JSON object from a release type to the
 # files it writes, relative to the package. A type that is neither fails the run rather than guess.
-# Env: RELEASE_CONFIG (default .scaffold/release-please-config.json, else the root file), RELEASE_MANIFEST (likewise), RELEASE_TYPE_FILES.
+# Env: RELEASE_CONFIG (default .github/release-please-config.json, else the root file), RELEASE_MANIFEST (likewise), RELEASE_TYPE_FILES.
 #
 # A release PR whose branch is behind main is rebased and merged in the same run, not left to the next one: the schedule is weekly,
 # so a deferred merge is a week away (#341). The checks of the rebased head are the ones the wait below watches.
@@ -126,10 +126,10 @@ if ! checks --watch --fail-fast --interval "$interval"; then
   exit 1
 fi
 
-# A consumer keeps both under .scaffold/; a repository that keeps its own has them at the root.
-config="${RELEASE_CONFIG:-.scaffold/release-please-config.json}"
+# A consumer keeps both under .github/; a repository that keeps its own has them at the root.
+config="${RELEASE_CONFIG:-.github/release-please-config.json}"
 [ -n "${RELEASE_CONFIG:-}" ] || [ -f "$config" ] || config=release-please-config.json
-manifest="${RELEASE_MANIFEST:-.scaffold/release-please-manifest.json}"
+manifest="${RELEASE_MANIFEST:-.github/release-please-manifest.json}"
 [ -n "${RELEASE_MANIFEST:-}" ] || [ -f "$manifest" ] || manifest=.release-please-manifest.json
 type_files="${RELEASE_TYPE_FILES:-}"
 [ -n "$type_files" ] || type_files='{}'

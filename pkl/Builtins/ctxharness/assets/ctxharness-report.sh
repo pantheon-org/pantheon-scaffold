@@ -18,10 +18,10 @@ set -uo pipefail
 
 out="${1:-comment.md}"
 version="${CTXHARNESS_VERSION:?CTXHARNESS_VERSION is required}"
-# A consumer keeps both under .scaffold/; a repository that keeps its own has them at the root.
-config="${CTXHARNESS_CONFIG:-.scaffold/ctxharness.yml}"
+# A consumer keeps both under .github/; a repository that keeps its own has them at the root.
+config="${CTXHARNESS_CONFIG:-.github/ctxharness.yml}"
 [ -n "${CTXHARNESS_CONFIG:-}" ] || [ -f "$config" ] || config=.ctxharness.yml
-ignore="${CTXHARNESS_IGNORE:-.scaffold/ctxharness-ignore}"
+ignore="${CTXHARNESS_IGNORE:-.github/ctxharness-ignore}"
 [ -n "${CTXHARNESS_IGNORE:-}" ] || [ -f "$ignore" ] || ignore=.ctxharness-ignore
 docs="${CTXHARNESS_DOCS:-AGENTS.md CLAUDE.md}"
 work=".ctxharness-scan"

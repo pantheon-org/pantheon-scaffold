@@ -10,7 +10,7 @@
 #
 # One issue per kind of finding, not one per run:
 #   - scan: a path the agent docs name that does not exist (`ctxharness scan`).
-#   - run:  an assertion in .scaffold/ctxharness.yml that fails (`ctxharness run`).
+#   - run:  an assertion in .github/ctxharness.yml that fails (`ctxharness run`).
 #
 # An open issue is found by the marker "<!-- ctxharness-drift: KIND -->" in its
 # body, or, for an issue filed by hand, by its title. A closed issue is ignored,
@@ -80,7 +80,7 @@ title_of() {
 what_of() {
     case "$1" in
         scan) echo "an agent doc names a path that does not exist" ;;
-        run) echo "an assertion in \`.scaffold/ctxharness.yml\` fails" ;;
+        run) echo "an assertion in \`.github/ctxharness.yml\` fails" ;;
     esac
 }
 

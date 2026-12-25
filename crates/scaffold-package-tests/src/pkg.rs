@@ -233,21 +233,20 @@ pub fn without_release_checks_gate(text: &str) -> String {
         .into_owned()
 }
 
-/// A rendered file with the `.scaffold/` configuration paths written as the root paths the pinned upstream copies use (#388,
-/// #389). `release-automerge.yml` also checks `.scaffold/` out for its script, which the copies do not.
+/// A rendered file with the `.github/` configuration paths written as the root paths the pinned upstream copies use (#388,
+/// #389).
 #[must_use]
 pub fn with_root_config_paths(text: &str) -> String {
     [
         (
-            ".scaffold/release-please-config.json",
+            ".github/release-please-config.json",
             "release-please-config.json",
         ),
         (
-            ".scaffold/release-please-manifest.json",
+            ".github/release-please-manifest.json",
             ".release-please-manifest.json",
         ),
-        (".scaffold/plumber.yaml", ".plumber.yaml"),
-        ("\n          .scaffold\n", "\n"),
+        (".github/plumber.yaml", ".plumber.yaml"),
     ]
     .iter()
     .fold(text.to_owned(), |text, (moved, root)| {

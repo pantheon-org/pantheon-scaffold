@@ -3,4 +3,4 @@
 import "../pkl/GenFiles.pkl"
 
 function apply(files: Mapping<String, GenFiles.GenFile>): Mapping<String, GenFiles.GenFile> =
-  files.toMap().filter((path, _) -> path != ".scaffold/deny.toml").toMapping()
+  files.toMap().filter((path, _) -> path != ".github/deny.toml").toMapping()

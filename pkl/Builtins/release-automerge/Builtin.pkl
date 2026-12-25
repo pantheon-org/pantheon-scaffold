@@ -80,9 +80,8 @@ function workflow(opts: Config.Options): Workflows.Workflow =
             }
           }
           gate.apply(Shared.mintToken(opts))
-          // The script reads the release-please config and manifest from main here (#348): .scaffold/ for a consumer, and a cone-mode sparse
-          // checkout keeps the files at the root for a repository that keeps its own there.
-          gate.apply((Shared.checkoutScripts) { `with` { ["sparse-checkout"] = ".github/scripts\n.scaffold" } })
+          // A cone-mode sparse checkout keeps the files at the root, so the script reads release-please-config.json from main here (#348).
+          gate.apply(Shared.checkoutScripts)
           gate.apply(new Steps.Step {
             name = "Merge open release-please PR"
             env = new Mapping {

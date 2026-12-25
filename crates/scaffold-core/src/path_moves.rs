@@ -340,7 +340,7 @@ mod tests {
             ("notes.txt", "import \"hk.shared.pkl\"\n"),
         ]);
         let contract = contract_of(vec![
-            owned(".scaffold/hk.shared.pkl", "a\n", Mode::Regular),
+            owned(".github/hk.shared.pkl", "a\n", Mode::Regular),
             seed("hk.pkl", "x\n"),
             owned("owned.pkl", "x\n", Mode::Regular),
             seed("sub/seeded.pkl", "x\n"),
@@ -351,12 +351,12 @@ mod tests {
             &contract,
             &repo.root,
             "hk.shared.pkl",
-            ".scaffold/hk.shared.pkl",
+            ".github/hk.shared.pkl",
         )
         .unwrap();
         assert_eq!(
             get(&repo.root, "hk.pkl"),
-            hooks.replace("\"hk.shared.pkl\"", "\".scaffold/hk.shared.pkl\"")
+            hooks.replace("\"hk.shared.pkl\"", "\".github/hk.shared.pkl\"")
         );
         // Only a file the contract seeds is rewritten: the rest is the owner's, and the move's `manual` text says so.
         for kept in ["own.pkl", "owned.pkl", "sub/seeded.pkl", "notes.txt"] {
@@ -370,7 +370,7 @@ mod tests {
         repoint(
             &contract,
             &repo.root,
-            ".scaffold/hk.shared.pkl",
+            ".github/hk.shared.pkl",
             "hk.shared.pkl",
         )
         .unwrap();
@@ -382,7 +382,7 @@ mod tests {
         let hooks = "import \"deny.toml\"\n";
         let repo = git_repo(&[("hk.pkl", hooks)]);
         let contract = contract_of(vec![seed("hk.pkl", "x\n")]);
-        repoint(&contract, &repo.root, "deny.toml", ".scaffold/deny.toml").unwrap();
+        repoint(&contract, &repo.root, "deny.toml", ".github/deny.toml").unwrap();
         assert_eq!(get(&repo.root, "hk.pkl"), hooks);
     }
 

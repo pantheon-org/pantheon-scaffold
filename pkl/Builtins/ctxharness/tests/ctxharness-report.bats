@@ -113,11 +113,11 @@ stub_ctxharness() {
   [ ! -e state ]
 }
 
-@test "ctxharness-report: prefers the config under .scaffold/" {
-  mkdir -p .scaffold
-  mv .ctxharness.yml .scaffold/ctxharness.yml
+@test "ctxharness-report: prefers the config under .github/" {
+  mkdir -p .github
+  mv .ctxharness.yml .github/ctxharness.yml
   stub_ctxharness
   run bash "$SCRIPTS/ctxharness-report.sh"
   [ "$status" -eq 0 ]
-  assert_called "npx --yes ctxharness@1.2.3 run --config .scaffold/ctxharness.yml --no-trend"
+  assert_called "npx --yes ctxharness@1.2.3 run --config .github/ctxharness.yml --no-trend"
 }

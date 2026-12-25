@@ -11,8 +11,8 @@ use serde_json::{Value, json};
 const WORKFLOW: &str = ".github/workflows/agent-docs.yml";
 const SCRIPT: &str = ".github/scripts/ctxharness-report.sh";
 const ISSUES_SCRIPT: &str = ".github/scripts/ctxharness-file-issues.sh";
-const SEED: &str = ".scaffold/ctxharness.yml";
-const IGNORE: &str = ".scaffold/ctxharness-ignore";
+const SEED: &str = ".github/ctxharness.yml";
+const IGNORE: &str = ".github/ctxharness-ignore";
 
 fn render(options: &str) -> Value {
     let text = format!(

@@ -19,8 +19,8 @@ use crate::guard::git;
 use crate::semver::{compare_semver, parse_semver};
 
 /// The seeded manifest, and the release-please config the seeded release type goes into.
-pub const MANIFEST: &str = ".scaffold/release-please-manifest.json";
-pub const CONFIG: &str = ".scaffold/release-please-config.json";
+pub const MANIFEST: &str = ".github/release-please-manifest.json";
+pub const CONFIG: &str = ".github/release-please-config.json";
 /// Where the two are before `render` moves them (ADR-0074), and where a repository that keeps its own leaves them.
 pub const ROOT_MANIFEST: &str = ".release-please-manifest.json";
 pub const ROOT_CONFIG: &str = "release-please-config.json";
@@ -243,7 +243,7 @@ pub fn warnings(root: &Path) -> Vec<String> {
     )]
 }
 
-/// The one of the two places that holds the file, the consumer's `.scaffold/` first.
+/// The one of the two places that holds the file, the consumer's `.github/` first.
 fn held(root: &Path, moved: &'static str, at_root: &'static str) -> Option<&'static str> {
     [moved, at_root]
         .into_iter()
@@ -605,9 +605,9 @@ mod tests {
         assert_eq!(
             seed.report,
             vec![
-                ".scaffold/release-please-manifest.json starts at 1.2.2: the latest release tag is v1.2.2",
+                ".github/release-please-manifest.json starts at 1.2.2: the latest release tag is v1.2.2",
                 "package.json holds 1.3.0, which is not the latest release tag; release-please continues from the tag",
-                ".scaffold/release-please-config.json gets release-type node: it is set in .github/workflows/release-please.yml",
+                ".github/release-please-config.json gets release-type node: it is set in .github/workflows/release-please.yml",
             ]
         );
     }
@@ -622,7 +622,7 @@ mod tests {
         assert_eq!(seed.version.as_deref(), Some("0.3.0"));
         assert_eq!(
             seed.report[0],
-            ".scaffold/release-please-manifest.json starts at 0.3.0: there is no release tag, and Cargo.toml holds 0.3.0"
+            ".github/release-please-manifest.json starts at 0.3.0: there is no release tag, and Cargo.toml holds 0.3.0"
         );
     }
 
@@ -638,9 +638,9 @@ mod tests {
         assert_eq!(
             seed.report,
             vec![
-                ".scaffold/release-please-manifest.json starts at 0.0.0: there is no release tag and no version in package.json, Cargo.toml or pyproject.toml",
+                ".github/release-please-manifest.json starts at 0.0.0: there is no release tag and no version in package.json, Cargo.toml or pyproject.toml",
                 "pyproject.toml holds 0.1.0.dev0, which is not a semantic version, so it is not used",
-                ".scaffold/release-please-config.json gets release-type simple: no release-please workflow or config sets one; after --write the file is the repository's to change",
+                ".github/release-please-config.json gets release-type simple: no release-please workflow or config sets one; after --write the file is the repository's to change",
             ]
         );
     }
@@ -677,7 +677,7 @@ mod tests {
         assert_eq!(
             warnings(&repo.root),
             vec![
-                ".scaffold/release-please-manifest.json is at 0.0.0, older than the latest release tag v1.2.2, so release-please would propose versions that already exist. Fix: set \".\" to \"1.2.2\" in .scaffold/release-please-manifest.json (docs/migrate.md#the-release-history)".to_owned()
+                ".github/release-please-manifest.json is at 0.0.0, older than the latest release tag v1.2.2, so release-please would propose versions that already exist. Fix: set \".\" to \"1.2.2\" in .github/release-please-manifest.json (docs/migrate.md#the-release-history)".to_owned()
             ]
         );
         put(&repo.root, MANIFEST, "{\".\": \"1.2.2\"}\n");
@@ -698,8 +698,8 @@ mod tests {
         assert!(warnings(&repo.root).is_empty());
     }
 
-    const PACKAGE_LINE: &str = ".scaffold/release-please-config.json gets release-type simple, which does not bump the version in Cargo.toml [package]. Fix: after --write, set \"release-type\": \"rust\" for the \".\" package (docs/migrate.md#the-release-history)";
-    const WORKSPACE_LINE: &str = ".scaffold/release-please-config.json gets release-type simple, which does not bump the version in Cargo.toml [workspace.package]. Fix: after --write, add {\"type\": \"toml\", \"path\": \"Cargo.toml\", \"jsonpath\": \"$.workspace.package.version\"} to \"extra-files\" of the \".\" package (docs/migrate.md#the-release-history)";
+    const PACKAGE_LINE: &str = ".github/release-please-config.json gets release-type simple, which does not bump the version in Cargo.toml [package]. Fix: after --write, set \"release-type\": \"rust\" for the \".\" package (docs/migrate.md#the-release-history)";
+    const WORKSPACE_LINE: &str = ".github/release-please-config.json gets release-type simple, which does not bump the version in Cargo.toml [workspace.package]. Fix: after --write, add {\"type\": \"toml\", \"path\": \"Cargo.toml\", \"jsonpath\": \"$.workspace.package.version\"} to \"extra-files\" of the \".\" package (docs/migrate.md#the-release-history)";
     const TAG_WORKFLOW: &str = "name: Release\non:\n  push:\n    tags: [\"v*\"]\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - run: gh release create \"$GITHUB_REF_NAME\"\n";
 
     fn expected_tag_line(path: &str) -> String {
@@ -710,7 +710,7 @@ mod tests {
 
     fn expected_fragment_line(dir: &str) -> String {
         format!(
-            "{dir}/ holds changelog fragments, and release-please also writes CHANGELOG.md from the commit messages. Fix: keep one: drop the fragment tool, or set \"skip-changelog\": true in .scaffold/release-please-config.json after --write (docs/migrate.md#the-release-history)"
+            "{dir}/ holds changelog fragments, and release-please also writes CHANGELOG.md from the commit messages. Fix: keep one: drop the fragment tool, or set \"skip-changelog\": true in .github/release-please-config.json after --write (docs/migrate.md#the-release-history)"
         )
     }
 
@@ -884,7 +884,7 @@ mod tests {
         let repo = git_repo(&[(ROOT_MANIFEST, "{\".\": \"1.0.0\"}\n")]);
         assert_eq!(detect(&repo.root).manifest, Some(ROOT_MANIFEST));
         assert_eq!(manifest_version(&repo.root), Some("1.0.0".to_owned()));
-        std::fs::create_dir(repo.root.join(".scaffold")).unwrap();
+        std::fs::create_dir(repo.root.join(".github")).unwrap();
         put(&repo.root, MANIFEST, "{\".\": \"2.0.0\"}\n");
         assert_eq!(detect(&repo.root).manifest, Some(MANIFEST));
         assert_eq!(manifest_version(&repo.root), Some("2.0.0".to_owned()));

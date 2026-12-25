@@ -1,4 +1,4 @@
-# When a `ci`, `mutation` or `release` run finishes without success, re-runs its failed jobs if every one of them is a macOS job that never got a
+# When a `ci`, `mutation`, `release` or `features-macos` run finishes without success, re-runs its failed jobs if every one of them is a macOS job that never got a
 # runner (GitHub sometimes cancels a queued `macos-latest` job after waiting for a machine that never came). A job that ran and failed is
 # never retried, and the run is retried at most twice (attempt 3 is the last). The rules are in .github/scripts/retry-runnerless-jobs.sh.
 # When a run on `main` ends red after retries, the same script files one Bug issue for the run, deduplicated by a marker in its body; a red
@@ -19,6 +19,7 @@ name: retry-runnerless
     - ci
     - mutation
     - release
+    - features-macos
     types:
     - completed
 permissions: {}

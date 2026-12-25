@@ -1,12 +1,14 @@
-//! `scaffold-release build-rust`: builds the runner for one release target, on a machine of that target, and puts it where the release
-//! expects it: one file named `pantheon-scaffold-<target>`. Ported from `runner/scripts/build-rust.ts` (Phase 5 of
+//! `scaffold-release build-rust`: builds the runner for one release target, on a machine of that target (the macOS one on a Linux
+//! machine too, ADR-0079), and puts it where the release expects it: one file named `pantheon-scaffold-<target>`. Ported from `runner/scripts/build-rust.ts` (Phase 5 of
 //! `docs/ts-tooling-rust-port.md`). The release workflow and the pull request checks both run it, so a pull request builds the release
 //! binary exactly as a tag will.
 //!
-//! The Linux builds are static musl binaries, which run on any Linux distribution whatever its glibc; the macOS build is a normal one, and the Windows build is a native MSVC one (`windows-x64`, a `.exe`).
+//! The Linux builds are static musl binaries, which run on any Linux distribution whatever its glibc; the macOS build is linked by `cargo zigbuild`, and the Windows build is a native MSVC one (`windows-x64`, a `.exe`).
 //! `ring`, which rustls uses, has C code. `zig cc` compiles it against musl, so the build needs neither musl-gcc nor the Ubuntu archive.
-//! zig comes from mise (`mise.rust-build.toml`, `MISE_ENV=rust-build`), pinned and checksummed in `mise.rust-build.lock`. After the
-//! build the tool checks what it made: the binary reports the version it was built for, and a Linux binary is static.
+//! zig and cargo-zigbuild come from mise (`mise.rust-build.toml`, `MISE_ENV=rust-build`), pinned and checksummed in
+//! `mise.rust-build.lock`. After the build the tool checks what it made: the binary reports the version it was built for, and a Linux
+//! binary is static. A cross-built macOS binary cannot run here, so only its file header is checked; the release workflow runs it on
+//! a Mac after publication.
 
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -53,7 +55,7 @@ pub struct Plan {
     /// Where the release expects it.
     pub asset: PathBuf,
     pub must_be_static: bool,
-    /// The C compiler the build runs; none when the target needs none (macOS).
+    /// The C compiler the build runs; none when the build brings its own (macOS) or needs none (Windows).
     pub wrapper: Option<Wrapper>,
 }
 
@@ -90,6 +92,11 @@ pub fn plan(target: &str, version: &str, out: &Path, root: &Path) -> Result<Plan
         content: wrapper_script(zig),
     });
     let mut env = vec![("SCAFFOLD_VERSION".to_owned(), bare.to_owned())];
+    let apple = triple.ends_with("-apple-darwin");
+    if apple {
+        // zig would otherwise require the newest macOS it knows.
+        env.push(("MACOSX_DEPLOYMENT_TARGET".to_owned(), "11.0".to_owned()));
+    }
     if let Some(w) = &wrapper {
         env.push((
             format!("CC_{}", triple.replace('-', "_")),
@@ -102,7 +109,7 @@ pub fn plan(target: &str, version: &str, out: &Path, root: &Path) -> Result<Plan
     Ok(Plan {
         triple,
         cargo: [
-            "build",
+            if apple { "zigbuild" } else { "build" },
             "--release",
             "--locked",
             "-p",
@@ -154,7 +161,7 @@ pub fn is_static(ldd: &str) -> bool {
     ldd.contains("not a dynamic executable") || ldd.contains("statically linked")
 }
 
-/// The target this machine can build, if any. Only native builds are made: nothing here cross-compiles.
+/// The release target of this machine, if any.
 pub fn host_target(os: &str, arch: &str) -> Option<&'static str> {
     match (os, arch) {
         ("linux", "x86_64") => Some("linux-x64"),
@@ -163,6 +170,16 @@ pub fn host_target(os: &str, arch: &str) -> Option<&'static str> {
         ("windows", "x86_64") => Some("windows-x64"),
         _ => None,
     }
+}
+
+/// Whether a machine of the target `here` can build `target`: its own, and the macOS one from Linux.
+pub fn builds_here(here: Option<&str>, target: &str) -> bool {
+    here.is_some_and(|h| h == target || (target == "darwin-arm64" && h.starts_with("linux-")))
+}
+
+/// Whether the bytes start a 64 bit arm64 Mach-O file: its magic number, then the arm64 CPU type.
+pub fn is_arm64_macho(bytes: &[u8]) -> bool {
+    bytes.starts_with(&[0xcf, 0xfa, 0xed, 0xfe, 0x0c, 0, 0, 0x01])
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -205,8 +222,26 @@ fn make_wrapper(wrapper: &Wrapper) -> Result<(), String> {
     scaffold_core::mode::set_executable(&wrapper.path, true).map_err(io)
 }
 
-/// Builds the binary for the plan, copies it to its asset path and checks it. Returns the version the binary reports.
-fn build(plan: &Plan, version: &str, out: &Path) -> Result<String, String> {
+/// Fails unless the binary, run here, reports the version it was built for.
+fn check_version(plan: &Plan, version: &str) -> Result<(), String> {
+    let expected = version.strip_prefix('v').unwrap_or(version);
+    let output = Command::new(&plan.asset)
+        .arg("--version")
+        .output()
+        .map_err(|e| format!("{}: {e}", plan.asset.display()))?;
+    let reported = String::from_utf8_lossy(&output.stdout).trim().to_owned();
+    if reported != expected {
+        return Err(format!(
+            "the binary reports version {}, expected {expected}",
+            quote(&reported)
+        ));
+    }
+    Ok(())
+}
+
+/// Builds the binary for the plan, copies it to its asset path and checks it. `runs_here` says whether this machine can run what it
+/// built.
+fn build(plan: &Plan, version: &str, out: &Path, runs_here: bool) -> Result<(), String> {
     if let Some(wrapper) = &plan.wrapper {
         make_wrapper(wrapper)?;
     }
@@ -224,17 +259,16 @@ fn build(plan: &Plan, version: &str, out: &Path) -> Result<String, String> {
     std::fs::copy(&plan.built, &plan.asset).map_err(io(&plan.built))?;
     scaffold_core::mode::set_executable(&plan.asset, true).map_err(io(&plan.asset))?;
 
-    let expected = version.strip_prefix('v').unwrap_or(version);
-    let output = Command::new(&plan.asset)
-        .arg("--version")
-        .output()
-        .map_err(io(&plan.asset))?;
-    let reported = String::from_utf8_lossy(&output.stdout).trim().to_owned();
-    if reported != expected {
-        return Err(format!(
-            "the binary reports version {}, expected {expected}",
-            quote(&reported)
-        ));
+    if runs_here {
+        check_version(plan, version)?;
+    } else {
+        let bytes = std::fs::read(&plan.asset).map_err(io(&plan.asset))?;
+        if !is_arm64_macho(&bytes) {
+            return Err(format!(
+                "{} is not an arm64 Mach-O file",
+                plan.asset.display()
+            ));
+        }
     }
     // Only a musl build is static, and a musl target is only built on Linux (the host check of `command`), where `ldd` is.
     if plan.must_be_static {
@@ -257,7 +291,7 @@ fn build(plan: &Plan, version: &str, out: &Path) -> Result<String, String> {
             ));
         }
     }
-    Ok(reported)
+    Ok(())
 }
 
 /// `build-rust --target <t> [--version <v>] [--out <dir>] [--print-plan]`, run from the root of the checkout. With `--print-plan` it
@@ -269,16 +303,25 @@ pub(crate) fn command(a: Args, root: &Path, out: &mut dyn Write, err: &mut dyn W
             return Ok(stringify_indent_1(&p.to_json()));
         }
         let here = host_target(std::env::consts::OS, std::env::consts::ARCH);
-        if here != Some(a.target.as_str()) {
+        if !builds_here(here, &a.target) {
             return Err(format!(
                 "this machine builds {}, not {}: build each target on a machine of its own",
                 here.unwrap_or("no release target"),
                 a.target
             ));
         }
-        let reported = build(&p, &a.version, &a.out)?;
+        let runs_here = here == Some(a.target.as_str());
+        build(&p, &a.version, &a.out, runs_here)?;
+        let checked = if runs_here {
+            format!(
+                "version {}",
+                a.version.strip_prefix('v').unwrap_or(&a.version)
+            )
+        } else {
+            "cross-built, not run".to_owned()
+        };
         Ok(format!(
-            "built {} ({}, version {reported})",
+            "built {} ({}, {checked})",
             p.asset.display(),
             p.triple
         ))

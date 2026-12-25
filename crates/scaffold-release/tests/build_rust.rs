@@ -55,7 +55,7 @@ fn setup(with_zig: bool) -> Setup {
     );
     script(
         &bin.join("cargo"),
-        "echo \"cargo $*\" >> \"$LOG\"\necho \"SCAFFOLD_VERSION=$SCAFFOLD_VERSION\" >> \"$LOG\"\nenv | grep '^CC_' | sort | sed 's/^/env /' >> \"$LOG\"\n[ -z \"$FAKE_CARGO_EXIT\" ] || exit \"$FAKE_CARGO_EXIT\"\nfor a in \"$@\"; do t=$a; done\nd=target/$t/release\nmkdir -p \"$d\"\nprintf '#!/bin/sh\\necho \"%s\"\\n' \"${FAKE_REPORTS:-$SCAFFOLD_VERSION}\" > \"$d/pantheon-scaffold\"\nchmod 755 \"$d/pantheon-scaffold\"",
+        "echo \"cargo $*\" >> \"$LOG\"\necho \"SCAFFOLD_VERSION=$SCAFFOLD_VERSION\" >> \"$LOG\"\nenv | grep '^CC_' | sort | sed 's/^/env /' >> \"$LOG\"\n[ -z \"$FAKE_CARGO_EXIT\" ] || exit \"$FAKE_CARGO_EXIT\"\nfor a in \"$@\"; do t=$a; done\nd=target/$t/release\nmkdir -p \"$d\"\nprintf '#!/bin/sh\\necho \"%s\"\\n' \"${FAKE_REPORTS:-$SCAFFOLD_VERSION}\" > \"$d/pantheon-scaffold\"\nchmod 755 \"$d/pantheon-scaffold\"\n[ -z \"$FAKE_MACHO\" ] || printf \"$FAKE_MACHO\" > \"$d/pantheon-scaffold\"",
     );
     script(
         &bin.join("ldd"),
@@ -128,9 +128,14 @@ fn a_build_runs_rustup_and_cargo_for_the_target_and_puts_the_binary_where_the_re
         log.contains(&format!("rustup target add {triple}\n")),
         "{log}"
     );
+    let command = if triple.ends_with("-apple-darwin") {
+        "zigbuild"
+    } else {
+        "build"
+    };
     assert!(
         log.contains(&format!(
-            "cargo build --release --locked -p scaffold-cli --target {triple}\n"
+            "cargo {command} --release --locked -p scaffold-cli --target {triple}\n"
         )),
         "{log}"
     );
@@ -282,11 +287,48 @@ fn the_macos_build_needs_no_zig_and_is_not_checked_for_being_static() {
     assert!(!s.root.path().join("target/zig-cc").exists());
 }
 
+// ADR-0079: a Linux machine cross-builds the macOS binary. It cannot run it, so it checks the file header instead.
+#[test]
+fn a_linux_machine_cross_builds_the_macos_binary_with_cargo_zigbuild_and_does_not_run_it() {
+    if !LINUX || host().is_none() {
+        no_release_target();
+        return;
+    }
+    let s = setup(false);
+    let header = r"\317\372\355\376\014\000\000\001";
+    let result = build(&s, "darwin-arm64", &[], &[("FAKE_MACHO", header)]);
+    assert_eq!(result.err, "");
+    assert!(
+        result
+            .out
+            .ends_with("(aarch64-apple-darwin, cross-built, not run)\n"),
+        "{}",
+        result.out
+    );
+    let log = calls(&s);
+    assert!(
+        log.contains(
+            "cargo zigbuild --release --locked -p scaffold-cli --target aarch64-apple-darwin\n"
+        ),
+        "{log}"
+    );
+
+    let wrong = build(&s, "darwin-arm64", &[], &[("FAKE_MACHO", "not a binary")]);
+    assert_eq!(wrong.code, 1);
+    assert!(
+        wrong
+            .err
+            .ends_with("pantheon-scaffold-darwin-arm64 is not an arm64 Mach-O file\n"),
+        "{}",
+        wrong.err
+    );
+}
+
 #[test]
 fn another_target_than_this_machines_is_refused_before_anything_is_run() {
     let s = setup(true);
     let other = match host() {
-        Some(("linux-x64", _)) => "darwin-arm64",
+        Some(("linux-x64", _)) => "linux-arm64",
         _ => "linux-x64",
     };
     let _turn = ONE_AT_A_TIME

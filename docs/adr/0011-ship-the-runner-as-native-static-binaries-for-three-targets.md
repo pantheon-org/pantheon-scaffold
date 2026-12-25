@@ -1,6 +1,6 @@
 # ADR-0011: Ship the runner as native binaries for three targets, static on Linux
 
-- **Status:** Accepted
+- **Status:** Accepted (how the macOS binary is built is changed by [ADR-0079](0079-publish-releases-without-waiting-for-a-macos-runner.md)).
 - **Date:** 2026-11-11
 - **Provenance:** Inferred on 2026-12-06 from [runner-binary.md](../runner-binary.md) and [runner-install.md](../runner-install.md). Built in #85 and #90.
 - **Legacy refs:** decisions 15, 34

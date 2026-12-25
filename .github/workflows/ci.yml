@@ -536,8 +536,9 @@ jobs:
       - name: Render a typescript and a rust consumer with options.bdd and run their seeded examples
         run: mise x -- bash .github/scripts/run-bdd-examples.sh "$PWD/target/debug/pantheon-scaffold" pkl
 
-  # The release binary, built the way a release builds it (scaffold-release build-rust: static musl on Linux with zig cc, native on macOS),
-  # with the smoke suite (scaffold-release smoke) run against it, for every target alike. It runs on the release pull request only, so a build
+  # The release binary, built the way a release builds it (scaffold-release build-rust: static musl on Linux with zig cc, macOS with
+  # cargo zigbuild on Linux),
+  # with the smoke suite (scaffold-release smoke) run against it, except macOS, which cannot run here (ADR-0079). It runs on the release pull request only, so a build
   # that fails is found before the tag. An ordinary pull request and `main` do not build it: the macOS arm64 runners queue for 15 minutes or
   # more and a change almost never breaks the build (issue #583). The release workflow runs the same steps on a tag.
   rust-binary:
@@ -554,7 +555,7 @@ jobs:
         include:
           - { os: ubuntu-latest, target: linux-x64, mise_env: rust-build }
           - { os: ubuntu-24.04-arm, target: linux-arm64, mise_env: rust-build }
-          - { os: macos-latest, target: darwin-arm64, mise_env: rust-build }
+          - { os: ubuntu-latest, target: darwin-arm64, mise_env: rust-build }
           - { os: windows-latest, target: windows-x64, exe: .exe, mise_tools: pkl }
     # bash on every machine, the Windows one included, so a step is written once.
     defaults:
@@ -593,6 +594,8 @@ jobs:
       - name: Build the release binary
         run: mise x -- target/release/scaffold-release${{ matrix.exe }} build-rust --target "${{ matrix.target }}" --version "$BUILD_VERSION" --out dist
       - name: Run the smoke suite against it
+        # The cross-built macOS binary cannot run on Linux; verify-release smoke tests it on a Mac.
+        if: matrix.target != 'darwin-arm64'
         run: mise x -- target/release/scaffold-release${{ matrix.exe }} smoke "dist/pantheon-scaffold-${{ matrix.target }}${{ matrix.exe }}" --version "$BUILD_VERSION"
 
   # One watcher per job (issue #413, ADR-0037): GitHub Actions has no workflow-level fail-fast, so when a job fails its watcher cancels the rest of the

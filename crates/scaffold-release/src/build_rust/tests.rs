@@ -81,7 +81,7 @@ fn the_windows_target_is_a_native_msvc_build_of_an_exe_with_no_c_wrapper_and_no_
 }
 
 #[test]
-fn a_linux_build_compiles_its_c_code_with_a_zig_cc_wrapper_for_its_own_target_and_a_macos_build_is_left_alone()
+fn a_linux_build_compiles_its_c_code_with_a_zig_cc_wrapper_for_its_own_target_and_a_macos_build_has_no_wrapper()
  {
     let x64 = p("linux-x64");
     assert_eq!(
@@ -109,9 +109,46 @@ fn a_linux_build_compiles_its_c_code_with_a_zig_cc_wrapper_for_its_own_target_an
             .content
             .contains("exec zig cc -target aarch64-linux-musl ")
     );
+    assert_eq!(p("darwin-arm64").wrapper, None);
+}
+
+// ADR-0079: cargo-zigbuild links the macOS binary on a Linux machine, and the minimum macOS version stays the one rustc gave a native
+// build.
+#[test]
+fn the_macos_build_runs_through_cargo_zigbuild_for_macos_11() {
     let mac = p("darwin-arm64");
-    assert_eq!(mac.env.len(), 1);
-    assert_eq!(mac.wrapper, None);
+    assert_eq!(mac.cargo[0], "zigbuild");
+    assert_eq!(
+        mac.env[1],
+        ("MACOSX_DEPLOYMENT_TARGET".to_owned(), "11.0".to_owned())
+    );
+    for target in ["linux-x64", "linux-arm64", "windows-x64"] {
+        assert_eq!(p(target).cargo[0], "build", "{target}");
+    }
+}
+
+#[test]
+fn a_linux_machine_builds_the_macos_target_too_and_nothing_else_crosses() {
+    for here in ["linux-x64", "linux-arm64", "darwin-arm64"] {
+        assert!(builds_here(Some(here), "darwin-arm64"), "{here}");
+    }
+    assert!(builds_here(Some("linux-x64"), "linux-x64"));
+    assert!(!builds_here(Some("linux-x64"), "linux-arm64"));
+    assert!(!builds_here(Some("linux-x64"), "windows-x64"));
+    assert!(!builds_here(Some("windows-x64"), "darwin-arm64"));
+    assert!(!builds_here(Some("darwin-arm64"), "linux-x64"));
+    assert!(!builds_here(None, "darwin-arm64"));
+}
+
+#[test]
+fn a_cross_built_binary_must_be_an_arm64_mach_o_file() {
+    assert!(is_arm64_macho(&[
+        0xcf, 0xfa, 0xed, 0xfe, 0x0c, 0, 0, 0x01, 9
+    ]));
+    // x86_64 Mach-O, an ELF file and a truncated file.
+    assert!(!is_arm64_macho(&[0xcf, 0xfa, 0xed, 0xfe, 0x07, 0, 0, 0x01]));
+    assert!(!is_arm64_macho(b"\x7fELF\x02\x01\x01\x00"));
+    assert!(!is_arm64_macho(&[0xcf, 0xfa]));
 }
 
 #[test]
@@ -299,7 +336,7 @@ fn the_plan_is_printed_as_json_in_the_shape_javascript_gives_it() {
     let mac = stringify_indent_1(&p("darwin-arm64").to_json());
     assert_eq!(
         mac,
-        "{\n \"triple\": \"aarch64-apple-darwin\",\n \"cargo\": [\n  \"build\",\n  \"--release\",\n  \"--locked\",\n  \"-p\",\n  \"scaffold-cli\",\n  \"--target\",\n  \"aarch64-apple-darwin\"\n ],\n \"env\": {\n  \"SCAFFOLD_VERSION\": \"0.2.0\"\n },\n \"built\": \"/r/target/aarch64-apple-darwin/release/pantheon-scaffold\",\n \"asset\": \"/o/pantheon-scaffold-darwin-arm64\",\n \"mustBeStatic\": false,\n \"wrapper\": null\n}"
+        "{\n \"triple\": \"aarch64-apple-darwin\",\n \"cargo\": [\n  \"zigbuild\",\n  \"--release\",\n  \"--locked\",\n  \"-p\",\n  \"scaffold-cli\",\n  \"--target\",\n  \"aarch64-apple-darwin\"\n ],\n \"env\": {\n  \"SCAFFOLD_VERSION\": \"0.2.0\",\n  \"MACOSX_DEPLOYMENT_TARGET\": \"11.0\"\n },\n \"built\": \"/r/target/aarch64-apple-darwin/release/pantheon-scaffold\",\n \"asset\": \"/o/pantheon-scaffold-darwin-arm64\",\n \"mustBeStatic\": false,\n \"wrapper\": null\n}"
     );
     let linux: Value =
         serde_json::from_str(&stringify_indent_1(&p("linux-x64").to_json())).unwrap();
@@ -342,7 +379,7 @@ fn print_plan_prints_the_plan_and_runs_nothing_whatever_the_host() {
 #[test]
 fn a_target_this_machine_cannot_build_is_refused_and_so_are_bad_arguments() {
     let here = host_target(std::env::consts::OS, std::env::consts::ARCH);
-    let other = TARGETS.iter().find(|t| Some(**t) != here).unwrap();
+    let other = TARGETS.iter().find(|t| !builds_here(here, t)).unwrap();
     let (code, out, err) = run_command(&["--target", other]);
     assert_eq!(
         (code, out.as_str(), err.as_str()),

@@ -2,7 +2,8 @@ name: release
 
 # A v-tag push publishes a pre-release of the package and the runner binaries, together, under the version in pkl/PklProject.
 # Run by hand it is a dry run: everything is built, tested and assembled, and nothing is attested or published.
-# The runner is the Rust one (crates/scaffold-cli), built natively on each target; the pkl package is built on its own.
+# The runner is the Rust one (crates/scaffold-cli), built natively on each target but macOS, which is cross-built on Linux so that no
+# job before publication waits for a Mac (ADR-0079); the pkl package is built on its own.
 on:
   push:
     tags: ["v[0-9]*"]
@@ -143,9 +144,9 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
-  # The runner is built on a machine of each target: Rust does not cross-compile to macOS from Linux, and a native build can be run
-  # at once. The Linux binaries are static musl builds, so they run on any distribution. The script that builds one is the one
-  # ci.yml runs on every pull request.
+  # The runner is built on a machine of each target, except macOS: cargo-zigbuild cross-builds that one on Linux, so that no job before
+  # publication waits for a Mac (ADR-0079), and verify-release runs it on a Mac afterwards. The Linux binaries are static musl builds, so
+  # they run on any distribution. The script that builds one is the one ci.yml runs on the release pull request.
   build:
     name: Build the runner ${{ matrix.target }}
     needs: prepare
@@ -157,7 +158,7 @@ jobs:
         include:
           - { os: ubuntu-latest, target: linux-x64, mise_env: rust-build }
           - { os: ubuntu-24.04-arm, target: linux-arm64, mise_env: rust-build }
-          - { os: macos-latest, target: darwin-arm64, mise_env: rust-build }
+          - { os: ubuntu-latest, target: darwin-arm64, mise_env: rust-build }
           - { os: windows-latest, target: windows-x64, exe: .exe, mise_tools: pkl }
     # bash on every machine, the Windows one included, so a step is written once.
     defaults:
@@ -211,6 +212,7 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
+  # The macOS binary is not here: it is smoke tested by verify-release, after publication (ADR-0079).
   smoke:
     name: Smoke test ${{ matrix.target }}
     needs: [prepare, build]
@@ -222,7 +224,6 @@ jobs:
         include:
           - { os: ubuntu-latest, target: linux-x64, mise_env: rust-build }
           - { os: ubuntu-24.04-arm, target: linux-arm64, mise_env: rust-build }
-          - { os: macos-latest, target: darwin-arm64, mise_env: rust-build }
           - { os: windows-latest, target: windows-x64, exe: .exe, mise_tools: pkl }
     # bash on every machine, the Windows one included, so a step is written once.
     defaults:
@@ -326,7 +327,7 @@ jobs:
     needs: [prepare, release]
     if: github.event_name == 'push'
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
@@ -408,3 +409,28 @@ jobs:
           printf '[tools]\n"github:%s" = "0.0.0"\n' "$REPO" > "$RUNNER_TEMP/old/.mise.toml"
           cd "$RUNNER_TEMP/consumer"
           mise x -- pantheon-scaffold upgrade "$VERSION" --dry-run --root "$RUNNER_TEMP/old"
+      # The macOS binary is cross-built on Linux, so this is where it first runs on a Mac (ADR-0079). A failure leaves the release a
+      # pre-release: promote.yml refuses a release run that did not succeed.
+      - name: Check out the tagged commit for the smoke suite
+        if: runner.os == 'macOS'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the pinned tools from the lock file
+        if: runner.os == 'macOS'
+        run: mise install --locked
+      # rustup is preinstalled on GitHub-hosted runners. The version must match rust-toolchain.toml.
+      - name: Build the release tool for the smoke suite
+        if: runner.os == 'macOS'
+        run: |
+          rustup toolchain install 1.96.1 --profile minimal
+          rustup default 1.96.1
+          cargo build --release --locked -p scaffold-release
+      - name: Run the smoke suite against the published macOS binary
+        if: runner.os == 'macOS'
+        run: |
+          asset=pantheon-scaffold-darwin-arm64
+          curl -fsSL --retry 8 --retry-delay 10 --retry-all-errors -o "$RUNNER_TEMP/consumer/$asset" "https://github.com/$REPO/releases/download/$TAG/pantheon-scaffold-darwin-arm64"
+          (cd "$RUNNER_TEMP/consumer" && grep "  $asset\$" checksums.txt | shasum -a 256 --check --strict)
+          chmod +x "$RUNNER_TEMP/consumer/$asset"
+          mise x -- target/release/scaffold-release smoke "$RUNNER_TEMP/consumer/$asset" --version "$VERSION"

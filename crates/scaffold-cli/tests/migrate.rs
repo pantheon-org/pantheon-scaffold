@@ -260,17 +260,18 @@ fn write_creates_the_new_files_and_adopts_the_yaml_text_and_leaves_the_repositor
 
 #[test]
 fn a_render_that_would_be_refused_for_another_reason_stops_before_anything_is_written() {
-    // The file is identical to the render, but a manifest from an earlier render records another hash: the render refuses a file
-    // that was edited by hand since then, which the classification alone does not see.
+    // A manifest from an earlier render lists a file the config no longer renders, with another hash than the file has: the
+    // render refuses to delete a file edited by hand since then, which the classification alone does not see.
     let s = setup(&[
         ("a.toml", "owned", "x = 1\n"),
         ("new.toml", "owned", "n = 1\n"),
     ]);
     s.put("a.toml", "x = 1\n");
+    s.put("gone.toml", "g = 1\n");
     s.put(
         ".scaffold/manifest.json",
         &format!(
-            "{{\n  \"manifestVersion\": 1,\n  \"files\": {{\n    \"a.toml\": {{\n      \"class\": \"owned\",\n      \"hash\": \"{}\"\n    }}\n  }}\n}}\n",
+            "{{\n  \"manifestVersion\": 1,\n  \"files\": {{\n    \"gone.toml\": {{\n      \"class\": \"owned\",\n      \"hash\": \"{}\"\n    }}\n  }}\n}}\n",
             "0".repeat(64)
         ),
     );
@@ -280,7 +281,12 @@ fn a_render_that_would_be_refused_for_another_reason_stops_before_anything_is_wr
     ] {
         let r = s.run(args);
         assert_eq!(r.code, 3, "{} {}", r.out, r.err);
-        assert!(r.err.contains("a.toml: was edited by hand"), "{}", r.err);
+        assert!(
+            r.err
+                .contains("gone.toml: no longer rendered, but it was edited by hand"),
+            "{}",
+            r.err
+        );
         assert!(!s.exists(".scaffold/config.pkl") && !s.exists("new.toml"));
     }
 }
@@ -537,19 +543,24 @@ fn a_preset_does_not_take_the_name_of_a_file_already_under_presets() {
 
 #[test]
 fn a_refusal_found_by_the_plan_stops_the_run_before_any_preset_is_written() {
-    // The manifest records another hash for new.toml than the file has: the render refuses a file edited by hand since then.
+    // The manifest records another hash for a file no longer rendered than the file has: the render refuses to delete it.
     let s = drifted();
-    s.put("new.toml", "n = 1\n");
+    s.put("gone.toml", "g = 1\n");
     s.put(
         ".scaffold/manifest.json",
         &format!(
-            "{{\n  \"manifestVersion\": 1,\n  \"files\": {{\n    \"new.toml\": {{\n      \"class\": \"owned\",\n      \"hash\": \"{}\"\n    }}\n  }}\n}}\n",
+            "{{\n  \"manifestVersion\": 1,\n  \"files\": {{\n    \"gone.toml\": {{\n      \"class\": \"owned\",\n      \"hash\": \"{}\"\n    }}\n  }}\n}}\n",
             "0".repeat(64)
         ),
     );
     let r = s.run(&["--toolchain", "1.96.1", "--write", "--as-presets"]);
     assert_eq!(r.code, 3, "{} {}", r.out, r.err);
-    assert!(r.err.contains("new.toml: was edited by hand"), "{}", r.err);
+    assert!(
+        r.err
+            .contains("gone.toml: no longer rendered, but it was edited by hand"),
+        "{}",
+        r.err
+    );
     assert!(!s.exists(".scaffold/presets/a.pkl") && !s.exists(".scaffold/config.pkl"));
 }
 

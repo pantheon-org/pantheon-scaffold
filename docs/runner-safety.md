@@ -35,6 +35,17 @@ A consumer's root `scaffold.pkl` and root `presets/` are retired ([ADR-0062](adr
 
 `--dry-run` prints the same plan, deletions and guard refusals included, and changes nothing.
 
+## Hand edits and an interrupted render
+
+`render` writes the files first and the manifest last, so a run that fails part-way (a folder it cannot write to, a full disk) leaves new files beside a manifest that still holds the old hashes. The next render therefore compares each owned file with its new content before it compares it with the recorded hash. A file that already equals the render is `unchanged` and its new hash is recorded, so fixing the cause and running `render` again finishes the work without `--force`. The same holds for a seed that becomes owned.
+
+An owned file that differs from both the render and the recorded hash was edited by hand: the run is refused, unless `--force`, and nothing is written.
+
+Two interrupted renders still refuse the next one. Restore the tree from git, then render again:
+
+- One that also deletes an orphan: the files already written make the tracked tree dirty, which the delete guard refuses. Committing them works too.
+- One that had moved a file and not yet written its new content: the manifest has no entry for the new path, so the file is refused as an existing one.
+
 ## Executable bit
 
 The contract's `mode` for an owned file is applied on every render. If the content is right but the bit differs, the action is `chmod`, and it also covers a bit removed by hand. `check` reports a bit that differs as drift (`mode`). Seed files get their mode at creation only.

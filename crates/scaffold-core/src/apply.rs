@@ -333,6 +333,11 @@ fn plan_owned(
     let prev_owned_hash = prev
         .filter(|p| p.class == FileClass::Owned)
         .and_then(|p| p.hash.as_deref());
+    // Before the recorded hash: a render that failed part-way wrote the file but not the manifest, so an old hash is no hand edit.
+    if current.as_deref() == Some(content) {
+        let adopt = prev_owned_hash.or(prev_seed_hash).is_none();
+        return settle(plan, f, place, adopt);
+    }
     if let (Some(text), Some(seeded)) = (&current, prev_seed_hash)
         && sha256(text) != seeded
         && !opts.force
@@ -355,22 +360,14 @@ fn plan_owned(
                 f.path,
                 short_diff(&text, content, 6)
             ));
-        } else if text == content {
-            settle(plan, f, place, false)?;
         } else {
             plan.writes.push(rendered_file(f, content));
             plan.actions.push(action(f, Kind::Update));
         }
     } else if prev_seed_hash.is_some_and(|seeded| sha256(&text) == seeded) {
         // An untouched seed becomes owned: it is still exactly what was seeded, so overwriting loses nothing.
-        if text == content {
-            settle(plan, f, place, false)?;
-        } else {
-            plan.writes.push(rendered_file(f, content));
-            plan.actions.push(action(f, Kind::Update));
-        }
-    } else if text == content {
-        settle(plan, f, place, true)?;
+        plan.writes.push(rendered_file(f, content));
+        plan.actions.push(action(f, Kind::Update));
     } else if opts.force || opts.adopt.contains(&f.path) {
         plan.writes.push(rendered_file(f, content));
         plan.actions.push(action(f, Kind::Update));
@@ -891,6 +888,83 @@ mod tests {
                 "a.txt: was edited by hand since the last render (use --force to overwrite)\n    line 1 on disk:  edited\n    line 1 rendered: one"
             ]
         );
+    }
+
+    /// `a.txt` and `dir/b.txt` rendered, then a render of their next content that wrote `a.txt` and failed on `dir/b.txt`, and
+    /// the cause of the failure cleared. A file where `dir` belongs stops the write for root too, which a mode does not.
+    fn interrupted_render() -> (tempfile::TempDir, Contract) {
+        let dir = tmp();
+        let root = dir.path();
+        let both = |a: &str, b: &str| contract_of(vec![file("a.txt", a), file("dir/b.txt", b)]);
+        run(&both("a1\n", "b1\n"), root);
+        let next = both("a2\n", "b2\n");
+        std::fs::rename(root.join("dir"), root.join("aside")).unwrap();
+        put(root, "dir", "in the way\n");
+        assert!(fails(&next, root, &Options::default()).starts_with("dir/b.txt: "));
+        std::fs::remove_file(root.join("dir")).unwrap();
+        std::fs::rename(root.join("aside"), root.join("dir")).unwrap();
+        assert_eq!(get(root, "a.txt"), "a2\n", "the first write landed");
+        assert_eq!(get(root, "dir/b.txt"), "b1\n", "the second did not");
+        assert_eq!(entry(root, "a.txt").hash, Some(sha256("a1\n")));
+        (dir, next)
+    }
+
+    #[test]
+    fn a_render_after_one_that_failed_part_way_finishes_the_work_without_force() {
+        let (dir, next) = interrupted_render();
+        let r = run(&next, dir.path());
+        assert_eq!(r.refusals, Vec::<String>::new());
+        assert_eq!(kinds(&r), ["unchanged:a.txt", "update:dir/b.txt"]);
+        assert_eq!(get(dir.path(), "dir/b.txt"), "b2\n");
+        assert_eq!(entry(dir.path(), "a.txt").hash, Some(sha256("a2\n")));
+        assert_eq!(entry(dir.path(), "dir/b.txt").hash, Some(sha256("b2\n")));
+        assert!(
+            crate::check::check(&next, dir.path())
+                .unwrap()
+                .drift
+                .is_empty()
+        );
+    }
+
+    #[test]
+    fn a_hand_edit_after_a_render_that_failed_part_way_is_still_refused_with_nothing_written() {
+        let (dir, next) = interrupted_render();
+        put(dir.path(), "a.txt", "mine\n");
+        let r = run(&next, dir.path());
+        assert_eq!(r.refusals.len(), 1);
+        assert!(r.refusals[0].starts_with("a.txt: was edited by hand"));
+        assert_eq!(r.written, 0);
+        assert_eq!(get(dir.path(), "a.txt"), "mine\n");
+        assert_eq!(get(dir.path(), "dir/b.txt"), "b1\n");
+        assert_eq!(entry(dir.path(), "a.txt").hash, Some(sha256("a1\n")));
+    }
+
+    #[test]
+    fn an_owned_file_that_already_equals_the_new_render_still_gets_the_contract_mode() {
+        let dir = tmp();
+        run(&one("run.sh", "one\n"), dir.path());
+        put(dir.path(), "run.sh", "two\n");
+        let next = contract_of(vec![owned("run.sh", "two\n", Mode::Executable)]);
+        let r = run(&next, dir.path());
+        assert_eq!(kinds(&r), ["chmod:run.sh"]);
+        assert_eq!(mode_of(dir.path(), "run.sh"), "0755");
+        assert_eq!(entry(dir.path(), "run.sh").hash, Some(sha256("two\n")));
+    }
+
+    #[test]
+    fn a_seed_that_already_equals_the_render_becomes_owned_without_force() {
+        let dir = tmp();
+        run(
+            &contract_of(vec![seed("README.md", "# first\n")]),
+            dir.path(),
+        );
+        put(dir.path(), "README.md", "# second\n");
+        let r = run(&one("README.md", "# second\n"), dir.path());
+        assert_eq!(r.refusals, Vec::<String>::new());
+        assert_eq!(kinds(&r), ["unchanged:README.md"]);
+        let recorded = entry(dir.path(), "README.md");
+        assert_eq!(recorded.class, FileClass::Owned);
+        assert_eq!(recorded.hash, Some(sha256("# second\n")));
     }
 
     #[test]

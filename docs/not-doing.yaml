@@ -414,3 +414,22 @@ entries:
       text: "#865"
       url: https://github.com/pantheon-org/pantheon-scaffold/issues/865
     review_by: "2027-06-24"
+  - id: no-workflow-file-prefixes
+    what: Renaming the rendered workflow files with purpose prefixes (ci-, pr-, release-, scan-, repo-)
+    why: >-
+      GitHub loads workflows only from .github/workflows/ itself, so a prefix
+      is the only way to group them on disk. The analysis and testing recipes
+      (ADR-0048) already put the eight tool workflows into two files by
+      default, so a consumer's folder is grouped where it was crowded. What is
+      left is a tidier folder, bought with a breaking rename of every owned
+      workflow in every consumer, a move through the layout mechanism (#394),
+      and run history split at the old file names.
+    decided: "2026-12-25"
+    status: active
+    reopen_if: >-
+      GitHub loads workflows from subfolders of .github/workflows/, or a
+      consumer asks for its workflow files to be grouped by name.
+    decided_in:
+      text: "#391"
+      url: https://github.com/pantheon-org/pantheon-scaffold/issues/391
+    review_by: "2027-06-25"

@@ -1,6 +1,7 @@
 //! `upgrade <version>`: rewrites the amends URI, its checksum and the runner pin, refreshes mise, and renders with the new
-//! runner. Nothing is written until the release's checksums file has been downloaded and its attestation verified. If mise
-//! fails, every file it or this command touched is put back. Ported from `runner/src/upgrade.ts`.
+//! runner. Nothing is written until the release's checksums file has been downloaded and its attestation verified. A downgrade
+//! then moves back the files a newer version moved (ADR-0074), before the pins change. If the config does not evaluate or mise
+//! fails, every file it or this command touched is put back, moves included. Ported from `runner/src/upgrade.ts`.
 
 use std::cmp::Ordering;
 use std::ffi::OsString;
@@ -9,7 +10,7 @@ use std::path::{Path, PathBuf};
 use crate::attestation::ReleaseSigner;
 use crate::checksums::{checksum_asset_url, find_checksum};
 use crate::config_name::refuse_old_name;
-use crate::contract::FileClass;
+use crate::contract::{Contract, FileClass};
 use crate::dependency_dashboard;
 use crate::lock::{LockError, LockOptions, acquire_lock};
 use crate::lockcheck::{WINDOWS_PLATFORM, check_runner_lock, tools_without_platform};
@@ -17,6 +18,7 @@ use crate::manifest::{
     MANIFEST_PATH, Manifest, ManifestEntry, ManifestError, OLD_MANIFEST_PATH, find_manifest,
     read_manifest, serialise_manifest, sha256,
 };
+use crate::path_moves::Undo;
 use crate::pins::{
     MISE_CONFIG, NewPins, PinError, RUNNER_TOOL, count_package_imports, moved_imports, read_pins,
     write_pins,
@@ -38,7 +40,7 @@ impl std::fmt::Display for UpgradeError {
 }
 impl std::error::Error for UpgradeError {}
 
-/// The four things upgrade reaches outside the repository for. Each can be replaced, which is how the tests run without a
+/// The five things upgrade reaches outside the repository for. Each can be replaced, which is how the tests run without a
 /// release.
 pub trait Deps {
     /// Fetches `url` and returns its body as text.
@@ -62,6 +64,12 @@ pub trait Deps {
     /// # Errors
     /// Returns the pkl error message when the config cannot be evaluated.
     fn evaluate(&self, config: &Path) -> Result<(), String>;
+    /// The contract the config in the repository at `root` gives with the package it pins now, which a downgrade reads for the moves it
+    /// has to undo.
+    ///
+    /// # Errors
+    /// Returns the message when the config cannot be evaluated or its contract is not one this runner understands.
+    fn contract(&self, config: &Path, root: &Path) -> Result<Contract, String>;
 }
 
 /// The real thing: the release over HTTPS, `gh attestation verify`, `mise`, and `pkl`.
@@ -141,6 +149,12 @@ impl Deps for SystemDeps {
             .map(|_| ())
             .map_err(|e| e.to_string())
     }
+
+    fn contract(&self, config: &Path, root: &Path) -> Result<Contract, String> {
+        crate::pkl::eval_contract_json(config, root, &self.eval)
+            .and_then(|json| crate::contract::parse_contract(&json))
+            .map_err(|e| e.to_string())
+    }
 }
 
 /// A Preset whose imports of the package move with the config: where it is, what it will say, and how many imports move.
@@ -150,6 +164,17 @@ struct PresetMove {
     shown: String,
     text: String,
     imports: usize,
+}
+
+impl PresetMove {
+    /// The line of the report.
+    fn line(&self) -> String {
+        let imports = match self.imports {
+            1 => "1 import".to_owned(),
+            n => format!("{n} imports"),
+        };
+        format!("{}: {imports} of the package", self.shown)
+    }
 }
 
 /// The Presets, every `.pkl` file under `presets/` next to the config, that import the package at another version or checksum than
@@ -256,6 +281,24 @@ fn restore(saved: &[Backup]) -> Vec<String> {
     failed
 }
 
+/// Undoes a failed upgrade and returns its error, with every file that could not be put back named. The moved files go first, so the
+/// bytes are then written to the paths they were read from.
+fn put_back(
+    root: &Path,
+    back: Option<&Undo<'_>>,
+    saved: &[Backup],
+    mut error: UpgradeError,
+) -> UpgradeError {
+    for failure in back
+        .into_iter()
+        .flat_map(|b| b.reverse(root))
+        .chain(restore(saved))
+    {
+        error.0.push_str(&format!("; {failure}"));
+    }
+    error
+}
+
 /// The manifest entry of `.mise.toml` when it is an owned file whose text still matches, so the pin edit can be recorded
 /// there and the render that follows does not read it as a hand edit. A `.mise.toml` that was edited by hand, a seeded one,
 /// or no manifest: nothing is recorded, and the render judges the file as it did before.
@@ -334,7 +377,7 @@ pub fn verified_checksum(
 /// Upgrades the repository to `requested`: verifies the release checksum, moves the pins and the Presets that import the package, refreshes mise, and renders with the new runner unless `opts.no_render`.
 ///
 /// # Errors
-/// Returns an error when the requested version is not a version, is already pinned or is older without `--force`, the config, pins or Presets cannot be read or written, the release checksum cannot be verified, the lock cannot be taken, evaluating the config fails, mise or the lock check fails (the touched files are restored), or the render cannot be started.
+/// Returns an error when the requested version is not a version, is already pinned or is older without `--force`, the config, pins or Presets cannot be read or written, the release checksum cannot be verified, the lock cannot be taken, evaluating the config fails, mise or the lock check fails (the touched files are restored, the ones a downgrade moved back included), or the render cannot be started.
 pub fn upgrade(
     root: &Path,
     requested: &str,
@@ -351,12 +394,12 @@ pub fn upgrade(
     let config = config_name(root, opts)?;
     let pins = read_pins(root, config)?;
     let from = pins.package_version.clone();
-    check_direction(to, &from, opts.force)?;
+    let direction = check_direction(to, &from, opts.force)?;
 
     let config_text = std::fs::read_to_string(root.join(config))
         .map_err(|e| UpgradeError(format!("{config}: {e}")))?;
     let unset = unset_options(root, &config_text);
-    let warnings: Vec<String> = unset.iter().map(|u| u.notice.to_owned()).collect();
+    let mut warnings: Vec<String> = unset.iter().map(|u| u.notice.to_owned()).collect();
     if !warnings.is_empty() && opts.strict {
         return Ok(UpgradeReport {
             from,
@@ -376,10 +419,19 @@ pub fn upgrade(
         n => format!(", {n} imports of the package"),
     };
     let moves = preset_moves(root, config, to, &checksum)?;
-    let mut changes = vec![format!(
+    let pinned = (direction == Ordering::Less)
+        .then(|| pinned_contract(root, config, deps, &mut warnings))
+        .flatten();
+    let back = pinned
+        .as_ref()
+        .map(|c| Undo::plan(c, root, to))
+        .transpose()
+        .map_err(UpgradeError)?;
+    let mut changes: Vec<String> = back.iter().flat_map(Undo::lines).collect();
+    changes.push(format!(
         "{config}: {from} -> {to}, checksum {}...{imports_note}",
         &checksum[..12]
-    )];
+    ));
     for u in &unset {
         changes.push(format!("{config}: added {}", u.line));
     }
@@ -387,13 +439,7 @@ pub fn upgrade(
         "{MISE_CONFIG}: {RUNNER_TOOL} {} -> {to}",
         pins.runner_version
     ));
-    for m in &moves {
-        let imports = match m.imports {
-            1 => "1 import".to_owned(),
-            n => format!("{n} imports"),
-        };
-        changes.push(format!("{}: {imports} of the package", m.shown));
-    }
+    changes.extend(moves.iter().map(PresetMove::line));
     let report = |render_exit: Option<i32>, dry_run: bool, locked: &[String]| UpgradeReport {
         from: from.clone(),
         to: to.to_owned(),
@@ -416,17 +462,14 @@ pub fn upgrade(
         backup(root.join(OLD_MANIFEST_PATH)),
     ];
     saved.extend(moves.iter().map(|m| backup(m.path.clone())));
-    let outcome = move_pins_and_refresh_mise(root, config, to, &checksum, &moves, &unset, deps);
-    let locked = match outcome {
-        Ok(locked) => locked,
-        Err(mut error) => {
-            // Whatever went wrong, the files are put back, and a file that cannot be put back is named.
-            for failure in restore(&saved) {
-                error.0.push_str(&format!("; {failure}"));
-            }
-            return Err(error);
-        }
-    };
+    let outcome = back
+        .as_ref()
+        .map_or(Ok(()), |b| b.make(root))
+        .map_err(UpgradeError)
+        .and_then(|()| {
+            move_pins_and_refresh_mise(root, config, to, &checksum, &moves, &unset, deps)
+        });
+    let locked = outcome.map_err(|error| put_back(root, back.as_ref(), &saved, error))?;
     // The lock is let go before the new runner renders, so its own render can take it.
     drop(lock);
     if opts.no_render {
@@ -446,14 +489,33 @@ fn config_name<'a>(root: &Path, opts: &'a UpgradeOptions) -> Result<&'a str, Upg
     crate::layout::find_config(root).map_err(|e| UpgradeError(e.to_string()))
 }
 
-/// Refuses an upgrade to the version already pinned, and to an older one without `--force`.
-fn check_direction(to: &str, from: &str, force: bool) -> Result<(), UpgradeError> {
+/// Whether `to` is older or newer than `from`. Refuses the version already pinned, and an older one without `--force`.
+fn check_direction(to: &str, from: &str, force: bool) -> Result<Ordering, UpgradeError> {
     match compare_semver(to, from).map_err(UpgradeError)? {
         Ordering::Equal => Err(UpgradeError(format!("already at {to}"))),
         Ordering::Less if !force => Err(UpgradeError(format!(
             "{to} is older than {from}, which is pinned now (use --force to go back)"
         ))),
-        _ => Ok(()),
+        direction => Ok(direction),
+    }
+}
+
+/// The contract of the package a downgrade leaves, read while the pins still name it: the older package does not know its moves
+/// (ADR-0074). One that cannot be read is a warning, and no file is moved back.
+fn pinned_contract(
+    root: &Path,
+    config: &str,
+    deps: &dyn Deps,
+    warnings: &mut Vec<String>,
+) -> Option<Contract> {
+    match deps.contract(&root.join(config), root) {
+        Ok(contract) => Some(contract),
+        Err(message) => {
+            warnings.push(format!(
+                "the config could not be read, so no moved file was put back: {message}"
+            ));
+            None
+        }
     }
 }
 
@@ -599,10 +661,10 @@ fn windows_warnings(lock_text: &str) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::contract::FileClass;
+    use crate::contract::FileMove;
     use crate::manifest::{Manifest, ManifestEntry, serialise_manifest, sha256};
     use crate::pins::RUNNER_TOOL;
-    use crate::testutil::{get, has, put};
+    use crate::testutil::{commit_all, contract_of, get, git, git_repo, has, put};
     use std::cell::RefCell;
     use std::collections::HashMap;
 
@@ -658,6 +720,10 @@ mod tests {
         /// What a test wants to see of the repository at the moment of each evaluation.
         look: Option<Box<dyn Fn() -> String>>,
         looked: RefCell<Vec<String>>,
+        /// The moves the pinned package lists.
+        moves: Vec<FileMove>,
+        /// The config cannot be read for its moves.
+        unreadable: bool,
     }
 
     impl Deps for Fake {
@@ -713,6 +779,16 @@ mod tests {
                 self.looked.borrow_mut().push(look());
             }
             self.evaluate_error.clone().map_or(Ok(()), Err)
+        }
+
+        fn contract(&self, _: &Path, _: &Path) -> Result<Contract, String> {
+            self.calls.borrow_mut().push("contract".to_owned());
+            if self.unreadable {
+                return Err("pkl said no".to_owned());
+            }
+            let mut contract = contract_of(Vec::new());
+            contract.moves = Some(self.moves.clone());
+            Ok(contract)
         }
     }
 
@@ -1343,6 +1419,9 @@ mod tests {
                 fn evaluate(&self, _: &Path) -> Result<(), String> {
                     Ok(())
                 }
+                fn contract(&self, _: &Path, _: &Path) -> Result<Contract, String> {
+                    Err("an upgrade does not read it".to_owned())
+                }
             }
             let _ = upgrade(dir.path(), "0.2.0", &opts(), &Spy(seen.clone(), fail));
             let file = seen.borrow().clone().expect("the check ran");
@@ -1646,6 +1725,116 @@ mod tests {
         )
         .unwrap();
         assert_eq!(forced.to, "0.2.0");
+    }
+
+    /// A committed repository pinned to 0.3.0, which moved `old.toml` to `new.toml`, and a fake that knows the move.
+    fn moved_repo() -> (crate::testutil::Repo, Fake) {
+        let repo = git_repo(&[("new.toml", "a = 1\n"), ("mise.lock", "# lock\n")]);
+        put(&repo.root, "scaffold.pkl", &amends("0.3.0", &h('a')));
+        put(&repo.root, MISE_CONFIG, &mise("0.3.0"));
+        commit_all(&repo.root, "pinned");
+        let fake = Fake {
+            moves: vec![FileMove {
+                from: "old.toml".into(),
+                to: "new.toml".into(),
+                since: "0.3.0".into(),
+                reason: "r".into(),
+                manual: None,
+            }],
+            ..fake()
+        };
+        (repo, fake)
+    }
+
+    fn go_back(root: &Path, f: &Fake) -> Result<UpgradeReport, UpgradeError> {
+        let options = UpgradeOptions {
+            force: true,
+            no_render: true,
+            ..opts()
+        };
+        run_with(root, f, "0.2.0", options)
+    }
+
+    #[test]
+    fn a_downgrade_reads_the_moves_once_the_release_is_verified_and_makes_them_before_the_config_is_evaluated()
+     {
+        let (repo, mut f) = moved_repo();
+        let root = repo.root.clone();
+        f.look = Some(Box::new(move || git(&root, &["status", "--porcelain"])));
+        let report = go_back(&repo.root, &f).unwrap();
+        assert_eq!(report.changes[0], "move new.toml -> old.toml");
+        assert_eq!(report.warnings, Vec::<String>::new());
+        assert_eq!(
+            calls(&f)[1..4],
+            [
+                "verify pantheon-org/pantheon-scaffold v0.2.0",
+                "contract",
+                "evaluate scaffold.pkl"
+            ]
+        );
+        assert!(f.looked.borrow()[0].contains("R  new.toml -> old.toml\n"));
+    }
+
+    #[test]
+    fn an_upgrade_does_not_read_the_moves() {
+        let dir = repo("0.1.0");
+        let f = fake();
+        let forced = UpgradeOptions {
+            force: true,
+            ..opts()
+        };
+        run_with(dir.path(), &f, "0.2.0", forced).unwrap();
+        assert!(!calls(&f).contains(&"contract".to_owned()));
+    }
+
+    #[test]
+    fn an_edit_made_in_a_moved_file_while_the_downgrade_ran_survives_its_failure() {
+        let (repo, mut f) = moved_repo();
+        let root = repo.root.clone();
+        f.exits = HashMap::from([("mise lock".to_owned(), 1)]);
+        f.on_exec = Some(Box::new(move |c| {
+            if c == "mise lock" {
+                put(&root, "old.toml", "mine = 1\n");
+            }
+        }));
+        let message = go_back(&repo.root, &f).unwrap_err().to_string();
+        assert_eq!(
+            message,
+            "mise lock failed (exit 1), the pins and the lock file were put back"
+        );
+        assert_eq!(get(&repo.root, "new.toml"), "mine = 1\n");
+        assert_eq!(git(&repo.root, &["status", "--porcelain"]), " M new.toml\n");
+    }
+
+    #[test]
+    fn a_moved_file_that_cannot_be_put_back_is_named_in_the_error() {
+        let (repo, mut f) = moved_repo();
+        let root = repo.root.clone();
+        f.exits = HashMap::from([("mise lock".to_owned(), 1)]);
+        f.on_exec = Some(Box::new(move |c| {
+            if c == "mise lock" {
+                put(&root, "new.toml", "in the way\n");
+            }
+        }));
+        let message = go_back(&repo.root, &f).unwrap_err().to_string();
+        assert_eq!(
+            message,
+            "mise lock failed (exit 1), the pins and the lock file were put back; restoring a moved file failed: git mv old.toml new.toml failed"
+        );
+        assert_eq!(get(&repo.root, MISE_CONFIG), mise("0.3.0"));
+    }
+
+    #[test]
+    fn a_downgrade_whose_config_cannot_be_read_warns_and_moves_only_the_pins() {
+        let (repo, mut f) = moved_repo();
+        f.unreadable = true;
+        let report = go_back(&repo.root, &f).unwrap();
+        assert_eq!(
+            report.warnings,
+            ["the config could not be read, so no moved file was put back: pkl said no"]
+        );
+        assert!(has(&repo.root, "new.toml") && !has(&repo.root, "old.toml"));
+        assert!(get(&repo.root, "scaffold.pkl").contains("@0.2.0"));
     }
 
     #[test]
@@ -2176,6 +2365,27 @@ mod tests {
             error.contains("preset: step \"x\" does not exist"),
             "{error}"
         );
+    }
+
+    #[test]
+    fn the_system_contract_is_read_from_the_root_of_the_repository_and_must_be_one() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().canonicalize().unwrap();
+        let answer = |body: &str| SystemDeps {
+            eval: crate::pkl::EvalOptions {
+                binary: script(&root, "pkl", body),
+                attempts: 1,
+                ..crate::pkl::EvalOptions::default()
+            },
+            ..SystemDeps::default()
+        };
+        let config = root.join(".scaffold/config.pkl");
+        let good = answer(&format!(
+            "test \"$PWD\" = '{}' || exit 1\necho '{{\"schemaVersion\":4,\"files\":[],\"pins\":[],\"escapeHatch\":{{\"uses\":0,\"constructs\":0}}}}'",
+            root.display()
+        ));
+        assert_eq!(good.contract(&config, &root).unwrap().schema_version, 4);
+        assert!(answer("echo '{}'").contract(&config, &root).is_err());
     }
 
     #[test]

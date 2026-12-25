@@ -635,6 +635,8 @@ mod tests {
             "RM o -> r",
             "C  r -> m",
             "RD o -> m",
+            "RT x -> mr",
+            "AD mr",
             "",
             "??",
         ] {

@@ -298,6 +298,49 @@ mod tests {
     }
 
     #[test]
+    fn a_move_was_made_only_when_the_disk_has_the_new_path_and_the_manifest_the_old_one() {
+        let (_, mut after) = contracts();
+        after.moves = Some(vec![moved("a.toml", ".scaffold/a.toml")]);
+        let yes_no = [true, false];
+        for (old_file, new_file, old_entry, new_entry) in yes_no
+            .iter()
+            .flat_map(|a| yes_no.iter().map(move |b| (*a, *b)))
+            .flat_map(|(a, b)| {
+                [(true, true), (true, false), (false, true), (false, false)]
+                    .map(|(c, d)| (a, b, c, d))
+            })
+        {
+            let dir = tempfile::tempdir().unwrap();
+            let mut manifest = crate::manifest::Manifest::empty();
+            for (path, file, entry) in [
+                ("a.toml", old_file, old_entry),
+                (".scaffold/a.toml", new_file, new_entry),
+            ] {
+                if file {
+                    put(dir.path(), path, "a = 1\n");
+                }
+                if entry {
+                    manifest.files.insert(
+                        path.into(),
+                        crate::manifest::ManifestEntry {
+                            class: FileClass::Owned,
+                            hash: None,
+                            remove_on_detach: false,
+                            builtins: Vec::new(),
+                        },
+                    );
+                }
+            }
+            let state = (old_file, new_file, old_entry, new_entry);
+            assert_eq!(
+                made(&after, dir.path(), &manifest).unwrap().len(),
+                usize::from(state == (false, true, true, false)),
+                "{state:?}"
+            );
+        }
+    }
+
+    #[test]
     fn a_hand_edit_of_an_owned_file_refuses_the_move() {
         let (repo, after) = old_layout();
         put(&repo.root, "a.toml", "a = 9\n");

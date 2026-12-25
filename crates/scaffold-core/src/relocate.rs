@@ -216,6 +216,11 @@ pub(crate) fn rewrite_import(path: &Path, from: &str, to: &str) -> Result<(), Re
     rewrite(path, |target| (target == from).then(|| to.to_owned()))
 }
 
+/// What [`rewrite_import`] makes of `text`.
+pub(crate) fn text_with_import(text: &str, from: &str, to: &str) -> String {
+    rewrite_text(text, |target| (target == from).then(|| to.to_owned()))
+}
+
 fn rewrite_text(text: &str, change: impl Fn(&str) -> Option<String>) -> String {
     let mut out = String::with_capacity(text.len());
     for line in text.split_inclusive('\n') {

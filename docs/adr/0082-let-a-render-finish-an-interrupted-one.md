@@ -14,9 +14,10 @@ A `render` finishes an interrupted one. This adds to the exception of [ADR-0076]
 
 - an owned file that already equals the render, in content and mode, unless the index holds content the disk does not;
 - an owned file the manifest records, the config no longer renders and the disk no longer holds;
-- a declared move already made, while the index still holds at the new path what was committed at the old one.
+- a declared move already made, while the index still holds at the new path what was committed at the old one;
+- a seeded pkl file at the root that holds exactly what was committed, except that its imports of a module so moved name the new path, unless the index holds content the disk does not.
 
-A declared move whose old path is gone, and which the manifest records only there, is judged at its new path with the old entry, as an uninterrupted move is.
+A declared move whose old path is gone, and which the manifest records only there, is judged at its new path with the old entry, as an uninterrupted move is. The render also rewrites the imports of such a moved module again, which changes nothing when they already name the new path.
 
 Any other change to a tracked file still refuses. So do a file to delete that was changed, a sparse or partial checkout, an untracked orphan and a folder without git. `migrate` and `detach` make no exception, and `--force` still does not override the guard.
 
@@ -32,11 +33,12 @@ Any other change to a tracked file still refuses. So do a file to delete that wa
 - Fixing the cause and running `render` again finishes the work, whether the run failed or was killed between two changes.
 - The runner may now delete an unchanged, tracked orphan from a tree that is not clean. Nothing uncommitted can be lost: each excused change is on disk, in the render or in the last commit.
 - The runner cannot tell its own change from an identical one made by hand. An orphan the owner deleted, or a file they edited to equal the render, is excused too; the outcome is the same.
+- The seeded file is the owner's, so it is compared as a whole with the last commit: any other difference, a changed mode included, still refuses. A checkout that converts line endings does not match either, so it refuses too.
 - A path that git quotes in its status output (a space, an accented letter), or a root below the top of the work tree, does not match, so the guard refuses as before.
 - An interruption while the manifest itself is written is not covered ([runner-safety.md](../runner-safety.md#hand-edits-and-an-interrupted-render)).
 
 ## Evidence
 
 - `crates/scaffold-core/src/guard.rs`: `Unfinished` and `render_delete_guard`; `crates/scaffold-core/src/path_moves.rs`: `made`.
-- `crates/scaffold-core/src/apply.rs`: a test stops a render after each of its nine changes and compares the finished result with an uninterrupted one.
+- `crates/scaffold-core/src/apply.rs`: a test stops a render after each of its changes, between a move and the rewriting of its imports too, and compares the finished result with an uninterrupted one.
 - `crates/scaffold-cli/tests/interrupted.rs`: the same through the binary.

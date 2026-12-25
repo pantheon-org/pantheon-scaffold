@@ -46,13 +46,15 @@ An owned file that differs from both the render and the recorded hash was edited
 A `render` also finishes the moves and the deletions of an interrupted one ([ADR-0082](adr/0082-let-a-render-finish-an-interrupted-one.md)):
 
 - A file already moved, whose manifest entry is still at the old path, is judged at the new path with that entry. A hand edit still refuses, and a seed keeps the consumer's content.
-- The delete guard does not count an owned file that already equals the render, a recorded orphan that is already gone, or a declared move whose staged content is what was committed at the old path. Any other uncommitted change still refuses, and the refusal names only that change: a seed edited since it was moved, a file with other content staged, a file the config does not render. `migrate` and `detach` make no such exception.
+- A moved pkl module may still be imported from its old path by a seeded pkl file at the root, such as `hk.pkl`, when the run stopped between the move and that rewrite. The next render rewrites the import.
+- The delete guard does not count an owned file that already equals the render, a recorded orphan that is already gone, a declared move whose staged content is what was committed at the old path, or a seeded pkl file that differs from the last commit only in the imports such a move rewrites. Any other uncommitted change still refuses, and the refusal names only that change: a seed edited since it was moved or since its imports were rewritten, a file with other content staged, a file the config does not render. `migrate` and `detach` make no such exception.
 
 These interruptions still need a person:
 
 - The runner was killed while it wrote the manifest, so the file is not valid JSON. The next render stops with an error; restore the file from git, or run `render --repair`.
 - The runner was killed after it wrote `.scaffold/manifest.json` and before it deleted `.pkl-gen/manifest.json`. The next render names both; delete the old one.
 - The runner was killed and its lock is still there. See [Locking](#locking) for when it counts as stale.
+- The runner was killed while it rewrote the imports of a seeded file, which can leave the file cut short. The delete guard refuses it, but it runs only when a file is to be deleted. Restore the file from git before you render again.
 - The config changed again before the next render, so a written file equals neither the recorded hash nor the new render. Restore the file from git, or use `--force`.
 
 ## Executable bit

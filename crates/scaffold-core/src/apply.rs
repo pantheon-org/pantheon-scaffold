@@ -590,6 +590,7 @@ fn write_manifest(
 /// What an interrupted render may already have done of this plan: the files that need no write and no chmod, the orphans that are
 /// gone and the moves that were made.
 fn unfinished<'a>(
+    contract: &'a Contract,
     root: &Path,
     actions: &'a [Action],
     moved: &'a [(String, String)],
@@ -613,6 +614,7 @@ fn unfinished<'a>(
             .iter()
             .map(|(from, to)| (to.as_str(), from.as_str()))
             .collect(),
+        repointed: crate::path_moves::importers(contract).collect(),
     }
 }
 
@@ -636,7 +638,7 @@ fn run(contract: &Contract, root: &Path, opts: &Options) -> Result<Report, Apply
     if !deletes.is_empty() {
         let paths: Vec<&str> = deletes.iter().map(String::as_str).collect();
         let unfinished = if opts.resume {
-            unfinished(root, &actions, &moved)
+            unfinished(contract, root, &actions, &moved)
         } else {
             Unfinished::default()
         };
@@ -660,6 +662,10 @@ fn run(contract: &Contract, root: &Path, opts: &Options) -> Result<Report, Apply
         });
     }
 
+    // An interrupted render may have made a move and not pointed the imports at it yet. Doing it again changes nothing.
+    for (from, to) in &moved {
+        crate::path_moves::repoint(contract, root, from, to).map_err(ApplyError::Io)?;
+    }
     for (from, to) in &moves {
         crate::path_moves::git_move(root, from, to).map_err(ApplyError::Io)?;
         crate::path_moves::repoint(contract, root, from, to).map_err(ApplyError::Io)?;
@@ -998,13 +1004,16 @@ mod tests {
         }
     }
 
-    /// A committed repository and the next contract for it, which moves three files, writes three, sets a mode and deletes two.
+    /// A committed repository and the next contract for it, which moves five files, writes three, sets a mode and deletes two.
     fn moves_writes_and_deletes() -> (crate::testutil::Repo, Contract) {
         let repo = git_repo(&[("README.md", "r\n")]);
         let before = contract_of(vec![
             file("a.toml", "a1\n"),
             file("same.toml", "same\n"),
             seed("s.json", "{}\n"),
+            file("one.pkl", "one\n"),
+            file("two.pkl", "two\n"),
+            seed("hk.pkl", "seeded\n"),
             file("keep.txt", "k1\n"),
             file("run.sh", "#!/bin/sh\n"),
             file("gone1.txt", "g1\n"),
@@ -1012,11 +1021,15 @@ mod tests {
         ]);
         run(&before, &repo.root);
         put(&repo.root, "s.json", "{\"mine\":1}\n");
+        put(&repo.root, "hk.pkl", HOOKS);
         commit_all(&repo.root, "before");
         let mut next = contract_of(vec![
             file("m1/a.toml", "a2\n"),
             file("m1/same.toml", "same\n"),
             seed("m2/s.json", "{}\n"),
+            file("m1/one.pkl", "one\n"),
+            file("m2/two.pkl", "two\n"),
+            seed("hk.pkl", "seeded\n"),
             file("keep.txt", "k2\n"),
             file("new/c.txt", "c\n"),
             owned("run.sh", "#!/bin/sh\n", Mode::Executable),
@@ -1032,19 +1045,31 @@ mod tests {
             moved("a.toml", "m1/a.toml"),
             moved("same.toml", "m1/same.toml"),
             moved("s.json", "m2/s.json"),
+            moved("one.pkl", "m1/one.pkl"),
+            moved("two.pkl", "m2/two.pkl"),
         ]);
         (repo, next)
     }
 
+    /// A seeded pkl file the owner has edited, which imports two modules that move.
+    const HOOKS: &str = "import \"one.pkl\" as one\nimport \"two.pkl\"\nlocal mine = 1\n";
+
     /// Does the first `steps` changes of a render, in the order [`super::run`] does them, and stops as a killed runner would: no
-    /// manifest. Returns how many changes the whole render has.
+    /// manifest. Returns how many changes the whole render has. What an earlier render left to do for its moves comes first and
+    /// is not counted.
     fn stop_after(c: &Contract, root: &Path, steps: usize) -> usize {
         let plan = plan(c, root, &read_manifest(root).unwrap(), &resume()).unwrap();
         assert_eq!(plan.refusals, Vec::<String>::new());
         let mut changes: Vec<Box<dyn Fn() + '_>> = Vec::new();
+        for (from, to) in &plan.moved {
+            crate::path_moves::repoint(c, root, from, to).unwrap();
+        }
         for (from, to) in &plan.moves {
             changes.push(Box::new(move || {
                 crate::path_moves::git_move(root, from, to).unwrap();
+            }));
+            changes.push(Box::new(move || {
+                crate::path_moves::repoint(c, root, from, to).unwrap();
             }));
         }
         for f in &plan.writes {
@@ -1082,6 +1107,7 @@ mod tests {
         );
         let whole = outcome(&repo.root);
         assert_eq!(get(&repo.root, "m2/s.json"), "{\"mine\":1}\n");
+        assert_eq!(get(&repo.root, "hk.pkl"), REPOINTED);
 
         let mut steps = 0;
         loop {
@@ -1107,7 +1133,38 @@ mod tests {
             }
             steps += 1;
         }
-        assert_eq!(steps, 9, "three moves, three writes, a mode, two deletes");
+        assert_eq!(
+            steps, 16,
+            "five moves with their imports, three writes, a mode, two deletes"
+        );
+    }
+
+    #[test]
+    fn a_render_stopped_again_and_again_is_still_finished_as_if_it_had_not_stopped() {
+        let (repo, next) = moves_writes_and_deletes();
+        run_with(&next, &repo.root, resume());
+        let whole = outcome(&repo.root);
+        let (repo, next) = moves_writes_and_deletes();
+        let mut stops = 0;
+        while stop_after(&next, &repo.root, 1) > 0 {
+            stops += 1;
+            let dry_run = true;
+            let planned = run_with(
+                &next,
+                &repo.root,
+                Options {
+                    dry_run,
+                    ..resume()
+                },
+            );
+            assert_eq!(planned.refusals, Vec::<String>::new(), "after {stops}");
+        }
+        assert!(stops > 10, "{stops}");
+        assert_eq!(
+            run_with(&next, &repo.root, resume()).refusals,
+            Vec::<String>::new()
+        );
+        assert_eq!(outcome(&repo.root), whole);
     }
 
     #[test]
@@ -1141,10 +1198,13 @@ mod tests {
         );
     }
 
+    /// [`HOOKS`] after both moves.
+    const REPOINTED: &str = "import \"m1/one.pkl\" as one\nimport \"m2/two.pkl\"\nlocal mine = 1\n";
+
     /// Stops a render after its moves and writes, lets `edit` change the repository, and returns what the next render refuses.
     fn refused_after(edit: impl Fn(&Path), opts: Options) -> String {
         let (repo, next) = moves_writes_and_deletes();
-        stop_after(&next, &repo.root, 6);
+        stop_after(&next, &repo.root, 13);
         edit(&repo.root);
         let status = || git(&repo.root, &["status", "--porcelain", "-uall"]);
         let before = (status(), get(&repo.root, ".scaffold/manifest.json"));
@@ -1205,9 +1265,52 @@ mod tests {
     }
 
     #[test]
+    fn an_owners_edit_in_a_seed_whose_imports_were_rewritten_still_refuses() {
+        let dirty = |state: &str| {
+            format!("the tracked tree is not clean, commit or stash first:\n    {state} hk.pkl")
+        };
+        let edited = REPOINTED.replace("= 1", "= 2");
+        assert_eq!(
+            refused_after(|root| put(root, "hk.pkl", &edited), resume()),
+            dirty(" M")
+        );
+        let staged_edit = |root: &Path| {
+            put(root, "hk.pkl", &edited);
+            git(root, &["add", "hk.pkl"]);
+        };
+        assert_eq!(refused_after(staged_edit, resume()), dirty("M "));
+        assert_eq!(
+            refused_after(
+                |root| {
+                    staged_edit(root);
+                    put(root, "hk.pkl", REPOINTED);
+                },
+                resume()
+            ),
+            dirty("MM"),
+            "the staged edit would be out of sight"
+        );
+    }
+
+    #[test]
+    fn rewritten_imports_that_were_staged_since_do_not_stop_the_next_render() {
+        let (repo, next) = moves_writes_and_deletes();
+        stop_after(&next, &repo.root, 13);
+        git(&repo.root, &["add", "hk.pkl"]);
+        let r = run_with(&next, &repo.root, resume());
+        assert_eq!(r.refusals, Vec::<String>::new());
+        assert_eq!(get(&repo.root, "hk.pkl"), REPOINTED);
+    }
+
+    #[test]
     fn only_a_render_may_finish_an_interrupted_one() {
         let text = refused_after(|_| (), Options::default());
-        for line in [" M keep.txt", "RM a.toml -> m1/a.toml", "R  s.json"] {
+        for line in [
+            " M keep.txt",
+            " M hk.pkl",
+            "RM a.toml -> m1/a.toml",
+            "R  s.json",
+        ] {
             assert!(text.contains(line), "{line}: {text}");
         }
     }
@@ -1215,7 +1318,7 @@ mod tests {
     #[test]
     fn a_hand_edit_at_the_new_path_of_a_moved_file_not_yet_written_is_refused() {
         let (repo, next) = moves_writes_and_deletes();
-        stop_after(&next, &repo.root, 3);
+        stop_after(&next, &repo.root, 10);
         put(&repo.root, "m1/a.toml", "mine\n");
         let r = run_with(&next, &repo.root, resume());
         assert!(

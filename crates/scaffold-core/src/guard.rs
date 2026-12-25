@@ -5,7 +5,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
+use crate::path_moves::is_pkl;
 use crate::pins::package_version_in;
+use crate::relocate::text_with_import;
 
 /// Runs git in `root` with every GIT_* variable removed, so a hook or a linked worktree cannot redirect it. `None` when
 /// git fails or cannot be started.
@@ -96,6 +98,8 @@ pub struct Unfinished<'a> {
     pub deleted: BTreeSet<&'a str>,
     /// The declared moves already made, as new path to old path.
     pub moved: BTreeMap<&'a str, &'a str>,
+    /// The seeded files whose imports a move of a pkl module rewrites.
+    pub repointed: BTreeSet<&'a str>,
 }
 
 impl Unfinished<'_> {
@@ -106,6 +110,30 @@ impl Unfinished<'_> {
         self.moved.retain(|to, from| {
             let staged = blob(format!(":./{to}"));
             staged.is_some() && staged == blob(format!("HEAD:./{from}"))
+        });
+    }
+
+    /// Keeps the seeded files that hold exactly what was committed, with the imports of the verified moves rewritten. A file
+    /// that still imports an old path was not rewritten for that move, so it must hold the committed line. Anything else in the
+    /// file, a changed mode included, is the owner's.
+    fn verify_imports(&mut self, root: &Path) {
+        let moved = &self.moved;
+        self.repointed.retain(|path| {
+            let (Ok(disk), Some(committed), Some(modes)) = (
+                std::fs::read_to_string(root.join(path)),
+                git(root, &["show", &format!("HEAD:./{path}")]),
+                git(root, &["diff", "HEAD", "--summary", "--", path]),
+            ) else {
+                return false;
+            };
+            let expected = moved
+                .iter()
+                .filter(|(_, from)| is_pkl(from))
+                .filter(|(to, from)| text_with_import(&disk, from, to) == disk)
+                .fold(committed, |text, (to, from)| {
+                    text_with_import(&text, from, to)
+                });
+            modes.is_empty() && disk == expected
         });
     }
 
@@ -121,10 +149,11 @@ impl Unfinished<'_> {
         let gone = |path| self.deleted.contains(path) || self.moved.values().any(|f| *f == path);
         let rendered = self.rendered.contains(path);
         let moved = self.moved.contains_key(path);
+        let repointed = self.repointed.contains(path);
         let expected = match state {
             " D" | "D " => gone(path),
-            " M" => rendered,
-            _ if state.ends_with(' ') => rendered || moved,
+            " M" => rendered || repointed,
+            _ if state.ends_with(' ') => rendered || moved || repointed,
             _ if state.ends_with('M') => rendered && moved,
             _ => false,
         };
@@ -144,6 +173,7 @@ pub fn render_delete_guard(
         return delete_guard(root, paths);
     }
     unfinished.verify_moves(root);
+    unfinished.verify_imports(root);
     let mut reasons =
         unclean_tree_but(root, "deleted", &|path| !paths.contains(&path), &unfinished);
     reasons.extend(untracked(root, paths, "it is never deleted"));
@@ -590,7 +620,7 @@ mod tests {
         assert!(reasons[0].contains(".mise.toml"), "{reasons:?}");
     }
 
-    /// The status lines `Unfinished` accounts for: `r` equals the render, `d` is a deleted orphan, `o` was moved to `m`, and `mr`
+    /// The status lines `Unfinished` accounts for: `i` had its imports rewritten, `r` equals the render, `d` is a deleted orphan, `o` was moved to `m`, and `mr`
     /// was moved from `x` and already holds the render.
     #[test]
     fn a_status_line_is_the_interrupted_renders_only_when_nothing_of_the_owners_is_in_it() {
@@ -598,6 +628,7 @@ mod tests {
             rendered: ["r", "mr"].into(),
             deleted: ["d"].into(),
             moved: [("m", "o"), ("mr", "x")].into(),
+            repointed: ["i"].into(),
         };
         for line in [
             " M r",
@@ -612,12 +643,17 @@ mod tests {
             "AM mr",
             "R  d -> r",
             "R  x -> m",
+            " M i",
+            "M  i",
         ] {
             assert!(unfinished.made(line), "{line}");
         }
         for line in [
             " M other",
             "MM r",
+            "MM i",
+            " D i",
+            "R  other -> i",
             "AM r",
             " T r",
             " D r",
@@ -668,6 +704,83 @@ mod tests {
             ["the tracked tree is not clean, commit or stash first:\n    D  o"],
             "nothing is staged at the new path"
         );
+    }
+
+    #[test]
+    fn a_rewritten_import_counts_only_when_nothing_else_in_the_file_changed() {
+        let committed = "import \"a.pkl\"\nimport \"b.pkl\"\nimport \"c.toml\"\nx = 1\n";
+        let kept = |disk: &str, prepare: &dyn Fn(&Path)| {
+            let repo = git_repo(&[
+                ("a.pkl", "a\n"),
+                ("b.pkl", "b\n"),
+                ("c.toml", "c\n"),
+                ("hk.pkl", committed),
+            ]);
+            std::fs::create_dir(repo.root.join("m")).unwrap();
+            for name in ["a.pkl", "b.pkl", "c.toml"] {
+                git(&repo.root, &["mv", name, &format!("m/{name}")]);
+            }
+            put(&repo.root, "hk.pkl", disk);
+            prepare(&repo.root);
+            let mut unfinished = Unfinished {
+                moved: [
+                    ("m/a.pkl", "a.pkl"),
+                    ("m/b.pkl", "b.pkl"),
+                    ("m/c.toml", "c.toml"),
+                ]
+                .into(),
+                repointed: ["hk.pkl", "missing.pkl"].into(),
+                ..Unfinished::default()
+            };
+            unfinished.verify_moves(&repo.root);
+            unfinished.verify_imports(&repo.root);
+            assert!(!unfinished.repointed.contains("missing.pkl"));
+            unfinished.repointed.contains("hk.pkl")
+        };
+        let nothing = |_: &Path| {};
+        let one = committed.replace("a.pkl", "m/a.pkl");
+        let both = one.replace("b.pkl", "m/b.pkl");
+        assert!(kept(committed, &nothing), "no import rewritten yet");
+        assert!(kept(&one, &nothing), "stopped between two moves");
+        assert!(kept(&both, &nothing));
+        for (disk, why) in [
+            (both.replace("= 1", "= 2"), "an owner's line"),
+            (format!("{both}\n"), "an added line"),
+            (both.replace("m/a.pkl", "n/a.pkl"), "another target"),
+            (
+                both.replace("c.toml", "m/c.toml"),
+                "a module that is not pkl",
+            ),
+            (String::new(), "a truncated file"),
+        ] {
+            assert!(!kept(&disk, &nothing), "{why}");
+        }
+        let staged_owner_module = |root: &Path| {
+            put(root, "m/a.pkl", "mine\n");
+            git(root, &["add", "m/a.pkl"]);
+        };
+        assert!(!kept(&both, &staged_owner_module), "a move not verified");
+        let executable = |root: &Path| {
+            use std::os::unix::fs::PermissionsExt as _;
+            let mode = std::fs::Permissions::from_mode(0o755);
+            std::fs::set_permissions(root.join("hk.pkl"), mode).unwrap();
+        };
+        assert!(!kept(&both, &executable), "a changed mode");
+    }
+
+    #[test]
+    fn an_import_the_owner_pointed_back_at_the_old_path_is_an_edit() {
+        let repo = git_repo(&[("a.pkl", "a\n"), ("hk.pkl", "import \"m/a.pkl\"\n")]);
+        std::fs::create_dir(repo.root.join("m")).unwrap();
+        git(&repo.root, &["mv", "a.pkl", "m/a.pkl"]);
+        put(&repo.root, "hk.pkl", "import \"a.pkl\"\n");
+        let mut unfinished = Unfinished {
+            moved: [("m/a.pkl", "a.pkl")].into(),
+            repointed: ["hk.pkl"].into(),
+            ..Unfinished::default()
+        };
+        unfinished.verify_imports(&repo.root);
+        assert!(unfinished.repointed.is_empty());
     }
 
     #[test]

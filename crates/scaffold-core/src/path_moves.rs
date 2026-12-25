@@ -113,6 +113,20 @@ pub fn git_move(root: &Path, from: &str, to: &str) -> Result<(), String> {
         .ok_or_else(|| format!("git mv {from} {to} failed"))
 }
 
+/// Whether a file is pkl: only a moved pkl module is imported, so only its move rewrites anything.
+pub(crate) fn is_pkl(path: &str) -> bool {
+    Path::new(path).extension().is_some_and(|e| e == "pkl")
+}
+
+/// The files [`repoint`] rewrites: the seeded pkl files at the root.
+pub(crate) fn importers(contract: &Contract) -> impl Iterator<Item = &str> {
+    contract
+        .files
+        .iter()
+        .filter(|f| f.class == FileClass::Seed && is_pkl(&f.path) && !f.path.contains('/'))
+        .map(|f| f.path.as_str())
+}
+
 /// Keeps the seeded pkl files at the root importing a moved pkl module: they are the repository's own, so `render` rewrites
 /// nothing else in them.
 ///
@@ -127,20 +141,6 @@ pub fn repoint(contract: &Contract, root: &Path, from: &str, to: &str) -> Result
         crate::relocate::rewrite_import(&file, from, to).map_err(|e| e.to_string())?;
     }
     Ok(())
-}
-
-/// Whether a file is pkl: only a moved pkl module is imported, so only its move rewrites anything.
-pub(crate) fn is_pkl(path: &str) -> bool {
-    Path::new(path).extension().is_some_and(|e| e == "pkl")
-}
-
-/// The files [`repoint`] rewrites: the seeded pkl files at the root.
-pub(crate) fn importers(contract: &Contract) -> impl Iterator<Item = &str> {
-    contract
-        .files
-        .iter()
-        .filter(|f| f.class == FileClass::Seed && is_pkl(&f.path) && !f.path.contains('/'))
-        .map(|f| f.path.as_str())
 }
 
 /// Puts back every file that a version newer than `target` moved, for a downgrade: the older package does not know the list.

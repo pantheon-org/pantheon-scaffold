@@ -2,15 +2,16 @@
 
 - **Status:** Proposed
 - **Date:** 2026-12-24
-- **Provenance:** The owner decided on 2026-12-24, in the project chat, that consumer config goes under `.scaffold/` rather than
-  `.config/`, that the enforce, warn and migrate approach of [#394](https://github.com/pantheon-org/pantheon-scaffold/issues/394)
+- **Provenance:** The owner decided on 2026-12-24, in the project chat, that the enforce, warn and migrate approach of [#394](https://github.com/pantheon-org/pantheon-scaffold/issues/394)
   stands, that `.rumdl.toml` stays at the root, and that this work starts. The mechanism below is recommended and not yet decided.
+  Where each file goes is [ADR-0081](0081-keep-ci-tool-config-under-github-and-only-scaffold-files-under-scaffold.md), which
+  replaces this page's first wording that all consumer config goes under `.scaffold/`.
 
 ## Context
 
 The package can render a file at a new path, but it cannot move one in a consumer. An orphaned owned file is deleted, an edited
 seed stays behind while a fresh one appears at the new path, and `check` looks only at the files the contract renders. No tool
-looks in `.scaffold/` by itself, so a copy left at the root is what a direct or editor run reads while CI reads the new one.
+looks in a new folder by itself, so a copy left at the root is what a direct or editor run reads while CI reads the new one.
 [ADR-0062](0062-keep-a-consumers-scaffold-files-under-scaffold-and-move-them-on-render.md) moved a consumer's inputs and the
 runner's manifest with code of its own, which names fixed paths and cannot describe a file the package renders.
 
@@ -40,10 +41,9 @@ Enforcement, warnings and migration ship in one release.
 
 - **Fixed paths in the runner, as ADR-0062 has.** Lost: every later move would need a runner change, and the runner would name
   files that only the package knows about.
-- **Move the files under `.config/`.** Lost: the owner chose `.scaffold/`.
 - **Move in `upgrade` or `migrate` only.** Lost for the reason ADR-0062 records: the first upgrade across a release is run by
   the old runner, which only calls the new runner's `render`.
-- **Move `.rumdl.toml` under `.scaffold/` as well.** Lost: the owner kept it at the root, because a direct or editor run would
+- **Move `.rumdl.toml` out of the root as well.** Lost: the owner kept it at the root, because a direct or editor run would
   silently use the default rules.
 
 ## Consequences

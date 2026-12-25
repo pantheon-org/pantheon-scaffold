@@ -1,5 +1,33 @@
 # Changelog
 
+## [0.11.0](https://github.com/pantheon-org/pantheon-scaffold/compare/v0.10.0...v0.11.0) (2026-12-24)
+
+
+### ⚠ BREAKING CHANGES
+
+* **reporting:** keep one notice under the description, only when a check needs action ([#859](https://github.com/pantheon-org/pantheon-scaffold/issues/859))
+* **layout:** the contract is version 4, so an older runner needs upgrading with the package.
+* **aislop:** run the official scanaislop/aislop action instead of a pinned npx ([#845](https://github.com/pantheon-org/pantheon-scaffold/issues/845))
+
+### Features
+
+* add an opt-in agent-policy Builtin that gates pull requests on their diff ([#857](https://github.com/pantheon-org/pantheon-scaffold/issues/857)) ([591f2a6](https://github.com/pantheon-org/pantheon-scaffold/commit/591f2a6a7527cb688508bab35188ae6e4566b6b6))
+* **agent-policy:** approve a flagged pull request with one mise task ([#873](https://github.com/pantheon-org/pantheon-scaffold/issues/873)) ([76c3c85](https://github.com/pantheon-org/pantheon-scaffold/commit/76c3c8543352ee6789056677ad2d7b709a0b0257))
+* **aislop:** run the official scanaislop/aislop action instead of a pinned npx ([#845](https://github.com/pantheon-org/pantheon-scaffold/issues/845)) ([9267532](https://github.com/pantheon-org/pantheon-scaffold/commit/9267532aaba49d8c01e715316e608670aacb9fb1))
+* **cli:** ask about telemetry, print the report and warn when it cannot be sent ([#842](https://github.com/pantheon-org/pantheon-scaffold/issues/842)) ([f3dc2a4](https://github.com/pantheon-org/pantheon-scaffold/commit/f3dc2a4a7a97456092259091aa29d39fa668f053))
+* **issue-review:** fall back to a free OpenCode model when the primary fails ([#840](https://github.com/pantheon-org/pantheon-scaffold/issues/840)) ([f2067e3](https://github.com/pantheon-org/pantheon-scaffold/commit/f2067e3efed79a8399e5f6c50e098dc072bc8ef4))
+* **layout:** move a file the package has moved, and fail check until it is ([#850](https://github.com/pantheon-org/pantheon-scaffold/issues/850)) ([f101b24](https://github.com/pantheon-org/pantheon-scaffold/commit/f101b24e7f6d5cce159f6ff8b8066d96fb29903f))
+* **reporting:** keep one notice under the description, only when a check needs action ([#859](https://github.com/pantheon-org/pantheon-scaffold/issues/859)) ([4f5d4d6](https://github.com/pantheon-org/pantheon-scaffold/commit/4f5d4d65d83fde49e9febd672094ea0840b4694f))
+
+
+### Bug Fixes
+
+* **agent-policy:** start the gate on workflow_run, and update rulesets with one task ([#863](https://github.com/pantheon-org/pantheon-scaffold/issues/863)) ([2f2ff9b](https://github.com/pantheon-org/pantheon-scaffold/commit/2f2ff9badbc7349c46550fd27e6bd407c0dce497))
+* **ci:** let the release PR comment post and keep the bot issue answer readable ([#855](https://github.com/pantheon-org/pantheon-scaffold/issues/855)) ([974304c](https://github.com/pantheon-org/pantheon-scaffold/commit/974304c58da0ee173e4177bc9f560946b295b17c))
+* **ci:** mark arbitre for the notice only on lines a pull request changes ([#871](https://github.com/pantheon-org/pantheon-scaffold/issues/871)) ([715616d](https://github.com/pantheon-org/pantheon-scaffold/commit/715616db2a3cd26fb5cf21e7438328342737853f))
+* **ci:** retry and report release runs that lose a job to a missing runner ([#847](https://github.com/pantheon-org/pantheon-scaffold/issues/847)) ([006dc44](https://github.com/pantheon-org/pantheon-scaffold/commit/006dc44c84236ab0211a6f07475db630037142bb))
+* **render:** let an upgrade's render move and delete while its pins are uncommitted ([#860](https://github.com/pantheon-org/pantheon-scaffold/issues/860)) ([9172371](https://github.com/pantheon-org/pantheon-scaffold/commit/9172371cd8bd48f7e8e1e0d1fda00d0e0a6bf629))
+
 ## [0.10.0](https://github.com/pantheon-org/pantheon-scaffold/compare/v0.9.0...v0.10.0) (2026-12-24)
 
 

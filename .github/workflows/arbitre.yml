@@ -60,7 +60,7 @@ jobs:
         # 0 is clean and 1 is findings; anything else means arbitre did not run.
         [ "$rc" -le 1 ]
     # The checks notice reads the step below by its name (.github/scripts/checks-summary.sh).
-    - name: Check for findings on changed files
+    - name: Check for findings on changed lines
       id: report
       if: github.event_name == 'pull_request'
       continue-on-error: true
@@ -71,4 +71,4 @@ jobs:
       run: bash .github/scripts/arbitre-needs-look.sh "$RUNNER_TEMP/arbitre.txt"
     - name: Needs a look
       if: steps.report.outputs.needs_look == 'true'
-      run: echo "arbitre reported findings on files this pull request changes; see the annotations on the diff."
+      run: echo "arbitre reported findings on lines this pull request changes; see the annotations on the diff."

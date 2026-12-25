@@ -47,7 +47,7 @@ Respect these, in this order of use:
 - `.agents/skills/`: shared skill definitions, one folder per skill with a `SKILL.md`. The `skills-audit` pre-push step and CI's `Audit skills` job fail a skill graded below B ([docs/agent-skills.md](docs/agent-skills.md)).
 - `.agents/agents/`: shared agent definitions, one Markdown file per agent.
 - `CLAUDE.md`: Claude Code's entry point; it imports `AGENTS.md`, and `.claude/rules` is a symlink to `.agents/rules`.
-- `opencode.jsonc`: OpenCode's own project configuration; it loads this file and `.agents/rules/*.md`.
+- `.opencode/opencode.jsonc`: OpenCode's own project configuration; it loads this file and `.agents/rules/*.md`.
 
 ## Agent Workflow
 

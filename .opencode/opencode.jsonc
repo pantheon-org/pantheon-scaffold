@@ -10,7 +10,7 @@
   // the automatic handover never fires. OpenCode keeps one instance of the listed package.
   "plugins": [
     "@slkiser/opencode-quota",
-    { "package": "./.opencode/plugins/handover", "options": { "thresholdPercent": 90 } }
+    { "package": "./plugins/handover", "options": { "thresholdPercent": 90 } }
   ],
   // Put local worktrees in the project, and keep the nested checkouts out of Git.
   "worktree": {

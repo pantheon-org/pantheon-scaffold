@@ -23,7 +23,7 @@ The shared skills live under `.agents/skills/`, one folder per skill. This page 
 
 `SKILL.md` carries `name` and `description` in its frontmatter. The description is the trigger: it says what the skill does and when to reach for it, because nothing else is read until the skill is chosen.
 
-A skill is stored once, under `.agents/`, and linked everywhere else ([agent-artifacts.md](../.agents/rules/agent-artifacts.md)). `.claude/skills` is a symlink to it and `opencode.jsonc` lists it, so a copy in a tool-specific folder is a second version that will drift.
+A skill is stored once, under `.agents/`, and linked everywhere else ([agent-artifacts.md](../.agents/rules/agent-artifacts.md)). `.claude/skills` is a symlink to it and `.opencode/opencode.jsonc` lists it, so a copy in a tool-specific folder is a second version that will drift.
 
 ## The gate
 

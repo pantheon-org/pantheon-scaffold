@@ -308,7 +308,7 @@ fn targets() -> Value {
     json!([
         { "os": "ubuntu-latest", "target": "linux-x64", "mise_env": "rust-build" },
         { "os": "ubuntu-24.04-arm", "target": "linux-arm64", "mise_env": "rust-build" },
-        // Cross-built with cargo-zigbuild: no job before publication waits for a Mac (ADR-0079).
+        // Cross-built with cargo-zigbuild: no job before publication waits for a Mac (ADR-0080).
         { "os": "ubuntu-latest", "target": "darwin-arm64", "mise_env": "rust-build" },
         // Windows builds natively with MSVC (no zig), and its lock holds only some tools, so it installs the ones it names.
         { "os": "windows-latest", "target": "windows-x64", "exe": ".exe", "mise_tools": "pkl" },
@@ -334,7 +334,7 @@ fn the_runner_is_built_on_a_machine_of_each_target_in_a_matrix_and_a_failure_on_
     );
 }
 
-// ADR-0079: a missing macOS runner must not stop a release from being published.
+// ADR-0080: a missing macOS runner must not stop a release from being published.
 #[test]
 fn no_job_the_release_job_waits_for_runs_on_macos() {
     let mut waiting = needs(WF.job("release"));
@@ -357,7 +357,7 @@ fn no_job_the_release_job_waits_for_runs_on_macos() {
     }
 }
 
-// ADR-0079: the macOS binary is run on a Mac after publication, and a failure keeps the release a pre-release (ADR-0046).
+// ADR-0080: the macOS binary is run on a Mac after publication, and a failure keeps the release a pre-release (ADR-0046).
 #[test]
 fn verify_release_runs_the_smoke_suite_on_the_published_macos_binary() {
     let steps = WF.steps("verify-release");
@@ -865,7 +865,7 @@ fn the_old_consumer_verify_release_upgrades_from_has_the_pins_where_the_runner_r
     assert_eq!(pins.runner_version, "0.0.0");
 }
 
-// ADR-0079: cargo-zigbuild links the released macOS binary, so it is pinned and checksummed like zig.
+// ADR-0080: cargo-zigbuild links the released macOS binary, so it is pinned and checksummed like zig.
 #[test]
 fn cargo_zigbuild_is_pinned_to_one_exact_version_with_a_checksum_for_each_platform() {
     let tool = "aqua:rust-cross/cargo-zigbuild";

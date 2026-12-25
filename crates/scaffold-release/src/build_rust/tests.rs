@@ -112,7 +112,7 @@ fn a_linux_build_compiles_its_c_code_with_a_zig_cc_wrapper_for_its_own_target_an
     assert_eq!(p("darwin-arm64").wrapper, None);
 }
 
-// ADR-0079: cargo-zigbuild links the macOS binary on a Linux machine, and the minimum macOS version stays the one rustc gave a native
+// ADR-0080: cargo-zigbuild links the macOS binary on a Linux machine, and the minimum macOS version stays the one rustc gave a native
 // build.
 #[test]
 fn the_macos_build_runs_through_cargo_zigbuild_for_macos_11() {

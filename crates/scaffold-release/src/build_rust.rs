@@ -1,5 +1,5 @@
 //! `scaffold-release build-rust`: builds the runner for one release target, on a machine of that target (the macOS one on a Linux
-//! machine too, ADR-0079), and puts it where the release expects it: one file named `pantheon-scaffold-<target>`. Ported from `runner/scripts/build-rust.ts` (Phase 5 of
+//! machine too, ADR-0080), and puts it where the release expects it: one file named `pantheon-scaffold-<target>`. Ported from `runner/scripts/build-rust.ts` (Phase 5 of
 //! `docs/ts-tooling-rust-port.md`). The release workflow and the pull request checks both run it, so a pull request builds the release
 //! binary exactly as a tag will.
 //!

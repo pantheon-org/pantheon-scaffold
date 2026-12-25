@@ -3,7 +3,7 @@ name: release
 # A v-tag push publishes a pre-release of the package and the runner binaries, together, under the version in pkl/PklProject.
 # Run by hand it is a dry run: everything is built, tested and assembled, and nothing is attested or published.
 # The runner is the Rust one (crates/scaffold-cli), built natively on each target but macOS, which is cross-built on Linux so that no
-# job before publication waits for a Mac (ADR-0079); the pkl package is built on its own.
+# job before publication waits for a Mac (ADR-0080); the pkl package is built on its own.
 on:
   push:
     tags: ["v[0-9]*"]
@@ -145,7 +145,7 @@ jobs:
           if-no-files-found: error
 
   # The runner is built on a machine of each target, except macOS: cargo-zigbuild cross-builds that one on Linux, so that no job before
-  # publication waits for a Mac (ADR-0079), and verify-release runs it on a Mac afterwards. The Linux binaries are static musl builds, so
+  # publication waits for a Mac (ADR-0080), and verify-release runs it on a Mac afterwards. The Linux binaries are static musl builds, so
   # they run on any distribution. The script that builds one is the one ci.yml runs on the release pull request.
   build:
     name: Build the runner ${{ matrix.target }}
@@ -212,7 +212,7 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
-  # The macOS binary is not here: it is smoke tested by verify-release, after publication (ADR-0079).
+  # The macOS binary is not here: it is smoke tested by verify-release, after publication (ADR-0080).
   smoke:
     name: Smoke test ${{ matrix.target }}
     needs: [prepare, build]
@@ -409,7 +409,7 @@ jobs:
           printf '[tools]\n"github:%s" = "0.0.0"\n' "$REPO" > "$RUNNER_TEMP/old/.mise.toml"
           cd "$RUNNER_TEMP/consumer"
           mise x -- pantheon-scaffold upgrade "$VERSION" --dry-run --root "$RUNNER_TEMP/old"
-      # The macOS binary is cross-built on Linux, so this is where it first runs on a Mac (ADR-0079). A failure leaves the release a
+      # The macOS binary is cross-built on Linux, so this is where it first runs on a Mac (ADR-0080). A failure leaves the release a
       # pre-release: promote.yml refuses a release run that did not succeed.
       - name: Check out the tagged commit for the smoke suite
         if: runner.os == 'macOS'

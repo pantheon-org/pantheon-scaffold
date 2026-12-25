@@ -428,7 +428,7 @@ jobs:
 
   # The features (features/*.feature), run against the Rust build: every scenario, nothing skipped. One definition lives in
   # features-rust.yml, shared with features-macos.yml. Here they run on the two Linux targets only: they test behaviour that does not depend
-  # on the platform, and a lost macOS runner must not turn `main` red, so macOS runs nightly (ADR-0079). The release pull request
+  # on the platform, and a lost macOS runner must not turn `main` red, so macOS runs nightly (ADR-0080). The release pull request
   # cross-builds the macOS binary (rust-binary), and verify-release smoke tests the published one on a Mac.
   features-rust:
     name: Features (Rust) ${{ matrix.target }}
@@ -525,7 +525,7 @@ jobs:
 
   # The release binary, built the way a release builds it (scaffold-release build-rust: static musl on Linux with zig cc, macOS with
   # cargo zigbuild on Linux),
-  # with the smoke suite (scaffold-release smoke) run against it, except macOS, which cannot run here (ADR-0079). It runs on the release pull request only, so a build
+  # with the smoke suite (scaffold-release smoke) run against it, except macOS, which cannot run here (ADR-0080). It runs on the release pull request only, so a build
   # that fails is found before the tag. An ordinary pull request and `main` do not build it: the macOS arm64 runners queue for 15 minutes or
   # more and a change almost never breaks the build (issue #583). The release workflow runs the same steps on a tag.
   rust-binary:

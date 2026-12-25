@@ -287,7 +287,7 @@ fn the_macos_build_needs_no_zig_and_is_not_checked_for_being_static() {
     assert!(!s.root.path().join("target/zig-cc").exists());
 }
 
-// ADR-0079: a Linux machine cross-builds the macOS binary. It cannot run it, so it checks the file header instead.
+// ADR-0080: a Linux machine cross-builds the macOS binary. It cannot run it, so it checks the file header instead.
 #[test]
 fn a_linux_machine_cross_builds_the_macos_binary_with_cargo_zigbuild_and_does_not_run_it() {
     if !LINUX || host().is_none() {

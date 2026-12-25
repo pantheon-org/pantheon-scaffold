@@ -1,4 +1,4 @@
-# ADR-0079: Publish releases without waiting for a macOS runner
+# ADR-0080: Publish releases without waiting for a macOS runner
 
 - **Status:** Accepted
 - **Date:** 2026-12-25

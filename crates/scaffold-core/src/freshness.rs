@@ -92,6 +92,8 @@ pub struct CheckOptions<'a> {
     pub max_age_days: u64,
     pub attempts: u32,
     pub delay: Duration,
+    /// Waits between two attempts. Injected so a test can record the waits instead of timing them.
+    pub sleep: &'a dyn Fn(Duration),
 }
 
 impl std::fmt::Debug for CheckOptions<'_> {
@@ -130,7 +132,7 @@ pub fn check_freshness(opts: &CheckOptions) -> Result<Freshness, FreshnessError>
                     opts.url
                 )));
             }
-            Err(_) => std::thread::sleep(opts.delay),
+            Err(_) => (opts.sleep)(opts.delay),
         }
     }
     let text = fetched.expect("the last attempt either returns an error or has the text");
@@ -162,7 +164,7 @@ pub fn check_freshness(opts: &CheckOptions) -> Result<Freshness, FreshnessError>
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::cell::Cell;
+    use std::cell::{Cell, RefCell};
     use time::macros::datetime;
 
     const NOW: OffsetDateTime = datetime!(2026-11-08 12:00:00 UTC);
@@ -178,6 +180,7 @@ mod tests {
             max_age_days: 7,
             attempts: 3,
             delay: Duration::ZERO,
+            sleep: &|_| {},
         };
         assert_eq!(
             format!("{opts:?}"),
@@ -210,6 +213,7 @@ mod tests {
             max_age_days,
             attempts: 3,
             delay: Duration::from_millis(1),
+            sleep: &|_| {},
         })
     }
 
@@ -377,6 +381,7 @@ mod tests {
             max_age_days: 30,
             attempts: 3,
             delay: Duration::from_millis(1),
+            sleep: &|_| {},
         });
         assert_eq!(r.unwrap().state, State::Fresh);
         assert_eq!(calls.get(), 3);
@@ -396,6 +401,7 @@ mod tests {
             max_age_days: 30,
             attempts: 3,
             delay: Duration::from_millis(1),
+            sleep: &|_| {},
         });
         assert_eq!(
             r.unwrap_err().to_string(),
@@ -418,6 +424,7 @@ mod tests {
             max_age_days: 30,
             attempts: 0,
             delay: Duration::ZERO,
+            sleep: &|_| {},
         });
         assert_eq!(
             r.unwrap_err().to_string(),
@@ -428,23 +435,19 @@ mod tests {
 
     #[test]
     fn a_wait_happens_between_attempts_and_not_after_the_last() {
-        let fetcher = |_: &str| Err("x".to_owned());
-        let started = std::time::Instant::now();
-        let options = CheckOptions {
-            fetcher: &fetcher,
+        let delay = Duration::from_secs(2);
+        let waits = RefCell::new(Vec::new());
+        let result = check_freshness(&CheckOptions {
+            fetcher: &|_| Err("x".to_owned()),
             url: "u",
             now: NOW,
             max_age_days: 30,
             attempts: 3,
-            delay: Duration::from_millis(1000),
-        };
-        let _ = check_freshness(&options);
-        let took = started.elapsed();
-        // Two waits take 2 s and a third would take 3 s. The 0.8 s margin absorbs the overrun of a sleep on a busy machine, where
-        // the pre-push hook runs this test at background priority: with 300 ms waits and an 80 ms margin it overran by up to
-        // 94 ms at a load average of 8 to 10 and refused pushes that changed nothing here.
-        assert!(took >= Duration::from_millis(2000), "{took:?}");
-        assert!(took < Duration::from_millis(2800), "{took:?}");
+            delay,
+            sleep: &|wait| waits.borrow_mut().push(wait),
+        });
+        assert!(result.is_err());
+        assert_eq!(waits.into_inner(), [delay, delay]);
     }
 
     #[test]
@@ -461,6 +464,7 @@ mod tests {
             max_age_days: 30,
             attempts: 3,
             delay: Duration::from_millis(1),
+            sleep: &|_| {},
         });
         assert_eq!(
             r.unwrap_err().to_string(),

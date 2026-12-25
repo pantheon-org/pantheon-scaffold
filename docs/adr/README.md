@@ -98,3 +98,4 @@ Where the other kinds of record live:
 | [0077](0077-judge-pull-requests-from-the-default-branch-on-workflow-run.md) | Judge pull requests from the default branch on workflow_run | Accepted | 2026-12-24 |
 | [0078](0078-check-crate-dependency-direction-with-a-test-over-cargo-metadata.md) | Check crate dependency direction with a test over cargo metadata | Accepted | 2026-12-24 |
 | [0079](0079-scan-this-repositorys-rust-weekly-with-codeql.md) | Scan this repository's Rust weekly with CodeQL | Accepted | 2026-12-24 |
+| [0080](0080-publish-releases-without-waiting-for-a-macos-runner.md) | Publish releases without waiting for a macOS runner | Accepted | 2026-12-25 |

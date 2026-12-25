@@ -2,7 +2,7 @@
 #
 # retry-runnerless-jobs.sh
 #
-# Re-runs the failed jobs of a finished `ci`, `mutation` or `release` run when every one of them is a macOS job that never got a runner: GitHub
+# Re-runs the failed jobs of a finished `ci`, `mutation`, `release` or `features-macos` run when every one of them is a macOS job that never got a runner: GitHub
 # sometimes cancels the `macos-latest` job of a pull request after it waited for a machine that never came, and the red check says nothing
 # about the change. Run by .github/workflows/retry-runnerless.yml when a run of a workflow it watches completes without success.
 #

@@ -4,6 +4,8 @@ Issue #454. This is a measurement and a recommendation, not a workflow change: n
 
 **Update, 18-12-2026.** The measurements below describe `main` as it was on 15-12-2026, when every pull request built the release binary for all three targets. Since [#583](https://github.com/pantheon-org/pantheon-scaffold/issues/583) the `rust-binary` job runs only on the release pull request ([ADR-0050](adr/0050-build-release-binaries-on-the-release-pull-request-not-on-every-pull-request.md)), so the darwin binary job is no longer on the critical path of an ordinary pull request and the options that target `rust-binary` now apply to the release pull request only.
 
+**Update, 25-12-2026.** No pull request, push to `main` or job before publication waits for a macOS runner: darwin-arm64 is cross-built on Linux, its smoke suite runs in `verify-release` and its features run nightly ([ADR-0080](adr/0080-publish-releases-without-waiting-for-a-macos-runner.md)).
+
 ## Recommendation
 
 Do these first, in order. The first two need no extra runner or third-party service.

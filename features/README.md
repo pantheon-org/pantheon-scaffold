@@ -13,7 +13,7 @@ SCAFFOLD_BIN="$PWD/target/debug/pantheon-scaffold" cargo test -p scaffold-featur
 
 Give `SCAFFOLD_BIN` as an absolute path. Cargo runs the harness from `crates/scaffold-features/`, so a path relative to the repository root is not found and every scenario fails at its first step.
 
-CI builds the runner and runs the features on `linux-x64`, `linux-arm64` and `darwin-arm64`; a release binary is built by `scaffold-release build-rust` and checked by `scaffold-release smoke`.
+CI builds the runner and runs the features on `linux-x64` and `linux-arm64`, and nightly on `darwin-arm64` (`features-macos.yml`); a release binary is built by `scaffold-release build-rust` and checked by `scaffold-release smoke`.
 
 ### The baseline
 

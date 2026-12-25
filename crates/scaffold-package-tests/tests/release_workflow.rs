@@ -308,7 +308,8 @@ fn targets() -> Value {
     json!([
         { "os": "ubuntu-latest", "target": "linux-x64", "mise_env": "rust-build" },
         { "os": "ubuntu-24.04-arm", "target": "linux-arm64", "mise_env": "rust-build" },
-        { "os": "macos-latest", "target": "darwin-arm64", "mise_env": "rust-build" },
+        // Cross-built with cargo-zigbuild: no job before publication waits for a Mac (ADR-0080).
+        { "os": "ubuntu-latest", "target": "darwin-arm64", "mise_env": "rust-build" },
         // Windows builds natively with MSVC (no zig), and its lock holds only some tools, so it installs the ones it names.
         { "os": "windows-latest", "target": "windows-x64", "exe": ".exe", "mise_tools": "pkl" },
     ])
@@ -320,7 +321,59 @@ fn the_runner_is_built_on_a_machine_of_each_target_in_a_matrix_and_a_failure_on_
     let build = WF.job("build");
     assert_eq!(build["strategy"]["matrix"]["include"], targets());
     assert_eq!(build["strategy"]["fail-fast"], false);
-    assert_eq!(WF.job("smoke")["strategy"]["matrix"]["include"], targets());
+    let runnable: Vec<Value> = targets()
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|t| t["target"] != "darwin-arm64")
+        .cloned()
+        .collect();
+    assert_eq!(
+        WF.job("smoke")["strategy"]["matrix"]["include"],
+        json!(runnable)
+    );
+}
+
+// ADR-0080: a missing macOS runner must not stop a release from being published.
+#[test]
+fn no_job_the_release_job_waits_for_runs_on_macos() {
+    let mut waiting = needs(WF.job("release"));
+    let mut seen = Vec::new();
+    while let Some(name) = waiting.pop() {
+        if seen.contains(&name) {
+            continue;
+        }
+        waiting.extend(needs(WF.job(&name)));
+        seen.push(name);
+    }
+    assert!(seen.iter().any(|n| n == "build"));
+    for name in seen.iter().map(String::as_str).chain(["release"]) {
+        let job = WF.job(name);
+        assert!(!job["runs-on"].to_string().contains("macos"), "{name}");
+        assert!(
+            !job["strategy"]["matrix"].to_string().contains("macos"),
+            "{name}"
+        );
+    }
+}
+
+// ADR-0080: the macOS binary is run on a Mac after publication, and a failure keeps the release a pre-release (ADR-0046).
+#[test]
+fn verify_release_runs_the_smoke_suite_on_the_published_macos_binary() {
+    let steps = WF.steps("verify-release");
+    let smoke = steps
+        .iter()
+        .find(|s| run_of(s).contains("scaffold-release smoke"))
+        .expect("the smoke step");
+    assert_eq!(smoke["if"], "runner.os == 'macOS'");
+    let run = run_of(smoke);
+    assert!(
+        run.contains("releases/download/$TAG/pantheon-scaffold-darwin-arm64"),
+        "{run}"
+    );
+    assert!(run.contains("checksums.txt"), "{run}");
+    assert!(run.contains("shasum -a 256 --check"), "{run}");
+    assert!(run.contains("--version \"$VERSION\""), "{run}");
 }
 
 #[test]
@@ -363,7 +416,7 @@ fn each_build_installs_the_pinned_rust_toolchain_builds_with_the_release_tool_an
 }
 
 #[test]
-fn nothing_cross_compiles_and_the_type_script_build_script_is_gone_from_the_release() {
+fn the_type_script_build_script_is_gone_from_the_release() {
     assert!(!WF.text.contains("bun build --compile"));
     assert!(!WF.text.contains("runner/scripts/build.ts"));
 }
@@ -427,7 +480,10 @@ fn the_rust_build_environment_pins_zig_to_one_exact_version_and_locks_it_for_the
         .parse()
         .expect("mise.rust-build.toml parses");
     let tools = toml["tools"].as_table().unwrap();
-    assert_eq!(tools.keys().collect::<Vec<_>>(), ["zig"]);
+    assert_eq!(
+        tools.keys().collect::<Vec<_>>(),
+        ["zig", "aqua:rust-cross/cargo-zigbuild"]
+    );
     let version = tools["zig"].as_str().unwrap();
     assert!(Regex::new(r"^\d+\.\d+\.\d+$").unwrap().is_match(version));
     let lock: toml::Table = read("mise.rust-build.lock")
@@ -807,4 +863,29 @@ fn the_old_consumer_verify_release_upgrades_from_has_the_pins_where_the_runner_r
         .unwrap_or_else(|e| panic!("{setup}\n{e}"));
     assert_eq!(pins.package_version, "0.0.0");
     assert_eq!(pins.runner_version, "0.0.0");
+}
+
+// ADR-0080: cargo-zigbuild links the released macOS binary, so it is pinned and checksummed like zig.
+#[test]
+fn cargo_zigbuild_is_pinned_to_one_exact_version_with_a_checksum_for_each_platform() {
+    let tool = "aqua:rust-cross/cargo-zigbuild";
+    let toml: toml::Table = read("mise.rust-build.toml")
+        .parse()
+        .expect("mise.rust-build.toml parses");
+    let version = toml["tools"][tool].as_str().unwrap();
+    assert!(Regex::new(r"^\d+\.\d+\.\d+$").unwrap().is_match(version));
+    let lock: toml::Table = read("mise.rust-build.lock")
+        .parse()
+        .expect("mise.rust-build.lock parses");
+    let entry = lock["tools"][tool].as_array().unwrap()[0]
+        .as_table()
+        .unwrap();
+    assert_eq!(entry["version"].as_str().unwrap(), version);
+    let checksum = Regex::new(r"^sha256:[0-9a-f]{64}$").unwrap();
+    for platform in ["linux-x64", "linux-arm64", "macos-arm64"] {
+        let sum = entry[&format!("platforms.{platform}")]["checksum"]
+            .as_str()
+            .unwrap_or_else(|| panic!("{platform}"));
+        assert!(checksum.is_match(sum), "{platform}");
+    }
 }

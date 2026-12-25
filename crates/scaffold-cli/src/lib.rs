@@ -1533,6 +1533,7 @@ fn run_freshness(flags: &Flags, env: &Env, io: &mut Io) -> Result<i32, String> {
         max_age_days: flags.max_age_days,
         attempts: flags.attempts,
         delay: Duration::from_secs(2),
+        sleep: &std::thread::sleep,
     };
     let result = check_freshness(&options).map_err(|e| e.to_string())?;
     let when = format!("{} day(s) ago ({})", result.age_days, result.checked_at);

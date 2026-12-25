@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 
 const WORKFLOW: &str = ".github/workflows/conflict-markers.yml";
 const SCRIPT: &str = ".github/scripts/check-conflict-markers.sh";
-const HK_SHARED: &str = "hk.shared.pkl";
+const HK_SHARED: &str = ".github/hk.shared.pkl";
 const HK_STEP: &str = "bash .github/scripts/check-conflict-markers.sh -- {{files}}";
 
 fn try_render(options: &str) -> Result<Value, String> {

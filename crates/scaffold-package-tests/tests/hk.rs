@@ -87,35 +87,44 @@ fn the_hook_files_are_the_owned_shared_steps_module_and_the_seeded_hk_pkl() {
         .filter(|p| p.contains("hk"))
         .collect();
     classes.sort();
-    assert_eq!(classes, ["owned:hk.shared.pkl", "seed:hk.pkl"]);
+    assert_eq!(classes, ["owned:.github/hk.shared.pkl", "seed:hk.pkl"]);
     let mut all = paths(&ALL);
     all.sort();
-    assert_eq!(all, ["hk.pkl", "hk.shared.pkl"]);
+    assert_eq!(all, [".github/hk.shared.pkl", "hk.pkl"]);
 }
 
 #[test]
 fn the_pre_commit_steps_are_byte_for_byte_the_ones_in_pantheon_adrs_hk_pkl() {
-    assert_eq!(sh_pre(content(&DEF, "hk.shared.pkl")), up_pre(&upstream()));
+    assert_eq!(
+        sh_pre(content(&DEF, ".github/hk.shared.pkl")),
+        up_pre(&upstream())
+    );
 }
 
 #[test]
 fn the_pre_push_steps_with_the_default_features_are_byte_for_byte_the_ones_in_pantheon_adrs_hk_pkl()
 {
     assert_eq!(
-        sh_push(content(&DEF, "hk.shared.pkl")),
+        sh_push(content(&DEF, ".github/hk.shared.pkl")),
         up_push(&upstream())
     );
 }
 
 #[test]
 fn the_pre_push_steps_with_all_features_are_byte_for_byte_the_ones_in_the_library_repos_hk_pkl() {
-    assert_eq!(sh_push(content(&ALL, "hk.shared.pkl")), up_push(&kit()));
+    assert_eq!(
+        sh_push(content(&ALL, ".github/hk.shared.pkl")),
+        up_push(&kit())
+    );
 }
 
 #[test]
 fn the_pre_commit_steps_differ_from_the_library_repos_only_by_one_comment_which_is_wording_tied_to_github_actionlint_yaml()
  {
-    let (removed, added) = line_diff(&up_pre(&kit()), &sh_pre(content(&ALL, "hk.shared.pkl")));
+    let (removed, added) = line_diff(
+        &up_pre(&kit()),
+        &sh_pre(content(&ALL, ".github/hk.shared.pkl")),
+    );
     assert_eq!(
         removed,
         [
@@ -150,14 +159,14 @@ fn the_seeded_hk_pkl_pins_the_hk_config_package_imports_the_shared_module_and_ho
         seed.split('\n').next().unwrap(),
         "amends \"package://github.com/jdx/hk/releases/download/v1.49.0/hk@1.49.0#/Config.pkl\""
     );
-    assert!(seed.contains("import \"hk.shared.pkl\" as shared"));
+    assert!(seed.contains("import \".github/hk.shared.pkl\" as shared"));
     assert!(!seed.contains("[\"rustfmt\"]"));
     assert!(seed.contains("seeded once"));
 }
 
 #[test]
 fn the_shared_module_says_it_is_rendered_and_imports_the_same_hk_config_package() {
-    let shared = content(&DEF, "hk.shared.pkl");
+    let shared = content(&DEF, ".github/hk.shared.pkl");
     assert!(
         Regex::new(r"^// Rendered by pantheon-scaffold")
             .unwrap()

@@ -9,7 +9,7 @@ use serde_json::Value;
 
 const SCRIPT: &str = ".github/scripts/mitts-or-cargo.sh";
 const ASSET: &str = "pkl/Builtins/hk/assets/mitts-or-cargo.sh";
-const HK_SHARED: &str = "hk.shared.pkl";
+const HK_SHARED: &str = ".github/hk.shared.pkl";
 const RUST: &str = "ecosystem = \"rust\"; toolchain = \"1.96.1\"; skills = false; binary = false";
 
 fn try_render(options: &str) -> Result<Value, String> {

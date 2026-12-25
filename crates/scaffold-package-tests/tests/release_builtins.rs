@@ -118,9 +118,16 @@ fn the_seeded_release_please_files_are_seeds_differ_by_shape_and_are_skipped_by_
         (DRAFT, "simple", "."),
     ] {
         let m = render(extra);
-        assert_eq!(m["release-please-config.json"].class, "seed", "{extra}");
-        assert_eq!(m[".release-please-manifest.json"].class, "seed", "{extra}");
-        let cfg: Value = serde_json::from_str(text(&m, "release-please-config.json")).unwrap();
+        assert_eq!(
+            m[".github/release-please-config.json"].class, "seed",
+            "{extra}"
+        );
+        assert_eq!(
+            m[".github/release-please-manifest.json"].class, "seed",
+            "{extra}"
+        );
+        let cfg: Value =
+            serde_json::from_str(text(&m, ".github/release-please-config.json")).unwrap();
         let package = &cfg["packages"][path];
         assert!(!package.is_null(), "{extra}");
         let kind = if package["release-type"].is_null() {
@@ -130,21 +137,24 @@ fn the_seeded_release_please_files_are_seeds_differ_by_shape_and_are_skipped_by_
         };
         assert_eq!(kind, release_type, "{extra}");
         let manifest: Value =
-            serde_json::from_str(text(&m, ".release-please-manifest.json")).unwrap();
+            serde_json::from_str(text(&m, ".github/release-please-manifest.json")).unwrap();
         assert_eq!(manifest, json!({ ".": "0.0.0" }));
         let off = render(&format!("{extra}; seedReleaseConfig = false"));
         assert!(
-            !(off.contains_key("release-please-config.json")
-                || off.contains_key(".release-please-manifest.json")),
+            !(off.contains_key(".github/release-please-config.json")
+                || off.contains_key(".github/release-please-manifest.json")),
             "{extra}"
         );
     }
-    let dist: Value =
-        serde_json::from_str(text(&render("binary = true"), "release-please-config.json")).unwrap();
+    let dist: Value = serde_json::from_str(text(
+        &render("binary = true"),
+        ".github/release-please-config.json",
+    ))
+    .unwrap();
     assert_eq!(dist["skip-github-release"], true);
     assert!(dist["draft"].is_null());
     let draft: Value =
-        serde_json::from_str(text(&render(DRAFT), "release-please-config.json")).unwrap();
+        serde_json::from_str(text(&render(DRAFT), ".github/release-please-config.json")).unwrap();
     assert_eq!(draft["draft"], true);
     assert_eq!(draft["force-tag-creation"], true);
     assert_eq!(draft["include-component-in-tag"], false);
@@ -163,7 +173,8 @@ fn the_seeded_version_and_release_type_come_from_the_seed_options_in_every_shape
     ] {
         let seeded = format!("{extra}; seedReleaseVersion = \"1.2.2\"; seedReleaseType = \"node\"");
         let m = render(&seeded);
-        let cfg: Value = serde_json::from_str(text(&m, "release-please-config.json")).unwrap();
+        let cfg: Value =
+            serde_json::from_str(text(&m, ".github/release-please-config.json")).unwrap();
         let package = &cfg["packages"][path];
         let kind = if package["release-type"].is_null() {
             &cfg["release-type"]
@@ -172,7 +183,7 @@ fn the_seeded_version_and_release_type_come_from_the_seed_options_in_every_shape
         };
         assert_eq!(kind, "node", "{seeded}");
         let manifest: Value =
-            serde_json::from_str(text(&m, ".release-please-manifest.json")).unwrap();
+            serde_json::from_str(text(&m, ".github/release-please-manifest.json")).unwrap();
         assert_eq!(manifest, json!({ ".": "1.2.2" }), "{seeded}");
     }
 }
@@ -198,7 +209,7 @@ fn the_seed_for_this_repositorys_options_is_the_committed_release_please_config_
         "binary = false; crateName = \"pantheon-scaffold\"; releaseShape = \"draft\"; versionFile = \"pkl/PklProject\"",
     );
     assert_eq!(
-        text(&m, "release-please-config.json"),
+        text(&m, ".github/release-please-config.json"),
         read("release-please-config.json")
     );
 }

@@ -1,4 +1,4 @@
-/// The Plumber builtin: the CI/CD security scan of a repository's workflows, and the `.plumber.yaml` it reads. `Builtins.pkl` re-exports both
+/// The Plumber builtin: the CI/CD security scan of a repository's workflows, and the `.github/plumber.yaml` it reads. `Builtins.pkl` re-exports both
 /// as `plumber()` and, through `workflowFiles()`, the file. Import `Builtins.pkl`, not this file.
 @ModuleInfo { minPklVersion = "0.32.0" }
 module pantheon.scaffold.builtins.Plumber
@@ -21,14 +21,14 @@ local function gatingModel(minPoints: Int?): String =
     everything else is visible in Code Scanning and never blocks. The Plumber action
     runs with soft-fail + continue-on-error so its own A-E score gate and any
     transient runtime error never block; the ONLY blocking signal is a Critical
-    finding in the gate step below. Config lives in .plumber.yaml.
+    finding in the gate step below. Config lives in .github/plumber.yaml.
     """#
   else
     #"""
     Gating model: a Plumber score under \#(minPoints) points BLOCKS the PR (min-points
     of the Plumber action, which runs without soft-fail), and so do Critical
     findings (the gate step below). A transient scan error fails the job too.
-    Everything else is visible in Code Scanning. Config lives in .plumber.yaml.
+    Everything else is visible in Code Scanning. Config lives in .github/plumber.yaml.
     """#
 
 /// The paragraph of the header that says where the findings that do not block are shown; empty with `options.plumberComments` off.
@@ -79,7 +79,7 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
     actions, untrusted shell input, over-broad permissions). Findings surface in the
     Security tab (Code Scanning SARIF).
 
-    Runs on every pull request with its job gated on workflow and .plumber.yaml changes
+    Runs on every pull request with its job gated on workflow and .github/plumber.yaml changes
     at the job level, so the required check still reports when the diff cannot affect it.
     The weekly schedule always runs.
 
@@ -116,6 +116,7 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
           // `continue-on-error` would hide the score gate that `min-points` switches on, so it goes with `soft-fail`.
           `continue-on-error` = if (opts.plumberMinPoints == null) true else null
           `with` = new Mapping {
+            ["config-file"] = ".github/plumber.yaml"
             ["soft-fail"] = if (opts.plumberMinPoints == null) "true" else "false"
             when (opts.plumberMinPoints != null) { ["min-points"] = opts.plumberMinPoints.toString() }
             ["score-push"] = "false"
@@ -256,7 +257,7 @@ local function plumberConfig(opts: Config.Options): String =
 
 /// The verbatim configuration the workflow reads. Only a Rust repository trusts the cargo-dist and rustup URLs in it, and the `Swatinem/rust-cache` action.
 function workflowFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> = new {
-  [".plumber.yaml"] = new GenFiles.GenFile {
+  [".github/plumber.yaml"] = new GenFiles.GenFile {
     content = plumberConfig(opts)
   }
 }

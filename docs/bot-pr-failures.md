@@ -11,7 +11,7 @@ A run counts as red when it is a `pull_request` run of a watched workflow and en
 - **A `cancelled` run is not red.** `ci`, `testing` and `shell-tests` cancel a run when a newer push replaces it, so a cancel is usually a superseded run.
 - **The watched workflows** are every workflow with a `pull_request` trigger, listed by name under `workflow_run`. `tests/shell/bot-pr-failures-workflow.bats` fails when one is missing from the list, for example after a workflow is added or renamed.
 - **A stale run files nothing.** When the run's commit is no longer the pull request's head, because Renovate rebased it, the newer run decides.
-- **A macOS job with no runner files nothing yet.** When every failed job of a `ci` or `mutation` run is a macOS job that got no runner, and the run is below attempt 3, `retry-runnerless.yml` re-runs it. Nothing is filed until the retries are used up, and both scripts default to the same limit (`MAX_ATTEMPTS`, 3).
+- **A macOS job with no runner files nothing yet.** When every failed job of a `ci`, `mutation` or `features-macos` run is a macOS job that got no runner, and the run is below attempt 3, `retry-runnerless.yml` re-runs it. Nothing is filed until the retries are used up, and both scripts default to the same limit (`MAX_ATTEMPTS`, 3).
 
 Red runs on `main` are not filed here. `retry-runnerless.yml` files those, one issue per run ([runner-binary.md](runner-binary.md)).
 

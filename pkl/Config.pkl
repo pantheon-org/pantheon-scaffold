@@ -274,13 +274,13 @@ class Options {
   /// passed, needs a look, failed or running, each linked to the tool's comment or job. It runs when one of those workflows finishes
   /// (`workflow_run`), needs `pull-requests: write` and renders `checks-summary.sh`. Set false where the repository already has its own report.
   checksSummary: Boolean = true
-  /// Whether `.plumber.yaml` turns on `securityJobsMustNotBeWeakened`. Plumber rates its finding (ISSUE-410) Critical, so it blocks a pull request.
+  /// Whether `.github/plumber.yaml` turns on `securityJobsMustNotBeWeakened`. Plumber rates its finding (ISSUE-410) Critical, so it blocks a pull request.
   /// On GitHub it fires on a job with a job-level `continue-on-error: true` whose `<workflow>/<job id>` name matches a security pattern such as
   /// `*scan*` or `*-audit`: a scan that may fail without failing the run. No workflow this package renders has one, but a repository's own may,
   /// so the control is off by default and turning it on can block pull requests at once. Set it to false again and render to undo it.
   plumberSecurityJobs: Boolean = false
   /// Whether the `ctxharness` job keeps a tracked issue for agent-doc drift: one issue for a path the agent docs name that does not exist and one
-  /// for a failing assertion in `.ctxharness.yml`, opened on a pull request or a push, refreshed and closed by the run on `main`, so the drift is
+  /// for a failing assertion in `.github/ctxharness.yml`, opened on a pull request or a push, refreshed and closed by the run on `main`, so the drift is
   /// still listed after the pull request comment goes. A fork or Dependabot pull request, whose token is read-only, files nothing. Needs
   /// `issues: write` on the job and renders `ctxharness-file-issues.sh` under `.github/scripts/`. Set false to keep the report to the job summary
   /// and the pull request comment. It has no effect while `options.without` leaves `ctxharness` out.
@@ -395,7 +395,7 @@ class Options {
   /// `release` is refused where another release.yml exists: with `binary` (cargo-dist writes it) and with `releaseShape = "draft"` (your own
   /// publishing workflow).
   releaseWorkflowName: String(matches(Regex(#"^[A-Za-z0-9_-]+$"#))) = "release-please"
-  /// Whether release-please-config.json and .release-please-manifest.json are seeded (written once, never overwritten). Set it to false when the
+  /// Whether `.github/release-please-config.json` and `.github/release-please-manifest.json` are seeded (written once, never overwritten; false keeps your own at the root). Set it to false when the
   /// repository keeps its release-please configuration somewhere else.
   seedReleaseConfig: Boolean = true
   /// The version .release-please-manifest.json is seeded with, as x.y.z without a `v`. Unset, the manifest starts at `0.0.0`. `migrate` sets it
@@ -581,6 +581,8 @@ contract: Dynamic = new Dynamic {
 local movedFiles: List<Dynamic> =
   Moves.declared.toList()
     .filter((m) -> Presence.forOptions(options).has(m.builtin))
+    // A Preset that drops the file at its new path, or writes it elsewhere, has nothing to move to.
+    .filter((m) -> generated.containsKey(m.to))
     .map((m) -> new Dynamic {
       from = m.from
       to = m.to

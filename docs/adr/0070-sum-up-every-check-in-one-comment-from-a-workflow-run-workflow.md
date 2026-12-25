@@ -1,8 +1,8 @@
 # ADR-0070: Sum up every check in one notice from a workflow_run workflow
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-24
-- **Provenance:** The first form, one comment listing every check, shipped in 0.10.0 as the agent's recommendation and was still Proposed. The owner rejected it in the thread for #858 ("add very little"), agreed that the replacement speaks only when something needs action and must sit directly under the description, and chose the end of the description on 2026-12-24. The mechanism around it waits for the owner.
+- **Provenance:** The first form, one comment listing every check, shipped in 0.10.0 as the agent's recommendation and was still Proposed. The owner rejected it in the thread for #858 ("add very little"), agreed that the replacement speaks only when something needs action and must sit directly under the description, and chose the end of the description on 2026-12-24. The owner accepted this record in that thread on 2026-12-24.
 
 ## Context
 

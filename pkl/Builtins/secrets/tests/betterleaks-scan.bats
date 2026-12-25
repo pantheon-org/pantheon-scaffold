@@ -76,3 +76,12 @@ setup() {
   BASE="$FIRST" HEAD="$SECOND" run bash "$SCRIPTS/betterleaks-scan.sh"
   refute_called "--config"
 }
+
+@test "betterleaks-scan: prefers .github/betterleaks.toml over a root file" {
+  write_file .betterleaks.toml '[extend]'
+  write_file .github/betterleaks.toml '[extend]'
+  BASE="$FIRST" HEAD="$SECOND" run bash "$SCRIPTS/betterleaks-scan.sh"
+  [ "$status" -eq 0 ]
+  assert_called "--config .github/betterleaks.toml"
+  refute_called "--config .betterleaks.toml"
+}

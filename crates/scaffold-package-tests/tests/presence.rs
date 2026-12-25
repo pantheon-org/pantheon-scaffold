@@ -121,7 +121,7 @@ fn expected_a() -> Vec<Expected> {
                 sc("check-toolchain-version.sh"),
                 wf("cargo-deny.yml"),
                 wf("rust-ci.yml"),
-                "deny.toml".into(),
+                ".github/deny.toml".into(),
             ],
             true,
         ),
@@ -161,8 +161,8 @@ fn expected_a() -> Vec<Expected> {
             "ctxharness",
             &[],
             vec![
-                ".ctxharness-ignore".into(),
-                ".ctxharness.yml".into(),
+                ".github/ctxharness-ignore".into(),
+                ".github/ctxharness.yml".into(),
                 sc("ctxharness-file-issues.sh"),
                 sc("ctxharness-report.sh"),
                 wf("agent-docs.yml"),
@@ -187,7 +187,12 @@ fn expected_b() -> Vec<Expected> {
         ),
         e("dependabot", &[], vec![DEPENDABOT.into()], false),
         e("gitignore", &[], paths(&[".gitignore"]), false),
-        e("hk", &[], paths(&["hk.pkl", "hk.shared.pkl"]), false),
+        e(
+            "hk",
+            &[],
+            paths(&["hk.pkl", ".github/hk.shared.pkl"]),
+            false,
+        ),
         e(
             "inline-scripts",
             &[],
@@ -239,7 +244,7 @@ fn expected_c() -> Vec<Expected> {
             "plumber",
             &[],
             vec![
-                ".plumber.yaml".into(),
+                ".github/plumber.yaml".into(),
                 sc("plumber-assemble-comment.sh"),
                 sc("plumber-file-issues.sh"),
                 wf("plumber.yml"),
@@ -303,8 +308,8 @@ fn expected_c() -> Vec<Expected> {
             vec![
                 sc("tag-release.sh"),
                 wf("release-please.yml"),
-                ".release-please-manifest.json".into(),
-                "release-please-config.json".into(),
+                ".github/release-please-manifest.json".into(),
+                ".github/release-please-config.json".into(),
             ],
             true,
         ),
@@ -353,7 +358,7 @@ fn expected_d() -> Vec<Expected> {
             "secrets",
             &[],
             vec![
-                ".betterleaks.toml".into(),
+                ".github/betterleaks.toml".into(),
                 sc("betterleaks-assemble-comment.sh"),
                 sc("betterleaks-scan.sh"),
                 wf("secret-scan.yml"),
@@ -408,7 +413,7 @@ const READ_PRESENCE: [&str; 7] = [
     ".github/workflows/checks-summary.yml",
     ".mise.toml",
     "mise.toml",
-    "hk.shared.pkl",
+    ".github/hk.shared.pkl",
     "hk.pkl",
     ".rumdl.toml",
     ".github/workflows/zizmor.yml",
@@ -545,7 +550,7 @@ fn mise_and_hk_are_not_hard_requirements_a_repository_can_supply_mise_toml_and_h
     let r = render(&["mise", "hk"], "");
     assert!(!r.contains_key("mise.toml"));
     assert!(!r.contains_key(".mise.toml"));
-    assert!(!r.contains_key("hk.shared.pkl"));
+    assert!(!r.contains_key(".github/hk.shared.pkl"));
     assert!(r.contains_key(&wf("scaffold-check.yml")));
     assert!(r.contains_key(&wf("rust-ci.yml")));
 }
@@ -636,12 +641,12 @@ fn in_an_adopted_repository_leaving_a_builtin_out_deletes_the_files_it_rendered_
     let repo = git_repo(&[("README.md", "x\n")]);
     assert_eq!(cli_render(repo.path(), &[]).0, 0);
     commit_all(repo.path(), "render");
-    assert!(has(repo.path(), ".plumber.yaml"));
+    assert!(has(repo.path(), ".github/plumber.yaml"));
     assert!(has(repo.path(), "hk.pkl"));
     assert_eq!(cli_render(repo.path(), &["plumber", "hk"]).0, 0);
-    assert!(!has(repo.path(), ".plumber.yaml"));
+    assert!(!has(repo.path(), ".github/plumber.yaml"));
     assert!(!has(repo.path(), &wf("plumber.yml")));
-    assert!(!has(repo.path(), "hk.shared.pkl"));
+    assert!(!has(repo.path(), ".github/hk.shared.pkl"));
     // hk.pkl was seeded: it is never deleted, and it now imports a file that is gone, which the docs say.
     assert!(has(repo.path(), "hk.pkl"));
     assert!(has(repo.path(), &wf("rust-ci.yml")));
@@ -652,20 +657,20 @@ fn in_an_adopted_repository_a_file_of_a_left_out_builtin_that_was_edited_by_hand
 {
     let repo = git_repo(&[("README.md", "x\n")]);
     assert_eq!(cli_render(repo.path(), &[]).0, 0);
-    put(repo.path(), ".plumber.yaml", "mine\n");
+    put(repo.path(), ".github/plumber.yaml", "mine\n");
     commit_all(repo.path(), "edited by hand");
     let (code, err) = cli_render(repo.path(), &["plumber"]);
     assert_eq!(code, 3, "{err}");
     assert!(err.contains("it is not deleted"), "{err}");
-    assert_eq!(get(repo.path(), ".plumber.yaml"), "mine\n");
+    assert_eq!(get(repo.path(), ".github/plumber.yaml"), "mine\n");
 }
 
 #[test]
 fn turning_a_builtin_back_on_writes_its_files_again() {
     let repo = git_repo(&[("README.md", "x\n")]);
     cli_render(repo.path(), &["plumber"]);
-    assert!(!has(repo.path(), ".plumber.yaml"));
+    assert!(!has(repo.path(), ".github/plumber.yaml"));
     commit_all(repo.path(), "plumber out");
     assert_eq!(cli_render(repo.path(), &[]).0, 0);
-    assert!(has(repo.path(), ".plumber.yaml"));
+    assert!(has(repo.path(), ".github/plumber.yaml"));
 }

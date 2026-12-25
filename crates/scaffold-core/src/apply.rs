@@ -614,6 +614,7 @@ fn run(contract: &Contract, root: &Path, opts: &Options) -> Result<Report, Apply
 
     for (from, to) in &moves {
         crate::path_moves::git_move(root, from, to).map_err(ApplyError::Io)?;
+        crate::path_moves::repoint(contract, root, from, to).map_err(ApplyError::Io)?;
     }
     for f in &writes {
         write_atomic(root, f)?;

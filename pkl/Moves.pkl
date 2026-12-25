@@ -20,4 +20,69 @@ class Move {
 }
 
 /// Every move, oldest first.
-declared: Listing<Move> = new {}
+declared: Listing<Move> = new {
+  new {
+    builtin = "cargo-deny"
+    from = "deny.toml"
+    to = ".github/deny.toml"
+    since = "0.12.0"
+    reason = "CI configuration lives under .github/"
+    manual = "run `cargo deny --config .github/deny.toml check` in your own scripts and tasks, and use the new path in a Preset that names the file"
+  }
+  new {
+    builtin = "hk"
+    from = "hk.shared.pkl"
+    to = ".github/hk.shared.pkl"
+    since = "0.12.0"
+    reason = "CI configuration lives under .github/"
+    manual = "render rewrites `import \"hk.shared.pkl\"` in hk.pkl; change any other import of the file, and a Preset that names it"
+  }
+  new {
+    builtin = "release-please"
+    from = "release-please-config.json"
+    to = ".github/release-please-config.json"
+    since = "0.12.0"
+    reason = "CI configuration lives under .github/"
+    manual = "merge or close an open release pull request first, and point your own scripts at the new path"
+  }
+  new {
+    builtin = "release-please"
+    from = ".release-please-manifest.json"
+    to = ".github/release-please-manifest.json"
+    since = "0.12.0"
+    reason = "CI configuration lives under .github/"
+    manual = "merge or close an open release pull request first, and point your own scripts at the new path"
+  }
+  new {
+    builtin = "plumber"
+    from = ".plumber.yaml"
+    to = ".github/plumber.yaml"
+    since = "0.12.0"
+    reason = "CI configuration lives under .github/"
+    manual = "pass `--config .github/plumber.yaml` when you run plumber yourself"
+  }
+  new {
+    builtin = "secrets"
+    from = ".betterleaks.toml"
+    to = ".github/betterleaks.toml"
+    since = "0.12.0"
+    reason = "CI configuration lives under .github/"
+    manual = "pass `--config .github/betterleaks.toml` when you run betterleaks yourself"
+  }
+  new {
+    builtin = "ctxharness"
+    from = ".ctxharness.yml"
+    to = ".github/ctxharness.yml"
+    since = "0.12.0"
+    reason = "CI configuration lives under .github/"
+    manual = "pass `--config .github/ctxharness.yml` when you run ctxharness yourself"
+  }
+  new {
+    builtin = "ctxharness"
+    from = ".ctxharness-ignore"
+    to = ".github/ctxharness-ignore"
+    since = "0.12.0"
+    reason = "CI configuration lives under .github/"
+    manual = "point your own scripts at the new path"
+  }
+}

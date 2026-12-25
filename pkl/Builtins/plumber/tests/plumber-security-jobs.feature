@@ -8,9 +8,9 @@ Feature: the Plumber security-jobs control
     And the project "plumber-security-jobs"
     When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
-    And the file ".plumber.yaml" contains "    securityJobsMustNotBeWeakened:\n      enabled: true\n"
-    And the file ".plumber.yaml" contains "    containerImageMustNotUseForbiddenTags:\n      enabled: true\n"
-    And the file ".plumber.yaml" contains "    pipelineMustNotUseDockerInDocker:\n      enabled: true\n"
+    And the file ".github/plumber.yaml" contains "    securityJobsMustNotBeWeakened:\n      enabled: true\n"
+    And the file ".github/plumber.yaml" contains "    containerImageMustNotUseForbiddenTags:\n      enabled: true\n"
+    And the file ".github/plumber.yaml" contains "    pipelineMustNotUseDockerInDocker:\n      enabled: true\n"
 
   Scenario: the option while the builtin is left out fails and names both options
     Given a new empty repository
@@ -18,4 +18,4 @@ Feature: the Plumber security-jobs control
     When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 1
     And the error contains 'options.plumberSecurityJobs is true but options.without leaves out "plumber"'
-    And the file ".plumber.yaml" does not exist
+    And the file ".github/plumber.yaml" does not exist

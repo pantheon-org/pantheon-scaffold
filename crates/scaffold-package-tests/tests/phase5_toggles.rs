@@ -138,11 +138,11 @@ fn binary_off_removes_and_changes_exactly_the_files_that_toggle_owns_and_adds_no
         changed,
         strings(&[
             ".github/dependabot.yml",
+            ".github/release-please-config.json",
             ".github/workflows/analysis.yml",
             ".github/workflows/checks-summary.yml",
             ".github/workflows/release-please.yml",
             "SECURITY.md",
-            "release-please-config.json",
         ])
     );
     assert!(added.is_empty());

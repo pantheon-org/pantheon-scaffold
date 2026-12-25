@@ -1,3 +1,4 @@
 # Tools only the release-binary build needs. Selected with MISE_ENV=rust-build, so the other jobs never download them.
 [tools]
 zig = "0.16.0"
+"aqua:rust-cross/cargo-zigbuild" = "0.25.0"

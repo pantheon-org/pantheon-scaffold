@@ -112,3 +112,12 @@ stub_ctxharness() {
   [ "$status" -eq 0 ]
   [ ! -e state ]
 }
+
+@test "ctxharness-report: prefers the config under .github/" {
+  mkdir -p .github
+  mv .ctxharness.yml .github/ctxharness.yml
+  stub_ctxharness
+  run bash "$SCRIPTS/ctxharness-report.sh"
+  [ "$status" -eq 0 ]
+  assert_called "npx --yes ctxharness@1.2.3 run --config .github/ctxharness.yml --no-trend"
+}

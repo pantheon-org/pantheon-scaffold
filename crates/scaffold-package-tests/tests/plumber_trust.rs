@@ -66,7 +66,7 @@ fn collect_uses(value: &Value, found: &mut BTreeSet<String>) {
 }
 
 fn trusted(contract: &Value) -> BTreeSet<String> {
-    let doc = parse_yaml(content(contract, ".plumber.yaml")).expect(".plumber.yaml parses");
+    let doc = parse_yaml(content(contract, ".github/plumber.yaml")).expect(".plumber.yaml parses");
     doc["github"]["controls"]["githubActionMustComeFromAuthorizedSources"]["trustedGithubActions"]
         .as_array()
         .expect("a trusted list")

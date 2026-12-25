@@ -337,3 +337,14 @@ esac'
   assert_output_has "release-type rust is not one this check knows the files of: simple"
   refute_called "gh pr merge"
 }
+
+@test "release-automerge: reads the release-please config under .github/" {
+  mkdir -p "$WORK/.github"
+  printf '%s\n' '{"packages":{".":{"release-type":"simple","extra-files":["docs/version.md"]}}}' \
+    > "$WORK/.github/release-please-config.json"
+  printf '{".":"1.0.0"}\n' > "$WORK/.github/release-please-manifest.json"
+  export PR_FILES=$'.github/release-please-manifest.json\nCHANGELOG.md\ndocs/version.md'
+  RELEASE_PR="$(release_pr CLEAN)" run bash "$SCRIPTS/release-automerge.sh"
+  [ "$status" -eq 0 ]
+  assert_called "pr merge 7"
+}

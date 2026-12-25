@@ -70,10 +70,10 @@ Paths in `presets { }` are relative to the directory of the config, and must be 
 A step is found by its `name`. A step without one cannot be targeted.
 
 Only a template file has a context. A config the Builtin generates as `content` in Pkl
-(for example `rust-toolchain.toml`, `.rumdl.toml`, `dist-workspace.toml`, `.betterleaks.toml`,
-`.github/actionlint.yaml`, `.coderabbit.yaml`, `.ctxharness.yml`, `.plumber.yaml`,
+(for example `rust-toolchain.toml`, `.rumdl.toml`, `dist-workspace.toml`, `.github/betterleaks.toml`,
+`.github/actionlint.yaml`, `.coderabbit.yaml`, `.github/ctxharness.yml`, `.github/plumber.yaml`,
 `.github/zizmor.yml`, `.claude/settings.json`, the issue forms under `.github/ISSUE_TEMPLATE/`,
-`hk.shared.pkl`, `hk.pkl`, `mise.toml`, `.mise.toml`, `.agnix.toml` or `deny.toml`) rejects
+`.github/hk.shared.pkl`, `hk.pkl`, `mise.toml`, `.mise.toml`, `.agnix.toml` or `.github/deny.toml`) rejects
 `Presets.amendContext` with `preset: file "..." is not a template, so it has no context.
 Change its content with amendFile, or replace the file.` Change it with `Presets.amendFile`,
 for example:
@@ -192,7 +192,7 @@ Workflows you write by hand, outside the scaffold config, are not owned and Depe
 **Keep your own version of a rendered file, or drop a Builtin.** Filter it out of the mapping, and the runner renders nothing for it:
 
 ```pkl
-files.toMap().filter((path, _) -> path != "deny.toml").toMapping()
+files.toMap().filter((path, _) -> path != ".github/deny.toml").toMapping()
 ```
 
 **Do not write** `workflows { ...Builtins.standardWorkflows(options)  ["rust-ci"] = ... }`. Spreading a mapping and then assigning one of its keys is a pkl error (`Duplicate definition of member`). Amend the mapping, as the helpers do: `workflows = (standard) { ["rust-ci"] = ... }`.
@@ -221,7 +221,7 @@ Editing a Preset is how you change what is rendered: edit it and run `render`. I
 | `preset: job "build-test" is the only job of workflow "Rust CI". Leave its Builtin out with options.without` | A workflow with no jobs is not valid: leave the whole Builtin out instead. |
 | `preset: job "check-cancel-run" does not exist in workflow "testing". Jobs: ... Watchers come from cancelOnFailure` | A watcher is not a job you can remove: remove the job it watches, or turn watchers off with `cancelOnFailure`. On `render` or `upgrade`, the plain `does not exist` message also means a newer package renamed the job your Preset removes. |
 | `preset: context key "cacheDirsX" does not exist in the template ".github/scripts/check-no-cache-files.sh". Keys: cacheDirs` | A misspelt variable, or a package version that renamed it. The message lists the keys. |
-| `preset: file "deny.toml" is not a template, so it has no context. Change its content with amendFile, or replace the file.` | The file is generated as `content` in Pkl (for example `deny.toml`, `.plumber.yaml` or `.rumdl.toml`), so it has no context. Use `Presets.amendFile` on it, or replace the file. |
+| `preset: file ".github/deny.toml" is not a template, so it has no context. Change its content with amendFile, or replace the file.` | The file is generated as `content` in Pkl (for example `deny.toml`, `.github/plumber.yaml` or `.rumdl.toml`), so it has no context. Use `Presets.amendFile` on it, or replace the file. |
 | `preset presets/x.pkl is listed by .scaffold/config.pkl but the file does not exist` | `presets { }` lists a file that is not there. |
 | `scaffold.pkl does not evaluate with 0.1.8, so nothing was changed:` followed by pkl's message | `upgrade` found that the new package breaks the config or a Preset. |
 | `#/presets/0: does not match ...` | A path in `presets { }` is not a `.pkl` file under `presets/` or `.scaffold/presets/`. |
@@ -250,7 +250,8 @@ Editing a Preset is how you change what is rendered: edit it and run `render`. I
 | `presets/claude-hooks.pkl` | Adds the issue-session plugin's Claude Code hooks to the rendered `.claude/settings.json`: it parses the Builtin's JSON with `pkl:json` and renders it again with a `hooks` key (`amendFile`, [ADR-0067](adr/0067-hold-each-agent-session-to-one-issue-with-a-typescript-plugin.md)). |
 | `presets/gitignore.pkl` | Adds this repository's own entries to the rendered `.gitignore`, among them `!.opencode/`, so the plugins stay tracked where a global ignore file leaves `.opencode/` out (`amendFile`). |
 | `presets/labels.pkl` | Adds this repository's own `tech-debt` label to the rendered `.github/labels.txt`, leaving the Builtin unchanged for consumers (`amendFile`). |
-| `presets/own-deny.pkl` | Drops the Builtin's `deny.toml`, because this repository keeps its own licence list (a filter). |
+| `presets/own-deny.pkl` | Drops the Builtin's `.github/deny.toml`, because this repository keeps its own licence list (a filter). |
+| `presets/own-layout.pkl` | Writes the files a consumer gets under `.github/` at the root, because this repository keeps its root layout ([ADR-0064](adr/0064-leave-the-packages-own-repository-out-of-the-scaffold-layout.md)). |
 | `presets/renovate.pkl` | Turns Renovate off for this repository's test-only crates (`crates/scaffold-features/**`, `crates/scaffold-package-tests/**`), its Cucumber fixture projects (`features/projects/**`) and Cargo `dev-dependencies`, which the Builtin's fixture exclusions do not name. It also adds a custom manager for each of `fnox` and `age` in the `#MISE tools=` header of the script in `docs/guides/fnox-github-app-token.md`, groups each tool's `mise.toml` and header updates into one pull request, and strips the `v` from fnox's release tags, so a bump keeps the two pins equal. It turns on Renovate-based automerge as well: Renovate merges each of its pull requests itself once the required checks pass, with `platformAutomerge` off because the repository does not allow GitHub's auto-merge (`amendFile`). |
 | `presets/rust-ci.pkl` | Installs every pinned tool in the Mitts install step and leaves the features crate out of the test step. It amends the `build-test` job of the merged `testing` workflow (`amendJob`, `amendStep`). |
 | `presets/scaffold-check.pkl` | Builds the runner in this checkout and checks with it, instead of installing a released runner. It amends the `check` job of the merged `testing` workflow (`amendJob`, `insertStepsBefore`, `amendStep`). |

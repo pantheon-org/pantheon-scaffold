@@ -48,7 +48,8 @@ entries:
       opt-in `options.codeql` (#212) renders CodeQL for the TypeScript, Python
       and Go ecosystems the package can render.
     decided: "2026-12-04"
-    status: active
+    status: superseded
+    superseded_by: ADR-0079
     reopen_if: >-
       CodeQL ships Rust support, or a TypeScript or Python repository adopts
       the scaffold.
@@ -395,4 +396,21 @@ entries:
     decided_in:
       text: "#292"
       url: https://github.com/pantheon-org/pantheon-scaffold/issues/292
+    review_by: "2027-06-24"
+  - id: no-codeql-opt-in-for-rust
+    what: Accepting the rust ecosystem in options.codeql, so that consumers can turn on CodeQL for Rust
+    why: >-
+      CodeQL supports Rust, but in the trial for #865, version 2.27.7 found no
+      real problem in 225 Rust files and missed one of three planted flaws
+      under every setting, because it does not model the library a Cloudflare
+      Worker is written with. The bar set before the trial was to catch all
+      three. This repository runs its own weekly scan instead (ADR-0079).
+    decided: "2026-12-24"
+    status: active
+    reopen_if: >-
+      CodeQL models the worker crate, or a Rust consumer asks for the scan
+      knowing that gap.
+    decided_in:
+      text: "#865"
+      url: https://github.com/pantheon-org/pantheon-scaffold/issues/865
     review_by: "2027-06-24"

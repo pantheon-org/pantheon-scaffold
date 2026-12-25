@@ -101,16 +101,16 @@ fn skills_off_removes_and_changes_exactly_the_files_that_toggle_owns_and_adds_no
         skills: false,
         ..BASE
     });
-    assert_eq!(removed, strings(&[".github/workflows/audit-skill.yml"]));
+    assert_eq!(removed, strings(&[".github/workflows/ci-audit-skill.yml"]));
     assert_eq!(
         changed,
         strings(&[
             ".agnix.toml",
             ".github/dependabot.yml",
-            ".github/workflows/analysis.yml",
-            ".github/workflows/checks-summary.yml",
+            ".github/workflows/pr-checks-summary.yml",
+            ".github/workflows/scan-analysis.yml",
             ".pr_agent.toml",
-            "SECURITY.md"
+            "SECURITY.md",
         ])
     );
     assert!(added.is_empty());
@@ -127,7 +127,7 @@ fn binary_off_removes_and_changes_exactly_the_files_that_toggle_owns_and_adds_no
         strings(&[
             ".github/actionlint.yaml",
             ".github/scripts/tag-release.sh",
-            ".github/workflows/dist-check.yml",
+            ".github/workflows/release-dist-check.yml",
             ".github/workflows/release-dry-run.yml",
             ".github/workflows/release.yml",
             ".github/zizmor.yml",
@@ -139,9 +139,9 @@ fn binary_off_removes_and_changes_exactly_the_files_that_toggle_owns_and_adds_no
         strings(&[
             ".github/dependabot.yml",
             ".github/release-please-config.json",
-            ".github/workflows/analysis.yml",
-            ".github/workflows/checks-summary.yml",
+            ".github/workflows/pr-checks-summary.yml",
             ".github/workflows/release-please.yml",
+            ".github/workflows/scan-analysis.yml",
             "SECURITY.md",
         ])
     );
@@ -155,7 +155,7 @@ fn features_all_removes_and_changes_exactly_the_files_that_toggle_owns_and_adds_
         ..BASE
     });
     assert!(removed.is_empty());
-    assert_eq!(changed, strings(&[".github/workflows/testing.yml"]));
+    assert_eq!(changed, strings(&[".github/workflows/ci-testing.yml"]));
     assert!(added.is_empty());
 }
 
@@ -169,9 +169,9 @@ fn composite_action_on_removes_and_changes_exactly_the_files_that_toggle_owns_an
     assert_eq!(
         changed,
         strings(&[
-            ".github/workflows/analysis.yml",
-            ".github/workflows/audit-skill.yml",
-            ".github/zizmor.yml"
+            ".github/workflows/ci-audit-skill.yml",
+            ".github/workflows/scan-analysis.yml",
+            ".github/zizmor.yml",
         ])
     );
     assert!(added.is_empty());
@@ -217,7 +217,7 @@ fn skills_off_needs_no_skill_name_and_binary_off_needs_no_crate_name() {
     })
     .unwrap();
     assert!(r.contains_key("SECURITY.md"));
-    assert!(!r.contains_key(".github/workflows/audit-skill.yml"));
+    assert!(!r.contains_key(".github/workflows/ci-audit-skill.yml"));
 }
 
 #[test]
@@ -307,8 +307,8 @@ fn turning_skills_and_binary_off_deletes_only_the_files_they_owned_and_never_tou
         strings(&[
             ".github/actionlint.yaml",
             ".github/scripts/tag-release.sh",
-            ".github/workflows/audit-skill.yml",
-            ".github/workflows/dist-check.yml",
+            ".github/workflows/ci-audit-skill.yml",
+            ".github/workflows/release-dist-check.yml",
             ".github/workflows/release-dry-run.yml",
             ".github/zizmor.yml",
             "dist-workspace.toml",
@@ -318,7 +318,7 @@ fn turning_skills_and_binary_off_deletes_only_the_files_they_owned_and_never_tou
         get(repo.path(), ".github/workflows/release.yml"),
         "# written by dist generate\n"
     );
-    assert!(has(repo.path(), ".github/workflows/analysis.yml"));
+    assert!(has(repo.path(), ".github/workflows/scan-analysis.yml"));
 }
 
 #[test]
@@ -331,8 +331,8 @@ fn turning_a_toggle_back_on_writes_its_files_again() {
             ..BASE
         },
     );
-    assert!(!has(repo.path(), ".github/workflows/audit-skill.yml"));
+    assert!(!has(repo.path(), ".github/workflows/ci-audit-skill.yml"));
     commit_all(repo.path(), "skills off");
     assert_eq!(cli_render(repo.path(), &BASE), 0);
-    assert!(has(repo.path(), ".github/workflows/audit-skill.yml"));
+    assert!(has(repo.path(), ".github/workflows/ci-audit-skill.yml"));
 }

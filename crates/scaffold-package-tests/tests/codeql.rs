@@ -7,7 +7,7 @@ use scaffold_package_tests::pkg::{actionlint, content, eval, paths, read, root};
 use scaffold_package_tests::repo::temp_dir;
 use serde_json::{Value, json};
 
-const WORKFLOW: &str = ".github/workflows/codeql.yml";
+const WORKFLOW: &str = ".github/workflows/scan-codeql.yml";
 
 fn config(ecosystem: &str, options: &str) -> String {
     let toolchain = if ecosystem == "rust" {

@@ -26,7 +26,7 @@ Feature: init
     And the file ".scaffold/config.pkl" contains 'toolchain = "1.96.1"'
     And the file ".mise.toml" exists
     And the file "mise.toml" exists
-    And the file ".github/workflows/testing.yml" exists
+    And the file ".github/workflows/ci-testing.yml" exists
     And the file ".scaffold/manifest.json" exists
     When I run "check <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
@@ -74,8 +74,8 @@ Feature: init
     And the file ".scaffold/config.pkl" does not contain "toolchain"
     And the file ".scaffold/config.pkl" does not contain "binary = true"
     And the file "rust-toolchain.toml" does not exist
-    And the file ".github/workflows/rust-ci.yml" does not exist
-    And the file ".github/workflows/cargo-deny.yml" does not exist
+    And the file ".github/workflows/ci-rust.yml" does not exist
+    And the file ".github/workflows/scan-cargo-deny.yml" does not exist
     And the file ".github/dependabot.yml" does not exist
     And the file ".mise.toml" does not contain "rust ="
     When I run "check <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
@@ -99,7 +99,7 @@ Feature: init
     When I run "init --root <repo> --allow-local-package <package> --toolchain 1.96.1 --skills --skill-name my-skill --write"
     Then the exit code is 0
     And the file ".scaffold/config.pkl" contains 'skillName = "my-skill"'
-    And the file ".github/workflows/audit-skill.yml" exists
+    And the file ".github/workflows/ci-audit-skill.yml" exists
 
   Scenario: the composite action and the git dependencies Dependabot must leave alone are written to the config and reach the files
     Given a new empty repository
@@ -124,7 +124,7 @@ Feature: init
     When I run "init --root <repo> --allow-local-package <package> --toolchain 1.96.1 --features all --write"
     Then the exit code is 0
     And the file ".scaffold/config.pkl" contains 'features = "all"'
-    And the file ".github/workflows/testing.yml" contains "--all-features"
+    And the file ".github/workflows/ci-testing.yml" contains "--all-features"
     And the file ".github/hk.shared.pkl" contains "--all-features"
     When I run "check <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
@@ -134,7 +134,7 @@ Feature: init
     When I run "init --root <repo> --allow-local-package <package> --toolchain 1.96.1 --features default --write"
     Then the exit code is 0
     And the file ".scaffold/config.pkl" does not contain "features ="
-    And the file ".github/workflows/testing.yml" does not contain "--all-features"
+    And the file ".github/workflows/ci-testing.yml" does not contain "--all-features"
     And the file ".github/hk.shared.pkl" does not contain "--all-features"
 
   Scenario: --features takes only default or all, and a bad value writes nothing

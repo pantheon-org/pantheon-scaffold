@@ -1639,7 +1639,17 @@ fn run_doctor(
             .map(scaffold_core::telemetry::warnings)
             .unwrap_or_default(),
     );
-    warnings.extend(scaffold_core::required_checks::warnings(&flags.root));
+    warnings.extend(
+        inputs
+            .contract
+            .as_ref()
+            .map(|c| scaffold_core::renamed_workflows::warnings(c, &flags.root))
+            .unwrap_or_default(),
+    );
+    warnings.extend(scaffold_core::required_checks::warnings(
+        &flags.root,
+        inputs.contract.as_ref().ok(),
+    ));
     warnings.extend(scaffold_core::release_history::warnings(&flags.root));
     warnings.extend(
         inputs
@@ -1748,6 +1758,11 @@ fn command_inner(
     let contract = load_contract(config, cwd, flags)?;
     if cmd == "check"
         && let Some(code) = fail_moved(&contract, config, cwd, flags, io)?
+    {
+        return Ok(code);
+    }
+    if cmd == "check"
+        && let Some(code) = fail_stale_listeners(&contract, config, cwd, flags, io)
     {
         return Ok(code);
     }
@@ -2084,6 +2099,30 @@ fn gate(
     Ok(Gate::Go(pre.package_version))
 }
 
+/// `check` on a repository whose own workflow still waits for a workflow by an old name fails with exit 4 too (ADR-0082): nothing
+/// else would ever report that it no longer runs.
+fn fail_stale_listeners(
+    contract: &scaffold_core::contract::Contract,
+    config: &str,
+    cwd: &Path,
+    flags: &Flags,
+    io: &mut Io,
+) -> Option<i32> {
+    if scaffold_core::own_repository::is_package_repository(&flags.root, &resolve(cwd, config)) {
+        return None;
+    }
+    let warnings = scaffold_core::renamed_workflows::warnings(contract, &flags.root);
+    if warnings.is_empty() {
+        return None;
+    }
+    io.complain(&format!(
+        "check: {} workflow listener(s) wait for an old name:\n  {}",
+        warnings.len(),
+        warnings.join("\n  ")
+    ));
+    Some(EXIT_DRIFT)
+}
+
 /// `check` on a repository that still has a file the package has moved fails with exit 4, as drift does (ADR-0074). The
 /// package's own repository is exempt (ADR-0064).
 fn fail_moved(
@@ -2246,6 +2285,15 @@ fn run_render(
     } else {
         scaffold_core::path_moves::retired(contract, &flags.root).map_err(|e| e.to_string())?
     };
+    // `render` cannot edit the repository's own workflows, so under `--strict` it refuses before it writes (ADR-0082).
+    let listeners = scaffold_core::renamed_workflows::warnings(contract, &flags.root);
+    for warning in &listeners {
+        io.complain(&format!("warning: {warning}"));
+    }
+    if flags.strict && !listeners.is_empty() {
+        io.complain("refused: --strict and a workflow waits for an old name");
+        return Ok(EXIT_REFUSED);
+    }
     let report = apply(contract, &flags.root, &options).map_err(|e| e.to_string())?;
     // Under `--strict` a dry run is refused, as it leaves the files where they are; a real render moves them.
     let strict_dry_run = flags.strict && report.dry_run && !retired.is_empty();
@@ -3608,7 +3656,7 @@ mod tests {
             "mise.toml",
             "rust-toolchain.toml",
             ".scaffold/manifest.json",
-            ".github/workflows/testing.yml",
+            ".github/workflows/ci-testing.yml",
         ] {
             assert!(dir.path().join(file).exists(), "{file}");
         }
@@ -4693,6 +4741,7 @@ mod tests {
             presets: None,
             deprecations: None,
             moves: None,
+            renamed_workflows: None,
         }
     }
 

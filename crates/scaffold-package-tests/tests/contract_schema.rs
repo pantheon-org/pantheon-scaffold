@@ -69,11 +69,6 @@ const RUNNER_ONLY: &[(&str, &str)] = &[
         "Config.pkl renders it only when the options set a deprecated option, and this repository sets none; \
          the issue_review package test renders it",
     ),
-    (
-        "moves",
-        "Config.pkl renders it only when Moves.pkl declares a move of a present Builtin, and none is declared yet (ADR-0074); \
-         the contract_drift and path_moves tests read and write it",
-    ),
 ];
 
 #[test]

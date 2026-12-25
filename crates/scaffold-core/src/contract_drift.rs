@@ -14,7 +14,7 @@ use serde_json::{Map, Value, json};
 
 use crate::contract::{
     BuiltinTools, Contract, ContractFile, Deprecation, EscapeHatch, FileClass, FileMove, Mode, Pin,
-    Requires, SCHEMA, SUPPORTED_SCHEMA_VERSION, SecurityBuiltin, parse_contract,
+    Requires, SCHEMA, SUPPORTED_SCHEMA_VERSION, SecurityBuiltin, WorkflowRename, parse_contract,
 };
 
 fn schema() -> Value {
@@ -194,6 +194,10 @@ fn maximal() -> Contract {
             reason: "consumer config lives under .scaffold/".to_owned(),
             manual: Some("change the path your script passes".to_owned()),
         }]),
+        renamed_workflows: Some(vec![WorkflowRename {
+            from: "Cargo Deny".to_owned(),
+            to: "Scan: cargo-deny".to_owned(),
+        }]),
     }
 }
 
@@ -215,6 +219,7 @@ fn minimal() -> Contract {
         presets: None,
         deprecations: None,
         moves: None,
+        renamed_workflows: None,
     }
 }
 

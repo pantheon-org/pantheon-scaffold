@@ -8,6 +8,7 @@ import "../../Workflows.pkl"
 import "../../Pins.pkl"
 import "../../Tools.pkl"
 import "../Shared.pkl"
+import "../../WorkflowNames.pkl"
 
 /// Validates and grades the bundled skill (`skills` toggle, option `skillName`). With `compositeAction` the repository is the skill auditor
 /// itself, so it runs its own action with a bootstrap binary instead of the released action. `skillGate` decides what fails: under
@@ -16,14 +17,15 @@ import "../Shared.pkl"
 function workflow(opts: Config.Options): Workflows.Workflow =
   let (skill = opts.requireSkillName())
   let (regression = opts.skillGate == "regression")
-  let (paths = PathPolicy.pathsUnlessAlways(opts.alwaysRun.toList(), "audit-skill", List("skills/\(skill)/**") + (if (opts.compositeAction) List("action.yml") else List()) + List(".github/workflows/audit-skill.yml")))
+  let (paths = PathPolicy.pathsUnlessAlways(opts.alwaysRun.toList(), "audit-skill", List("skills/\(skill)/**") + (if (opts.compositeAction) List("action.yml") else List()) + List(".github/workflows/ci-audit-skill.yml")))
   new {
     header =
       if (opts.compositeAction)
         "The embedded skill (skills/\(skill)/) is audited with a released binary through this\nrepository's own action, the way a consuming repository would. Until this\nrepository has its own release, the bootstrap binary is the tekhne v\(Tools.skillAuditorBootstrapVersion) one."
       else
         "The bundled skill (skills/\(skill)/) is validated and graded with a released\npantheon-skill-auditor, installed through that repository's own action, the way\nany consuming repository would."
-    name = "Audit skill"
+    name = WorkflowNames.nameOf("audit-skill")
+    packageKey = "audit-skill"
     on = new Mapping<String, Any?> {
       ["pull_request"] = new Mapping {
         ["types"] = new Listing { "opened"; "synchronize"; "reopened" }

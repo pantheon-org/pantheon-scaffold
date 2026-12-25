@@ -158,7 +158,7 @@ stub_live() {
 @test "check-rulesets: a required check in a path-filtered workflow warns and names the option" {
   ruleset protect-main "$(main_file)"
   stub_live
-  write_file ".github/workflows/cargo-deny.yml" "$(cat <<'YAML'
+  write_file ".github/workflows/scan-cargo-deny.yml" "$(cat <<'YAML'
 name: Cargo Deny
 'on':
   pull_request:
@@ -174,13 +174,13 @@ YAML
 )"
   run bash "$SCRIPTS/check-rulesets.sh"
   [ "$status" -eq 0 ]
-  assert_output_has '::warning::required check "Cargo Deny" in .github/rulesets/protect-main.json comes from .github/workflows/cargo-deny.yml, which is path-filtered on pull requests: set options.alwaysRun { "cargo-deny" } in the scaffold config and re-render, or remove the paths filter'
+  assert_output_has '::warning::required check "Cargo Deny" in .github/rulesets/protect-main.json comes from .github/workflows/scan-cargo-deny.yml, which is path-filtered on pull requests: set options.alwaysRun { "cargo-deny" } in the scaffold config and re-render, or remove the paths filter'
 }
 
 @test "check-rulesets: a required check in an unfiltered or job-gated workflow does not warn" {
   ruleset protect-main "$(main_file)"
   stub_live
-  write_file ".github/workflows/cargo-deny.yml" "$(cat <<'YAML'
+  write_file ".github/workflows/scan-cargo-deny.yml" "$(cat <<'YAML'
 name: Cargo Deny
 'on':
   pull_request:
@@ -197,7 +197,7 @@ jobs:
     steps: []
 YAML
 )"
-  write_file ".github/workflows/shell-tests.yml" "$(shell_tests_workflow)"
+  write_file ".github/workflows/ci-shell-tests.yml" "$(shell_tests_workflow)"
   run bash "$SCRIPTS/check-rulesets.sh"
   [ "$status" -eq 0 ]
   [[ "$output" != *"::warning::required check"* ]]
@@ -206,7 +206,7 @@ YAML
 @test "check-rulesets: every job of a workflow is read, not only the first" {
   ruleset protect-main "$(main_file)"
   stub_live
-  write_file ".github/workflows/cargo-deny.yml" "$(cat <<'YAML'
+  write_file ".github/workflows/scan-cargo-deny.yml" "$(cat <<'YAML'
 name: Cargo Deny
 'on':
   pull_request:
@@ -222,17 +222,17 @@ jobs:
     steps: []
 YAML
 )"
-  write_file ".github/workflows/shell-tests.yml" "$(shell_tests_workflow)"
+  write_file ".github/workflows/ci-shell-tests.yml" "$(shell_tests_workflow)"
   run bash "$SCRIPTS/check-rulesets.sh"
   [ "$status" -eq 0 ]
-  assert_output_has '::warning::required check "Cargo Deny" in .github/rulesets/protect-main.json comes from .github/workflows/cargo-deny.yml'
+  assert_output_has '::warning::required check "Cargo Deny" in .github/rulesets/protect-main.json comes from .github/workflows/scan-cargo-deny.yml'
   [[ "$output" != *"is produced by no job"* ]]
 }
 
 @test "check-rulesets: a required check that no job produces warns, names the ruleset, and the run stays green" {
   ruleset protect-main "$(main_file)"
   stub_live
-  write_file ".github/workflows/shell-tests.yml" "$(shell_tests_workflow)"
+  write_file ".github/workflows/ci-shell-tests.yml" "$(shell_tests_workflow)"
   run bash "$SCRIPTS/check-rulesets.sh"
   [ "$status" -eq 0 ]
   assert_output_has '::warning::required check "Cargo Deny" in .github/rulesets/protect-main.json is produced by no job in .github/workflows: a job was removed or renamed, so pull requests wait for it. Remove it from the ruleset or restore the job (if an App reports it, set its integration_id)'
@@ -242,7 +242,7 @@ YAML
 @test "check-rulesets: the agent gate's commit status is produced by the workflow that runs its script" {
   ruleset protect-main "$(required_file '{ "context": "Agent Policy" }')"
   stub_live
-  write_file ".github/workflows/agent-policy.yml" "$(printf 'name: Agent Policy\non: workflow_run\njobs:\n  agent-policy:\n    name: Judge\n    steps:\n      - run: bash .github/scripts/agent-policy-gate.sh\n')"
+  write_file ".github/workflows/pr-agent-policy.yml" "$(printf 'name: Agent Policy\non: workflow_run\njobs:\n  agent-policy:\n    name: Judge\n    steps:\n      - run: bash .github/scripts/agent-policy-gate.sh\n')"
   run bash "$SCRIPTS/check-rulesets.sh"
   [ "$status" -eq 0 ]
   [[ "$output" != *"is produced by no job"* ]]
@@ -315,7 +315,7 @@ YAML
 @test "check-rulesets: a check another App reports is skipped, and one pinned to GitHub Actions is checked" {
   ruleset protect-main "$(required_file '{ "context": "CodeQL", "integration_id": 57789 }, { "context": "lint", "integration_id": 15368 }')"
   stub_live
-  write_file ".github/workflows/shell-tests.yml" "$(shell_tests_workflow)"
+  write_file ".github/workflows/ci-shell-tests.yml" "$(shell_tests_workflow)"
   run bash "$SCRIPTS/check-rulesets.sh"
   [ "$status" -eq 0 ]
   [[ "$output" != *'"CodeQL"'* ]]

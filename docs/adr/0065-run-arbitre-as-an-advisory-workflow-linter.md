@@ -32,5 +32,5 @@ costs a red advisory job only.
 ## Evidence
 
 - #425, the Spike, and #788, the Task.
-- [`.github/workflows/arbitre.yml`](../../.github/workflows/arbitre.yml) and [`.github/arbitre.yaml`](../../.github/arbitre.yaml).
+- [`.github/workflows/arbitre.yml`](../../.github/workflows/scan-arbitre.yml) and [`.github/arbitre.yaml`](../../.github/arbitre.yaml).
 - [arbitre](https://github.com/jdx/arbitre).

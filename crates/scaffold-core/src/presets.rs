@@ -173,8 +173,8 @@ mod tests {
         let c = crate::contract::parse_contract(&serde_json::json!({
             "schemaVersion": 4,
             "files": [
-                {"path": ".github/workflows/rust-ci.yml", "class": "owned", "mode": "0644", "content": "x", "replacedJobs": ["build-test", "lint"]},
-                {"path": ".github/workflows/zizmor.yml", "class": "owned", "mode": "0644", "content": "x"}
+                {"path": ".github/workflows/ci-rust.yml", "class": "owned", "mode": "0644", "content": "x", "replacedJobs": ["build-test", "lint"]},
+                {"path": ".github/workflows/scan-zizmor.yml", "class": "owned", "mode": "0644", "content": "x"}
             ],
             "pins": [],
             "escapeHatch": {"uses": 0, "constructs": 0}
@@ -183,8 +183,8 @@ mod tests {
         assert_eq!(
             replaced_jobs(&c),
             vec![
-                "replaced   build-test in .github/workflows/rust-ci.yml by a Preset",
-                "replaced   lint in .github/workflows/rust-ci.yml by a Preset",
+                "replaced   build-test in .github/workflows/ci-rust.yml by a Preset",
+                "replaced   lint in .github/workflows/ci-rust.yml by a Preset",
             ]
         );
     }
@@ -194,9 +194,9 @@ mod tests {
         let c = crate::contract::parse_contract(&serde_json::json!({
             "schemaVersion": 4,
             "files": [
-                {"path": ".github/workflows/rust-ci.yml", "class": "owned", "mode": "0644", "content": "x", "addedJobs": ["extra", "docs"]},
-                {"path": ".github/workflows/zizmor.yml", "class": "owned", "mode": "0644", "content": "x", "addedJobs": []},
-                {"path": ".github/workflows/testing.yml", "class": "owned", "mode": "0644", "content": "x", "addedJobs": ["more"]}
+                {"path": ".github/workflows/ci-rust.yml", "class": "owned", "mode": "0644", "content": "x", "addedJobs": ["extra", "docs"]},
+                {"path": ".github/workflows/scan-zizmor.yml", "class": "owned", "mode": "0644", "content": "x", "addedJobs": []},
+                {"path": ".github/workflows/ci-testing.yml", "class": "owned", "mode": "0644", "content": "x", "addedJobs": ["more"]}
             ],
             "pins": [],
             "escapeHatch": {"uses": 0, "constructs": 0}
@@ -205,9 +205,9 @@ mod tests {
         assert_eq!(
             added_jobs(&c),
             vec![
-                "added     extra in .github/workflows/rust-ci.yml by a Preset",
-                "added     docs in .github/workflows/rust-ci.yml by a Preset",
-                "added     more in .github/workflows/testing.yml by a Preset",
+                "added     extra in .github/workflows/ci-rust.yml by a Preset",
+                "added     docs in .github/workflows/ci-rust.yml by a Preset",
+                "added     more in .github/workflows/ci-testing.yml by a Preset",
             ]
         );
     }
@@ -217,7 +217,7 @@ mod tests {
         let c = crate::contract::parse_contract(&serde_json::json!({
             "schemaVersion": 4,
             "files": [
-                {"path": ".github/workflows/rust-ci.yml", "class": "owned", "mode": "0644", "content": "x", "replacedJobs": ["build-test"]}
+                {"path": ".github/workflows/ci-rust.yml", "class": "owned", "mode": "0644", "content": "x", "replacedJobs": ["build-test"]}
             ],
             "pins": [],
             "escapeHatch": {"uses": 0, "constructs": 0}
@@ -231,9 +231,9 @@ mod tests {
         let c = crate::contract::parse_contract(&serde_json::json!({
             "schemaVersion": 4,
             "files": [
-                {"path": ".github/workflows/testing.yml", "class": "owned", "mode": "0644", "content": "x", "removedJobs": ["inline-scripts", "scaffold-check"]},
-                {"path": ".github/workflows/zizmor.yml", "class": "owned", "mode": "0644", "content": "x", "removedJobs": []},
-                {"path": ".github/workflows/analysis.yml", "class": "owned", "mode": "0644", "content": "x", "removedJobs": ["agnix"]}
+                {"path": ".github/workflows/ci-testing.yml", "class": "owned", "mode": "0644", "content": "x", "removedJobs": ["inline-scripts", "scaffold-check"]},
+                {"path": ".github/workflows/scan-zizmor.yml", "class": "owned", "mode": "0644", "content": "x", "removedJobs": []},
+                {"path": ".github/workflows/scan-analysis.yml", "class": "owned", "mode": "0644", "content": "x", "removedJobs": ["agnix"]}
             ],
             "pins": [],
             "escapeHatch": {"uses": 0, "constructs": 0}
@@ -242,9 +242,9 @@ mod tests {
         assert_eq!(
             removed_jobs(&c),
             vec![
-                "removed    inline-scripts in .github/workflows/testing.yml by a Preset",
-                "removed    scaffold-check in .github/workflows/testing.yml by a Preset",
-                "removed    agnix in .github/workflows/analysis.yml by a Preset",
+                "removed    inline-scripts in .github/workflows/ci-testing.yml by a Preset",
+                "removed    scaffold-check in .github/workflows/ci-testing.yml by a Preset",
+                "removed    agnix in .github/workflows/scan-analysis.yml by a Preset",
             ]
         );
     }
@@ -254,7 +254,7 @@ mod tests {
         let c = crate::contract::parse_contract(&serde_json::json!({
             "schemaVersion": 4,
             "files": [
-                {"path": ".github/workflows/rust-ci.yml", "class": "owned", "mode": "0644", "content": "x", "addedJobs": ["extra"]}
+                {"path": ".github/workflows/ci-rust.yml", "class": "owned", "mode": "0644", "content": "x", "addedJobs": ["extra"]}
             ],
             "pins": [],
             "escapeHatch": {"uses": 0, "constructs": 0}

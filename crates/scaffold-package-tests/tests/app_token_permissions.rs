@@ -14,7 +14,7 @@ const MINT: &str = "actions/create-github-app-token@";
 /// request whose branch changes a workflow file (GitHub refuses that update without the permission).
 const MAY_WRITE_WORKFLOWS: [&str; 2] = [
     ".github/workflows/pr-auto-rebase.yml",
-    ".github/workflows/update-pins.yml",
+    ".github/workflows/repo-update-pins.yml",
 ];
 
 /// The `permission-*` inputs of a mint step.

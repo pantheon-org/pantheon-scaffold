@@ -1,0 +1,74 @@
+# arbitre (formerly jactionlint) over this repository's workflows, as an advisory report (ADR-0065). Findings show as warnings on
+# the run and as a table in the job summary, and never fail the job; a broken configuration or a tool error does. It is not a
+# required check. Accepted findings are listed, with their reasons, in .github/arbitre.yaml.
+#
+# Hand-written: it is this repository's own, not a Builtin.
+name: "Scan: arbitre"
+'on':
+  pull_request:
+    branches:
+    - main
+    paths:
+    - .github/**
+    - '**/action.yml'
+    - mise.toml
+    - mise.lock
+  push:
+    branches:
+    - main
+    paths:
+    - .github/**
+    - '**/action.yml'
+    - mise.toml
+    - mise.lock
+permissions:
+  contents: read
+  pull-requests: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  arbitre:
+    name: arbitre (advisory)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      MISE_DISABLE_TOOLS: rust
+      MISE_AUTO_INSTALL: 'false'
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+    - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+      with:
+        version: 2026.10.25
+        install: false
+        cache: false
+    - name: Install arbitre and shellcheck from the lock file
+      run: mise install --locked github:jdx/arbitre shellcheck
+    - name: Report the findings
+      shell: bash
+      run: |
+        rc=0
+        mise x github:jdx/arbitre shellcheck -- arbitre --format github | sed 's/^::error /::warning /' | tee "$RUNNER_TEMP/arbitre.txt" || rc=$?
+        {
+          echo '### arbitre (advisory)'
+          echo '```text'
+          mise x github:jdx/arbitre shellcheck -- arbitre --format summary || true
+          echo '```'
+        } >> "$GITHUB_STEP_SUMMARY"
+        # 0 is clean and 1 is findings; anything else means arbitre did not run.
+        [ "$rc" -le 1 ]
+    # The checks notice reads the step below by its name (.github/scripts/checks-summary.sh).
+    - name: Check for findings on changed lines
+      id: report
+      if: github.event_name == 'pull_request'
+      continue-on-error: true
+      env:
+        GH_TOKEN: ${{ github.token }}
+        GH_REPO: ${{ github.repository }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+      run: bash .github/scripts/arbitre-needs-look.sh "$RUNNER_TEMP/arbitre.txt"
+    - name: Needs a look
+      if: steps.report.outputs.needs_look == 'true'
+      run: echo "arbitre reported findings on lines this pull request changes; see the annotations on the diff."

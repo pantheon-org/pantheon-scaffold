@@ -1,4 +1,4 @@
-//! Ported from `runner/test/promote-workflow.test.ts`: properties of `.github/workflows/promote.yml` that make promoting safe. They are read from
+//! Ported from `runner/test/promote-workflow.test.ts`: properties of `.github/workflows/release-promote.yml` that make promoting safe. They are read from
 //! the file, so a change that breaks one fails here.
 
 use regex::Regex;
@@ -6,7 +6,8 @@ use scaffold_package_tests::workflow::{Workflow, needs, run_of, steps_of, uses_o
 use serde_json::{Value, json};
 use std::sync::LazyLock;
 
-static WF: LazyLock<Workflow> = LazyLock::new(|| Workflow::load(".github/workflows/promote.yml"));
+static WF: LazyLock<Workflow> =
+    LazyLock::new(|| Workflow::load(".github/workflows/release-promote.yml"));
 
 /// How a run asks the tool to edit a release.
 const RUST_EDIT: &str = "tool/scaffold-release promote promote \"$TAG\"";
@@ -30,7 +31,7 @@ fn it_runs_by_hand_or_after_the_release_workflow_never_on_a_push_a_pull_request_
 #[test]
 fn the_automatic_trigger_is_the_completed_release_workflow_and_only_a_tag_push_run_starts_a_job() {
     let run = &WF.doc["on"]["workflow_run"];
-    assert_eq!(run["workflows"], json!(["release"]));
+    assert_eq!(run["workflows"], json!(["Release: Publish"]));
     assert_eq!(run["types"], json!(["completed"]));
     assert_eq!(
         WF.job("tool")["if"],

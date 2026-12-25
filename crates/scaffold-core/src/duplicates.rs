@@ -165,7 +165,7 @@ fn domain_hints(found: &Duplicate, contract: &Contract) -> String {
 }
 
 fn domain_hint(recipe: &str, jobs: &[String], contract: &Contract) -> String {
-    let file = format!("{recipe}.yml");
+    let file = crate::moved::recipe_file(recipe);
     let path = format!("{WORKFLOWS}/{file}");
     let layout = if contract.files.iter().any(|f| f.path == path) {
         ",".to_owned()
@@ -430,9 +430,9 @@ mod tests {
         let mut j = json!({
             "schemaVersion": 4,
             "files": [
-                {"path": ".github/workflows/aislop.yml", "class": "owned", "mode": "0644", "content": "x", "builtins": ["aislop"]},
-                {"path": ".github/workflows/agent-docs.yml", "class": "owned", "mode": "0644", "content": "x", "builtins": ["ctxharness"]},
-                {"path": ".github/workflows/zizmor.yml", "class": "owned", "mode": "0644", "content": "x", "builtins": ["zizmor"]}
+                {"path": ".github/workflows/scan-aislop.yml", "class": "owned", "mode": "0644", "content": "x", "builtins": ["aislop"]},
+                {"path": ".github/workflows/ci-agent-docs.yml", "class": "owned", "mode": "0644", "content": "x", "builtins": ["ctxharness"]},
+                {"path": ".github/workflows/scan-zizmor.yml", "class": "owned", "mode": "0644", "content": "x", "builtins": ["zizmor"]}
             ],
             "pins": [],
             "escapeHatch": {"uses": 0, "constructs": 0},
@@ -494,7 +494,7 @@ mod tests {
         );
         assert_eq!(
             found[0].overlaps[0].rendered,
-            vec![".github/workflows/aislop.yml"]
+            vec![".github/workflows/scan-aislop.yml"]
         );
     }
 
@@ -580,13 +580,13 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         put(
             dir.path(),
-            ".github/workflows/aislop.yml",
+            ".github/workflows/scan-aislop.yml",
             "jobs: {a: {steps: [{run: aislop ci}]}}\n",
         );
         put(
             dir.path(),
             ".github/workflows/own.yml",
-            "jobs:\n  a:\n    steps:\n      - run: cat .aislop/config.yaml .github/workflows/aislop.yml aislop-report.md\n      - run: mise run missing\n      - run: echo zizmor-free\n",
+            "jobs:\n  a:\n    steps:\n      - run: cat .aislop/config.yaml .github/workflows/scan-aislop.yml aislop-report.md\n      - run: mise run missing\n      - run: echo zizmor-free\n",
         );
         put(dir.path(), ".github/workflows/broken.yml", "jobs: [\n");
         assert!(find(&contract(json!({})), dir.path()).is_empty());
@@ -637,7 +637,7 @@ mod tests {
         let found = warnings(&contract(json!({})), dir.path());
         assert_eq!(found.len(), 1, "{found:?}");
         for part in [
-            ".github/workflows/ai-hygiene.yml runs aislop and ctxharness in job `hygiene`, which the aislop and ctxharness Builtins also run (.github/workflows/aislop.yml, .github/workflows/agent-docs.yml)",
+            ".github/workflows/ai-hygiene.yml runs aislop and ctxharness in job `hygiene`, which the aislop and ctxharness Builtins also run (.github/workflows/scan-aislop.yml, .github/workflows/ci-agent-docs.yml)",
             "Keep the Builtins: move what only .github/workflows/ai-hygiene.yml does into a Preset, then `git rm .github/workflows/ai-hygiene.yml`",
             "add \".github/workflows/ai-hygiene.yml\" to duplicateIgnore in the options of the scaffold config",
             "docs/migrate.md#a-workflow-that-duplicates-a-builtin",
@@ -697,7 +697,7 @@ mod tests {
             "jobs:\n  test:\n    steps:\n      - run: cargo test\n  scan:\n    steps:\n      - run: zizmor .\n  docs:\n    steps:\n      - run: ctxharness run\n",
         );
         let line = warnings(&contract(json!({})), dir.path()).remove(0);
-        let hint = "Job `scan` fits the analysis domain: add what it still needs there, in analysis.yml once `workflowLayout` no longer sets `analysis` to `separate`, with `Presets.amendWorkflow(workflows, \"analysis\", (w) -> w.addJob(\"<name>\", new Jobs.Job { ... }))`";
+        let hint = "Job `scan` fits the analysis domain: add what it still needs there, in scan-analysis.yml once `workflowLayout` no longer sets `analysis` to `separate`, with `Presets.amendWorkflow(workflows, \"analysis\", (w) -> w.addJob(\"<name>\", new Jobs.Job { ... }))`";
         assert!(line.contains(hint), "{line}");
     }
 
@@ -710,10 +710,10 @@ mod tests {
             "jobs:\n  one:\n    steps:\n      - run: zizmor .\n  two:\n    steps:\n      - run: aislop ci\n",
         );
         let c = contract(json!({"files": [
-            {"path": ".github/workflows/analysis.yml", "class": "owned", "mode": "0644", "content": "x", "builtins": ["aislop", "zizmor"]}
+            {"path": ".github/workflows/scan-analysis.yml", "class": "owned", "mode": "0644", "content": "x", "builtins": ["aislop", "zizmor"]}
         ]}));
         let line = warnings(&c, dir.path()).remove(0);
-        let hint = "Jobs `one` and `two` fit the analysis domain: add what they still need there, in analysis.yml, with `Presets.amendWorkflow(";
+        let hint = "Jobs `one` and `two` fit the analysis domain: add what they still need there, in scan-analysis.yml, with `Presets.amendWorkflow(";
         assert!(line.contains(hint), "{line}");
         assert_eq!(line.matches("domain").count(), 1, "{line}");
     }

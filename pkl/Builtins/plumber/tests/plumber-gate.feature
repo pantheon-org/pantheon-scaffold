@@ -8,10 +8,10 @@ Feature: the Plumber score gate
     And the project "plumber-gate"
     When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
-    And the file ".github/workflows/plumber.yml" contains "min-points: '90'\n"
-    And the file ".github/workflows/plumber.yml" contains "soft-fail: 'false'\n"
-    And the file ".github/workflows/plumber.yml" contains "name: Gate on Critical findings\n"
-    And the file ".github/workflows/plumber.yml" does not contain "continue-on-error"
+    And the file ".github/workflows/scan-plumber.yml" contains "min-points: '90'\n"
+    And the file ".github/workflows/scan-plumber.yml" contains "soft-fail: 'false'\n"
+    And the file ".github/workflows/scan-plumber.yml" contains "name: Gate on Critical findings\n"
+    And the file ".github/workflows/scan-plumber.yml" does not contain "continue-on-error"
 
   Scenario: a score outside 0 to 100 fails and names the option
     Given a new empty repository
@@ -20,7 +20,7 @@ Feature: the Plumber score gate
     Then the exit code is 1
     And the error contains "options.plumberMinPoints is 101"
     And the error contains "from 0 to 100"
-    And the file ".github/workflows/plumber.yml" does not exist
+    And the file ".github/workflows/scan-plumber.yml" does not exist
 
   Scenario: a minimum score while the builtin is left out fails and names both options
     Given a new empty repository
@@ -28,4 +28,4 @@ Feature: the Plumber score gate
     When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 1
     And the error contains 'options.plumberMinPoints is set but options.without leaves out "plumber"'
-    And the file ".github/workflows/plumber.yml" does not exist
+    And the file ".github/workflows/scan-plumber.yml" does not exist

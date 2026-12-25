@@ -1,18 +1,18 @@
-# Findings of arbitre (the advisory workflow linter, .github/workflows/arbitre.yml) that this repository accepts, each with the
+# Findings of arbitre (the advisory workflow linter, .github/workflows/scan-arbitre.yml) that this repository accepts, each with the
 # reason beside it (ADR-0065). Findings still to be fixed are not listed here: the report is where they stay visible.
 ignores:
   - rule: dangerous-triggers
-    file: .github/workflows/adoption-receiver.yml
+    file: .github/workflows/repo-adoption-receiver.yml
     reason: the adoption receiver must run on issue_comment; .github/zizmor.yml records why it is safe
   - rule: excessive-permissions
     file: .github/workflows/pr-agent.yml
     reason: the review job writes pull request and issue comments, and only a team member's comment can start it
   - rule: excessive-permissions
-    file: .github/workflows/agent-policy.yml
+    file: .github/workflows/pr-agent-policy.yml
     reason: the job removes a stale approval label and posts the status; it checks out the default branch and runs nothing from the pull request
   - rule: concurrency-limits
-    file: .github/workflows/agent-policy.yml
+    file: .github/workflows/pr-agent-policy.yml
     reason: every requested run judges the head it was requested for, so none may be cancelled (ADR-0077)
   - rule: concurrency-limits
-    file: .github/workflows/agent-policy-trigger.yml
+    file: .github/workflows/pr-agent-policy-trigger.yml
     reason: the job only starts the gate, and a cancelled run would tell it nothing different

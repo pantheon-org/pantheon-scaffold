@@ -1076,10 +1076,10 @@ const PLUMBER_SCRIPTS: [&str; 3] = [
 /// A repository whose plumber.yml ran three scripts that the scaffold's plumber.yml does not.
 fn replaced_workflow() -> Setup {
     let s = setup_with_presets(
-        &[(".github/workflows/plumber.yml", "owned", NEW_PLUMBER)],
-        &[(".github/workflows/plumber.yml", "owned", OLD_PLUMBER)],
+        &[(".github/workflows/scan-plumber.yml", "owned", NEW_PLUMBER)],
+        &[(".github/workflows/scan-plumber.yml", "owned", OLD_PLUMBER)],
     );
-    s.put(".github/workflows/plumber.yml", OLD_PLUMBER);
+    s.put(".github/workflows/scan-plumber.yml", OLD_PLUMBER);
     for script in PLUMBER_SCRIPTS {
         s.put(script, "echo\n");
     }
@@ -1093,7 +1093,7 @@ fn the_scripts_a_replaced_workflow_ran_are_reported_as_orphaned_by_name() {
     assert_eq!(r.code, 0, "{} {}", r.out, r.err);
     for script in PLUMBER_SCRIPTS {
         let line = format!(
-            "orphaned   {script}: named by .github/workflows/plumber.yml, which the scaffold's file replaces, and by nothing that stays"
+            "orphaned   {script}: named by .github/workflows/scan-plumber.yml, which the scaffold's file replaces, and by nothing that stays"
         );
         assert!(r.out.contains(&line), "{line}\n{}", r.out);
     }
@@ -1116,7 +1116,7 @@ fn a_kept_workflow_leaves_no_orphan() {
         "--toolchain",
         "1.96.1",
         "--keep",
-        ".github/workflows/plumber.yml",
+        ".github/workflows/scan-plumber.yml",
     ]);
     assert_eq!(r.code, 0, "{} {}", r.out, r.err);
     assert!(!r.out.contains("orphaned"), "{}", r.out);
@@ -1144,7 +1144,7 @@ fn remove_orphans_with_write_deletes_them_and_says_so_and_without_it_they_stay()
     assert_eq!(r.code, 0, "{} {}", r.out, r.err);
     for script in PLUMBER_SCRIPTS {
         assert!(!s.exists(script), "deleted: {script}");
-        let line = format!("deleted    {script}: orphaned by .github/workflows/plumber.yml");
+        let line = format!("deleted    {script}: orphaned by .github/workflows/scan-plumber.yml");
         assert!(r.out.contains(&line), "{line}\n{}", r.out);
     }
 }
@@ -1171,7 +1171,7 @@ fn remove_orphans_is_refused_before_anything_is_written_when_git_does_not_hold_a
         r.err
     );
     assert!(!s.exists(".scaffold/config.pkl"));
-    assert_eq!(s.get(".github/workflows/plumber.yml"), OLD_PLUMBER);
+    assert_eq!(s.get(".github/workflows/scan-plumber.yml"), OLD_PLUMBER);
 }
 
 #[test]
@@ -1181,17 +1181,17 @@ fn a_rendered_file_keeps_a_script_and_a_kept_seed_counts_with_its_own_text_not_t
     let seeded_hk = "// bash .github/workflows/scripts/plumber-pr-comment.sh\n";
     let s = setup_with_presets(
         &[
-            (".github/workflows/plumber.yml", "owned", NEW_PLUMBER),
+            (".github/workflows/scan-plumber.yml", "owned", NEW_PLUMBER),
             ("mise.toml", "owned", rendered_mise),
             ("hk.pkl", "seed", seeded_hk),
         ],
         &[
-            (".github/workflows/plumber.yml", "owned", OLD_PLUMBER),
+            (".github/workflows/scan-plumber.yml", "owned", OLD_PLUMBER),
             ("mise.toml", "owned", rendered_mise),
             ("hk.pkl", "seed", seeded_hk),
         ],
     );
-    s.put(".github/workflows/plumber.yml", OLD_PLUMBER);
+    s.put(".github/workflows/scan-plumber.yml", OLD_PLUMBER);
     s.put("hk.pkl", "// the repository's own hooks\n");
     for script in PLUMBER_SCRIPTS {
         s.put(script, "echo\n");

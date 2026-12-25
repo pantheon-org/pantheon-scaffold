@@ -11,6 +11,7 @@ import "../../Tools.pkl"
 import "../../Presence.pkl"
 import "../Shared.pkl"
 import "../../Values.pkl"
+import "../../WorkflowNames.pkl"
 
 /// The zizmor security scan of the workflows. It reads .github/zizmor.yml when the repository has a binary (the config silences findings in the
 /// cargo-dist generated release.yml), and also scans action.yml when the repository has its own composite action.
@@ -41,7 +42,8 @@ function workflow(opts: Config.Options): Workflows.Workflow =
       Run it locally with the same findings\#(pinned):
       \#(cmd)
       """#
-    name = "zizmor"
+    name = WorkflowNames.nameOf("zizmor")
+    packageKey = "zizmor"
     on = Shared.mainTriggers()
     pathCategories = PathPolicy.categoriesFor(opts.alwaysRun.toList(), "zizmor", List("workflows"))
     permissions = Shared.readOnly
@@ -73,7 +75,7 @@ function workflow(opts: Config.Options): Workflows.Workflow =
 local function zizmorConfig(opts: Config.Options): String =
   let (composite = opts.compositeAction)
   (List(
-    "# zizmor rule configuration for the zizmor workflow (.github/workflows/zizmor.yml).",
+    "# zizmor rule configuration for the zizmor workflow (.github/workflows/scan-zizmor.yml).",
     "#",
     "# Every entry is a finding that existed when the gate was added and is",
     "# deliberately not fixed. The default answer to a zizmor finding is to fix the",

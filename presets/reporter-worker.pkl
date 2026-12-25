@@ -15,13 +15,13 @@ workflow: Workflows.Workflow = new {
     Rust job never compiles it. This job deploys nothing: deploying is a person's step
     (docs/guides/deploy-the-adoption-verifier.md).
     """#
-  name = "Reporter Worker"
+  name = "CI: Reporter Worker"
   on = new Mapping<String, Any?> {
     ["pull_request"] = new Mapping {
       ["paths"] = new Listing {
         "\(worker)/**"
         "crates/scaffold-reporter-verify/**"
-        ".github/workflows/reporter-worker.yml"
+        ".github/workflows/ci-reporter-worker.yml"
       }
     }
     ["workflow_dispatch"] = new Mapping {}

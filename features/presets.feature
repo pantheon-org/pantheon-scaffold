@@ -10,18 +10,18 @@ Feature: Presets
     And the project "preset-override"
     When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
-    And the file ".github/workflows/rust-ci.yml" contains "timeout-minutes: 30"
-    And the file ".github/workflows/rust-ci.yml" contains "name: Rust CI"
-    And the file ".github/workflows/rust-ci.yml" contains "cargo clippy"
+    And the file ".github/workflows/ci-rust.yml" contains "timeout-minutes: 30"
+    And the file ".github/workflows/ci-rust.yml" contains "name: 'CI: Rust'"
+    And the file ".github/workflows/ci-rust.yml" contains "cargo clippy"
 
   Scenario: a Preset replaces the steps of a Builtin's job
     Given a new empty repository
     And the project "preset-replace-steps"
     When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
-    And the file ".github/workflows/rust-ci.yml" contains "Only step"
-    And the file ".github/workflows/rust-ci.yml" contains "echo only"
-    And the file ".github/workflows/rust-ci.yml" does not contain "cargo clippy"
+    And the file ".github/workflows/ci-rust.yml" contains "Only step"
+    And the file ".github/workflows/ci-rust.yml" contains "echo only"
+    And the file ".github/workflows/ci-rust.yml" does not contain "cargo clippy"
 
   Scenario: a Preset adds a workflow that is not a Builtin
     Given a new empty repository
@@ -55,16 +55,16 @@ Feature: Presets
     And the project "preset-helpers"
     When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
-    And the file ".github/workflows/rust-ci.yml" contains "timeout-minutes: 30"
-    And the file ".github/workflows/cargo-deny.yml" exists
+    And the file ".github/workflows/ci-rust.yml" contains "timeout-minutes: 30"
+    And the file ".github/workflows/scan-cargo-deny.yml" exists
 
   Scenario: a Preset that names a job the workflow does not have fails and says which jobs exist
     Given a new empty repository
     And the project "preset-missing-job"
     When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 1
-    And the error contains 'preset: job "build" does not exist in workflow "Rust CI". Jobs: build-test'
-    And the file ".github/workflows/rust-ci.yml" does not exist
+    And the error contains 'preset: job "build" does not exist in workflow "CI: Rust". Jobs: build-test'
+    And the file ".github/workflows/ci-rust.yml" does not exist
 
   Scenario: a config that lists a Preset outside presets/ is refused by the contract
     Given a new empty repository
@@ -81,7 +81,7 @@ Feature: Presets
     Then the exit code is 1
     And the error contains 'preset: workflow "rust-cii" is not a builtin of this package version'
     And the error contains "rust-ci"
-    And the file ".github/workflows/rust-ci.yml" does not exist
+    And the file ".github/workflows/ci-rust.yml" does not exist
     And the file ".scaffold/manifest.json" does not exist
 
   Scenario: the file helper adds to a rendered file
@@ -105,10 +105,10 @@ Feature: Presets
     And the project "preset-steps"
     When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
-    And the file ".github/workflows/rust-ci.yml" contains "name: Set up pkl"
-    And the file ".github/workflows/rust-ci.yml" contains "run: echo replaced"
-    And the file ".github/workflows/rust-ci.yml" does not contain "cargo test --workspace"
-    And the file ".github/workflows/rust-ci.yml" contains "cargo clippy"
+    And the file ".github/workflows/ci-rust.yml" contains "name: Set up pkl"
+    And the file ".github/workflows/ci-rust.yml" contains "run: echo replaced"
+    And the file ".github/workflows/ci-rust.yml" does not contain "cargo test --workspace"
+    And the file ".github/workflows/ci-rust.yml" contains "cargo clippy"
 
   Scenario: a Preset that names a step the job does not have fails and says which steps exist
     Given a new empty repository
@@ -196,12 +196,12 @@ Feature: Presets
     And the project "preset-replace-job"
     When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
-    And the file ".github/workflows/rust-ci.yml" contains "make build-our-way"
-    And the file ".github/workflows/rust-ci.yml" does not contain "cargo clippy"
+    And the file ".github/workflows/ci-rust.yml" contains "make build-our-way"
+    And the file ".github/workflows/ci-rust.yml" does not contain "cargo clippy"
     When I run "check <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
-    And the output contains "replaced   build-test in .github/workflows/rust-ci.yml by a Preset"
-    When I write 'name: Rust CI\n' to the file ".github/workflows/rust-ci.yml"
+    And the output contains "replaced   build-test in .github/workflows/ci-rust.yml by a Preset"
+    When I write 'name: Rust CI\n' to the file ".github/workflows/ci-rust.yml"
     And I run "check <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 4
 
@@ -210,8 +210,8 @@ Feature: Presets
     And the project "preset-replace-missing-job"
     When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 1
-    And the error contains 'preset: job "build" does not exist in workflow "Rust CI". Jobs: build-test'
-    And the file ".github/workflows/rust-ci.yml" does not exist
+    And the error contains 'preset: job "build" does not exist in workflow "CI: Rust". Jobs: build-test'
+    And the file ".github/workflows/ci-rust.yml" does not exist
 
   Scenario: a Preset adds a job of its own, which gets the gate and a watcher, and check names it
     # #773: addJob adds a job beside the built-in ones; the path gate wraps its own if, and it and build-test now each get a watcher.
@@ -219,16 +219,16 @@ Feature: Presets
     And the project "preset-add-job"
     When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
-    And the file ".github/workflows/rust-ci.yml" contains "make extra-check"
-    And the file ".github/workflows/rust-ci.yml" contains "&& (github.actor != 'renovate[bot]')"
-    And the file ".github/workflows/rust-ci.yml" contains "Cancel the run (extra failed)"
-    And the file ".github/workflows/rust-ci.yml" contains "Cancel the run (build-test failed)"
-    And the file ".github/workflows/rust-ci.yml" contains "cargo clippy"
+    And the file ".github/workflows/ci-rust.yml" contains "make extra-check"
+    And the file ".github/workflows/ci-rust.yml" contains "&& (github.actor != 'renovate[bot]')"
+    And the file ".github/workflows/ci-rust.yml" contains "Cancel the run (extra failed)"
+    And the file ".github/workflows/ci-rust.yml" contains "Cancel the run (build-test failed)"
+    And the file ".github/workflows/ci-rust.yml" contains "cargo clippy"
     When I run "check <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
-    And the output contains "added     extra in .github/workflows/rust-ci.yml by a Preset"
+    And the output contains "added     extra in .github/workflows/ci-rust.yml by a Preset"
     And the output does not contain "replaced"
-    When I write 'name: Rust CI\n' to the file ".github/workflows/rust-ci.yml"
+    When I write 'name: Rust CI\n' to the file ".github/workflows/ci-rust.yml"
     And I run "check <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 4
 
@@ -237,20 +237,20 @@ Feature: Presets
     And the project "preset-add-job-merged"
     When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
-    And the file ".github/workflows/testing.yml" contains "make extra-check"
-    And the file ".github/workflows/testing.yml" contains "make docs-check"
+    And the file ".github/workflows/ci-testing.yml" contains "make extra-check"
+    And the file ".github/workflows/ci-testing.yml" contains "make docs-check"
     When I run "check <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
-    And the output contains "added     extra in .github/workflows/testing.yml by a Preset"
-    And the output contains "added     docs in .github/workflows/testing.yml by a Preset"
+    And the output contains "added     extra in .github/workflows/ci-testing.yml by a Preset"
+    And the output contains "added     docs in .github/workflows/ci-testing.yml by a Preset"
 
   Scenario: a Preset that adds a job under a key the workflow has fails and says which jobs exist
     Given a new empty repository
     And the project "preset-add-existing-job"
     When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 1
-    And the error contains 'preset: job "build-test" already exists in workflow "Rust CI". Jobs: build-test. Use amendJob or replaceJob to change it'
-    And the file ".github/workflows/rust-ci.yml" does not exist
+    And the error contains 'preset: job "build-test" already exists in workflow "CI: Rust". Jobs: build-test. Use amendJob or replaceJob to change it'
+    And the file ".github/workflows/ci-rust.yml" does not exist
 
   Scenario: a job a Preset added and then replaced stays named as added
     # replacedJobs names built-in jobs only, so check does not call the Preset's own job replaced.
@@ -258,10 +258,10 @@ Feature: Presets
     And the project "preset-add-then-replace-job"
     When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
-    And the file ".github/workflows/rust-ci.yml" contains "make extra-check-v2"
+    And the file ".github/workflows/ci-rust.yml" contains "make extra-check-v2"
     When I run "check <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
-    And the output contains "added     extra in .github/workflows/rust-ci.yml by a Preset"
+    And the output contains "added     extra in .github/workflows/ci-rust.yml by a Preset"
     And the output does not contain "replaced"
 
   Scenario: a Preset removes a built-in job, its watcher goes with it, and check names it
@@ -270,16 +270,16 @@ Feature: Presets
     And the project "preset-remove-job"
     When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
-    And the file ".github/workflows/testing.yml" contains "# A Preset removed: inline-scripts."
-    And the file ".github/workflows/testing.yml" does not contain "  inline-scripts:"
-    And the file ".github/workflows/testing.yml" does not contain "  inline-scripts-cancel-run:"
-    And the file ".github/workflows/testing.yml" contains "  build-test:"
-    And the file ".github/workflows/testing.yml" contains "  check:"
-    And the file ".github/workflows/testing.yml" contains "  build-test-cancel-run:"
-    And the file ".github/workflows/testing.yml" contains "  check-cancel-run:"
+    And the file ".github/workflows/ci-testing.yml" contains "# A Preset removed: inline-scripts."
+    And the file ".github/workflows/ci-testing.yml" does not contain "  inline-scripts:"
+    And the file ".github/workflows/ci-testing.yml" does not contain "  inline-scripts-cancel-run:"
+    And the file ".github/workflows/ci-testing.yml" contains "  build-test:"
+    And the file ".github/workflows/ci-testing.yml" contains "  check:"
+    And the file ".github/workflows/ci-testing.yml" contains "  build-test-cancel-run:"
+    And the file ".github/workflows/ci-testing.yml" contains "  check-cancel-run:"
     When I run "check <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
-    And the output contains "removed    inline-scripts in .github/workflows/testing.yml by a Preset"
+    And the output contains "removed    inline-scripts in .github/workflows/ci-testing.yml by a Preset"
     And the output does not contain "replaced"
     And the output does not contain "added"
 
@@ -288,45 +288,45 @@ Feature: Presets
     And the project "preset-remove-needed-job"
     When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 1
-    And the error contains 'preset: job "check" in workflow "testing" is needed by extra. Amend or remove those jobs first'
-    And the file ".github/workflows/testing.yml" does not exist
+    And the error contains 'preset: job "check" in workflow "CI: Testing" is needed by extra. Amend or remove those jobs first'
+    And the file ".github/workflows/ci-testing.yml" does not exist
 
   Scenario: a Preset that removes a job the workflow does not have fails and says which jobs exist
     Given a new empty repository
     And the project "preset-remove-missing-job"
     When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 1
-    And the error contains 'preset: job "lint" does not exist in workflow "Rust CI". Jobs: build-test'
-    And the file ".github/workflows/rust-ci.yml" does not exist
+    And the error contains 'preset: job "lint" does not exist in workflow "CI: Rust". Jobs: build-test'
+    And the file ".github/workflows/ci-rust.yml" does not exist
 
   Scenario: a Preset that removes the only job of a workflow fails and points at options.without
     Given a new empty repository
     And the project "preset-remove-only-job"
     When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 1
-    And the error contains 'preset: job "build-test" is the only job of workflow "Rust CI". Leave its Builtin out with options.without'
-    And the file ".github/workflows/rust-ci.yml" does not exist
+    And the error contains 'preset: job "build-test" is the only job of workflow "CI: Rust". Leave its Builtin out with options.without'
+    And the file ".github/workflows/ci-rust.yml" does not exist
 
   Scenario: a Preset that removes a watcher by its id fails and says watchers come from cancelOnFailure
     Given a new empty repository
     And the project "preset-remove-watcher-job"
     When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 1
-    And the error contains 'preset: job "check-cancel-run" does not exist in workflow "testing". Jobs: build-test, check, inline-scripts. Watchers come from cancelOnFailure'
+    And the error contains 'preset: job "check-cancel-run" does not exist in workflow "CI: Testing". Jobs: build-test, check, inline-scripts. Watchers come from cancelOnFailure'
 
   Scenario: add then remove nets out, remove then add is a replace, and replace then remove is a removal
     Given a new git repository
     And the project "preset-remove-sequences"
     When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
-    And the file ".github/workflows/testing.yml" contains "make inline-check"
-    And the file ".github/workflows/testing.yml" contains "# A Preset removed: check."
-    And the file ".github/workflows/testing.yml" does not contain "make extra-check"
-    And the file ".github/workflows/testing.yml" does not contain "  check:"
+    And the file ".github/workflows/ci-testing.yml" contains "make inline-check"
+    And the file ".github/workflows/ci-testing.yml" contains "# A Preset removed: check."
+    And the file ".github/workflows/ci-testing.yml" does not contain "make extra-check"
+    And the file ".github/workflows/ci-testing.yml" does not contain "  check:"
     When I run "check <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
-    And the output contains "replaced   inline-scripts in .github/workflows/testing.yml by a Preset"
-    And the output contains "removed    check in .github/workflows/testing.yml by a Preset"
+    And the output contains "replaced   inline-scripts in .github/workflows/ci-testing.yml by a Preset"
+    And the output contains "removed    check in .github/workflows/ci-testing.yml by a Preset"
     And the output does not contain "added"
     And the output does not contain "extra"
 
@@ -335,18 +335,18 @@ Feature: Presets
     And the project "preset-remove-job-no-watchers"
     When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
-    And the file ".github/workflows/testing.yml" does not contain "  inline-scripts:"
-    And the file ".github/workflows/testing.yml" does not contain "-cancel-run:"
+    And the file ".github/workflows/ci-testing.yml" does not contain "  inline-scripts:"
+    And the file ".github/workflows/ci-testing.yml" does not contain "-cancel-run:"
     When I run "check <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
-    And the output contains "removed    inline-scripts in .github/workflows/testing.yml by a Preset"
+    And the output contains "removed    inline-scripts in .github/workflows/ci-testing.yml by a Preset"
 
   Scenario: a Preset under .scaffold/presets/ is applied, hashed and reported like one under presets/
     Given a new empty repository
     And the project "preset-scaffold-dir"
     When I run "render <repo>/.scaffold.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
-    And the file ".github/workflows/rust-ci.yml" contains "timeout-minutes: 30"
+    And the file ".github/workflows/ci-rust.yml" contains "timeout-minutes: 30"
     And the file ".scaffold/manifest.json" contains '".scaffold/presets/ci.pkl"'
     When I run "check <repo>/.scaffold.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
@@ -366,7 +366,7 @@ Feature: Presets
     And the project "preset-scaffold-config"
     When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
-    And the file ".github/workflows/rust-ci.yml" contains "timeout-minutes: 30"
+    And the file ".github/workflows/ci-rust.yml" contains "timeout-minutes: 30"
     When I run "check <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
     And the output contains "preset presets/ci.pkl"

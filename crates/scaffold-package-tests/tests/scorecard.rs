@@ -8,7 +8,7 @@ use scaffold_package_tests::pkg::{actionlint, content, eval, root};
 use scaffold_package_tests::repo::temp_dir;
 use serde_json::{Value, json};
 
-const WORKFLOW: &str = ".github/workflows/scorecard.yml";
+const WORKFLOW: &str = ".github/workflows/scan-scorecard.yml";
 
 /// The actions the Scorecard API accepts in the job that runs `ossf/scorecard-action` when the results are published.
 const APPROVED: [&str; 5] = [

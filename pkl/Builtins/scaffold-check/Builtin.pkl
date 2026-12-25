@@ -9,6 +9,7 @@ import "../../Workflows.pkl"
 import "../../Pins.pkl"
 import "../../Steps.pkl"
 import "../Shared.pkl"
+import "../../WorkflowNames.pkl"
 
 /// The hidden first line of the comment, by which the job finds its own comment to update.
 const marker: String = "<!-- scaffold-check-report -->"
@@ -26,7 +27,8 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
     that fixes it; the next passing run says so in the same comment. A pull request from a fork or from Dependabot has a read-only token,
     so the log is all there is.
     """
-  name = "scaffold-check"
+  name = WorkflowNames.nameOf("scaffold-check")
+  packageKey = "scaffold-check"
   on = new Mapping<String, Any?> {
     ["pull_request"] = new Mapping { ["branches"] = new Listing { "main" } }
   }

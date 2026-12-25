@@ -13,7 +13,7 @@ const RS_MANIFEST: &str = "features/Cargo.toml";
 const RS_STEPS: &str = "features/tests/bdd.rs";
 const RS_LOCK: &str = "features/Cargo.lock";
 const MISE_PINS: &str = ".mise.toml";
-const WORKFLOW: &str = ".github/workflows/bdd.yml";
+const WORKFLOW: &str = ".github/workflows/ci-bdd.yml";
 const BUG_FORM: &str = ".github/ISSUE_TEMPLATE/bug_report.yml";
 const ENHANCEMENT_FORM: &str = ".github/ISSUE_TEMPLATE/enhancement.yml";
 

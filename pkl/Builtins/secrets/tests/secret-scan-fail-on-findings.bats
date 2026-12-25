@@ -9,7 +9,7 @@ setup() {
   common_setup
   command -v yq >/dev/null || skip "yq is not installed"
   yq -r '.jobs.betterleaks.steps[] | select(.name == "Fail on findings") | .run' \
-    "$REPO_ROOT/.github/workflows/secret-scan.yml" > "$WORK/step.sh"
+    "$REPO_ROOT/.github/workflows/scan-secrets.yml" > "$WORK/step.sh"
 }
 
 @test "fail on findings: leaks asks to rotate or allow-list the secret" {

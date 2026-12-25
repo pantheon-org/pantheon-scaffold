@@ -1,4 +1,4 @@
-//! Properties of `.github/workflows/update-pins.yml`, which keeps `pkl/Pins.pkl` current, renders the repository so that a pin pull request passes its checks
+//! Properties of `.github/workflows/repo-update-pins.yml`, which keeps `pkl/Pins.pkl` current, renders the repository so that a pin pull request passes its checks
 //! with no commit from a person, and publishes the freshness record (decision 83). The tests read the file, so a change that breaks one fails here.
 //!
 //! The workflow has three jobs so that nothing that runs a tool or pkl sits next to the write token: `tool` builds with no token, `pins` updates and renders
@@ -11,7 +11,7 @@ use serde_json::{Value, json};
 use std::sync::LazyLock;
 
 static WF: LazyLock<Workflow> =
-    LazyLock::new(|| Workflow::load(".github/workflows/update-pins.yml"));
+    LazyLock::new(|| Workflow::load(".github/workflows/repo-update-pins.yml"));
 
 /// The condition of everything that writes: not a manual dry run. A schedule event has no inputs, so it is not a dry run.
 const NOT_DRY: &str = "${{ !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}";

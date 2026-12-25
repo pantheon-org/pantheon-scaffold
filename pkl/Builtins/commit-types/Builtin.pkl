@@ -10,13 +10,14 @@ import "../../GenFiles.pkl"
 import "../../PathPolicy.pkl"
 import "../../Workflows.pkl"
 import "../Shared.pkl"
+import "../../WorkflowNames.pkl"
 
 /// Fails when the commit types copied into the title gate drift from .github/commit-types.txt.
 function workflow(opts: Config.Options): Workflows.Workflow =
   let (paths = PathPolicy.pathsUnlessAlways(opts.alwaysRun.toList(), "commit-types", List(
     ".github/commit-types.txt",
-    ".github/workflows/conventional-commits.yml",
-    ".github/workflows/commit-types.yml",
+    ".github/workflows/pr-conventional-commits.yml",
+    ".github/workflows/ci-commit-types.yml",
     ".github/scripts/check-commit-types.sh"
   )))
   new {
@@ -36,7 +37,8 @@ function workflow(opts: Config.Options): Workflows.Workflow =
     (or set options.alwaysRun { "commit-types" }). Also runs on push to main as a
     post-merge safety net.
     """#
-  name = "Commit Types"
+  name = WorkflowNames.nameOf("commit-types")
+  packageKey = "commit-types"
   on = new Mapping<String, Any?> {
     ["pull_request"] = new Mapping {
       ["types"] = new Listing { "opened"; "synchronize"; "reopened" }

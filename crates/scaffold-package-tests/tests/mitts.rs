@@ -33,8 +33,8 @@ fn render(options: &str) -> Value {
 
 /// The `build-test` job of the merged testing workflow.
 fn build_test(contract: &Value) -> Value {
-    parse_yaml(content(contract, ".github/workflows/testing.yml"))
-        .expect("the workflow parses")["jobs"]["build-test"]
+    parse_yaml(content(contract, ".github/workflows/ci-testing.yml")).expect("the workflow parses")
+        ["jobs"]["build-test"]
         .clone()
 }
 
@@ -185,8 +185,8 @@ fn the_job_installs_mitts_from_the_pin_caches_its_store_and_builds_and_tests_thr
     assert_eq!(content(&contract, SCRIPT), read(ASSET));
     assert_eq!(
         actionlint(&[(
-            ".github/workflows/testing.yml",
-            content(&contract, ".github/workflows/testing.yml")
+            ".github/workflows/ci-testing.yml",
+            content(&contract, ".github/workflows/ci-testing.yml")
         )]),
         ""
     );

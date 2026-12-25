@@ -200,8 +200,8 @@ mod tests {
         scripts(dir.path());
         let found = find(
             dir.path(),
-            &[Text::new(".github/workflows/plumber.yml", OLD_PLUMBER)],
-            &[Text::new(".github/workflows/plumber.yml", NEW_PLUMBER)],
+            &[Text::new(".github/workflows/scan-plumber.yml", OLD_PLUMBER)],
+            &[Text::new(".github/workflows/scan-plumber.yml", NEW_PLUMBER)],
             &[
                 Text::new(".github/workflows/scripts/plumber-gate.sh", "echo\n"),
                 Text::new(".github/workflows/scripts/plumber-file-issues.sh", "echo\n"),
@@ -219,7 +219,7 @@ mod tests {
         assert!(
             found
                 .iter()
-                .all(|o| o.used_by == ".github/workflows/plumber.yml")
+                .all(|o| o.used_by == ".github/workflows/scan-plumber.yml")
         );
     }
 
@@ -229,7 +229,7 @@ mod tests {
         scripts(dir.path());
         let found = find(
             dir.path(),
-            &[Text::new(".github/workflows/plumber.yml", OLD_PLUMBER)],
+            &[Text::new(".github/workflows/scan-plumber.yml", OLD_PLUMBER)],
             &[Text::new(
                 "mise.toml",
                 "[tasks.gate]\nrun = \"bash .github/workflows/scripts/plumber-gate.sh\"\n",

@@ -3,7 +3,7 @@
 # bot-pr-failure-issue.sh <gather|file|close-green|close-closed|dry-run>
 #
 # Keeps one Bug issue per red pull request that a bot opened (Renovate, the release App, update-pins), so a dependency or release
-# pull request that goes red is recorded without anyone opening the job logs (#717). Run by .github/workflows/bot-pr-failures.yml,
+# pull request that goes red is recorded without anyone opening the job logs (#717). Run by .github/workflows/repo-bot-pr-failures.yml,
 # one mode per job, so the job that reads log text never holds a token that can write. docs/bot-pr-failures.md describes it.
 #
 #   gather        reads the run (RUN_ID), its pull request and the failed jobs of its attempt, and writes a report to REPORT: the run,
@@ -176,7 +176,7 @@ gather() {
     return 0
   fi
   case "$run_name" in
-  ci | mutation)
+  ci | mutation | "CI: Build and test" | "CI: Mutation tests")
     if [ "$run_attempt" -lt "$max" ] &&
       jq -e 'all(.[]; (.runner_name // "") == "" and ((.labels // []) | any(test("macos"))))' <<< "$failed" > /dev/null; then
       echo "Every failed job of run $RUN_ID is a macOS job that got no runner: retry-runnerless re-runs it; nothing to do."

@@ -1,4 +1,4 @@
-name: ci
+name: "CI: Build and test"
 
 on:
   # Every pull request runs the cheap `changes` job and the Markdown check, because a Markdown-only change is exactly what that check
@@ -443,7 +443,7 @@ jobs:
           - { os: ubuntu-24.04-arm, target: linux-arm64, mise_env: rust-build }
     permissions:
       contents: read
-    uses: ./.github/workflows/features-rust.yml
+    uses: ./.github/workflows/ci-features-rust.yml
     with:
       os: ${{ matrix.os }}
       target: ${{ matrix.target }}

@@ -9,6 +9,7 @@ import "../../Jobs.pkl"
 import "../../Workflows.pkl"
 import "../../Pins.pkl"
 import "../Shared.pkl"
+import "../../WorkflowNames.pkl"
 
 /// Keeps one rolling release pull request up to date and tags releases, under the App token so the tag starts the release workflow. With a
 /// binary (`options.binary`) it also tags the crate version itself when it has no tag yet (the script tag-release.sh). The header says how the
@@ -61,7 +62,8 @@ function workflow(opts: Config.Options): Workflows.Workflow =
         Uses the \#(opts.appName) App token because a tag created with GITHUB_TOKEN does not
         trigger other workflows. Needs the secret \#(opts.appPrivateKeySecret).
         """#
-    name = "Release Please"
+    name = WorkflowNames.nameOf("release-please")
+    packageKey = "release-please"
     on = new Mapping<String, Any?> {
       ["push"] = new Mapping { ["branches"] = new Listing { "main" } }
       ["workflow_dispatch"] = new Mapping {}

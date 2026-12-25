@@ -4,7 +4,7 @@
 #
 # Re-runs the failed jobs of a finished `ci`, `mutation`, `release` or `features-macos` run when every one of them is a macOS job that never got a runner: GitHub
 # sometimes cancels the `macos-latest` job of a pull request after it waited for a machine that never came, and the red check says nothing
-# about the change. Run by .github/workflows/retry-runnerless.yml when a run of a workflow it watches completes without success.
+# about the change. Run by .github/workflows/repo-retry-runnerless.yml when a run of a workflow it watches completes without success.
 #
 # When a `ci` run on a release-please branch ends red and is not retried, one comment on the release pull request names the run, the
 # failed jobs and what to do (#739). When a run on `main` ends red after retries (or with a real failure that cannot be retried), one Bug issue is filed, naming the run and
@@ -20,7 +20,7 @@
 # Env: GH_TOKEN (a token that may re-run workflows and read the runs), GH_REPO (owner/name), RUN_ID, RUN_ATTEMPT (the run that finished),
 #      HEAD_BRANCH (its branch), RUN_URL (the run's link, for the issue), MAX_ATTEMPTS (default 3, so at most two retries),
 #      ISSUES_TOKEN (optional token that may read and write issues; defaults to GH_TOKEN),
-#      WORKFLOW_NAME (the workflow's name; default `ci`), WORKFLOW_ID (its id or file name; default `ci.yml`).
+#      WORKFLOW_NAME (the workflow's `name:`, or its short name; default `ci`), WORKFLOW_ID (its id or file name; default `ci.yml`).
 #      PRIORITY_FIELD_ID, EFFORT_FIELD_ID, READINESS_FIELD_ID (the organisation's numeric issue-field ids; a missing one leaves that field unset).
 #
 #   - no failed job: say so and stop.
@@ -41,6 +41,13 @@ max="${MAX_ATTEMPTS:-3}"
 issues_token="${ISSUES_TOKEN:-$GH_TOKEN}"
 workflow="${WORKFLOW_NAME:-ci}"
 workflow_id="${WORKFLOW_ID:-ci.yml}"
+# The event carries the workflow's `name:` (ADR-0082). The rules below, and the issue titles already filed, use the short name.
+case "$workflow" in
+"CI: Build and test") workflow=ci ;;
+"CI: Mutation tests") workflow=mutation ;;
+"CI: Features (macOS)") workflow=features-macos ;;
+"Release: Publish") workflow=release ;;
+esac
 
 # One line per failed job: name, runner name (empty when no runner took it), runner labels, number of steps. The fields are joined
 # with the unit separator, not a tab: read collapses a run of tabs, so an empty runner name would vanish.

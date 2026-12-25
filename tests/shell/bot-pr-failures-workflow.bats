@@ -1,14 +1,14 @@
 #!/usr/bin/env bats
 # shellcheck disable=SC2016
 #
-# Checks .github/workflows/bot-pr-failures.yml itself rather than a script (#717): that it watches every workflow that runs on a
+# Checks .github/workflows/repo-bot-pr-failures.yml itself rather than a script (#717): that it watches every workflow that runs on a
 # pull request, and that each job holds only the token scopes its part needs, so the job that reads log text can write nothing.
 
 setup() {
   load test_helper
   command -v yq > /dev/null || skip "yq is not installed"
   WORKFLOWS="$REPO_ROOT/.github/workflows"
-  WORKFLOW="$WORKFLOWS/bot-pr-failures.yml"
+  WORKFLOW="$WORKFLOWS/repo-bot-pr-failures.yml"
 }
 
 # triggers <file>: one trigger name per line, whether `on` is a map, a list or a single string.

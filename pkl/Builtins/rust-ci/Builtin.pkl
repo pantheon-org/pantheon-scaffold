@@ -13,6 +13,7 @@ import "../../Workflows.pkl"
 import "../Shared.pkl"
 import "../rust-complexity/Builtin.pkl" as rustComplexity
 import "../rust-idioms/Builtin.pkl" as rustIdioms
+import "../../WorkflowNames.pkl"
 
 /// Format, lint, build and test the Rust workspace, with the cargo registry and `target/` cached by `Swatinem/rust-cache`. With `features = "all"` (the library repository) clippy, the build and the tests run with
 /// `--all-features`, and an extra step builds with the default features. With `options.rustIdioms` the Clippy step also runs the lints of the
@@ -33,7 +34,8 @@ function workflow(opts: Config.Options): Workflows.Workflow =
     job is skipped at the job level, not by a workflow path filter, so the required check
     still reports on every pull request.
     """
-  name = "Rust CI"
+  name = WorkflowNames.nameOf("rust-ci")
+  packageKey = "rust-ci"
   on = Shared.mainTriggers()
   pathCategories = PathPolicy.categoriesFor(opts.alwaysRun.toList(), "rust-ci", List("rust", "deps"))
   permissions = Shared.readOnly

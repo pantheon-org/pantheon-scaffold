@@ -1,0 +1,190 @@
+# Keeps one Bug issue per red pull request that a bot opened (Renovate, the release App, update-pins), so a red dependency or release
+# pull request is recorded without anyone opening the job logs (#717, docs/bot-pr-failures.md). Hand-written: this repository's own,
+# not a Builtin. Red runs on `main` are filed by retry-runnerless.yml instead.
+#
+# - gather reads a failed run of a watched workflow (failure, timed_out or startup_failure) and its error lines. It holds read-only
+#   scopes, because log text is untrusted input. A cancelled run is a superseded one and is not red here.
+# - file reads only gather's report and files the issue, or comments on (and reopens) the pull request's issue. It sets Priority High,
+#   Effort Medium and Readiness Ready; the three ids are the organisation's issue fields.
+# - close-on-green closes the issue when every pull request run on the pull request's current commit has passed; close-on-closed
+#   closes it when the pull request merges or is closed.
+# - dry-run replays a past run by hand (Actions > bot-pr-failures > Run workflow, with its run id) and writes the issue it would file
+#   to the job summary, writing nothing.
+#
+# Two red workflows of one push can file at the same moment: the run whose issue is not the oldest open one closes it as superseded,
+# and both close jobs close every open issue of the pull request. No concurrency group: without `queue: max`, which the pinned
+# actionlint does not accept yet, a group cancels a pending job and its failure would be lost.
+#
+# Setting the repository variable BOT_PR_ISSUES to `off` skips every job. It runs from main, checks out only .github/scripts from main
+# and runs nothing from a pull request. The workflow_run list must name every workflow with a pull_request trigger:
+# tests/shell/bot-pr-failures-workflow.bats fails when one is missing.
+name: "Repo: Bot PR failures"
+'on': # zizmor: ignore[dangerous-triggers] runs from main only, checks out only .github/scripts from main, and executes nothing from a pull request
+  workflow_run:
+    workflows:
+    - "PR: Agent policy trigger"
+    - "Scan: Analysis"
+    - "Scan: arbitre"
+    - "Scan: cargo-deny"
+    - "CI: Build and test"
+    - "CI: Commit types"
+    - "CI: Conflict markers"
+    - "CI: Contract schema"
+    - "PR: Title"
+    - "PR: Label conflicts"
+    - "CI: Mutation tests"
+    - "CI: No cache files"
+    - "CI: OpenCode plugin"
+    - "PR: Agent"
+    - "PR: Issue link"
+    - "CI: Reporter Worker"
+    - "Scan: Secrets"
+    - "CI: Shell tests"
+    - "CI: Testing"
+    types:
+    - completed
+  pull_request_target:
+    types:
+    - closed
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: The id of a finished run of a bot pull request, replayed as a dry run
+        required: true
+        type: string
+permissions: {}
+jobs:
+  gather:
+    name: Read the failed jobs of a bot pull request
+    runs-on: ubuntu-latest
+    if: >-
+      vars.BOT_PR_ISSUES != 'off' && github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request'
+      && contains(fromJSON('["failure","timed_out","startup_failure"]'), github.event.workflow_run.conclusion)
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    timeout-minutes: 5
+    outputs:
+      pr: ${{ steps.gather.outputs.pr }}
+      report: ${{ steps.gather.outputs.report }}
+    steps:
+    - name: Checkout scripts
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        ref: main
+        persist-credentials: false
+        sparse-checkout: .github/scripts
+    - name: Read the failed jobs and their error lines
+      id: gather
+      run: bash .github/scripts/bot-pr-failure-issue.sh gather
+      env:
+        GH_TOKEN: ${{ github.token }}
+        GH_REPO: ${{ github.repository }}
+        RUN_ID: ${{ github.event.workflow_run.id }}
+        DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        REPORT: ${{ runner.temp }}/report.md
+  file:
+    name: File or update the issue
+    runs-on: ubuntu-latest
+    needs:
+    - gather
+    if: vars.BOT_PR_ISSUES != 'off' && needs.gather.outputs.pr != ''
+    permissions:
+      contents: read
+      issues: write
+    timeout-minutes: 5
+    steps:
+    - name: Checkout scripts
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        ref: main
+        persist-credentials: false
+        sparse-checkout: .github/scripts
+    - name: File the issue, or add the run to it
+      run: |-
+        printf '%s' "$ENCODED" | base64 -d > "$REPORT"
+        bash .github/scripts/bot-pr-failure-issue.sh file
+      env:
+        GH_TOKEN: ${{ github.token }}
+        GH_REPO: ${{ github.repository }}
+        RUN_ID: ${{ github.event.workflow_run.id }}
+        PR_NUMBER: ${{ needs.gather.outputs.pr }}
+        ENCODED: ${{ needs.gather.outputs.report }}
+        REPORT: ${{ runner.temp }}/report.md
+        PRIORITY_FIELD_ID: '35707026'
+        EFFORT_FIELD_ID: '35707029'
+        READINESS_FIELD_ID: '51745934'
+  close-on-green:
+    name: Close the issue when the pull request is green
+    runs-on: ubuntu-latest
+    if: >-
+      vars.BOT_PR_ISSUES != 'off' && github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request'
+      && !contains(fromJSON('["failure","timed_out","startup_failure"]'), github.event.workflow_run.conclusion)
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+      issues: write
+    timeout-minutes: 5
+    steps:
+    - name: Checkout scripts
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        ref: main
+        persist-credentials: false
+        sparse-checkout: .github/scripts
+    - name: Close the issue when every pull request run passed
+      run: bash .github/scripts/bot-pr-failure-issue.sh close-green
+      env:
+        GH_TOKEN: ${{ github.token }}
+        GH_REPO: ${{ github.repository }}
+        RUN_ID: ${{ github.event.workflow_run.id }}
+        DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+  close-on-closed:
+    name: Close the issue when the pull request closes
+    runs-on: ubuntu-latest
+    if: >-
+      vars.BOT_PR_ISSUES != 'off' && github.event_name == 'pull_request_target' && github.event.pull_request.user.type == 'Bot'
+      && github.event.pull_request.head.repo.full_name == github.repository
+    permissions:
+      contents: read
+      issues: write
+    timeout-minutes: 5
+    steps:
+    - name: Checkout scripts
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        ref: main
+        persist-credentials: false
+        sparse-checkout: .github/scripts
+    - name: Close the issue of the closed pull request
+      run: bash .github/scripts/bot-pr-failure-issue.sh close-closed
+      env:
+        GH_TOKEN: ${{ github.token }}
+        GH_REPO: ${{ github.repository }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+        MERGED: ${{ github.event.pull_request.merged }}
+  dry-run:
+    name: Show the issue a past run would file
+    runs-on: ubuntu-latest
+    if: vars.BOT_PR_ISSUES != 'off' && github.event_name == 'workflow_dispatch'
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    timeout-minutes: 5
+    steps:
+    - name: Checkout scripts
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        ref: main
+        persist-credentials: false
+        sparse-checkout: .github/scripts
+    - name: Gather the run and write the issue to the job summary
+      run: bash .github/scripts/bot-pr-failure-issue.sh dry-run
+      env:
+        GH_TOKEN: ${{ github.token }}
+        GH_REPO: ${{ github.repository }}
+        RUN_ID: ${{ inputs.run_id }}
+        DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}

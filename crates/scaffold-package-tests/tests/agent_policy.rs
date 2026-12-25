@@ -6,9 +6,9 @@ use scaffold_package_tests::pkg::{actionlint, content, eval, mode, read, root};
 use scaffold_package_tests::repo::temp_dir;
 use serde_json::{Value, json};
 
-const WORKFLOW: &str = ".github/workflows/agent-policy.yml";
-const NOTICE: &str = ".github/workflows/checks-summary.yml";
-const TRIGGER: &str = ".github/workflows/agent-policy-trigger.yml";
+const WORKFLOW: &str = ".github/workflows/pr-agent-policy.yml";
+const NOTICE: &str = ".github/workflows/pr-checks-summary.yml";
+const TRIGGER: &str = ".github/workflows/pr-agent-policy-trigger.yml";
 const POLICY: &str = ".scaffold/agent-policy.conf";
 const SCRIPTS: [&str; 2] = ["agent-policy-gate.sh", "check-agent-policy.sh"];
 
@@ -103,7 +103,7 @@ fn the_check_is_read_from_the_default_branch_and_runs_nothing_from_the_pull_requ
     }
     assert_eq!(
         workflow["on"]["workflow_run"],
-        json!({ "workflows": ["Agent Policy trigger"], "types": ["requested"] })
+        json!({ "workflows": ["PR: Agent policy trigger"], "types": ["requested"] })
     );
     assert!(
         workflow.get("concurrency").is_none(),
@@ -132,7 +132,7 @@ fn the_check_is_read_from_the_default_branch_and_runs_nothing_from_the_pull_requ
 fn the_trigger_is_named_as_the_gate_follows_it_and_holds_no_token() {
     let contract = render("typescript", "agentPolicy = true");
     let trigger = parse_yaml(content(&contract, TRIGGER)).expect("the workflow parses");
-    assert_eq!(trigger["name"], "Agent Policy trigger");
+    assert_eq!(trigger["name"], "PR: Agent policy trigger");
     assert_eq!(trigger["permissions"], json!({}));
     assert!(trigger["on"].get("pull_request").is_some());
     assert!(
@@ -154,14 +154,14 @@ fn the_checks_notice_follows_the_gate_and_reads_its_status() {
     let follows = notice["on"]["workflow_run"]["workflows"]
         .as_array()
         .unwrap();
-    assert!(follows.contains(&json!("Agent Policy")), "{follows:?}");
+    assert!(follows.contains(&json!("PR: Agent policy")), "{follows:?}");
     let job = &notice["jobs"]["summary"];
     assert_eq!(job["permissions"]["statuses"], "read");
     assert!(
         job["if"]
             .as_str()
             .unwrap()
-            .contains("github.event.workflow.name == 'Agent Policy'")
+            .contains("github.event.workflow.name == 'PR: Agent policy'")
     );
 }
 

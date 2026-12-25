@@ -8,7 +8,7 @@ use scaffold_package_tests::pkg::{actionlint, content, eval, file, mode, paths, 
 use scaffold_package_tests::repo::temp_dir;
 use serde_json::{Value, json};
 
-const WORKFLOW: &str = ".github/workflows/agent-docs.yml";
+const WORKFLOW: &str = ".github/workflows/ci-agent-docs.yml";
 const SCRIPT: &str = ".github/scripts/ctxharness-report.sh";
 const ISSUES_SCRIPT: &str = ".github/scripts/ctxharness-file-issues.sh";
 const SEED: &str = ".github/ctxharness.yml";

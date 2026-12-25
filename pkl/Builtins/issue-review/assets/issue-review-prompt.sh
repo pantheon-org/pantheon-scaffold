@@ -7,7 +7,7 @@
 # collaborators (an outsider's comment is left out and counted), each file and line range the issue cites, read from the checkout at
 # the commit it names, the issues and pull requests it links, and the branches named for it. A path that leaves the checkout is
 # named, never read. An issue that is not work (a bot's, a Dashboard, the published backlog page, Renovate's dashboard) is skipped:
-# `skip=<reason>` goes to $GITHUB_OUTPUT and no prompt is written. Run by .github/workflows/issue-review.yml with a read-only token.
+# `skip=<reason>` goes to $GITHUB_OUTPUT and no prompt is written. Run by .github/workflows/repo-issue-review.yml with a read-only token.
 #
 # Env: GH_TOKEN, GH_REPO (owner/name)
 #      ISSUE      the issue number

@@ -19,7 +19,7 @@ fn audit_skill(extra: &str) -> Value {
         .as_array()
         .expect("a contract has files")
         .iter()
-        .find(|f| f["path"] == ".github/workflows/audit-skill.yml")
+        .find(|f| f["path"] == ".github/workflows/ci-audit-skill.yml")
         .expect("audit-skill.yml is rendered");
     parse_yaml(file["content"].as_str().unwrap()).unwrap()
 }

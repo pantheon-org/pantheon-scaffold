@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 use std::sync::LazyLock;
 
 static CONTRACT: LazyLock<Value> = LazyLock::new(|| render("workflows-c"));
-const PATH: &str = ".github/workflows/upgrade-scaffold.yml";
+const PATH: &str = ".github/workflows/repo-upgrade-scaffold.yml";
 
 fn text() -> &'static str {
     file(&CONTRACT, PATH)["content"].as_str().unwrap()

@@ -34,7 +34,7 @@ fn it_runs_after_every_release_workflow_tag_push_whatever_its_conclusion() {
     assert_eq!(keys, ["workflow_run"]);
     assert_eq!(
         WORKFLOW["on"]["workflow_run"],
-        json!({ "workflows": ["release"], "types": ["completed"] })
+        json!({ "workflows": ["release", "Release: Publish"], "types": ["completed"] })
     );
     let condition = job()["if"].as_str().unwrap();
     // A run that failed after publishing has used its version, so the script decides from the published release, not the conclusion.

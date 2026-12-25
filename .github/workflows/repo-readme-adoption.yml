@@ -1,0 +1,36 @@
+# Checks the claims the README's Status section makes about the repositories that use the scaffold: every one it names
+# holds a `scaffold.pkl`, and every one is on the current release. It runs on a push to main, every Monday and by hand,
+# because those claims move when a release is published and when another repository commits.
+#
+# A difference is one ::warning:: and never a failed run: no pull request can fix a release or another repository's
+# commit, so a red check would block a merge for a state the pull request cannot change. This is the shape of the
+# repository rulesets check, for the same reason.
+#
+# Hand-written: the package renders nothing for this repository's own README.
+name: "Repo: README adoption"
+'on':
+  push:
+    branches:
+      - main
+  schedule:
+    - cron: 23 5 * * 1
+  workflow_dispatch: {}
+permissions: {}
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  adoption:
+    name: README adoption
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check the claims the Status section makes
+        run: bash .github/scripts/check-readme-adoption.sh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

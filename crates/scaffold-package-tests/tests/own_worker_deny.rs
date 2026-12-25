@@ -8,7 +8,7 @@ use scaffold_package_tests::parse_yaml;
 use scaffold_package_tests::pkg::{content, eval, render, root};
 use serde_json::{Value, json};
 
-const WORKFLOW: &str = ".github/workflows/cargo-deny.yml";
+const WORKFLOW: &str = ".github/workflows/scan-cargo-deny.yml";
 const WORKER: &str = "crates/scaffold-reporter-worker";
 
 static ROOT_CONTRACT: LazyLock<Value> =

@@ -10,6 +10,7 @@ import "../../Values.pkl"
 import "../../Pins.pkl"
 import "../../Tools.pkl"
 import "../Shared.pkl"
+import "../../WorkflowNames.pkl"
 
 /// Lints the skill (or the agent files) with agnix. The pinned release is downloaded from its public URL and checked against a pinned SHA-256.
 /// A pull request fails only on an error it introduces.
@@ -42,7 +43,8 @@ function workflow(opts: Config.Options): Workflows.Workflow =
       taken from a tarball whose GitHub build attestation verified against agnix's
       release.yml.
       """#
-    name = "agnix"
+    name = WorkflowNames.nameOf("agnix")
+    packageKey = "agnix"
     on = Shared.mainTriggers()
     pathCategories = PathPolicy.categoriesFor(opts.alwaysRun.toList(), "agnix", List("skills"))
     permissions = Shared.readOnly
@@ -180,7 +182,7 @@ local function agnixToml(skills: Boolean, target: String, exclude: List<Values.E
     first,
     "# frontmatter fields and values, allowed-tools names, broken links, leaked",
     "# tool-call markup. Run: agnix -c .agnix.toml .",
-    "# CI (.github/workflows/agnix.yml) fails a pull request only on an error it",
+    "# CI (.github/workflows/scan-agnix.yml) fails a pull request only on an error it",
     "# introduces. Never run agnix with --fix: its autofixes have changed instruction",
     "# meaning and corrupted files in testing.",
     "# Ported from pantheon-org/tekhne.",

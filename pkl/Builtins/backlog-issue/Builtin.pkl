@@ -10,6 +10,7 @@ import "../../Config.pkl"
 import "../../Workflows.pkl"
 import "../Shared.pkl"
 import "../issue-review/Builtin.pkl" as issueReview
+import "../../WorkflowNames.pkl"
 
 /// The label that moves an issue to the page's "Needs a person" section. `scaffold_core::backlog::HUMAN_LABEL` reads the same name, and a
 /// package test compares the two.
@@ -39,7 +40,8 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
     and gives Renovate's open Dependency Dashboard the issue type Dashboard where
     the repository has that type: no comment and no commit.
     """#
-  name = "Backlog issue"
+  name = WorkflowNames.nameOf("backlog-issue")
+  packageKey = "backlog-issue"
   onComment =
     if (opts.issueReview == null) null
     else "zizmor: ignore[dangerous-triggers] follows the issue review, which runs on issue events; runs from main only and checks out and runs no pull request code"

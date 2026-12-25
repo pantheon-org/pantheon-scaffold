@@ -18,7 +18,7 @@ Feature: doctor
     And the project "without-plumber"
     When I run "doctor --root <repo> --allow-local-package <package>"
     Then the exit code is 0
-    And the file ".github/workflows/rust-ci.yml" does not exist
+    And the file ".github/workflows/ci-rust.yml" does not exist
     And the file ".scaffold/manifest.json" does not exist
 
   Scenario: a builtin that the ecosystem leaves out is reported as the ecosystem's
@@ -57,7 +57,7 @@ Feature: doctor
     Given a new git repository
     And the project "without-plumber"
     And I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
-    And I write "mine\n" to the file ".github/workflows/rust-ci.yml"
+    And I write "mine\n" to the file ".github/workflows/ci-rust.yml"
     When I run "doctor --root <repo> --allow-local-package <package>"
     Then the exit code is 0
     And the output contains "doctor ok"
@@ -69,7 +69,7 @@ Feature: doctor
     Then the exit code is 0
     And the output contains '"valid":true'
     And the output contains '"ecosystem":"rust"'
-    And the output contains '"path":".github/workflows/testing.yml"'
+    And the output contains '"path":".github/workflows/ci-testing.yml"'
     And the output contains '"name":"plumber","reason":"without"'
 
   Scenario: --json for an invalid config says so and keeps the exit code

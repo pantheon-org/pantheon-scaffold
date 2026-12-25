@@ -7,7 +7,7 @@ use scaffold_package_tests::repo::temp_dir;
 use serde_json::Value;
 
 const CLIPPY_TOML: &str = "clippy.toml";
-const RUST_CI: &str = ".github/workflows/rust-ci.yml";
+const RUST_CI: &str = ".github/workflows/ci-rust.yml";
 const HOOKS: &str = ".github/hk.shared.pkl";
 const PLAIN_CLIPPY: &str = "cargo clippy --workspace --all-targets --locked -- -D warnings";
 

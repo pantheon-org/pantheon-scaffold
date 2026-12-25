@@ -2,9 +2,9 @@
 //! pantheon-adr copies.
 
 use scaffold_package_tests::pkg::{
-    actionlint, content, expect_pins, file, git_blob_sha, jobs, mode, paths, read, render, unpin,
-    upstream_json, with_root_config_paths, without_path_policy, without_release_checks_gate,
-    without_retired_labels_path,
+    actionlint, content, expect_pins, file, git_blob_sha, jobs, mode, paths, read, render,
+    ungrouped, unpin, upstream_json, with_root_config_paths, without_path_policy,
+    without_release_checks_gate, without_retired_labels_path, workflow_path,
 };
 use scaffold_package_tests::presence::{COMPOSITION, eval_config, render as render_composition};
 use scaffold_package_tests::{compare_directives, compare_workflows, parse_toml};
@@ -35,7 +35,12 @@ fn upstream(name: &str) -> String {
 }
 
 fn rendered(name: &str) -> &'static str {
-    content(&CONTRACT, &format!(".github/workflows/{name}.yml"))
+    content(&CONTRACT, &workflow_path(name))
+}
+
+/// `rendered` as the pinned copies name it.
+fn as_pinned(name: &str) -> String {
+    ungrouped(rendered(name))
 }
 
 #[test]
@@ -67,12 +72,12 @@ fn wave_a_renders_the_six_workflows_the_config_files_they_use_the_seeds_and_the_
             ".github/labels.txt",
             ".github/plumber.yaml",
             ".github/pull_request_template.md",
-            ".github/workflows/commit-types.yml",
-            ".github/workflows/conventional-commits.yml",
-            ".github/workflows/plumber.yml",
+            ".github/workflows/ci-commit-types.yml",
             ".github/workflows/pr-auto-rebase.yml",
+            ".github/workflows/pr-conventional-commits.yml",
             ".github/workflows/release-automerge.yml",
-            ".github/workflows/sync-labels.yml",
+            ".github/workflows/repo-sync-labels.yml",
+            ".github/workflows/scan-plumber.yml",
         ]
     );
 }
@@ -100,9 +105,9 @@ macro_rules! workflow {
             #[test]
             fn yml_equals_the_pinned_pantheon_adr_copy_under_the_p1_rule() {
                 let candidate = if $name == "sync-labels" {
-                    without_retired_labels_path(rendered($name))
+                    without_retired_labels_path(&as_pinned($name))
                 } else {
-                    rendered($name).to_owned()
+                    as_pinned($name)
                 };
                 let candidate = with_root_config_paths(&without_path_policy(
                     &without_release_checks_gate(&candidate),
@@ -119,7 +124,7 @@ macro_rules! workflow {
             #[test]
             fn yml_keeps_every_comment_a_tool_acts_on() {
                 assert_eq!(
-                    compare_directives(&upstream($name), rendered($name)),
+                    compare_directives(&upstream($name), &as_pinned($name)),
                     Vec::<String>::new()
                 );
             }
@@ -127,7 +132,7 @@ macro_rules! workflow {
             #[test]
             fn yml_keeps_its_job_ids_and_job_names_which_the_required_status_checks_depend_on() {
                 assert_eq!(
-                    jobs(&without_path_policy(rendered($name))),
+                    jobs(&without_path_policy(&as_pinned($name))),
                     jobs(&upstream($name))
                 );
             }
@@ -156,7 +161,7 @@ fn without_line(text: &str, needle: &str) -> String {
 
 #[test]
 fn pr_auto_rebase_equals_the_pinned_pantheon_adr_copy_except_for_the_workflows_permission() {
-    let text = rendered("pr-auto-rebase");
+    let text = &as_pinned("pr-auto-rebase");
     assert!(
         text.contains(AUTO_REBASE_ADDED),
         "the App token asks for workflows write: {text}"
@@ -173,18 +178,18 @@ fn pr_auto_rebase_equals_the_pinned_pantheon_adr_copy_except_for_the_workflows_p
 #[test]
 fn pr_auto_rebase_keeps_every_comment_a_tool_acts_on_and_its_job_ids() {
     assert_eq!(
-        compare_directives(&upstream("pr-auto-rebase"), rendered("pr-auto-rebase")),
+        compare_directives(&upstream("pr-auto-rebase"), &as_pinned("pr-auto-rebase")),
         Vec::<String>::new()
     );
     assert_eq!(
-        jobs(rendered("pr-auto-rebase")),
+        jobs(&as_pinned("pr-auto-rebase")),
         jobs(&upstream("pr-auto-rebase"))
     );
 }
 
 #[test]
 fn the_zizmor_ignore_comment_on_the_pull_request_target_trigger_is_rendered_on_the_on_line() {
-    let text = rendered("conventional-commits");
+    let text = &as_pinned("conventional-commits");
     assert!(
         text.contains("\n'on': # zizmor: ignore[dangerous-triggers] reads only the PR title; checks out and runs no PR code\n"),
         "{text}"
@@ -274,7 +279,7 @@ fn the_four_config_files_are_the_pinned_pantheon_adr_files_apart_from_the_labels
         } else {
             path
         };
-        let text = &with_root_config_paths(content(&CONTRACT, at));
+        let text = &with_root_config_paths(&ungrouped(content(&CONTRACT, at)));
         // .plumber.yaml has three trusted actions and two control blocks more than the pantheon-adr copy, labels.txt two lines fewer and
         // the pull request template another ending; every other file has none of these.
         let (text, changed, wanted) = if path == ".plumber.yaml" {
@@ -367,7 +372,7 @@ fn the_app_client_id_is_an_option_with_the_pantheon_ai_bot_id_as_the_default() {
     }
     let custom = render("workflows-a-client-id");
     for name in ["pr-auto-rebase", "release-automerge"] {
-        let text = content(&custom, &format!(".github/workflows/{name}.yml"));
+        let text = content(&custom, &workflow_path(name));
         assert!(text.contains("client-id: Iv-test-client-id"), "{name}");
         assert!(!text.contains("Iv23ligzn16vkDCWfHgc"), "{name}");
     }
@@ -399,7 +404,7 @@ const NOTICE: &str = "# Generated by pantheon-scaffold from the scaffold config:
 #[test]
 fn plumber_yml_ends_its_header_with_the_notice_that_it_is_generated_and_no_other_workflow_carries_it()
  {
-    let text = rendered("plumber");
+    let text = &as_pinned("plumber");
     assert!(text.starts_with("# CI/CD security scan"));
     assert!(text.contains(&format!("#\n{NOTICE}name: Plumber\n")));
     for (name, _) in WORKFLOWS.iter().filter(|(n, _)| *n != "plumber") {
@@ -413,7 +418,7 @@ const TARGET: &str = "conventionalCommitsEvent = \"pull_request_target\"";
 
 fn title_workflow(extra: &str) -> String {
     render_composition(&[], extra)
-        .remove(".github/workflows/conventional-commits.yml")
+        .remove(".github/workflows/pr-conventional-commits.yml")
         .expect("the title workflow is rendered")
 }
 
@@ -450,6 +455,7 @@ fn the_option_selects_pull_request_target_and_the_render_is_the_pantheon_adr_wor
  {
     let text = title_workflow(TARGET);
     assert_eq!(text, rendered("conventional-commits"));
+    let text = ungrouped(&text);
     let result = compare_workflows(&upstream("conventional-commits"), &text).unwrap();
     assert!(result.equal, "{:?}", result.differences);
     assert_eq!(

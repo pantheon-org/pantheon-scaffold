@@ -55,7 +55,7 @@ fn the_default_is_typescript_and_it_renders_no_rust_no_toolchain_and_no_dependab
     assert!(!has(&files, ".github/dependabot.yml"), "{files:?}");
     assert!(!has(&files, "dist-workspace.toml"), "{files:?}");
     assert!(
-        !has(&files, ".github/workflows/audit-skill.yml"),
+        !has(&files, ".github/workflows/ci-audit-skill.yml"),
         "{files:?}"
     );
     let mise = content(&typescript, ".mise.toml");
@@ -133,10 +133,10 @@ fn the_rust_ecosystem_renders_the_rust_set_and_defaults_binary_and_skills_on() {
     let files = paths(&contract);
     for path in [
         "rust-toolchain.toml",
-        ".github/workflows/testing.yml",
-        ".github/workflows/cargo-deny.yml",
+        ".github/workflows/ci-testing.yml",
+        ".github/workflows/scan-cargo-deny.yml",
         ".github/deny.toml",
-        ".github/workflows/audit-skill.yml",
+        ".github/workflows/ci-audit-skill.yml",
         "dist-workspace.toml",
         ".github/dependabot.yml",
     ] {
@@ -159,7 +159,7 @@ fn a_repository_that_is_not_rust_can_opt_into_a_skill_but_not_a_binary() {
         .expect("a skill outside Rust");
     let files = paths(&contract);
     assert!(
-        has(&files, ".github/workflows/audit-skill.yml"),
+        has(&files, ".github/workflows/ci-audit-skill.yml"),
         "{files:?}"
     );
     assert!(!has(&files, "dist-workspace.toml"), "{files:?}");

@@ -5,6 +5,8 @@
 use std::collections::BTreeSet;
 use std::process::Command;
 
+use regex::Regex;
+
 use scaffold_package_tests::parse_yaml;
 use scaffold_package_tests::pkg::{actionlint, asset_path, content, eval, mode, read, root};
 use scaffold_package_tests::repo::temp_dir;
@@ -158,7 +160,7 @@ fn protect_adoption_data_forbids_deleting_and_force_pushing_the_branch_and_nothi
 
 // --- The rendered builtin ---------------------------------------------------------------------------------------------------------------
 
-const WORKFLOW: &str = ".github/workflows/rulesets.yml";
+const WORKFLOW: &str = ".github/workflows/repo-rulesets.yml";
 const SCRIPT: &str = ".github/scripts/check-rulesets.sh";
 
 fn render(options: &str) -> Value {
@@ -424,7 +426,7 @@ fn a_required_check_in_a_path_filtered_workflow_is_a_warning_naming_the_workflow
     let scratch = Scratch::new();
     std::fs::create_dir_all(scratch.dir.path().join("workflows")).unwrap();
     scratch.write(
-        "workflows/cargo-deny.yml",
+        "workflows/scan-cargo-deny.yml",
         r#"name: Cargo Deny
 'on':
   pull_request:
@@ -442,7 +444,7 @@ jobs:
     assert_eq!(code, 0, "{out}");
     assert!(
         out.contains(
-            "::warning::required check \"Cargo Deny\" in rulesets/protect-main.json comes from workflows/cargo-deny.yml, which is path-filtered on pull requests: set options.alwaysRun { \"cargo-deny\" } in the scaffold config and re-render, or remove the paths filter"
+            "::warning::required check \"Cargo Deny\" in rulesets/protect-main.json comes from workflows/scan-cargo-deny.yml, which is path-filtered on pull requests: set options.alwaysRun { \"cargo-deny\" } in the scaffold config and re-render, or remove the paths filter"
         ),
         "{out}"
     );
@@ -556,4 +558,30 @@ fn a_file_that_is_not_a_ruleset_is_a_warning_and_the_rest_are_checked() {
         "{out}"
     );
     assert!(scratch.summary().contains("| broken.json | invalid |"));
+}
+
+// ADR-0082: the warning tells a consumer which key to set, and the script only has the file name to go on.
+#[test]
+fn the_script_reads_the_workflow_key_back_from_every_grouped_file_name() {
+    let script = read("pkl/Builtins/rulesets/assets/check-rulesets.sh");
+    let from = script
+        .find("workflow_key() {")
+        .expect("the function is there");
+    let to = from + script[from..].find("\n}\n").expect("it ends") + 3;
+    let function = &script[from..to];
+    let table = read("pkl/WorkflowNames.pkl");
+    let entry = Regex::new(r#""([^"]+)", new Entry \{ file = "([^"]+)""#).unwrap();
+    let mut seen = 0;
+    for found in entry.captures_iter(&table) {
+        let out = std::process::Command::new("bash")
+            .arg("-c")
+            .arg(format!("{function}workflow_key \"$1\""))
+            .arg("bash")
+            .arg(&found[2])
+            .output()
+            .expect("bash runs");
+        assert_eq!(String::from_utf8_lossy(&out.stdout).trim(), &found[1]);
+        seen += 1;
+    }
+    assert_eq!(seen, 41);
 }

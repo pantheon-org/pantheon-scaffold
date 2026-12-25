@@ -113,7 +113,13 @@ fn every_local_opencode_plugin_path_resolves_from_the_config_folder() {
     assert!(!paths.is_empty(), "{OPENCODE} names no local plugin");
     for path in paths {
         let package = root().join(".opencode").join(path).join("package.json");
-        assert!(package.is_file(), "{OPENCODE}: {path} is not a plugin package");
+        assert!(
+            package.is_file(),
+            "{OPENCODE}: {path} is not a plugin package"
+        );
     }
-    assert!(!root().join("opencode.jsonc").exists(), "opencode.jsonc is back at the root");
+    assert!(
+        !root().join("opencode.jsonc").exists(),
+        "opencode.jsonc is back at the root"
+    );
 }

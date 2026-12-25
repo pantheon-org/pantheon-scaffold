@@ -737,9 +737,9 @@ fn verify_release_renders_the_standard_workflows_and_files_through_the_published
     );
     assert!(run.contains("written 0 file(s)"));
     for f in [
-        ".github/workflows/dist-check.yml",
-        ".github/workflows/audit-skill.yml",
-        ".github/workflows/testing.yml",
+        ".github/workflows/release-dist-check.yml",
+        ".github/workflows/ci-audit-skill.yml",
+        ".github/workflows/ci-testing.yml",
     ] {
         assert!(run.contains(f), "{f}");
     }
@@ -828,7 +828,7 @@ fn the_options_verify_release_renders_the_standard_set_with_are_accepted_by_the_
         scaffold_package_tests::pkg::eval(&config).unwrap_or_else(|e| panic!("{block}: {e}"));
     assert!(
         scaffold_package_tests::pkg::paths(&contract)
-            .contains(&".github/workflows/testing.yml".to_owned())
+            .contains(&".github/workflows/ci-testing.yml".to_owned())
     );
 }
 

@@ -13,15 +13,15 @@ docs/init.md crates/scaffold-core/src/init.rs
 docs/issues.md .github/ISSUE_TEMPLATE/*.yml .github/issue-types/** .github/scripts/apply-issue-types.sh .agents/skills/issue/** pkl/Builtins/issue-forms/**
 AGENTS.md hk.pkl mise.toml
 .agents/skills/session-handover/SKILL.md .opencode/plugins/handover/src/** .agents/skills/session-handover/references/**
-.opencode/plugins/handover/README.md .opencode/plugins/handover/src/** .opencode/plugins/handover/bunfig.toml .github/workflows/opencode-plugin.yml mise.toml
-.agents/plugins/issue-session/README.md .agents/plugins/issue-session/src/** .agents/plugins/issue-session/bunfig.toml .claude/hooks/issue-session/** .opencode/plugins/issue-session/** presets/claude-hooks.pkl .github/workflows/opencode-plugin.yml mise.toml
+.opencode/plugins/handover/README.md .opencode/plugins/handover/src/** .opencode/plugins/handover/bunfig.toml .github/workflows/ci-opencode-plugin.yml mise.toml
+.agents/plugins/issue-session/README.md .agents/plugins/issue-session/src/** .agents/plugins/issue-session/bunfig.toml .claude/hooks/issue-session/** .opencode/plugins/issue-session/** presets/claude-hooks.pkl .github/workflows/ci-opencode-plugin.yml mise.toml
 docs/session-notices.md crates/scaffold-release/src/notify.rs
 docs/worktrees.md crates/scaffold-release/src/worktrees.rs crates/scaffold-release/src/worktrees/*.rs
-.agents/rules/validation.md .github/scripts/check-cli-reference.sh .github/scripts/check-links.sh .github/scripts/check-loosened-gates.sh .github/workflows/links.yml
-docs/workflow-layer.md crates/scaffold-core/src/backlog.rs crates/scaffold-core/src/backlog/** crates/scaffold-core/assets/backlog.md.j2 pkl/Builtins/backlog-issue/** pkl/Builtins/issue-review/** pkl/Builtins/bdd/** pkl/Builtins/agent-policy/** pkl/Builtins/codeql/** pkl/Builtins/conflict-markers/** pkl/Builtins/pr-conflict-label/** pkl/Builtins/release/** pkl/Builtins/pr-agent/** pkl/Builtins/rust-complexity/** pkl/Builtins/rust-idioms/** pkl/Builtins/telemetry/** presets/adoption-receiver.pkl pkl/Builtins/checks-summary/** pkl/Builtins/scaffold-check/** pkl/Builtins/cargo-deny/** pkl/Builtins/Shared.pkl
+.agents/rules/validation.md .github/scripts/check-cli-reference.sh .github/scripts/check-links.sh .github/scripts/check-loosened-gates.sh .github/workflows/repo-links.yml
+docs/workflow-layer.md crates/scaffold-core/src/backlog.rs crates/scaffold-core/src/backlog/** crates/scaffold-core/assets/backlog.md.j2 pkl/Builtins/backlog-issue/** pkl/Builtins/issue-review/** pkl/Builtins/bdd/** pkl/Builtins/agent-policy/** pkl/Builtins/codeql/** pkl/Builtins/conflict-markers/** pkl/Builtins/pr-conflict-label/** pkl/Builtins/release/** pkl/Builtins/pr-agent/** pkl/Builtins/rust-complexity/** pkl/Builtins/rust-idioms/** pkl/Builtins/telemetry/** presets/adoption-receiver.pkl pkl/Builtins/checks-summary/** pkl/Builtins/scaffold-check/** pkl/Builtins/cargo-deny/** pkl/Builtins/Shared.pkl pkl/WorkflowNames.pkl
 docs/cli-reference.md crates/scaffold-cli/src/cli.rs crates/scaffold-cli/src/skill.rs
 docs/release-reference.md crates/scaffold-release/src/cli.rs
-tests/shell/README.md mise.toml .github/workflows/shell-tests.yml tests/shell/*.bats pkl/Builtins/*/tests/*.bats
+tests/shell/README.md mise.toml .github/workflows/ci-shell-tests.yml tests/shell/*.bats pkl/Builtins/*/tests/*.bats
 features/README.md crates/scaffold-features/tests/features.rs features/*.feature pkl/Builtins/*/tests/*.feature
 docs/adoption.md crates/scaffold-release/src/adoption.rs docs/adoption-report.schema.json presets/adoption-receiver.pkl crates/scaffold-reporter-verify/** crates/scaffold-reporter-worker/** presets/reporter-worker.pkl
-docs/bot-pr-failures.md .github/workflows/bot-pr-failures.yml .github/scripts/bot-pr-failure-issue.sh pkl/Builtins/cargo-deny/assets/set-issue-fields.sh
+docs/bot-pr-failures.md .github/workflows/repo-bot-pr-failures.yml .github/scripts/bot-pr-failure-issue.sh pkl/Builtins/cargo-deny/assets/set-issue-fields.sh

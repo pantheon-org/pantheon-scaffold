@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.12.0](https://github.com/pantheon-org/pantheon-scaffold/compare/v0.11.0...v0.12.0) (2026-12-26)
+
+
+### ⚠ BREAKING CHANGES
+
+* **layout:** consumers' deny.toml and hk.shared.pkl move under .scaffold/.
+
+### Features
+
+* **layout:** move consumer tool config under .github/ ([#884](https://github.com/pantheon-org/pantheon-scaffold/issues/884)) ([66fc00f](https://github.com/pantheon-org/pantheon-scaffold/commit/66fc00fa1a2a72b9a1ee7318c8651b23d9733761))
+
 ## [0.11.0](https://github.com/pantheon-org/pantheon-scaffold/compare/v0.10.0...v0.11.0) (2026-12-24)
 
 

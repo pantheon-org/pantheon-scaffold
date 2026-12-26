@@ -680,7 +680,20 @@ Decision 74 settled how the four repositories differ, so these builtins take opt
 
 ### One place for the versions
 
-`scan-agnix.yml` pins agnix's version and SHA-256 and `scan-zizmor.yml` pins zizmor's version, and `.mise.toml` pins agnix and zizmor too, while their builtins are present. They now all come from `pkl/Tools.pkl`. aislop is run by its own action, `scanaislop/aislop`, pinned by commit in `pkl/Pins.pkl`; the action runs the CLI version of that commit, so the weekly pin update moves both ([#817](https://github.com/pantheon-org/pantheon-scaffold/issues/817)). `Tools.pkl` ends the "keep in sync with the workflow" comments the repositories carried. The SHA-256 belongs to the agnix version, so they change together.
+`scan-agnix.yml` pins agnix's version and SHA-256 and `scan-zizmor.yml` pins zizmor's version, and `.mise.toml` pins agnix and zizmor too, while their builtins are present. They now all come from `pkl/Tools.pkl`. aislop's version is in the lockfile below, not in `Tools.pkl` or `Pins.pkl`. `Tools.pkl` ends the "keep in sync with the workflow" comments the repositories carried. The SHA-256 belongs to the agnix version, so they change together.
+
+### The aislop lockfile
+
+The aislop job installs aislop and all its dependencies with `npm ci --ignore-scripts` from `.github/aislop/package-lock.json`, then runs that copy ([ADR-0087](adr/0087-install-aislop-from-a-committed-lockfile.md), [#949](https://github.com/pantheon-org/pantheon-scaffold/issues/949)). The install is outside the checkout, in the runner's temporary folder. The lockfile and `.github/aislop/package.json` are owned files, rendered from `pkl/Builtins/aislop/assets/`.
+
+Renovate is turned off for the rendered copy and updates the package's own `pkl/Builtins/aislop/assets/package.json`. Its pull request then needs a render committed to it (`cargo run -p scaffold-cli -- render scaffold.pkl --allow-local-package pkl`) before the checks pass. Nothing refreshes the dependencies of an unchanged aislop version, so do that by hand when an advisory asks for it. With npm 11.10 or later, from the repository root:
+
+```sh
+cd pkl/Builtins/aislop/assets
+npm install --package-lock-only --ignore-scripts --min-release-age=7
+```
+
+To move aislop itself, change the version in `package.json` first. Delete `package-lock.json` before the command to re-resolve every dependency. Then render, refresh the frozen baseline and commit.
 
 ### How it is checked
 
@@ -690,7 +703,7 @@ Three renders stand for the three kinds of repository, each compared with that r
 - like the library repository (`pantheon-agentic-harness-dev-kit`): no binary, no skill, all features
 - like `pantheon-skill-auditor`: a composite action (its `scan-zizmor.yml` and `.github/scan-zizmor.yml`)
 
-The same `adr`-pinned file is also the file of `pantheon-journal` and `pantheon-skill-auditor` for `agnix`, `aislop` and `rust-ci`. `scan-aislop.yml` differs from the pinned copy by its job's steps, which the comparison replaces first (`with_the_aislop_action` in `crates/scaffold-package-tests/tests/workflows_b.rs`). `ci-rust.yml` equals the pinned copy except for the `Cache cargo` step (#234) and the changed-path policy (#206), which the comparison removes first (`without_cargo_cache_step` and `without_path_policy` in `crates/scaffold-package-tests/src/pkg.rs`); its `scan-agnix.yml` install step also retries its download (#514), which `without_download_retry` turns back into the single `curl` call; `scan-agnix.yml` also moves its write permissions from the workflow to its job so the classifier job does not inherit them, which the comparison moves back first; the rendered `.github/plumber.yaml` has one line more for the same reason, next to the `jdx/mise-action` line. `release-please.yml` differs between the three repositories with a binary only in a comment that names the crate.
+The same `adr`-pinned file is also the file of `pantheon-journal` and `pantheon-skill-auditor` for `agnix`, `aislop` and `rust-ci`. `scan-aislop.yml` differs from the pinned copy by its job's steps, which the comparison replaces first (`with_the_locked_install` in `crates/scaffold-package-tests/tests/workflows_b.rs`). `ci-rust.yml` equals the pinned copy except for the `Cache cargo` step (#234) and the changed-path policy (#206), which the comparison removes first (`without_cargo_cache_step` and `without_path_policy` in `crates/scaffold-package-tests/src/pkg.rs`); its `scan-agnix.yml` install step also retries its download (#514), which `without_download_retry` turns back into the single `curl` call; `scan-agnix.yml` also moves its write permissions from the workflow to its job so the classifier job does not inherit them, which the comparison moves back first; the rendered `.github/plumber.yaml` has one line more for the same reason, next to the `jdx/mise-action` line. `release-please.yml` differs between the three repositories with a binary only in a comment that names the crate.
 
 `actionlint` is run over the rendered workflows of the `adr`-like and the library-like render. Five new pins are each the commit of a release tag.
 

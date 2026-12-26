@@ -141,15 +141,23 @@ fn with_agnix_permissions_on_the_job(text: &str) -> String {
     )
 }
 
-/// The pinned upstream copy of `aislop.yml` sets Node up and runs aislop through `npx`. The Builtin runs the project's own action
-/// instead (#817), so make that change to the copy before comparing. Other workflows are returned unchanged.
-fn with_the_aislop_action(text: &str) -> String {
+/// The pinned upstream copy of `aislop.yml` sets Node up and runs aislop through `npx`. The Builtin installs it from a lockfile
+/// instead (#949), so make that change to the copy before comparing. Other workflows are returned unchanged.
+fn with_the_locked_install(text: &str) -> String {
     let steps = regex::Regex::new(
         r"(?m)^      - uses: actions/setup-node@.*\n(?:(?:        .*|      #.*|)\n)+      - name: aislop ci\n        run: npx .*aislop@.*\n",
     )
     .expect("valid");
-    let action = "      - name: aislop ci\n        uses: scanaislop/aislop@0000000000000000000000000000000000000000\n        with:\n          format: human\n";
-    steps.replace(text, action).into_owned()
+    let locked = concat!(
+        "      - uses: actions/setup-node@0000000000000000000000000000000000000000\n",
+        "        with:\n          node-version: 24\n",
+        "      - name: Install aislop from the lockfile\n        run: |-\n",
+        "          mkdir -p \"$RUNNER_TEMP/aislop\"\n",
+        "          cp .github/aislop/package.json .github/aislop/package-lock.json \"$RUNNER_TEMP/aislop/\"\n",
+        "          cd \"$RUNNER_TEMP/aislop\" && npm ci --ignore-scripts --no-audit --no-fund\n",
+        "      - name: aislop ci\n        run: '\"$RUNNER_TEMP/aislop/node_modules/.bin/aislop\" ci . --human'\n",
+    );
+    steps.replace(text, regex::NoExpand(locked)).into_owned()
 }
 
 // Each rendering is compared with the pinned copy of the repository it stands for: P.1, the comments a tool acts on, job ids and names.
@@ -165,7 +173,7 @@ fn equals_under_p1(contract: &Value, path: &str, upstream: &str) {
         upstream.to_owned()
     };
     let upstream = if path.ends_with("aislop.yml") {
-        with_the_aislop_action(&upstream)
+        with_the_locked_install(&upstream)
     } else {
         upstream
     };
@@ -413,10 +421,10 @@ fn the_tool_versions_the_workflows_pin_are_the_ones_in_tools_pkl_the_same_ones_m
             .contains(&format!("version: {}", tool("zizmor")))
     );
     let aislop = content(&ADR, workflow_path!("scan-aislop.yml"));
-    assert!(aislop.contains("uses: scanaislop/aislop@"), "{aislop}");
+    assert!(aislop.contains("npm ci --ignore-scripts"), "{aislop}");
     assert!(
         !aislop.contains("npx"),
-        "the action runs the CLI version of its pinned commit"
+        "the CLI version is the one the rendered lockfile holds"
     );
 }
 
@@ -425,7 +433,6 @@ fn the_new_pins_are_each_a_commit_with_a_version_tag_and_the_workflows_that_use_
     let wanted = [
         "googleapis/release-please-action",
         "zizmorcore/zizmor-action",
-        "scanaislop/aislop",
         "peter-evans/find-comment",
         "peter-evans/create-or-update-comment",
     ];

@@ -410,7 +410,7 @@ jobs:
           cd "$RUNNER_TEMP/consumer"
           mise x -- pantheon-scaffold upgrade "$VERSION" --dry-run --root "$RUNNER_TEMP/old"
       # The macOS binary is cross-built on Linux, so this is where it first runs on a Mac (ADR-0080). A failure leaves the release a
-      # pre-release: promote.yml refuses a release run that did not succeed.
+      # pre-release: release-promote.yml refuses a release run that did not succeed.
       - name: Check out the tagged commit for the smoke suite
         if: runner.os == 'macOS'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

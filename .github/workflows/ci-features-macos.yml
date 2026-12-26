@@ -1,5 +1,5 @@
 # The feature suite on macOS, nightly and by hand (ADR-0080). It left ci.yml so that a macOS job that gets no runner never turns `main`
-# red. retry-runnerless.yml re-runs a lost job and files or updates an issue when a run of `main` stays red.
+# red. repo-retry-runnerless.yml re-runs a lost job and files or updates an issue when a run of `main` stays red.
 name: "CI: Features (macOS)"
 
 'on':

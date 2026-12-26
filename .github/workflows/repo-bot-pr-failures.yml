@@ -1,6 +1,6 @@
 # Keeps one Bug issue per red pull request that a bot opened (Renovate, the release App, update-pins), so a red dependency or release
 # pull request is recorded without anyone opening the job logs (#717, docs/bot-pr-failures.md). Hand-written: this repository's own,
-# not a Builtin. Red runs on `main` are filed by retry-runnerless.yml instead.
+# not a Builtin. Red runs on `main` are filed by repo-retry-runnerless.yml instead.
 #
 # - gather reads a failed run of a watched workflow (failure, timed_out or startup_failure) and its error lines. It holds read-only
 #   scopes, because log text is untrusted input. A cancelled run is a superseded one and is not red here.

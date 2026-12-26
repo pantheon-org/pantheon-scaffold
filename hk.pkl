@@ -18,12 +18,12 @@ local preCommit = new Mapping<String, Step> {
         fix = "cargo fmt --all"
     }
     // A staged file under a cache or dependency folder (target/, mutants.out/, .cache/, .pkl-gen/cache/, ...) fails the commit, as the
-    // hk builtin gives a consumer. no-cache-files.yml runs the same script on every tracked file.
+    // hk builtin gives a consumer. ci-no-cache-files.yml runs the same script on every tracked file.
     ["no-cache-files"] {
         check = "bash .github/scripts/check-no-cache-files.sh {{files}}"
     }
     // A staged file that holds a merge-conflict marker fails the commit, as the hk builtin gives a consumer with
-    // options.conflictMarkers. The script reads the staged text; conflict-markers.yml runs it on every tracked file.
+    // options.conflictMarkers. The script reads the staged text; ci-conflict-markers.yml runs it on every tracked file.
     ["conflict-markers"] {
         check = "bash .github/scripts/check-conflict-markers.sh -- {{files}}"
     }

@@ -166,7 +166,7 @@ class Options {
   /// GitHub Advanced Security on a private one, where the upload fails without it. CodeQL has no Rust support, so `true` with `ecosystem = "rust"`
   /// is an error, and so is `true` while `options.without` leaves out `codeql`. Off by default: a consumer that does not opt in gets no workflow.
   codeql: Boolean = false
-  /// Which scanners of the `secrets` builtin are on: `betterleaks`, the gate (the `betterleaks` job of `secret-scan.yml`, the pre-commit step of
+  /// Which scanners of the `secrets` builtin are on: `betterleaks`, the gate (the `betterleaks` job of `scan-secrets.yml`, the pre-commit step of
   /// `hk.shared.pkl` and the `betterleaks` pin of `.mise.toml`), and `kingfisher`, the audit (the `kingfisher` job: a full-history scan on a push to
   /// `main`, weekly and by hand, which sends each candidate credential to its provider to see whether it is live). Unset (the default) means both, which is
   /// what the builtin renders without the option; set it with `secretScanners = new Listing { "kingfisher" }`, because a bare `secretScanners { ... }` block amends nothing. A scanner left out renders none of its parts; an empty list is an error (leave the builtin out
@@ -341,7 +341,7 @@ class Options {
   without: Listing<String> = new {}
   /// How the workflows of a group of builtins are laid out, by recipe name. `merged` (the default for every recipe, and for a recipe not listed) renders
   /// one workflow file for the recipe, with a job for each builtin that is present. `separate` renders one workflow file for each builtin. The recipes are
-  /// `analysis` (zizmor, agnix, aislop, plumber and ctxharness as `analysis.yml`) and `testing` (rust-ci, inline-scripts and scaffold-check as `testing.yml`;
+  /// `analysis` (zizmor, agnix, aislop, plumber and ctxharness as `scan-analysis.yml`) and `testing` (rust-ci, inline-scripts and scaffold-check as `ci-testing.yml`;
   /// scaffold-check keeps its pull-request-only condition). A recipe holds only builtins that share the workflow's triggers; the merged jobs
   /// are required checks, so they keep their trigger and gate at the job level on the union of their path categories ([workflow-layer.md](docs/workflow-layer.md#changed-path-policy)). A workflow-level `paths` filter belongs to the file, not to a job, which is why audit-skill, commit-types and dist-check stay separate. `without` still switches
   /// each builtin off by its own name, in both layouts. This is not a toggle: it removes nothing, it changes the shape. A name that is not a recipe is

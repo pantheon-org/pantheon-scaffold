@@ -62,7 +62,7 @@ setup() {
   assert_output_has "ok: toolchain 1.96.1 is used everywhere"
 }
 
-@test "check-toolchain-version: fails when testing.yml names another toolchain" {
+@test "check-toolchain-version: fails when ci-testing.yml names another toolchain" {
   rm .github/workflows/ci-rust.yml
   write_file .github/workflows/ci-testing.yml $'  build-test:\n    steps:\n      - run: |\n          rustup toolchain install 1.96.1\n  check:\n    steps:\n      - run: |\n          rustup default 1.90.0'
   run bash "$SCRIPTS/check-toolchain-version.sh"

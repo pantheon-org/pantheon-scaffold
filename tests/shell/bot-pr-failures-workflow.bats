@@ -31,7 +31,7 @@ permissions() {
   [ -n "$expected" ]
   if [ "$watched" != "$expected" ]; then
     diff <(echo "$expected") <(echo "$watched") >&2 || true
-    echo "the workflow_run list of bot-pr-failures.yml must name every workflow with a pull_request trigger" >&2
+    echo "the workflow_run list of repo-bot-pr-failures.yml must name every workflow with a pull_request trigger" >&2
     return 1
   fi
 }

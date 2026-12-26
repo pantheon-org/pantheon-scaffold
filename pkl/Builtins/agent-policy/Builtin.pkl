@@ -26,7 +26,7 @@ const triggerName: String = WorkflowNames.nameOf("agent-policy-trigger")
 /// running gets no status, which holds it where the status is required.
 function triggerWorkflow(): Workflows.Workflow = new {
   header = """
-    Starts the Agent Policy check, which judges the pull request from the default branch (agent-policy.yml). This file does
+    Starts the Agent Policy check, which judges the pull request from the default branch (pr-agent-policy.yml). This file does
     nothing itself. The check's verdict is the `Agent Policy` commit status.
 
     Turned on with options.agentPolicy = true in the scaffold config.

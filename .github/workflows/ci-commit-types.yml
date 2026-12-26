@@ -1,4 +1,4 @@
-# Keeps the PR title gate honest. conventional-commits.yml carries a copy of
+# Keeps the PR title gate honest. pr-conventional-commits.yml carries a copy of
 # the allowed commit types inside its regex, because it runs on
 # pull_request_target and must not read repository files. This runs on an
 # ordinary pull_request, where reading them is safe, and fails if:

@@ -3,7 +3,7 @@
 # planned names no `docs/not-doing.yaml` entry, so a refusal is recorded rather than lost, and when an
 # open Bug, Feature or Task has no `## Consumer impact` section (.agents/rules/consumer-impact.md). The order
 # itself is printed by `scaffold-release backlog render` from the same type and fields, on demand, and kept in
-# the pinned Backlog issue by backlog-issue.yml. Neither that issue, Renovate's pinned Dependency Dashboard nor any
+# the pinned Backlog issue by repo-backlog-issue.yml. Neither that issue, Renovate's pinned Dependency Dashboard nor any
 # other issue of type Dashboard is work, so this check leaves all of them out.
 # It also prints, without failing, the open issues that look shipped (a merged `Refs` pull request, every
 # acceptance box ticked, every sub-issue of a Feature closed), so a person can close them; reading the pull

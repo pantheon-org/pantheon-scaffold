@@ -185,7 +185,7 @@ beside its name and **Delete ruleset**.
 
 ## Protect adoption data
 
-The ruleset targets the branch `adoption-data`, where `adoption-receiver.yml` keeps one JSON file per consumer per day. It forbids deleting the
+The ruleset targets the branch `adoption-data`, where `repo-adoption-receiver.yml` keeps one JSON file per consumer per day. It forbids deleting the
 branch and force-pushing to it, and nothing else: the receiver still creates the branch when it does not exist and adds commits to it with the
 workflow token, because both are fast-forward pushes. The branch was deleted once by hand (20 December 2026), and the receiver started again from
 nothing, so the earlier history was lost.

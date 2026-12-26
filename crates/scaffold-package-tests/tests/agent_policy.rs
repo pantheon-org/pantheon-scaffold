@@ -137,7 +137,7 @@ fn the_trigger_is_named_as_the_gate_follows_it_and_holds_no_token() {
     assert!(trigger["on"].get("pull_request").is_some());
     assert!(
         content(&contract, ".github/scripts/agent-policy-gate.sh")
-            .contains("trigger=agent-policy-trigger.yml")
+            .contains("trigger=pr-agent-policy-trigger.yml")
     );
 }
 

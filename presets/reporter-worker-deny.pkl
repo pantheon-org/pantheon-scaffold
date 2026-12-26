@@ -23,7 +23,7 @@ function apply(workflows: Mapping<String, Workflows.Workflow>): Mapping<String, 
     }).amendJob("advisories", (j) -> (j) {
       // The scheduled run reports the Worker's advisories on the same issue.
       steps {
-        // This repository keeps the field ids in its workflows, as retry-runnerless.yml does, not in repository variables.
+        // This repository keeps the field ids in its workflows, as repo-retry-runnerless.yml does, not in repository variables.
         [[name == "Check the advisories and report a failure"]] {
           env {
             ["PRIORITY_FIELD_ID"] = "35707026"

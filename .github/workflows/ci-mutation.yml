@@ -2,7 +2,7 @@ name: "CI: Mutation tests"
 
 # The whole mutant set, which no longer fits in one job: `ci` mutates only a pull request's or a push's own diff, and this workflow runs
 # every mutant once a night, split into eight shards that each finish well inside their limit (ADR-0052, #591). A red run on `main` is
-# reported by retry-runnerless.yml on one open `mutation: main run ... is red` issue. A pull request that changes this file runs all eight
+# reported by repo-retry-runnerless.yml on one open `mutation: main run ... is red` issue. A pull request that changes this file runs all eight
 # shards too, so a change to the workflow proves itself before it merges.
 on:
   schedule:

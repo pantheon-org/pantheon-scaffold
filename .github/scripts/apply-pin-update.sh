@@ -2,7 +2,7 @@
 #
 # apply-pin-update.sh
 #
-# Checks the tar that the `pins` job of update-pins.yml made (collect-pin-update.sh) and, if every check passes, writes its files into the
+# Checks the tar that the `pins` job of repo-update-pins.yml made (collect-pin-update.sh) and, if every check passes, writes its files into the
 # checkout. Run by the `update` job, which holds the write token, from the script of the checkout of main: never from the tar. The tar is
 # untrusted input: it was made by a job that ran the repository's tools over data from GitHub.
 #

@@ -1,5 +1,5 @@
 Feature: the merged analysis workflow
-  zizmor, agnix, aislop, plumber and ctxharness are the jobs of one workflow, `analysis.yml`, by default. `options.workflowLayout["analysis"] =
+  zizmor, agnix, aislop, plumber and ctxharness are the jobs of one workflow, `scan-analysis.yml`, by default. `options.workflowLayout["analysis"] =
   "separate"` renders one workflow for each instead. `options.without` still switches each tool off, by the tool's name. A render moves the
   separate files it wrote before; one edited by hand is kept and warned about. The scenarios start from small projects in features/projects,
   copied into a git repository (docs/workflow-layer.md).

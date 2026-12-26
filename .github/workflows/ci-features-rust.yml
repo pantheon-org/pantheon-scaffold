@@ -1,5 +1,5 @@
 # The feature suite (features/*.feature) against the Rust build, as a reusable workflow so that ci.yml (the Linux targets, on every change) and
-# features-macos.yml (macOS, nightly) run one definition. SCAFFOLD_SKIP_TAGS (see features/README.md) exists for a scenario that one build cannot pass.
+# ci-features-macos.yml (macOS, nightly) run one definition. SCAFFOLD_SKIP_TAGS (see features/README.md) exists for a scenario that one build cannot pass.
 name: "CI: Features (Rust)"
 
 on:

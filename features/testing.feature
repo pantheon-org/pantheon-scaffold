@@ -1,5 +1,5 @@
 Feature: the merged testing workflow
-  rust-ci, inline-scripts and scaffold-check are the jobs of one workflow, `testing.yml`, by default;
+  rust-ci, inline-scripts and scaffold-check are the jobs of one workflow, `ci-testing.yml`, by default;
   `options.workflowLayout["testing"] = "separate"` renders three workflows instead. The jobs keep their ids and names, so the status checks do not change, and scaffold-check keeps its pull-request-only
   condition because the merged workflow also runs on push. `options.without` and the ecosystem still decide which jobs are present. See docs/workflow-layer.md.
 

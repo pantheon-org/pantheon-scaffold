@@ -271,7 +271,7 @@ jobs:
         run: mise install --locked
       - name: Lint the Markdown
         run: mise x -- rumdl check .
-      # Internal links and anchors only, with no network: an external link is checked weekly by links.yml, so a third party that is
+      # Internal links and anchors only, with no network: an external link is checked weekly by repo-links.yml, so a third party that is
       # down never fails a pull request (issue #347).
       - name: Check the internal links
         run: mise x -- bash .github/scripts/check-links.sh offline
@@ -350,13 +350,13 @@ jobs:
       - name: Build the package
         run: mise x -- pkl project package pkl --output-path "$RUNNER_TEMP/package"
       # No test of this repository is TypeScript any more. The package tests are cargo tests in crates/scaffold-package-tests; they run with the
-      # Rust tests in the Build, test, lint job (the rendered testing.yml runs the same command), and the dependencies in Cargo Deny. This job is the
+      # Rust tests in the Build, test, lint job (the rendered ci-testing.yml runs the same command), and the dependencies in Cargo Deny. This job is the
       # package and workflow gate only, so the same fmt, clippy, test and cargo-deny do not run twice on every pull request.
       - name: Lint the consumer check sample
         run: mise x -- actionlint crates/scaffold-package-tests/fixtures/consumer-check.yml
 
   # Mutation testing runs beside the other checks and not inside them. A pull request and a push to main both mutate only the code
-  # their diff touches; the whole set no longer fits in one job, so it runs nightly in shards in mutation.yml (ADR-0052, #591).
+  # their diff touches; the whole set no longer fits in one job, so it runs nightly in shards in ci-mutation.yml (ADR-0052, #591).
   # cargo-mutants fails on any surviving mutant (stricter than the 90 percent of the plan); a justified survivor is excluded
   # by name in .cargo/mutants.toml, with the reason beside it.
   # A diff that touches no mutated Rust source adds no mutant, so the job skips everything after checkout: a pkl, docs or test
@@ -372,7 +372,7 @@ jobs:
       contents: read
     env:
       GITHUB_TOKEN: ${{ github.token }}
-      # On a push, `before` is the previous head; on a new branch it is all zeros, and the job skips: mutation.yml runs the full set.
+      # On a push, `before` is the previous head; on a new branch it is all zeros, and the job skips: ci-mutation.yml runs the full set.
       BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -427,7 +427,7 @@ jobs:
           mise x -- cargo mutants --package scaffold-cli --package scaffold-release --jobs 2 --in-diff "$RUNNER_TEMP/pr.diff"
 
   # The features (features/*.feature), run against the Rust build: every scenario, nothing skipped. One definition lives in
-  # features-rust.yml, shared with features-macos.yml. Here they run on the two Linux targets only: they test behaviour that does not depend
+  # ci-features-rust.yml, shared with ci-features-macos.yml. Here they run on the two Linux targets only: they test behaviour that does not depend
   # on the platform, and a lost macOS runner must not turn `main` red, so macOS runs nightly (ADR-0080). The release pull request
   # cross-builds the macOS binary (rust-binary), and verify-release smoke tests the published one on a Mac.
   features-rust:

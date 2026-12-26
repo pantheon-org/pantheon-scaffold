@@ -2,7 +2,10 @@
 #
 # retry-runnerless-jobs.sh
 #
-# Re-runs the failed jobs of a finished `ci`, `mutation`, `release` or `features-macos` run when every one of them is a macOS job that never got a runner: GitHub
+# Re-runs once the failed jobs of a finished run that a service outage failed (ci-outage.sh says which), and comments on the pull
+# request when the outage stays (#945).
+#
+# Also re-runs the failed jobs of a finished `ci`, `mutation`, `release` or `features-macos` run when every one of them is a macOS job that never got a runner: GitHub
 # sometimes cancels the `macos-latest` job of a pull request after it waited for a machine that never came, and the red check says nothing
 # about the change. Run by .github/workflows/repo-retry-runnerless.yml when a run of a workflow it watches completes without success.
 #
@@ -18,14 +21,15 @@
 # nothing, a pre-release, or a release that is or is not marked Latest (#843). A dry run started by hand is on a branch and files nothing.
 #
 # Env: GH_TOKEN (a token that may re-run workflows and read the runs), GH_REPO (owner/name), RUN_ID, RUN_ATTEMPT (the run that finished),
-#      HEAD_BRANCH (its branch), RUN_URL (the run's link, for the issue), MAX_ATTEMPTS (default 3, so at most two retries),
+#      HEAD_BRANCH (its branch), HEAD_SHA (its commit, for the outage comment), OUTAGE_SCRIPT (default ci-outage.sh beside this one), RUN_URL (the run's link, for the issue), MAX_ATTEMPTS (default 3, so at most two retries),
 #      ISSUES_TOKEN (optional token that may read and write issues; defaults to GH_TOKEN),
 #      WORKFLOW_NAME (the workflow's `name:`, or its short name; default `ci`), WORKFLOW_ID (its id or file name; default `ci.yml`).
 #      PRIORITY_FIELD_ID, EFFORT_FIELD_ID, READINESS_FIELD_ID (the organisation's numeric issue-field ids; a missing one leaves that field unset).
 #
 #   - no failed job: say so and stop.
 #   - a newer run of the same workflow on the same branch: the run was replaced (a new push), so it is left alone.
-#   - any failed job that ran on a runner, or that is not a macOS job: a real failure, never retried.
+#   - attempt 1 with every broken job on an outage or a transient error: POST rerun-failed-jobs (not for `release`).
+#   - any other failed job that ran on a runner, or that is not a macOS job: a real failure, never retried.
 #   - the run is at its last attempt: a warning, and the run stays red.
 #   - otherwise: POST rerun-failed-jobs, which re-runs the failed jobs and the jobs that depend on them.
 #   - on `main`, when the run ends red (a real failure, or the last attempt still runnerless): file one issue for the run, or for a
@@ -49,11 +53,11 @@ case "$workflow" in
 "Release: Publish") workflow=release ;;
 esac
 
-# One line per failed job: name, runner name (empty when no runner took it), runner labels, number of steps. The fields are joined
-# with the unit separator, not a tab: read collapses a run of tabs, so an empty runner name would vanish.
+# One line per job that did not pass: name, runner name (empty when no runner took it), runner labels, number of steps, conclusion.
+# The fields are joined with the unit separator, not a tab: read collapses a run of tabs, so an empty runner name would vanish.
 failed="$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/attempts/$RUN_ATTEMPT/jobs?per_page=100" --jq '.jobs[]
   | select(.conclusion == "failure" or .conclusion == "cancelled" or .conclusion == "timed_out")
-  | [.name, (.runner_name // ""), (.labels | join(",")), (.steps | length | tostring)] | join("\u001f")')"
+  | [.name, (.runner_name // ""), (.labels | join(",")), (.steps | length | tostring), .conclusion] | join("\u001f")')"
 
 if [ -z "$failed" ]; then
   echo "No job failed in attempt $RUN_ATTEMPT of run $RUN_ID."
@@ -66,9 +70,13 @@ if [ "$latest" != "$RUN_ID" ]; then
   exit 0
 fi
 
+# A job that ended failure or timed_out broke the run; the cancelled ones beside it were stopped by fail-fast and are not named
+# (#936). With none, the cancelled jobs are what is wrong, as when a macOS job never got a runner.
+broke="$(printf '%s\n' "$failed" | awk -F '\037' '$5 == "failure" || $5 == "timed_out"')"
+
 names=()
 retry_block=""
-while IFS=$'\x1f' read -r name runner labels steps; do
+while IFS=$'\x1f' read -r name runner labels steps _; do
   [ -n "$name" ] || continue
   names+=("$name")
   if [ -z "$retry_block" ]; then
@@ -81,7 +89,7 @@ while IFS=$'\x1f' read -r name runner labels steps; do
       esac
     fi
   fi
-done < <(printf '%s\n' "$failed")
+done < <(printf '%s\n' "${broke:-$failed}")
 
 # run_summary: the run's link and its failed jobs, as Markdown lines for an issue body or a comment.
 run_summary() {
@@ -313,6 +321,36 @@ comment_on_release_pr() {
   fi
   rm -f "$body"
 }
+
+# A failure from a service outage is re-run once; one that stays is said on the pull request, with a checkbox to re-run it (#946,
+# #947). A release run writes to shared places, so it is never re-run for this.
+outage_script="${OUTAGE_SCRIPT:-$(dirname "$0")/ci-outage.sh}"
+if [ -n "$broke" ] && [ "$workflow" != "release" ]; then
+  verdict="$(bash "$outage_script" classify "$RUN_ID" "$RUN_ATTEMPT")"
+  if [ "$verdict" != other ] && [ "$RUN_ATTEMPT" -eq 1 ]; then
+    echo "Re-running the failed jobs of run $RUN_ID once: its failures look like a passing fault ($verdict)."
+    gh api -X POST "repos/$GH_REPO/actions/runs/$RUN_ID/rerun-failed-jobs"
+    {
+      echo "### Retried run $RUN_ID"
+      for n in "${names[@]}"; do echo "- $n: $verdict in attempt $RUN_ATTEMPT"; done
+    } >> "$GITHUB_STEP_SUMMARY"
+    exit 0
+  fi
+  if [ "$verdict" = outage ]; then
+    bash "$outage_script" comment "${HEAD_SHA:?}" || exit 1
+    # The outage comment says more than the red release pull request comment would.
+    case "$HEAD_BRANCH" in release-please--*) exit 0 ;; esac
+  fi
+fi
+
+# Only these workflows report a red run; the other ones are watched for outages alone.
+case "$workflow" in
+ci | mutation | features-macos | release) ;;
+*)
+  echo "Not retrying: ${retry_block:-$workflow is watched for outages only.}"
+  exit 0
+  ;;
+esac
 
 if [ -n "$retry_block" ]; then
   echo "Not retrying: $retry_block"

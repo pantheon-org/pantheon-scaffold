@@ -684,7 +684,7 @@ Decision 74 settled how the four repositories differ, so these builtins take opt
 
 ### The aislop lockfile
 
-The aislop job installs aislop and all its dependencies with `npm ci --ignore-scripts` from `.github/aislop/package-lock.json`, then runs that copy ([ADR-0086](adr/0086-install-aislop-from-a-committed-lockfile.md), [#949](https://github.com/pantheon-org/pantheon-scaffold/issues/949)). The install is outside the checkout, in the runner's temporary folder. The lockfile and `.github/aislop/package.json` are owned files, rendered from `pkl/Builtins/aislop/assets/`.
+The aislop job installs aislop and all its dependencies with `npm ci --ignore-scripts` from `.github/aislop/package-lock.json`, then runs that copy ([ADR-0087](adr/0087-install-aislop-from-a-committed-lockfile.md), [#949](https://github.com/pantheon-org/pantheon-scaffold/issues/949)). The install is outside the checkout, in the runner's temporary folder. The lockfile and `.github/aislop/package.json` are owned files, rendered from `pkl/Builtins/aislop/assets/`.
 
 Renovate is turned off for the rendered copy and updates the package's own `pkl/Builtins/aislop/assets/package.json`. Its pull request then needs a render committed to it (`cargo run -p scaffold-cli -- render scaffold.pkl --allow-local-package pkl`) before the checks pass. Nothing refreshes the dependencies of an unchanged aislop version, so do that by hand when an advisory asks for it. With npm 11.10 or later, from the repository root:
 

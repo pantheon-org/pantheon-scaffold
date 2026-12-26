@@ -1,4 +1,4 @@
-# ADR-0086: Install aislop from a committed lockfile, not the official action
+# ADR-0087: Install aislop from a committed lockfile, not the official action
 
 - **Status:** Accepted
 - **Date:** 2026-12-26

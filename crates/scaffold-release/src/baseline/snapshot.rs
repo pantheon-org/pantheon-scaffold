@@ -1,10 +1,11 @@
 //! Renders a pantheon-scaffold tree with one binary and writes what came out, one JSON file per configuration. Ported from
-//! `runner/scripts/builtins-baseline/snapshot.ts`: the folder it writes was byte for byte the one the TypeScript wrote, until the pins of the files under `.github/` and of the manifest were masked in the hashes.
+//! `runner/scripts/builtins-baseline/snapshot.ts`: the folder it writes was byte for byte the one the TypeScript wrote, until the pins of the files under `.github/`, of `dist-workspace.toml` and of the manifest were masked in the hashes.
 //!
 //! Configurations: the tree's own `scaffold.pkl`, every `crates/scaffold-package-tests/fixtures/*/scaffold.pkl`, and an option matrix written into
 //! `<out dir>/_matrix` (skills, binary, compositeAction, features, plus error paths), all built on the tree's `pkl/` folder. Per
 //! configuration: the exit code, stdout and stderr of `contract`, `render` and `check`, every file written (path, mode, sha256) and the
-//! manifest as text. The tree path and the render directory are replaced by placeholders.
+//! manifest as text. A render that exits 0 and leaves no manifest is an error, so that a manifest that moves cannot leave the
+//! comparison unnoticed. The tree path and the render directory are replaced by placeholders.
 
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -13,6 +14,7 @@ use std::process::Command;
 use std::sync::LazyLock;
 
 use regex::Regex;
+use scaffold_core::manifest::MANIFEST_PATH;
 use scaffold_core::pinmask::mask_pinned_uses;
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
@@ -100,23 +102,37 @@ fn sha256_hex(bytes: &[u8]) -> String {
         .collect()
 }
 
-/// What a file is hashed as. The pinned `uses:` references of a file under `.github/` are masked, and the manifest is
-/// hashed with the `hash` of each of those files recomputed from the masked file, so that `update-pins` moving a pin
-/// changes neither the file list nor the manifest. Any other file, and a file that is not UTF-8, is hashed as it is.
+/// The file cargo-dist reads the commits of its generated release workflow from: the one rendered file outside `.github/` that holds pins.
+const DIST_WORKSPACE: &str = "dist-workspace.toml";
+
+/// The text of `dist-workspace.toml` with the commit of every action (`"owner/repo" = "<40 hex>"`) masked.
+fn mask_dist_commits(text: &str) -> String {
+    static COMMIT: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r#"(?m)^(?P<action>"[^"/\s]+/[^"\s]+"[ \t]*=[ \t]*)"[0-9a-f]{40}""#)
+            .expect("valid")
+    });
+    COMMIT.replace_all(text, r#"${action}"<pin>""#).into_owned()
+}
+
+/// What a file is hashed as. The pinned `uses:` references of a file under `.github/` and the action commits of
+/// `dist-workspace.toml` are masked, and the manifest is hashed with the `hash` of each of those files recomputed from
+/// the masked file, so that `update-pins` moving a pin changes neither the file list nor the manifest. Any other file,
+/// and a file that is not UTF-8, is hashed as it is.
 fn masked_bytes(root: &Path, relative: &str, bytes: &[u8]) -> Vec<u8> {
     match std::str::from_utf8(bytes) {
         Ok(text) if relative.starts_with(".github/") => mask_pinned_uses(text).into_bytes(),
-        Ok(text) if relative == ".pkl-gen/manifest.json" => mask_manifest(root, text).into_bytes(),
+        Ok(text) if relative == DIST_WORKSPACE => mask_dist_commits(text).into_bytes(),
+        Ok(text) if relative == MANIFEST_PATH => mask_manifest(root, text).into_bytes(),
         _ => bytes.to_vec(),
     }
 }
 
-/// The manifest text with the `hash` of every entry under `.github/` replaced by the hash of that file with its pins
-/// masked. An entry whose file is not in the tree keeps its hash. Only the hash is rewritten, so the rest of the text,
+/// The manifest text with the `hash` of every entry under `.github/`, and of `dist-workspace.toml`, replaced by the hash of that
+/// file with its pins masked. An entry whose file is not in the tree keeps its hash. Only the hash is rewritten, so the rest of the text,
 /// seeds and presets included, is as it was.
 fn mask_manifest(root: &Path, text: &str) -> String {
     static ENTRY: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r#""(?P<path>\.github/[^"]+)":\s*\{[^{}]*?"hash":\s*"(?P<hash>[0-9a-f]{64})""#)
+        Regex::new(r#""(?P<path>\.github/[^"]+|dist-workspace\.toml)":\s*\{[^{}]*?"hash":\s*"(?P<hash>[0-9a-f]{64})""#)
             .expect("valid")
     });
     ENTRY
@@ -443,12 +459,16 @@ fn snapshot_one(
     };
     let render = run(binary, &root_args("render"), dir, &placeholders)?;
     let check = run(binary, &root_args("check"), dir, &placeholders)?;
-    let manifest_path = dir.join(".pkl-gen/manifest.json");
+    let manifest_path = dir.join(MANIFEST_PATH);
     let manifest = if manifest_path.exists() {
         placeholders.apply(&mask_manifest(
             dir,
             &std::fs::read_to_string(&manifest_path).map_err(io(&manifest_path))?,
         ))
+    } else if render.code == 0 {
+        return Err(format!(
+            "{name}: render exited 0 and left no manifest at {MANIFEST_PATH}"
+        ));
     } else {
         "(none)".to_owned()
     };

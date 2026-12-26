@@ -62,6 +62,29 @@ pub fn pending<'a>(contract: &'a Contract, root: &Path) -> Result<Pending<'a>, P
     Ok(pending)
 }
 
+/// The declared moves already made while the manifest still records the old path, by new path: a render stopped between the
+/// move and the manifest, or the owner moved the file (ADR-0082). The old entry judges the file, as in a render that did not stop.
+///
+/// # Errors
+/// Returns an error when a declared path escapes the repository.
+pub fn made<'a>(
+    contract: &'a Contract,
+    root: &Path,
+    manifest: &crate::manifest::Manifest,
+) -> Result<BTreeMap<&'a str, &'a str>, PathError> {
+    let mut made = BTreeMap::new();
+    for m in contract.moves.iter().flatten() {
+        if manifest.files.contains_key(&m.from)
+            && !manifest.files.contains_key(&m.to)
+            && !present(root, &m.from)?
+            && present(root, &m.to)?
+        {
+            made.insert(m.to.as_str(), m.from.as_str());
+        }
+    }
+    Ok(made)
+}
+
 /// The warning `render` and `check` print for a file still at a retired path.
 #[must_use]
 pub fn warning(m: &FileMove) -> String {
@@ -90,21 +113,32 @@ pub fn git_move(root: &Path, from: &str, to: &str) -> Result<(), String> {
         .ok_or_else(|| format!("git mv {from} {to} failed"))
 }
 
+/// Whether a file is pkl: only a moved pkl module is imported, so only its move rewrites anything.
+pub(crate) fn is_pkl(path: &str) -> bool {
+    Path::new(path).extension().is_some_and(|e| e == "pkl")
+}
+
+/// The files [`repoint`] rewrites: the seeded pkl files at the root.
+pub(crate) fn importers(contract: &Contract) -> impl Iterator<Item = &str> {
+    contract
+        .files
+        .iter()
+        .filter(|f| f.class == FileClass::Seed && is_pkl(&f.path) && !f.path.contains('/'))
+        .map(|f| f.path.as_str())
+}
+
 /// Keeps the seeded pkl files at the root importing a moved pkl module: they are the repository's own, so `render` rewrites
 /// nothing else in them.
 ///
 /// # Errors
 /// Returns the message when a file cannot be read or written.
 pub fn repoint(contract: &Contract, root: &Path, from: &str, to: &str) -> Result<(), String> {
-    let is_pkl = |path: &str| Path::new(path).extension().is_some_and(|e| e == "pkl");
     if !is_pkl(from) {
         return Ok(());
     }
-    for f in &contract.files {
-        if f.class == FileClass::Seed && is_pkl(&f.path) && !f.path.contains('/') {
-            let file = resolve_inside(root, &f.path).map_err(|e| e.to_string())?;
-            crate::relocate::rewrite_import(&file, from, to).map_err(|e| e.to_string())?;
-        }
+    for path in importers(contract) {
+        let file = resolve_inside(root, path).map_err(|e| e.to_string())?;
+        crate::relocate::rewrite_import(&file, from, to).map_err(|e| e.to_string())?;
     }
     Ok(())
 }
@@ -272,6 +306,49 @@ mod tests {
         let report = apply(&after, &repo.root, &options).unwrap();
         assert!(actions(&report).contains(&"move:s.json -> .scaffold/s.json".to_owned()));
         assert!(has(&repo.root, "s.json") && !has(&repo.root, ".scaffold/s.json"));
+    }
+
+    #[test]
+    fn a_move_was_made_only_when_the_disk_has_the_new_path_and_the_manifest_the_old_one() {
+        let (_, mut after) = contracts();
+        after.moves = Some(vec![moved("a.toml", ".scaffold/a.toml")]);
+        let yes_no = [true, false];
+        for (old_file, new_file, old_entry, new_entry) in yes_no
+            .iter()
+            .flat_map(|a| yes_no.iter().map(move |b| (*a, *b)))
+            .flat_map(|(a, b)| {
+                [(true, true), (true, false), (false, true), (false, false)]
+                    .map(|(c, d)| (a, b, c, d))
+            })
+        {
+            let dir = tempfile::tempdir().unwrap();
+            let mut manifest = crate::manifest::Manifest::empty();
+            for (path, file, entry) in [
+                ("a.toml", old_file, old_entry),
+                (".scaffold/a.toml", new_file, new_entry),
+            ] {
+                if file {
+                    put(dir.path(), path, "a = 1\n");
+                }
+                if entry {
+                    manifest.files.insert(
+                        path.into(),
+                        crate::manifest::ManifestEntry {
+                            class: FileClass::Owned,
+                            hash: None,
+                            remove_on_detach: false,
+                            builtins: Vec::new(),
+                        },
+                    );
+                }
+            }
+            let state = (old_file, new_file, old_entry, new_entry);
+            assert_eq!(
+                made(&after, dir.path(), &manifest).unwrap().len(),
+                usize::from(state == (false, true, true, false)),
+                "{state:?}"
+            );
+        }
     }
 
     #[test]

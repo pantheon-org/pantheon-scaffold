@@ -339,7 +339,7 @@ class Options {
   /// function (`rustCi(opts)`) still renders it, and not spreading an aggregator is not leaving its builtins out.
   without: Listing<String> = new {}
   /// The builtins whose job steps render as a composite action under `.github/actions/<builtin>/`, which the job calls, with the builtin's
-  /// scripts beside it (ADR-0082). Only `agnix` can be named. Empty by default: every step renders in its workflow.
+  /// scripts beside it (ADR-0083). Only `agnix` can be named. Empty by default: every step renders in its workflow.
   localActions: Listing<String> = new {}
   /// How the workflows of a group of builtins are laid out, by recipe name. `merged` (the default for every recipe, and for a recipe not listed) renders
   /// one workflow file for the recipe, with a job for each builtin that is present. `separate` renders one workflow file for each builtin. The recipes are

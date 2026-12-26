@@ -1,4 +1,4 @@
-# ADR-0082: Render a job's steps as a local action after Presets apply
+# ADR-0083: Render a job's steps as a local action after Presets apply
 
 - **Status:** Proposed
 - **Date:** 2026-12-26

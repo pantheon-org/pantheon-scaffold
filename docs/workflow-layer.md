@@ -764,7 +764,7 @@ Checked by the bats tests of `pkl/Builtins/{checks-summary,scaffold-check,cargo-
 
 ## Local actions
 
-`options.localActions` renders the steps of a job as a composite action under `.github/actions/`, which the job calls ([#910](https://github.com/pantheon-org/pantheon-scaffold/issues/910), [ADR-0082](adr/0082-render-a-jobs-steps-as-a-local-action-after-presets-apply.md)). It is empty by default, and only `agnix` can be named:
+`options.localActions` renders the steps of a job as a composite action under `.github/actions/`, which the job calls ([#910](https://github.com/pantheon-org/pantheon-scaffold/issues/910), [ADR-0083](adr/0083-render-a-jobs-steps-as-a-local-action-after-presets-apply.md)). It is empty by default, and only `agnix` can be named:
 
 ```pkl
 options {

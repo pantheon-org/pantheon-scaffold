@@ -16,7 +16,7 @@ A scaffold config, `.scaffold/config.pkl` in your repository, says which options
 
 To change what the package renders without giving up the rest of a Builtin, use a Preset: [presets.md](presets.md).
 
-What the package does **not** touch: your source, your `Cargo.toml`, and anything it does not list. It never deletes a file it did not render, and it deletes an orphan only from a clean tracked tree.
+What the package does **not** touch: your source, your `Cargo.toml`, and anything it does not list. It never deletes a file it did not render, and it deletes an orphan only from a clean tracked tree, apart from [the scaffold's own uncommitted changes](runner-safety.md#orphan-deletion-and-the-delete-guard).
 
 ## Before you start
 

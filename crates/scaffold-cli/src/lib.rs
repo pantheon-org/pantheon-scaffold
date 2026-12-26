@@ -2239,6 +2239,7 @@ fn run_render(
     let options = Options {
         manifest,
         keep_retired,
+        resume: true,
         ..render_options(flags, package_version, presets)
     };
     // Read before the render: a dry run or a refusal leaves these where they are, so they are warned about (ADR-0074).

@@ -2,9 +2,12 @@
 //! why". git is a required tool of the runner, so a root that is not a git work tree cannot delete. Ported from
 //! `runner/src/guard.ts`.
 
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
+use crate::path_moves::is_pkl;
 use crate::pins::package_version_in;
+use crate::relocate::text_with_import;
 
 /// Runs git in `root` with every GIT_* variable removed, so a hook or a linked worktree cannot redirect it. `None` when
 /// git fails or cannot be started.
@@ -86,13 +89,93 @@ pub fn declared_move_guard(root: &Path, paths: &[&str]) -> Vec<String> {
     reasons
 }
 
+/// The changes a `render` that stopped before it wrote the manifest may have left uncommitted, by path (ADR-0082).
+#[derive(Debug, Default)]
+pub struct Unfinished<'a> {
+    /// The owned files that equal the render, content and mode.
+    pub rendered: BTreeSet<&'a str>,
+    /// The files the manifest records as owned, the config no longer renders and the disk no longer holds.
+    pub deleted: BTreeSet<&'a str>,
+    /// The declared moves already made, as new path to old path.
+    pub moved: BTreeMap<&'a str, &'a str>,
+    /// The seeded files whose imports a move of a pkl module rewrites.
+    pub repointed: BTreeSet<&'a str>,
+}
+
+impl Unfinished<'_> {
+    /// Keeps the moves whose staged content is the committed content of the old path: what `git mv` of an unchanged file
+    /// leaves. Anything else staged there is the owner's.
+    fn verify_moves(&mut self, root: &Path) {
+        let blob = |spec: String| git(root, &["rev-parse", "--verify", "--quiet", &spec]);
+        self.moved.retain(|to, from| {
+            let staged = blob(format!(":./{to}"));
+            staged.is_some() && staged == blob(format!("HEAD:./{from}"))
+        });
+    }
+
+    /// Keeps the seeded files that hold exactly what was committed, with the imports of the verified moves rewritten. A file
+    /// that still imports an old path was not rewritten for that move, so it must hold the committed line. Anything else in the
+    /// file, a changed mode included, is the owner's.
+    fn verify_imports(&mut self, root: &Path) {
+        let moved = &self.moved;
+        self.repointed.retain(|path| {
+            let (Ok(disk), Some(committed), Some(modes)) = (
+                std::fs::read_to_string(root.join(path)),
+                git(root, &["show", &format!("HEAD:./{path}")]),
+                git(root, &["diff", "HEAD", "--summary", "--", path]),
+            ) else {
+                return false;
+            };
+            let expected = moved
+                .iter()
+                .filter(|(_, from)| is_pkl(from))
+                .filter(|(to, from)| text_with_import(&disk, from, to) == disk)
+                .fold(committed, |text, (to, from)| {
+                    text_with_import(&text, from, to)
+                });
+            modes.is_empty() && disk == expected
+        });
+    }
+
+    /// Whether a porcelain status line is a change the interrupted render made, or one that loses nothing because the disk
+    /// already holds the render. Staged content the disk does not hold is never one, except that of a verified move.
+    fn made(&self, line: &str) -> bool {
+        let (Some(state), Some(paths)) = (line.get(..2), line.get(3..)) else {
+            return false;
+        };
+        let (from, path) = paths
+            .split_once(" -> ")
+            .map_or((None, paths), |(from, to)| (Some(from), to));
+        let gone = |path| self.deleted.contains(path) || self.moved.values().any(|f| *f == path);
+        let rendered = self.rendered.contains(path);
+        let moved = self.moved.contains_key(path);
+        let repointed = self.repointed.contains(path);
+        let expected = match state {
+            " D" | "D " => gone(path),
+            " M" => rendered || repointed,
+            _ if state.ends_with(' ') => rendered || moved || repointed,
+            _ if state.ends_with('M') => rendered && moved,
+            _ => false,
+        };
+        expected && from.is_none_or(gone)
+    }
+}
+
 /// The guard of the orphan deletion a `render` does: [`delete_guard`], except that the scaffold's own uncommitted changes
-/// ([`own_changes`]) do not count, unless one of them is to be deleted (ADR-0076).
-pub fn render_delete_guard(root: &Path, paths: &[&str]) -> Vec<String> {
+/// ([`own_changes`]) do not count, unless one of them is to be deleted (ADR-0076), and neither do those of an interrupted render
+/// (ADR-0082).
+pub fn render_delete_guard(
+    root: &Path,
+    paths: &[&str],
+    mut unfinished: Unfinished<'_>,
+) -> Vec<String> {
     if !is_work_tree(root) {
         return delete_guard(root, paths);
     }
-    let mut reasons = unclean_tree_but(root, "deleted", &|path| !paths.contains(&path));
+    unfinished.verify_moves(root);
+    unfinished.verify_imports(root);
+    let mut reasons =
+        unclean_tree_but(root, "deleted", &|path| !paths.contains(&path), &unfinished);
     reasons.extend(untracked(root, paths, "it is never deleted"));
     reasons
 }
@@ -103,7 +186,7 @@ pub fn render_move_guard(root: &Path, paths: &[&str]) -> Vec<String> {
     if !is_work_tree(root) {
         return move_guard(root, paths);
     }
-    let mut reasons = unclean_tree_but(root, "moved", &|_| true);
+    let mut reasons = unclean_tree_but(root, "moved", &|_| true, &Unfinished::default());
     reasons.extend(untracked(root, paths, "it is not moved"));
     reasons
 }
@@ -155,16 +238,26 @@ fn is_work_tree(root: &Path) -> bool {
 
 /// A sparse or partial checkout, a failing `git status`, or uncommitted changes to tracked files. `done` completes "so nothing is …".
 fn unclean_tree(root: &Path, done: &str) -> Vec<String> {
-    tree_reasons(root, done, None)
+    tree_reasons(root, done, None, &Unfinished::default())
 }
 
 /// [`unclean_tree`] for a `render`: a change to a scaffold input that `allowed` accepts does not count while
-/// [`own_changes`] holds.
-fn unclean_tree_but(root: &Path, done: &str, allowed: &dyn Fn(&str) -> bool) -> Vec<String> {
-    tree_reasons(root, done, Some(allowed))
+/// [`own_changes`] holds, and neither does a change `unfinished` accounts for.
+fn unclean_tree_but(
+    root: &Path,
+    done: &str,
+    allowed: &dyn Fn(&str) -> bool,
+    unfinished: &Unfinished<'_>,
+) -> Vec<String> {
+    tree_reasons(root, done, Some(allowed), unfinished)
 }
 
-fn tree_reasons(root: &Path, done: &str, allowed: Option<&dyn Fn(&str) -> bool>) -> Vec<String> {
+fn tree_reasons(
+    root: &Path,
+    done: &str,
+    allowed: Option<&dyn Fn(&str) -> bool>,
+    unfinished: &Unfinished<'_>,
+) -> Vec<String> {
     let mut reasons = Vec::new();
     let sparse = git(root, &["config", "--get", "core.sparseCheckout"])
         .is_some_and(|out| out.trim() == "true");
@@ -183,6 +276,7 @@ fn tree_reasons(root: &Path, done: &str, allowed: Option<&dyn Fn(&str) -> bool>)
     let lines: Vec<String> = status
         .lines()
         .filter(|line| !own.is_some_and(|allowed| is_own(line, allowed)))
+        .filter(|line| !unfinished.made(line))
         .map(|line| format!("    {line}"))
         .collect();
     if !lines.is_empty() {
@@ -459,7 +553,7 @@ mod tests {
     fn a_render_after_an_upgrade_may_delete_and_move_with_the_pins_uncommitted() {
         let repo = on_090();
         upgrade_pins(&repo.root);
-        assert!(render_delete_guard(&repo.root, &["old.yml"]).is_empty());
+        assert!(render_delete_guard(&repo.root, &["old.yml"], Unfinished::default()).is_empty());
         assert!(render_move_guard(&repo.root, &["scaffold.pkl", "presets"]).is_empty());
         // Every other command still wants a clean tree.
         assert!(!delete_guard(&repo.root, &["old.yml"]).is_empty());
@@ -472,7 +566,7 @@ mod tests {
         std::fs::create_dir(repo.root.join(".scaffold")).unwrap();
         git(&repo.root, &["mv", "scaffold.pkl", ".scaffold/config.pkl"]);
         assert_eq!(
-            render_delete_guard(&repo.root, &["old.yml"]),
+            render_delete_guard(&repo.root, &["old.yml"], Unfinished::default()),
             Vec::<String>::new()
         );
     }
@@ -483,7 +577,7 @@ mod tests {
         upgrade_pins(&repo.root);
         put(&repo.root, "README.md", "mine\n");
         assert_eq!(
-            render_delete_guard(&repo.root, &["old.yml"]),
+            render_delete_guard(&repo.root, &["old.yml"], Unfinished::default()),
             ["the tracked tree is not clean, commit or stash first:\n     M README.md"]
         );
     }
@@ -496,7 +590,7 @@ mod tests {
             "scaffold.pkl",
             &format!("{}// mine\n", pinned("0.9.0")),
         );
-        assert!(!render_delete_guard(&repo.root, &["old.yml"]).is_empty());
+        assert!(!render_delete_guard(&repo.root, &["old.yml"], Unfinished::default()).is_empty());
         assert!(!render_move_guard(&repo.root, &["scaffold.pkl"]).is_empty());
     }
 
@@ -504,7 +598,9 @@ mod tests {
     fn a_file_to_delete_that_has_an_uncommitted_change_still_refuses() {
         let repo = on_090();
         upgrade_pins(&repo.root);
-        assert!(!render_delete_guard(&repo.root, &[".mise.toml"]).is_empty());
+        assert!(
+            !render_delete_guard(&repo.root, &[".mise.toml"], Unfinished::default()).is_empty()
+        );
     }
 
     #[test]
@@ -520,14 +616,196 @@ mod tests {
         std::fs::create_dir(repo.root.join(".scaffold")).unwrap();
         git(&repo.root, &["mv", "README.md", ".scaffold/README.md"]);
         put(&repo.root, ".mise.toml", "b\n");
-        let reasons = render_delete_guard(&repo.root, &["old.yml"]);
+        let reasons = render_delete_guard(&repo.root, &["old.yml"], Unfinished::default());
         assert!(reasons[0].contains(".mise.toml"), "{reasons:?}");
+    }
+
+    /// The status lines `Unfinished` accounts for: `i` had its imports rewritten, `r` equals the render, `d` is a deleted orphan, `o` was moved to `m`, and `mr`
+    /// was moved from `x` and already holds the render.
+    #[test]
+    fn a_status_line_is_the_interrupted_renders_only_when_nothing_of_the_owners_is_in_it() {
+        let unfinished = Unfinished {
+            rendered: ["r", "mr"].into(),
+            deleted: ["d"].into(),
+            moved: [("m", "o"), ("mr", "x")].into(),
+            repointed: ["i"].into(),
+        };
+        for line in [
+            " M r",
+            "M  r",
+            "A  r",
+            " D d",
+            "D  d",
+            "D  o",
+            "R  o -> m",
+            "A  m",
+            "RM x -> mr",
+            "AM mr",
+            "R  d -> r",
+            "R  x -> m",
+            " M i",
+            "M  i",
+        ] {
+            assert!(unfinished.made(line), "{line}");
+        }
+        for line in [
+            " M other",
+            "MM r",
+            "MM i",
+            " D i",
+            "R  other -> i",
+            "AM r",
+            " T r",
+            " D r",
+            "MD d",
+            "AD d",
+            "UD d",
+            "UU r",
+            " M d",
+            " M m",
+            "RM o -> m",
+            "R  other -> m",
+            "R  other -> r",
+            "R  o -> other",
+            "D  other",
+            "RM o -> r",
+            "C  r -> m",
+            "RD o -> m",
+            "RT x -> mr",
+            "AD mr",
+            "",
+            "??",
+        ] {
+            assert!(!unfinished.made(line), "{line}");
+        }
+    }
+
+    #[test]
+    fn a_move_counts_only_while_the_index_holds_what_was_committed_at_the_old_path() {
+        let repo = git_repo(&[("o", "1\n2\n3\n4\n"), ("gone", "g\n")]);
+        let refused = || {
+            let unfinished = Unfinished {
+                moved: [("m", "o")].into(),
+                ..Unfinished::default()
+            };
+            render_delete_guard(&repo.root, &["gone"], unfinished)
+        };
+        git(&repo.root, &["mv", "o", "m"]);
+        assert_eq!(refused(), Vec::<String>::new());
+        put(&repo.root, "m", "1\n2\n3\n4\nmine\n");
+        git(&repo.root, &["add", "m"]);
+        assert_eq!(
+            refused(),
+            ["the tracked tree is not clean, commit or stash first:\n    R  o -> m"]
+        );
+        git(&repo.root, &["rm", "-q", "--cached", "m"]);
+        assert_eq!(
+            refused(),
+            ["the tracked tree is not clean, commit or stash first:\n    D  o"],
+            "nothing is staged at the new path"
+        );
+    }
+
+    #[test]
+    fn a_rewritten_import_counts_only_when_nothing_else_in_the_file_changed() {
+        let committed = "import \"a.pkl\"\nimport \"b.pkl\"\nimport \"c.toml\"\nx = 1\n";
+        let kept = |disk: &str, prepare: &dyn Fn(&Path)| {
+            let repo = git_repo(&[
+                ("a.pkl", "a\n"),
+                ("b.pkl", "b\n"),
+                ("c.toml", "c\n"),
+                ("hk.pkl", committed),
+            ]);
+            std::fs::create_dir(repo.root.join("m")).unwrap();
+            for name in ["a.pkl", "b.pkl", "c.toml"] {
+                git(&repo.root, &["mv", name, &format!("m/{name}")]);
+            }
+            put(&repo.root, "hk.pkl", disk);
+            prepare(&repo.root);
+            let mut unfinished = Unfinished {
+                moved: [
+                    ("m/a.pkl", "a.pkl"),
+                    ("m/b.pkl", "b.pkl"),
+                    ("m/c.toml", "c.toml"),
+                ]
+                .into(),
+                repointed: ["hk.pkl", "missing.pkl"].into(),
+                ..Unfinished::default()
+            };
+            unfinished.verify_moves(&repo.root);
+            unfinished.verify_imports(&repo.root);
+            assert!(!unfinished.repointed.contains("missing.pkl"));
+            unfinished.repointed.contains("hk.pkl")
+        };
+        let nothing = |_: &Path| {};
+        let one = committed.replace("a.pkl", "m/a.pkl");
+        let both = one.replace("b.pkl", "m/b.pkl");
+        assert!(kept(committed, &nothing), "no import rewritten yet");
+        assert!(kept(&one, &nothing), "stopped between two moves");
+        assert!(kept(&both, &nothing));
+        for (disk, why) in [
+            (both.replace("= 1", "= 2"), "an owner's line"),
+            (format!("{both}\n"), "an added line"),
+            (both.replace("m/a.pkl", "n/a.pkl"), "another target"),
+            (
+                both.replace("c.toml", "m/c.toml"),
+                "a module that is not pkl",
+            ),
+            (String::new(), "a truncated file"),
+        ] {
+            assert!(!kept(&disk, &nothing), "{why}");
+        }
+        let staged_owner_module = |root: &Path| {
+            put(root, "m/a.pkl", "mine\n");
+            git(root, &["add", "m/a.pkl"]);
+        };
+        assert!(!kept(&both, &staged_owner_module), "a move not verified");
+        let executable = |root: &Path| {
+            use std::os::unix::fs::PermissionsExt as _;
+            let mode = std::fs::Permissions::from_mode(0o755);
+            std::fs::set_permissions(root.join("hk.pkl"), mode).unwrap();
+        };
+        assert!(!kept(&both, &executable), "a changed mode");
+    }
+
+    #[test]
+    fn an_import_the_owner_pointed_back_at_the_old_path_is_an_edit() {
+        let repo = git_repo(&[("a.pkl", "a\n"), ("hk.pkl", "import \"m/a.pkl\"\n")]);
+        std::fs::create_dir(repo.root.join("m")).unwrap();
+        git(&repo.root, &["mv", "a.pkl", "m/a.pkl"]);
+        put(&repo.root, "hk.pkl", "import \"a.pkl\"\n");
+        let mut unfinished = Unfinished {
+            moved: [("m/a.pkl", "a.pkl")].into(),
+            repointed: ["hk.pkl"].into(),
+            ..Unfinished::default()
+        };
+        unfinished.verify_imports(&repo.root);
+        assert!(unfinished.repointed.is_empty());
+    }
+
+    #[test]
+    fn an_interrupted_render_does_not_excuse_a_sparse_checkout_or_an_untracked_orphan() {
+        let repo = git_repo(&[("r", "1\n"), ("gone", "g\n")]);
+        put(&repo.root, "r", "2\n");
+        put(&repo.root, "new", "n\n");
+        git(&repo.root, &["config", "core.sparseCheckout", "true"]);
+        let unfinished = Unfinished {
+            rendered: ["r"].into(),
+            ..Unfinished::default()
+        };
+        assert_eq!(
+            render_delete_guard(&repo.root, &["gone", "new"], unfinished),
+            [
+                "a sparse or partial checkout is treated as not clean, so nothing is deleted",
+                "new: not tracked by git, so it is never deleted"
+            ]
+        );
     }
 
     #[test]
     fn the_render_guards_refuse_without_git() {
         let bare = tempfile::tempdir().unwrap();
-        assert!(!render_delete_guard(bare.path(), &["a"]).is_empty());
+        assert!(!render_delete_guard(bare.path(), &["a"], Unfinished::default()).is_empty());
         assert!(!render_move_guard(bare.path(), &["a"]).is_empty());
     }
 }

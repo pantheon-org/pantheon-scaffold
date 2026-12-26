@@ -82,6 +82,8 @@ for example:
 Presets.amendFile(files, ".github/ISSUE_TEMPLATE/config.yml", (f) -> (f) { content = f.content.replaceFirst("blank_issues_enabled: false", "blank_issues_enabled: true") })
 ```
 
+A file that is not a workflow and uses an action, such as a composite action you add under `.github/actions/`, lists that action in the file's `pins`, as `Pins.Pin` values. The runner writes the version comment on a `uses:` line only for a pin it was told about, and refuses the render otherwise.
+
 ## Recipes
 
 **Replace a whole built-in job.** `replaceJob` swaps the job for one of your own under the same key, so anything that `needs` it, and a required status check on its name, still find it. Nothing of the built-in job is kept: give the new job its name, steps, timeout and `if:` yourself. Use `amendJob` instead to change a few fields.

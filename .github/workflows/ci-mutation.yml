@@ -25,7 +25,7 @@ jobs:
     # cargo-mutants numbers shards from 0: `--shard 8/8` is refused.
     name: Mutation shard ${{ matrix.shard }}/8
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     permissions:
       contents: read
     strategy:

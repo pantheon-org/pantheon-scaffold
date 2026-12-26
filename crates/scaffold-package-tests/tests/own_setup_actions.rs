@@ -46,7 +46,7 @@ fn the_setup_actions_are_owned_by_the_scaffold_and_pinned_from_pins_pkl() {
         serde_json::from_str(&read(".pkl-gen/manifest.json")).expect("the manifest is JSON");
     let pins = read("pkl/Pins.pkl");
     let renovate = read(".github/renovate.json5");
-    for name in ["setup-mise", "setup-rust", "mitts"] {
+    for name in ["setup-mise", "setup-rust", "mitts", "download-tool"] {
         let path = format!(".github/actions/{name}/action.yml");
         assert_eq!(manifest["files"][&path]["class"], "owned", "{path}");
         assert!(renovate.contains(&format!("\"{path}\"")), "{path}");

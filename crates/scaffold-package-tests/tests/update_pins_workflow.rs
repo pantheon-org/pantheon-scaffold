@@ -278,36 +278,16 @@ fn the_pins_job_holds_no_token_that_can_write_and_gives_the_read_only_token_to_t
 #[test]
 fn the_pins_job_checks_both_binaries_before_it_runs_either_and_in_this_order_updates_renders_collects()
  {
-    let download = steps("pins")
+    let verify = steps("pins")
         .iter()
-        .position(|s| {
-            uses_of(s).starts_with("actions/download-artifact@")
-                && s["with"]["name"] == "scaffold-tools"
-        })
-        .expect("the download");
-    let verify = index_of("pins", "sha256sum --check --strict");
-    assert!(verify > download);
-    let verify_step = &steps("pins")[verify];
+        .position(|s| uses_of(s) == "./.github/actions/download-tool")
+        .expect("the download and check");
+    let with = &steps("pins")[verify]["with"];
+    assert_eq!(with["name"], "scaffold-tools");
+    // Both binaries are checked, each against its own digest.
     assert_eq!(
-        verify_step["env"]["EXPECTED"],
-        "${{ needs.tool.outputs.sha256 }}"
-    );
-    assert_eq!(
-        verify_step["env"]["EXPECTED_RUNNER"],
-        "${{ needs.tool.outputs.sha256-runner }}"
-    );
-    // Both binaries are checked, each against its own digest (found by the breakage comparison: dropping the runner's line failed no test when this
-    // only looked for the names, which the `chmod` line below also holds).
-    let checks: Vec<&str> = run_of(verify_step)
-        .lines()
-        .filter(|l| l.contains("sha256sum --check --strict"))
-        .collect();
-    assert_eq!(
-        checks,
-        [
-            r#"echo "$EXPECTED  $RUNNER_TEMP/tool/scaffold-release" | sha256sum --check --strict -"#,
-            r#"echo "$EXPECTED_RUNNER  $RUNNER_TEMP/tool/pantheon-scaffold" | sha256sum --check --strict -"#,
-        ]
+        with["digests"],
+        "${{ needs.tool.outputs.sha256 }}  scaffold-release\n${{ needs.tool.outputs.sha256-runner }}  pantheon-scaffold\n"
     );
     for (i, step) in steps("pins").iter().enumerate().take(verify) {
         assert!(
@@ -519,10 +499,7 @@ fn there_is_one_tool_nothing_chooses_it_and_nothing_names_a_second_one_or_bun() 
 fn the_binaries_are_downloaded_outside_the_checkout_so_git_does_not_see_them() {
     let download = steps("pins")
         .iter()
-        .find(|s| {
-            uses_of(s).starts_with("actions/download-artifact@")
-                && s["with"]["name"] == "scaffold-tools"
-        })
+        .find(|s| uses_of(s) == "./.github/actions/download-tool")
         .expect("the download");
     assert_eq!(download["with"]["path"], "${{ runner.temp }}/tool");
     for step in steps("pins") {

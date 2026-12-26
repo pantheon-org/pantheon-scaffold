@@ -113,6 +113,10 @@
         "agnix"
       ]
     },
+    ".github/actions/download-tool/action.yml": {
+      "class": "owned",
+      "hash": "bb47823678a1ea44dad40b25feb711acd4bb45b09bc1221bfcbc2000ba974511"
+    },
     ".github/actions/mitts/action.yml": {
       "class": "owned",
       "hash": "914d1c2d44b4e70d5fb1bad5ba570f79a0937bd50e7099dde88c7ee4bb955737"
@@ -162,7 +166,7 @@
     },
     ".github/renovate.json5": {
       "class": "owned",
-      "hash": "911691f3f7a6fcfb1f1fe458153c22b477184a4923c2d6c6231d1f531109a804",
+      "hash": "2abd56fafbe9aa71d7978f1f6a404e9c65f7aeba5cd0b2006a364187e97f587a",
       "builtins": [
         "renovate"
       ]
@@ -676,7 +680,7 @@
     "presets/claude-hooks.pkl": "7984f34000984087dcff5571b21d207db5b97c9c0283683886f07ac39b7bbdd0",
     "presets/gitignore.pkl": "ffb50b562890054e63aca8a3b39000df086e8ed34fae52dcd1c897626e0ac03b",
     "presets/labels.pkl": "308c3729d9335fadb96ddb2a10334faa3c7dbadd765589020cfa76c3108174ad",
-    "presets/own-actions.pkl": "a2cb0a2156fd941bb6c1a3702c725b71b8db0b0a84ee7d40d38d439fa76d7f71",
+    "presets/own-actions.pkl": "52192e40331837f8b471d89238f809249ac3ab2e449224403ee3f6ec9e1d083f",
     "presets/own-deny.pkl": "308cd13791ea982a8fd559fd36b2587a6577b47ed2bf9b6d0c26406a3e51adfa",
     "presets/own-layout.pkl": "b4ba0eead0da472cc7673fa0b374550895575af1b915bb87341f784e705859cd",
     "presets/renovate.pkl": "4a16de92ed8785dcf195d993e9ad7d8fc3015ef1d043cc5e5961f7b77c0b7ddc",

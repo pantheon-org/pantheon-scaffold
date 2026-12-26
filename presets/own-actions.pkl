@@ -1,4 +1,4 @@
-// The composite actions this repository's hand-written workflows share (#393, #913): setup-mise, setup-rust and mitts. They are
+// The composite actions this repository's hand-written workflows share (#393, #913): setup-mise, setup-rust and mitts, and download-tool (#914). They are
 // rendered so that `check` keeps them and their pins move with pkl/Pins.pkl and pkl/Tools.pkl. Renovate is turned off for them, as for
 // the other rendered files that carry a pin. A consumer does not get them.
 import "../pkl/GenFiles.pkl"
@@ -113,19 +113,60 @@ local mitts =
 
     """#
 
+local downloadTool =
+  #"""
+    # Rendered by pantheon-scaffold from presets/own-actions.pkl: change it there, not in this file.
+    # Downloads a tool an earlier job built and checks it against the digest that job put in its outputs, before anything runs it (#914).
+    # A job that cannot write builds the tool; the jobs that can write run only what passes here. The job checks out first.
+    name: download-tool
+    description: Download a built tool and check its digest before it can run
+
+    inputs:
+      name:
+        description: The name of the artifact that holds the tool
+        required: true
+      path:
+        description: The folder to download into
+        required: true
+      digests:
+        description: One line per binary, `<sha256>  <file>`, the file named relative to `path`
+        required: true
+
+    runs:
+      using: composite
+      steps:
+        - uses: \#(Pins.downloadArtifact.action)@\#(Pins.downloadArtifact.sha) # \#(Pins.downloadArtifact.version)
+          with:
+            name: ${{ inputs.name }}
+            path: ${{ inputs.path }}
+        - name: Check that the tool is the one that was built
+          shell: bash
+          env:
+            TOOL_DIR: ${{ inputs.path }}
+            DIGESTS: ${{ inputs.digests }}
+          run: |
+            cd "$TOOL_DIR" || exit 1
+            lines="$(printf '%s\n' "$DIGESTS" | sed '/^$/d')"
+            printf '%s\n' "$lines" | sha256sum --check --strict -
+            printf '%s\n' "$lines" | awk '{ print $2 }' | xargs chmod +x
+
+    """#
+
 /// `actions/cache/restore` is a folder of the pinned `actions/cache`, so it moves with that pin.
 local cacheRestore: Pins.Pin = new { action = "\(Pins.cache.action)/restore"; sha = Pins.cache.sha; version = Pins.cache.version }
 
 local used: Map<String, List<Pins.Pin>> = Map(
   ".github/actions/setup-mise/action.yml", List(Pins.miseAction),
   ".github/actions/setup-rust/action.yml", List(),
-  ".github/actions/mitts/action.yml", List(Pins.cache, cacheRestore)
+  ".github/actions/mitts/action.yml", List(Pins.cache, cacheRestore),
+  ".github/actions/download-tool/action.yml", List(Pins.downloadArtifact)
 )
 
 local actions: Map<String, String> = Map(
   ".github/actions/setup-mise/action.yml", setupMise,
   ".github/actions/setup-rust/action.yml", setupRust,
-  ".github/actions/mitts/action.yml", mitts
+  ".github/actions/mitts/action.yml", mitts,
+  ".github/actions/download-tool/action.yml", downloadTool
 )
 
 /// The entry of the rendered agnix action in Renovate's list of rendered files that carry a pin, after which these are listed.

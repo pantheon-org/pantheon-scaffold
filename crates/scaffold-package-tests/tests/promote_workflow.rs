@@ -160,20 +160,14 @@ fn guards_and_promote_download_the_release_tool_and_check_its_checksum_before_th
         let job = WF.job(name);
         assert!(needs(job).contains(&"tool".to_owned()), "{name}");
         let steps = steps_of(job);
-        let download = steps
-            .iter()
-            .position(|s| {
-                uses_of(s).starts_with("actions/download-artifact@")
-                    && s["with"]["name"] == "scaffold-release"
-            })
-            .unwrap_or_else(|| panic!("{name} downloads the tool"));
         let verify = steps
             .iter()
-            .position(|s| run_of(s).contains("sha256sum --check --strict"))
-            .unwrap_or_else(|| panic!("{name} checks its checksum"));
-        assert!(verify > download, "{name}");
+            .position(|s| uses_of(s) == "./.github/actions/download-tool")
+            .unwrap_or_else(|| panic!("{name} downloads and checks the tool"));
+        assert_eq!(steps[verify]["with"]["name"], "scaffold-release", "{name}");
         assert_eq!(
-            steps[verify]["env"]["EXPECTED"], "${{ needs.tool.outputs.sha256 }}",
+            steps[verify]["with"]["digests"],
+            "${{ needs.tool.outputs.sha256 }}  scaffold-release\n",
             "{name}"
         );
         let first_run = steps
@@ -212,8 +206,8 @@ fn every_action_is_pinned_by_a_40_character_sha() {
         .map(|(_, s)| uses_of(s))
         .filter(|u| !u.is_empty() && !u.starts_with("./"))
         .collect();
-    // checkout in three jobs, the tool upload, and the tool download in two jobs.
-    assert_eq!(uses.len(), 6);
+    // checkout in three jobs and the tool upload; the tool download is a local action, pinned from pkl/Pins.pkl.
+    assert_eq!(uses.len(), 4);
     for u in uses {
         assert!(pinned.is_match(u), "{u}");
     }

@@ -162,6 +162,10 @@ mod tests {
         fn evaluate(&self, _: &Path) -> Result<(), String> {
             Ok(())
         }
+
+        fn contract(&self, _: &Path, _: &Path) -> Result<crate::contract::Contract, String> {
+            Err("an upgrade does not read it".to_owned())
+        }
     }
 
     fn config() -> String {

@@ -1378,9 +1378,6 @@ fn run_upgrade(version: &str, flags: &Flags, env: &Env, io: &mut Io) -> Result<i
         eval: eval_options(flags),
         ..SystemDeps::default()
     };
-    if flags.force {
-        move_back(version, flags, io)?;
-    }
     let report = upgrade(&flags.root, version, &options, &deps).map_err(|e| e.to_string())?;
     if let Some(refusal) = &report.refusal {
         io.complain(&format!(
@@ -1459,38 +1456,6 @@ fn preview_plan(
         )),
         Err(reason) => io.complain(&format!("warning: the file plan was not made: {reason}")),
     }
-}
-
-/// Before a downgrade: the files a newer version moved go back, while the pins still name a package that lists them
-/// (ADR-0074). A version that is not newer than any move is left to `upgrade`.
-fn move_back(version: &str, flags: &Flags, io: &mut Io) -> Result<(), String> {
-    if scaffold_core::semver::compare_semver(version, version).is_err() {
-        return Ok(());
-    }
-    let config = match flags.config.as_deref() {
-        Some(config) => config.to_owned(),
-        None => scaffold_core::layout::find_config(&flags.root)
-            .map_err(|e| e.to_string())?
-            .to_owned(),
-    };
-    let contract = match load_contract(&config, &flags.root, flags) {
-        Ok(contract) => contract,
-        Err(message) => {
-            io.complain(&format!(
-                "warning: the config could not be read, so no moved file was put back: {message}"
-            ));
-            return Ok(());
-        }
-    };
-    let verb = if flags.dry_run {
-        "would change"
-    } else {
-        "changed"
-    };
-    for line in scaffold_core::path_moves::undo(&contract, &flags.root, version, flags.dry_run)? {
-        io.say(&format!("{verb}  {line}"));
-    }
-    Ok(())
 }
 
 /// After an upgrade: the config that never answered about `telemetry` is told the option exists.

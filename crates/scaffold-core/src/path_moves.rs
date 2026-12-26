@@ -175,8 +175,16 @@ impl<'a> Undo<'a> {
             .map(|m| format!("move {} -> {}", m.to, m.from))
     }
 
-    /// Puts the files at their old paths, in git and in the manifest. Nothing moves when the guard refuses. A failure part-way
-    /// leaves the moves already made: [`Undo::reverse`] puts them right.
+    /// The files [`Undo::make`] may rewrite for a moved pkl module, for the caller to restore when the downgrade fails: none when
+    /// no pkl module moves.
+    pub fn importers(&self) -> impl Iterator<Item = &str> {
+        let rewrites = self.moves.iter().any(|m| is_pkl(&m.to));
+        importers(self.contract).filter(move |_| rewrites)
+    }
+
+    /// Puts the files at their old paths, in git, in the manifest and in the imports of a moved pkl
+    /// module. Nothing moves when the guard refuses. A failure part-way leaves the moves already made:
+    /// [`Undo::reverse`] puts them right.
     ///
     /// # Errors
     /// Returns the reasons when the move guard refuses, or a move, an import or the manifest cannot be written.
@@ -204,8 +212,9 @@ impl<'a> Undo<'a> {
         Ok(())
     }
 
-    /// Reverses [`Undo::make`], for a downgrade that failed. `git mv` puts the index back too and carries what the file holds
-    /// now. The manifest is the caller's to restore. Returns what could not be moved, so a failure is never silent.
+    /// Reverses [`Undo::make`], for a downgrade that failed, one move at a time: `git mv` puts the index back too and carries
+    /// what the file holds now, and the imports point at the new path again. The caller then restores the exact bytes of the
+    /// manifest and of [`Undo::importers`]. Returns what could not be put back, so a failure is never silent.
     #[must_use]
     pub fn reverse(&self, root: &Path) -> Vec<String> {
         let in_place = |m: &FileMove| {
@@ -217,7 +226,11 @@ impl<'a> Undo<'a> {
         self.moves
             .iter()
             .filter(|m| !in_place(m))
-            .filter_map(|m| git_move(root, &m.from, &m.to).err())
+            .filter_map(|m| {
+                git_move(root, &m.from, &m.to)
+                    .and_then(|()| repoint(self.contract, root, &m.from, &m.to))
+                    .err()
+            })
             .map(|e| format!("restoring a moved file failed: {e}"))
             .collect()
     }
@@ -570,6 +583,49 @@ mod tests {
             ["restoring a moved file failed: git mv a.toml .scaffold/a.toml failed"]
         );
         assert!(has(&repo.root, "a.toml") && has(&repo.root, ".scaffold/s.json"));
+    }
+
+    /// A committed repository whose pkl module `m.pkl` moved to `.github/m.pkl`, with `hooks` as the seeded `hk.pkl`.
+    fn moved_module(hooks: &str) -> (crate::testutil::Repo, Contract) {
+        let repo = git_repo(&[(".github/m.pkl", "a\n"), ("hk.pkl", hooks)]);
+        let mut contract = contract_of(vec![
+            owned(".github/m.pkl", "a\n", Mode::Regular),
+            seed("hk.pkl", "x\n"),
+        ]);
+        contract.moves = Some(vec![moved("m.pkl", ".github/m.pkl")]);
+        (repo, contract)
+    }
+
+    #[test]
+    fn a_reversed_undo_points_the_seeded_importer_at_the_new_path_again_and_keeps_an_edit() {
+        let hooks = "import \".github/m.pkl\" as shared\n";
+        let (repo, contract) = moved_module(hooks);
+        let back = Undo::plan(&contract, &repo.root, "0.10.0").unwrap();
+        back.make(&repo.root).unwrap();
+        assert_eq!(get(&repo.root, "hk.pkl"), "import \"m.pkl\" as shared\n");
+        put(
+            &repo.root,
+            "hk.pkl",
+            "import \"m.pkl\" as shared\n// mine\n",
+        );
+        assert_eq!(back.reverse(&repo.root), Vec::<String>::new());
+        assert_eq!(get(&repo.root, "hk.pkl"), format!("{hooks}// mine\n"));
+    }
+
+    #[test]
+    fn an_importer_that_cannot_be_pointed_at_the_new_path_again_is_named() {
+        let (repo, contract) = moved_module("import \".github/m.pkl\" as shared\n");
+        let back = Undo::plan(&contract, &repo.root, "0.10.0").unwrap();
+        back.make(&repo.root).unwrap();
+        std::fs::write(repo.root.join("hk.pkl"), b"\xff").unwrap();
+        let failed = back.reverse(&repo.root);
+        assert_eq!(failed.len(), 1, "{failed:?}");
+        assert!(
+            failed[0].starts_with("restoring a moved file failed: ")
+                && failed[0].contains("hk.pkl"),
+            "{failed:?}"
+        );
+        assert!(has(&repo.root, ".github/m.pkl"));
     }
 
     #[test]

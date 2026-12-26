@@ -299,11 +299,9 @@ fn put_back(
     saved: &[Backup],
     mut error: UpgradeError,
 ) -> UpgradeError {
-    for failure in back
-        .into_iter()
-        .flat_map(|b| b.reverse(root))
-        .chain(restore(saved))
-    {
+    let mut failures = back.map_or_else(Vec::new, |b| b.reverse(root));
+    failures.extend(restore(saved));
+    for failure in failures {
         error.0.push_str(&format!("; {failure}"));
     }
     error
@@ -472,7 +470,8 @@ pub fn upgrade(
         OLD_MANIFEST_PATH,
     ];
     let saved = touched
-        .iter()
+        .into_iter()
+        .chain(back.iter().flat_map(Undo::importers))
         .map(|path| root.join(path))
         .chain(moves.iter().map(|m| m.path.clone()))
         .map(backup)
@@ -676,10 +675,10 @@ fn windows_warnings(lock_text: &str) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::contract::FileMove;
+    use crate::contract::{ContractFile, FileMove};
     use crate::manifest::{Manifest, ManifestEntry, serialise_manifest, sha256};
     use crate::pins::RUNNER_TOOL;
-    use crate::testutil::{commit_all, contract_of, get, git, git_repo, has, put};
+    use crate::testutil::{commit_all, contract_of, get, git, git_repo, has, put, seed};
     use std::cell::RefCell;
     use std::collections::HashMap;
 
@@ -737,6 +736,8 @@ mod tests {
         looked: RefCell<Vec<String>>,
         /// The moves the pinned package lists.
         moves: Vec<FileMove>,
+        /// The files the pinned package renders.
+        files: Vec<ContractFile>,
         /// The config cannot be read for its moves.
         unreadable: bool,
     }
@@ -801,7 +802,7 @@ mod tests {
             if self.unreadable {
                 return Err("pkl said no".to_owned());
             }
-            let mut contract = contract_of(Vec::new());
+            let mut contract = contract_of(self.files.clone());
             contract.moves = Some(self.moves.clone());
             Ok(contract)
         }
@@ -1855,6 +1856,82 @@ mod tests {
             "mise lock failed (exit 1), the pins and the lock file were put back; restoring a moved file failed: git mv old.toml new.toml failed"
         );
         assert_eq!(get(&repo.root, MISE_CONFIG), mise("0.3.0"));
+    }
+
+    /// [`moved_repo`] for a pkl module, `m.pkl` to `.github/m.pkl`, with `hooks` as the seeded `hk.pkl`.
+    fn moved_module(hooks: &[u8]) -> (crate::testutil::Repo, Fake) {
+        let (repo, mut f) = moved_repo();
+        put(&repo.root, ".github/m.pkl", "a\n");
+        std::fs::write(repo.root.join("hk.pkl"), hooks).unwrap();
+        commit_all(&repo.root, "module");
+        f.files = vec![seed("hk.pkl", "x\n")];
+        f.moves = vec![FileMove {
+            from: "m.pkl".into(),
+            to: ".github/m.pkl".into(),
+            since: "0.3.0".into(),
+            reason: "r".into(),
+            manual: None,
+        }];
+        (repo, f)
+    }
+
+    #[test]
+    fn a_downgrade_points_the_seeded_importer_of_a_moved_module_at_the_old_path() {
+        let (repo, f) = moved_module(b"import \".github/m.pkl\" as shared\n");
+        go_back(&repo.root, &f).unwrap();
+        assert!(has(&repo.root, "m.pkl") && !has(&repo.root, ".github/m.pkl"));
+        assert_eq!(get(&repo.root, "hk.pkl"), "import \"m.pkl\" as shared\n");
+    }
+
+    #[test]
+    fn a_failed_downgrade_leaves_the_seeded_importer_byte_for_byte_as_it_was() {
+        // The second file names both paths, so rewriting the imports the other way would not give it back.
+        for hooks in [
+            "import \".github/m.pkl\" as shared\r\nlocal mine = 1",
+            "import \"m.pkl\" as old\nimport \".github/m.pkl\" as shared\n",
+        ] {
+            let (repo, mut f) = moved_module(hooks.as_bytes());
+            let root = repo.root.clone();
+            f.exits = HashMap::from([("mise lock".to_owned(), 1)]);
+            f.look = Some(Box::new(move || get(&root, "hk.pkl")));
+            let message = go_back(&repo.root, &f).unwrap_err().to_string();
+            assert_eq!(
+                message,
+                "mise lock failed (exit 1), the pins and the lock file were put back"
+            );
+            assert!(!f.looked.borrow()[0].contains(".github/"));
+            assert_eq!(get(&repo.root, "hk.pkl"), hooks);
+            assert_eq!(git(&repo.root, &["status", "--porcelain"]), "");
+        }
+    }
+
+    #[test]
+    fn a_downgrade_stops_at_an_importer_it_cannot_rewrite_and_puts_the_module_back() {
+        // Not UTF-8, so the module has moved when its import cannot be rewritten.
+        let hooks = b"import \".github/m.pkl\"\n// \xff\n";
+        let (repo, f) = moved_module(hooks);
+        let message = go_back(&repo.root, &f).unwrap_err().to_string();
+        assert!(message.contains("hk.pkl"), "{message}");
+        assert!(!calls(&f).iter().any(|c| c.starts_with("evaluate")));
+        assert_eq!(std::fs::read(repo.root.join("hk.pkl")).unwrap(), hooks);
+        assert_eq!(git(&repo.root, &["status", "--porcelain"]), "");
+    }
+
+    #[test]
+    fn an_edit_of_a_seeded_pkl_file_survives_when_no_pkl_module_moved() {
+        let (repo, mut f) = moved_repo();
+        put(&repo.root, "hk.pkl", "a = 1\n");
+        commit_all(&repo.root, "hooks");
+        f.files = vec![seed("hk.pkl", "x\n")];
+        let root = repo.root.clone();
+        f.exits = HashMap::from([("mise lock".to_owned(), 1)]);
+        f.on_exec = Some(Box::new(move |c| {
+            if c == "mise lock" {
+                put(&root, "hk.pkl", "mine = 1\n");
+            }
+        }));
+        go_back(&repo.root, &f).unwrap_err();
+        assert_eq!(get(&repo.root, "hk.pkl"), "mine = 1\n");
     }
 
     #[test]

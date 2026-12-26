@@ -1,6 +1,6 @@
 # Retrying a run that an outage failed
 
-A run can go red because a service it downloads from failed, with nothing wrong in the change. `.github/workflows/repo-retry-runnerless.yml` handles that for this repository's check and `main` workflows ([ADR-0085](adr/0085-retry-an-outage-once-and-offer-a-re-run-from-the-pull-request.md)). Release workflows are never re-run for it.
+A run can go red because a service it downloads from failed, with nothing wrong in the change. `.github/workflows/repo-retry-runnerless.yml` handles that for this repository's check and `main` workflows ([ADR-0086](adr/0086-retry-an-outage-once-and-offer-a-re-run-from-the-pull-request.md)). Release workflows are never re-run for it.
 
 ## What counts
 

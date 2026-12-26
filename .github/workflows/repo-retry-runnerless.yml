@@ -1,5 +1,5 @@
 # When a watched run fails on a service outage (a download answered with a 5xx or a timeout), re-runs its failed jobs once, and when
-# the outage stays, comments on the pull request with a checkbox that re-runs them (#945, ADR-0085, ci-outage.sh;
+# the outage stays, comments on the pull request with a checkbox that re-runs them (#945, ADR-0086, ci-outage.sh;
 # repo-rerun-checkbox.yml answers the tick). `release` runs are not re-run for this.
 #
 # When a `ci`, `mutation`, `release` or `features-macos` run finishes without success, it also re-runs its failed jobs if every one of them is a macOS job that never got a

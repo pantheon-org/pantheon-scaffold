@@ -1,4 +1,4 @@
-# ADR-0085: Retry an outage once and offer a re-run from the pull request
+# ADR-0086: Retry an outage once and offer a re-run from the pull request
 
 - **Status:** Proposed
 - **Date:** 2026-12-26

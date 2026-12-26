@@ -3,7 +3,7 @@
 # ci-outage.sh
 #
 # Tells a run that failed because a service it downloads from failed apart from a real failure, keeps one pull request comment
-# about it, and re-runs the failed jobs when a person ticks the comment's checkbox (#946, #947, ADR-0085).
+# about it, and re-runs the failed jobs when a person ticks the comment's checkbox (#946, #947, ADR-0086).
 #
 #   classify <run id> <attempt>     prints outage, transient or other. A run is `other` unless every job that ended failure or
 #                                   timed_out matches a pattern below, on the lines just before the job's first error.

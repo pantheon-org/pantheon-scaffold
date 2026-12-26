@@ -1,4 +1,4 @@
-# Answers the checkbox of the outage comment (#947, ADR-0085): when a person ticks "Re-run the failed jobs", re-runs the jobs of the
+# Answers the checkbox of the outage comment (#947, ADR-0086): when a person ticks "Re-run the failed jobs", re-runs the jobs of the
 # pull request's current commit that a service outage failed, and updates the comment. Hand-written: this repository's own, not a
 # Builtin. The comment is written by repo-retry-runnerless.yml.
 #

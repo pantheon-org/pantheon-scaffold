@@ -362,3 +362,14 @@ failed_build='Build the runner linux-x64\x1fGitHub Actions 12\x1fubuntu-latest\x
   assert_called "issue comment 30 --repo owner/name --body-file "
   refute_called "issue create"
 }
+
+outage_job='Features (Rust) linux-arm64\x1fGitHub Actions 3\x1fubuntu-24.04-arm\x1f10\x1ffailure\n'
+collateral='bdd examples\x1fGitHub Actions 4\x1fubuntu-latest\x1f11\x1fcancelled\n'
+
+@test "retry-runnerless-jobs: the release pull request comment names only the jobs that broke, not fail-fast's" {
+  HEAD_BRANCH=release-please--branches--main JOBS="$collateral$outage_job" run bash "$SCRIPTS/retry-runnerless-jobs.sh"
+  [ "$status" -eq 0 ]
+  assert_output_has "Not retrying: Features (Rust) linux-arm64 ran on a runner and failed."
+  assert_file_has "$STUB_DIR/comment-body.md" "Features (Rust) linux-arm64"
+  refute_file_has "$STUB_DIR/comment-body.md" "bdd examples"
+}

@@ -49,11 +49,11 @@ case "$workflow" in
 "Release: Publish") workflow=release ;;
 esac
 
-# One line per failed job: name, runner name (empty when no runner took it), runner labels, number of steps. The fields are joined
-# with the unit separator, not a tab: read collapses a run of tabs, so an empty runner name would vanish.
+# One line per job that did not pass: name, runner name (empty when no runner took it), runner labels, number of steps, conclusion.
+# The fields are joined with the unit separator, not a tab: read collapses a run of tabs, so an empty runner name would vanish.
 failed="$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/attempts/$RUN_ATTEMPT/jobs?per_page=100" --jq '.jobs[]
   | select(.conclusion == "failure" or .conclusion == "cancelled" or .conclusion == "timed_out")
-  | [.name, (.runner_name // ""), (.labels | join(",")), (.steps | length | tostring)] | join("\u001f")')"
+  | [.name, (.runner_name // ""), (.labels | join(",")), (.steps | length | tostring), .conclusion] | join("\u001f")')"
 
 if [ -z "$failed" ]; then
   echo "No job failed in attempt $RUN_ATTEMPT of run $RUN_ID."
@@ -66,9 +66,13 @@ if [ "$latest" != "$RUN_ID" ]; then
   exit 0
 fi
 
+# A job that ended failure or timed_out broke the run; the cancelled ones beside it were stopped by fail-fast and are not named
+# (#936). With none, the cancelled jobs are what is wrong, as when a macOS job never got a runner.
+broke="$(printf '%s\n' "$failed" | awk -F '\037' '$5 == "failure" || $5 == "timed_out"')"
+
 names=()
 retry_block=""
-while IFS=$'\x1f' read -r name runner labels steps; do
+while IFS=$'\x1f' read -r name runner labels steps _; do
   [ -n "$name" ] || continue
   names+=("$name")
   if [ -z "$retry_block" ]; then
@@ -81,7 +85,7 @@ while IFS=$'\x1f' read -r name runner labels steps; do
       esac
     fi
   fi
-done < <(printf '%s\n' "$failed")
+done < <(printf '%s\n' "${broke:-$failed}")
 
 # run_summary: the run's link and its failed jobs, as Markdown lines for an issue body or a comment.
 run_summary() {

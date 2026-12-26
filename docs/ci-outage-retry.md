@@ -4,7 +4,7 @@ A run can go red because a service it downloads from failed, with nothing wrong 
 
 ## What counts
 
-`.github/scripts/ci-outage.sh classify` reads the log of every job that ended `failure` or `timed_out`, and looks only at the 30 lines up to the job's first error. Each of them has to match, or the run is treated as a real failure.
+`.github/scripts/ci-outage.sh classify` reads the log of every job that ended `failure` or `timed_out`, and looks only at the 30 lines up to the job's first error. Each of them has to match, or the run is treated as a real failure. A log that cannot be read is a warning on the retry run and counts as `other`.
 
 | Verdict | Matches | Retried once | Comment |
 |---|---|---|---|

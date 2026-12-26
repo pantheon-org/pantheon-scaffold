@@ -104,3 +104,4 @@ Where the other kinds of record live:
 | [0082](0082-let-a-render-finish-an-interrupted-one.md) | Let a render finish an interrupted one | Accepted | 2026-12-26 |
 | [0083](0083-split-the-oversized-modules-by-command-and-hold-a-module-to-1000-lines.md) | Split the oversized modules by command and hold a module to 1,000 production lines | Accepted | 2026-12-26 |
 | [0085](0085-render-a-jobs-steps-as-a-local-action-after-presets-apply.md) | Render a job's steps as a local action after Presets apply | Proposed | 2026-12-26 |
+| [0086](0086-install-aislop-from-a-committed-lockfile.md) | Install aislop from a committed lockfile, not the official action | Accepted | 2026-12-26 |

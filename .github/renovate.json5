@@ -137,7 +137,8 @@
         ".github/workflows/pr-checks-summary.yml",
         ".github/workflows/repo-upgrade-scaffold.yml",
         ".mise.toml",
-        "rust-toolchain.toml"
+        "rust-toolchain.toml",
+        ".github/aislop/package.json"
       ],
       "enabled": false
     },

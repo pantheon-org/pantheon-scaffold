@@ -298,6 +298,13 @@ mise x -- pantheon-scaffold upgrade NEWVERSION
 
 It verifies the new release's attestation first, then rewrites the `amends` line, **every import of the package**, and the runner pin in one step, runs `mise install` and `mise lock`, and renders with the new runner. Success is the second command exiting 0, with the pins, the lock file and the rendered files updated; run `mise x -- pantheon-scaffold check scaffold.pkl` and expect exit 0, then commit. If `mise` fails, everything is put back. If the final render is refused, the pins stay updated: fix what it reports and run `render` again.
 
+**The aislop gate installs from a committed lockfile ([ADR-0086](adr/0086-install-aislop-from-a-committed-lockfile.md), [#949](https://github.com/pantheon-org/pantheon-scaffold/issues/949), security).** It replaces the `scanaislop/aislop` action, which resolved aislop's dependencies at run time. `upgrade` re-renders `scan-analysis.yml` (or `scan-aislop.yml`), `.github/plumber.yaml` and your Renovate config, and adds `.github/aislop/package.json` and `.github/aislop/package-lock.json`.
+
+- Commit both new files. If a `.gitignore` rule of yours ignores `package-lock.json`, add them with `git add --force`, or the job fails at `npm ci`.
+- Do not edit them or merge a Dependabot security pull request against them: that is drift, and `check` exits 4. They move with the package.
+- A Preset that sets `uses` or `with` on the `aislop ci` step no longer fits a step that runs a command; change it or remove it.
+- A workflow of your own that uses `scanaislop/aislop` is still reported as a duplicate, and the rendered `.github/plumber.yaml` no longer trusts that action.
+
 **The workflow files and their names are grouped by purpose ([ADR-0084](adr/0084-group-the-workflow-files-and-names-by-purpose.md), [#391](https://github.com/pantheon-org/pantheon-scaffold/issues/391), [#392](https://github.com/pantheon-org/pantheon-scaffold/issues/392), breaking).** A file name starts with its group (`ci-`, `pr-`, `release-`, `scan-`, `repo-`) and the `name:` in the Actions sidebar starts with the same group (`CI: Rust`). `upgrade` moves the workflow files with `git mv` and re-renders them; commit the move. Job names, which required status checks use, do not change, and neither does `release.yml` or any key in your config or Presets.
 
 By hand, where you have them:

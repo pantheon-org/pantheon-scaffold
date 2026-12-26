@@ -151,13 +151,13 @@ fn with_the_locked_install(text: &str) -> String {
     let locked = concat!(
         "      - uses: actions/setup-node@0000000000000000000000000000000000000000\n",
         "        with:\n          node-version: 24\n",
-        "      - name: Install aislop from the lockfile\n        run: |\n",
+        "      - name: Install aislop from the lockfile\n        run: |-\n",
         "          mkdir -p \"$RUNNER_TEMP/aislop\"\n",
         "          cp .github/aislop/package.json .github/aislop/package-lock.json \"$RUNNER_TEMP/aislop/\"\n",
         "          cd \"$RUNNER_TEMP/aislop\" && npm ci --ignore-scripts --no-audit --no-fund\n",
         "      - name: aislop ci\n        run: '\"$RUNNER_TEMP/aislop/node_modules/.bin/aislop\" ci . --human'\n",
     );
-    steps.replace(text, locked).into_owned()
+    steps.replace(text, regex::NoExpand(locked)).into_owned()
 }
 
 // Each rendering is compared with the pinned copy of the repository it stands for: P.1, the comments a tool acts on, job ids and names.

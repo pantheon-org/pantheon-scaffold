@@ -33,8 +33,7 @@ fn file<'a>(contract: &'a Value, path: &str) -> Option<&'a Value> {
 }
 
 fn content<'a>(contract: &'a Value, path: &str) -> &'a str {
-    file(contract, path)
-        .unwrap_or_else(|| panic!("{path} is not rendered"))["content"]
+    file(contract, path).unwrap_or_else(|| panic!("{path} is not rendered"))["content"]
         .as_str()
         .unwrap()
 }
@@ -61,7 +60,12 @@ fn the_job_installs_from_the_lockfile_without_scripts_and_runs_that_copy() {
         ] {
             assert!(text.contains(wanted), "{workflow}: no {wanted}\n{text}");
         }
-        for banned in ["scanaislop/aislop@", "npm exec", "npm install", "npx aislop"] {
+        for banned in [
+            "scanaislop/aislop@",
+            "npm exec",
+            "npm install",
+            "npx aislop",
+        ] {
             assert!(!text.contains(banned), "{workflow}: {banned}");
         }
     }

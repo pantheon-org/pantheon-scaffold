@@ -163,3 +163,14 @@ outputs() { sed -n "s/^$1=//p" "$GITHUB_OUTPUT"; }
   run bash "$SCRIPTS/changed-paths.sh" ""
   [ "$status" -ne 0 ]
 }
+
+@test "changed-paths: a change to a composite action alone turns every gate on" {
+  write_file .github/actions/setup-mise/action.yml
+  commit_all action
+  run bash "$SCRIPTS/changed-paths.sh" "$base"
+  [ "$status" -eq 0 ]
+  [ "$(outputs package)" = true ]
+  [ "$(outputs features)" = true ]
+  [ "$(outputs binary)" = true ]
+  [ "$(outputs rust)" = true ]
+}

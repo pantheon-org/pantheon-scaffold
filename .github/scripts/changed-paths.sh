@@ -7,7 +7,7 @@
 # `rust`, `pkl`, `workflows`, `skills`, `deps`, `release` and `scripts`; the repository-specific outputs `package`, `features`, `baseline`,
 # `binary`, `consumer`, `not_doing`, `cli_reference` and `mutation` follow this repository's own `ci.yml`.
 #
-# A change to the pipeline itself (.github/workflows or .github/scripts) turns every output on, so the pipeline proves itself. A
+# A change to the pipeline itself (.github/workflows, .github/scripts or .github/actions) turns every output on, so the pipeline proves itself. A
 # documentation-only change sets `docs` and leaves every other category false.
 #
 # Usage: changed-paths.sh <base-sha>
@@ -35,7 +35,7 @@ if [ -z "$files" ]; then
 fi
 
 # The pipeline itself can affect every job, so run them all and let the pipeline prove itself.
-if has '^(\.github/(workflows|scripts))/'; then
+if has '^(\.github/(workflows|scripts|actions))/'; then
   for name in docs code rust pkl workflows skills deps release scripts package features baseline binary consumer not_doing cli_reference mutation; do
     emit_if "$name" true
   done

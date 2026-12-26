@@ -192,7 +192,7 @@
     },
     ".github/scripts/changed-paths.sh": {
       "class": "owned",
-      "hash": "47fa92b7120bf66beb221f6c9db7412ff70577d28195a5d7f5fec3f7b1443246",
+      "hash": "197be452a42ff50b70b146d0bdeca26287874e5c059b7f7e35d469d0db695e09",
       "builtins": [
         "agnix",
         "aislop",

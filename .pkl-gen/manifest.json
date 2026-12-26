@@ -461,7 +461,7 @@
     },
     ".github/workflows/pr-checks-summary.yml": {
       "class": "owned",
-      "hash": "f5bfb40451433cc0e35167a3ee5e7e93871de00301f2d4f835f37210084f6413",
+      "hash": "fe5823282ff24255302a4be0b00c02f10c25854f946cd75409b837e2e9040221",
       "builtins": [
         "checks-summary"
       ]
@@ -646,7 +646,7 @@
   "presets": {
     "presets/adoption-receiver.pkl": "3ca440f5d5e0b0948865c9020a1a98e0058d3ba280f4f80e9278a3b983f4c1f2",
     "presets/backlog-issue.pkl": "699f9f97416dbf9ce82fca6a4afcf9e2938f631267c70d698da149a09ba3c853",
-    "presets/checks-summary.pkl": "c01fa6a203656c41a5593be2565cadcb3508ee088bfaeac511361efa6b77a0ac",
+    "presets/checks-summary.pkl": "d9168d9ead4c49623fedd09407e732b6a8089b0366e4e0e27d0c5a9fe6a3da37",
     "presets/claude-hooks.pkl": "7984f34000984087dcff5571b21d207db5b97c9c0283683886f07ac39b7bbdd0",
     "presets/gitignore.pkl": "ffb50b562890054e63aca8a3b39000df086e8ed34fae52dcd1c897626e0ac03b",
     "presets/labels.pkl": "308c3729d9335fadb96ddb2a10334faa3c7dbadd765589020cfa76c3108174ad",

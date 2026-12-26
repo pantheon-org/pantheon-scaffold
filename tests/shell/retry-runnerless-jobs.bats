@@ -11,6 +11,9 @@ setup() {
   # OPEN_ISSUES: the open issues (number, title) gh lists for a workflow other than ci; COMMENTS: the bodies of that issue's comments.
   export RELEASE_PRERELEASE="" RELEASE_ERROR="" LATEST_TAG=v1.1.0 COMMENT_FAILS="" JOBS="" LATEST=7 RERUN_FAILS="" ISSUES="[]" ISSUE_FAILS="" OPEN_ISSUES="[]" COMMENTS=""
   export RUN_URL="https://github.com/owner/name/actions/runs/7"
+  # VERDICT: what ci-outage.sh says about the run. COMMENT_BROKEN: writing the outage comment fails.
+  export HEAD_SHA=abc VERDICT=other COMMENT_BROKEN="" OUTAGE_SCRIPT="$BATS_TEST_TMPDIR/outage.sh"
+  printf '%s\n' 'echo "ci-outage $*" >> "$CALLS_LOG"' 'case "$1" in classify) echo "$VERDICT" ;; comment) [ -z "$COMMENT_BROKEN" ] ;; esac' > "$OUTAGE_SCRIPT"
   stub gh '
 case "$*" in
   "api repos/owner/name/actions/runs/7/attempts/"*"/jobs?per_page=100 --jq "*) printf "%b" "$JOBS" ;;
@@ -372,4 +375,57 @@ collateral='bdd examples\x1fGitHub Actions 4\x1fubuntu-latest\x1f11\x1fcancelled
   assert_output_has "Not retrying: Features (Rust) linux-arm64 ran on a runner and failed."
   assert_file_has "$STUB_DIR/comment-body.md" "Features (Rust) linux-arm64"
   refute_file_has "$STUB_DIR/comment-body.md" "bdd examples"
+}
+
+@test "retry-runnerless-jobs: re-runs once a run that failed on an outage, and reports nothing yet" {
+  HEAD_BRANCH=main VERDICT=outage JOBS="$collateral$outage_job" run bash "$SCRIPTS/retry-runnerless-jobs.sh"
+  [ "$status" -eq 0 ]
+  assert_called "ci-outage classify 7 1"
+  assert_called "gh api -X POST repos/owner/name/actions/runs/7/rerun-failed-jobs"
+  refute_called "issue create"
+}
+
+@test "retry-runnerless-jobs: re-runs a transient failure once" {
+  VERDICT=transient JOBS="$outage_job" run bash "$SCRIPTS/retry-runnerless-jobs.sh"
+  assert_called "rerun-failed-jobs"
+}
+
+@test "retry-runnerless-jobs: after the retry an outage gets the comment, not another retry" {
+  RUN_ATTEMPT=2 VERDICT=outage JOBS="$outage_job" run bash "$SCRIPTS/retry-runnerless-jobs.sh"
+  [ "$status" -eq 0 ]
+  refute_called "rerun-failed-jobs"
+  assert_called "ci-outage comment abc"
+}
+
+@test "retry-runnerless-jobs: a transient failure that stays gets no outage comment" {
+  RUN_ATTEMPT=2 VERDICT=transient JOBS="$outage_job" run bash "$SCRIPTS/retry-runnerless-jobs.sh"
+  refute_called "ci-outage comment"
+}
+
+@test "retry-runnerless-jobs: the outage comment replaces the release pull request comment" {
+  HEAD_BRANCH=release-please--branches--main RUN_ATTEMPT=2 VERDICT=outage JOBS="$outage_job" run bash "$SCRIPTS/retry-runnerless-jobs.sh"
+  assert_called "ci-outage comment abc"
+  refute_called "issues/55/comments -F"
+}
+
+@test "retry-runnerless-jobs: an outage that stays on main is still filed" {
+  HEAD_BRANCH=main RUN_ATTEMPT=2 VERDICT=outage JOBS="$outage_job" run bash "$SCRIPTS/retry-runnerless-jobs.sh"
+  assert_called "issue create"
+}
+
+@test "retry-runnerless-jobs: fails when the outage comment cannot be written" {
+  RUN_ATTEMPT=2 VERDICT=outage COMMENT_BROKEN=1 JOBS="$outage_job" run bash "$SCRIPTS/retry-runnerless-jobs.sh"
+  [ "$status" -eq 1 ]
+}
+
+@test "retry-runnerless-jobs: never re-runs a release run for an outage" {
+  WORKFLOW_NAME="Release: Publish" HEAD_BRANCH=v1.2.0 VERDICT=outage JOBS="$outage_job" run bash "$SCRIPTS/retry-runnerless-jobs.sh"
+  refute_called "rerun-failed-jobs"
+  refute_called "ci-outage"
+}
+
+@test "retry-runnerless-jobs: a check workflow is retried for an outage but files nothing when it stays red" {
+  WORKFLOW_NAME="Scan: Analysis" HEAD_BRANCH=main RUN_ATTEMPT=2 VERDICT=other JOBS="$outage_job" run bash "$SCRIPTS/retry-runnerless-jobs.sh"
+  [ "$status" -eq 0 ]
+  refute_called "issue create"
 }

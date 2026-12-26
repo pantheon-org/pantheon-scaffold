@@ -283,10 +283,10 @@
       }
     },
     "renamedWorkflows": {
-      "description": "The names the package's workflows had before (ADR-0083). Absent when none applies to this repository.",
+      "description": "The names the package's workflows had before (ADR-0084). Absent when none applies to this repository.",
       "type": "array",
       "items": {
-        "description": "A workflow the package has given a new `name:` (ADR-0083): a `workflow_run` listener of the repository's own that names `from`\nwould never run again.",
+        "description": "A workflow the package has given a new `name:` (ADR-0084): a `workflow_run` listener of the repository's own that names `from`\nwould never run again.",
         "type": "object",
         "properties": {
           "from": {

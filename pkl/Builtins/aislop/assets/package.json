@@ -1,0 +1,8 @@
+{
+  "name": "scaffold-aislop",
+  "private": true,
+  "description": "The aislop install of the aislop job. Rendered by pantheon-scaffold: do not edit.",
+  "dependencies": {
+    "aislop": "0.25.1"
+  }
+}

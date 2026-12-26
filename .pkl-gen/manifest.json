@@ -113,6 +113,20 @@
         "agnix"
       ]
     },
+    ".github/aislop/package-lock.json": {
+      "class": "owned",
+      "hash": "5ea745ac6dc8ca4ecb523c7db19f3d4a10e67f7a47b13eef8771f3ae62699649",
+      "builtins": [
+        "aislop"
+      ]
+    },
+    ".github/aislop/package.json": {
+      "class": "owned",
+      "hash": "5460e21d206978ceaf33107cc2f624010c42b10852767fc6f4cf5377b17ae852",
+      "builtins": [
+        "aislop"
+      ]
+    },
     ".github/commit-types.txt": {
       "class": "owned",
       "hash": "f508d8316fbf38f9324b590de2e5d1556771fbee746b72fada1f0a237d37b508",
@@ -150,7 +164,7 @@
     },
     ".github/renovate.json5": {
       "class": "owned",
-      "hash": "3802a76148e3493e90f546ec988ca50ebff34541327307da745fb40ac308662d",
+      "hash": "0ae1087efa8082b2de496cf46bc7fa7fd4b86d5ae2e10ae6fcaa4bee498e2cfa",
       "builtins": [
         "renovate"
       ]
@@ -556,7 +570,7 @@
     },
     ".github/workflows/scan-analysis.yml": {
       "class": "owned",
-      "hash": "4a6d98792a3bad73c6ee9325c8633705aa29dfa83bac3319b6a8087dfb5cf9d9",
+      "hash": "249c423fe01478306e2688999d33b8a6342313862b08093770084dce6068789e",
       "builtins": [
         "zizmor",
         "agnix",
@@ -595,7 +609,7 @@
     },
     ".plumber.yaml": {
       "class": "owned",
-      "hash": "df55af06a9b56b336841618a4496c22f91a80dfb4a227d16345ece449898d5ce",
+      "hash": "0a69675dbb911f94733c605ebe1f7f903868fcde004357c5603563a148d688c5",
       "builtins": [
         "plumber"
       ]

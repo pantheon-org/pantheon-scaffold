@@ -133,6 +133,7 @@ function toolingFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
   new {
     when (p.has("agnix")) { ...ownedBy("agnix", agnixBuiltin.toolingFiles(opts)) }
     when (p.has("inline-scripts") && !opts.localActions.isEmpty) { ...ownedBy("inline-scripts", inlineScriptsBuiltin.actionFiles()) }
+    when (p.has("aislop")) { ...ownedBy("aislop", aislopBuiltin.toolingFiles()) }
     when (p.has("plumber") && opts.plumberComments) { ...ownedBy("plumber", plumberBuiltin.toolingFiles()) }
     when (p.has("secrets")) { ...ownedBy("secrets", secretsBuiltin.toolingFiles(opts)) }
     when (p.has("ctxharness")) { ...ownedBy("ctxharness", ctxharnessBuiltin.toolingFiles(opts)) }
@@ -268,8 +269,7 @@ function zizmor(opts: Config.Options): Workflows.Workflow = zizmorBuiltin.workfl
 /// A pull request fails only on an error it introduces.
 function agnix(opts: Config.Options): Workflows.Workflow = agnixBuiltin.workflow(opts)
 
-/// The code-quality gate (aislop), scored out of 100, run by the project's own action. The action, pinned by commit in Pins.pkl, runs the CLI
-/// version of that commit.
+/// The code-quality gate (aislop), scored out of 100, installed from the lockfile the Builtin renders (ADR-0087).
 function aislop(opts: Config.Options): Workflows.Workflow = aislopBuiltin.workflow(opts)
 
 /// How many workflows the repository would have as separate files: the keys of `standardWorkflows`, with a merged recipe's key counted as the builtins
@@ -301,7 +301,8 @@ function dependabot(opts: Config.Options): GenFiles.GenFile? =
 function renovate(opts: Config.Options): GenFiles.GenFile =
   let (p = Presence.forOptions(opts))
   let (workflows = standardWorkflows(opts).keys.toList() + (if (p.has("upgrade")) List("upgrade-scaffold") else List()))
-  let (others = (if (p.has("mise")) List(".mise.toml") else List()) + (if (p.has("rust-toolchain")) List("rust-toolchain.toml") else List()))
+  let (others = (if (p.has("mise")) List(".mise.toml") else List()) + (if (p.has("rust-toolchain")) List("rust-toolchain.toml") else List())
+    + (if (p.has("aislop")) List(".github/aislop/package.json") else List()))
   let (actions = opts.localActions.toList().map((n) -> ".github/actions/\(n)/action.yml"))
   renovateBuiltin.file(
     opts,

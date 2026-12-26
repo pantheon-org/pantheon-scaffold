@@ -138,7 +138,8 @@
         ".github/workflows/repo-upgrade-scaffold.yml",
         ".github/actions/agnix/action.yml",
         ".mise.toml",
-        "rust-toolchain.toml"
+        "rust-toolchain.toml",
+        ".github/aislop/package.json"
       ],
       "enabled": false
     },

@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-25
-- **Provenance:** Decided in the change that adds this file. The owner chose the five groups and the colon style on a decision card in the project thread.
+- **Provenance:** Decided in the change that adds this file. The owner chose the five groups and the colon style on a decision card in the project thread, and then chose on a second card to rename the files as well, reversing the `no-workflow-file-prefixes` entry of the not-doing record (2026-12-25, [#391](https://github.com/pantheon-org/pantheon-scaffold/issues/391)), which this change removes.
 
 ## Context
 
@@ -14,6 +14,7 @@ Every workflow of the package belongs to one of five groups, `CI`, `PR`, `Releas
 
 ## Alternatives considered
 
+- Grouping only the names and leaving the files, as the removed not-doing entry said: the `analysis` and `testing` recipes already merge eight tool workflows into two files, so the gain on disk is a tidier folder for the price of a breaking move. The owner chose the move.
 - Names in a slash style (`CI / Rust`). The owner chose the colon style.
 - Renaming the workflow keys with the files. Keys are what configs and Presets write, so keeping them means no Preset needs an alias; this departs from the alias that [#391](https://github.com/pantheon-org/pantheon-scaffold/issues/391) proposed.
 

@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.12.0](https://github.com/pantheon-org/pantheon-scaffold/compare/v0.11.0...v0.12.0) (2026-12-26)
+
+
+### ⚠ BREAKING CHANGES
+
+* **layout:** group workflow files and names by purpose ([#908](https://github.com/pantheon-org/pantheon-scaffold/issues/908))
+* **layout:** consumers' deny.toml and hk.shared.pkl move under .github/.
+
+### Features
+
+* **layout:** group workflow files and names by purpose ([#908](https://github.com/pantheon-org/pantheon-scaffold/issues/908)) ([2539073](https://github.com/pantheon-org/pantheon-scaffold/commit/2539073c865a8c2fafb3c7542ece07edb309ef3f))
+* **layout:** move consumer tool config under .github/ ([#884](https://github.com/pantheon-org/pantheon-scaffold/issues/884)) ([66fc00f](https://github.com/pantheon-org/pantheon-scaffold/commit/66fc00fa1a2a72b9a1ee7318c8651b23d9733761))
+
+
+### Bug Fixes
+
+* **baseline:** read and mask the manifest at .scaffold/manifest.json ([#930](https://github.com/pantheon-org/pantheon-scaffold/issues/930)) ([6fdd8b2](https://github.com/pantheon-org/pantheon-scaffold/commit/6fdd8b239fe04e754c1f451066aeb83b728f7fbd)), refs [#898](https://github.com/pantheon-org/pantheon-scaffold/issues/898)
+* **render:** finish a render that was interrupted ([#921](https://github.com/pantheon-org/pantheon-scaffold/issues/921)) ([9380e8e](https://github.com/pantheon-org/pantheon-scaffold/commit/9380e8e37b4b02267a3d0cf557874f7b88161106)), refs [#897](https://github.com/pantheon-org/pantheon-scaffold/issues/897)
+* **upgrade:** verify the release before a downgrade moves files back ([#931](https://github.com/pantheon-org/pantheon-scaffold/issues/931)) ([329f719](https://github.com/pantheon-org/pantheon-scaffold/commit/329f7193ce460f0c4668cf3fd44702a105228c92))
+
 ## [0.11.0](https://github.com/pantheon-org/pantheon-scaffold/compare/v0.10.0...v0.11.0) (2026-12-24)
 
 

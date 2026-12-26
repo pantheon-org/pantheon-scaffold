@@ -1,6 +1,9 @@
 [settings]
 lockfile = true
 locked_verify_provenance = true
+# mise fetches the agent skill a tool declares from raw.githubusercontent.com, and a failed fetch fails the whole install (#932).
+# Nothing here reads those skills.
+skills.fetch = false
 
 [tools]
 actionlint = "1.7.12"

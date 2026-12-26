@@ -363,6 +363,7 @@ mod tests {
             presets: Some(vec!["presets/x.pkl".to_owned()]),
             deprecations: None,
             moves: None,
+            renamed_workflows: None,
         }
     }
 

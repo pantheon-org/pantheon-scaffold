@@ -1,6 +1,7 @@
 use super::*;
 use crate::json::stringify_indent_1;
 use scaffold_core::manifest::{MANIFEST_PATH, OLD_MANIFEST_PATH};
+use scaffold_core::workflow_path;
 use serde_json::{Value, json};
 use sha2::Digest;
 use std::path::{Path, PathBuf};
@@ -1142,17 +1143,17 @@ fn a_file_under_github_is_listed_with_its_pins_masked_and_a_change_elsewhere_in_
     );
     write(
         one.path(),
-        ".github/workflows/ci.yml",
+        workflow_path!("ci.yml"),
         &workflow('a', "v1.0.0", "echo one"),
     );
     write(
         two.path(),
-        ".github/workflows/ci.yml",
+        workflow_path!("ci.yml"),
         &workflow('b', "v2.0.0", "echo one"),
     );
     write(
         other.path(),
-        ".github/workflows/ci.yml",
+        workflow_path!("ci.yml"),
         &workflow('a', "v1.0.0", "echo two"),
     );
     let list = |dir: &tempfile::TempDir| snapshot::files_for_test(dir.path());
@@ -1161,7 +1162,7 @@ fn a_file_under_github_is_listed_with_its_pins_masked_and_a_change_elsewhere_in_
     let masked =
         "jobs:\n  a:\n    steps:\n    - uses: actions/checkout@<pin>\n    - run: echo one\n";
     assert_eq!(
-        row(&list(&one), ".github/workflows/ci.yml"),
+        row(&list(&one), workflow_path!("ci.yml")),
         format!(".github/workflows/ci.yml 644 {}", sha_hex(masked))
     );
 }
@@ -1198,11 +1199,11 @@ fn the_manifest_hash_of_a_github_file_is_the_hash_of_the_masked_file_and_nothing
  {
     let dir = tempfile::tempdir().unwrap();
     let file = workflow('a', "v1.0.0", "echo one");
-    write(dir.path(), ".github/workflows/ci.yml", &file);
-    let before = manifest(".github/workflows/ci.yml", &"0".repeat(64));
+    write(dir.path(), workflow_path!("ci.yml"), &file);
+    let before = manifest(workflow_path!("ci.yml"), &"0".repeat(64));
     let masked = snapshot::mask_manifest_for_test(dir.path(), &before);
     let want = manifest(
-        ".github/workflows/ci.yml",
+        workflow_path!("ci.yml"),
         &sha_hex(&scaffold_core::pinmask::mask_pinned_uses(&file)),
     );
     assert_eq!(masked, want);
@@ -1215,7 +1216,7 @@ fn the_manifest_hash_of_a_github_file_is_the_hash_of_the_masked_file_and_nothing
 #[test]
 fn a_manifest_entry_whose_file_is_not_in_the_tree_or_is_not_under_github_keeps_its_hash() {
     let dir = tempfile::tempdir().unwrap();
-    let missing = manifest(".github/workflows/gone.yml", &"1".repeat(64));
+    let missing = manifest(workflow_path!("gone.yml"), &"1".repeat(64));
     assert_eq!(
         snapshot::mask_manifest_for_test(dir.path(), &missing),
         missing
@@ -1235,7 +1236,7 @@ fn a_pin_that_moves_changes_neither_the_manifest_text_nor_the_manifest_row_and_a
         let dir = tempfile::tempdir().unwrap();
         write(
             dir.path(),
-            ".github/workflows/ci.yml",
+            workflow_path!("ci.yml"),
             &workflow(pin, "v1", run),
         );
         // The recorded hash is the real, unmasked one, as the runner writes it.
@@ -1243,7 +1244,7 @@ fn a_pin_that_moves_changes_neither_the_manifest_text_nor_the_manifest_row_and_a
         write(
             dir.path(),
             MANIFEST_PATH,
-            &manifest(".github/workflows/ci.yml", &real),
+            &manifest(workflow_path!("ci.yml"), &real),
         );
         dir
     };
@@ -1271,10 +1272,10 @@ fn only_the_manifest_is_listed_with_recomputed_hashes_a_file_that_looks_like_one
     let dir = tempfile::tempdir().unwrap();
     write(
         dir.path(),
-        ".github/workflows/ci.yml",
+        workflow_path!("ci.yml"),
         &workflow('a', "v1", "echo"),
     );
-    let lookalike = manifest(".github/workflows/ci.yml", &"0".repeat(64));
+    let lookalike = manifest(workflow_path!("ci.yml"), &"0".repeat(64));
     write(dir.path(), "notes/manifest-copy.json", &lookalike);
     assert_eq!(
         row(

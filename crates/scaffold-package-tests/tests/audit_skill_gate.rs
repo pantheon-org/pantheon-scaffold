@@ -2,6 +2,7 @@
 //! the skill worse, and `"floor"` keeps the old bar of B whatever the base commit had. The steps' scripts are run here with bash, against a
 //! stand-in auditor and a scratch git repository, so the tests check what the workflow does and not only what it says.
 
+use scaffold_core::workflow_path;
 use std::path::Path;
 use std::process::Command;
 
@@ -19,7 +20,7 @@ fn audit_skill(extra: &str) -> Value {
         .as_array()
         .expect("a contract has files")
         .iter()
-        .find(|f| f["path"] == ".github/workflows/audit-skill.yml")
+        .find(|f| f["path"] == workflow_path!("ci-audit-skill.yml"))
         .expect("audit-skill.yml is rendered");
     parse_yaml(file["content"].as_str().unwrap()).unwrap()
 }

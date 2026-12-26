@@ -56,7 +56,7 @@ local function preCommitStep(
   else if (name == "no-cache-files" && present["no-cache-files"])
     """
         // A staged file under a cache or dependency folder (the list is in the script) fails the commit. The workflow
-        // no-cache-files.yml runs the same script on every tracked file; a deletion being committed is not checked.
+        // ci-no-cache-files.yml runs the same script on every tracked file; a deletion being committed is not checked.
         ["no-cache-files"] {
             check = "bash .github/scripts/check-no-cache-files.sh {{files}}"
         }
@@ -65,7 +65,7 @@ local function preCommitStep(
   else if (name == "conflict-markers" && present["conflict-markers"])
     """
         // A staged file that holds a merge-conflict marker fails the commit; the script reads the staged text, not the working tree.
-        // conflict-markers.yml runs the same script on every tracked file (options.conflictMarkers).
+        // ci-conflict-markers.yml runs the same script on every tracked file (options.conflictMarkers).
         ["conflict-markers"] {
             check = "bash .github/scripts/check-conflict-markers.sh -- {{files}}"
         }

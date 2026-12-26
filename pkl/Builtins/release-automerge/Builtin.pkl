@@ -9,6 +9,7 @@ import "../../Values.pkl"
 import "../../Jobs.pkl"
 import "../../Workflows.pkl"
 import "../Shared.pkl"
+import "../../WorkflowNames.pkl"
 
 /// Squash-merges the open release-please pull request, under the App token so the push to main starts release-please. By default
 /// (`options.releaseAutomerge = "always"`) the Monday schedule always runs; with `"variable"` the schedule only runs when the repository
@@ -35,7 +36,8 @@ function workflow(opts: Config.Options): Workflows.Workflow =
         merge while the latest ci run on main is not green.
         Ported from pantheon-org/tekhne. Needs the secret \#(opts.appPrivateKeySecret).
         """#
-    name = "Release Auto-merge"
+    name = WorkflowNames.nameOf("release-automerge")
+    packageKey = "release-automerge"
     on = new Mapping<String, Any?> {
       ["schedule"] = new Listing { new Mapping { ["cron"] = opts.releaseAutomergeCron } }
       ["workflow_dispatch"] = new Mapping {}

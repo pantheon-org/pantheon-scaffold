@@ -38,11 +38,11 @@ Every drifted file has one of three causes: **stale** (the repository was render
 | File | Repositories | Cause | What differs |
 |---|---|---|---|
 | `.github/dependabot.yml` | all four | stale | The package now lists the workflows it owns under `exclude-paths` (0.1.8), and, with a binary, ignores the two artifact actions. The repositories have neither. |
-| `.github/workflows/plumber.yml` | all four | stale | The pin of `getplumber/plumber`: the repositories have an older commit than the package. |
+| `.github/workflows/scan-plumber.yml` | all four | stale | The pin of `getplumber/plumber`: the repositories have an older commit than the package. |
 | `mise.toml` | all four | stale | The package's comments on zizmor and agnix (pinned in `Tools.pkl`), the runner pin (`github:pantheon-org/pantheon-scaffold`, shown as 0.0.0 here because the package was a folder, not a release), and the lock settings `lockfile`, `locked_verify_provenance` and `lockfile_platforms`, which the repositories lack. Compared line by line for `pantheon-adr`: the tool versions are the same. The other three show the same first differences. |
 | `.gitignore` | all four | stale | The package adds `.pkl-gen/cache/`. The dev-kit also writes `/target` where the package writes `target/` (the same ignore). |
 | `dist-workspace.toml` | adr, journal, skill-auditor | stale | The commits of `upload-artifact` and `download-artifact`: both are at the same major version (v7, v8), at different commits. |
-| `.github/workflows/rust-ci.yml` | dev-kit | option | The dev-kit builds with `--all-features` and has an extra "Build with default features" step. That is what the package renders with `features = "all"`. Checked: with that option its `rust-ci.yml` jobs equal the repository's. `migrate` has no flag for it yet. |
+| `.github/workflows/ci-rust.yml` | dev-kit | option | The dev-kit builds with `--all-features` and has an extra "Build with default features" step. That is what the package renders with `features = "all"`. Checked: with that option its `rust-ci.yml` jobs equal the repository's. `migrate` has no flag for it yet. |
 
 No file is a divergence. Counting the cosmetic `/target`, nothing in the four repositories differs from the Builtins on purpose.
 

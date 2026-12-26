@@ -9,11 +9,11 @@ Feature: the issue-review builtin
     And the project "issue-review"
     When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
-    And the file ".github/workflows/issue-review.yml" exists
+    And the file ".github/workflows/repo-issue-review.yml" exists
     And the file ".github/scripts/issue-review-prompt.sh" exists
     And the file ".github/scripts/issue-review-apply.sh" exists
     And the file ".github/issue-review-checklist.md" exists
-    And the file ".github/workflows/issue-review.yml" contains "FIELD_ID: '51745934'\n"
+    And the file ".github/workflows/repo-issue-review.yml" contains "FIELD_ID: '51745934'\n"
     And the file ".github/labels.txt" contains "needs-human|"
 
   Scenario: backlogReadiness gates the published backlog page
@@ -21,14 +21,14 @@ Feature: the issue-review builtin
     And the project "issue-review"
     When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
-    And the file ".github/workflows/backlog-issue.yml" contains "run: mise x -- pantheon-scaffold backlog publish --readiness 'Readiness'\n"
+    And the file ".github/workflows/repo-backlog-issue.yml" contains "run: mise x -- pantheon-scaffold backlog publish --readiness 'Readiness'\n"
 
   Scenario: without the option nothing is rendered
     Given a new git repository
     And the project "actions-lock-none"
     When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
-    And the file ".github/workflows/issue-review.yml" does not exist
+    And the file ".github/workflows/repo-issue-review.yml" does not exist
     And the file ".github/scripts/issue-review-apply.sh" does not exist
 
   Scenario: issueReview set while the builtin is left out fails and names both options
@@ -37,4 +37,4 @@ Feature: the issue-review builtin
     When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 1
     And the error contains 'options.issueReview is set but options.without leaves out "issue-review"'
-    And the file ".github/workflows/issue-review.yml" does not exist
+    And the file ".github/workflows/repo-issue-review.yml" does not exist

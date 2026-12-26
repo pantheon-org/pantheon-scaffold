@@ -46,7 +46,7 @@ todos, the paths a tool changed and the commands that ran. The transcript pointe
 record.
 
 The quota plugin is a dependency of the trigger, not an optional extra: the project's
-`opencode.jsonc` declares `@slkiser/opencode-quota` before the handover plugin, and a config that
+`.opencode/opencode.jsonc` declares `@slkiser/opencode-quota` before the handover plugin, and a config that
 lists only the second one loads, writes notes on demand and never fires automatically. The plugin
 logs one warning when no quota source answers.
 

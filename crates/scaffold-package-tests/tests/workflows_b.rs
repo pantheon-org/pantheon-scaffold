@@ -2,9 +2,11 @@
 //! copy of the repository it stands for.
 
 use regex::Regex;
+use scaffold_core::paths::WORKFLOWS_PREFIX;
+use scaffold_core::workflow_path;
 use scaffold_package_tests::pkg::{
     actionlint, content, expect_pins, git_blob_sha, jobs, paths, read, render_separate, root,
-    unpin, with_root_config_paths, without_cargo_cache_step, without_download_retry,
+    ungrouped, unpin, with_root_config_paths, without_cargo_cache_step, without_download_retry,
     without_path_policy,
 };
 use scaffold_package_tests::{compare_directives, compare_workflows};
@@ -72,11 +74,11 @@ fn the_files_each_kind_of_repository_gets() {
         [
             ".agnix.toml",
             ".github/dependabot.yml",
-            ".github/workflows/agnix.yml",
-            ".github/workflows/aislop.yml",
-            ".github/workflows/release-please.yml",
-            ".github/workflows/rust-ci.yml",
-            ".github/workflows/zizmor.yml",
+            workflow_path!("ci-rust.yml"),
+            workflow_path!("release-please.yml"),
+            workflow_path!("scan-agnix.yml"),
+            workflow_path!("scan-aislop.yml"),
+            workflow_path!("scan-zizmor.yml"),
             ".github/zizmor.yml",
         ]
     );
@@ -86,11 +88,11 @@ fn the_files_each_kind_of_repository_gets() {
         [
             ".agnix.toml",
             ".github/dependabot.yml",
-            ".github/workflows/agnix.yml",
-            ".github/workflows/aislop.yml",
-            ".github/workflows/release-please.yml",
-            ".github/workflows/rust-ci.yml",
-            ".github/workflows/zizmor.yml",
+            workflow_path!("ci-rust.yml"),
+            workflow_path!("release-please.yml"),
+            workflow_path!("scan-agnix.yml"),
+            workflow_path!("scan-aislop.yml"),
+            workflow_path!("scan-zizmor.yml"),
         ]
     );
     assert_eq!(
@@ -98,8 +100,8 @@ fn the_files_each_kind_of_repository_gets() {
         [
             ".agnix.toml",
             ".github/dependabot.yml",
-            ".github/workflows/zizmor.yml",
-            ".github/zizmor.yml"
+            workflow_path!("scan-zizmor.yml"),
+            ".github/zizmor.yml",
         ]
     );
 }
@@ -154,7 +156,7 @@ fn with_the_aislop_action(text: &str) -> String {
 
 fn equals_under_p1(contract: &Value, path: &str, upstream: &str) {
     let rendered = without_path_policy(&without_cargo_cache_step(&without_download_retry(
-        content(contract, path),
+        &ungrouped(content(contract, path)),
     )));
     let rendered = with_root_config_paths(&without_agnix_shared_recipe(&rendered));
     let upstream = if path.ends_with("agnix.yml") {
@@ -174,12 +176,15 @@ fn equals_under_p1(contract: &Value, path: &str, upstream: &str) {
 
 fn keeps_directives_and_jobs(contract: &Value, path: &str, upstream: &str) {
     assert_eq!(
-        compare_directives(upstream, &without_path_policy(content(contract, path))),
+        compare_directives(
+            upstream,
+            &without_path_policy(&ungrouped(content(contract, path)))
+        ),
         Vec::<String>::new(),
         "{path}"
     );
     assert_eq!(
-        jobs(&without_path_policy(content(contract, path))),
+        jobs(&without_path_policy(&ungrouped(content(contract, path)))),
         jobs(upstream),
         "{path}"
     );
@@ -208,67 +213,67 @@ macro_rules! workflow {
 workflow!(
     adr_like_release_please,
     ADR,
-    ".github/workflows/release-please.yml",
+    workflow_path!("release-please.yml"),
     text("workflows/release-please.yml")
 );
 workflow!(
     adr_like_zizmor,
     ADR,
-    ".github/workflows/zizmor.yml",
+    workflow_path!("scan-zizmor.yml"),
     text("workflows/zizmor.yml")
 );
 workflow!(
     adr_like_agnix,
     ADR,
-    ".github/workflows/agnix.yml",
+    workflow_path!("scan-agnix.yml"),
     text("workflows/agnix.yml")
 );
 workflow!(
     adr_like_aislop,
     ADR,
-    ".github/workflows/aislop.yml",
+    workflow_path!("scan-aislop.yml"),
     text("workflows/aislop.yml")
 );
 workflow!(
     adr_like_rust_ci,
     ADR,
-    ".github/workflows/rust-ci.yml",
+    workflow_path!("ci-rust.yml"),
     text("workflows/rust-ci.yml")
 );
 workflow!(
     library_like_release_please,
     KIT,
-    ".github/workflows/release-please.yml",
+    workflow_path!("release-please.yml"),
     text("workflows-kit/release-please.yml")
 );
 workflow!(
     library_like_zizmor,
     KIT,
-    ".github/workflows/zizmor.yml",
+    workflow_path!("scan-zizmor.yml"),
     text("workflows-kit/zizmor.yml")
 );
 workflow!(
     library_like_agnix,
     KIT,
-    ".github/workflows/agnix.yml",
+    workflow_path!("scan-agnix.yml"),
     text("workflows-kit/agnix.yml")
 );
 workflow!(
     library_like_aislop,
     KIT,
-    ".github/workflows/aislop.yml",
+    workflow_path!("scan-aislop.yml"),
     text("workflows-kit/aislop.yml")
 );
 workflow!(
     library_like_rust_ci,
     KIT,
-    ".github/workflows/rust-ci.yml",
+    workflow_path!("ci-rust.yml"),
     text("workflows-kit/rust-ci.yml")
 );
 workflow!(
     auditor_like_zizmor,
     AUDITOR,
-    ".github/workflows/zizmor.yml",
+    workflow_path!("scan-zizmor.yml"),
     text("workflows-auditor/zizmor.yml")
 );
 
@@ -324,7 +329,7 @@ fn with_excluded(upstream: &str, skills: bool, binary: bool) -> String {
     let insert = at + upstream[at..].find(cooldown).expect("a cooldown") + cooldown.len();
     let list: String = names
         .iter()
-        .map(|n| format!("      - \".github/workflows/{n}.yml\"\n"))
+        .map(|n| format!("      - \"{WORKFLOWS_PREFIX}{n}.yml\"\n"))
         .collect();
     format!(
         "{}    exclude-paths:\n{list}{}",
@@ -364,19 +369,19 @@ fn library_like_dependabot_yml_equals_the_pinned_copy_under_p1() {
 #[test]
 fn the_verbatim_config_files_are_byte_for_byte_the_repositories_files() {
     assert_eq!(
-        git_blob_sha(content(&ADR, ".github/zizmor.yml")),
+        git_blob_sha(&ungrouped(content(&ADR, ".github/zizmor.yml"))),
         "152581e2ee6553c9d6a4f83838763e478f24d399"
     );
     assert_eq!(
-        git_blob_sha(content(&AUDITOR, ".github/zizmor.yml")),
+        git_blob_sha(&ungrouped(content(&AUDITOR, ".github/zizmor.yml"))),
         "9e9c78bbc3117929af57b362572d7714f7eebad6"
     );
     assert_eq!(
-        git_blob_sha(content(&ADR, ".agnix.toml")),
+        git_blob_sha(&ungrouped(content(&ADR, ".agnix.toml"))),
         "760a2847b7a01acb4af786c3ca75796ee78b9ac5"
     );
     assert_eq!(
-        git_blob_sha(content(&KIT, ".agnix.toml")),
+        git_blob_sha(&ungrouped(content(&KIT, ".agnix.toml"))),
         "0a08924f0c41e390032e8a493aaf0291e7d8da41"
     );
 }
@@ -400,14 +405,14 @@ fn the_tool_versions_the_workflows_pin_are_the_ones_in_tools_pkl_the_same_ones_m
             .unwrap_or_else(|| panic!("no {name} in Tools.pkl"))[1]
             .to_owned()
     };
-    let agnix = content(&ADR, ".github/workflows/agnix.yml");
+    let agnix = content(&ADR, workflow_path!("scan-agnix.yml"));
     assert!(agnix.contains(&format!("AGNIX_VERSION: {}", tool("agnix"))));
     assert!(agnix.contains(&tool("agnixSha256")));
     assert!(
-        content(&ADR, ".github/workflows/zizmor.yml")
+        content(&ADR, workflow_path!("scan-zizmor.yml"))
             .contains(&format!("version: {}", tool("zizmor")))
     );
-    let aislop = content(&ADR, ".github/workflows/aislop.yml");
+    let aislop = content(&ADR, workflow_path!("scan-aislop.yml"));
     assert!(aislop.contains("uses: scanaislop/aislop@"), "{aislop}");
     assert!(
         !aislop.contains("npx"),
@@ -449,12 +454,7 @@ fn actionlint_is_clean_on_the_rendered_workflows_of_a_repository_with_a_binary_a
             .as_array()
             .unwrap()
             .iter()
-            .filter(|f| {
-                f["path"]
-                    .as_str()
-                    .unwrap()
-                    .starts_with(".github/workflows/")
-            })
+            .filter(|f| f["path"].as_str().unwrap().starts_with(WORKFLOWS_PREFIX))
             .map(|f| (f["path"].as_str().unwrap(), f["content"].as_str().unwrap()))
             .collect();
         assert!(!workflows.is_empty(), "{label}");

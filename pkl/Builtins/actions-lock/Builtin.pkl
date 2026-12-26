@@ -10,6 +10,7 @@ import "../../Steps.pkl"
 import "../../Workflows.pkl"
 import "../../Pins.pkl"
 import "../Shared.pkl"
+import "../../WorkflowNames.pkl"
 
 /// Fails when `actions.lock` is out of step with the workflows, or a locked commit no longer verifies upstream. The action downloads the
 /// CLI release its tag names and checks it against the checksums the action carries.
@@ -29,7 +30,8 @@ function workflow(): Workflows.Workflow = new {
     Runs on every change: it verifies the lock against the workflows and is meant to be
     requirable, and a path-filtered workflow would leave a required check waiting.
     """#
-  name = "Actions lock"
+  name = WorkflowNames.nameOf("actions-lock")
+  packageKey = "actions-lock"
   on = Shared.mainTriggers()
   permissions = Shared.readOnly
   concurrency = Shared.concurrencyPerRef

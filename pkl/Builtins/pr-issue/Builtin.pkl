@@ -10,6 +10,7 @@ import "../../Config.pkl"
 import "../../GenFiles.pkl"
 import "../../Workflows.pkl"
 import "../Shared.pkl"
+import "../../WorkflowNames.pkl"
 
 /// Fails a pull request whose description names no issue, or does not fill in the pull request template (`options.prTemplate`). The job name
 /// is the required status check, so it must not change: the template check is a second step of the same job, not a new check.
@@ -55,7 +56,8 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
 
     Runs on every change: the description is the check, and a required check must always report.
     """
-  name = "Pull Request Issue"
+  name = WorkflowNames.nameOf("pr-issue")
+  packageKey = "pr-issue"
   on = new Mapping<String, Any?> {
     ["pull_request"] = new Mapping {
       ["types"] = new Listing { "opened"; "edited"; "reopened"; "synchronize"; "labeled"; "unlabeled" }

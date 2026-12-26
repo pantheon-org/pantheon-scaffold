@@ -1,6 +1,7 @@
 //! Workflow files a recipe moved into one merged file (#579, ADR-0048). A render deletes the separate file it rendered before. One that
 //! was edited by hand is kept and no longer tracked, so its tool runs twice: `render`, `upgrade` and `check` warn.
 
+use crate::paths::WORKFLOWS_PREFIX;
 use std::path::Path;
 
 use crate::contract::Contract;
@@ -18,16 +19,49 @@ const MOVED: [(&str, &str, &str); 8] = [
     ("scaffold-check", "scaffold-check", "testing"),
 ];
 
+/// The file names those separate workflows and merged files have since 0.12.0 (ADR-0084), by their old names.
+const RENAMED: [(&str, &str); 10] = [
+    ("zizmor", "scan-zizmor"),
+    ("agnix", "scan-agnix"),
+    ("aislop", "scan-aislop"),
+    ("plumber", "scan-plumber"),
+    ("agent-docs", "ci-agent-docs"),
+    ("rust-ci", "ci-rust"),
+    ("inline-scripts", "ci-inline-scripts"),
+    ("scaffold-check", "ci-scaffold-check"),
+    ("analysis", "scan-analysis"),
+    ("testing", "ci-testing"),
+];
+
 fn workflow(name: &str) -> String {
-    format!(".github/workflows/{name}.yml")
+    format!("{WORKFLOWS_PREFIX}{name}.yml")
+}
+
+fn renamed(name: &str) -> &str {
+    RENAMED
+        .iter()
+        .find(|(old, _)| *old == name)
+        .map_or(name, |(_, new)| new)
+}
+
+/// The file the merged workflow of a recipe, `analysis` or `testing`, is rendered to.
+pub(crate) fn recipe_file(recipe: &str) -> String {
+    format!("{}.yml", renamed(recipe))
+}
+
+/// Every separate file there is for a moved workflow: under its old name, and under its name since 0.12.0.
+fn separate_files(name: &str) -> [String; 2] {
+    [workflow(name), workflow(renamed(name))]
 }
 
 /// The merged file of `contract` that runs what `path` ran, and the Builtin; `None` when `path` is not a moved file or nothing
 /// took it over.
 #[must_use]
 pub fn replacement(contract: &Contract, path: &str) -> Option<(&'static str, String)> {
-    let (_, builtin, recipe) = MOVED.iter().find(|(old, ..)| workflow(old) == path)?;
-    let merged = workflow(recipe);
+    let (_, builtin, recipe) = MOVED
+        .iter()
+        .find(|(old, ..)| separate_files(old).iter().any(|file| file == path))?;
+    let merged = workflow(renamed(recipe));
     contract
         .files
         .iter()
@@ -40,7 +74,7 @@ fn present(contract: &Contract, root: &Path) -> Vec<(String, &'static str, Strin
     let ignored = contract.duplicate_ignore.as_deref().unwrap_or_default();
     MOVED
         .iter()
-        .map(|(old, ..)| workflow(old))
+        .flat_map(|(old, ..)| separate_files(old))
         .filter(|path| !contract.files.iter().any(|f| f.path == *path))
         .filter(|path| !ignored.iter().any(|i| i == "*" || i == path))
         .filter(|path| root.join(path).is_file())
@@ -82,18 +116,20 @@ pub fn fails_check(strict: bool, stale: &[String], warned: &[String]) -> bool {
 
 #[cfg(test)]
 mod tests {
+    use crate::workflow_path;
+
     use super::*;
     use crate::contract::parse_contract;
     use crate::manifest::ManifestEntry;
     use crate::testutil::put;
     use serde_json::{Value, json};
 
-    const ZIZMOR: &str = ".github/workflows/zizmor.yml";
+    const ZIZMOR: &str = workflow_path!("scan-zizmor.yml");
 
     fn contract(extra: Value) -> Contract {
         let mut doc = json!({
             "schemaVersion": 4, "pins": [], "escapeHatch": {"uses": 0, "constructs": 0},
-            "files": [{"path": ".github/workflows/analysis.yml", "class": "owned", "mode": "0644", "content": "x", "builtins": ["zizmor"]}]
+            "files": [{"path": workflow_path!("scan-analysis.yml"), "class": "owned", "mode": "0644", "content": "x", "builtins": ["zizmor"]}]
         });
         for (key, value) in extra.as_object().expect("an object") {
             doc[key] = value.clone();
@@ -107,7 +143,7 @@ mod tests {
         put(dir.path(), ZIZMOR, "x");
         let found = warnings(&contract(json!({})), dir.path());
         assert_eq!(found.len(), 1);
-        assert!(found[0].starts_with(&format!("{ZIZMOR} is still there, and .github/workflows/analysis.yml now runs zizmor, so it runs twice.")), "{found:?}");
+        assert!(found[0].starts_with(&format!("{ZIZMOR} is still there, and .github/workflows/scan-analysis.yml now runs zizmor, so it runs twice.")), "{found:?}");
     }
 
     #[test]
@@ -129,9 +165,9 @@ mod tests {
     #[test]
     fn a_file_whose_tool_the_merged_workflow_does_not_run_is_not_moved() {
         let dir = tempfile::tempdir().unwrap();
-        put(dir.path(), ".github/workflows/agnix.yml", "x");
+        put(dir.path(), workflow_path!("scan-agnix.yml"), "x");
         assert!(warnings(&contract(json!({})), dir.path()).is_empty());
-        assert!(replacement(&contract(json!({})), ".github/workflows/ci.yml").is_none());
+        assert!(replacement(&contract(json!({})), workflow_path!("ci.yml")).is_none());
     }
 
     #[test]

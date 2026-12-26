@@ -8,13 +8,14 @@
 //! field is read as `null`. The pull request that introduces drift fails before anything is released. `docs/contract-drift.md` is
 //! the page for the whole guard.
 
+use crate::workflow_path;
 use std::collections::BTreeSet;
 
 use serde_json::{Map, Value, json};
 
 use crate::contract::{
     BuiltinTools, Contract, ContractFile, Deprecation, EscapeHatch, FileClass, FileMove, Mode, Pin,
-    Requires, SCHEMA, SUPPORTED_SCHEMA_VERSION, SecurityBuiltin, parse_contract,
+    Requires, SCHEMA, SUPPORTED_SCHEMA_VERSION, SecurityBuiltin, WorkflowRename, parse_contract,
 };
 
 fn schema() -> Value {
@@ -181,7 +182,7 @@ fn maximal() -> Contract {
         requires: Some(requires()),
         security_builtins: Some(vec![security_builtin()]),
         builtin_tools: Some(vec![builtin_tools()]),
-        duplicate_ignore: Some(vec![".github/workflows/ai-hygiene.yml".to_owned()]),
+        duplicate_ignore: Some(vec![workflow_path!("ai-hygiene.yml").to_owned()]),
         presets: Some(vec!["presets/ci.pkl".to_owned()]),
         deprecations: Some(vec![Deprecation {
             option: "backlogReadiness".to_owned(),
@@ -193,6 +194,10 @@ fn maximal() -> Contract {
             since: "1.0.0".to_owned(),
             reason: "consumer config lives under .scaffold/".to_owned(),
             manual: Some("change the path your script passes".to_owned()),
+        }]),
+        renamed_workflows: Some(vec![WorkflowRename {
+            from: "Cargo Deny".to_owned(),
+            to: "Scan: cargo-deny".to_owned(),
         }]),
     }
 }
@@ -215,6 +220,7 @@ fn minimal() -> Contract {
         presets: None,
         deprecations: None,
         moves: None,
+        renamed_workflows: None,
     }
 }
 

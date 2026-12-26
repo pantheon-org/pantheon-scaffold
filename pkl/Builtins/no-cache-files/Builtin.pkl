@@ -11,6 +11,7 @@ import "../../Config.pkl"
 import "../../GenFiles.pkl"
 import "../../Workflows.pkl"
 import "../Shared.pkl"
+import "../../WorkflowNames.pkl"
 
 /// The path of the script. The runner looks for this file in the contract to read its folder list (`crates/scaffold-core/src/cache_folders.rs`).
 const scriptPath: String = ".github/scripts/check-no-cache-files.sh"
@@ -44,7 +45,8 @@ function workflow(): Workflows.Workflow = new {
     to main as a post-merge safety net. Deterministic and offline. Leave it out with
     options.without { "no-cache-files" } in the scaffold config.
     """
-  name = "No Cache Files"
+  name = WorkflowNames.nameOf("no-cache-files")
+  packageKey = "no-cache-files"
   on = Shared.mainTriggers()
   permissions = Shared.readOnly
   concurrency = Shared.concurrencyPerRef

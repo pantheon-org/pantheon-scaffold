@@ -173,6 +173,8 @@ fn names(text: &str, path: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
+    use crate::workflow_path;
+
     use super::*;
     use crate::testutil::put;
 
@@ -200,8 +202,8 @@ mod tests {
         scripts(dir.path());
         let found = find(
             dir.path(),
-            &[Text::new(".github/workflows/plumber.yml", OLD_PLUMBER)],
-            &[Text::new(".github/workflows/plumber.yml", NEW_PLUMBER)],
+            &[Text::new(workflow_path!("scan-plumber.yml"), OLD_PLUMBER)],
+            &[Text::new(workflow_path!("scan-plumber.yml"), NEW_PLUMBER)],
             &[
                 Text::new(".github/workflows/scripts/plumber-gate.sh", "echo\n"),
                 Text::new(".github/workflows/scripts/plumber-file-issues.sh", "echo\n"),
@@ -219,7 +221,7 @@ mod tests {
         assert!(
             found
                 .iter()
-                .all(|o| o.used_by == ".github/workflows/plumber.yml")
+                .all(|o| o.used_by == workflow_path!("scan-plumber.yml"))
         );
     }
 
@@ -229,13 +231,13 @@ mod tests {
         scripts(dir.path());
         let found = find(
             dir.path(),
-            &[Text::new(".github/workflows/plumber.yml", OLD_PLUMBER)],
+            &[Text::new(workflow_path!("scan-plumber.yml"), OLD_PLUMBER)],
             &[Text::new(
                 "mise.toml",
                 "[tasks.gate]\nrun = \"bash .github/workflows/scripts/plumber-gate.sh\"\n",
             )],
             &[Text::new(
-                ".github/workflows/own.yml",
+                workflow_path!("own.yml"),
                 "jobs: {a: {steps: [{run: ./.github/workflows/scripts/plumber-file-issues.sh}]}}\n",
             )],
         );
@@ -257,12 +259,12 @@ mod tests {
             Text::new(".github/ci/b.sh", "bash .github/ci/a.sh\n"),
             Text::new(".github/ci/c.sh", "bash .github/ci/d.sh\n"),
             Text::new(".github/ci/d.sh", "echo\n"),
-            Text::new(".github/workflows/own.yml", "run: bash .github/ci/c.sh\n"),
+            Text::new(workflow_path!("own.yml"), "run: bash .github/ci/c.sh\n"),
         ];
         let found = find(
             dir.path(),
             &[Text::new(
-                ".github/workflows/ci.yml",
+                workflow_path!("ci.yml"),
                 "run: bash .github/ci/a.sh && bash .github/ci/c.sh\n",
             )],
             &[],
@@ -279,7 +281,7 @@ mod tests {
         let found = find(
             dir.path(),
             &[Text::new(
-                ".github/workflows/ci.yml",
+                workflow_path!("ci.yml"),
                 "steps:\n  - uses: ./.github/actions/setup\n",
             )],
             &[],
@@ -299,12 +301,12 @@ mod tests {
     {
         let dir = tempfile::tempdir().unwrap();
         put(dir.path(), ".github/x/rendered.sh", "echo\n");
-        put(dir.path(), ".github/workflows/old.yml", "x\n");
+        put(dir.path(), workflow_path!("old.yml"), "x\n");
         put(dir.path(), "crates/x/Cargo.toml", "[package]\n");
         let found = find(
             dir.path(),
             &[Text::new(
-                ".github/workflows/old.yml",
+                workflow_path!("old.yml"),
                 "run: cargo test --manifest-path crates/x/Cargo.toml && bash .github/x/missing.sh .github/../outside.sh /etc/passwd .github/x/rendered.sh .github/workflows/old.yml\n",
             )],
             &[Text::new(".github/x/rendered.sh", "echo\n")],
@@ -320,11 +322,11 @@ mod tests {
         let found = find(
             dir.path(),
             &[Text::new(
-                ".github/workflows/ci.yml",
+                workflow_path!("ci.yml"),
                 "steps:\n  - uses: ./.github/actions/setup\n",
             )],
             &[Text::new(
-                ".github/workflows/ci.yml",
+                workflow_path!("ci.yml"),
                 "steps:\n  - uses: ./.github/actions/setup\n  - run: echo\n",
             )],
             &[],
@@ -339,11 +341,11 @@ mod tests {
         let found = find(
             dir.path(),
             &[Text::new(
-                ".github/workflows/a.yml",
+                workflow_path!("a.yml"),
                 "run: bash .github/ci/run.sh\n",
             )],
             &[Text::new(
-                ".github/workflows/a.yml",
+                workflow_path!("a.yml"),
                 "run: bash .github/ci/run.sh.bak && bash old/.github/ci/run.sh\n",
             )],
             &[],

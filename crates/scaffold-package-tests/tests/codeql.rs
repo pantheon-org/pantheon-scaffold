@@ -2,12 +2,13 @@
 //! ecosystem, the same on every pull request and push to main (the `code_scanning` merge protection needs matching configurations), plus a
 //! weekly run. Rust has no CodeQL support, so the option is an error there.
 
+use scaffold_core::workflow_path;
 use scaffold_package_tests::parse_yaml;
 use scaffold_package_tests::pkg::{actionlint, content, eval, paths, read, root};
 use scaffold_package_tests::repo::temp_dir;
 use serde_json::{Value, json};
 
-const WORKFLOW: &str = ".github/workflows/codeql.yml";
+const WORKFLOW: &str = workflow_path!("scan-codeql.yml");
 
 fn config(ecosystem: &str, options: &str) -> String {
     let toolchain = if ecosystem == "rust" {

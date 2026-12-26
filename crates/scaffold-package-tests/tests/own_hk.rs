@@ -3,6 +3,7 @@
 //! workspace tests without `scaffold-features`, and runs the mutation job's commands through `.github/scripts/run-mutation-tests.sh` on
 //! the branch diff (`.agents/rules/validation.md`).
 
+use scaffold_core::workflow_path;
 use scaffold_package_tests::pkg::{content, read, render};
 use scaffold_package_tests::presence::render as render_composition;
 
@@ -168,7 +169,7 @@ fn the_pre_push_hook_runs_mutation_testing_through_the_bounded_script() {
             "run-mutation-tests.sh must contain {expected:?}: {script}"
         );
     }
-    let ci = read(".github/workflows/ci.yml");
+    let ci = read(workflow_path!("ci.yml"));
     assert!(
         ci.contains("cargo mutants --package scaffold-core --features schema --jobs 2 --in-diff"),
         "the Mutation tests job changed: update run-mutation-tests.sh to match"
@@ -222,7 +223,7 @@ fn the_pre_push_hook_grades_the_shared_skills_with_the_ci_script() {
         "the hook must run the script the CI job runs: {push}"
     );
     assert!(
-        read(".github/workflows/ci.yml").contains("bash .github/scripts/audit-skills.sh"),
+        read(workflow_path!("ci.yml")).contains("bash .github/scripts/audit-skills.sh"),
         "the CI job no longer runs audit-skills.sh: update hk.pkl to match"
     );
     let pre = mapping(&own, "preCommit");

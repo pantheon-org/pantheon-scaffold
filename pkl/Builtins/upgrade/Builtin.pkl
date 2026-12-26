@@ -9,6 +9,7 @@ import "../../Pins.pkl"
 import "../Shared.pkl"
 import "../../Presence.pkl"
 import "../actions-lock/Builtin.pkl" as actionsLock
+import "../../WorkflowNames.pkl"
 
 /// The consumer upgrade workflow: weekly, checks the freshness record, finds the latest release the known-bad list allows, upgrades, and
 /// opens a pull request under the App token. Removed by `detach`, since it would fail on every run once the repository leaves the scaffold.
@@ -25,7 +26,8 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
     because an upgrade can change files under .github/workflows).\#(if (opts.actionsLock) "\n\nThe upgrade changes uses: lines, so the job regenerates .github/workflows/actions.lock\nwith gh actions-lock --no-narrow before it commits." else "")
     """#
   removeOnDetach = true
-  name = "Upgrade pantheon-scaffold"
+  name = WorkflowNames.nameOf("upgrade-scaffold")
+  packageKey = "upgrade-scaffold"
   on = new Mapping<String, Any?> {
     ["schedule"] = new Listing { new Mapping { ["cron"] = "17 5 * * 1" } }
     ["workflow_dispatch"] = new Mapping {}

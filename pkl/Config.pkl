@@ -11,6 +11,7 @@ import "Workflows.pkl"
 import "Presence.pkl"
 import "BuiltinTools.pkl"
 import "Moves.pkl"
+import "WorkflowNames.pkl"
 
 /// Version of the JSON document. The runner rejects any other value.
 const schemaVersion: Int = 4
@@ -117,14 +118,14 @@ class Options {
   /// value: `pages = new { buildTask = "build"; artifactPath = "public" }`.
   pages: Pages?
   /// Whether the repository keeps its rulesets as importable files under `.github/rulesets/` and checks them against the live rulesets
-  /// (the `rulesets` toggle). Renders `.github/workflows/rulesets.yml` and `.github/scripts/check-rulesets.sh`; the check compares each
+  /// (the `rulesets` toggle). Renders `.github/workflows/repo-rulesets.yml` and `.github/scripts/check-rulesets.sh`; the check compares each
   /// `*.json` with the live ruleset of the same name by target, enforcement, rule types and required status check contexts, on a push to
   /// main and weekly, and warns on every difference. It never fails a run. The REST rulesets endpoints need Administration: read, which the
   /// default `GITHUB_TOKEN` cannot have, so the job reads the fine-grained token in the `RULESET_READ_TOKEN` secret; without it the files
   /// are validated and the live comparison is skipped with a warning. Off by default: a consumer that does not opt in gets no workflow and
   /// no new secret.
   rulesets: Boolean = false
-  /// Whether the repository reports its onboarding to pantheon-scaffold (the `telemetry` toggle, #532). Renders `.github/workflows/telemetry.yml` and
+  /// Whether the repository reports its onboarding to pantheon-scaffold (the `telemetry` toggle, #532). Renders `.github/workflows/repo-telemetry.yml` and
   /// `.github/scripts/send-adoption-report.sh`: on a push to main that changes `scaffold.pkl`, the manifest or the runner pin, and once a week, the
   /// workflow builds one small report from `doctor --json` and `check` and sends it, with the job's GitHub OIDC token, to the adoption verifier, which
   /// posts it as a comment on the "Adoption reports" issue of pantheon-org/pantheon-scaffold under the reporter App (ADR-0045). The report holds only the package and runner versions, the ecosystem, the option
@@ -159,32 +160,32 @@ class Options {
   /// every `Refs`, looks nothing up and drops the job's `issues: read` permission. An issue with no type warns and passes, and `Refs` to
   /// another repository is not checked. Any value but the default with `prIssue` false is an error.
   prIssueRefs: ("enforce"|"warn"|"off") = "enforce"
-  /// Whether the repository runs GitHub CodeQL code scanning (the `codeql` toggle, #212). Renders `.github/workflows/codeql.yml`: one `analyze`
+  /// Whether the repository runs GitHub CodeQL code scanning (the `codeql` toggle, #212). Renders `.github/workflows/scan-codeql.yml`: one `analyze`
   /// job for the language of `ecosystem` (`javascript-typescript`, `python` or `go`; Go builds with `autobuild` after setting up Go from
   /// `go.mod`), on every pull request, every push to `main` and weekly, with no path filter. It needs code scanning: free on a public repository,
   /// GitHub Advanced Security on a private one, where the upload fails without it. CodeQL has no Rust support, so `true` with `ecosystem = "rust"`
   /// is an error, and so is `true` while `options.without` leaves out `codeql`. Off by default: a consumer that does not opt in gets no workflow.
   codeql: Boolean = false
-  /// Which scanners of the `secrets` builtin are on: `betterleaks`, the gate (the `betterleaks` job of `secret-scan.yml`, the pre-commit step of
+  /// Which scanners of the `secrets` builtin are on: `betterleaks`, the gate (the `betterleaks` job of `scan-secrets.yml`, the pre-commit step of
   /// `hk.shared.pkl` and the `betterleaks` pin of `.mise.toml`), and `kingfisher`, the audit (the `kingfisher` job: a full-history scan on a push to
   /// `main`, weekly and by hand, which sends each candidate credential to its provider to see whether it is live). Unset (the default) means both, which is
   /// what the builtin renders without the option; set it with `secretScanners = new Listing { "kingfisher" }`, because a bare `secretScanners { ... }` block amends nothing. A scanner left out renders none of its parts; an empty list is an error (leave the builtin out
   /// with `options.without` instead), and so is a list while `options.without` leaves out `secrets`.
   secretScanners: Listing<"betterleaks"|"kingfisher">? = null
-  /// Whether the repository locks its actions with `gh actions-lock` (the `actions-lock` toggle). Renders `.github/workflows/actions-lock.yml`,
+  /// Whether the repository locks its actions with `gh actions-lock` (the `actions-lock` toggle). Renders `.github/workflows/ci-actions-lock.yml`,
   /// whose `Verify actions.lock` job fails when `.github/workflows/actions.lock` is out of step with the workflows or a locked commit no
   /// longer verifies upstream, and adds a step to the consumer upgrade workflow that regenerates the lock with `--no-narrow` in the upgrade
   /// pull request. The lock itself is the repository's: create it once with `gh actions-lock --no-narrow`, and run that again after a render
   /// changes a `uses:` line. Off by default: a consumer that does not opt in gets no workflow and no upgrade step.
   actionsLock: Boolean = false
   /// Whether the repository keeps its backlog order in one pinned issue (the `backlog-issue` toggle). Renders
-  /// `.github/workflows/backlog-issue.yml`, whose job runs `pantheon-scaffold backlog publish` when an issue changes and nightly: it ranks the
+  /// `.github/workflows/repo-backlog-issue.yml`, whose job runs `pantheon-scaffold backlog publish` when an issue changes and nightly: it ranks the
   /// open issues by their `Priority` and `Effort` issue fields, then by age, and rewrites the body of the issue that starts with
   /// `<!-- pantheon-scaffold:backlog -->`, creating and pinning it on the first run. It also adds the `needs-human` label to
   /// `.github/labels.txt`, for the page's "Needs a person" section. Off by default, because it writes to the tracker: a consumer that does not
   /// opt in gets no workflow and no label.
   backlogIssue: Boolean = false
-  /// The issue review (the `issue-review` toggle, #684, ADR-0060). Renders `.github/workflows/issue-review.yml`, which reviews an issue when it is
+  /// The issue review (the `issue-review` toggle, #684, ADR-0060). Renders `.github/workflows/repo-issue-review.yml`, which reviews an issue when it is
   /// opened or reopened, or by hand, posts one comment and, when the review passes an issue whose author has write access to the repository,
   /// moves its native Status from the backlog category to the first planned status (#757), with the `needs-human` label on a failing review.
   /// It sends the issue, the project's comments and the lines the issue cites to the model provider. Also renders its two scripts and the review checklist, and adds the
@@ -204,7 +205,7 @@ class Options {
   rustIdioms: Boolean = false
   /// Whether the repository runs its acceptance criteria as Gherkin scenarios (the `bdd` toggle, #663, ADR-0057). Seeds `features/` with an
   /// example scenario, its steps and a README, pins the runner and adds the `test:bdd` task to `.mise.toml`, renders
-  /// `.github/workflows/bdd.yml`, whose `bdd` job runs that task so a failing scenario fails the pull request, and asks the issue forms
+  /// `.github/workflows/ci-bdd.yml`, whose `bdd` job runs that task so a failing scenario fails the pull request, and asks the issue forms
   /// for acceptance criteria as Given/When/Then checkbox items. `typescript` gets cucumber-js and node through mise; `rust` gets a
   /// standalone `features/` crate on the `cucumber` crate. `python` and `go` are refused until their runner lands. Off by default:
   /// a consumer that does not opt in gets none of it.
@@ -340,7 +341,7 @@ class Options {
   without: Listing<String> = new {}
   /// How the workflows of a group of builtins are laid out, by recipe name. `merged` (the default for every recipe, and for a recipe not listed) renders
   /// one workflow file for the recipe, with a job for each builtin that is present. `separate` renders one workflow file for each builtin. The recipes are
-  /// `analysis` (zizmor, agnix, aislop, plumber and ctxharness as `analysis.yml`) and `testing` (rust-ci, inline-scripts and scaffold-check as `testing.yml`;
+  /// `analysis` (zizmor, agnix, aislop, plumber and ctxharness as `scan-analysis.yml`) and `testing` (rust-ci, inline-scripts and scaffold-check as `ci-testing.yml`;
   /// scaffold-check keeps its pull-request-only condition). A recipe holds only builtins that share the workflow's triggers; the merged jobs
   /// are required checks, so they keep their trigger and gate at the job level on the union of their path categories ([workflow-layer.md](docs/workflow-layer.md#changed-path-policy)). A workflow-level `paths` filter belongs to the file, not to a job, which is why audit-skill, commit-types and dist-check stay separate. `without` still switches
   /// each builtin off by its own name, in both layouts. This is not a toggle: it removes nothing, it changes the shape. A name that is not a recipe is
@@ -489,7 +490,7 @@ class Options {
 
   /// Why `toolchain` is needed, and the way out. Read by the Rust builtins and by `Presence.pkl`, so the two cannot say different things.
   function missingToolchainMessage(): String =
-    "options.toolchain is required while a Rust Builtin is present: rust-toolchain.toml, .github/workflows/rust-ci.yml, .github/workflows/cargo-deny.yml and .mise.toml name it. Set toolchain, set ecosystem = \"rust\", or leave \"rust-ci\", \"rust-toolchain\" and \"cargo-deny\" out with options.without."
+    "options.toolchain is required while a Rust Builtin is present: rust-toolchain.toml, .github/workflows/ci-rust.yml, .github/workflows/scan-cargo-deny.yml and .mise.toml name it. Set toolchain, set ecosystem = \"rust\", or leave \"rust-ci\", \"rust-toolchain\" and \"cargo-deny\" out with options.without."
 
   /// `skillName`, or an error that says why it is needed. Read by the builtins that name the skill folder.
   function requireSkillName(): String =
@@ -545,8 +546,16 @@ local definingUri: String = reflect.Class(Options).enclosingDeclaration.uri
 
 local constructCount: Int = workflows.toMap().values.map((w) -> w.constructs).fold(0, (a, b) -> a + b)
 
+/// Whether this is the package's workflow of that key: its Builtin made it. A workflow of the repository's own keeps its key as its file name,
+/// even when it reuses the key of a Builtin that is left out.
+local function fromPackage(key: String, workflow: Workflows.Workflow): Boolean = workflow.packageKey == key
+
+/// Where a workflow is rendered: the grouped file name for one of the package's (`WorkflowNames.pkl`), its key otherwise.
+local function workflowPath(key: String, workflow: Workflows.Workflow): String =
+  if (fromPackage(key, workflow)) WorkflowNames.pathOf(key) else ".github/workflows/\(key).yml"
+
 local generated: Map<String, GenFiles.GenFile> =
-  workflows.toMap().mapKeys((k, _) -> ".github/workflows/\(k).yml")
+  workflows.toMap().mapKeys((k, w) -> workflowPath(k, w))
     .mapValues((_, w) -> new GenFiles.GenFile {
       content = (if (options.cancelOnFailure) w else (w) { cancelOnFailure = false }).rendered
       removeOnDetach = w.removeOnDetach
@@ -555,7 +564,14 @@ local generated: Map<String, GenFiles.GenFile> =
       addedJobs = w.addedJobs
       removedJobs = w.removedJobs
     })
-  + files.toMap()
+  + files.toMap().mapKeys((k, _) -> groupedPaths.getOrNull(k) ?? k)
+
+/// The path each of the package's workflows had before its file was grouped (#391), with the path it has now. A file the repository or a
+/// Preset writes at the old path replaces the workflow, as it did before, so it is rendered at the new one and nothing runs twice.
+local groupedPaths: Map<String, String> =
+  workflows.toMap().entries
+    .filter((e) -> fromPackage(e.key, e.value) && WorkflowNames.fileOf(e.key) != e.key)
+    .fold(Map(), (all, e) -> all.put(".github/workflows/\(e.key).yml", WorkflowNames.pathOf(e.key)))
 
 contract: Dynamic = new Dynamic {
   schemaVersion = module.schemaVersion
@@ -575,10 +591,14 @@ contract: Dynamic = new Dynamic {
   when (!options.duplicateIgnore.isEmpty) { duplicateIgnore = options.duplicateIgnore }
   when (!deprecatedOptions.isEmpty) { deprecations = deprecatedOptions.toListing() }
   when (!movedFiles.isEmpty) { moves = movedFiles.toListing() }
+  when (!formerWorkflowNames.isEmpty) { renamedWorkflows = formerWorkflowNames.toListing() }
 }
 
-/// The moves of `Moves.pkl` that apply here: those of a Builtin that is present (ADR-0074). Rendered only when there is one.
-local movedFiles: List<Dynamic> =
+/// The moves that apply here (ADR-0074). Rendered only when there is one.
+local movedFiles: List<Dynamic> = movedByBuiltin + movedWorkflows
+
+/// The moves of `Moves.pkl` that apply here: those of a Builtin that is present.
+local movedByBuiltin: List<Dynamic> =
   Moves.declared.toList()
     .filter((m) -> Presence.forOptions(options).has(m.builtin))
     // A Preset that drops the file at its new path, or writes it elsewhere, has nothing to move to.
@@ -589,6 +609,31 @@ local movedFiles: List<Dynamic> =
       since = m.since
       reason = m.reason
       when (m.manual != null) { manual = m.manual }
+    })
+
+/// The old file names of the workflows that upload SARIF: code scanning ties a configuration to the file.
+local const sarifUploaders: List<String> = List("analysis", "codeql", "plumber", "scorecard")
+
+/// The workflows of this configuration whose file name the package changed (#391).
+local movedWorkflows: List<Dynamic> =
+  groupedPaths.entries.map((e) -> new Dynamic {
+    from = e.key
+    to = e.value
+    since = "0.12.0"
+    reason = "workflow file names start with the group they belong to"
+    manual = "use the new file name in badges, scripts, .github/zizmor.yml and .github/actionlint.yaml entries, and regenerate .github/workflows/actions.lock if you have one"
+      + if (sarifUploaders.any((f) -> e.key.endsWith("/\(f).yml"))) "; code scanning keeps the old file's configuration until you delete it on main (docs/adopting.md, Upgrading)" else ""
+  })
+
+/// The names the package's workflows had before (#392), with the name each has now: the runner finds a `workflow_run` listener of the
+/// repository's own that still waits for an old one, and would never run again.
+local formerWorkflowNames: List<Dynamic> =
+  workflows.toMap().entries
+    .filter((e) -> fromPackage(e.key, e.value) && WorkflowNames.entries.containsKey(e.key))
+    .filter((e) -> WorkflowNames.entries[e.key].formerName != e.value.name)
+    .map((e) -> new Dynamic {
+      from = WorkflowNames.entries[e.key].formerName
+      to = e.value.name
     })
 
 /// The deprecated options this config sets (#757), each with what to do instead: the runner warns about each one. Rendered only when there

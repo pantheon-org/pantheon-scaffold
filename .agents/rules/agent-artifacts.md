@@ -10,7 +10,7 @@ Tool-specific paths only point at these:
 
 - `AGENTS.md` at the root is the common instruction file. It links to these rules; it is not a copy of them.
 - `CLAUDE.md` imports `AGENTS.md`; `.claude/rules` is a symlink to `.agents/rules`, so Claude loads every rule natively.
-- `opencode.jsonc` loads `AGENTS.md` through discovery and `.agents/rules/*.md` through `instructions`, and `.agents/skills` through `skills`.
+- `.opencode/opencode.jsonc` loads `AGENTS.md` through discovery and `.agents/rules/*.md` through `instructions`, and `.agents/skills` through `skills`.
 - `.claude/rules`, `.claude/skills` and `.claude/agents` are symlinks to `.agents/rules`, `.agents/skills` and `.agents/agents`.
 - `.opencode/agents` is a symlink to `.agents/agents`.
 

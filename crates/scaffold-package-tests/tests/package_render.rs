@@ -4,8 +4,9 @@
 use scaffold_package_tests::cli::run;
 use scaffold_package_tests::compare_workflows;
 use scaffold_package_tests::pkg::{
-    fixture, read, root, unpin, without_cargo_cache_step, without_cargo_deny_advisory_report,
-    without_cargo_deny_cache_step, without_path_policy,
+    fixture, read, root, ungrouped, unpin, without_cargo_cache_step,
+    without_cargo_deny_advisory_report, without_cargo_deny_cache_step, without_path_policy,
+    workflow_path,
 };
 use scaffold_package_tests::repo::temp_dir;
 
@@ -29,8 +30,7 @@ fn the_rendered_workflows_carry_version_comments_and_still_equal_the_pinned_upst
     let version_comment = regex::Regex::new(r"actions/checkout@[0-9a-f]{40} # v\d").unwrap();
     for name in ["cargo-deny", "inline-scripts", "rust-ci"] {
         let text =
-            std::fs::read_to_string(repo.path().join(format!(".github/workflows/{name}.yml")))
-                .unwrap();
+            ungrouped(&std::fs::read_to_string(repo.path().join(workflow_path(name))).unwrap());
         assert!(version_comment.is_match(&text), "{name}");
         let upstream = read(&format!(
             "crates/scaffold-package-tests/upstream/workflows/{name}.yml"

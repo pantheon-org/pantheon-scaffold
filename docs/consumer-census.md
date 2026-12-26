@@ -92,7 +92,7 @@ The causes are the ones [migrate-dry-runs.md](migrate-dry-runs.md) named: **stal
 
 | File | Cause | What differs |
 |---|---|---|
-| `.github/workflows/plumber.yml` | stale | the previous generation of the same workflow: gate and comment in two local scripts rather than the pinned `peter-evans` actions, `always()` rather than `!cancelled()`, no `timeout-minutes` |
+| `.github/workflows/scan-plumber.yml` | stale | the previous generation of the same workflow: gate and comment in two local scripts rather than the pinned `peter-evans` actions, `always()` rather than `!cancelled()`, no `timeout-minutes` |
 | `.github/scripts/plumber-file-issues.sh` | stale | the same script, older wording |
 | `rust-toolchain.toml` | cosmetic | the pin is the same; the file on disk carries two comments saying why rustup must not resolve `stable` |
 | `.gitignore` | divergence | adds `.DS_Store`, `public/`, `.rumdl_cache/`, `.mise/`, and a comment about mise's lock sidecar |

@@ -2,7 +2,7 @@
 #
 # collect-pin-update.sh
 #
-# Gathers what the `pins` job of update-pins.yml changed into one tar, for the `update` job. That job holds the write token and treats the tar as
+# Gathers what the `pins` job of repo-update-pins.yml changed into one tar, for the `update` job. That job holds the write token and treats the tar as
 # untrusted input (apply-pin-update.sh); this job holds no token. Run from the root of the checkout the pins were updated and rendered in.
 #
 # usage: collect-pin-update.sh <out dir> <freshness.json> [<summary.md>]

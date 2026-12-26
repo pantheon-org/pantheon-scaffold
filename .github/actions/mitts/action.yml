@@ -1,5 +1,5 @@
 # Mitts for a job of this repository's own workflows (#738, ADR-0071). The job runs mise-action and installs the Rust
-# toolchain itself. On x64 Linux the store is only restored: the build-test job of testing.yml builds the whole workspace
+# toolchain itself. On x64 Linux the store is only restored: the build-test job of ci-testing.yml builds the whole workspace
 # and saves it, so these jobs add nothing to the repository's cache. No job saves one for another runner, so there the job
 # keeps its own.
 name: mitts

@@ -4,6 +4,7 @@
 //! (`npm run <script>`, `bun run`, `pnpm run`, `yarn run`) a step calls. A Builtin's tool found there is a duplicate. `migrate` and
 //! `check` report it, name the jobs that run it and say which of the two to keep; `options.duplicateIgnore` names the files to leave alone. Nothing is changed.
 
+use crate::paths::WORKFLOWS_DIR;
 use std::collections::BTreeSet;
 use std::path::Path;
 use std::sync::LazyLock;
@@ -15,7 +16,7 @@ use crate::contract::{BuiltinTools, Contract};
 use crate::equality::parse_yaml;
 
 /// The folder of the workflows a repository runs.
-const WORKFLOWS: &str = ".github/workflows";
+const WORKFLOWS: &str = WORKFLOWS_DIR;
 /// The files a mise task can be declared in, and the folders of file tasks.
 const MISE_FILES: [&str; 2] = ["mise.toml", ".mise.toml"];
 const MISE_TASK_DIRS: [&str; 2] = [".mise/tasks", "mise-tasks"];
@@ -165,7 +166,7 @@ fn domain_hints(found: &Duplicate, contract: &Contract) -> String {
 }
 
 fn domain_hint(recipe: &str, jobs: &[String], contract: &Contract) -> String {
-    let file = format!("{recipe}.yml");
+    let file = crate::moved::recipe_file(recipe);
     let path = format!("{WORKFLOWS}/{file}");
     let layout = if contract.files.iter().any(|f| f.path == path) {
         ",".to_owned()
@@ -419,20 +420,22 @@ fn runs_command(text: &str, command: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
+    use crate::workflow_path;
+
     use super::*;
     use crate::contract::parse_contract;
     use crate::testutil::put;
     use serde_json::{Value, json};
 
-    const HYGIENE: &str = ".github/workflows/ai-hygiene.yml";
+    const HYGIENE: &str = workflow_path!("ai-hygiene.yml");
 
     fn contract(extra: Value) -> Contract {
         let mut j = json!({
             "schemaVersion": 4,
             "files": [
-                {"path": ".github/workflows/aislop.yml", "class": "owned", "mode": "0644", "content": "x", "builtins": ["aislop"]},
-                {"path": ".github/workflows/agent-docs.yml", "class": "owned", "mode": "0644", "content": "x", "builtins": ["ctxharness"]},
-                {"path": ".github/workflows/zizmor.yml", "class": "owned", "mode": "0644", "content": "x", "builtins": ["zizmor"]}
+                {"path": workflow_path!("scan-aislop.yml"), "class": "owned", "mode": "0644", "content": "x", "builtins": ["aislop"]},
+                {"path": workflow_path!("ci-agent-docs.yml"), "class": "owned", "mode": "0644", "content": "x", "builtins": ["ctxharness"]},
+                {"path": workflow_path!("scan-zizmor.yml"), "class": "owned", "mode": "0644", "content": "x", "builtins": ["zizmor"]}
             ],
             "pins": [],
             "escapeHatch": {"uses": 0, "constructs": 0},
@@ -494,7 +497,7 @@ mod tests {
         );
         assert_eq!(
             found[0].overlaps[0].rendered,
-            vec![".github/workflows/aislop.yml"]
+            vec![workflow_path!("scan-aislop.yml")]
         );
     }
 
@@ -539,12 +542,12 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         put(
             dir.path(),
-            ".github/workflows/sec.yml",
+            workflow_path!("sec.yml"),
             "jobs:\n  a:\n    steps:\n      - uses: zizmorcore/zizmor-action@abc123\n",
         );
         put(
             dir.path(),
-            ".github/workflows/lint.yml",
+            workflow_path!("lint.yml"),
             "jobs:\n  a:\n    steps:\n      - run: npm run hygiene\n",
         );
         put(
@@ -562,11 +565,11 @@ mod tests {
             summary(&found),
             vec![
                 (
-                    ".github/workflows/lint.yml".to_owned(),
+                    workflow_path!("lint.yml").to_owned(),
                     vec![("aislop".to_owned(), "aislop".to_owned())]
                 ),
                 (
-                    ".github/workflows/sec.yml".to_owned(),
+                    workflow_path!("sec.yml").to_owned(),
                     vec![("zizmor".to_owned(), "zizmorcore/zizmor-action".to_owned())]
                 ),
             ],
@@ -580,15 +583,15 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         put(
             dir.path(),
-            ".github/workflows/aislop.yml",
+            workflow_path!("scan-aislop.yml"),
             "jobs: {a: {steps: [{run: aislop ci}]}}\n",
         );
         put(
             dir.path(),
-            ".github/workflows/own.yml",
-            "jobs:\n  a:\n    steps:\n      - run: cat .aislop/config.yaml .github/workflows/aislop.yml aislop-report.md\n      - run: mise run missing\n      - run: echo zizmor-free\n",
+            workflow_path!("own.yml"),
+            "jobs:\n  a:\n    steps:\n      - run: cat .aislop/config.yaml .github/workflows/scan-aislop.yml aislop-report.md\n      - run: mise run missing\n      - run: echo zizmor-free\n",
         );
-        put(dir.path(), ".github/workflows/broken.yml", "jobs: [\n");
+        put(dir.path(), workflow_path!("broken.yml"), "jobs: [\n");
         assert!(find(&contract(json!({})), dir.path()).is_empty());
     }
 
@@ -600,7 +603,7 @@ mod tests {
         assert!(find(&contract(json!({"duplicateIgnore": ["*"]})), dir.path()).is_empty());
         assert_eq!(
             find(
-                &contract(json!({"duplicateIgnore": [".github/workflows/other.yml"]})),
+                &contract(json!({"duplicateIgnore": [workflow_path!("other.yml")]})),
                 dir.path()
             )
             .len(),
@@ -637,7 +640,7 @@ mod tests {
         let found = warnings(&contract(json!({})), dir.path());
         assert_eq!(found.len(), 1, "{found:?}");
         for part in [
-            ".github/workflows/ai-hygiene.yml runs aislop and ctxharness in job `hygiene`, which the aislop and ctxharness Builtins also run (.github/workflows/aislop.yml, .github/workflows/agent-docs.yml)",
+            ".github/workflows/ai-hygiene.yml runs aislop and ctxharness in job `hygiene`, which the aislop and ctxharness Builtins also run (.github/workflows/scan-aislop.yml, .github/workflows/ci-agent-docs.yml)",
             "Keep the Builtins: move what only .github/workflows/ai-hygiene.yml does into a Preset, then `git rm .github/workflows/ai-hygiene.yml`",
             "add \".github/workflows/ai-hygiene.yml\" to duplicateIgnore in the options of the scaffold config",
             "docs/migrate.md#a-workflow-that-duplicates-a-builtin",
@@ -651,7 +654,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         put(
             dir.path(),
-            ".github/workflows/ci.yml",
+            workflow_path!("ci.yml"),
             "jobs:\n  test:\n    steps:\n      - run: cargo test\n  deny:\n    steps:\n      - uses: actions/checkout@v4\n      - uses: zizmorcore/zizmor-action@abc123\n  docs:\n    steps:\n      - run: echo docs\n",
         );
         let c = contract(json!({}));
@@ -673,7 +676,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         put(
             dir.path(),
-            ".github/workflows/scan.yml",
+            workflow_path!("scan.yml"),
             "jobs:\n  one:\n    steps:\n      - uses: zizmorcore/zizmor-action@abc123\n  two:\n    steps:\n      - run: zizmor . && aislop ci\n",
         );
         let c = contract(json!({}));
@@ -693,11 +696,11 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         put(
             dir.path(),
-            ".github/workflows/ci.yml",
+            workflow_path!("ci.yml"),
             "jobs:\n  test:\n    steps:\n      - run: cargo test\n  scan:\n    steps:\n      - run: zizmor .\n  docs:\n    steps:\n      - run: ctxharness run\n",
         );
         let line = warnings(&contract(json!({})), dir.path()).remove(0);
-        let hint = "Job `scan` fits the analysis domain: add what it still needs there, in analysis.yml once `workflowLayout` no longer sets `analysis` to `separate`, with `Presets.amendWorkflow(workflows, \"analysis\", (w) -> w.addJob(\"<name>\", new Jobs.Job { ... }))`";
+        let hint = "Job `scan` fits the analysis domain: add what it still needs there, in scan-analysis.yml once `workflowLayout` no longer sets `analysis` to `separate`, with `Presets.amendWorkflow(workflows, \"analysis\", (w) -> w.addJob(\"<name>\", new Jobs.Job { ... }))`";
         assert!(line.contains(hint), "{line}");
     }
 
@@ -706,14 +709,14 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         put(
             dir.path(),
-            ".github/workflows/scan.yml",
+            workflow_path!("scan.yml"),
             "jobs:\n  one:\n    steps:\n      - run: zizmor .\n  two:\n    steps:\n      - run: aislop ci\n",
         );
         let c = contract(json!({"files": [
-            {"path": ".github/workflows/analysis.yml", "class": "owned", "mode": "0644", "content": "x", "builtins": ["aislop", "zizmor"]}
+            {"path": workflow_path!("scan-analysis.yml"), "class": "owned", "mode": "0644", "content": "x", "builtins": ["aislop", "zizmor"]}
         ]}));
         let line = warnings(&c, dir.path()).remove(0);
-        let hint = "Jobs `one` and `two` fit the analysis domain: add what they still need there, in analysis.yml, with `Presets.amendWorkflow(";
+        let hint = "Jobs `one` and `two` fit the analysis domain: add what they still need there, in scan-analysis.yml, with `Presets.amendWorkflow(";
         assert!(line.contains(hint), "{line}");
         assert_eq!(line.matches("domain").count(), 1, "{line}");
     }
@@ -723,7 +726,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         put(
             dir.path(),
-            ".github/workflows/docs.yml",
+            workflow_path!("docs.yml"),
             "jobs:\n  docs:\n    steps:\n      - run: ctxharness run\n",
         );
         let line = warnings(&contract(json!({})), dir.path()).remove(0);

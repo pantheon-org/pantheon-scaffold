@@ -10,6 +10,7 @@ import "../../Config.pkl"
 import "../../GenFiles.pkl"
 import "../../Workflows.pkl"
 import "../../Pins.pkl"
+import "../../WorkflowNames.pkl"
 
 /// The label that approves a flagged pull request, unless the policy file names another.
 const approvalLabel: String = "agent-policy-approved"
@@ -18,19 +19,20 @@ const approvalLabel: String = "agent-policy-approved"
 const labelLine: String = "\(approvalLabel)|0e8a16|A person has read what the agent policy flagged\n"
 
 /// The name of the workflow that starts the gate. The gate's `workflow_run` trigger and its script's run list name it.
-const triggerName: String = "Agent Policy trigger"
+const triggerName: String = WorkflowNames.nameOf("agent-policy-trigger")
 
 /// Runs on the pull request and does nothing: it exists so that `workflow_run` has something to follow. It is read from the pull request,
 /// which can change it, so the gate takes nothing from it but the fact that it was requested, and a pull request that stops it from
 /// running gets no status, which holds it where the status is required.
 function triggerWorkflow(): Workflows.Workflow = new {
   header = """
-    Starts the Agent Policy check, which judges the pull request from the default branch (agent-policy.yml). This file does
+    Starts the Agent Policy check, which judges the pull request from the default branch (pr-agent-policy.yml). This file does
     nothing itself. The check's verdict is the `Agent Policy` commit status.
 
     Turned on with options.agentPolicy = true in the scaffold config.
     """
   name = triggerName
+  packageKey = "agent-policy-trigger"
   on = new Mapping<String, Any?> {
     ["pull_request"] = new Mapping {
       ["types"] = new Listing { "opened"; "synchronize"; "reopened"; "edited"; "labeled"; "unlabeled" }
@@ -39,7 +41,7 @@ function triggerWorkflow(): Workflows.Workflow = new {
   permissions = new Mapping {}
   jobs {
     ["start"] {
-      name = triggerName
+      name = "Agent Policy trigger"
       `timeout-minutes` = 5
       steps {
         new {
@@ -70,7 +72,8 @@ function workflow(): Workflows.Workflow = new {
 
     Turned on with options.agentPolicy = true in the scaffold config.
     """
-  name = "Agent Policy"
+  name = WorkflowNames.nameOf("agent-policy")
+  packageKey = "agent-policy"
   // The checks notice reads the commit from the title: this run's own event payload is the default branch's.
   runName = "Agent Policy for ${{ github.event.workflow_run.head_sha }}"
   onComment = "zizmor: ignore[dangerous-triggers] checks out the default branch only and runs nothing from the pull request"

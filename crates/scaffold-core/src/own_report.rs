@@ -1,12 +1,13 @@
 //! A repository that already posts its own report of the checks would get two once the `checks-summary` workflow is rendered (#561).
 //! `migrate` says so and names the option that leaves the Builtin's out. Nothing is changed.
 
+use crate::workflow_path;
 use std::path::Path;
 
 use crate::contract::Contract;
 
 /// The workflow the `checks-summary` Builtin renders.
-const SUMMARY: &str = ".github/workflows/checks-summary.yml";
+const SUMMARY: &str = workflow_path!("pr-checks-summary.yml");
 
 /// How a workflow or its script writes a pull request comment.
 const COMMENTS: [&str; 3] = ["create-or-update-comment", "gh pr comment", "/comments"];
@@ -49,6 +50,8 @@ fn scripts_named(text: &str) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
+    use crate::workflow_path;
+
     use super::*;
 
     fn contract(paths: &[&str]) -> Contract {
@@ -76,7 +79,7 @@ mod tests {
     }
 
     const HYGIENE: (&str, &str) = (
-        ".github/workflows/hygiene.yml",
+        workflow_path!("hygiene.yml"),
         "run: bash \".github/scripts/report.sh\"\nuses: peter-evans/create-or-update-comment@x\n",
     );
 
@@ -96,17 +99,17 @@ mod tests {
     fn nothing_is_said_without_a_tick_without_a_comment_or_without_the_summary() {
         let no_tick = repo(&[HYGIENE, (".github/scripts/report.sh", "echo lint\n")]);
         assert!(warnings(&contract(&[SUMMARY]), no_tick.path()).is_empty());
-        let no_comment = repo(&[(".github/workflows/a.yml", "run: echo '✅'\n")]);
+        let no_comment = repo(&[(workflow_path!("a.yml"), "run: echo '✅'\n")]);
         assert!(warnings(&contract(&[SUMMARY]), no_comment.path()).is_empty());
-        let both = repo(&[(".github/workflows/a.yml", "run: gh pr comment 1 -b '✅'\n")]);
+        let both = repo(&[(workflow_path!("a.yml"), "run: gh pr comment 1 -b '✅'\n")]);
         assert_eq!(warnings(&contract(&[SUMMARY]), both.path()).len(), 1);
         assert!(warnings(&contract(&[]), both.path()).is_empty());
     }
 
     #[test]
     fn a_workflow_the_scaffold_renders_is_not_the_repositorys_own() {
-        let dir = repo(&[(".github/workflows/a.yml", "run: gh pr comment 1 -b '✅'\n")]);
-        let rendered = contract(&[SUMMARY, ".github/workflows/a.yml"]);
+        let dir = repo(&[(workflow_path!("a.yml"), "run: gh pr comment 1 -b '✅'\n")]);
+        let rendered = contract(&[SUMMARY, workflow_path!("a.yml")]);
         assert!(warnings(&rendered, dir.path()).is_empty());
     }
 }

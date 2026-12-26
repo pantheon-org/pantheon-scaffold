@@ -3,7 +3,10 @@
 //! b9e706e, 42f48b4, survey of 08-11-2026).
 
 use regex::Regex;
-use scaffold_package_tests::pkg::{content, file, git_blob_sha, mode, paths, read, render};
+use scaffold_core::workflow_path;
+use scaffold_package_tests::pkg::{
+    content, file, git_blob_sha, mode, paths, read, render, ungrouped,
+};
 use scaffold_package_tests::{compare_directives, compare_workflows};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
@@ -46,7 +49,7 @@ const BLOBS: [(&str, &str, &str); 14] = [
     ),
     (
         "pantheon-adr",
-        ".github/workflows/audit-skill.yml",
+        workflow_path!("audit-skill.yml"),
         "f94eca2d6a47c6acc5f1e13e85e19c0d87ff5fb8",
     ),
     (
@@ -76,7 +79,7 @@ const BLOBS: [(&str, &str, &str); 14] = [
     ),
     (
         "pantheon-journal",
-        ".github/workflows/audit-skill.yml",
+        workflow_path!("audit-skill.yml"),
         "e59e14d2b8c367666864eed5a76cda0b58c2ef13",
     ),
     (
@@ -96,7 +99,7 @@ const BLOBS: [(&str, &str, &str); 14] = [
     ),
     (
         "pantheon-skill-auditor",
-        ".github/workflows/audit-skill.yml",
+        workflow_path!("audit-skill.yml"),
         "5b42f69e602badd05ddcf5f8862ca47360b18957",
     ),
     (
@@ -121,8 +124,8 @@ macro_rules! with_skill {
 
             #[test]
             fn audit_skill_yml_equals_the_repositorys_file_under_p1_with_the_directive_comments_and_job_names() {
-                let mine = content(rendered($repo), ".github/workflows/audit-skill.yml");
-                let theirs = upstream($repo, ".github/workflows/audit-skill.yml");
+                let mine = &ungrouped(content(rendered($repo), workflow_path!("ci-audit-skill.yml")));
+                let theirs = upstream($repo, workflow_path!("audit-skill.yml"));
                 let result = compare_workflows(&theirs, mine).unwrap();
                 assert!(result.equal, "{:?}", result.differences);
                 assert!(result.duplicate_keys.is_empty());
@@ -228,7 +231,7 @@ fn pantheon_skill_auditor_security_md_differs_only_in_the_three_scope_lines_that
 fn the_library_repository_with_no_binary_and_no_skill_gets_no_audit_skill_yml_and_no_tag_release_sh()
  {
     let got = paths(rendered("pantheon-agentic-harness-dev-kit"));
-    assert!(!got.contains(&".github/workflows/audit-skill.yml".to_owned()));
+    assert!(!got.contains(&workflow_path!("ci-audit-skill.yml").to_owned()));
     assert!(!got.contains(&".github/scripts/tag-release.sh".to_owned()));
 }
 
@@ -237,13 +240,13 @@ fn the_composite_action_variant_runs_the_repositorys_own_action_and_the_bootstra
  {
     let auditor = content(
         rendered("pantheon-skill-auditor"),
-        ".github/workflows/audit-skill.yml",
+        workflow_path!("ci-audit-skill.yml"),
     );
     assert!(auditor.contains("uses: ./"));
     assert!(auditor.contains("download-url:"));
     let adr = content(
         rendered("pantheon-adr"),
-        ".github/workflows/audit-skill.yml",
+        workflow_path!("ci-audit-skill.yml"),
     );
     assert!(
         Regex::new(r"uses: pantheon-org/pantheon-skill-auditor@[0-9a-f]{40}\n")
@@ -271,7 +274,7 @@ fn every_other_file_is_unchanged_by_the_new_builtins_the_rendered_set_grows_by_e
         ".coderabbit.yaml",
         "SECURITY.md",
         ".github/scripts/tag-release.sh",
-        ".github/workflows/audit-skill.yml",
+        workflow_path!("ci-audit-skill.yml"),
         ".gitignore",
     ] {
         assert!(adr.contains(&path.to_owned()), "{path}");

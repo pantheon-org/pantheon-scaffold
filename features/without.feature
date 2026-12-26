@@ -12,9 +12,9 @@ Feature: leaving builtins out
     And I commit everything
     When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
-    And the file ".github/workflows/plumber.yml" does not exist
+    And the file ".github/workflows/scan-plumber.yml" does not exist
     And the file ".github/plumber.yaml" does not exist
-    And the file ".github/workflows/testing.yml" exists
+    And the file ".github/workflows/ci-testing.yml" exists
 
   Scenario: a file of a left-out builtin that was edited by hand is not deleted
     Given a new git repository
@@ -48,7 +48,7 @@ Feature: leaving builtins out
     Then the exit code is 1
     And the error contains 'options.without leaves out "conventional-commits", which "commit-types" needs'
     And the error contains 'Leave "commit-types" out too'
-    And the file ".github/workflows/commit-types.yml" does not exist
+    And the file ".github/workflows/ci-commit-types.yml" does not exist
 
   Scenario: a name that is not a builtin fails and lists the builtins
     Given a new empty repository
@@ -57,4 +57,4 @@ Feature: leaving builtins out
     Then the exit code is 1
     And the error contains '"plumbr", which is not a builtin of this package version'
     And the error contains "plumber"
-    And the file ".github/workflows/plumber.yml" does not exist
+    And the file ".github/workflows/scan-plumber.yml" does not exist

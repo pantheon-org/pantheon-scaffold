@@ -55,8 +55,8 @@ versions, already there) or in a new `pkl/Values.pkl` (everything else), and rea
 | | `disabled_rules` list | yes | `agnixDisabledRules` | rule choices |
 | | the `[rules]` family switches | no | in the template | structure |
 | `actionlint.yaml` | the two ignore patterns (SC2086, SC2129) and the path `release.yml` | yes | `actionlintIgnores` (list of pattern) and `releaseWorkflow` | the shellcheck rules change with cargo-dist output |
-| `zizmor.yml`, `zizmor-composite.yml` | `release.yml:18:3`, `:79:91`, `:110:40`, `:110:66`, `action.yml:35:7` | yes | `zizmorIgnores` (list of `file:line:col`) | **open question 1** |
-| | the two files differ only by the extra `github-env` block | merge | one `zizmor.yml.j2` with `{% if composite %}` | removes a duplicate of the whole header comment |
+| `scan-zizmor.yml`, `zizmor-composite.yml` | `release.yml:18:3`, `:79:91`, `:110:40`, `:110:66`, `action.yml:35:7` | yes | `zizmorIgnores` (list of `file:line:col`) | **open question 1** |
+| | the two files differ only by the extra `github-env` block | merge | one `scan-zizmor.yml.j2` with `{% if composite %}` | removes a duplicate of the whole header comment |
 | `claude-settings.json` | `$schema` URL, `attribution.sessionUrl` | yes | `claudeSchemaUrl`, `claudeSessionUrl` | a user's attribution choice |
 | `mise-repo.toml` | none: comments and an empty `[tools]` | no | stays as it is | **open question 2**: nothing to render |
 

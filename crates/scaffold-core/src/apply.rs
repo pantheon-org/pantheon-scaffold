@@ -746,6 +746,8 @@ fn repair(contract: &Contract, root: &Path, opts: &Options) -> Result<Report, Ap
 
 #[cfg(test)]
 mod tests {
+    use crate::workflow_path;
+
     use super::*;
     use crate::contract::Mode;
     use crate::manifest::{ManifestEntry, read_manifest, sha256};
@@ -1145,8 +1147,18 @@ mod tests {
         run_with(&next, &repo.root, resume());
         let whole = outcome(&repo.root);
         let (repo, next) = moves_writes_and_deletes();
-        let mut stops = 0;
-        while stop_after(&next, &repo.root, 1) > 0 {
+        let (mut stops, mut left) = (0, usize::MAX);
+        loop {
+            let changes = stop_after(&next, &repo.root, 1);
+            if changes == 0 {
+                break;
+            }
+            // A stop that leaves no fewer changes would loop for ever.
+            assert!(
+                changes < left,
+                "after {stops}: {changes} changes left, was {left}"
+            );
+            left = changes;
             stops += 1;
             let dry_run = true;
             let planned = run_with(
@@ -1689,7 +1701,7 @@ mod tests {
     fn pinned_uses_lines_get_their_version_comment_before_hashing_and_a_second_run_is_a_no_op() {
         let dir = tmp();
         let mut c = one(
-            ".github/workflows/x.yml",
+            workflow_path!("x.yml"),
             &format!("jobs:\n  a:\n    steps:\n      - uses: actions/checkout@{SHA}\n"),
         );
         c.pins = vec![crate::contract::Pin {
@@ -1699,12 +1711,12 @@ mod tests {
         }];
         run(&c, dir.path());
         assert!(
-            get(dir.path(), ".github/workflows/x.yml")
+            get(dir.path(), workflow_path!("x.yml"))
                 .contains(&format!("actions/checkout@{SHA} # v7.0.1"))
         );
         assert_eq!(
-            entry(dir.path(), ".github/workflows/x.yml").hash,
-            Some(sha256(&get(dir.path(), ".github/workflows/x.yml")))
+            entry(dir.path(), workflow_path!("x.yml")).hash,
+            Some(sha256(&get(dir.path(), workflow_path!("x.yml"))))
         );
         assert_eq!(
             kinds(&run(&c, dir.path())),
@@ -1715,7 +1727,7 @@ mod tests {
     #[test]
     fn a_pinned_uses_line_with_no_known_version_stops_the_run() {
         let c = one(
-            ".github/workflows/x.yml",
+            workflow_path!("x.yml"),
             &format!("steps:\n  - uses: other/thing@{SHA}\n"),
         );
         assert!(
@@ -1827,8 +1839,8 @@ mod tests {
 
     #[test]
     fn a_hand_edited_file_a_recipe_moved_is_kept_and_forgotten_while_the_merged_file_renders() {
-        let old = ".github/workflows/zizmor.yml";
-        let mut merged = file(".github/workflows/analysis.yml", "all\n");
+        let old = workflow_path!("scan-zizmor.yml");
+        let mut merged = file(workflow_path!("scan-analysis.yml"), "all\n");
         merged.builtins = vec!["zizmor".into()];
         let repo = rendered(vec![file(old, "one\n")]);
         put(&repo.root, old, "mine\n");
@@ -1837,10 +1849,10 @@ mod tests {
         assert!(r.refusals.is_empty(), "{:?}", r.refusals);
         assert!(kinds(&r).contains(&format!("forget:{old}")));
         assert_eq!(get(&repo.root, old), "mine\n");
-        assert!(has(&repo.root, ".github/workflows/analysis.yml"));
+        assert!(has(&repo.root, workflow_path!("scan-analysis.yml")));
         assert_eq!(
             manifest_paths(&repo.root),
-            [".github/workflows/analysis.yml"]
+            [workflow_path!("scan-analysis.yml")]
         );
     }
 

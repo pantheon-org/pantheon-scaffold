@@ -14,7 +14,7 @@ Feature: the bdd builtin
     And the file "features/Cargo.toml" does not exist
     And the file ".mise.toml" contains '[tasks."test:bdd"]'
     And the file ".mise.toml" contains '"npm:@cucumber/cucumber" = '
-    And the file ".github/workflows/bdd.yml" contains "mise run test:bdd"
+    And the file ".github/workflows/ci-bdd.yml" contains "mise run test:bdd"
     And the file ".github/ISSUE_TEMPLATE/enhancement.yml" contains "- [ ] Given "
 
   Scenario: bdd on for rust seeds a standalone crate run by cargo
@@ -27,7 +27,7 @@ Feature: the bdd builtin
     And the file "features/step_definitions/example.steps.cjs" does not exist
     And the file ".mise.toml" contains "cargo test --manifest-path features/Cargo.toml --test bdd"
     And the file ".mise.toml" does not contain "cucumber-js"
-    And the file ".github/workflows/bdd.yml" exists
+    And the file ".github/workflows/ci-bdd.yml" exists
 
   Scenario: a features/ file the repository already has is kept
     Given a new git repository
@@ -44,6 +44,6 @@ Feature: the bdd builtin
     When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
     And the file "features/example.feature" does not exist
-    And the file ".github/workflows/bdd.yml" does not exist
+    And the file ".github/workflows/ci-bdd.yml" does not exist
     And the file ".mise.toml" does not contain "test:bdd"
     And the file ".github/ISSUE_TEMPLATE/enhancement.yml" does not contain "Given "

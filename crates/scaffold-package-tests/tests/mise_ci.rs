@@ -3,6 +3,7 @@
 //! shows the behaviour through the runner. These tests fix the shape of the workflow and the option checks, so a task, token or base-ref path
 //! cannot move without a test failing.
 
+use scaffold_core::workflow_path;
 use scaffold_package_tests::parse_yaml;
 use scaffold_package_tests::pkg::{actionlint, content, eval, expect_pins, read, root};
 use scaffold_package_tests::repo::temp_dir;
@@ -43,7 +44,7 @@ fn error_of(options: &str) -> String {
 }
 
 fn workflow(contract: &Value) -> Value {
-    parse_yaml(content(contract, ".github/workflows/mise-ci.yml")).expect("the workflow parses")
+    parse_yaml(content(contract, workflow_path!("ci-mise.yml"))).expect("the workflow parses")
 }
 
 fn has_file(contract: &Value, path: &str) -> bool {
@@ -76,7 +77,7 @@ fn step<'a>(job: &'a Value, name: &str) -> &'a Value {
 #[test]
 fn no_mise_task_renders_no_workflow() {
     let contract = render("");
-    assert!(!has_file(&contract, ".github/workflows/mise-ci.yml"));
+    assert!(!has_file(&contract, workflow_path!("ci-mise.yml")));
 }
 
 #[test]
@@ -233,8 +234,8 @@ fn the_builtin_sits_beside_rust_ci_rather_than_replacing_it() {
     let config = dir.path().join("mise-ci-rust.pkl");
     std::fs::write(&config, text).unwrap();
     let contract = eval(&config).unwrap();
-    assert!(has_file(&contract, ".github/workflows/testing.yml"));
-    assert!(has_file(&contract, ".github/workflows/mise-ci.yml"));
+    assert!(has_file(&contract, workflow_path!("ci-testing.yml")));
+    assert!(has_file(&contract, workflow_path!("ci-mise.yml")));
 }
 
 #[test]
@@ -259,7 +260,7 @@ fn dependabot_excludes_the_mise_ci_workflow_it_renders() {
         entry["exclude-paths"]
             .as_array()
             .unwrap()
-            .contains(&json!(".github/workflows/mise-ci.yml"))
+            .contains(&json!(workflow_path!("ci-mise.yml")))
     );
 }
 
@@ -282,8 +283,8 @@ fn the_builtin_uses_only_the_checkout_and_mise_pins_and_no_escape_hatch() {
 #[test]
 fn the_rendered_workflow_passes_actionlint() {
     let contract = render(TASKS);
-    let text = content(&contract, ".github/workflows/mise-ci.yml");
-    assert_eq!(actionlint(&[(".github/workflows/mise-ci.yml", text)]), "");
+    let text = content(&contract, workflow_path!("ci-mise.yml"));
+    assert_eq!(actionlint(&[(workflow_path!("ci-mise.yml"), text)]), "");
 }
 
 #[test]

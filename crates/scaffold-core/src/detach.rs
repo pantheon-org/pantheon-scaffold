@@ -150,6 +150,8 @@ pub fn detach(root: &Path, opts: &DetachOptions) -> Result<DetachReport, ApplyEr
 
 #[cfg(test)]
 mod tests {
+    use crate::workflow_path;
+
     use super::*;
     use crate::apply::{Options, apply};
     use crate::contract::{Contract, ContractFile, Mode};
@@ -165,7 +167,7 @@ mod tests {
             added_jobs: Vec::new(),
             removed_jobs: Vec::new(),
             ..owned(
-                ".github/workflows/upgrade.yml",
+                workflow_path!("upgrade.yml"),
                 "name: upgrade\n",
                 Mode::Regular,
             )
@@ -225,7 +227,7 @@ mod tests {
             ]
         );
         assert!(r.refusals.is_empty() && !r.dry_run);
-        assert!(!has(&repo.root, ".github/workflows/upgrade.yml"));
+        assert!(!has(&repo.root, workflow_path!("upgrade.yml")));
         assert!(!has(&repo.root, ".pkl-gen"));
         assert_eq!(
             (
@@ -268,14 +270,14 @@ mod tests {
         .unwrap();
         assert!(kinds(&r).contains(&"delete:.github/workflows/upgrade.yml".to_owned()));
         assert!(r.dry_run);
-        assert!(has(&repo.root, ".github/workflows/upgrade.yml"));
+        assert!(has(&repo.root, workflow_path!("upgrade.yml")));
         assert!(has(&repo.root, ".scaffold/manifest.json"));
     }
 
     #[test]
     fn a_hand_edited_upgrade_workflow_is_refused_and_nothing_is_removed_and_force_removes_it() {
         let repo = managed();
-        put(&repo.root, ".github/workflows/upgrade.yml", "name: mine\n");
+        put(&repo.root, workflow_path!("upgrade.yml"), "name: mine\n");
         commit_all(&repo.root, "edit");
         let refused = go(&repo.root);
         assert_eq!(
@@ -285,7 +287,7 @@ mod tests {
             ]
         );
         assert!(has(&repo.root, ".scaffold/manifest.json"));
-        assert!(has(&repo.root, ".github/workflows/upgrade.yml"));
+        assert!(has(&repo.root, workflow_path!("upgrade.yml")));
         let forced = detach(
             &repo.root,
             &DetachOptions {
@@ -310,7 +312,7 @@ mod tests {
     #[test]
     fn a_workflow_that_is_already_gone_is_forgotten_and_the_manifest_still_goes() {
         let repo = managed();
-        std::fs::remove_file(repo.root.join(".github/workflows/upgrade.yml")).unwrap();
+        std::fs::remove_file(repo.root.join(workflow_path!("upgrade.yml"))).unwrap();
         commit_all(&repo.root, "removed by hand");
         assert_eq!(
             kinds(&go(&repo.root)),
@@ -426,7 +428,7 @@ mod tests {
                 .to_string()
                 .contains("is held by process")
         );
-        assert!(has(&repo.root, ".github/workflows/upgrade.yml"));
+        assert!(has(&repo.root, workflow_path!("upgrade.yml")));
     }
 
     #[test]

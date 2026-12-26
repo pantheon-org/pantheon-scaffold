@@ -340,6 +340,8 @@ pub fn config_text_with(
 
 #[cfg(test)]
 mod tests {
+    use crate::workflow_path;
+
     use super::*;
     use crate::pins::{RUNNER_TOOL, count_package_imports, read_pins};
     use crate::testutil::put;
@@ -607,8 +609,8 @@ mod tests {
     fn the_duplicates_migrate_was_told_to_ignore_are_written_as_duplicate_ignore() {
         let o = InitOptions {
             duplicate_ignore: vec![
-                ".github/workflows/ai-hygiene.yml".into(),
-                ".github/workflows/sec.yml".into(),
+                workflow_path!("ai-hygiene.yml").into(),
+                workflow_path!("sec.yml").into(),
             ],
             ..opts()
         };

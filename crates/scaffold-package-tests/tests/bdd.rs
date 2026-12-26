@@ -2,6 +2,7 @@
 //! that does not set `options.bdd` renders nothing new. On, it seeds `features/`, pins the runner in `.mise.toml`, adds the `test:bdd`
 //! task there, renders the `bdd` workflow, and asks the issue forms for Given/When/Then checkbox items.
 
+use scaffold_core::workflow_path;
 use scaffold_package_tests::pkg::{content, eval, read, root};
 use scaffold_package_tests::repo::temp_dir;
 use serde_json::Value;
@@ -13,7 +14,7 @@ const RS_MANIFEST: &str = "features/Cargo.toml";
 const RS_STEPS: &str = "features/tests/bdd.rs";
 const RS_LOCK: &str = "features/Cargo.lock";
 const MISE_PINS: &str = ".mise.toml";
-const WORKFLOW: &str = ".github/workflows/bdd.yml";
+const WORKFLOW: &str = workflow_path!("ci-bdd.yml");
 const BUG_FORM: &str = ".github/ISSUE_TEMPLATE/bug_report.yml";
 const ENHANCEMENT_FORM: &str = ".github/ISSUE_TEMPLATE/enhancement.yml";
 

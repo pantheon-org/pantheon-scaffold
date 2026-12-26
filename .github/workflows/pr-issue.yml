@@ -31,7 +31,7 @@
 # issue exists before the code does. That script is rendered beside this workflow.
 #
 # Runs on every change: the description is the check, and a required check must always report.
-name: Pull Request Issue
+name: 'PR: Issue link'
 'on':
   pull_request:
     types:

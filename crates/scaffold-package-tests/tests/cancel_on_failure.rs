@@ -2,8 +2,9 @@
 //! job gets a watcher job, `<job>-cancel-run`, that needs it, runs only on `failure()` and calls `gh run cancel`. Only the watcher holds
 //! `actions: write`, so no job that builds or tests code is given a token that can manage runs (ADR-0037).
 
+use scaffold_core::workflow_path;
 use scaffold_package_tests::parse_yaml;
-use scaffold_package_tests::pkg::{actionlint, content, eval, root};
+use scaffold_package_tests::pkg::{actionlint, content, eval, root, workflow_path};
 use scaffold_package_tests::repo::temp_dir;
 use scaffold_package_tests::workflow::{Workflow, needs};
 use serde_json::{Value, json};
@@ -27,8 +28,7 @@ fn render(options: &str) -> Value {
 }
 
 fn workflow(contract: &Value, name: &str) -> Value {
-    parse_yaml(content(contract, &format!(".github/workflows/{name}.yml")))
-        .unwrap_or_else(|e| panic!("{name}: {e}"))
+    parse_yaml(content(contract, &workflow_path(name))).unwrap_or_else(|e| panic!("{name}: {e}"))
 }
 
 fn job_ids(doc: &Value) -> Vec<String> {
@@ -187,8 +187,8 @@ fn the_rendered_watchers_pass_actionlint() {
         .iter()
         .map(|n| {
             (
-                format!(".github/workflows/{n}.yml"),
-                content(&contract, &format!(".github/workflows/{n}.yml")).to_owned(),
+                workflow_path(n),
+                content(&contract, &workflow_path(n)).to_owned(),
             )
         })
         .collect();
@@ -203,7 +203,7 @@ fn the_rendered_watchers_pass_actionlint() {
 /// ci.yml is hand-written, so it carries its watchers by hand, in the shape the package renders.
 #[test]
 fn every_job_of_the_hand_written_ci_workflow_has_a_watcher() {
-    let ci = Workflow::load(".github/workflows/ci.yml");
+    let ci = Workflow::load(workflow_path!("ci.yml"));
     let pair = workflow(&render_with("", CUSTOM), "pair");
     let shape = &pair["jobs"]["a-cancel-run"];
     for (id, job) in ci.jobs() {
@@ -226,7 +226,7 @@ fn every_job_of_the_hand_written_ci_workflow_has_a_watcher() {
 /// A matrix leg that fails cancels its siblings, so the watcher of the matrix job does not wait for them to finish.
 #[test]
 fn the_matrix_jobs_of_ci_fail_fast() {
-    let ci = Workflow::load(".github/workflows/ci.yml");
+    let ci = Workflow::load(workflow_path!("ci.yml"));
     for (id, job) in ci.jobs() {
         if job["strategy"].is_object() {
             assert_ne!(job["strategy"]["fail-fast"], json!(false), "{id}");

@@ -9,7 +9,7 @@ Feature: the release dry run of a repository with a binary
     And the project "release-dry-run"
     When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
-    And the file ".github/workflows/release-dry-run.yml" contains "name: Release dry run\n"
+    And the file ".github/workflows/release-dry-run.yml" contains "name: 'Release: Dry run'\n"
     And the file ".github/workflows/release-dry-run.yml" contains "if: startsWith(github.head_ref, 'release-please--')\n"
     And the file ".github/workflows/release-dry-run.yml" contains "dist plan --output-format=json"
     And the file ".github/workflows/release-dry-run.yml" contains "matrix: ${{ fromJson(needs.plan.outputs.matrix) }}\n"
@@ -40,7 +40,7 @@ Feature: the release dry run of a repository with a binary
     When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
     And the file ".github/workflows/release-dry-run.yml" does not exist
-    And the file ".github/workflows/dist-check.yml" exists
+    And the file ".github/workflows/release-dist-check.yml" exists
 
   Scenario: a repository without a binary has no dry run
     Given a new git repository

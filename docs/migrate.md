@@ -13,7 +13,7 @@ mise lock                                          # then commit
 
 The dry run is the success check before writing: it prints one line per file and ends with `migrate: N identical, N drifted, N new, N per-repo. Nothing was written.` With `--write`, read the report and the `git diff`, then commit the result on a branch and open a pull request. A write that is refused is exit 3, with the reason and nothing written (see [Exit codes](#exit-codes)).
 
-It takes the same options as [`init`](init.md) (`--ecosystem` defaults to `typescript`, or `rust` when `--toolchain` is given; with a Rust repository set `--composite-action`, `--git-dependency-ignore` and `--features all` too when the repository does, or `dependabot.yml`, `audit-skill.yml`, `zizmor.yml` and `rust-ci.yml` will show as drifted for that reason) and needs `mise` and the `gh` CLI for the same reason: it pins a verified release. Like `init`, it writes `ecosystem` into `options`, so it needs release 0.5.2 or later, the first release that `latest` offers with that option.
+It takes the same options as [`init`](init.md) (`--ecosystem` defaults to `typescript`, or `rust` when `--toolchain` is given; with a Rust repository set `--composite-action`, `--git-dependency-ignore` and `--features all` too when the repository does, or `dependabot.yml`, `ci-audit-skill.yml`, `scan-zizmor.yml` and `ci-rust.yml` will show as drifted for that reason) and needs `mise` and the `gh` CLI for the same reason: it pins a verified release. Like `init`, it writes `ecosystem` into `options`, so it needs release 0.5.2 or later, the first release that `latest` offers with that option.
 
 ## What the report says
 
@@ -37,12 +37,12 @@ No YAML file can stop the run. A file that cannot be read as YAML is `drifted` l
 Each drifted file is explained under its line, yours against the scaffold's file, one sentence per difference:
 
 ```text
-drifted    .github/workflows/plumber.yml
+drifted    .github/workflows/scan-plumber.yml
            what differs, yours against the scaffold's file:
              - `jobs.plumber.timeout-minutes` is 30 in yours and 5 in the scaffold's
              - yours sets `jobs.plumber.permissions` to a group of 2 settings; the scaffold does not set it, so an overwrite removes it
-           --keep .github/workflows/plumber.yml: your file stays, as a Preset, and no longer follows the scaffold
-           --overwrite .github/workflows/plumber.yml: the scaffold's file replaces yours; git must hold yours
+           --keep .github/workflows/scan-plumber.yml: your file stays, as a Preset, and no longer follows the scaffold
+           --overwrite .github/workflows/scan-plumber.yml: the scaffold's file replaces yours; git must hold yours
 ```
 
 A YAML file is compared by value, so quoting, comments and layout never appear. A list or a group is counted, not printed, and a long value is cut at 60 characters. Any other file is compared by line: a line only yours has is one an overwrite removes, and a line only the scaffold's file has is one it adds. At most eight differences are named per file, then a count of the rest. The header of a Preset written by `--keep` or `--as-presets` keeps the raw comparison, and the report lists what the kept file adds ([below](#what-a-kept-file-adds)).
@@ -98,7 +98,7 @@ The report says what it found, one line each: `tool       markdown lint: markdow
 A repository often has its own workflow for a check the scaffold now renders: claude-code-personalities kept `ai-hygiene.yml`, which runs ctxharness and aislop through `mise run ctx` and `mise run slop:check`, beside the rendered aislop and agent-docs workflows. `migrate` lists such a file as `per-repo` and, on a `duplicate` line, says what it duplicates:
 
 ```text
-duplicate  .github/workflows/ai-hygiene.yml runs aislop and ctxharness in job `hygiene`, which the aislop and ctxharness Builtins also run (.github/workflows/analysis.yml). Keep the Builtins: move what only .github/workflows/ai-hygiene.yml does into a Preset, then `git rm .github/workflows/ai-hygiene.yml`. Job `hygiene` fits the analysis domain: add what it still needs there, in analysis.yml, with `Presets.amendWorkflow(workflows, "analysis", (w) -> w.addJob("<name>", new Jobs.Job { ... }))`. Or keep .github/workflows/ai-hygiene.yml: add ".github/workflows/ai-hygiene.yml" to duplicateIgnore in the options of the scaffold config (docs/migrate.md#a-workflow-that-duplicates-a-builtin)
+duplicate  .github/workflows/ai-hygiene.yml runs aislop and ctxharness in job `hygiene`, which the aislop and ctxharness Builtins also run (.github/workflows/scan-analysis.yml). Keep the Builtins: move what only .github/workflows/ai-hygiene.yml does into a Preset, then `git rm .github/workflows/ai-hygiene.yml`. Job `hygiene` fits the analysis domain: add what it still needs there, in scan-analysis.yml, with `Presets.amendWorkflow(workflows, "analysis", (w) -> w.addJob("<name>", new Jobs.Job { ... }))`. Or keep .github/workflows/ai-hygiene.yml: add ".github/workflows/ai-hygiene.yml" to duplicateIgnore in the options of the scaffold config (docs/migrate.md#a-workflow-that-duplicates-a-builtin)
 ```
 
 - **What is read.** Every workflow directly under `.github/workflows/` that the package does not render: the actions of its `uses:` values, the text of its `run:` steps, and, one step further, the mise tasks (`mise run <task>`, from `mise.toml`, `.mise.toml`, `.mise/tasks/` or `mise-tasks/`) and package scripts (`npm run`, `bun run`, `pnpm run`, `yarn run`, from `package.json`) those steps call.
@@ -152,13 +152,13 @@ With `--binary` the release is cargo-dist's: the type is `rust` and the tag-trig
 
 ## Skills the repository ships
 
-A repository that publishes an agent skill has a `skills/<name>/SKILL.md`. `init` and `migrate` look for it before they build the config. With exactly one, they write `skills = true` and `skillName = "<name>"` into the generated `scaffold.pkl`, so the scaffold renders `audit-skill.yml` and the skill lines of `SECURITY.md` and the review-bot config, and report it with a line: `skill      skills/personality/SKILL.md: skills = true, skillName = "personality": the scaffold audits it, and the first audit can fail below B`. With several, the command stops with a usage error that names them; choose one with `--skills --skill-name <name>`. `--skill-name` given on the command line is used as it is, and the folders are not read.
+A repository that publishes an agent skill has a `skills/<name>/SKILL.md`. `init` and `migrate` look for it before they build the config. With exactly one, they write `skills = true` and `skillName = "<name>"` into the generated `scaffold.pkl`, so the scaffold renders `ci-audit-skill.yml` and the skill lines of `SECURITY.md` and the review-bot config, and report it with a line: `skill      skills/personality/SKILL.md: skills = true, skillName = "personality": the scaffold audits it, and the first audit can fail below B`. With several, the command stops with a usage error that names them; choose one with `--skills --skill-name <name>`. `--skill-name` given on the command line is used as it is, and the folders are not read.
 
 A skill under `.agents/skills/<name>/SKILL.md` is a development skill, for the people working on the repository. It is listed (`skill      .agents/skills/dev/SKILL.md: a development skill, reported and not audited`) and changes no option.
 
-The audit grades the skill, so the first `audit-skill.yml` run on a repository adopted this way can fail below B. Read the grade, then improve the skill or set `skillGate` ([adopting.md](adopting.md#the-options)).
+The audit grades the skill, so the first `ci-audit-skill.yml` run on a repository adopted this way can fail below B. Read the grade, then improve the skill or set `skillGate` ([adopting.md](adopting.md#the-options)).
 
-`doctor`, `check` and `render` warn about a repository that ships an end-user skill and renders no `audit-skill.yml`, which is the repository adopted before this was written, or one that set `skills = false`: `warning: skills/personality/SKILL.md is an agent skill this repository ships, and options.skills is off, so nothing audits it. Fix: add `skills = true` and `skillName = "personality"` to options in scaffold.pkl, then render.` The warning never changes the verdict. The detection is `crates/scaffold-core/src/skills.rs`.
+`doctor`, `check` and `render` warn about a repository that ships an end-user skill and renders no `ci-audit-skill.yml`, which is the repository adopted before this was written, or one that set `skills = false`: `warning: skills/personality/SKILL.md is an agent skill this repository ships, and options.skills is off, so nothing audits it. Fix: add `skills = true` and `skillName = "personality"` to options in scaffold.pkl, then render.` The warning never changes the verdict. The detection is `crates/scaffold-core/src/skills.rs`.
 
 ## Keeping drifted files: `--as-presets`
 
@@ -167,7 +167,7 @@ pantheon-scaffold migrate --toolchain 1.96.1 --as-presets           # lists the 
 pantheon-scaffold migrate --toolchain 1.96.1 --write --as-presets   # writes them, scaffold.pkl and the new files
 ```
 
-Each drifted file becomes one Preset under `.scaffold/presets/`, listed in the config as `presets/<name>.pkl` and named after the file (`presets/aislop.pkl` for `.github/workflows/aislop.yml`; a name already taken gets `-2`, `-3`). The Preset holds the whole file as it was and replaces the Builtin's file with it. Its header lists what differed when it was written. `scaffold.pkl` imports it, lists it under `presets { }` and applies it, as in [presets.md](presets.md), so `check` lists it, the manifest records its hash, `upgrade` moves its package import, and `detach` leaves it alone.
+Each drifted file becomes one Preset under `.scaffold/presets/`, listed in the config as `presets/<name>.pkl` and named after the file (`presets/aislop.pkl` for `.github/workflows/scan-aislop.yml`; a name already taken gets `-2`, `-3`). The Preset holds the whole file as it was and replaces the Builtin's file with it. Its header lists what differed when it was written. `scaffold.pkl` imports it, lists it under `presets { }` and applies it, as in [presets.md](presets.md), so `check` lists it, the manifest records its hash, `upgrade` moves its package import, and `detach` leaves it alone.
 
 A Preset made this way is a **fork**: the file no longer follows the Builtin when the package changes. That is the price of keeping it as it was. To follow the Builtin again, delete the Preset, take it out of `scaffold.pkl` and render.
 
@@ -215,16 +215,16 @@ It replaces every drifted file you did not name with `--keep`. To keep some and 
 
 **Read the difference first.** `migrate` cannot tell a stale file from a change someone made on purpose. The dry run lists each drifted file with its differences, and nothing is replaced until you add `--write`.
 
-**Set every option first.** A file that drifts because an option is missing (`--composite-action`, `--git-dependency-ignore` and `--features all`) is not stale. `--accept-builtins` would replace it with the wrong render. The dev-kit's `rust-ci.yml` is the known case: run `migrate --features all` first, and check that `rust-ci.yml` is `identical` before you accept the rest.
+**Set every option first.** A file that drifts because an option is missing (`--composite-action`, `--git-dependency-ignore` and `--features all`) is not stale. `--accept-builtins` would replace it with the wrong render. The dev-kit's `ci-rust.yml` is the known case: run `migrate --features all` first, and check that `ci-rust.yml` is `identical` before you accept the rest.
 
 It is for first adoption. It does not change files a manifest already records, and it cannot be combined with `--as-presets` or used with `init`; `--keep` and `--overwrite` are `migrate` only too. The decisions behind it are in [migrate-accept-builtins-design.md](migrate-accept-builtins-design.md).
 
 ## Files a replaced file leaves behind: `--remove-orphans`
 
-A workflow the scaffold replaces may have run scripts of its own that the scaffold's workflow does not: the old `plumber.yml` ran `.github/workflows/scripts/plumber-gate.sh`, the rendered one runs `.github/scripts/plumber-gate.sh`. After the write nothing runs the old script, and nothing would say so. `migrate` does:
+A workflow the scaffold replaces may have run scripts of its own that the scaffold's workflow does not: the old `scan-plumber.yml` ran `.github/workflows/scripts/plumber-gate.sh`, the rendered one runs `.github/scripts/plumber-gate.sh`. After the write nothing runs the old script, and nothing would say so. `migrate` does:
 
 ```text
-orphaned   .github/workflows/scripts/plumber-gate.sh: named by .github/workflows/plumber.yml, which the scaffold's file replaces, and by nothing that stays
+orphaned   .github/workflows/scripts/plumber-gate.sh: named by .github/workflows/scan-plumber.yml, which the scaffold's file replaces, and by nothing that stays
            --remove-orphans with --write deletes the 1 orphaned file(s); git must hold them
 ```
 

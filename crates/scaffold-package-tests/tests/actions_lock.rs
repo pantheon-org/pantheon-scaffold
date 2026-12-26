@@ -2,13 +2,14 @@
 //! regenerates the lock in the consumer upgrade pull request. Off by default (`options.actionsLock`), so a consumer that does not opt in
 //! gets nothing.
 
+use scaffold_core::workflow_path;
 use scaffold_package_tests::parse_yaml;
 use scaffold_package_tests::pkg::{actionlint, content, eval, root};
 use scaffold_package_tests::repo::temp_dir;
 use serde_json::{Value, json};
 
-const WORKFLOW: &str = ".github/workflows/actions-lock.yml";
-const UPGRADE: &str = ".github/workflows/upgrade-scaffold.yml";
+const WORKFLOW: &str = workflow_path!("ci-actions-lock.yml");
+const UPGRADE: &str = workflow_path!("repo-upgrade-scaffold.yml");
 
 fn config(options: &str, files: bool) -> String {
     let files = if files {
@@ -110,7 +111,7 @@ fn the_verify_action_is_pinned_to_its_verify_tag() {
 fn the_option_renders_a_verify_job_on_every_pull_request_and_push_to_main() {
     let contract = on();
     let workflow = workflow(&contract, WORKFLOW);
-    assert_eq!(workflow["name"], "Actions lock");
+    assert_eq!(workflow["name"], "CI: Actions lock");
     assert_eq!(workflow["permissions"], json!({ "contents": "read" }));
     assert_eq!(workflow["on"]["push"]["branches"], json!(["main"]));
     assert!(workflow["on"]["pull_request"].is_object());

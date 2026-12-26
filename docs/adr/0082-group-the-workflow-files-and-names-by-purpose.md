@@ -10,7 +10,7 @@ The package renders about forty workflows into one folder, and GitHub loads them
 
 ## Decision
 
-Every workflow of the package belongs to one of five groups, `CI`, `PR`, `Release`, `Scan` and `Repo`. Its file name starts with the group (`ci-rust.yml`) and its `name:` starts with the same group and a colon (`CI: Rust`). `release.yml` keeps its name, and workflow keys and job names do not change.
+Every workflow of the package belongs to one of five groups, `CI`, `PR`, `Release`, `Scan` and `Repo`. Its file name starts with the group (`ci-rust.yml`) and its `name:` starts with the same group and a colon (`CI: Rust`). The agent gate's trigger keeps its file and name, because the gate listens for it from the default branch and the pull request that renamed it could never get its required `Agent Policy` status. `release.yml` keeps its name, and workflow keys and job names do not change.
 
 ## Alternatives considered
 

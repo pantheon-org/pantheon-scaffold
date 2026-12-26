@@ -122,14 +122,14 @@
     },
     ".github/renovate.json5": {
       "class": "owned",
-      "hash": "8c875b818d2c578b87e696c02947f782b6a51fb19f4d89dfc42ff37abeaa8f96",
+      "hash": "9301c8c3c894f68c944eb6413bb79574ae821c95267602955aebbabcd005decc",
       "builtins": [
         "renovate"
       ]
     },
     ".github/scripts/agent-policy-gate.sh": {
       "class": "owned",
-      "hash": "54ac1e0eefd028187f8995af27a6ce000b4454221537a2ad92b251f3664fdfcf",
+      "hash": "0c6cd3259b35be9aafd355ab6e027c6764a52c8c0dc3718c6400910fbc73f5c3",
       "builtins": [
         "agent-policy"
       ]
@@ -397,6 +397,13 @@
         "sync-labels"
       ]
     },
+    ".github/workflows/agent-policy-trigger.yml": {
+      "class": "owned",
+      "hash": "d5cf9267cc78284ba2c67bf3d856da98603a6bb8a377cd40a54f389480dabc6c",
+      "builtins": [
+        "agent-policy"
+      ]
+    },
     ".github/workflows/ci-commit-types.yml": {
       "class": "owned",
       "hash": "e55788a7acd5fc598f2c7cf2daf0e9b1a5d98003b0117f0a72f7d19f55217da7",
@@ -431,16 +438,9 @@
         "scaffold-check"
       ]
     },
-    ".github/workflows/pr-agent-policy-trigger.yml": {
-      "class": "owned",
-      "hash": "34a2f8de67da1aa2453a8a826554b4ec4801717de045a5fac204d90df7129cf3",
-      "builtins": [
-        "agent-policy"
-      ]
-    },
     ".github/workflows/pr-agent-policy.yml": {
       "class": "owned",
-      "hash": "56c1ec2b36284f18caac7d0c3a1192e6f9b8942a9f7db5459474794747d72625",
+      "hash": "a546dcd6652c9a79286690fda47279ca2fcad355abca37face2d080e747e10c6",
       "builtins": [
         "agent-policy"
       ]
@@ -461,7 +461,7 @@
     },
     ".github/workflows/pr-checks-summary.yml": {
       "class": "owned",
-      "hash": "f5bfb40451433cc0e35167a3ee5e7e93871de00301f2d4f835f37210084f6413",
+      "hash": "c9fdfea8e3ea060df00b7e33ee0be6e2dfbcf8948c9a90910d4a8ecc6993c6ad",
       "builtins": [
         "checks-summary"
       ]

@@ -297,7 +297,7 @@ mise x -- pantheon-scaffold upgrade NEWVERSION
 
 It verifies the new release's attestation first, then rewrites the `amends` line, **every import of the package**, and the runner pin in one step, runs `mise install` and `mise lock`, and renders with the new runner. Success is the second command exiting 0, with the pins, the lock file and the rendered files updated; run `mise x -- pantheon-scaffold check scaffold.pkl` and expect exit 0, then commit. If `mise` fails, everything is put back. If the final render is refused, the pins stay updated: fix what it reports and run `render` again.
 
-**The workflow files and their names are grouped by purpose ([ADR-0082](adr/0082-group-the-workflow-files-and-names-by-purpose.md), [#391](https://github.com/pantheon-org/pantheon-scaffold/issues/391), [#392](https://github.com/pantheon-org/pantheon-scaffold/issues/392), breaking).** A file name starts with its group (`ci-`, `pr-`, `release-`, `scan-`, `repo-`) and the `name:` in the Actions sidebar starts with the same group (`CI: Rust`). `upgrade` moves the workflow files with `git mv` and re-renders them; commit the move. Job names, which required status checks use, do not change, and neither does `release.yml` or any key in your config or Presets.
+**The workflow files and their names are grouped by purpose ([ADR-0082](adr/0082-group-the-workflow-files-and-names-by-purpose.md), [#391](https://github.com/pantheon-org/pantheon-scaffold/issues/391), [#392](https://github.com/pantheon-org/pantheon-scaffold/issues/392), breaking).** A file name starts with its group (`ci-`, `pr-`, `release-`, `scan-`, `repo-`) and the `name:` in the Actions sidebar starts with the same group (`CI: Rust`). The one exception is the agent gate's trigger, which keeps `agent-policy-trigger.yml` and `Agent Policy trigger`: the gate listens for it from the default branch, so a renamed one would leave the upgrade's own pull request without its `Agent Policy` status. `upgrade` moves the workflow files with `git mv` and re-renders them; commit the move. Job names, which required status checks use, do not change, and neither does `release.yml` or any key in your config or Presets.
 
 By hand, where you have them:
 
@@ -322,7 +322,6 @@ The old and new file names and workflow names:
 | `actions-lock.yml` | `ci-actions-lock.yml` | Actions lock | CI: Actions lock |
 | `agent-docs.yml` | `ci-agent-docs.yml` | Agent docs | CI: Agent docs |
 | `agent-policy.yml` | `pr-agent-policy.yml` | Agent Policy | PR: Agent policy |
-| `agent-policy-trigger.yml` | `pr-agent-policy-trigger.yml` | Agent Policy trigger | PR: Agent policy trigger |
 | `agnix.yml` | `scan-agnix.yml` | agnix | Scan: agnix |
 | `aislop.yml` | `scan-aislop.yml` | aislop | Scan: aislop |
 | `analysis.yml` | `scan-analysis.yml` | analysis | Scan: Analysis |

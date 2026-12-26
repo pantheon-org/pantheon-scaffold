@@ -14,5 +14,5 @@ ignores:
     file: .github/workflows/pr-agent-policy.yml
     reason: every requested run judges the head it was requested for, so none may be cancelled (ADR-0077)
   - rule: concurrency-limits
-    file: .github/workflows/pr-agent-policy-trigger.yml
+    file: .github/workflows/agent-policy-trigger.yml
     reason: the job only starts the gate, and a cancelled run would tell it nothing different

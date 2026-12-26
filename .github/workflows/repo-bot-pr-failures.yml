@@ -22,7 +22,7 @@ name: "Repo: Bot PR failures"
 'on': # zizmor: ignore[dangerous-triggers] runs from main only, checks out only .github/scripts from main, and executes nothing from a pull request
   workflow_run:
     workflows:
-    - "PR: Agent policy trigger"
+    - "Agent Policy trigger"
     - "Scan: Analysis"
     - "Scan: arbitre"
     - "Scan: cargo-deny"

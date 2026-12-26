@@ -21,7 +21,7 @@ name: 'PR: Checks summary'
     - 'Scan: cargo-deny'
     - 'CI: No cache files'
     - 'CI: Conflict markers'
-    - 'PR: Agent policy trigger'
+    - Agent Policy trigger
     - 'PR: Agent policy'
     - arbitre
     types:
@@ -57,5 +57,5 @@ jobs:
         PR_NUMBER: ${{ github.event.workflow_run.pull_requests[0].number }}
         HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
         GATE_TITLE: '${{ github.event.workflow.name == ''PR: Agent policy'' && github.event.workflow_run.display_title || '''' }}'
-        WORKFLOWS: 'Scan: Secrets,PR: Label conflicts,CI: Commit types,PR: Title,PR: Issue link,Scan: Analysis,PR: Agent,CI: Testing,Scan: cargo-deny,CI: No cache files,CI: Conflict markers,PR: Agent policy trigger,PR: Agent policy,arbitre'
+        WORKFLOWS: 'Scan: Secrets,PR: Label conflicts,CI: Commit types,PR: Title,PR: Issue link,Scan: Analysis,PR: Agent,CI: Testing,Scan: cargo-deny,CI: No cache files,CI: Conflict markers,Agent Policy trigger,PR: Agent policy,arbitre'
         TOOLS: '{"agnix":{"hint":"the pull request introduces agnix errors","report":true},"Plumber Score":{"report":true},"ctxharness":{"hint":"the agent docs name something that no longer holds","report":true},"betterleaks":{"report":true},"Scaffold check":{"hint":"run `pantheon-scaffold render scaffold.pkl` and commit the result","report":true},"Agent Policy":{"hint":"the diff needs a person''s approval","status":true}}'

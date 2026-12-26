@@ -13,7 +13,7 @@ set -euo pipefail
 policy=${POLICY:-.scaffold/agent-policy.conf}
 dir=$(dirname "$0")
 context="Agent Policy"
-trigger=pr-agent-policy-trigger.yml
+trigger=agent-policy-trigger.yml
 posted=false
 
 post() {

@@ -29,11 +29,33 @@ A shallow checkout is allowed. `--force` overrides a hand-edit refusal only, nev
 
 One exception applies to a `render` ([ADR-0076](adr/0076-let-a-render-through-on-the-scaffolds-own-uncommitted-changes.md)). While the scaffold is part-way through its own change (the package version in the config differs from the committed one, as after `upgrade`, or the move to `.scaffold/` is staged), uncommitted changes to the config, the Presets, `.mise.toml`, `mise.lock` and the manifest do not count, for the orphan deletion or for the layout move. A file that is to be deleted must still be unchanged, and any other uncommitted change still refuses. `migrate` and `detach` make no exception.
 
+A second exception lets a `render` finish one that was interrupted: see [Hand edits and an interrupted render](#hand-edits-and-an-interrupted-render).
+
 ## Moving a retired layout
 
 A consumer's root `scaffold.pkl` and root `presets/` are retired ([ADR-0062](adr/0062-keep-a-consumers-scaffold-files-under-scaffold-and-move-them-on-render.md)). Before it evaluates the config, `render` moves them to `.scaffold/config.pkl` and `.scaffold/presets/` with `git mv`, printing `move      <from> -> <to>`, and rewrites the imports the move breaks: the moved config's relative imports outside `presets/` gain a `../`, a moved Preset's `../` imports gain another, and a root config whose Presets moved points at `.scaffold/presets/`. It moves only when the move guard passes: the same checks as the delete guard (a git work tree, a clean tracked tree, tracked paths), with the exception for the scaffold's own changes described above. When the guard refuses, nothing moves and `render` says why and goes on from the old paths. A retired path whose new place already exists is refused with exit 3, naming both, and nothing is written. `--dry-run` prints the moves and moves nothing. The package's own repository, whose config amends a `Config.pkl` inside its root beside a `PklProject`, is never moved ([ADR-0064](adr/0064-leave-the-packages-own-repository-out-of-the-scaffold-layout.md)).
 
 `--dry-run` prints the same plan, deletions and guard refusals included, and changes nothing.
+
+## Hand edits and an interrupted render
+
+`render` writes the files first and the manifest last, so a run that fails part-way (a folder it cannot write to, a full disk) leaves new files beside a manifest that still holds the old hashes. The next render therefore compares each owned file with its new content before it compares it with the recorded hash. A file that already equals the render is `unchanged` and its new hash is recorded, so fixing the cause and running `render` again finishes the work without `--force`. The same holds for a seed that becomes owned.
+
+An owned file that differs from both the render and the recorded hash was edited by hand: the run is refused, unless `--force`, and nothing is written.
+
+A `render` also finishes the moves and the deletions of an interrupted one ([ADR-0082](adr/0082-let-a-render-finish-an-interrupted-one.md)):
+
+- A file already moved, whose manifest entry is still at the old path, is judged at the new path with that entry. A hand edit still refuses, and a seed keeps the consumer's content.
+- A moved pkl module may still be imported from its old path by a seeded pkl file at the root, such as `hk.pkl`, when the run stopped between the move and that rewrite. The next render rewrites the import.
+- The delete guard does not count an owned file that already equals the render, a recorded orphan that is already gone, a declared move whose staged content is what was committed at the old path, or a seeded pkl file that differs from the last commit only in the imports such a move rewrites. Any other uncommitted change still refuses, and the refusal names only that change: a seed edited since it was moved or since its imports were rewritten, a file with other content staged, a file the config does not render. `migrate` and `detach` make no such exception.
+
+These interruptions still need a person:
+
+- The runner was killed while it wrote the manifest, so the file is not valid JSON. The next render stops with an error; restore the file from git, or run `render --repair`.
+- The runner was killed after it wrote `.scaffold/manifest.json` and before it deleted `.pkl-gen/manifest.json`. The next render names both; delete the old one.
+- The runner was killed and its lock is still there. See [Locking](#locking) for when it counts as stale.
+- The runner was killed while it rewrote the imports of a seeded file, which can leave the file cut short. The delete guard refuses it, but it runs only when a file is to be deleted. Restore the file from git before you render again.
+- The config changed again before the next render, so a written file equals neither the recorded hash nor the new render. Restore the file from git, or use `--force`.
 
 ## Executable bit
 

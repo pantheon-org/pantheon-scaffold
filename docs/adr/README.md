@@ -103,6 +103,6 @@ Where the other kinds of record live:
 | [0084](0084-group-the-workflow-files-and-names-by-purpose.md) | Group the workflow files and names by purpose | Accepted | 2026-12-25 |
 | [0082](0082-let-a-render-finish-an-interrupted-one.md) | Let a render finish an interrupted one | Accepted | 2026-12-26 |
 | [0083](0083-split-the-oversized-modules-by-command-and-hold-a-module-to-1000-lines.md) | Split the oversized modules by command and hold a module to 1,000 production lines | Accepted | 2026-12-26 |
-| [0085](0085-render-a-jobs-steps-as-a-local-action-after-presets-apply.md) | Render a job's steps as a local action after Presets apply | Proposed | 2026-12-26 |
-| [0086](0086-retry-an-outage-once-and-offer-a-re-run-from-the-pull-request.md) | Retry an outage once and offer a re-run from the pull request | Proposed | 2026-12-26 |
+| [0085](0085-render-a-jobs-steps-as-a-local-action-after-presets-apply.md) | Render a job's steps as a local action after Presets apply | Accepted | 2026-12-26 |
+| [0086](0086-retry-an-outage-once-and-offer-a-re-run-from-the-pull-request.md) | Retry an outage once and offer a re-run from the pull request | Accepted | 2026-12-26 |
 | [0087](0087-give-the-packages-own-repository-the-consumers-manifest-path-and-config-name.md) | Give the package's own repository the consumers' manifest path and config name | Proposed | 2026-12-26 |

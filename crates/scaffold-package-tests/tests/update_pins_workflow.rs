@@ -134,7 +134,11 @@ fn the_only_secret_is_the_app_key_it_is_read_in_the_update_job_only_and_the_defa
 #[test]
 fn every_action_is_pinned_by_a_40_character_sha_and_checkout_keeps_no_credentials() {
     let pinned = Regex::new(r"@[0-9a-f]{40}$").unwrap();
-    for step in all_steps().into_iter().filter(|s| !uses_of(s).is_empty()) {
+    // A local action has no commit to pin: it is the one of the commit that was checked out.
+    for step in all_steps()
+        .into_iter()
+        .filter(|s| !uses_of(s).is_empty() && !uses_of(s).starts_with("./"))
+    {
         assert!(pinned.is_match(uses_of(step)), "{}", uses_of(step));
     }
     let checkouts: Vec<&Value> = all_steps()
@@ -333,7 +337,10 @@ fn the_pins_job_checks_both_binaries_before_it_runs_either_and_in_this_order_upd
 
 #[test]
 fn the_pins_job_installs_the_pinned_tools_from_the_lock_file_and_runs_the_runner_under_them() {
-    let install = index_of("pins", "mise install --locked");
+    let install = steps("pins")
+        .iter()
+        .position(|s| uses_of(s) == "./.github/actions/setup-mise")
+        .expect("the pins job sets mise up");
     let render = index_of("pins", "tool/pantheon-scaffold\" render");
     assert!(install < render);
     assert!(run_of(&steps("pins")[render]).contains(
@@ -416,6 +423,7 @@ fn the_update_job_runs_no_tool_no_pkl_no_mise_and_no_cargo() {
         }
         assert!(
             !uses_of(step).starts_with("jdx/mise-action@")
+                && !uses_of(step).starts_with("./")
                 && !uses_of(step).starts_with("actions/download-artifact@")
                 || step["with"]["name"] == "pin-update"
         );

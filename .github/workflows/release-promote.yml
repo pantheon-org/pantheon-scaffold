@@ -53,11 +53,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # rustup is preinstalled on GitHub-hosted runners. The version must match rust-toolchain.toml.
-      - name: Install the Rust toolchain
-        run: |
-          rustup toolchain install 1.96.1 --profile minimal
-          rustup default 1.96.1
+      - uses: ./.github/actions/setup-rust
       - name: Build the release tool
         id: build
         run: |

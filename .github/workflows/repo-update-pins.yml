@@ -52,11 +52,7 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-      # rustup is preinstalled on GitHub-hosted runners. The version must match rust-toolchain.toml.
-      - name: Install the Rust toolchain
-        run: |
-          rustup toolchain install 1.96.1 --profile minimal
-          rustup default 1.96.1
+      - uses: ./.github/actions/setup-rust
       - name: Build the release tool and the runner
         id: build
         run: |
@@ -103,13 +99,7 @@ jobs:
           echo "$EXPECTED  $RUNNER_TEMP/tool/scaffold-release" | sha256sum --check --strict -
           echo "$EXPECTED_RUNNER  $RUNNER_TEMP/tool/pantheon-scaffold" | sha256sum --check --strict -
           chmod +x "$RUNNER_TEMP/tool/scaffold-release" "$RUNNER_TEMP/tool/pantheon-scaffold"
-      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
-        with:
-          version: 2026.10.25
-          install: false
-          cache: false
-      - name: Install the pinned tools from the lock file
-        run: mise install --locked
+      - uses: ./.github/actions/setup-mise
       - name: Check every pin and rewrite the ones that moved
         env:
           GITHUB_TOKEN: ${{ github.token }}

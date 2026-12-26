@@ -380,23 +380,12 @@ fn verify_release_runs_the_smoke_suite_on_the_published_macos_binary() {
 fn each_build_installs_the_pinned_rust_toolchain_builds_with_the_release_tool_and_uploads_its_own_binary()
  {
     let steps = WF.steps("build");
-    let toolchain = steps
-        .iter()
-        .find(|s| run_of(s).contains("rustup toolchain install"))
-        .expect("the toolchain step");
-    // Every version in the step, the one installed and the one made the default, is the one rust-toolchain.toml pins.
-    let channel = Regex::new(r#"channel\s*=\s*"([^"]+)""#)
-        .unwrap()
-        .captures(&read("rust-toolchain.toml"))
-        .expect("a channel")[1]
-        .to_owned();
-    assert!(Regex::new(r"^\d+\.\d+\.\d+$").unwrap().is_match(&channel));
-    let versions: Vec<&str> = Regex::new(r"\d+\.\d+\.\d+")
-        .unwrap()
-        .find_iter(run_of(toolchain))
-        .map(|m| m.as_str())
-        .collect();
-    assert_eq!(versions, [channel.as_str(), channel.as_str()]);
+    // The composite action reads the version from rust-toolchain.toml (`own_setup_actions.rs`), so the step names none.
+    assert!(
+        steps
+            .iter()
+            .any(|s| uses_of(s) == "./.github/actions/setup-rust")
+    );
     let build = steps
         .iter()
         .find(|s| run_of(s).contains("scaffold-release${{ matrix.exe }} build-rust"))
@@ -437,7 +426,7 @@ fn installs_zig_through_mise_and_reads_no_archive(job: &Value) {
     assert!(
         steps_of(job)
             .iter()
-            .any(|s| run_of(s) == "mise install --locked")
+            .any(|s| uses_of(s) == "./.github/actions/setup-mise" && s["with"].is_null())
     );
     let joined = steps_of(job)
         .iter()

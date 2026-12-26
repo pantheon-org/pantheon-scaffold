@@ -163,16 +163,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # rustup is preinstalled on GitHub-hosted runners. The version must match rust-toolchain.toml.
-      - name: Install the Rust toolchain
-        run: |
-          rustup toolchain install 1.96.1 --profile minimal
-          rustup default 1.96.1
-      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+      - uses: ./.github/actions/setup-rust
+      - uses: ./.github/actions/setup-mise
         with:
-          version: 2026.10.25
-          install: false
-          cache: false
+          install: "false"
       - uses: ./.github/actions/mitts
       - name: Build the release tool
         run: bash .github/scripts/mitts-or-cargo.sh build -p scaffold-release --locked
@@ -196,16 +190,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # rustup is preinstalled on GitHub-hosted runners. The version must match rust-toolchain.toml.
-      - name: Install the Rust toolchain
-        run: |
-          rustup toolchain install 1.96.1 --profile minimal
-          rustup default 1.96.1
-      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+      - uses: ./.github/actions/setup-rust
+      - uses: ./.github/actions/setup-mise
         with:
-          version: 2026.10.25
-          install: false
-          cache: false
+          install: "false"
       - uses: ./.github/actions/mitts
       - name: Build the release tool
         run: bash .github/scripts/mitts-or-cargo.sh build -p scaffold-release --locked
@@ -230,18 +218,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
-        with:
-          version: 2026.10.25
-          install: false
-          cache: false
-      - name: Install the Rust toolchain
-        run: |
-          rustup toolchain install 1.96.1 --profile minimal
-          rustup default 1.96.1
+      - uses: ./.github/actions/setup-mise
+      - uses: ./.github/actions/setup-rust
       - uses: ./.github/actions/mitts
-      - name: Install the pinned tools from the lock file
-        run: mise install --locked
       - name: Build the CLIs
         run: bash .github/scripts/mitts-or-cargo.sh build --locked -p scaffold-cli -p scaffold-release
       - name: Check the reference pages and lint the specs
@@ -262,13 +241,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
-        with:
-          version: 2026.10.25
-          install: false
-          cache: false
-      - name: Install the pinned tools from the lock file
-        run: mise install --locked
+      - uses: ./.github/actions/setup-mise
       - name: Lint the Markdown
         run: mise x -- rumdl check .
       # Internal links and anchors only, with no network: an external link is checked weekly by repo-links.yml, so a third party that is
@@ -336,13 +309,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
-        with:
-          version: 2026.10.25
-          install: false
-          cache: false
-      - name: Install the pinned tools from the lock file
-        run: mise install --locked
+      - uses: ./.github/actions/setup-mise
       - name: Lint the workflows
         run: mise x -- actionlint
       - name: Evaluate every pkl module
@@ -391,21 +358,15 @@ jobs:
             echo "run=false" >> "$GITHUB_OUTPUT"
             echo "No mutated Rust source changed: mutation testing is skipped." >> "$GITHUB_STEP_SUMMARY"
           fi
-      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+      - uses: ./.github/actions/setup-mise
         if: steps.diff.outputs.run == 'true'
         with:
-          version: 2026.10.25
-          install: false
-          cache: false
-      - name: Install the pinned tools from the lock file
+          # The package tests run `hk`, which is a lazy pin (no Intel macOS build).
+          args: --include-lazy
+      - uses: ./.github/actions/setup-rust
         if: steps.diff.outputs.run == 'true'
-        # --include-lazy: the package tests run `hk`, which is a lazy pin (no Intel macOS build).
-        run: mise install --locked --include-lazy
-      - name: Install the Rust toolchain
-        if: steps.diff.outputs.run == 'true'
-        run: |
-          rustup toolchain install 1.96.1 --profile minimal --component rustfmt,clippy
-          rustup default 1.96.1
+        with:
+          components: rustfmt,clippy
       - name: Cache cargo-mutants
         id: cache
         if: steps.diff.outputs.run == 'true'
@@ -465,18 +426,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
-        with:
-          version: 2026.10.25
-          install: false
-          cache: false
-      - name: Install the pinned tools from the lock file
-        run: mise install --locked
-      # rustup is preinstalled on GitHub-hosted runners. The version must match rust-toolchain.toml.
-      - name: Install the Rust toolchain
-        run: |
-          rustup toolchain install 1.96.1 --profile minimal
-          rustup default 1.96.1
+      - uses: ./.github/actions/setup-mise
+      - uses: ./.github/actions/setup-rust
       - uses: ./.github/actions/mitts
       - name: Build the Rust runner
         run: bash .github/scripts/mitts-or-cargo.sh build -p scaffold-cli --locked
@@ -505,18 +456,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
-        with:
-          version: 2026.10.25
-          install: false
-          cache: false
-      - name: Install the pinned tools from the lock file
-        run: mise install --locked
-      # rustup is preinstalled on GitHub-hosted runners. The version must match rust-toolchain.toml.
-      - name: Install the Rust toolchain
-        run: |
-          rustup toolchain install 1.96.1 --profile minimal
-          rustup default 1.96.1
+      - uses: ./.github/actions/setup-mise
+      - uses: ./.github/actions/setup-rust
       - uses: ./.github/actions/mitts
       - name: Build the Rust runner
         run: bash .github/scripts/mitts-or-cargo.sh build -p scaffold-cli --locked
@@ -560,22 +501,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
-        with:
-          version: 2026.10.25
-          install: false
-          cache: false
       # Windows has fewer entries in mise.lock than Linux and macOS: mise installs, and `mise x` loads, only the tools named here.
       - name: Limit mise to the tools this machine has locked
         if: matrix.mise_tools
         run: echo "MISE_ENABLE_TOOLS=${{ matrix.mise_tools }}" >> "$GITHUB_ENV"
-      - name: Install the pinned tools from the lock file
-        run: mise install --locked
-      # rustup is preinstalled on GitHub-hosted runners. The version must match rust-toolchain.toml.
-      - name: Install the Rust toolchain
-        run: |
-          rustup toolchain install 1.96.1 --profile minimal
-          rustup default 1.96.1
+      - uses: ./.github/actions/setup-mise
+      - uses: ./.github/actions/setup-rust
       - name: Build the Rust release tool
         run: cargo build --release --locked -p scaffold-release
       - name: Build the release binary

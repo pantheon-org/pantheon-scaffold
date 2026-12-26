@@ -1,0 +1,29 @@
+# The mise setup of this repository's own workflows (#393): the one place that pins mise-action and the mise version. The job
+# checks out first. `MISE_ENV` and `MISE_ENABLE_TOOLS` are read from the job's environment. The rendered workflows do not use
+# this: they share their setup through pkl/Builtins/Shared.pkl.
+name: setup-mise
+description: Set up mise and install the pinned tools from the lock file
+
+inputs:
+  install:
+    description: Set to "false" to set up mise and install nothing
+    default: "true"
+  args:
+    description: Arguments added to `mise install --locked`, such as `--include-lazy` or a tool name
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+      with:
+        version: 2026.10.25
+        install: false
+        cache: false
+    - name: Install the pinned tools from the lock file
+      if: inputs.install == 'true'
+      shell: bash
+      env:
+        ARGS: ${{ inputs.args }}
+      # shellcheck disable=SC2086 # ARGS holds several words
+      run: mise install --locked $ARGS

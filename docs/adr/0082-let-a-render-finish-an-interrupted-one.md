@@ -1,8 +1,8 @@
 # ADR-0082: Let a render finish an interrupted one
 
-- **Status:** Proposed
-- **Date:** 2026-12-25
-- **Provenance:** The owner asked for both remaining interrupted-render cases to be fixed in [#897](https://github.com/pantheon-org/pantheon-scaffold/issues/897). The design is the author's, and the owner has not yet accepted this record.
+- **Status:** Accepted
+- **Date:** 2026-12-26
+- **Provenance:** The owner asked for both remaining interrupted-render cases to be fixed in [#897](https://github.com/pantheon-org/pantheon-scaffold/issues/897). The design is the author's, and the owner accepted this record on 2026-12-26.
 
 ## Context
 

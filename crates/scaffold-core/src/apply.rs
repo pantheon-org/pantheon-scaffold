@@ -1147,8 +1147,18 @@ mod tests {
         run_with(&next, &repo.root, resume());
         let whole = outcome(&repo.root);
         let (repo, next) = moves_writes_and_deletes();
-        let mut stops = 0;
-        while stop_after(&next, &repo.root, 1) > 0 {
+        let (mut stops, mut left) = (0, usize::MAX);
+        loop {
+            let changes = stop_after(&next, &repo.root, 1);
+            if changes == 0 {
+                break;
+            }
+            // A stop that leaves no fewer changes would loop for ever.
+            assert!(
+                changes < left,
+                "after {stops}: {changes} changes left, was {left}"
+            );
+            left = changes;
             stops += 1;
             let dry_run = true;
             let planned = run_with(

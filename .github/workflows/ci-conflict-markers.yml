@@ -35,7 +35,8 @@ jobs:
       with:
         persist-credentials: false
     - name: Check no tracked file holds a merge-conflict marker
-      run: bash .github/scripts/check-conflict-markers.sh --tracked    - name: Fake a download outage (live test of the re-run checkbox, never merge)
+      run: bash .github/scripts/check-conflict-markers.sh --tracked
+    - name: Fake a download outage (live test of the re-run checkbox, never merge)
       run: |-
         echo 'curl: (22) The requested URL returned error: 503'
         exit 1

@@ -1,5 +1,6 @@
 //! The contract: the one JSON document the pkl package renders and the runner reads.
 
+use crate::paths::WORKFLOWS_PREFIX;
 use serde::{Deserialize, Serialize};
 
 pub const SUPPORTED_SCHEMA_VERSION: u32 = 4;
@@ -136,6 +137,16 @@ pub struct FileMove {
     pub manual: Option<String>,
 }
 
+/// A workflow the package has given a new `name:` (ADR-0084): a `workflow_run` listener of the repository's own that names `from`
+/// would never run again.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct WorkflowRename {
+    pub from: String,
+    pub to: String,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -170,6 +181,23 @@ pub struct Contract {
     /// The files the package has moved (ADR-0074). Absent when none applies to this repository.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub moves: Option<Vec<FileMove>>,
+    /// The names the package's workflows had before (ADR-0084). Absent when none applies to this repository.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub renamed_workflows: Option<Vec<WorkflowRename>>,
+}
+
+impl Contract {
+    /// The key of the workflow at `.github/workflows/<file>`, when the package moved it there: a moved workflow keeps its key,
+    /// which is the name of the file it moved from (ADR-0084). `None` for a file that did not move.
+    #[must_use]
+    pub fn moved_workflow_key(&self, file: &str) -> Option<&str> {
+        let path = format!("{WORKFLOWS_PREFIX}{file}");
+        let moved = self.moves.iter().flatten().find(|m| m.to == path)?;
+        moved
+            .from
+            .strip_prefix(WORKFLOWS_PREFIX)?
+            .strip_suffix(".yml")
+    }
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -286,6 +314,8 @@ pub fn parse_contract(json: &serde_json::Value) -> Result<Contract, ContractErro
 
 #[cfg(test)]
 mod tests {
+    use crate::workflow_path;
+
     use super::*;
     use serde_json::{Value, json};
 
@@ -293,7 +323,7 @@ mod tests {
         json!({
             "schemaVersion": 4,
             "files": [
-                { "path": ".github/workflows/ci.yml", "class": "owned", "mode": "0644", "content": "name: ci\n" },
+                { "path": workflow_path!("ci.yml"), "class": "owned", "mode": "0644", "content": "name: ci\n" },
                 { "path": "scripts/run.sh", "class": "seed", "mode": "0755", "content": "#!/bin/sh\n" },
                 { "path": ".github/CODEOWNERS", "class": "external", "mode": "0644" }
             ],
@@ -335,7 +365,7 @@ mod tests {
             { "name": "aislop", "commands": ["aislop"] },
             { "name": "zizmor", "commands": ["zizmor"], "actions": ["zizmorcore/zizmor-action"] }
         ]);
-        j["duplicateIgnore"] = json!([".github/workflows/ai-hygiene.yml"]);
+        j["duplicateIgnore"] = json!([workflow_path!("ai-hygiene.yml")]);
         let c = parse_contract(&j).unwrap();
         let tools = c.builtin_tools.unwrap();
         assert_eq!(tools[0].name, "aislop");
@@ -343,7 +373,7 @@ mod tests {
         assert_eq!(tools[1].actions, vec!["zizmorcore/zizmor-action"]);
         assert_eq!(
             c.duplicate_ignore.unwrap(),
-            vec![".github/workflows/ai-hygiene.yml"]
+            vec![workflow_path!("ai-hygiene.yml")]
         );
         let mut j = base();
         j["builtinTools"] = json!([{ "name": "", "commands": ["x"] }]);
@@ -483,7 +513,7 @@ mod tests {
     #[test]
     fn a_path_listed_twice_is_refused() {
         let mut j = base();
-        j["files"][1]["path"] = json!(".github/workflows/ci.yml");
+        j["files"][1]["path"] = json!(workflow_path!("ci.yml"));
         assert_eq!(err(&j), ".github/workflows/ci.yml: listed twice");
     }
     #[test]

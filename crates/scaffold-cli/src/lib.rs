@@ -1378,9 +1378,6 @@ fn run_upgrade(version: &str, flags: &Flags, env: &Env, io: &mut Io) -> Result<i
         eval: eval_options(flags),
         ..SystemDeps::default()
     };
-    if flags.force {
-        move_back(version, flags, io)?;
-    }
     let report = upgrade(&flags.root, version, &options, &deps).map_err(|e| e.to_string())?;
     if let Some(refusal) = &report.refusal {
         io.complain(&format!(
@@ -1459,38 +1456,6 @@ fn preview_plan(
         )),
         Err(reason) => io.complain(&format!("warning: the file plan was not made: {reason}")),
     }
-}
-
-/// Before a downgrade: the files a newer version moved go back, while the pins still name a package that lists them
-/// (ADR-0074). A version that is not newer than any move is left to `upgrade`.
-fn move_back(version: &str, flags: &Flags, io: &mut Io) -> Result<(), String> {
-    if scaffold_core::semver::compare_semver(version, version).is_err() {
-        return Ok(());
-    }
-    let config = match flags.config.as_deref() {
-        Some(config) => config.to_owned(),
-        None => scaffold_core::layout::find_config(&flags.root)
-            .map_err(|e| e.to_string())?
-            .to_owned(),
-    };
-    let contract = match load_contract(&config, &flags.root, flags) {
-        Ok(contract) => contract,
-        Err(message) => {
-            io.complain(&format!(
-                "warning: the config could not be read, so no moved file was put back: {message}"
-            ));
-            return Ok(());
-        }
-    };
-    let verb = if flags.dry_run {
-        "would change"
-    } else {
-        "changed"
-    };
-    for line in scaffold_core::path_moves::undo(&contract, &flags.root, version, flags.dry_run)? {
-        io.say(&format!("{verb}  {line}"));
-    }
-    Ok(())
 }
 
 /// After an upgrade: the config that never answered about `telemetry` is told the option exists.
@@ -1640,7 +1605,17 @@ fn run_doctor(
             .map(scaffold_core::telemetry::warnings)
             .unwrap_or_default(),
     );
-    warnings.extend(scaffold_core::required_checks::warnings(&flags.root));
+    warnings.extend(
+        inputs
+            .contract
+            .as_ref()
+            .map(|c| scaffold_core::renamed_workflows::warnings(c, &flags.root))
+            .unwrap_or_default(),
+    );
+    warnings.extend(scaffold_core::required_checks::warnings(
+        &flags.root,
+        inputs.contract.as_ref().ok(),
+    ));
     warnings.extend(scaffold_core::release_history::warnings(&flags.root));
     warnings.extend(
         inputs
@@ -1749,6 +1724,11 @@ fn command_inner(
     let contract = load_contract(config, cwd, flags)?;
     if cmd == "check"
         && let Some(code) = fail_moved(&contract, config, cwd, flags, io)?
+    {
+        return Ok(code);
+    }
+    if cmd == "check"
+        && let Some(code) = fail_stale_listeners(&contract, config, cwd, flags, io)
     {
         return Ok(code);
     }
@@ -2085,6 +2065,30 @@ fn gate(
     Ok(Gate::Go(pre.package_version))
 }
 
+/// `check` on a repository whose own workflow still waits for a workflow by an old name fails with exit 4 too (ADR-0084): nothing
+/// else would ever report that it no longer runs.
+fn fail_stale_listeners(
+    contract: &scaffold_core::contract::Contract,
+    config: &str,
+    cwd: &Path,
+    flags: &Flags,
+    io: &mut Io,
+) -> Option<i32> {
+    if scaffold_core::own_repository::is_package_repository(&flags.root, &resolve(cwd, config)) {
+        return None;
+    }
+    let warnings = scaffold_core::renamed_workflows::warnings(contract, &flags.root);
+    if warnings.is_empty() {
+        return None;
+    }
+    io.complain(&format!(
+        "check: {} workflow listener(s) wait for an old name:\n  {}",
+        warnings.len(),
+        warnings.join("\n  ")
+    ));
+    Some(EXIT_DRIFT)
+}
+
 /// `check` on a repository that still has a file the package has moved fails with exit 4, as drift does (ADR-0074). The
 /// package's own repository is exempt (ADR-0064).
 fn fail_moved(
@@ -2248,6 +2252,15 @@ fn run_render(
     } else {
         scaffold_core::path_moves::retired(contract, &flags.root).map_err(|e| e.to_string())?
     };
+    // `render` cannot edit the repository's own workflows, so under `--strict` it refuses before it writes (ADR-0084).
+    let listeners = scaffold_core::renamed_workflows::warnings(contract, &flags.root);
+    for warning in &listeners {
+        io.complain(&format!("warning: {warning}"));
+    }
+    if flags.strict && !listeners.is_empty() {
+        io.complain("refused: --strict and a workflow waits for an old name");
+        return Ok(EXIT_REFUSED);
+    }
     let report = apply(contract, &flags.root, &options).map_err(|e| e.to_string())?;
     // Under `--strict` a dry run is refused, as it leaves the files where they are; a real render moves them.
     let strict_dry_run = flags.strict && report.dry_run && !retired.is_empty();
@@ -2304,6 +2317,8 @@ fn run_render(
 
 #[cfg(test)]
 mod tests {
+    use scaffold_core::workflow_path;
+
     use super::*;
     use scaffold_core::contract::{Contract, EscapeHatch};
 
@@ -3610,7 +3625,7 @@ mod tests {
             "mise.toml",
             "rust-toolchain.toml",
             ".scaffold/manifest.json",
-            ".github/workflows/testing.yml",
+            workflow_path!("ci-testing.yml"),
         ] {
             assert!(dir.path().join(file).exists(), "{file}");
         }
@@ -4695,6 +4710,7 @@ mod tests {
             presets: None,
             deprecations: None,
             moves: None,
+            renamed_workflows: None,
         }
     }
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bats
-# The "Install ... (pinned digest)" steps of secret-scan.yml and of the agnix job of analysis.yml (#514): a transient download failure is retried, the archive is
+# The "Install ... (pinned digest)" steps of scan-secrets.yml and of the agnix job of scan-analysis.yml (#514): a transient download failure is retried, the archive is
 # still checked against its digest, and a lasting failure names the HTTP status and the URL. The steps' run blocks are read from the
 # rendered workflows and run with the real curl against a local server.
 
@@ -70,7 +70,7 @@ requests() { wc -l < "$WORK/requests" | tr -d ' '; }
 
 @test "betterleaks: a transient 504 is retried and the archive is installed" {
   serve 504 2
-  install_step secret-scan.yml betterleaks
+  install_step scan-secrets.yml betterleaks
   [ "$status" -eq 0 ]
   [ "$(requests)" -eq 3 ]
   assert_file_has "$GITHUB_PATH" "$RUNNER_TEMP/betterleaks/tool"
@@ -78,21 +78,21 @@ requests() { wc -l < "$WORK/requests" | tr -d ' '; }
 
 @test "kingfisher: a transient 503 is retried" {
   serve 503 1
-  install_step secret-scan.yml kingfisher
+  install_step scan-secrets.yml kingfisher
   [ "$status" -eq 0 ]
   [ "$(requests)" -eq 2 ]
 }
 
 @test "agnix: a transient 502 is retried" {
   serve 502 1
-  install_step analysis.yml agnix
+  install_step scan-analysis.yml agnix
   [ "$status" -eq 0 ]
   [ "$(requests)" -eq 2 ]
 }
 
 @test "a lasting failure stops after three retries and names the status and URL" {
   serve 504 99
-  install_step secret-scan.yml betterleaks
+  install_step scan-secrets.yml betterleaks
   [ "$status" -ne 0 ]
   [ "$(requests)" -eq 4 ]
   assert_output_has "::error::download failed with HTTP status 504: $URL"
@@ -102,7 +102,7 @@ requests() { wc -l < "$WORK/requests" | tr -d ' '; }
 @test "an archive that does not match the pinned digest is refused after a retry" {
   serve 504 1
   SHA256="$(printf '0%.0s' $(seq 64))"
-  install_step secret-scan.yml betterleaks
+  install_step scan-secrets.yml betterleaks
   [ "$status" -ne 0 ]
   [ "$(requests)" -eq 2 ]
   [ ! -s "$GITHUB_PATH" ]

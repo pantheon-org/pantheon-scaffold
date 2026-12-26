@@ -19,6 +19,7 @@ import "plumber/Builtin.pkl" as plumberBuiltin
 import "rust-ci/Builtin.pkl" as rustCiBuiltin
 import "scaffold-check/Builtin.pkl" as scaffoldCheckBuiltin
 import "zizmor/Builtin.pkl" as zizmorBuiltin
+import "../WorkflowNames.pkl"
 
 /// The builtins the `analysis` recipe merges, in the order of their jobs.
 const analysisTools: List<String> = RecipeTools.analysis
@@ -92,7 +93,8 @@ function analysis(opts: Config.Options, p: Presence.Present): Workflows.Workflow
         + "The workflow triggers on every pull request; its jobs are gated at the job level on the union of the tools' path sets, so each required check still reports.\n"
         + "Each tool's own notes follow.\n\n"
         + parts.map((s) -> "\(s.first)\n\n\(s.second.header ?? "")").join("\n\n").trim()
-    name = "analysis"
+    name = WorkflowNames.nameOf("analysis")
+    packageKey = "analysis"
     on = new Mapping<String, Any?> {
       ...Shared.mainTriggers()
       for (s in parts) {
@@ -129,7 +131,8 @@ function testing(opts: Config.Options, p: Presence.Present): Workflows.Workflow 
         + "The workflow triggers on every pull request; its jobs are gated at the job level on the union of the checks' path sets, so each required check still reports.\n"
         + "Each check's own notes follow.\n\n"
         + parts.map((s) -> "\(s.first)\n\n\(s.second.header ?? "")").join("\n\n").trim()
-    name = "testing"
+    name = WorkflowNames.nameOf("testing")
+    packageKey = "testing"
     on = Shared.mainTriggers()
     pathCategories = recipeCategories(opts, "testing", parts.map((s) -> s.first), union.toList())
     permissions = Shared.readOnly

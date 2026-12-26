@@ -2,12 +2,13 @@
 //! the folder list of the ecosystem, and the `hk` pre-commit step that runs the same script on the staged files. On by default, so every
 //! consumer gets it; `options.without` leaves all three out.
 
+use scaffold_core::workflow_path;
 use scaffold_package_tests::parse_yaml;
 use scaffold_package_tests::pkg::{actionlint, asset_path, content, eval, mode, read, root};
 use scaffold_package_tests::repo::temp_dir;
 use serde_json::{Value, json};
 
-const WORKFLOW: &str = ".github/workflows/no-cache-files.yml";
+const WORKFLOW: &str = workflow_path!("ci-no-cache-files.yml");
 const SCRIPT: &str = ".github/scripts/check-no-cache-files.sh";
 const HK_SHARED: &str = ".github/hk.shared.pkl";
 const SHARED: [&str; 3] = [".cache", ".pkl-gen/cache", ".rumdl_cache"];
@@ -128,7 +129,7 @@ fn the_script_is_a_template_whose_only_value_is_the_folder_list() {
 fn the_job_always_reports_and_reads_every_tracked_file() {
     let contract = render("");
     let workflow = parse_yaml(content(&contract, WORKFLOW)).expect("the workflow parses");
-    assert_eq!(workflow["name"], "No Cache Files");
+    assert_eq!(workflow["name"], "CI: No cache files");
     let job = &workflow["jobs"]["no-cache-files"];
     assert_eq!(job["name"], "No Cache Files", "the check context");
     assert_eq!(job["timeout-minutes"], 5);

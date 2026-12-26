@@ -9,12 +9,12 @@ Feature: the rulesets builtin
     And the project "rulesets"
     When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
-    And the file ".github/workflows/rulesets.yml" exists
-    And the file ".github/workflows/rulesets.yml" contains "name: Repository rulesets\n"
-    And the file ".github/workflows/rulesets.yml" contains "schedule:\n"
-    And the file ".github/workflows/rulesets.yml" contains "workflow_dispatch: {}\n"
-    And the file ".github/workflows/rulesets.yml" contains "bash .github/scripts/check-rulesets.sh\n"
-    And the file ".github/workflows/rulesets.yml" contains "${{ secrets.RULESET_READ_TOKEN }}"
+    And the file ".github/workflows/repo-rulesets.yml" exists
+    And the file ".github/workflows/repo-rulesets.yml" contains "name: Repository rulesets\n"
+    And the file ".github/workflows/repo-rulesets.yml" contains "schedule:\n"
+    And the file ".github/workflows/repo-rulesets.yml" contains "workflow_dispatch: {}\n"
+    And the file ".github/workflows/repo-rulesets.yml" contains "bash .github/scripts/check-rulesets.sh\n"
+    And the file ".github/workflows/repo-rulesets.yml" contains "${{ secrets.RULESET_READ_TOKEN }}"
     And the file ".github/scripts/check-rulesets.sh" exists
 
   Scenario: without the option nothing is rendered and no secret is needed
@@ -22,7 +22,7 @@ Feature: the rulesets builtin
     And the project "rulesets-none"
     When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
-    And the file ".github/workflows/rulesets.yml" does not exist
+    And the file ".github/workflows/repo-rulesets.yml" does not exist
     And the file ".github/scripts/check-rulesets.sh" does not exist
 
   Scenario: rulesets on while the builtin is left out fails and names both options
@@ -31,4 +31,4 @@ Feature: the rulesets builtin
     When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 1
     And the error contains 'options.rulesets is true but options.without leaves out "rulesets"'
-    And the file ".github/workflows/rulesets.yml" does not exist
+    And the file ".github/workflows/repo-rulesets.yml" does not exist

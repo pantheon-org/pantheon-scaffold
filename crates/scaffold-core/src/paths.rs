@@ -2,6 +2,20 @@
 
 use std::path::{Path, PathBuf};
 
+/// Where GitHub reads workflows from, relative to the repository root.
+pub const WORKFLOWS_DIR: &str = ".github/workflows";
+
+/// [`WORKFLOWS_DIR`] with its trailing slash, to build or to strip a workflow path.
+pub const WORKFLOWS_PREFIX: &str = ".github/workflows/";
+
+/// The path of the workflow in the named file, as a string literal: `workflow_path!("ci.yml")`.
+#[macro_export]
+macro_rules! workflow_path {
+    ($file:literal) => {
+        concat!(".github/workflows/", $file)
+    };
+}
+
 #[derive(Debug, PartialEq, Eq)]
 pub struct PathError(pub String);
 
@@ -126,6 +140,18 @@ pub fn find_case_collisions(paths: &[&str]) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_workflow_path_is_in_the_workflows_folder() {
+        assert_eq!(
+            crate::workflow_path!("ci.yml"),
+            format!("{}ci.yml", super::WORKFLOWS_PREFIX)
+        );
+        assert_eq!(
+            super::WORKFLOWS_PREFIX,
+            format!("{}/", super::WORKFLOWS_DIR)
+        );
+    }
+
     use super::*;
     use std::os::unix::fs::symlink;
 
@@ -140,8 +166,8 @@ mod tests {
     #[test]
     fn a_nested_relative_path_resolves_inside_the_root() {
         let dir = root();
-        let path = resolve_inside(dir.path(), ".github/workflows/ci.yml").unwrap();
-        assert!(path.ends_with(".github/workflows/ci.yml"));
+        let path = resolve_inside(dir.path(), workflow_path!("ci.yml")).unwrap();
+        assert!(path.ends_with(workflow_path!("ci.yml")));
         assert!(path.starts_with(dir.path().canonicalize().unwrap()));
     }
 

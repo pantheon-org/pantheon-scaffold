@@ -89,7 +89,7 @@ const requirements: List<Requirement> = List(
   new Requirement {
     dependent = "commit-types"
     needs = "conventional-commits"
-    reason = "check-commit-types.sh reads the copy of the commit types inside .github/workflows/conventional-commits.yml"
+    reason = "check-commit-types.sh reads the copy of the commit types inside .github/workflows/pr-conventional-commits.yml"
   },
   new Requirement {
     dependent = "rust-ci"
@@ -99,7 +99,7 @@ const requirements: List<Requirement> = List(
   new Requirement {
     dependent = "rust-ci"
     needs = "cargo-deny"
-    reason = "check-toolchain-version.sh also checks the toolchain lines of .github/workflows/cargo-deny.yml and fails when the file is missing"
+    reason = "check-toolchain-version.sh also checks the toolchain lines of .github/workflows/scan-cargo-deny.yml and fails when the file is missing"
   }
 )
 

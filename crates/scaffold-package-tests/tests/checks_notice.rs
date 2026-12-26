@@ -2,7 +2,7 @@
 //! for one; a tool that passes with findings runs the step the notice looks for. Without it each tool comments as before.
 
 use scaffold_package_tests::parse_yaml;
-use scaffold_package_tests::pkg::{content, eval, root};
+use scaffold_package_tests::pkg::{content, eval, root, workflow_path};
 use scaffold_package_tests::repo::temp_dir;
 use serde_json::Value;
 
@@ -29,7 +29,7 @@ fn render(options: &str) -> Value {
 }
 
 fn job(contract: &Value, workflow: &str, job: &str) -> Value {
-    let text = content(contract, &format!(".github/workflows/{workflow}.yml"));
+    let text = content(contract, &workflow_path(workflow));
     parse_yaml(text).expect("the workflow parses")["jobs"][job].clone()
 }
 

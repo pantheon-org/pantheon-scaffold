@@ -7,6 +7,7 @@ import "../../GenFiles.pkl"
 import "../../Jobs.pkl"
 import "../../Workflows.pkl"
 import "../Shared.pkl"
+import "../../WorkflowNames.pkl"
 
 /// Rebases open pull request branches that are behind main, under the App token so the required checks run again on the new head.
 function workflow(opts: Config.Options): Workflows.Workflow = new {
@@ -23,7 +24,8 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
     refuses to update a pull request branch that changes a workflow file without the
     workflows permission.
     """#
-  name = "Auto-rebase PR branches"
+  name = WorkflowNames.nameOf("pr-auto-rebase")
+  packageKey = "pr-auto-rebase"
   on = new Mapping<String, Any?> {
     ["push"] = new Mapping { ["branches"] = new Listing { "main" } }
     ["workflow_dispatch"] = new Mapping {}

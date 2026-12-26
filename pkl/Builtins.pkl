@@ -8,6 +8,7 @@
 @ModuleInfo { minPklVersion = "0.32.0" }
 module pantheon.scaffold.Builtins
 
+import "WorkflowNames.pkl"
 import "Config.pkl"
 import "GenFiles.pkl"
 import "Workflows.pkl"
@@ -291,7 +292,7 @@ function dependabot(opts: Config.Options): GenFiles.GenFile? =
   let (p = Presence.forOptions(opts))
   let (cargo = p.hasRust() || opts.binary)
   let (actions = opts.githubActionsUpdates(workflowLeftOut(opts)))
-  if (cargo || actions) dependabotBuiltin.file(opts, standardWorkflows(opts).keys.toList(), cargo, actions) else null
+  if (cargo || actions) dependabotBuiltin.file(opts, standardWorkflows(opts).keys.toList().map((k) -> WorkflowNames.fileOf(k)), cargo, actions) else null
 
 /// `.github/renovate.json5`, when `options.updater` resolves to `renovate`: Renovate is off for every owned file that carries a pin (the workflows the
 /// package renders, the consumer upgrade workflow, `.mise.toml` and `rust-toolchain.toml`), so their pins move only through Pins.pkl and `upgrade`.
@@ -302,7 +303,7 @@ function renovate(opts: Config.Options): GenFiles.GenFile =
   let (others = (if (p.has("mise")) List(".mise.toml") else List()) + (if (p.has("rust-toolchain")) List("rust-toolchain.toml") else List()))
   renovateBuiltin.file(
     opts,
-    workflows.map((k) -> ".github/workflows/\(k).yml") + others,
+    workflows.map((k) -> WorkflowNames.pathOf(k)) + others,
     p.hasRust() || opts.binary,
     opts.githubActionsUpdates(workflowLeftOut(opts))
   )

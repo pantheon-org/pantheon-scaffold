@@ -2,12 +2,13 @@
 //! request; kingfisher scans the whole history on a push to main, weekly and by hand. These tests fix the shape of the workflow, so a trigger,
 //! permission, pin or guard cannot move without a test failing. pkl/Builtins/secrets/tests/betterleaks-*.bats cover the two scripts.
 
+use scaffold_core::workflow_path;
 use scaffold_package_tests::parse_yaml;
 use scaffold_package_tests::pkg::{actionlint, content, eval, file, mode, paths, read, root};
 use scaffold_package_tests::repo::temp_dir;
 use serde_json::{Value, json};
 
-const WORKFLOW: &str = ".github/workflows/secret-scan.yml";
+const WORKFLOW: &str = workflow_path!("scan-secrets.yml");
 
 fn render(options: &str) -> Value {
     let text = format!(

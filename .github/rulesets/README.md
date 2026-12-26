@@ -4,7 +4,7 @@ GitHub rulesets for this repository, kept as files you can import. GitHub does n
 repository's settings and later updated with [one task](#update-an-applied-ruleset), and nothing applies them automatically. One task changes a live ruleset for the length of a merge:
 [merge a pull request stuck on Agent Policy](#merge-a-pull-request-stuck-on-agent-policy).
 
-Drift is checked: `.github/workflows/rulesets.yml` (rendered because this repository sets `options.rulesets = true`) runs on every push
+Drift is checked: `.github/workflows/repo-rulesets.yml` (rendered because this repository sets `options.rulesets = true`) runs on every push
 to `main`, every Monday and by hand. It compares each file below with the live ruleset of the same name, by target, enforcement, rule
 types and required status check contexts, and posts one `::warning::` and one summary row for each difference. It never fails a run, because
 a ruleset is a repository setting that only an owner can change. The live comparison needs the `RULESET_READ_TOKEN` secret (a fine-grained
@@ -36,21 +36,21 @@ The ruleset targets the default branch, `main`, with no bypass. While it is acti
 
 | Required check | Workflow | Job |
 |---|---|---|
-| `Agent Policy` | `.github/workflows/agent-policy.yml` | a commit status `agent-policy` posts on the head |
-| `Build, test, lint` | `.github/workflows/testing.yml` | `build-test` |
-| `Cargo Deny` | `.github/workflows/cargo-deny.yml` | `cargo-deny` |
-| `Conflict Markers` | `.github/workflows/conflict-markers.yml` | `conflict-markers` |
-| `Contract schema drift` | `.github/workflows/contract-schema.yml` | `contract-schema` |
-| `Conventional Commit Title` | `.github/workflows/conventional-commits.yml` | `title` |
-| `Inline Scripts` | `.github/workflows/testing.yml` | `inline-scripts` |
+| `Agent Policy` | `.github/workflows/pr-agent-policy.yml` | a commit status `agent-policy` posts on the head |
+| `Build, test, lint` | `.github/workflows/ci-testing.yml` | `build-test` |
+| `Cargo Deny` | `.github/workflows/scan-cargo-deny.yml` | `cargo-deny` |
+| `Conflict Markers` | `.github/workflows/ci-conflict-markers.yml` | `conflict-markers` |
+| `Contract schema drift` | `.github/workflows/ci-contract-schema.yml` | `contract-schema` |
+| `Conventional Commit Title` | `.github/workflows/pr-conventional-commits.yml` | `title` |
+| `Inline Scripts` | `.github/workflows/ci-testing.yml` | `inline-scripts` |
 | `Loosened gates` | `.github/workflows/ci.yml` | `loosened-gates` |
-| `Plumber Score` | `.github/workflows/analysis.yml` | `plumber` |
+| `Plumber Score` | `.github/workflows/scan-analysis.yml` | `plumber` |
 | `Pull Request Issue` | `.github/workflows/pr-issue.yml` | `pr-issue` |
-| `Scaffold check` | `.github/workflows/testing.yml` | `check` |
-| `Shell tests` | `.github/workflows/shell-tests.yml` | `shell-tests` |
-| `agnix` | `.github/workflows/analysis.yml` | `agnix` |
-| `aislop quality gate` | `.github/workflows/analysis.yml` | `quality-gate` |
-| `zizmor` | `.github/workflows/analysis.yml` | `zizmor` |
+| `Scaffold check` | `.github/workflows/ci-testing.yml` | `check` |
+| `Shell tests` | `.github/workflows/ci-shell-tests.yml` | `shell-tests` |
+| `agnix` | `.github/workflows/scan-analysis.yml` | `agnix` |
+| `aislop quality gate` | `.github/workflows/scan-analysis.yml` | `quality-gate` |
+| `zizmor` | `.github/workflows/scan-analysis.yml` | `zizmor` |
 
 Every one of those workflows runs on every pull request, with no `paths` filter, so a required check never waits for a run that will not happen. A required check may skip its **job** with a job-level `if:` (the package gates the changed-path-independent required workflows that way, through the `changes` classifier job); a workflow skipped by `on.pull_request.paths` creates no check run and blocks the pull request forever. Do not path-filter a workflow that produces a required context. The package test `crates/scaffold-package-tests/tests/workflow_path_policy.rs` enforces that for the rendered workflows; `.github/scripts/check-rulesets.sh` and `doctor` warn about any required context in these files whose workflow is path-filtered and name the `options.alwaysRun { "<workflow>" }` line that keeps it unfiltered ([workflow-layer.md](../../docs/workflow-layer.md#changed-path-policy)). They also warn about a required context that no job of any workflow produces, for example after a Preset removed or renamed the job: remove the context from the file, or restore the job.
 
@@ -224,7 +224,7 @@ beside its name and **Delete ruleset**.
 
 ## Protect adoption data
 
-The ruleset targets the branch `adoption-data`, where `adoption-receiver.yml` keeps one JSON file per consumer per day. It forbids deleting the
+The ruleset targets the branch `adoption-data`, where `repo-adoption-receiver.yml` keeps one JSON file per consumer per day. It forbids deleting the
 branch and force-pushing to it, and nothing else: the receiver still creates the branch when it does not exist and adds commits to it with the
 workflow token, because both are fast-forward pushes. The branch was deleted once by hand (20 December 2026), and the receiver started again from
 nothing, so the earlier history was lost.
@@ -261,7 +261,7 @@ On the **Rulesets** page, open "Protect adoption data", then either set **Enforc
 The rulesets are only half of the settings; these are the rest:
 
 - **The App** installed on this repository with `contents`, `pull-requests` and `workflows` write. The workflows that mint its token are
-  `release-please.yml`, `pr-auto-rebase.yml`, `release-automerge.yml`, `release-bump.yml` and the consumer `upgrade-scaffold.yml`; the
+  `release-please.yml`, `pr-auto-rebase.yml`, `release-automerge.yml`, `release-bump.yml` and the consumer `repo-upgrade-scaffold.yml`; the
   permission is declared per step, so a step asks only for what it uses. [adopting.md](../../docs/adopting.md#tokens-and-secrets) lists the
   options (`appName`, `appClientId`, `appClientIdSecret`, `appPrivateKeySecret`, `appCredentials`) and the secrets they name.
 - **The App as the one bypass** of the tag ruleset, added after the import as above; without it the next release cannot create its tag.
@@ -272,6 +272,6 @@ The rulesets are only half of the settings; these are the rest:
   [workflow-layer.md](../../docs/workflow-layer.md).
 - **The checks above** as job names in the workflows. A job that is renamed must be renamed in `protect-main.json` too; the test fails
   until it is.
-- **The `RULESET_READ_TOKEN` secret** (a fine-grained token with Administration: read) for `.github/workflows/rulesets.yml`. Without it
+- **The `RULESET_READ_TOKEN` secret** (a fine-grained token with Administration: read) for `.github/workflows/repo-rulesets.yml`. Without it
   the check still validates the files and warns once that the live comparison was skipped. [adopting.md](../../docs/adopting.md#reading-the-live-rulesets)
   walks through creating the token and storing it.

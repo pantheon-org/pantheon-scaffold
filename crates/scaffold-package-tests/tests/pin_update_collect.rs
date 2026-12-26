@@ -1,6 +1,7 @@
 //! Tests of `.github/scripts/collect-pin-update.sh`, which the `pins` job of `update-pins.yml` runs after it has updated and rendered the pins, and of the seam
 //! between it and `apply-pin-update.sh`: what the first writes is what the second accepts.
 
+use scaffold_core::workflow_path;
 use scaffold_package_tests::pinupdate::{
     FRESHNESS, MANIFEST, PINS, WORKFLOW, apply, main_repo, manifest, pins, sha256_hex, snapshot,
     workflow,
@@ -168,7 +169,7 @@ fn a_deleted_added_untracked_renamed_or_retyped_file_is_refused() {
     );
     git(repo.path(), &["checkout", "--", "."]);
 
-    put(repo.path(), ".github/workflows/new.yml", "name: new\n");
+    put(repo.path(), workflow_path!("new.yml"), "name: new\n");
     refused(&collect(repo.path(), Some(FRESHNESS), None), "??");
     git(repo.path(), &["add", "-A"]);
     refused(
@@ -176,11 +177,11 @@ fn a_deleted_added_untracked_renamed_or_retyped_file_is_refused() {
         "only modified files may change",
     );
     git(repo.path(), &["reset", "-q", "--hard"]);
-    std::fs::remove_file(repo.path().join(".github/workflows/new.yml")).ok();
+    std::fs::remove_file(repo.path().join(workflow_path!("new.yml"))).ok();
 
     git(
         repo.path(),
-        &["mv", WORKFLOW, ".github/workflows/renamed.yml"],
+        &["mv", WORKFLOW, workflow_path!("renamed.yml")],
     );
     refused(
         &collect(repo.path(), Some(FRESHNESS), None),
@@ -213,7 +214,7 @@ fn a_modified_file_outside_the_list_is_refused() {
 #[test]
 fn a_workflow_that_is_not_rendered_passes_the_collect_script_and_is_refused_by_the_apply_script() {
     let repo = committed_main();
-    put(repo.path(), ".github/workflows/ci.yml", "changed\n");
+    put(repo.path(), workflow_path!("ci.yml"), "changed\n");
     let c = collect(repo.path(), Some(FRESHNESS), None);
     assert_eq!((c.code, c.stderr.as_str()), (0, ""));
     let run = apply(

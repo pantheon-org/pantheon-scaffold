@@ -7,6 +7,7 @@ import "../../PathPolicy.pkl"
 import "../../Workflows.pkl"
 import "../../Pins.pkl"
 import "../Shared.pkl"
+import "../../WorkflowNames.pkl"
 
 /// The code-quality gate (aislop), scored out of 100, run by the project's own action. The action, pinned by commit in Pins.pkl, runs the CLI
 /// version of that commit.
@@ -20,7 +21,8 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
     Runs on every pull request with its job gated on code changes (a documentation-only
     diff skips it) at the job level, so the required check still reports.
     """#
-  name = "aislop"
+  name = WorkflowNames.nameOf("aislop")
+  packageKey = "aislop"
   on = Shared.mainTriggers()
   pathCategories = PathPolicy.categoriesFor(opts.alwaysRun.toList(), "aislop", List("code"))
   permissions = Shared.readOnly

@@ -7,6 +7,7 @@ import "../../GenFiles.pkl"
 import "../../PathPolicy.pkl"
 import "../../Workflows.pkl"
 import "../Shared.pkl"
+import "../../WorkflowNames.pkl"
 
 /// A run block in a workflow or composite action may hold at most 15 lines of code.
 function workflow(opts: Config.Options): Workflows.Workflow = new {
@@ -22,7 +23,8 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
     the job level, so the required check still reports; also runs on push to main as a
     post-merge safety net. Deterministic and offline.
     """
-  name = "Inline Scripts"
+  name = WorkflowNames.nameOf("inline-scripts")
+  packageKey = "inline-scripts"
   on = Shared.mainTriggers()
   pathCategories = PathPolicy.categoriesFor(opts.alwaysRun.toList(), "inline-scripts", List("workflows"))
   permissions = Shared.readOnly

@@ -8,9 +8,9 @@ function apply(workflows: Mapping<String, Workflows.Workflow>): Mapping<String, 
     ((w) {
       on {
         ["workflow_run"] {
-          ["workflows"] { "arbitre" }
+          ["workflows"] { "Scan: arbitre" }
         }
       }
     }).amendJob("summary", (j) -> j.amendStep("Write the notice", (s) -> (s) {
-      env { ["WORKFLOWS"] = s.env["WORKFLOWS"] + ",arbitre" }
+      env { ["WORKFLOWS"] = s.env["WORKFLOWS"] + ",Scan: arbitre" }
     })))

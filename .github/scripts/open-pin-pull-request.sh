@@ -3,7 +3,7 @@
 # open-pin-pull-request.sh
 #
 # Commits the pin update that apply-pin-update.sh wrote into the checkout to the branch chore/update-pins and opens the pull request, or leaves the
-# open one in place. Run by the `update` job of update-pins.yml, after the apply.
+# open one in place. Run by the `update` job of repo-update-pins.yml, after the apply.
 #
 # Env: GH_TOKEN (the App token: contents and pull-requests write, and workflows write for the rendered workflows), REPO (owner/name),
 #      SUMMARY (the file that is the pull request body),

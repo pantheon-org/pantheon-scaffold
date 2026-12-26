@@ -100,5 +100,7 @@ Where the other kinds of record live:
 | [0079](0079-scan-this-repositorys-rust-weekly-with-codeql.md) | Scan this repository's Rust weekly with CodeQL | Accepted | 2026-12-24 |
 | [0080](0080-publish-releases-without-waiting-for-a-macos-runner.md) | Publish releases without waiting for a macOS runner | Accepted | 2026-12-25 |
 | [0081](0081-keep-ci-tool-config-under-github-and-only-scaffold-files-under-scaffold.md) | Keep CI tool config under .github/ and only the scaffold's own files under .scaffold/ | Accepted | 2026-12-25 |
+| [0084](0084-group-the-workflow-files-and-names-by-purpose.md) | Group the workflow files and names by purpose | Accepted | 2026-12-25 |
 | [0082](0082-let-a-render-finish-an-interrupted-one.md) | Let a render finish an interrupted one | Accepted | 2026-12-26 |
-| [0083](0083-render-a-jobs-steps-as-a-local-action-after-presets-apply.md) | Render a job's steps as a local action after Presets apply | Proposed | 2026-12-26 |
+| [0083](0083-split-the-oversized-modules-by-command-and-hold-a-module-to-1000-lines.md) | Split the oversized modules by command and hold a module to 1,000 production lines | Accepted | 2026-12-26 |
+| [0085](0085-render-a-jobs-steps-as-a-local-action-after-presets-apply.md) | Render a job's steps as a local action after Presets apply | Proposed | 2026-12-26 |

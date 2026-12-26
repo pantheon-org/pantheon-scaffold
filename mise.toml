@@ -1,6 +1,9 @@
 [settings]
 lockfile = true
 locked_verify_provenance = true
+# mise fetches the agent skill a tool declares from raw.githubusercontent.com, and a failed fetch fails the whole install (#932).
+# Nothing here reads those skills.
+skills.fetch = false
 
 [tools]
 actionlint = "1.7.12"
@@ -21,7 +24,7 @@ bun = "1.4.5"
 # in pkl/Tools.pkl with `cargo install`.
 cargo-deny = { version = "0.22.3", lazy = true }
 fnox = "1.53.0"
-# arbitre (formerly jactionlint), the advisory workflow linter of ADR-0065: .github/workflows/arbitre.yml runs it and reports
+# arbitre (formerly jactionlint), the advisory workflow linter of ADR-0065: .github/workflows/scan-arbitre.yml runs it and reports
 # without blocking. Pinned exactly, like actionlint. It is not in the registry of the mise the workflows use, so it comes from its
 # GitHub releases, and it is lazy so that only the job and someone who runs it locally install it.
 "github:jdx/arbitre" = { version = "3.1.0", lazy = true, lazy_bins = ["arbitre"] }

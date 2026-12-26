@@ -1,12 +1,13 @@
 //! The `rust-idioms` builtin (ADR-0038): the idiomatic Rust rule, rendered as `.agents/rules/rust.md`, and the lints it names, added to the
 //! `rust-ci` Clippy step. Off by default, so a consumer that does not set `options.rustIdioms` renders nothing new.
 
+use scaffold_core::workflow_path;
 use scaffold_package_tests::pkg::{content, eval, read, root};
 use scaffold_package_tests::repo::temp_dir;
 use serde_json::Value;
 
 const RULE: &str = ".agents/rules/rust.md";
-const RUST_CI: &str = ".github/workflows/rust-ci.yml";
+const RUST_CI: &str = workflow_path!("ci-rust.yml");
 const PLAIN_CLIPPY: &str = "cargo clippy --workspace --all-targets --locked -- -D warnings";
 
 fn try_render(options: &str) -> Result<Value, String> {

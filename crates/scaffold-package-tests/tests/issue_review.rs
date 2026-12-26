@@ -2,6 +2,7 @@
 //! review checklist. Off by default (`options.issueReview`), because it sends issue text to a model provider and writes to the tracker. The model
 //! job holds no GitHub token in its model step and no write permission; the apply job holds `issues: write` and no provider key.
 
+use scaffold_core::workflow_path;
 use scaffold_package_tests::parse_yaml;
 use scaffold_package_tests::pkg::{actionlint, content, eval, root};
 use scaffold_package_tests::repo::temp_dir;
@@ -10,8 +11,8 @@ use std::fs::Permissions;
 use std::os::unix::fs::PermissionsExt;
 use std::process::Command;
 
-const WORKFLOW: &str = ".github/workflows/issue-review.yml";
-const BACKLOG: &str = ".github/workflows/backlog-issue.yml";
+const WORKFLOW: &str = workflow_path!("repo-issue-review.yml");
+const BACKLOG: &str = workflow_path!("repo-backlog-issue.yml");
 const ON: &str = r#"issueReview = new IssueReview { model = "opencode-go/deepseek-v4.1-flash"; fieldId = 51745934 }"#;
 
 fn config(options: &str, files: bool) -> String {

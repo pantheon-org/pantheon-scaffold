@@ -6,6 +6,7 @@ module pantheon.scaffold.builtins.ChecksSummary
 import "../../GenFiles.pkl"
 import "../../Workflows.pkl"
 import "../Shared.pkl"
+import "../../WorkflowNames.pkl"
 
 /// A finished run of a pull request whose branch is in this repository and is not Dependabot's.
 local const sameRepository: String =
@@ -24,8 +25,11 @@ local const tools: Dynamic = new {
 /// pull request: the commit is read from its title. Followed only where it is rendered.
 local const gate: String = "Agent Policy"
 
+/// The `name:` of the gate's workflow, which `workflow_run` matches.
+local const gateWorkflow: String = WorkflowNames.nameOf("agent-policy")
+
 /// Whether the finished run is the gate's.
-local const gateRun: String = "github.event.workflow.name == '\(gate)'"
+local const gateRun: String = "github.event.workflow.name == '\(gateWorkflow)'"
 
 local const gatedTools: Dynamic = (tools) {
   `Agent Policy` { hint = "the diff needs a person's approval"; status = true }
@@ -33,7 +37,7 @@ local const gatedTools: Dynamic = (tools) {
 
 /// `follow` is the names of the workflows whose jobs the notice reads. It runs when one of them finishes, so nothing polls.
 function workflow(follow: List<String>): Workflows.Workflow = new {
-  local gated = follow.contains(gate)
+  local gated = follow.contains(gateWorkflow)
   header = """
     A notice at the end of each pull request's description, above every comment, that lists only the checks that failed or need a look
     (.github/scripts/checks-summary.sh). A green pull request gets none. It is rewritten each time one of the workflows below finishes. A
@@ -45,7 +49,8 @@ function workflow(follow: List<String>): Workflows.Workflow = new {
     scaffold config: change it there, not in this file.
     """
   onComment = "zizmor: ignore[dangerous-triggers] checks out the default branch's scripts only and runs nothing from the pull request"
-  name = "Checks summary"
+  name = WorkflowNames.nameOf("checks-summary")
+  packageKey = "checks-summary"
   on = new Mapping<String, Any?> {
     ["workflow_run"] = new Mapping {
       ["workflows"] = follow.toListing()

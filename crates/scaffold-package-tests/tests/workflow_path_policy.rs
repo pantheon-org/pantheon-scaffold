@@ -2,8 +2,10 @@
 //! must keep its workflow trigger and gate at the job level, because a workflow skipped by `on.pull_request.paths` creates no check run.
 //! `options.alwaysRun` turns a workflow's policy off, and a merged recipe unions the path sets of its jobs.
 
+use scaffold_core::paths::WORKFLOWS_PREFIX;
+use scaffold_core::workflow_path;
 use scaffold_package_tests::parse_yaml;
-use scaffold_package_tests::pkg::{actionlint, content, eval, mode, root};
+use scaffold_package_tests::pkg::{actionlint, content, eval, mode, root, workflow_path};
 use scaffold_package_tests::repo::temp_dir;
 use serde_json::Value;
 
@@ -36,8 +38,7 @@ fn err(options: &str) -> String {
 }
 
 fn workflow(contract: &Value, name: &str) -> Value {
-    parse_yaml(content(contract, &format!(".github/workflows/{name}.yml")))
-        .unwrap_or_else(|e| panic!("{name}: {e}"))
+    parse_yaml(content(contract, &workflow_path(name))).unwrap_or_else(|e| panic!("{name}: {e}"))
 }
 
 fn trigger_has_paths(doc: &Value) -> bool {
@@ -89,7 +90,7 @@ fn every_pull_request_workflow_has_a_path_policy_or_explains_why_it_runs_on_ever
     );
     for file in contract["files"].as_array().unwrap() {
         let path = file["path"].as_str().unwrap();
-        if !path.starts_with(".github/workflows/") || !path.ends_with(".yml") {
+        if !path.starts_with(WORKFLOWS_PREFIX) || !path.ends_with(".yml") {
             continue;
         }
         let text = file["content"].as_str().unwrap();
@@ -145,7 +146,7 @@ fn the_required_workflows_stay_triggered_and_gate_their_jobs_at_the_job_level() 
     assert!(!trigger_has_paths(&title));
     assert!(title["jobs"].get("changes").is_none());
     assert!(
-        content(&contract, ".github/workflows/conventional-commits.yml")
+        content(&contract, workflow_path!("pr-conventional-commits.yml"))
             .contains("Runs on every change")
     );
 }
@@ -196,12 +197,7 @@ fn the_classifier_script_is_rendered_executable_and_every_gated_workflow_passes_
         .as_array()
         .unwrap()
         .iter()
-        .filter(|f| {
-            f["path"]
-                .as_str()
-                .unwrap()
-                .starts_with(".github/workflows/")
-        })
+        .filter(|f| f["path"].as_str().unwrap().starts_with(WORKFLOWS_PREFIX))
         .map(|f| (f["path"].as_str().unwrap(), f["content"].as_str().unwrap()))
         .collect();
     assert_eq!(actionlint(&workflows), "");

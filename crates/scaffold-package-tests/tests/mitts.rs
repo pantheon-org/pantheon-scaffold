@@ -2,6 +2,7 @@
 //! the script the `hk` builtin then renders. Off by default, so a consumer that does not opt in renders what it did before. The script's
 //! two paths are covered by `pkl/Builtins/hk/tests/mitts-or-cargo.bats`.
 
+use scaffold_core::workflow_path;
 use scaffold_package_tests::parse_yaml;
 use scaffold_package_tests::pkg::{actionlint, content, mode, read, root};
 use scaffold_package_tests::repo::temp_dir;
@@ -33,8 +34,8 @@ fn render(options: &str) -> Value {
 
 /// The `build-test` job of the merged testing workflow.
 fn build_test(contract: &Value) -> Value {
-    parse_yaml(content(contract, ".github/workflows/testing.yml"))
-        .expect("the workflow parses")["jobs"]["build-test"]
+    parse_yaml(content(contract, workflow_path!("ci-testing.yml"))).expect("the workflow parses")
+        ["jobs"]["build-test"]
         .clone()
 }
 
@@ -185,8 +186,8 @@ fn the_job_installs_mitts_from_the_pin_caches_its_store_and_builds_and_tests_thr
     assert_eq!(content(&contract, SCRIPT), read(ASSET));
     assert_eq!(
         actionlint(&[(
-            ".github/workflows/testing.yml",
-            content(&contract, ".github/workflows/testing.yml")
+            workflow_path!("ci-testing.yml"),
+            content(&contract, workflow_path!("ci-testing.yml"))
         )]),
         ""
     );

@@ -7,6 +7,8 @@
 //! Nothing is guessed: a release type is used only when the repository sets one, and the report says what was found, what was
 //! chosen and why.
 
+use crate::paths::WORKFLOWS_DIR;
+use crate::paths::WORKFLOWS_PREFIX;
 use std::cmp::Ordering;
 use std::path::Path;
 use std::sync::LazyLock;
@@ -294,7 +296,7 @@ fn cargo_section(root: &Path) -> Option<CargoSection> {
 
 /// The workflows under `.github/workflows/` that parse, in file name order, with their paths.
 fn workflows(root: &Path) -> Vec<(String, Value)> {
-    let dir = root.join(".github/workflows");
+    let dir = root.join(WORKFLOWS_DIR);
     let Ok(items) = std::fs::read_dir(&dir) else {
         return Vec::new();
     };
@@ -309,7 +311,7 @@ fn workflows(root: &Path) -> Vec<(String, Value)> {
         .filter_map(|name| {
             let text = std::fs::read_to_string(dir.join(&name)).ok()?;
             let workflow = parse_yaml(&text).ok()?;
-            Some((format!(".github/workflows/{name}"), workflow))
+            Some((format!("{WORKFLOWS_PREFIX}{name}"), workflow))
         })
         .collect()
 }
@@ -467,6 +469,8 @@ fn is_type_name(text: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
+    use crate::workflow_path;
+
     use super::*;
     use crate::testutil::{git as run_git, git_repo, put};
 
@@ -486,7 +490,7 @@ mod tests {
                 "package.json",
                 "{\"name\": \"x\", \"version\": \"1.2.2\"}\n",
             ),
-            (".github/workflows/release-please.yml", NODE_WORKFLOW),
+            (workflow_path!("release-please.yml"), NODE_WORKFLOW),
         ]);
         for tag in [
             "v1.0.0",
@@ -502,7 +506,7 @@ mod tests {
         assert_eq!(history.version_file, found("1.2.2", "package.json"));
         assert_eq!(
             history.release_type,
-            found("node", ".github/workflows/release-please.yml")
+            found("node", workflow_path!("release-please.yml"))
         );
         assert!(history.manifest.is_none() && history.config.is_none());
     }
@@ -512,7 +516,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         put(
             dir.path(),
-            ".github/workflows/release-please.yml",
+            workflow_path!("release-please.yml"),
             NODE_WORKFLOW,
         );
         put(
@@ -532,13 +536,13 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         put(
             dir.path(),
-            ".github/workflows/other.yml",
+            workflow_path!("other.yml"),
             "jobs:\n  a:\n    steps:\n      - uses: actions/setup-node@v4\n        with:\n          release-type: node\n",
         );
         put(dir.path(), ".github/workflows/broken.yaml", "jobs: [\n");
         put(
             dir.path(),
-            ".github/workflows/expression.yml",
+            workflow_path!("expression.yml"),
             "jobs:\n  a:\n    steps:\n      - uses: googleapis/release-please-action@v4\n        with:\n          release-type: ${{ inputs.kind }}\n",
         );
         let history = detect(dir.path());
@@ -596,7 +600,7 @@ mod tests {
         let seed = History {
             tag: found("1.2.2", "v1.2.2"),
             version_file: found("1.3.0", "package.json"),
-            release_type: found("node", ".github/workflows/release-please.yml"),
+            release_type: found("node", workflow_path!("release-please.yml")),
             ..History::default()
         }
         .seed();
@@ -759,7 +763,7 @@ mod tests {
         put(dir.path(), "Cargo.toml", cargo);
         put(
             dir.path(),
-            ".github/workflows/release-please.yml",
+            workflow_path!("release-please.yml"),
             NODE_WORKFLOW,
         );
         assert!(published(dir.path()).is_empty(), "a workflow sets the type");
@@ -793,7 +797,7 @@ mod tests {
     #[test]
     fn a_workflow_that_runs_on_a_tag_push_is_named_in_the_published_shape_only() {
         let dir = tempfile::tempdir().unwrap();
-        put(dir.path(), ".github/workflows/release.yml", TAG_WORKFLOW);
+        put(dir.path(), workflow_path!("release.yml"), TAG_WORKFLOW);
         put(
             dir.path(),
             ".github/workflows/scalar.yaml",
@@ -801,14 +805,14 @@ mod tests {
         );
         put(
             dir.path(),
-            ".github/workflows/null.yml",
+            workflow_path!("null.yml"),
             "on:\n  push:\n    tags:\njobs: {}\n",
         );
         assert_eq!(
             published(dir.path()),
             vec![
-                expected_tag_line(".github/workflows/null.yml"),
-                expected_tag_line(".github/workflows/release.yml"),
+                expected_tag_line(workflow_path!("null.yml")),
+                expected_tag_line(workflow_path!("release.yml")),
                 expected_tag_line(".github/workflows/scalar.yaml"),
             ]
         );
@@ -833,11 +837,11 @@ mod tests {
             ("broken.yml", "on: [\n"),
             ("notes.txt", TAG_WORKFLOW),
         ] {
-            put(dir.path(), &format!(".github/workflows/{name}"), text);
+            put(dir.path(), &format!("{WORKFLOWS_PREFIX}{name}"), text);
         }
         put(
             dir.path(),
-            ".github/workflows/release-please.yml",
+            workflow_path!("release-please.yml"),
             "on:\n  push:\n    tags: [\"v*\"]\njobs:\n  r:\n    steps:\n      - uses: googleapis/release-please-action@v4\n",
         );
         assert!(

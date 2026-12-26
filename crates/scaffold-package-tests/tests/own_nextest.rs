@@ -1,6 +1,7 @@
 //! This repository runs its workspace tests with cargo-nextest (ADR-0073, #849): in the local task, the pre-push hook and CI. nextest
 //! runs no doctests, so `cargo test --doc` stays beside it. The feature harness, the contract guard and `cargo mutants` stay on cargo.
 
+use scaffold_core::workflow_path;
 use scaffold_package_tests::pkg::read;
 
 const SCRIPT: &str = "bash .github/scripts/mitts-or-cargo.sh";
@@ -8,7 +9,7 @@ const WORKSPACE: &str = "--workspace --exclude scaffold-features --locked";
 
 #[test]
 fn every_workspace_test_run_uses_nextest_and_still_runs_the_doctests() {
-    for file in ["mise.toml", "hk.pkl", ".github/workflows/testing.yml"] {
+    for file in ["mise.toml", "hk.pkl", workflow_path!("ci-testing.yml")] {
         let text = read(file);
         for command in ["nextest run", "test --doc"] {
             let run = format!("{SCRIPT} {command} {WORKSPACE}");

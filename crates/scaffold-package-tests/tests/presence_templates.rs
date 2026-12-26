@@ -2,6 +2,7 @@
 //! builtin is left out (options.without). The tests that run real hk and real mise need `hk` and `mise` on the PATH.
 
 use regex::Regex;
+use scaffold_core::workflow_path;
 use scaffold_package_tests::pkg::root;
 use scaffold_package_tests::presence::{folders, render};
 use scaffold_package_tests::repo::{git, git_init, temp_dir};
@@ -756,7 +757,7 @@ fn the_pre_push_comment_names_the_rust_ci_workflow_only_when_rust_ci_is_present(
 #[test]
 fn the_zizmor_workflow_header_runs_zizmor_through_mise_and_says_it_is_pinned_there_only_when_mise_is_present()
  {
-    let path = ".github/workflows/zizmor.yml";
+    let path = workflow_path!("scan-zizmor.yml");
     let full = render(&[], "");
     assert!(text(&full, path).contains("(zizmor is pinned in .mise.toml)"));
     assert!(text(&full, path).contains("mise exec -- zizmor --min-severity high"));

@@ -1,6 +1,7 @@
 //! A stand-in for `main` and for the tar of a pin update, and a runner of `.github/scripts/apply-pin-update.sh`, for the tests of the two scripts of the
 //! `update-pins` workflow.
 
+use scaffold_core::workflow_path;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -22,7 +23,7 @@ pub fn sha256_hex(bytes: &[u8]) -> String {
         .collect()
 }
 
-pub const WORKFLOW: &str = ".github/workflows/rust-ci.yml";
+pub const WORKFLOW: &str = workflow_path!("ci-rust.yml");
 pub const PINS: &str = "pkl/Pins.pkl";
 pub const MANIFEST: &str = ".pkl-gen/manifest.json";
 pub const FRESHNESS: &str =
@@ -61,12 +62,12 @@ pub fn main_repo() -> tempfile::TempDir {
     put(dir.path(), WORKFLOW, &wf);
     put(
         dir.path(),
-        ".github/workflows/ci.yml",
+        workflow_path!("ci.yml"),
         &workflow('a', 'b', "    - run: echo ci\n"),
     );
     put(
         dir.path(),
-        ".github/workflows/update-pins.yml",
+        workflow_path!("repo-update-pins.yml"),
         &workflow('a', 'b', "    - run: echo up\n"),
     );
     put(

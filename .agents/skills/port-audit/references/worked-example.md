@@ -40,7 +40,7 @@ so a High/Medium/Low finding is recorded and then never seen again.
   the PR; everything else is visible in Code Scanning and never blocks." The job
   holds `contents: read` and `security-events: write` only, so it could not file
   an issue or comment even if the steps existed.
-- `pantheon-org/tekhne` at c8416e9, `.github/workflows/plumber.yml`: `issues:
+- `pantheon-org/tekhne` at c8416e9, `.github/workflows/scan-plumber.yml`: `issues:
   write` and `pull-requests: write`; a backlog issue on push to main only; a
   compliance comment on a non-fork pull request; a notice for forks.
 

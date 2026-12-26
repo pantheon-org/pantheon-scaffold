@@ -35,6 +35,9 @@ class Workflow {
   /// watcher holds `actions: write`. Set false to let every job of this workflow run to the end.
   cancelOnFailure: Boolean = true
   name: String
+  /// The workflow key, set by the Builtin that makes it (`WorkflowNames.pkl`). Under that key the workflow is rendered at the package's
+  /// grouped file name, however the config assigns it; a workflow of the repository's own leaves it null and keeps its key.
+  hidden packageKey: String?
   /// `run-name`: the title of each run, where another workflow has to read something from it.
   runName: String?
   on: Mapping<String, Any?>

@@ -2,6 +2,7 @@
 //! version bump. The workflow properties are read from the file; the script runs against a stand-in `gh` that records its calls.
 
 use regex::Regex;
+use scaffold_core::workflow_path;
 use scaffold_package_tests::b64;
 use scaffold_package_tests::parse_yaml;
 use scaffold_package_tests::pkg::{read, root};
@@ -10,8 +11,7 @@ use serde_json::{Value, json};
 use std::process::Command;
 use std::sync::LazyLock;
 
-static WORKFLOW_TEXT: LazyLock<String> =
-    LazyLock::new(|| read(".github/workflows/release-bump.yml"));
+static WORKFLOW_TEXT: LazyLock<String> = LazyLock::new(|| read(workflow_path!("release-bump.yml")));
 static WORKFLOW: LazyLock<Value> =
     LazyLock::new(|| parse_yaml(&WORKFLOW_TEXT).expect("the workflow parses"));
 
@@ -34,7 +34,7 @@ fn it_runs_after_every_release_workflow_tag_push_whatever_its_conclusion() {
     assert_eq!(keys, ["workflow_run"]);
     assert_eq!(
         WORKFLOW["on"]["workflow_run"],
-        json!({ "workflows": ["release"], "types": ["completed"] })
+        json!({ "workflows": ["release", "Release: Publish"], "types": ["completed"] })
     );
     let condition = job()["if"].as_str().unwrap();
     // A run that failed after publishing has used its version, so the script decides from the published release, not the conclusion.

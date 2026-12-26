@@ -6,6 +6,9 @@ use std::fs;
 
 use scaffold_package_tests::pkg::{read, root};
 
+/// OpenCode's project config. It sits beside the folder OpenCode already reads (#390).
+const OPENCODE: &str = ".opencode/opencode.jsonc";
+
 fn rules() -> Vec<String> {
     let dir = root().join(".agents/rules");
     let mut names: Vec<String> = fs::read_dir(&dir)
@@ -42,14 +45,14 @@ fn every_rule_under_agents_rules_is_reachable_by_every_agent() {
     assert!(!rules.is_empty(), ".agents/rules holds no rule");
     let agents = read("AGENTS.md");
     let claude = read("CLAUDE.md");
-    let opencode = read("opencode.jsonc");
+    let opencode = read(OPENCODE);
     assert!(
         claude.contains("@AGENTS.md"),
         "CLAUDE.md must import the common AGENTS.md"
     );
     assert!(
         opencode.contains("\".agents/rules/*.md\""),
-        "opencode.jsonc must load every rule with the glob"
+        ".opencode/opencode.jsonc must load every rule with the glob"
     );
     for rule in rules {
         let path = format!(".agents/rules/{rule}");
@@ -83,10 +86,10 @@ fn the_tool_specific_directories_are_symlinks_to_the_shared_artifact_directories
 
 #[test]
 fn opencode_worktrees_live_in_an_ignored_project_directory() {
-    let opencode = read("opencode.jsonc");
+    let opencode = read(OPENCODE);
     assert!(
         opencode.contains("\"worktree\"") && opencode.contains("\".opencode/worktrees\""),
-        "opencode.jsonc must set worktree.directory to .opencode/worktrees"
+        ".opencode/opencode.jsonc must set worktree.directory to .opencode/worktrees"
     );
     let gitignore = read(".gitignore");
     assert!(
@@ -94,5 +97,29 @@ fn opencode_worktrees_live_in_an_ignored_project_directory() {
             .lines()
             .any(|line| line.trim() == ".opencode/worktrees/"),
         ".gitignore must ignore .opencode/worktrees/: a worktree there is a full checkout"
+    );
+}
+
+/// OpenCode resolves a `./` plugin path from the folder of the config file, not from the project root.
+#[test]
+fn every_local_opencode_plugin_path_resolves_from_the_config_folder() {
+    let opencode = read(OPENCODE);
+    let paths: Vec<&str> = opencode
+        .split("\"package\": \"")
+        .skip(1)
+        .filter_map(|rest| rest.split('"').next())
+        .filter(|path| path.starts_with('.'))
+        .collect();
+    assert!(!paths.is_empty(), "{OPENCODE} names no local plugin");
+    for path in paths {
+        let package = root().join(".opencode").join(path).join("package.json");
+        assert!(
+            package.is_file(),
+            "{OPENCODE}: {path} is not a plugin package"
+        );
+    }
+    assert!(
+        !root().join("opencode.jsonc").exists(),
+        "opencode.jsonc is back at the root"
     );
 }

@@ -17,9 +17,9 @@ Feature: the agnix job as a local action
     And the file ".github/actions/agnix/action.yml" contains "default: .agnix.toml\n"
     And the file ".github/actions/agnix/agnix-file-issues.sh" has the mode "755"
     And the file ".github/scripts/agnix-file-issues.sh" does not exist
-    And the file ".github/workflows/analysis.yml" contains "uses: ./.github/actions/agnix\n"
-    And the file ".github/workflows/analysis.yml" contains "name: agnix\n"
-    And the file ".github/workflows/analysis.yml" does not contain "name: Lint the base branch"
+    And the file ".github/workflows/scan-analysis.yml" contains "uses: ./.github/actions/agnix\n"
+    And the file ".github/workflows/scan-analysis.yml" contains "name: agnix\n"
+    And the file ".github/workflows/scan-analysis.yml" does not contain "name: Lint the base branch"
 
   Scenario: without the option the steps stay in the workflow
     Given a new git repository
@@ -28,7 +28,7 @@ Feature: the agnix job as a local action
     Then the exit code is 0
     And the file ".github/actions/agnix/action.yml" does not exist
     And the file ".github/scripts/agnix-file-issues.sh" exists
-    And the file ".github/workflows/analysis.yml" contains "name: Lint the base branch\n"
+    And the file ".github/workflows/scan-analysis.yml" contains "name: Lint the base branch\n"
 
   Scenario: a Preset that amends a step changes it inside the action
     Given a new git repository

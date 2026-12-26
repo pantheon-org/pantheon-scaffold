@@ -53,7 +53,7 @@ workflow: Workflows.Workflow = new {
 
     Contents write is held by this workflow only to push the data branch.
     """#
-  name = "Adoption receiver"
+  name = "Repo: Adoption receiver"
   on = new Mapping<String, Any?> {
     ["issue_comment"] = new Mapping { ["types"] = new Listing { "created" } }
     ["schedule"] = new Listing { new Mapping { ["cron"] = "41 6 * * 1" } }

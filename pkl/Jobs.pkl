@@ -28,7 +28,7 @@ class ActionOutput {
 }
 
 /// Says that a job's steps after its last checkout render as the composite action `.github/actions/<name>/action.yml`, which the job calls
-/// (`options.localActions`, ADR-0083). The job itself keeps everything an action cannot hold.
+/// (`options.localActions`, ADR-0085). The job itself keeps everything an action cannot hold.
 class LocalAction {
   name: String
   description: String

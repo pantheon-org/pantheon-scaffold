@@ -1,0 +1,129 @@
+# Reviews an issue when it is opened or reopened, or by hand. When the review
+# passes an issue whose author has write access to the repository, it moves
+# the issue's Status from the backlog category to the first planned status;
+# a failing review adds the needs-human label. The review is decision support:
+# a person makes the final call and can change the Status at any time.
+#
+# The model runs with no token, no checkout credentials and no tool: a script
+# gathers the issue, the project's comments, the lines it cites, its links and
+# its branches, and passes them as text. A second job, without the provider
+# key, posts one marked comment and sets the Status. With no key set it posts
+# a notice and stops.
+name: 'Repo: Issue review'
+'on':
+  issues:
+    types:
+    - opened
+    - reopened
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: The issue number to review
+        required: true
+        type: number
+permissions: {}
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.issue.number || inputs.issue }}
+  cancel-in-progress: false
+jobs:
+  review:
+    name: Review the issue
+    runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch' || (github.event.issue.user.type != 'Bot' && !startsWith(github.event.issue.body, '<!-- pantheon-scaffold:backlog -->'))
+    permissions:
+      contents: read
+      issues: read
+    timeout-minutes: 15
+    outputs:
+      verdict: ${{ steps.model.outputs.verdict }}
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+    - name: Check the provider key
+      id: key
+      run: |-
+        if [ -z "$KEY" ]; then
+          echo "::notice::Issue review skipped: no provider key is set as a repository secret."
+          echo "present=false" >> "$GITHUB_OUTPUT"
+        else
+          echo "present=true" >> "$GITHUB_OUTPUT"
+        fi
+      env:
+        KEY: ${{ secrets.OPENCODE_API_KEY }}
+    - name: Gather the evidence into the prompt
+      id: prompt
+      if: steps.key.outputs.present == 'true'
+      run: bash .github/scripts/issue-review-prompt.sh
+      env:
+        GH_TOKEN: ${{ github.token }}
+        GH_REPO: ${{ github.repository }}
+        ISSUE: ${{ github.event.issue.number || inputs.issue }}
+        CHECKLIST: .github/issue-review-checklist.md
+        PROMPT: ${{ runner.temp }}/prompt.md
+    - name: Install opencode (pinned digest)
+      if: steps.prompt.outputs.skip == ''
+      run: |
+        set -euo pipefail
+        dir="$RUNNER_TEMP/opencode"
+        mkdir -p "$dir"
+        url="https://github.com/anomalyco/opencode/releases/download/v${OPENCODE_VERSION}/opencode-linux-x64.tar.gz"
+        status="$(curl -fsSL --retry 3 --retry-all-errors --connect-timeout 20 --max-time 120 -w '%{http_code}' \
+          -o "$dir/opencode.tar.gz" "$url")" || {
+          echo "::error::download failed with HTTP status ${status:-000}: $url"
+          exit 1
+        }
+        echo "${OPENCODE_SHA256}  $dir/opencode.tar.gz" | sha256sum -c -
+        tar -xzf "$dir/opencode.tar.gz" -C "$dir"
+        echo "$dir" >> "$GITHUB_PATH"
+      env:
+        OPENCODE_VERSION: 2.6.6
+        OPENCODE_SHA256: 66c939505a2f03124afbe472501be419ab12c41458563ae09932c8bc6aa5072e
+    - name: Run the model with no tool, from an empty folder
+      id: model
+      if: steps.prompt.outputs.skip == ''
+      run: |-
+        set -euo pipefail
+        work="$RUNNER_TEMP/review"
+        mkdir -p "$work/home"
+        printf '%s' "$CONFIG" > "$work/opencode.json"
+        cd "$work"
+        review() {
+          HOME="$work/home" opencode run --model "$1" --file "$RUNNER_TEMP/prompt.md" \
+            "Review the issue in the attached file and return only the JSON object it asks for." > verdict.txt
+        }
+        if ! review "$MODEL"; then
+          echo "::warning::The run of $MODEL failed; running the fallback $FALLBACK_MODEL."
+          review "$FALLBACK_MODEL"
+        fi
+        echo "verdict=$(head -c 60000 verdict.txt | base64 -w0)" >> "$GITHUB_OUTPUT"
+      env:
+        OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+        MODEL: opencode-go/deepseek-v4.1-flash
+        FALLBACK_MODEL: opencode/deepseek-v4.1-flash-free
+        CONFIG: '{"$schema":"https://opencode.ai/config.json","permission":{"*":"deny"},"plugin":[]}'
+  apply:
+    name: Apply the verdict
+    runs-on: ubuntu-latest
+    needs:
+    - review
+    if: needs.review.outputs.verdict != ''
+    permissions:
+      contents: read
+      issues: write
+    timeout-minutes: 5
+    steps:
+    - name: Checkout scripts
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+        sparse-checkout: .github/scripts
+    - name: Comment, set the Status, and label a failing review
+      run: |-
+        printf '%s' "$ENCODED" | base64 -d > "$RUNNER_TEMP/verdict.txt"
+        VERDICT="$RUNNER_TEMP/verdict.txt" bash .github/scripts/issue-review-apply.sh
+      env:
+        GH_TOKEN: ${{ github.token }}
+        GH_REPO: ${{ github.repository }}
+        ISSUE: ${{ github.event.issue.number || inputs.issue }}
+        ENCODED: ${{ needs.review.outputs.verdict }}

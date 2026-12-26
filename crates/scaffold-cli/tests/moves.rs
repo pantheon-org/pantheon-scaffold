@@ -126,21 +126,6 @@ fn render_moves_the_file_and_check_then_passes() {
     assert_eq!(code, 0, "{out}{err}");
 }
 
-#[test]
-fn a_downgrade_with_force_moves_the_file_back_first() {
-    let s = setup();
-    assert_eq!(s.run(&["render"]).0, 0);
-    git(s.repo.path(), &["add", "-A"]);
-    git(s.repo.path(), &["commit", "-q", "-m", "moved"]);
-    // The upgrade itself then fails, as this config has no pins to move: what matters is what happened before it.
-    let (_, out, err) = s.run(&["upgrade", "0.10.0", "--force"]);
-    assert!(
-        out.contains("changed  move .scaffold/deny.toml -> deny.toml"),
-        "{out}{err}"
-    );
-    assert!(s.has("deny.toml") && !s.has(".scaffold/deny.toml"));
-}
-
 /// A `mise` that renders with the binary under test, as the new runner would.
 fn fake_new_runner(s: &Setup) {
     let mise = s.bin.path().join("mise");
@@ -244,6 +229,157 @@ fn serve(body: String) -> String {
         }
     });
     base
+}
+
+/// A `gh` that accepts, or refuses, every attestation.
+fn fake_gh(s: &Setup, exit: i32) {
+    fake(s, "gh", &format!("#!/bin/sh\nexit {exit}\n"));
+}
+
+fn fake(s: &Setup, name: &str, script: &str) {
+    let path = s.bin.path().join(name);
+    std::fs::write(&path, script).unwrap();
+    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+}
+
+/// A committed repository pinned to 0.11.0, which has moved `deny.toml`, with a release 0.10.0 to go back to.
+fn downgradable(config: &str) -> (Setup, String) {
+    let s = setup();
+    let root = s.repo.path();
+    std::fs::write(root.join(".scaffold/config.pkl"), config).unwrap();
+    std::fs::write(
+        root.join(".mise.toml"),
+        "[tools]\n\"github:pantheon-org/pantheon-scaffold\" = \"0.11.0\"\n",
+    )
+    .unwrap();
+    git(root, &["add", "-A"]);
+    git(root, &["commit", "-q", "-m", "pinned"]);
+    assert_eq!(s.run(&["render"]).0, 0);
+    git(root, &["add", "-A"]);
+    git(root, &["commit", "-q", "-m", "moved"]);
+    assert!(!s.has("deny.toml") && s.has(".scaffold/deny.toml"));
+    fake_gh(&s, 0);
+    fake(&s, "mise", "#!/bin/sh\nexit 0\n");
+    let base = serve(format!("{}  pantheon-scaffold@0.10.0\n", "c".repeat(64)));
+    (s, base)
+}
+
+/// The index and the work tree against the last commit: empty when there is nothing to clean up.
+fn status(s: &Setup) -> String {
+    let mut command = Command::new("git");
+    command.arg("-C").arg(s.repo.path());
+    for (key, _) in std::env::vars_os() {
+        if key.to_string_lossy().starts_with("GIT_") {
+            command.env_remove(key);
+        }
+    }
+    let out = command.args(["status", "--porcelain"]).output().unwrap();
+    assert!(out.status.success());
+    String::from_utf8(out.stdout).unwrap()
+}
+
+const BACK: &str = "move .scaffold/deny.toml -> deny.toml";
+
+#[test]
+fn a_downgrade_with_force_moves_the_file_back() {
+    let (s, base) = downgradable(&pin("0.11.0", 'a'));
+    let (code, out, err) = s.run_with_base(&["upgrade", "0.10.0", "--force", "--no-render"], &base);
+    assert_eq!(code, 0, "{out}{err}");
+    assert!(out.contains(&format!("changed  {BACK}")), "{out}{err}");
+    assert!(s.has("deny.toml") && !s.has(".scaffold/deny.toml"));
+    let read = |path: &str| std::fs::read_to_string(s.repo.path().join(path)).unwrap();
+    assert!(read(".scaffold/config.pkl").contains("@0.10.0"));
+    assert!(read(".scaffold/manifest.json").contains("\"deny.toml\""));
+}
+
+#[test]
+fn a_downgrade_dry_run_lists_the_move_and_plans_from_a_copy_where_it_is_made() {
+    let (s, base) = downgradable(&pin("0.11.0", 'a'));
+    fake(
+        &s,
+        "mise",
+        "#!/bin/sh\nif [ \"$1\" = x ]; then ls -A . .scaffold > \"$0.seen\"; fi\nexit 0\n",
+    );
+    let (code, out, err) = s.run_with_base(&["upgrade", "0.10.0", "--force", "--dry-run"], &base);
+    assert_eq!(code, 0, "{out}{err}");
+    assert!(out.contains(&format!("would change  {BACK}")), "{out}{err}");
+    assert_eq!(status(&s), "");
+    assert!(s.has(".scaffold/deny.toml"));
+    // The older runner plans what it would render after the move, so it finds the file where it knows it.
+    let seen = std::fs::read_to_string(s.bin.path().join("mise.seen")).unwrap();
+    let (root, folder) = seen.split_once(".scaffold:").unwrap();
+    assert!(root.contains("deny.toml"), "{seen}");
+    assert!(!folder.contains("deny.toml"), "{seen}");
+}
+
+#[test]
+fn a_downgrade_whose_release_cannot_be_verified_leaves_the_repository_as_it_was() {
+    let (s, base) = downgradable(&pin("0.11.0", 'a'));
+    let args = ["upgrade", "0.10.0", "--force"];
+    let other = serve("garbage\n".to_owned());
+    for (base, why) in [
+        ("http://127.0.0.1:9", "could not fetch"),
+        (other.as_str(), "checksum"),
+    ] {
+        let (code, out, err) = s.run_with_base(&args, base);
+        assert_eq!(code, 1, "{out}{err}");
+        assert!(err.contains(why), "{out}{err}");
+        assert_eq!(status(&s), "", "{out}{err}");
+    }
+    fake_gh(&s, 1);
+    let (code, out, err) = s.run_with_base(&args, &base);
+    assert_eq!(code, 1, "{out}{err}");
+    assert!(err.contains("attestation check failed"), "{out}{err}");
+    assert_eq!(status(&s), "", "{out}{err}");
+}
+
+#[test]
+fn a_downgrade_refused_by_strict_moves_nothing() {
+    let unset = pin("0.11.0", 'a').replace("releaseAutomerge = \"variable\"\n", "");
+    let (s, base) = downgradable(&unset);
+    let (code, out, err) = s.run_with_base(&["upgrade", "0.10.0", "--force", "--strict"], &base);
+    assert_eq!(code, 3, "{out}{err}");
+    assert!(err.contains("refused, nothing was changed"), "{out}{err}");
+    assert_eq!(status(&s), "", "{out}{err}");
+    assert!(s.has(".scaffold/deny.toml") && !s.has("deny.toml"));
+}
+
+#[test]
+fn a_downgrade_that_fails_after_the_move_puts_the_file_the_index_and_the_manifest_back() {
+    // Each script fails its step only once the file is back at the root, so a pass proves that the move was made and undone.
+    let step = |name: &str| {
+        format!("#!/bin/sh\nif [ \"$1\" = {name} ] && [ -f deny.toml ]; then exit 7; fi\nexit 0\n")
+    };
+    let pkl = FAKE_PKL.replacen(
+        "\n",
+        "\nif grep -q '@0.10.0' config.pkl .scaffold/config.pkl 2>/dev/null; then echo 'no such module' >&2; exit 1; fi\n",
+        1,
+    );
+    for (tool, script, why) in [
+        ("mise", step("install"), "mise install failed (exit 7)"),
+        ("mise", step("lock"), "mise lock failed (exit 7)"),
+        ("pkl", pkl, "does not evaluate with 0.10.0"),
+    ] {
+        let (s, base) = downgradable(&pin("0.11.0", 'a'));
+        fake(&s, tool, &script);
+        let (code, out, err) = s.run_with_base(&["upgrade", "0.10.0", "--force"], &base);
+        assert_eq!(code, 1, "{out}{err}");
+        assert!(err.contains(why), "{out}{err}");
+        assert_eq!(status(&s), "", "{out}{err}");
+        assert!(s.has(".scaffold/deny.toml") && !s.has("deny.toml"));
+    }
+}
+
+#[test]
+fn a_downgrade_refuses_an_uncommitted_edit_of_a_moved_file_and_keeps_it() {
+    let (s, base) = downgradable(&pin("0.11.0", 'a'));
+    let file = s.repo.path().join(".scaffold/deny.toml");
+    std::fs::write(&file, "mine = 1\n").unwrap();
+    let (code, out, err) = s.run_with_base(&["upgrade", "0.10.0", "--force"], &base);
+    assert_eq!(code, 1, "{out}{err}");
+    assert!(err.contains("commit or stash first"), "{out}{err}");
+    assert_eq!(status(&s), " M .scaffold/deny.toml\n");
+    assert_eq!(std::fs::read_to_string(&file).unwrap(), "mine = 1\n");
 }
 
 #[test]

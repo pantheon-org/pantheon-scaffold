@@ -2,6 +2,8 @@
 //! configuration file in the repository, and Dependabot otherwise. The Renovate file is `.github/renovate.json5`, owned like `dependabot.yml`,
 //! and it turns Renovate off for every file the package owns, so `upgrade` stays the only thing that moves the pins in them.
 
+use scaffold_core::paths::WORKFLOWS_PREFIX;
+use scaffold_core::workflow_path;
 use scaffold_package_tests::pkg::{content, eval, paths, root};
 use scaffold_package_tests::presence::{COMPOSITION, eval_config, eval_config_with_renovate};
 use scaffold_package_tests::repo::temp_dir;
@@ -118,8 +120,8 @@ fn renovate_is_off_for_every_workflow_the_package_renders() {
     let files = disabled_files(&c);
     let workflows: Vec<String> = paths(&c)
         .into_iter()
-        .filter(|p| p.starts_with(".github/workflows/") && p.ends_with(".yml"))
-        .filter(|p| p != ".github/workflows/release.yml")
+        .filter(|p| p.starts_with(WORKFLOWS_PREFIX) && p.ends_with(".yml"))
+        .filter(|p| p != workflow_path!("release.yml"))
         .collect();
     assert!(!workflows.is_empty());
     for w in &workflows {

@@ -8,19 +8,19 @@ Feature: the actions-lock builtin
     And the project "actions-lock"
     When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
-    And the file ".github/workflows/actions-lock.yml" exists
-    And the file ".github/workflows/actions-lock.yml" contains "name: Verify actions.lock\n"
-    And the file ".github/workflows/actions-lock.yml" contains " # verify/v"
-    And the file ".github/workflows/upgrade-scaffold.yml" contains "name: Regenerate actions.lock\n"
-    And the file ".github/workflows/upgrade-scaffold.yml" contains "args: --no-narrow\n"
+    And the file ".github/workflows/ci-actions-lock.yml" exists
+    And the file ".github/workflows/ci-actions-lock.yml" contains "name: Verify actions.lock\n"
+    And the file ".github/workflows/ci-actions-lock.yml" contains " # verify/v"
+    And the file ".github/workflows/repo-upgrade-scaffold.yml" contains "name: Regenerate actions.lock\n"
+    And the file ".github/workflows/repo-upgrade-scaffold.yml" contains "args: --no-narrow\n"
 
   Scenario: without the option nothing is rendered
     Given a new git repository
     And the project "actions-lock-none"
     When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
-    And the file ".github/workflows/actions-lock.yml" does not exist
-    And the file ".github/workflows/upgrade-scaffold.yml" does not contain "gh-actions-lock"
+    And the file ".github/workflows/ci-actions-lock.yml" does not exist
+    And the file ".github/workflows/repo-upgrade-scaffold.yml" does not contain "gh-actions-lock"
 
   Scenario: actionsLock on while the builtin is left out fails and names both options
     Given a new empty repository
@@ -28,4 +28,4 @@ Feature: the actions-lock builtin
     When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 1
     And the error contains 'options.actionsLock is true but options.without leaves out "actions-lock"'
-    And the file ".github/workflows/actions-lock.yml" does not exist
+    And the file ".github/workflows/ci-actions-lock.yml" does not exist

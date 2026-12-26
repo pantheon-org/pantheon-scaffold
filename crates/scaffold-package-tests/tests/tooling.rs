@@ -2,7 +2,7 @@
 
 use scaffold_package_tests::parse_toml;
 use scaffold_package_tests::pkg::{
-    content, file, git_blob_sha, mode, paths, render, upstream_json,
+    content, file, git_blob_sha, mode, paths, render, ungrouped, upstream_json,
 };
 use serde_json::Value;
 use std::sync::LazyLock;
@@ -129,7 +129,7 @@ fn each_pinned_file_renders_byte_for_byte_as_the_pinned_pantheon_adr_file_and_ru
     assert_eq!(pinned.len(), 9);
     for (path, entry) in pinned {
         let blob = entry["blob"].as_str().unwrap();
-        let text = content(&CONTRACT, path);
+        let text = &ungrouped(content(&CONTRACT, path));
         if path == ".github/scripts/agnix-file-issues.sh" {
             assert_eq!(
                 git_blob_sha(&as_pantheon_adr_agnix_issues(text)),

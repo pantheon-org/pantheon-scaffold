@@ -1,7 +1,7 @@
 /// The commit-types builtin. `Builtins.pkl` re-exports it; import `Builtins.pkl`, not this file.
 ///
 /// Pair of `conventional-commits`: that workflow carries a copy of the allowed types from `assets/commit-types.txt`, and this one fails when the
-/// copy drifts, so its trigger paths name `conventional-commits.yml`. The two share only rendered file names, not code.
+/// copy drifts, so its trigger paths name `pr-conventional-commits.yml`. The two share only rendered file names, not code.
 @ModuleInfo { minPklVersion = "0.32.0" }
 module pantheon.scaffold.builtins.CommitTypes
 
@@ -10,18 +10,19 @@ import "../../GenFiles.pkl"
 import "../../PathPolicy.pkl"
 import "../../Workflows.pkl"
 import "../Shared.pkl"
+import "../../WorkflowNames.pkl"
 
 /// Fails when the commit types copied into the title gate drift from .github/commit-types.txt.
 function workflow(opts: Config.Options): Workflows.Workflow =
   let (paths = PathPolicy.pathsUnlessAlways(opts.alwaysRun.toList(), "commit-types", List(
     ".github/commit-types.txt",
-    ".github/workflows/conventional-commits.yml",
-    ".github/workflows/commit-types.yml",
+    ".github/workflows/pr-conventional-commits.yml",
+    ".github/workflows/ci-commit-types.yml",
     ".github/scripts/check-commit-types.sh"
   )))
   new {
   header = #"""
-    Keeps the PR title gate honest. conventional-commits.yml carries a copy of
+    Keeps the PR title gate honest. pr-conventional-commits.yml carries a copy of
     the allowed commit types inside its regex, because it runs on
     pull_request_target and must not read repository files. This runs on an
     ordinary pull_request, where reading them is safe, and fails if:
@@ -36,7 +37,8 @@ function workflow(opts: Config.Options): Workflows.Workflow =
     (or set options.alwaysRun { "commit-types" }). Also runs on push to main as a
     post-merge safety net.
     """#
-  name = "Commit Types"
+  name = WorkflowNames.nameOf("commit-types")
+  packageKey = "commit-types"
   on = new Mapping<String, Any?> {
     ["pull_request"] = new Mapping {
       ["types"] = new Listing { "opened"; "synchronize"; "reopened" }

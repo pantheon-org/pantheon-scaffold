@@ -3,7 +3,8 @@
 //! `upgrade`, `init` and `promote` build their `gh attestation verify` arguments here, so the three cannot disagree.
 
 /// The workflow that builds and attests every release, from the repository root.
-pub const RELEASE_WORKFLOW: &str = ".github/workflows/release.yml";
+use crate::workflow_path;
+pub const RELEASE_WORKFLOW: &str = workflow_path!("release.yml");
 
 /// The signer a release attestation must have: the release workflow of `repo`, run on the tag `tag`, and, when the caller
 /// knows it, on the commit `source_digest`.

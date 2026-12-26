@@ -1,11 +1,12 @@
 //! `options.reviewBot` and `options.prAgentProviders`: which pull request review bot is rendered, and how the pr-agent workflow is built from
 //! the providers. `auto` is pr-agent unless the runner reports a `.coderabbit.yaml` in the repository.
 
+use scaffold_core::workflow_path;
 use scaffold_package_tests::pkg::{content, paths};
 use scaffold_package_tests::presence::{eval_config, eval_config_detecting};
 use serde_json::Value;
 
-const WORKFLOW: &str = ".github/workflows/pr-agent.yml";
+const WORKFLOW: &str = workflow_path!("pr-agent.yml");
 const TOML: &str = ".pr_agent.toml";
 const CODERABBIT: &str = ".coderabbit.yaml";
 

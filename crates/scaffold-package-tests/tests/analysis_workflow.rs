@@ -2,8 +2,9 @@
 //! shows the behaviour through the runner. These tests compare the merged jobs with the four separate workflows, so a merge cannot change a step, a
 //! job name (the required status checks) or a permission without a test failing.
 
+use scaffold_core::workflow_path;
 use scaffold_package_tests::parse_yaml;
-use scaffold_package_tests::pkg::{actionlint, content, eval, jobs, root};
+use scaffold_package_tests::pkg::{actionlint, content, eval, jobs, root, workflow_path};
 use scaffold_package_tests::repo::temp_dir;
 use serde_json::{Value, json};
 use std::process::Command;
@@ -59,8 +60,7 @@ fn own_jobs(workflow: &Value) -> Vec<&String> {
 }
 
 fn workflow(contract: &Value, name: &str) -> Value {
-    parse_yaml(content(contract, &format!(".github/workflows/{name}.yml")))
-        .unwrap_or_else(|e| panic!("{name}: {e}"))
+    parse_yaml(content(contract, &workflow_path(name))).unwrap_or_else(|e| panic!("{name}: {e}"))
 }
 
 fn has_file(contract: &Value, path: &str) -> bool {
@@ -93,13 +93,10 @@ fn job_id(tool: &str) -> &str {
 fn the_default_renders_analysis_yml_and_none_of_the_separate_workflows() {
     let contract = render("");
     for name in TOOLS {
-        assert!(
-            !has_file(&contract, &format!(".github/workflows/{name}.yml")),
-            "{name}"
-        );
+        assert!(!has_file(&contract, &workflow_path(name)), "{name}");
     }
     // An empty layout and a layout that says `merged` are the same render.
-    let path = ".github/workflows/analysis.yml";
+    let path = workflow_path!("scan-analysis.yml");
     assert_eq!(content(&contract, path), content(&merged(""), path));
 }
 
@@ -112,12 +109,9 @@ fn a_separate_layout_renders_one_workflow_for_each_of_them() {
         } else {
             name
         };
-        assert!(
-            has_file(&contract, &format!(".github/workflows/{file}.yml")),
-            "{name}"
-        );
+        assert!(has_file(&contract, &workflow_path(file)), "{name}");
     }
-    assert!(!has_file(&contract, ".github/workflows/analysis.yml"));
+    assert!(!has_file(&contract, workflow_path!("scan-analysis.yml")));
 }
 
 #[test]
@@ -141,7 +135,7 @@ fn the_merged_jobs_keep_the_ids_names_and_steps_of_the_separate_workflows() {
 #[test]
 fn the_merged_job_names_are_the_names_of_the_required_status_checks() {
     let names: Vec<(String, Option<String>)> =
-        jobs(content(&merged(""), ".github/workflows/analysis.yml"))
+        jobs(content(&merged(""), workflow_path!("scan-analysis.yml")))
             .into_iter()
             .filter(|(id, _)| id != "changes" && !id.ends_with("-cancel-run"))
             .collect();
@@ -244,18 +238,18 @@ fn leaving_every_tool_out_renders_no_analysis_workflow_and_no_separate_one() {
         "plumber",
         "agent-docs",
     ] {
-        assert!(
-            !has_file(&contract, &format!(".github/workflows/{name}.yml")),
-            "{name}"
-        );
+        assert!(!has_file(&contract, &workflow_path(name)), "{name}");
     }
 }
 
 #[test]
 fn the_merged_workflow_passes_actionlint() {
     let contract = merged("");
-    let text = content(&contract, ".github/workflows/analysis.yml");
-    assert_eq!(actionlint(&[(".github/workflows/analysis.yml", text)]), "");
+    let text = content(&contract, workflow_path!("scan-analysis.yml"));
+    assert_eq!(
+        actionlint(&[(workflow_path!("scan-analysis.yml"), text)]),
+        ""
+    );
 }
 
 #[test]
@@ -274,8 +268,8 @@ fn dependabot_counts_the_tools_left_out_of_a_merged_workflow() {
     // zizmor is left out: its workflow is the repository's own, outside the exclude list.
     let kept = entry(&merged("without { \"zizmor\" }")).expect("the github-actions entry");
     let excluded = kept["exclude-paths"].as_array().unwrap();
-    assert!(excluded.contains(&json!(".github/workflows/analysis.yml")));
-    assert!(!excluded.contains(&json!(".github/workflows/zizmor.yml")));
+    assert!(excluded.contains(&json!(workflow_path!("scan-analysis.yml"))));
+    assert!(!excluded.contains(&json!(workflow_path!("scan-zizmor.yml"))));
 }
 
 #[test]

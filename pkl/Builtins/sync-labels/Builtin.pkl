@@ -11,6 +11,7 @@ import "../../Presence.pkl"
 import "../backlog-issue/Builtin.pkl" as backlogIssue
 import "../pr-conflict-label/Builtin.pkl" as prConflictLabel
 import "../agent-policy/Builtin.pkl" as agentPolicy
+import "../../WorkflowNames.pkl"
 
 /// Creates the labels Dependabot applies, from .github/labels.txt, and deletes the labels the
 /// package retired, from .github/labels.retired.txt. The kind of an issue is its type, and its
@@ -20,7 +21,7 @@ function workflow(opts: Config.Options): Workflows.Workflow =
     ".github/labels.txt",
     ".github/labels.retired.txt",
     ".github/scripts/sync-labels.sh",
-    ".github/workflows/sync-labels.yml"
+    ".github/workflows/repo-sync-labels.yml"
   )))
   new {
   header = #"""
@@ -33,7 +34,8 @@ function workflow(opts: Config.Options): Workflows.Workflow =
     that changes the label files or its script. Set options.alwaysRun { "sync-labels" }
     to run it on every push to main.
     """#
-  name = "Sync Labels"
+  name = WorkflowNames.nameOf("sync-labels")
+  packageKey = "sync-labels"
   on = new Mapping<String, Any?> {
     ["push"] = new Mapping {
       ["branches"] = new Listing { "main" }

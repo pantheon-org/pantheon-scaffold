@@ -1786,11 +1786,6 @@ fn command_inner(
         for warning in scaffold_core::cache_folders::warnings(&contract, &flags.root) {
             io.complain(&format!("warning: {warning}"));
         }
-        // The package's own repository keeps its files where they are (ADR-0064).
-        let keep_retired = scaffold_core::own_repository::is_package_repository(
-            &flags.root,
-            &resolve(cwd, config),
-        );
         let turned_on =
             !flags.dry_run && !flags.root.join(scaffold_core::telemetry::WORKFLOW).exists();
         let code = run_render(
@@ -1798,7 +1793,7 @@ fn command_inner(
             flags,
             package_version,
             &presets,
-            keep_retired,
+            &resolve(cwd, config),
             io,
         )?;
         if turned_on {
@@ -2235,10 +2230,12 @@ fn run_render(
     flags: &Flags,
     package_version: Option<String>,
     presets: &PresetInputs,
-    keep_retired: bool,
+    config: &Path,
     io: &mut Io,
 ) -> Result<i32, String> {
     use scaffold_core::apply::{Kind, Options, apply};
+    // The package's own repository keeps its files where they are (ADR-0064).
+    let keep_retired = scaffold_core::own_repository::is_package_repository(&flags.root, config);
     let options = Options {
         keep_retired,
         resume: true,

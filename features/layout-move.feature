@@ -52,7 +52,7 @@ Feature: render moves a retired layout to .scaffold
     And the file "scaffold.pkl" exists
     And the file ".scaffold/config.pkl" does not exist
 
-  Scenario: the package's own repository keeps its layout and its manifest
+  Scenario: the package's own repository keeps its layout and writes the manifest where a consumer does
     Given a new git repository
     And the project "layout-own-package"
     And I commit everything
@@ -61,8 +61,8 @@ Feature: render moves a retired layout to .scaffold
     And the output does not contain "move "
     And the file "scaffold.pkl" exists
     And the file "presets/ci.pkl" exists
-    And the file ".pkl-gen/manifest.json" exists
-    And the file ".scaffold/manifest.json" does not exist
+    And the file ".scaffold/manifest.json" exists
+    And the file ".pkl-gen/manifest.json" does not exist
     When I run "check <repo>/scaffold.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
     And the error does not contain "is retired"

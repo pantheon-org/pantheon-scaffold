@@ -10,7 +10,7 @@ use serde_json::Value;
 /// The hand-written workflows: those the manifest does not list.
 fn hand_written() -> Vec<String> {
     let manifest: Value =
-        serde_json::from_str(&read(".pkl-gen/manifest.json")).expect("the manifest is JSON");
+        serde_json::from_str(&read(".scaffold/manifest.json")).expect("the manifest is JSON");
     std::fs::read_dir(root().join(WORKFLOWS_DIR))
         .expect("the workflows folder")
         .map(|entry| entry.expect("an entry").file_name())

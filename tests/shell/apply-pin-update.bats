@@ -8,7 +8,7 @@ setup() {
   OLD='pins { a { sha = "1111111111111111111111111111111111111111"; version = "v1.0.0" } }'
   NEW='pins { a { sha = "2222222222222222222222222222222222222222"; version = "v1.1.0" } }'
   write_file pkl/Pins.pkl "$OLD"
-  write_file .pkl-gen/manifest.json '{"files":{}}'
+  write_file .scaffold/manifest.json '{"files":{}}'
   commit_all main
   FRESH="$BATS_TEST_TMPDIR/freshness.json"
   echo '{"schemaVersion":1,"lastSuccessfulPinCheck":"2026-12-06T09:00:00Z"}' > "$FRESH"
@@ -91,7 +91,7 @@ hand_tar() {
 }
 
 @test "apply-pin-update: refuses a tree that is not the list in changed.txt" {
-  hand_tar $'pkl/Pins.pkl\n.pkl-gen/manifest.json\n' pkl/Pins.pkl
+  hand_tar $'pkl/Pins.pkl\n.scaffold/manifest.json\n' pkl/Pins.pkl
   run bash "$SCRIPTS/apply-pin-update.sh" "$TAR" "$SHA" "$OUT"
   [ "$status" -eq 1 ]
   assert_output_has "the files in tree/ are not the files in changed.txt"
@@ -121,10 +121,10 @@ hand_tar() {
   run bash "$SCRIPTS/apply-pin-update.sh" "$BATS_TEST_TMPDIR/none.tar" abc "$OUT"
   [ "$status" -eq 1 ]
   assert_output_has "no tar at"
-  mv .pkl-gen/manifest.json "$BATS_TEST_TMPDIR/manifest.json"
+  mv .scaffold/manifest.json "$BATS_TEST_TMPDIR/manifest.json"
   run bash "$SCRIPTS/apply-pin-update.sh" "$BATS_TEST_TMPDIR/none.tar" abc "$OUT"
   [ "$status" -eq 1 ]
-  assert_output_has "no .pkl-gen/manifest.json in the checkout"
+  assert_output_has "no .scaffold/manifest.json in the checkout"
 }
 
 @test "apply-pin-update: exits 2 on a fourth argument that is not --check-only, and 1 with a usage message on too few" {

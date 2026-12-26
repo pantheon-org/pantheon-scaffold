@@ -1786,10 +1786,21 @@ fn command_inner(
         for warning in scaffold_core::cache_folders::warnings(&contract, &flags.root) {
             io.complain(&format!("warning: {warning}"));
         }
-        let manifest = manifest_place(&flags.root, &resolve(cwd, config));
+        // The package's own repository keeps its files where they are (ADR-0064).
+        let keep_retired = scaffold_core::own_repository::is_package_repository(
+            &flags.root,
+            &resolve(cwd, config),
+        );
         let turned_on =
             !flags.dry_run && !flags.root.join(scaffold_core::telemetry::WORKFLOW).exists();
-        let code = run_render(&contract, flags, package_version, &presets, manifest, io)?;
+        let code = run_render(
+            &contract,
+            flags,
+            package_version,
+            &presets,
+            keep_retired,
+            io,
+        )?;
         if turned_on {
             show_first_report(&resolve(cwd, config), flags, env, &contract, io);
         }
@@ -2219,29 +2230,16 @@ fn run_check(
     Ok(EXIT_DRIFT)
 }
 
-/// Where a render keeps the manifest: `.pkl-gen/manifest.json` in the package's own repository, `.scaffold/manifest.json`
-/// everywhere else (ADR-0062, ADR-0064).
-fn manifest_place(root: &Path, config: &Path) -> scaffold_core::manifest::ManifestPlace {
-    use scaffold_core::manifest::ManifestPlace;
-    if scaffold_core::own_repository::is_package_repository(root, config) {
-        ManifestPlace::PklGen
-    } else {
-        ManifestPlace::Scaffold
-    }
-}
-
 fn run_render(
     contract: &scaffold_core::contract::Contract,
     flags: &Flags,
     package_version: Option<String>,
     presets: &PresetInputs,
-    manifest: scaffold_core::manifest::ManifestPlace,
+    keep_retired: bool,
     io: &mut Io,
 ) -> Result<i32, String> {
     use scaffold_core::apply::{Kind, Options, apply};
-    let keep_retired = manifest != scaffold_core::manifest::ManifestPlace::Scaffold;
     let options = Options {
-        manifest,
         keep_retired,
         resume: true,
         ..render_options(flags, package_version, presets)

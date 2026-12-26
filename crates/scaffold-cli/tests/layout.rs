@@ -1,5 +1,5 @@
 //! The retired layout through `run`: `check` fails a consumer that still holds a retired path, `render` warns about each one
-//! except the manifest it moves itself, `--strict` refuses, and the package's own repository keeps `.pkl-gen/manifest.json`
+//! except the manifest it moves itself, `--strict` refuses, and the package's own repository writes the same manifest path as a consumer
 //! (ADR-0062, ADR-0064). The roots are not git repositories, so `render` does not move the retired folders.
 
 use std::path::{Path, PathBuf};
@@ -103,7 +103,7 @@ fn copy_package(from: &Path, to: &Path) {
 }
 
 #[test]
-fn the_packages_own_repository_keeps_its_manifest_at_pkl_gen() {
+fn the_packages_own_repository_keeps_its_manifest_under_scaffold_and_moves_nothing_else() {
     let root = tempfile::tempdir().unwrap();
     copy_package(&checkout().join("pkl"), &root.path().join("pkl"));
     std::fs::write(
@@ -125,7 +125,12 @@ fn the_packages_own_repository_keeps_its_manifest_at_pkl_gen() {
         package.as_str(),
     ]);
     assert_eq!(code, 0, "{err}");
-    assert!(root.path().join(".pkl-gen/manifest.json").is_file());
-    assert!(!root.path().join(".scaffold").exists(), "{err}");
+    assert!(root.path().join(".scaffold/manifest.json").is_file());
+    assert!(
+        !root.path().join(".pkl-gen/manifest.json").exists(),
+        "{err}"
+    );
+    assert!(root.path().join("scaffold.pkl").is_file(), "{err}");
+    assert!(!root.path().join(".scaffold/config.pkl").exists(), "{err}");
     assert!(!err.contains("is retired"), "{err}");
 }

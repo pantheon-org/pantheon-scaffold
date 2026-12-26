@@ -8,7 +8,7 @@ A file the contract lists as moved ([ADR-0074](adr/0074-declare-a-moved-file-in-
 
 ## Orphan deletion and the delete guard
 
-An orphan is an owned file listed in the manifest that the contract no longer renders. The manifest is `.scaffold/manifest.json`; the runner still reads `.pkl-gen/manifest.json`, where it lived before ADR-0062 and where the package's own repository keeps it (ADR-0064), and a render moves it to the new place. Both files present is an error naming both.
+An orphan is an owned file listed in the manifest that the contract no longer renders. The manifest is `.scaffold/manifest.json`; the runner still reads `.pkl-gen/manifest.json`, where it lived before ADR-0062, and a render moves it to the new place. Both files present is an error naming both.
 
 | Situation | Result |
 |---|---|

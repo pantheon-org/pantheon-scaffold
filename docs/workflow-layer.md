@@ -803,6 +803,8 @@ A Preset changes a step the same way with the option on or off: the action is re
 
 One thing differs in the action: agnix is not left on `PATH` for the steps that follow in the job, so a step that runs it starts with `export PATH="$RUNNER_TEMP/agnix:$PATH"`.
 
+You change a step of a rendered action with a Preset, as for any step, and a caller sets its inputs or runs steps of its own around the call. There is no place inside the action for a caller's steps ([ADR-0088](adr/0088-extend-a-rendered-action-with-presets-and-inputs-only.md)).
+
 While an action is rendered, three more things follow from the option:
 
 | What | How |

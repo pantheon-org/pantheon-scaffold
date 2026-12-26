@@ -102,3 +102,4 @@ Where the other kinds of record live:
 | [0081](0081-keep-ci-tool-config-under-github-and-only-scaffold-files-under-scaffold.md) | Keep CI tool config under .github/ and only the scaffold's own files under .scaffold/ | Accepted | 2026-12-25 |
 | [0083](0083-group-the-workflow-files-and-names-by-purpose.md) | Group the workflow files and names by purpose | Accepted | 2026-12-25 |
 | [0082](0082-let-a-render-finish-an-interrupted-one.md) | Let a render finish an interrupted one | Accepted | 2026-12-26 |
+| [0083](0083-split-the-oversized-modules-by-command-and-hold-a-module-to-1000-lines.md) | Split the oversized modules by command and hold a module to 1,000 production lines | Accepted | 2026-12-26 |

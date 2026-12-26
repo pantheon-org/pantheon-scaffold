@@ -363,6 +363,7 @@ jobs:
           mise x -- pantheon-scaffold render --attempts 8
           mise x -- pantheon-scaffold check --attempts 8
       - name: Render the standard workflows and files through the package, check them, and render again
+        shell: bash
         run: |
           cd "$RUNNER_TEMP/consumer"
           sum="$(awk -v n="pantheon-scaffold@$VERSION" '$2 == n { print $1 }' checksums.txt)"

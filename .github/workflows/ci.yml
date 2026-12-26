@@ -36,7 +36,6 @@ jobs:
       package: ${{ steps.diff.outputs.package }}
       features: ${{ steps.diff.outputs.features }}
       baseline: ${{ steps.diff.outputs.baseline }}
-      binary: ${{ steps.diff.outputs.binary }}
       docs: ${{ steps.diff.outputs.docs }}
       skills: ${{ steps.diff.outputs.skills }}
       consumer: ${{ steps.diff.outputs.consumer }}
@@ -313,6 +312,7 @@ jobs:
       - name: Lint the workflows
         run: mise x -- actionlint
       - name: Evaluate every pkl module
+        shell: bash
         run: find pkl -name '*.pkl' -print0 | xargs -0 -n1 mise x -- pkl eval > /dev/null
       - name: Build the package
         run: mise x -- pkl project package pkl --output-path "$RUNNER_TEMP/package"

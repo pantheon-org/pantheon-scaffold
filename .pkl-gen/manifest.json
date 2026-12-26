@@ -113,19 +113,17 @@
         "agnix"
       ]
     },
-    ".github/aislop/package-lock.json": {
+    ".github/actions/mitts/action.yml": {
       "class": "owned",
-      "hash": "5ea745ac6dc8ca4ecb523c7db19f3d4a10e67f7a47b13eef8771f3ae62699649",
-      "builtins": [
-        "aislop"
-      ]
+      "hash": "914d1c2d44b4e70d5fb1bad5ba570f79a0937bd50e7099dde88c7ee4bb955737"
     },
-    ".github/aislop/package.json": {
+    ".github/actions/setup-mise/action.yml": {
       "class": "owned",
-      "hash": "5460e21d206978ceaf33107cc2f624010c42b10852767fc6f4cf5377b17ae852",
-      "builtins": [
-        "aislop"
-      ]
+      "hash": "f94fee8da96f783f5b40ea272ad69b502e843cdebb1133e6960ca43865c87da3"
+    },
+    ".github/actions/setup-rust/action.yml": {
+      "class": "owned",
+      "hash": "92a1df2dfabb2b832eb6ab6266dd2681e1be5b3a799595c32fb54f5af269ed37"
     },
     ".github/commit-types.txt": {
       "class": "owned",
@@ -164,7 +162,7 @@
     },
     ".github/renovate.json5": {
       "class": "owned",
-      "hash": "0ae1087efa8082b2de496cf46bc7fa7fd4b86d5ae2e10ae6fcaa4bee498e2cfa",
+      "hash": "911691f3f7a6fcfb1f1fe458153c22b477184a4923c2d6c6231d1f531109a804",
       "builtins": [
         "renovate"
       ]
@@ -570,7 +568,7 @@
     },
     ".github/workflows/scan-analysis.yml": {
       "class": "owned",
-      "hash": "249c423fe01478306e2688999d33b8a6342313862b08093770084dce6068789e",
+      "hash": "4a6d98792a3bad73c6ee9325c8633705aa29dfa83bac3319b6a8087dfb5cf9d9",
       "builtins": [
         "zizmor",
         "agnix",
@@ -609,7 +607,7 @@
     },
     ".plumber.yaml": {
       "class": "owned",
-      "hash": "0a69675dbb911f94733c605ebe1f7f903868fcde004357c5603563a148d688c5",
+      "hash": "df55af06a9b56b336841618a4496c22f91a80dfb4a227d16345ece449898d5ce",
       "builtins": [
         "plumber"
       ]
@@ -678,6 +676,7 @@
     "presets/claude-hooks.pkl": "7984f34000984087dcff5571b21d207db5b97c9c0283683886f07ac39b7bbdd0",
     "presets/gitignore.pkl": "ffb50b562890054e63aca8a3b39000df086e8ed34fae52dcd1c897626e0ac03b",
     "presets/labels.pkl": "308c3729d9335fadb96ddb2a10334faa3c7dbadd765589020cfa76c3108174ad",
+    "presets/own-actions.pkl": "a2cb0a2156fd941bb6c1a3702c725b71b8db0b0a84ee7d40d38d439fa76d7f71",
     "presets/own-deny.pkl": "308cd13791ea982a8fd559fd36b2587a6577b47ed2bf9b6d0c26406a3e51adfa",
     "presets/own-layout.pkl": "b4ba0eead0da472cc7673fa0b374550895575af1b915bb87341f784e705859cd",
     "presets/renovate.pkl": "4a16de92ed8785dcf195d993e9ad7d8fc3015ef1d043cc5e5961f7b77c0b7ddc",

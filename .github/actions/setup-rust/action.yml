@@ -1,3 +1,4 @@
+# Rendered by pantheon-scaffold from presets/own-actions.pkl: change it there, not in this file.
 # The Rust toolchain of this repository's own workflows (#393). The version is read from rust-toolchain.toml, so no workflow
 # repeats it. rustup is preinstalled on GitHub-hosted runners. The job checks out first.
 name: setup-rust

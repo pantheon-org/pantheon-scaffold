@@ -25,3 +25,4 @@ tests/shell/README.md mise.toml .github/workflows/shell-tests.yml tests/shell/*.
 features/README.md crates/scaffold-features/tests/features.rs features/*.feature pkl/Builtins/*/tests/*.feature
 docs/adoption.md crates/scaffold-release/src/adoption.rs docs/adoption-report.schema.json presets/adoption-receiver.pkl crates/scaffold-reporter-verify/** crates/scaffold-reporter-worker/** presets/reporter-worker.pkl
 docs/bot-pr-failures.md .github/workflows/bot-pr-failures.yml .github/scripts/bot-pr-failure-issue.sh pkl/Builtins/cargo-deny/assets/set-issue-fields.sh
+.github/rulesets/README.md .github/scripts/update-rulesets.sh .github/scripts/merge-without-agent-policy.sh

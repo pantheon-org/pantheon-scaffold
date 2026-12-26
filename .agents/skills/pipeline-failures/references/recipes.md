@@ -14,6 +14,7 @@ One entry per cause, ordered by the first time this repository met it. Search by
 - [Contract schema drift: docs for function which may panic missing Panics section](#contract-schema-drift-docs-for-function-which-may-panic-missing-panics-section)
 - [`docs/adr/README.md` has no row for an ADR because the index mirrors only the status word](#docsadrreadmemd-has-no-row-for-an-adr-because-the-index-mirrors-only-the-status-word)
 - [`Docs drift` names `.opencode/plugins/handover/README.md: mise.toml` after an unrelated `mise.toml` change](#docs-drift-names-opencodepluginshandoverreadmemd-misetoml-after-an-unrelated-misetoml-change)
+- [`could not fetch skill` fails `mise install --locked`](#could-not-fetch-skill-fails-mise-install---locked)
 
 ## `.rumdl.toml was edited by hand since the last render`
 
@@ -104,3 +105,12 @@ One entry per cause, ordered by the first time this repository met it. Search by
 - **Fix:** put the link to the new ADR on the old ADR's Status line, and keep `Superseded`, `Proposed`, `Accepted` or `Deprecated` alone in the index status column.
 - **Verify:** `cargo test -p scaffold-package-tests --test adr --locked`.
 - **Seen:** 16-12-2026, #476.
+
+## `could not fetch skill` fails `mise install --locked`
+
+- **Where:** any job with the step "Install the pinned tools from the lock file". Seen in `CLI reference`, `OpenCode plugin tests`, `Contract schema drift` and `Build, test, lint`.
+- **Error:** `usage@7.6.0: could not fetch skill skills/usage from the source repository: HTTP status server error (503 Service Unavailable)`, then `Failed to install packslip:github.com/jdx/usage@7.6.0: usage@7.6.0: declared skill(s) usage are not installed`.
+- **Cause:** mise fetches the agent skill a tool installed through `packslip` declares, from `raw.githubusercontent.com`, and fails the whole install when that fetch fails. The binary itself was already downloaded.
+- **Fix:** `skills.fetch = false` under `[settings]` in `mise.toml`. If the line is there and the error is back, check that the job reads that file. A 5xx on a tool's own release download is a different failure, and this setting does not help with it.
+- **Verify:** with an empty `MISE_DATA_DIR` and `MISE_CACHE_DIR`, `mise -v install --locked usage` prints no line with `SKILL.md`.
+- **Seen:** 25-12-2026 and 26-12-2026, #932.

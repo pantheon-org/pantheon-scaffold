@@ -101,9 +101,9 @@ Feature: the agnix job as a local action
     Then the exit code is 0
     And the file ".github/renovate.json5" contains ".github/actions/agnix/action.yml"
 
-  Scenario: a change to the action runs the job that calls it
+  Scenario: with a workflow of its own, a change to the action runs the job that calls it
     Given a new git repository
-    And the project "local-action"
+    And the project "local-action-separate"
     When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
-    And the file ".github/workflows/scan-analysis.yml" contains "(needs.changes.outputs.workflows == 'true' || needs.changes.outputs.skills == 'true')"
+    And the file ".github/workflows/scan-agnix.yml" contains "needs.changes.outputs.workflows == 'true' || needs.changes.outputs.skills == 'true'"

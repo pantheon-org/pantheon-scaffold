@@ -150,7 +150,7 @@
     },
     ".github/renovate.json5": {
       "class": "owned",
-      "hash": "8c875b818d2c578b87e696c02947f782b6a51fb19f4d89dfc42ff37abeaa8f96",
+      "hash": "3802a76148e3493e90f546ec988ca50ebff34541327307da745fb40ac308662d",
       "builtins": [
         "renovate"
       ]
@@ -213,6 +213,13 @@
         "scaffold-check",
         "sync-labels",
         "zizmor"
+      ]
+    },
+    ".github/scripts/check-action-shell.sh": {
+      "class": "owned",
+      "hash": "e76f2eca0b7a1c780e5a0eec291788788460dadd13b9cd2459b613733c977cf7",
+      "builtins": [
+        "inline-scripts"
       ]
     },
     ".github/scripts/check-agent-policy.sh": {
@@ -431,7 +438,7 @@
     },
     ".github/workflows/ci-testing.yml": {
       "class": "owned",
-      "hash": "01d68314948aa4ecaa69a8ab871e44be256a20eda277b58b283917052f6890ec",
+      "hash": "566467d1c7341749c36ea810ac1f193a2dae70895186b96984a27a50b1a81812",
       "builtins": [
         "rust-ci",
         "inline-scripts",

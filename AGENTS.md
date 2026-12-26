@@ -4,7 +4,7 @@ This is the common instruction file for every agent working in this repository. 
 
 ## Project Purpose
 
-- Define the GitHub CI/CD of the `pantheon-*` repositories in pkl, as Builtins, and render it from one scaffold config per repository (`.scaffold/config.pkl` in a consumer; this repository keeps its root `scaffold.pkl`, ADR-0064).
+- Define the GitHub CI/CD of the `pantheon-*` repositories in pkl, as Builtins, and render it from one scaffold config per repository (`.scaffold/config.pkl` in a consumer; this repository keeps its at the root as `.scaffold.pkl`, ADR-0064, ADR-0086).
 - Keep a small Rust runner (`pantheon-scaffold`) that renders, checks, upgrades and detaches those files, and sets up new projects (`init`, `migrate`).
 - Prefer small, targeted edits over broad rewrites. Read `README.md` for the current status.
 
@@ -37,8 +37,8 @@ Respect these, in this order of use:
 - `tests/shell/`: the shared `test_helper.bash` and the bats tests of the Shell scripts in `.github/scripts/` that belong to no Builtin; a Builtin's tests live in `pkl/Builtins/<name>/tests/` (`mise run test:shell`; [how to write one](tests/shell/README.md)).
 - `features/`: black-box behaviour of the runner, written as `.feature` files shared by several Builtins or by none.
 - `pkl/`: the package. `pkl/Builtins/<name>/` is one Builtin, with its assets, its bats tests and the single-Builtin `.feature` files in `tests/`; `pkl/PklProject` holds the package version and excludes every `tests/` folder from the zip.
-- `presets/`: this repository's own Presets, applied by `scaffold.pkl`.
-- `scaffold.pkl`: this repository, rendered by its own scaffold.
+- `presets/`: this repository's own Presets, applied by `.scaffold.pkl`.
+- `.scaffold.pkl`: this repository, rendered by its own scaffold.
 - `.opencode/plugins/handover/`: the OpenCode handover plugin, a TypeScript package outside the workspace. `src/core/` is harness-neutral; `src/opencode/` is the adapter. [.opencode/plugins/handover/README.md](.opencode/plugins/handover/README.md).
 - `.agents/plugins/issue-session/`: the shared core of the issue-session plugin, which holds each session to one issue; `.claude/hooks/issue-session/` is its Claude Code hook entry, which `presets/claude-hooks.pkl` wires into `.claude/settings.json`; `.opencode/plugins/issue-session/` is its OpenCode adapter. Claude Code code stays out of `.opencode/` and OpenCode code out of `.claude/`. [.agents/plugins/issue-session/README.md](.agents/plugins/issue-session/README.md).
 - `docs/`: design and process documents. `README.md` has the reading table.

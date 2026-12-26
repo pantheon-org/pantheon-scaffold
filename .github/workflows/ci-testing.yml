@@ -168,7 +168,7 @@ jobs:
         rustup default 1.96.1
     - name: Check that the scaffold files match the render
       id: check
-      run: mise x -- cargo run -q -p scaffold-cli --locked -- check scaffold.pkl --allow-local-package pkl
+      run: mise x -- cargo run -q -p scaffold-cli --locked -- check .scaffold.pkl --allow-local-package pkl
     - name: Assemble the scaffold check comment
       if: '!cancelled() && github.event_name == ''pull_request'' && github.event.pull_request.head.repo.fork == false && github.actor != ''dependabot[bot]'''
       continue-on-error: true

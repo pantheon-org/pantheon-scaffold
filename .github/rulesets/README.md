@@ -178,7 +178,7 @@ The ruleset targets all tags and restricts creating, updating and deleting them.
 tags each release with the App's token.
 
 The file has no bypass actor: an App's actor id belongs to whoever created the App, so it is added by hand after the import (step 7 below).
-The App is the organisation's `pantheon-ai-bot` (or the App named by `options.appName` in `scaffold.pkl`).
+The App is the organisation's `pantheon-ai-bot` (or the App named by `options.appName` in `.scaffold.pkl`).
 
 ### Import it
 

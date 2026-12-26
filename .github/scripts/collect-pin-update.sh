@@ -10,8 +10,8 @@
 # The tar holds, at its top level: `changed.txt` (the changed paths, sorted, one per line), `freshness.json`, `summary.md` when there is one,
 # and `tree/` with each changed file at its path. It is written to <out dir>/pin-update.tar.
 #
-# The change set must be modified files only, each one of: pkl/Pins.pkl, .pkl-gen/manifest.json, .github/workflows/<name>.yml. A deleted, added,
-# untracked or renamed file, a symlink, or a path outside that list stops the script with a message and writes nothing. No change at all is
+# The change set must be modified files only, each one of: pkl/Pins.pkl, .pkl-gen/manifest.json, .github/workflows/<name>.yml or
+# .github/actions/<name>/action.yml. A deleted, added, untracked or renamed file, a symlink, or a path outside that list stops the script with a message and writes nothing. No change at all is
 # a valid answer (no pin moved): the tar then holds the freshness record alone.
 
 set -euo pipefail
@@ -26,7 +26,7 @@ summary="${3:-}"
   exit 1
 }
 
-allowed='^(pkl/Pins\.pkl|\.pkl-gen/manifest\.json|\.github/workflows/[A-Za-z0-9._-]+\.yml)$'
+allowed='^(pkl/Pins\.pkl|\.pkl-gen/manifest\.json|\.github/workflows/[A-Za-z0-9._-]+\.yml|\.github/actions/[A-Za-z0-9_-]+/action\.yml)$'
 stage="$(mktemp -d)"
 trap 'rm -rf "$stage"' EXIT
 mkdir "$stage/tree"

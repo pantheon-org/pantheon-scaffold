@@ -339,6 +339,9 @@ class Options {
   /// an error that names both. A name that is not a builtin, or one listed twice, is an error. Only the aggregators read it: calling a single builtin
   /// function (`rustCi(opts)`) still renders it, and not spreading an aggregator is not leaving its builtins out.
   without: Listing<String> = new {}
+  /// The builtins whose job steps render as a composite action under `.github/actions/<builtin>/`, which the job calls, with the builtin's
+  /// scripts beside it (ADR-0085). Only `agnix` can be named. Empty by default: every step renders in its workflow.
+  localActions: Listing<String> = new {}
   /// How the workflows of a group of builtins are laid out, by recipe name. `merged` (the default for every recipe, and for a recipe not listed) renders
   /// one workflow file for the recipe, with a job for each builtin that is present. `separate` renders one workflow file for each builtin. The recipes are
   /// `analysis` (zizmor, agnix, aislop, plumber and ctxharness as `scan-analysis.yml`) and `testing` (rust-ci, inline-scripts and scaffold-check as `ci-testing.yml`;
@@ -565,6 +568,7 @@ local generated: Map<String, GenFiles.GenFile> =
       removedJobs = w.removedJobs
     })
   + files.toMap().mapKeys((k, _) -> groupedPaths.getOrNull(k) ?? k)
+  + actionFiles
 
 /// The path each of the package's workflows had before its file was grouped (#391), with the path it has now. A file the repository or a
 /// Preset writes at the old path replaces the workflow, as it did before, so it is rendered at the new one and nothing runs twice.
@@ -572,6 +576,17 @@ local groupedPaths: Map<String, String> =
   workflows.toMap().entries
     .filter((e) -> fromPackage(e.key, e.value) && WorkflowNames.fileOf(e.key) != e.key)
     .fold(Map(), (all, e) -> all.put(".github/workflows/\(e.key).yml", WorkflowNames.pathOf(e.key)))
+
+/// The composite action of every job that renders its steps as one (`options.localActions`).
+local actionFiles: Map<String, GenFiles.GenFile> =
+  workflows.toMap().values
+    .flatMap((w) -> w.jobs.toMap().values)
+    .filter((j) -> j.localAction != null)
+    .fold(Map(), (files, j) ->
+      files.put(".github/actions/\(j.localAction.name)/action.yml", new GenFiles.GenFile {
+        content = j.actionContent
+        builtins = List(j.localAction.name)
+      }))
 
 contract: Dynamic = new Dynamic {
   schemaVersion = module.schemaVersion

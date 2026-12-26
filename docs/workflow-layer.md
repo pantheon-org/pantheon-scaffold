@@ -766,6 +766,30 @@ How it is checked: `features/testing.feature` (the behaviour through the runner,
 
 Checked by the bats tests of `pkl/Builtins/{checks-summary,scaffold-check,cargo-deny}/tests/` and the package tests of each tool.
 
+## Local actions
+
+`options.localActions` renders the steps of a job as a composite action under `.github/actions/`, which the job calls ([#910](https://github.com/pantheon-org/pantheon-scaffold/issues/910), [ADR-0085](adr/0085-render-a-jobs-steps-as-a-local-action-after-presets-apply.md)). It is empty by default, and only `agnix` can be named:
+
+```pkl
+options {
+  localActions { "agnix" }
+}
+```
+
+`render` then writes `.github/actions/agnix/action.yml` and puts the agnix scripts in the same folder instead of `.github/scripts/`. Taking the name out again removes them and puts the steps back in the workflow.
+
+| Part | Where it is |
+|---|---|
+| Job id, check name, `needs`, `if`, `permissions`, `timeout-minutes`, `env` | The workflow, unchanged |
+| Every step up to the last checkout | The job, because the runner reads a local action from the checked-out repository |
+| Every step after it | The action, with `shell: bash -e {0}` so it runs as it did in the job |
+| Inputs | `version`, `sha256`, `config` (`.agnix.toml`) and `base-path` (`base`). The job passes its `AGNIX_VERSION` and `AGNIX_SHA256` |
+| Output | `introduced-errors`: the outcome of the step that looks for errors the pull request introduces |
+
+A Preset changes a step the same way with the option on or off: the action is rendered from the job's steps after Presets have applied. A step a composite action cannot hold (one that reads `secrets`, or sets a key such as `timeout-minutes`), a job with no checkout or with `outputs`, and a workflow that runs on `pull_request_target`, `workflow_run` or `issue_comment` stop the render with a message.
+
+Two things differ in the action. agnix is not left on `PATH` for the steps that follow in the job, so a step that runs it starts with `export PATH="$RUNNER_TEMP/agnix:$PATH"`. And actionlint does not check the steps of a composite action ([#911](https://github.com/pantheon-org/pantheon-scaffold/issues/911)). The updaters and the changed-path policy do not know about rendered actions yet ([#912](https://github.com/pantheon-org/pantheon-scaffold/issues/912)).
+
 ## Cancelling the run when a job fails
 
 GitHub Actions has no workflow-level `fail-fast`, so the jobs of a run that have no `needs` between them all run to the end after one fails ([issue #413](https://github.com/pantheon-org/pantheon-scaffold/issues/413)). With `options.cancelOnFailure` on, the default, the package adds a watcher job, `<job>-cancel-run`, for each job that another job can still be running beside when it fails:

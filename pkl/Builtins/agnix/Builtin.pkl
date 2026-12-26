@@ -3,6 +3,7 @@
 module pantheon.scaffold.builtins.Agnix
 
 import "../../Config.pkl"
+import "../../Jobs.pkl"
 import "../../GenFiles.pkl"
 import "../../PathPolicy.pkl"
 import "../../Workflows.pkl"
@@ -11,6 +12,44 @@ import "../../Pins.pkl"
 import "../../Tools.pkl"
 import "../Shared.pkl"
 import "../../WorkflowNames.pkl"
+
+/// Whether `options.localActions` names this builtin: its steps render as `.github/actions/agnix/action.yml`, and its scripts sit beside it.
+local function asAction(opts: Config.Options): Boolean = opts.localActions.toList().contains("agnix")
+
+/// The folder the builtin's scripts are rendered into.
+local function scriptFolder(opts: Config.Options): String = if (asAction(opts)) ".github/actions/agnix" else ".github/scripts"
+
+/// The command that runs one of the builtin's scripts. In the action it is the action's own folder, so the action runs from another repository.
+local function runScript(opts: Config.Options, script: String): String =
+  if (asAction(opts)) "bash \"$GITHUB_ACTION_PATH/\(script)\"" else "bash .github/scripts/\(script)"
+
+/// What a step that runs agnix starts with in the action. The job puts the install folder on `GITHUB_PATH`; an action does not, because zizmor
+/// reports that write in a composite action (it cannot see a caller's triggers), so each step that needs agnix finds it itself.
+local function findAgnix(opts: Config.Options): String = if (asAction(opts)) "export PATH=\"$RUNNER_TEMP/agnix:$PATH\"\n" else ""
+
+/// The local action of the job: what it takes from its caller, and the environment its steps read that from.
+local action: Jobs.LocalAction = new {
+  name = "agnix"
+  description = "Lint agent skills and agent config files with agnix, and fail a pull request only on an error it introduces"
+  inputs {
+    ["version"] { description = "The agnix release to install, without the v"; default = Tools.agnix; value = "${{ env.AGNIX_VERSION }}" }
+    ["sha256"] { description = "The SHA-256 of that release's Linux x64 tarball"; default = Tools.agnixSha256; value = "${{ env.AGNIX_SHA256 }}" }
+    ["config"] { description = "The agnix configuration file, from the root of the repository"; default = ".agnix.toml" }
+    ["base-path"] { description = "Where the base branch of a pull request is checked out"; default = "base" }
+  }
+  outputs {
+    ["introduced-errors"] {
+      description = "failure when the pull request introduces an agnix error, success when it does not, skipped outside a pull request"
+      value = "${{ steps.gate.outcome }}"
+    }
+  }
+  env {
+    ["AGNIX_VERSION"] = "${{ inputs.version }}"
+    ["AGNIX_SHA256"] = "${{ inputs.sha256 }}"
+    ["AGNIX_CONFIG"] = "${{ inputs.config }}"
+    ["AGNIX_BASE"] = "${{ inputs.base-path }}"
+  }
+}
 
 /// Lints the skill (or the agent files) with agnix. The pinned release is downloaded from its public URL and checked against a pinned SHA-256.
 /// A pull request fails only on an error it introduces.
@@ -27,12 +66,12 @@ function workflow(opts: Config.Options): Workflows.Workflow =
       agent-config files so the required check still reports when the diff cannot affect
       it. A pull request fails only on an error it introduces, meaning an error whose
       rule and file are not already an error on the base branch
-      (.github/scripts/agnix-introduced-errors.sh). Errors
+      (\#(scriptFolder(opts))/agnix-introduced-errors.sh). Errors
       already on main and warnings show as annotations and never fail. Configuration
       lives in .agnix.toml. Never runs --fix.
 
       Ported from pantheon-org/tekhne. Issues: one per error (rule and file) and one per
-      warning rule listing every affected file (.github/scripts/agnix-file-issues.sh). A
+      warning rule listing every affected file (\#(scriptFolder(opts))/agnix-file-issues.sh). A
       pull request opens a missing issue but never edits or closes one; the run on main
       opens missing issues, refreshes warning file lists and closes issues whose finding
       is gone. One "## agnix" pull request comment shows PASS or FAIL and is updated in
@@ -61,6 +100,7 @@ function workflow(opts: Config.Options): Workflows.Workflow =
         name = "agnix"
         `if` = "github.event_name == 'push' || github.event.pull_request.head.repo.fork == false"
         `timeout-minutes` = 10
+        localAction = if (asAction(opts)) action else null
         permissions = new Mapping {
           ["contents"] = "read"
           ["issues"] = "write"
@@ -89,28 +129,28 @@ function workflow(opts: Config.Options): Workflows.Workflow =
               \#(Shared.downloadLines("$url", "$dir/$asset"))
               echo "${AGNIX_SHA256}  $dir/$asset" | sha256sum -c -
               tar -xzf "$dir/$asset" -C "$dir"
-              echo "$dir" >> "$GITHUB_PATH"\#n
+              \#(if (asAction(opts)) "" else "echo \"$dir\" >> \"$GITHUB_PATH\"\n")
               """#
           }
           new {
             name = "Lint"
-            run = #"""
-              agnix --version
-              agnix -c .agnix.toml --format github . || true
-              agnix -c .agnix.toml --format json . > agnix.json || true\#n
-              """#
+            run =
+              let (config = if (asAction(opts)) "\"$AGNIX_CONFIG\"" else ".agnix.toml")
+              "\(findAgnix(opts))agnix --version\nagnix -c \(config) --format github . || true\nagnix -c \(config) --format json . > agnix.json || true\n"
           }
           new {
             name = "Lint the base branch"
             `if` = "github.event_name == 'pull_request'"
-            run = #"""
-              (cd base && agnix -c ../.agnix.toml --format json . > ../agnix-base.json) || true\#n
-              """#
+            run =
+              if (asAction(opts))
+                "\(findAgnix(opts))(cd \"$AGNIX_BASE\" && agnix -c \"$GITHUB_WORKSPACE/$AGNIX_CONFIG\" --format json . > \"$GITHUB_WORKSPACE/agnix-base.json\") || true\n"
+              else
+                "(cd base && agnix -c ../.agnix.toml --format json . > ../agnix-base.json) || true\n"
           }
           Shared.issueStep(
             "File issues for findings",
             null,
-            "bash .github/scripts/agnix-file-issues.sh agnix.json",
+            "\(runScript(opts, "agnix-file-issues.sh")) agnix.json",
             Map("ISSUE_LABEL", "bug", "WARNING_ISSUE_LABEL", "enhancement"),
             Map(
               "MODE", "${{ github.event_name == 'push' && 'main' || 'pr' }}",
@@ -124,12 +164,12 @@ function workflow(opts: Config.Options): Workflows.Workflow =
             `if` = "github.event_name == 'pull_request'"
             `continue-on-error` = true
             env = new Mapping { ["INTRODUCED_FILE"] = "introduced-errors.txt" }
-            run = "bash .github/scripts/agnix-introduced-errors.sh agnix.json agnix-base.json"
+            run = "\(runScript(opts, "agnix-introduced-errors.sh")) agnix.json agnix-base.json"
           }
           new {
             name = "Assemble comment"
             `if` = "github.event_name == 'pull_request'"
-            run = "bash .github/scripts/agnix-assemble-comment.sh"
+            run = runScript(opts, "agnix-assemble-comment.sh")
           }
           ...Shared.commentSteps(new Shared.StickyComment {
             findName = "Find existing agnix comment"
@@ -153,10 +193,10 @@ function workflow(opts: Config.Options): Workflows.Workflow =
   }
 
 /// The verbatim files of this builtin that `toolingFiles()` renders.
-function toolingFiles(): Mapping<String, GenFiles.GenFile> = new {
-  [".github/scripts/agnix-assemble-comment.sh"] = new GenFiles.GenFile { content = read("assets/agnix-assemble-comment.sh").text; executable = true }
-  [".github/scripts/agnix-file-issues.sh"] = new GenFiles.GenFile { content = read("assets/agnix-file-issues.sh").text; executable = true }
-  [".github/scripts/agnix-introduced-errors.sh"] = new GenFiles.GenFile { content = read("assets/agnix-introduced-errors.sh").text; executable = true }
+function toolingFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> = new {
+  for (script in List("agnix-assemble-comment.sh", "agnix-file-issues.sh", "agnix-introduced-errors.sh")) {
+    ["\(scriptFolder(opts))/\(script)"] = new GenFiles.GenFile { content = read("assets/\(script)").text; executable = true }
+  }
 }
 
 /// The `.agnix.toml` that `analysisFiles()` renders; the first line depends on whether the repository has a skill.

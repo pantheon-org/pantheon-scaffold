@@ -18,9 +18,7 @@ entries: Map<String, Entry> = Map(
   "actions-lock", new Entry { file = "ci-actions-lock"; name = "CI: Actions lock"; formerName = "Actions lock" },
   "agent-docs", new Entry { file = "ci-agent-docs"; name = "CI: Agent docs"; formerName = "Agent docs" },
   "agent-policy", new Entry { file = "pr-agent-policy"; name = "PR: Agent policy"; formerName = "Agent Policy" },
-  // Not renamed: the gate listens for this workflow from the default branch, so under a new name the pull request that renames it gets
-  // no `Agent Policy` status, and one that requires the status can never merge.
-  "agent-policy-trigger", new Entry { file = "agent-policy-trigger"; name = "Agent Policy trigger"; formerName = "Agent Policy trigger" },
+  "agent-policy-trigger", new Entry { file = "pr-agent-policy-trigger"; name = "PR: Agent policy trigger"; formerName = "Agent Policy trigger" },
   "agnix", new Entry { file = "scan-agnix"; name = "Scan: agnix"; formerName = "agnix" },
   "aislop", new Entry { file = "scan-aislop"; name = "Scan: aislop"; formerName = "aislop" },
   "analysis", new Entry { file = "scan-analysis"; name = "Scan: Analysis"; formerName = "analysis" },

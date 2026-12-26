@@ -133,7 +133,7 @@
         ".github/workflows/ci-no-cache-files.yml",
         ".github/workflows/ci-conflict-markers.yml",
         ".github/workflows/pr-agent-policy.yml",
-        ".github/workflows/agent-policy-trigger.yml",
+        ".github/workflows/pr-agent-policy-trigger.yml",
         ".github/workflows/pr-checks-summary.yml",
         ".github/workflows/repo-upgrade-scaffold.yml",
         ".mise.toml",

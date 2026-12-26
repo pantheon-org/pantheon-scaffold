@@ -2,7 +2,7 @@
 # nothing itself. The check's verdict is the `Agent Policy` commit status.
 #
 # Turned on with options.agentPolicy = true in the scaffold config.
-name: Agent Policy trigger
+name: 'PR: Agent policy trigger'
 'on':
   pull_request:
     types:

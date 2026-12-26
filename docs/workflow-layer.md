@@ -462,7 +462,7 @@ Checked by `crates/scaffold-package-tests/tests/scorecard.rs` (every ecosystem r
 
 | File | What it is |
 |---|---|
-| `.github/workflows/agent-policy-trigger.yml` | runs on the pull request and does nothing, so that the gate has something to follow |
+| `.github/workflows/pr-agent-policy-trigger.yml` | runs on the pull request and does nothing, so that the gate has something to follow |
 | `.github/workflows/pr-agent-policy.yml` | the gate, on `workflow_run`: it posts the `Agent Policy` commit status, the name a ruleset requires |
 | `.github/scripts/agent-policy-gate.sh` | the exemption, the approval label, the status and the fetch of the pull request's commits |
 | `.github/scripts/check-agent-policy.sh` | reads the diff against the policy: exit 0 clean, 1 flagged, 3 could not judge |

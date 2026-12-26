@@ -54,7 +54,7 @@ The release options are not toggles, and they remove nothing: `releaseShape` (`c
 
 `options.conflictMarkers` (`false` by default) is the same shape: `true` renders `ci-conflict-markers.yml` and `check-conflict-markers.sh`, which fail on a committed merge-conflict marker, and a `conflict-markers` step in the `hk` pre-commit hook ([workflow-layer.md](workflow-layer.md#the-conflict-markers-builtin)).
 
-`options.agentPolicy` (`false` by default) is the same shape: `true` renders `pr-agent-policy.yml`, `agent-policy-trigger.yml`, its two scripts and the policy `.scaffold/agent-policy.conf`, and fails a pull request whose diff touches what the policy flags until it is labelled ([workflow-layer.md](workflow-layer.md#the-agent-policy-builtin)).
+`options.agentPolicy` (`false` by default) is the same shape: `true` renders `pr-agent-policy.yml`, `pr-agent-policy-trigger.yml`, its two scripts and the policy `.scaffold/agent-policy.conf`, and fails a pull request whose diff touches what the policy flags until it is labelled ([workflow-layer.md](workflow-layer.md#the-agent-policy-builtin)).
 
 `options.secretScanners` belongs to the `secrets` builtin: `betterleaks` (the gate: its job, scripts, seed, `hk` pre-commit step and `.mise.toml` pin) and `kingfisher` (the audit job) are both on by default, and naming one leaves the other's parts out ([workflow-layer.md](workflow-layer.md#the-secrets-builtin)).
 

@@ -16,7 +16,7 @@ run-name: Agent Policy for ${{ github.event.workflow_run.head_sha }}
 'on': # zizmor: ignore[dangerous-triggers] checks out the default branch only and runs nothing from the pull request
   workflow_run:
     workflows:
-    - Agent Policy trigger
+    - 'PR: Agent policy trigger'
     types:
     - requested
 permissions: {}

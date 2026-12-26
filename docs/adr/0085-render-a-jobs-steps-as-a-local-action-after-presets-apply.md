@@ -1,8 +1,8 @@
 # ADR-0085: Render a job's steps as a local action after Presets apply
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-26
-- **Provenance:** The repository owner asked for local actions produced by the scaffold, used in this repository only for now, available to consumers who want them, and eventually published as external actions ([#909](https://github.com/pantheon-org/pantheon-scaffold/issues/909)). The design below was made in the change that adds this file and waits for the owner.
+- **Provenance:** The repository owner asked for local actions produced by the scaffold, used in this repository only for now, available to consumers who want them, and eventually published as external actions ([#909](https://github.com/pantheon-org/pantheon-scaffold/issues/909)). The design below was made in the change that added this file; the owner accepted it in the project chat on 26-12-2026.
 
 ## Context
 

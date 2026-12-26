@@ -85,6 +85,34 @@
         "issue-forms"
       ]
     },
+    ".github/actions/agnix/action.yml": {
+      "class": "owned",
+      "hash": "340a5d0b4722843685b62c59cf171f3c789df60b71bdc8a90e291f90d553abff",
+      "builtins": [
+        "agnix"
+      ]
+    },
+    ".github/actions/agnix/agnix-assemble-comment.sh": {
+      "class": "owned",
+      "hash": "795d21c6027395b57c2e1a2dc5cce6d8f4a439fd4ee572efe4495a8d576c4d56",
+      "builtins": [
+        "agnix"
+      ]
+    },
+    ".github/actions/agnix/agnix-file-issues.sh": {
+      "class": "owned",
+      "hash": "8fd0fa86e472a9bbec6ced9c88485a7553761ec28896d0cdd2d93c20a66e98e3",
+      "builtins": [
+        "agnix"
+      ]
+    },
+    ".github/actions/agnix/agnix-introduced-errors.sh": {
+      "class": "owned",
+      "hash": "0bf5a51f2d11760ac0d0edeb96ce53c0a37595294b9b908125ea37fc4b0d3f0c",
+      "builtins": [
+        "agnix"
+      ]
+    },
     ".github/aislop/package-lock.json": {
       "class": "owned",
       "hash": "5ea745ac6dc8ca4ecb523c7db19f3d4a10e67f7a47b13eef8771f3ae62699649",
@@ -146,27 +174,6 @@
       "hash": "54ac1e0eefd028187f8995af27a6ce000b4454221537a2ad92b251f3664fdfcf",
       "builtins": [
         "agent-policy"
-      ]
-    },
-    ".github/scripts/agnix-assemble-comment.sh": {
-      "class": "owned",
-      "hash": "795d21c6027395b57c2e1a2dc5cce6d8f4a439fd4ee572efe4495a8d576c4d56",
-      "builtins": [
-        "agnix"
-      ]
-    },
-    ".github/scripts/agnix-file-issues.sh": {
-      "class": "owned",
-      "hash": "8fd0fa86e472a9bbec6ced9c88485a7553761ec28896d0cdd2d93c20a66e98e3",
-      "builtins": [
-        "agnix"
-      ]
-    },
-    ".github/scripts/agnix-introduced-errors.sh": {
-      "class": "owned",
-      "hash": "0bf5a51f2d11760ac0d0edeb96ce53c0a37595294b9b908125ea37fc4b0d3f0c",
-      "builtins": [
-        "agnix"
       ]
     },
     ".github/scripts/auto-rebase.sh": {
@@ -556,7 +563,7 @@
     },
     ".github/workflows/scan-analysis.yml": {
       "class": "owned",
-      "hash": "e989224c22c9b62717014e1d6fdc0d030d80b5b5a84dbc94aec5b1d6b2c7e75f",
+      "hash": "249c423fe01478306e2688999d33b8a6342313862b08093770084dce6068789e",
       "builtins": [
         "zizmor",
         "agnix",

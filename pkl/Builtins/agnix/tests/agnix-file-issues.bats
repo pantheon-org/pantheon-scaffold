@@ -4,6 +4,8 @@
 setup() {
   load ../../../../tests/shell/test_helper
   common_setup
+  # This repository renders the agnix scripts into its local action (options.localActions), not into .github/scripts/.
+  SCRIPTS="$REPO_ROOT/.github/actions/agnix"
   export GITHUB_REPOSITORY=owner/name MODE=main TRACKED_FILE="$WORK/tracked.md"
   unset PR_NUMBER RUN_URL DRY_RUN
   # A gh that keeps what the script sends in $STUB_DIR:

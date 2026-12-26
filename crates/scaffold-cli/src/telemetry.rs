@@ -7,6 +7,9 @@ use std::process::Command;
 
 use scaffold_core::telemetry::{EMBEDDED_SCRIPT, SCRIPT, repository_of};
 
+use super::config::{config_path, eval_options, load_contract};
+use super::{EXIT_OK, Env, Flags, Io, resolve, telemetry};
+
 /// What the report is built from.
 pub(crate) struct Request<'a> {
     pub(crate) config: &'a Path,
@@ -102,9 +105,108 @@ pub(crate) fn payload(request: &Request<'_>) -> Result<String, String> {
         .to_owned())
 }
 
+/// The report this repository would send, built by the Builtin's script.
+fn report_payload(
+    config: &Path,
+    flags: &Flags,
+    env: &Env,
+    contract: &scaffold_core::contract::Contract,
+) -> Result<String, String> {
+    let wrapped = "new JsonRenderer { omitNullProperties = false }.renderValue(doctor.builtins)";
+    let builtins = scaffold_core::pkl::eval_expression_json(
+        config,
+        &flags.root,
+        &eval_options(flags),
+        wrapped,
+    )
+    .map_err(|e| e.to_string())?;
+    let builtins = builtins
+        .as_object()
+        .map(|all| {
+            all.iter()
+                .filter(|(_, present)| present.as_bool() == Some(true))
+                .map(|(name, _)| name.clone())
+                .collect()
+        })
+        .unwrap_or_default();
+    let mut source = Vec::new();
+    for dir in &flags.local {
+        source.push("--allow-local-package".to_owned());
+        source.push(dir.display().to_string());
+    }
+    if let Some(dir) = &flags.cache_dir {
+        source.push("--cache-dir".to_owned());
+        source.push(dir.display().to_string());
+    }
+    telemetry::payload(&telemetry::Request {
+        config,
+        root: &flags.root,
+        runner: env
+            .runner_exe
+            .as_deref()
+            .ok_or("the runner does not know its own path")?,
+        source,
+        repository: env.github_repository.clone(),
+        rendered: contract
+            .files
+            .iter()
+            .find(|f| f.path == scaffold_core::telemetry::SCRIPT)
+            .and_then(|f| f.content.as_deref()),
+        builtins,
+    })
+}
+
+/// After `telemetry` is first turned on: what the job will send, before it has run. A report that cannot be built here is said
+/// and fails nothing, because the files are already written.
+pub(super) fn show_first_report(
+    config: &Path,
+    flags: &Flags,
+    env: &Env,
+    contract: &scaffold_core::contract::Contract,
+    io: &mut Io,
+) {
+    if !contract
+        .files
+        .iter()
+        .any(|f| f.path == scaffold_core::telemetry::WORKFLOW)
+    {
+        return;
+    }
+    match report_payload(config, flags, env, contract) {
+        Ok(report) => {
+            io.say("telemetry is on. The report this repository will send:");
+            io.say(&report);
+        }
+        Err(problem) => io.say(&format!(
+            "telemetry is on. The report could not be built here ({problem}); `pantheon-scaffold telemetry --print` shows it"
+        )),
+    }
+}
+
+/// `telemetry`: what is sent, and with `--print` this repository's report. It sends nothing.
+pub(super) fn run_telemetry(
+    config: Option<&String>,
+    cwd: &Path,
+    flags: &Flags,
+    env: &Env,
+    io: &mut Io,
+) -> Result<i32, String> {
+    if !flags.print {
+        io.say(scaffold_core::telemetry::DISCLOSURE);
+        return Ok(EXIT_OK);
+    }
+    let path = resolve(cwd, &config_path(config, cwd, &flags.root)?);
+    let contract = load_contract(&path.display().to_string(), cwd, flags)?;
+    io.say(&report_payload(&path, flags, env, &contract)?);
+    Ok(EXIT_OK)
+}
+
 #[cfg(all(test, unix))]
 mod tests {
     use super::*;
+    use crate::run_with_env;
+    use crate::testutil::{args, here, init_answering, package};
+    use scaffold_core::relocate::NEW_CONFIG;
 
     fn git(dir: &Path, args: &[&str]) {
         let done = Command::new("git")
@@ -176,5 +278,89 @@ mod tests {
             &["remote", "add", "origin", "git@github.com:o/n.git"],
         );
         assert_eq!(payload(&asked).as_deref(), Ok("o/n"));
+    }
+
+    /// A runner that answers the two calls the report script makes.
+    #[cfg(unix)]
+    fn fake_runner(dir: &Path) -> PathBuf {
+        use std::os::unix::fs::PermissionsExt;
+        let path = dir.join("fake-runner");
+        std::fs::write(
+            &path,
+            "#!/bin/sh\n[ \"$1\" = doctor ] && echo '{\"runner\":\"9.9.9\",\"leftOut\":[]}'\nexit 0\n",
+        )
+        .expect("write");
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).expect("chmod");
+        path
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn the_report_is_shown_when_telemetry_is_turned_on_and_by_the_telemetry_command() {
+        let tools = tempfile::tempdir().expect("a folder");
+        let dir = tempfile::tempdir().expect("a folder");
+        let runner = fake_runner(tools.path());
+        let (code, out, err) = init_answering(
+            dir.path(),
+            &["--write", "--telemetry"],
+            None,
+            Some(runner.clone()),
+        );
+        assert_eq!(code, EXIT_OK, "{err}");
+        assert!(
+            out.contains("The report this repository will send:"),
+            "{out}"
+        );
+        assert!(out.contains("\"repository\": \"o/r\""), "{out}");
+        assert!(out.contains("\"telemetry\""), "{out}");
+
+        let env = Env {
+            runner_exe: Some(runner),
+            github_repository: Some("o/r".to_owned()),
+            ..Env::default()
+        };
+        let (package, root) = (package(), dir.path().display().to_string());
+        let run = |items: &[&str]| {
+            let (mut out, mut err) = (Vec::new(), Vec::new());
+            let code = run_with_env(&args(items), &here(), &env, &mut out, &mut err);
+            (
+                code,
+                String::from_utf8(out).expect("utf-8"),
+                String::from_utf8(err).expect("utf-8"),
+            )
+        };
+        let source = [
+            "--root",
+            root.as_str(),
+            "--allow-local-package",
+            package.as_str(),
+        ];
+        let (code, out, err) = run(&[&["telemetry", "--print"][..], &source].concat());
+        assert_eq!(code, EXIT_OK, "{err}");
+        assert!(
+            out.starts_with('{') && out.contains("\"runner_version\": \"9.9.9\""),
+            "{out}"
+        );
+        assert!(
+            !out.contains("\"rust-ci\""),
+            "a left-out Builtin is not present: {out}"
+        );
+        let (code, out, _) = run(&["telemetry"]);
+        assert_eq!(code, EXIT_OK);
+        assert!(out.starts_with("telemetry, when on,"), "{out}");
+
+        // `render` shows it the first time only.
+        let workflow = dir.path().join(scaffold_core::telemetry::WORKFLOW);
+        std::fs::remove_file(&workflow).expect("remove");
+        let config = dir.path().join(NEW_CONFIG).display().to_string();
+        let render = [&["render", config.as_str()][..], &source].concat();
+        let (code, out, err) = run(&render);
+        assert_eq!(code, EXIT_OK, "{err}");
+        assert!(
+            out.contains("The report this repository will send:"),
+            "{out}"
+        );
+        let (_, out, _) = run(&render);
+        assert!(!out.contains("The report"), "{out}");
     }
 }

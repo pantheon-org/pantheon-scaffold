@@ -301,7 +301,9 @@ It verifies the new release's attestation first, then rewrites the `amends` line
 
 By hand, where you have them:
 
-- A `workflow_run` trigger of your own lists workflows by `name:`. Change each old name to the new one, or it never runs again. `check` exits 4 and names the file, `render --strict` refuses, and `doctor` lists it.
+- **If your ruleset requires the `Agent Policy` check,** switch that requirement off before you merge the upgrade's pull request and back on afterwards. The gate listens for its trigger from the default branch, which still knows the old name, so that one pull request never gets the status. On GitHub, open the repository's **Settings**, then **Rules**, **Rulesets** and the ruleset for your default branch; under **Require status checks to pass**, remove `Agent Policy` and save. Merge, then add `Agent Policy` back the same way. Editing rulesets needs admin rights on the repository. Until you add it back, a pull request can merge without the policy check.
+
+A `workflow_run` trigger of your own lists workflows by `name:`. Change each old name to the new one, or it never runs again. `check` exits 4 and names the file, `render --strict` refuses, and `doctor` lists it.
 - Badges, scripts, `.github/zizmor.yml` and `.github/actionlint.yaml` entries use the new file names. Regenerate `.github/workflows/actions.lock` if you have one.
 - A file of your own, or a Preset's file, written at an old path such as `.github/workflows/rust-ci.yml` still replaces that workflow; it is rendered at the new path.
 

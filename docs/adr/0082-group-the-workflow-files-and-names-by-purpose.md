@@ -20,7 +20,7 @@ Every workflow of the package belongs to one of five groups, `CI`, `PR`, `Releas
 
 ## Consequences
 
-`pkl/WorkflowNames.pkl` is the one table of files and names, and a new workflow needs an entry there. The change is breaking for consumers: files move with `git mv` as [ADR-0074](0074-declare-a-moved-file-in-the-contract-and-move-it-on-render.md) declares, and the contract lists the former names so that the runner fails a `workflow_run` listener that still waits for one. Code scanning keeps the old configuration of a renamed SARIF workflow until a person deletes it.
+`pkl/WorkflowNames.pkl` is the one table of files and names, and a new workflow needs an entry there. The change is breaking for consumers: files move with `git mv` as [ADR-0074](0074-declare-a-moved-file-in-the-contract-and-move-it-on-render.md) declares, and the contract lists the former names so that the runner fails a `workflow_run` listener that still waits for one. The pull request that renames the agent gate's trigger gets no `Agent Policy` status, because the gate listens for the old name from the default branch: a repository that requires the status switches the requirement off to merge it. The owner was offered keeping that one name and chose to rename it. Code scanning keeps the old configuration of a renamed SARIF workflow until a person deletes it.
 
 ## Evidence
 

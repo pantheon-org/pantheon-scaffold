@@ -1,7 +1,8 @@
 # Repository rulesets
 
 GitHub rulesets for this repository, kept as files you can import. GitHub does not read this folder: each one is imported by hand in the
-repository's settings and later updated with [one task](#update-an-applied-ruleset), and nothing applies them automatically.
+repository's settings and later updated with [one task](#update-an-applied-ruleset), and nothing applies them automatically. One task changes a live ruleset for the length of a merge:
+[merge a pull request stuck on Agent Policy](#merge-a-pull-request-stuck-on-agent-policy).
 
 Drift is checked: `.github/workflows/repo-rulesets.yml` (rendered because this repository sets `options.rulesets = true`) runs on every push
 to `main`, every Monday and by hand. It compares each file below with the live ruleset of the same name, by target, enforcement, rule
@@ -131,6 +132,44 @@ creates a second ruleset. To apply a change to one that is already active:
 On the **Rulesets** page, open "Protect main", then either set **Enforcement status** to **Disabled** and **Save changes**, or use the menu
 beside its name and **Delete ruleset**. If a gate is stuck and you need to merge now, add yourself under **Bypass list** for the duration,
 then remove yourself.
+
+## Merge a pull request stuck on Agent Policy
+
+Use this only when a pull request cannot get a green `Agent Policy` status, for example one that renames the workflow the gate on `main`
+listens for, so the status never arrives. When the gate failed because of what the diff touches, approve it instead with
+`mise run pr:approve <number>`. It is for a person: an agent never runs it.
+
+You need admin access to the repository, `gh` signed in as that account (`gh auth status`), `jq`, `mise`, and a clone of this repository on
+an up-to-date `main`.
+
+1. In a terminal, at the root of the clone, run this with the pull request's number in place of `<number>`:
+
+   ```bash
+   mise run pr:merge-without-agent-policy <number>
+   ```
+
+2. Read the line naming the pull request, its commit and the state of the check. At `Lift Agent Policy, squash-merge #<number> and put the
+   check back? [y/N]`, type `y` and press Enter. Any other answer changes nothing.
+
+Success is `Merged #<number>.` followed by `Agent Policy is required again on "Protect main".` Every other required check stays required
+throughout. While the task runs, which is usually seconds, a pull request could be merged without `Agent Policy`.
+
+It refuses before changing anything, and says why:
+
+| It says | Do this |
+|---|---|
+| `is not open`, `is a draft` or `targets <branch>` | Nothing to lift: reopen it, mark it ready, or merge it the normal way |
+| `is behind main` | Update the branch, wait for its checks, run the task again |
+| `not green: <check>` | Fix that check, or wait for it to finish |
+| `Agent Policy is already green` | Merge it the normal way |
+| `Auto-merge is on for #<n>` | Turn auto-merge off on that pull request, run the task, then turn it on again |
+| `does not require Agent Policy now` | An earlier run was cut off: run `mise run rulesets:update -- --apply`, then run the task again |
+
+After the lift, `was not merged` means GitHub refused the merge (the message above it says why, for example an unresolved review thread);
+the check is put back. `Agent Policy is STILL NOT REQUIRED` means putting it back failed: run `mise run rulesets:update -- --apply` on an
+up-to-date `main`, or add the check by hand under **Settings** → **Rules** → **Rulesets** → "Protect main" → **Require status checks to
+pass**. The same applies if the computer lost power or the process was killed with `kill -9` while the task ran, which no script can catch:
+run `mise run rulesets:update` afterwards and check that it says `already matches`.
 
 ## Protect all tags
 

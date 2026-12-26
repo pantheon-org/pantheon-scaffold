@@ -143,51 +143,97 @@ pub fn repoint(contract: &Contract, root: &Path, from: &str, to: &str) -> Result
     Ok(())
 }
 
-/// Puts back every file that a version newer than `target` moved, for a downgrade: the older package does not know the list.
-/// Returns one line per move made. Nothing moves when the guard refuses or an old path is taken.
-///
-/// # Errors
-/// Returns the reasons when the move guard refuses, a version is not one, or a move or the manifest write fails.
-pub fn undo(
-    contract: &Contract,
-    root: &Path,
-    target: &str,
-    dry_run: bool,
-) -> Result<Vec<String>, String> {
-    let mut back = Vec::new();
-    for m in contract.moves.iter().flatten() {
-        if compare_semver(&m.since, target)?.is_gt()
-            && present(root, &m.to).map_err(|e| e.to_string())?
-            && !present(root, &m.from).map_err(|e| e.to_string())?
-        {
-            back.push(m);
+/// The moves a downgrade has to undo, because the older package does not know the list.
+#[derive(Debug)]
+pub struct Undo<'a> {
+    contract: &'a Contract,
+    moves: Vec<&'a FileMove>,
+}
+
+impl<'a> Undo<'a> {
+    /// Every move made by a version newer than `target`. One whose old path is taken is left out.
+    ///
+    /// # Errors
+    /// Returns an error when a version is not one or a declared path escapes the repository.
+    pub fn plan(contract: &'a Contract, root: &Path, target: &str) -> Result<Self, String> {
+        let mut moves = Vec::new();
+        for m in contract.moves.iter().flatten() {
+            if compare_semver(&m.since, target)?.is_gt()
+                && present(root, &m.to).map_err(|e| e.to_string())?
+                && !present(root, &m.from).map_err(|e| e.to_string())?
+            {
+                moves.push(m);
+            }
         }
+        Ok(Self { contract, moves })
     }
-    let lines = back
-        .iter()
-        .map(|m| format!("move {} -> {}", m.to, m.from))
-        .collect();
-    if dry_run || back.is_empty() {
-        return Ok(lines);
+
+    /// One line per move, for the report.
+    pub fn lines(&self) -> impl Iterator<Item = String> + '_ {
+        self.moves
+            .iter()
+            .map(|m| format!("move {} -> {}", m.to, m.from))
     }
-    let paths: Vec<&str> = back.iter().map(|m| m.to.as_str()).collect();
-    let refused = move_guard(root, &paths);
-    if !refused.is_empty() {
-        return Err(refused.join("\n"));
+
+    /// The files [`Undo::make`] may rewrite for a moved pkl module, for the caller to restore when the downgrade fails: none when
+    /// no pkl module moves.
+    pub fn importers(&self) -> impl Iterator<Item = &str> {
+        let rewrites = self.moves.iter().any(|m| is_pkl(&m.to));
+        importers(self.contract).filter(move |_| rewrites)
     }
-    let mut manifest = read_manifest(root).map_err(|e| e.to_string())?;
-    for m in back {
-        git_move(root, &m.to, &m.from)?;
-        repoint(contract, root, &m.to, &m.from)?;
-        if let Some(entry) = manifest.files.remove(&m.to) {
-            manifest.files.insert(m.from.clone(), entry);
+
+    /// Puts the files at their old paths, in git, in the manifest and in the imports of a moved pkl
+    /// module. Nothing moves when the guard refuses. A failure part-way leaves the moves already made:
+    /// [`Undo::reverse`] puts them right.
+    ///
+    /// # Errors
+    /// Returns the reasons when the move guard refuses, or a move, an import or the manifest cannot be written.
+    pub fn make(&self, root: &Path) -> Result<(), String> {
+        if self.moves.is_empty() {
+            return Ok(());
         }
+        let paths: Vec<&str> = self.moves.iter().map(|m| m.to.as_str()).collect();
+        let refused = move_guard(root, &paths);
+        if !refused.is_empty() {
+            return Err(refused.join("\n"));
+        }
+        let mut manifest = read_manifest(root).map_err(|e| e.to_string())?;
+        for m in &self.moves {
+            git_move(root, &m.to, &m.from)?;
+            repoint(self.contract, root, &m.to, &m.from)?;
+            if let Some(entry) = manifest.files.remove(&m.to) {
+                manifest.files.insert(m.from.clone(), entry);
+            }
+        }
+        if root.join(MANIFEST_PATH).is_file() {
+            std::fs::write(root.join(MANIFEST_PATH), serialise_manifest(&manifest))
+                .map_err(|e| format!("{MANIFEST_PATH}: {e}"))?;
+        }
+        Ok(())
     }
-    if root.join(MANIFEST_PATH).is_file() {
-        std::fs::write(root.join(MANIFEST_PATH), serialise_manifest(&manifest))
-            .map_err(|e| format!("{MANIFEST_PATH}: {e}"))?;
+
+    /// Reverses [`Undo::make`], for a downgrade that failed, one move at a time: `git mv` puts the index back too and carries
+    /// what the file holds now, and the imports point at the new path again. The caller then restores the exact bytes of the
+    /// manifest and of [`Undo::importers`]. Returns what could not be put back, so a failure is never silent.
+    #[must_use]
+    pub fn reverse(&self, root: &Path) -> Vec<String> {
+        let in_place = |m: &FileMove| {
+            matches!(
+                (present(root, &m.to), present(root, &m.from)),
+                (Ok(true), Ok(false))
+            )
+        };
+        self.moves
+            .iter()
+            .filter(|m| !in_place(m))
+            .filter_map(|m| {
+                git_move(root, &m.from, &m.to)
+                    .and_then(|()| repoint(self.contract, root, &m.from, &m.to))
+                    .err()
+            })
+            .map(|e| format!("restoring a moved file failed: {e}"))
+            .collect()
     }
-    Ok(lines)
 }
 
 /// The rules the schema cannot say: each move goes to a file this contract writes, from a path it does not list.
@@ -481,15 +527,15 @@ mod tests {
         apply(&after, &repo.root, &Options::default()).unwrap();
         commit_all(&repo.root, "moved");
         assert!(
-            undo(&after, &repo.root, "0.11.0", false)
+            Undo::plan(&after, &repo.root, "0.11.0")
                 .unwrap()
+                .moves
                 .is_empty()
         );
-        // A dry run lists the moves and makes none.
-        assert_eq!(undo(&after, &repo.root, "0.10.0", true).unwrap().len(), 2);
+        let back = Undo::plan(&after, &repo.root, "0.10.0").unwrap();
+        assert_eq!(back.lines().count(), 2);
         assert!(has(&repo.root, ".scaffold/a.toml") && !has(&repo.root, "a.toml"));
-        let lines = undo(&after, &repo.root, "0.10.0", false).unwrap();
-        assert_eq!(lines.len(), 2);
+        back.make(&repo.root).unwrap();
         assert_eq!(get(&repo.root, "s.json"), "{\"mine\":1}\n");
         assert!(!has(&repo.root, ".scaffold/a.toml"));
         assert!(
@@ -498,6 +544,88 @@ mod tests {
                 .files
                 .contains_key("a.toml")
         );
+    }
+
+    #[test]
+    fn an_undo_that_stops_part_way_is_reversed_and_keeps_what_the_file_holds_now() {
+        let (repo, after) = old_layout();
+        apply(&after, &repo.root, &Options::default()).unwrap();
+        commit_all(&repo.root, "moved");
+        let back = Undo::plan(&after, &repo.root, "0.10.0").unwrap();
+        // The second old path is taken after the plan was made, so its `git mv` fails when the first file has moved.
+        std::fs::create_dir(repo.root.join("s.json")).unwrap();
+        put(&repo.root, "s.json/s.json", "taken\n");
+        let error = back.make(&repo.root).unwrap_err();
+        assert_eq!(error, "git mv .scaffold/s.json s.json failed");
+        assert!(has(&repo.root, "a.toml"));
+        std::fs::remove_dir_all(repo.root.join("s.json")).unwrap();
+        put(&repo.root, "a.toml", "a = 3\n");
+
+        assert_eq!(back.reverse(&repo.root), Vec::<String>::new());
+
+        assert_eq!(get(&repo.root, ".scaffold/a.toml"), "a = 3\n");
+        assert_eq!(
+            git(&repo.root, &["status", "--porcelain"]).unwrap(),
+            " M .scaffold/a.toml\n"
+        );
+    }
+
+    #[test]
+    fn a_file_that_cannot_be_moved_again_is_named_and_the_others_still_move() {
+        let (repo, after) = old_layout();
+        apply(&after, &repo.root, &Options::default()).unwrap();
+        commit_all(&repo.root, "moved");
+        let back = Undo::plan(&after, &repo.root, "0.10.0").unwrap();
+        back.make(&repo.root).unwrap();
+        put(&repo.root, ".scaffold/a.toml", "in the way\n");
+        assert_eq!(
+            back.reverse(&repo.root),
+            ["restoring a moved file failed: git mv a.toml .scaffold/a.toml failed"]
+        );
+        assert!(has(&repo.root, "a.toml") && has(&repo.root, ".scaffold/s.json"));
+    }
+
+    /// A committed repository whose pkl module `m.pkl` moved to `.github/m.pkl`, with `hooks` as the seeded `hk.pkl`.
+    fn moved_module(hooks: &str) -> (crate::testutil::Repo, Contract) {
+        let repo = git_repo(&[(".github/m.pkl", "a\n"), ("hk.pkl", hooks)]);
+        let mut contract = contract_of(vec![
+            owned(".github/m.pkl", "a\n", Mode::Regular),
+            seed("hk.pkl", "x\n"),
+        ]);
+        contract.moves = Some(vec![moved("m.pkl", ".github/m.pkl")]);
+        (repo, contract)
+    }
+
+    #[test]
+    fn a_reversed_undo_points_the_seeded_importer_at_the_new_path_again_and_keeps_an_edit() {
+        let hooks = "import \".github/m.pkl\" as shared\n";
+        let (repo, contract) = moved_module(hooks);
+        let back = Undo::plan(&contract, &repo.root, "0.10.0").unwrap();
+        back.make(&repo.root).unwrap();
+        assert_eq!(get(&repo.root, "hk.pkl"), "import \"m.pkl\" as shared\n");
+        put(
+            &repo.root,
+            "hk.pkl",
+            "import \"m.pkl\" as shared\n// mine\n",
+        );
+        assert_eq!(back.reverse(&repo.root), Vec::<String>::new());
+        assert_eq!(get(&repo.root, "hk.pkl"), format!("{hooks}// mine\n"));
+    }
+
+    #[test]
+    fn an_importer_that_cannot_be_pointed_at_the_new_path_again_is_named() {
+        let (repo, contract) = moved_module("import \".github/m.pkl\" as shared\n");
+        let back = Undo::plan(&contract, &repo.root, "0.10.0").unwrap();
+        back.make(&repo.root).unwrap();
+        std::fs::write(repo.root.join("hk.pkl"), b"\xff").unwrap();
+        let failed = back.reverse(&repo.root);
+        assert_eq!(failed.len(), 1, "{failed:?}");
+        assert!(
+            failed[0].starts_with("restoring a moved file failed: ")
+                && failed[0].contains("hk.pkl"),
+            "{failed:?}"
+        );
+        assert!(has(&repo.root, ".github/m.pkl"));
     }
 
     #[test]

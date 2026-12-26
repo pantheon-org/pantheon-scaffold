@@ -1,8 +1,8 @@
 # ADR-0086: Retry an outage once and offer a re-run from the pull request
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-26
-- **Provenance:** Decided in the change that adds this file: the owner asked for it and agreed to try the design in the project chat. Accepting the ADR is left to them.
+- **Provenance:** Decided in the change that adds this file: the owner asked for it and agreed to try the design in the project chat. The owner accepted it in the project chat on 26-12-2026.
 
 ## Context
 

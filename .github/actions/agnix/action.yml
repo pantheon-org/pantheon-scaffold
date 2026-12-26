@@ -1,0 +1,127 @@
+# Rendered by pantheon-scaffold: the steps of the agnix job (options.localActions).
+name: agnix
+description: Lint agent skills and agent config files with agnix, and fail a pull request only on an error it introduces
+inputs:
+  version:
+    description: The agnix release to install, without the v
+    default: 0.56.6
+  sha256:
+    description: The SHA-256 of that release's Linux x64 tarball
+    default: 3228e88286c44da93bd591cc6358549c4a3d685b44c9d64625955d668528a155
+  config:
+    description: The agnix configuration file, from the root of the repository
+    default: .agnix.toml
+  base-path:
+    description: Where the base branch of a pull request is checked out
+    default: base
+outputs:
+  introduced-errors:
+    description: failure when the pull request introduces an agnix error, success when it does not, skipped outside a pull request
+    value: ${{ steps.gate.outcome }}
+runs:
+  using: composite
+  steps:
+  - name: Install agnix (pinned digest)
+    run: |
+      set -euo pipefail
+      asset="agnix-x86_64-unknown-linux-gnu.tar.gz"
+      dir="$RUNNER_TEMP/agnix"
+      mkdir -p "$dir"
+      url="https://github.com/agent-sh/agnix/releases/download/v${AGNIX_VERSION}/${asset}"
+      status="$(curl -fsSL --retry 3 --retry-all-errors --connect-timeout 20 --max-time 120 -w '%{http_code}' \
+        -o "$dir/$asset" "$url")" || {
+        echo "::error::download failed with HTTP status ${status:-000}: $url"
+        exit 1
+      }
+      echo "${AGNIX_SHA256}  $dir/$asset" | sha256sum -c -
+      tar -xzf "$dir/$asset" -C "$dir"
+    shell: bash -e {0}
+    env:
+      AGNIX_VERSION: ${{ inputs.version }}
+      AGNIX_SHA256: ${{ inputs.sha256 }}
+      AGNIX_CONFIG: ${{ inputs.config }}
+      AGNIX_BASE: ${{ inputs.base-path }}
+  - name: Lint
+    run: |
+      export PATH="$RUNNER_TEMP/agnix:$PATH"
+      agnix --version
+      agnix -c "$AGNIX_CONFIG" --format github . || true
+      agnix -c "$AGNIX_CONFIG" --format json . > agnix.json || true
+    shell: bash -e {0}
+    env:
+      AGNIX_VERSION: ${{ inputs.version }}
+      AGNIX_SHA256: ${{ inputs.sha256 }}
+      AGNIX_CONFIG: ${{ inputs.config }}
+      AGNIX_BASE: ${{ inputs.base-path }}
+  - name: Lint the base branch
+    if: github.event_name == 'pull_request'
+    run: |
+      export PATH="$RUNNER_TEMP/agnix:$PATH"
+      (cd "$AGNIX_BASE" && agnix -c "$GITHUB_WORKSPACE/$AGNIX_CONFIG" --format json . > "$GITHUB_WORKSPACE/agnix-base.json") || true
+    shell: bash -e {0}
+    env:
+      AGNIX_VERSION: ${{ inputs.version }}
+      AGNIX_SHA256: ${{ inputs.sha256 }}
+      AGNIX_CONFIG: ${{ inputs.config }}
+      AGNIX_BASE: ${{ inputs.base-path }}
+  - name: File issues for findings
+    continue-on-error: true
+    run: bash "$GITHUB_ACTION_PATH/agnix-file-issues.sh" agnix.json
+    env:
+      AGNIX_VERSION: ${{ inputs.version }}
+      AGNIX_SHA256: ${{ inputs.sha256 }}
+      AGNIX_CONFIG: ${{ inputs.config }}
+      AGNIX_BASE: ${{ inputs.base-path }}
+      GH_TOKEN: ${{ github.token }}
+      GITHUB_REPOSITORY: ${{ github.repository }}
+      MODE: ${{ github.event_name == 'push' && 'main' || 'pr' }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      TRACKED_FILE: tracked-issues.md
+      ISSUE_LABEL: bug
+      WARNING_ISSUE_LABEL: enhancement
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    shell: bash -e {0}
+  - name: Find errors this pull request introduces
+    id: gate
+    if: github.event_name == 'pull_request'
+    continue-on-error: true
+    run: bash "$GITHUB_ACTION_PATH/agnix-introduced-errors.sh" agnix.json agnix-base.json
+    env:
+      AGNIX_VERSION: ${{ inputs.version }}
+      AGNIX_SHA256: ${{ inputs.sha256 }}
+      AGNIX_CONFIG: ${{ inputs.config }}
+      AGNIX_BASE: ${{ inputs.base-path }}
+      INTRODUCED_FILE: introduced-errors.txt
+    shell: bash -e {0}
+  - name: Assemble comment
+    if: github.event_name == 'pull_request'
+    run: bash "$GITHUB_ACTION_PATH/agnix-assemble-comment.sh"
+    shell: bash -e {0}
+    env:
+      AGNIX_VERSION: ${{ inputs.version }}
+      AGNIX_SHA256: ${{ inputs.sha256 }}
+      AGNIX_CONFIG: ${{ inputs.config }}
+      AGNIX_BASE: ${{ inputs.base-path }}
+  - name: Report in the job summary
+    id: report
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork == false && github.actor != 'dependabot[bot]'
+    continue-on-error: true
+    run: |
+      cat comment.md >> "$GITHUB_STEP_SUMMARY"
+    shell: bash -e {0}
+    env:
+      AGNIX_VERSION: ${{ inputs.version }}
+      AGNIX_SHA256: ${{ inputs.sha256 }}
+      AGNIX_CONFIG: ${{ inputs.config }}
+      AGNIX_BASE: ${{ inputs.base-path }}
+  - name: Fail on introduced errors
+    if: github.event_name == 'pull_request' && steps.gate.outcome == 'failure'
+    run: |
+      echo "::error::This pull request introduces agnix errors; see the job summary."
+      exit 1
+    shell: bash -e {0}
+    env:
+      AGNIX_VERSION: ${{ inputs.version }}
+      AGNIX_SHA256: ${{ inputs.sha256 }}
+      AGNIX_CONFIG: ${{ inputs.config }}
+      AGNIX_BASE: ${{ inputs.base-path }}

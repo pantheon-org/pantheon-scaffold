@@ -4,6 +4,8 @@
 setup() {
   load ../../../../tests/shell/test_helper
   common_setup
+  # This repository renders the agnix scripts into its local action (options.localActions), not into .github/scripts/.
+  SCRIPTS="$REPO_ROOT/.github/actions/agnix"
   export INTRODUCED_FILE="$WORK/introduced.txt"
 }
 

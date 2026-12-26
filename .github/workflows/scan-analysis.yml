@@ -34,12 +34,12 @@
 # agent-config files so the required check still reports when the diff cannot affect
 # it. A pull request fails only on an error it introduces, meaning an error whose
 # rule and file are not already an error on the base branch
-# (.github/scripts/agnix-introduced-errors.sh). Errors
+# (.github/actions/agnix/agnix-introduced-errors.sh). Errors
 # already on main and warnings show as annotations and never fail. Configuration
 # lives in .agnix.toml. Never runs --fix.
 #
 # Ported from pantheon-org/tekhne. Issues: one per error (rule and file) and one per
-# warning rule listing every affected file (.github/scripts/agnix-file-issues.sh). A
+# warning rule listing every affected file (.github/actions/agnix/agnix-file-issues.sh). A
 # pull request opens a missing issue but never edits or closes one; the run on main
 # opens missing issues, refreshes warning file lists and closes issues whose finding
 # is gone. One "## agnix" pull request comment shows PASS or FAIL and is updated in
@@ -189,63 +189,11 @@ jobs:
         ref: ${{ github.event.pull_request.base.sha }}
         path: base
         persist-credentials: false
-    - name: Install agnix (pinned digest)
-      run: |
-        set -euo pipefail
-        asset="agnix-x86_64-unknown-linux-gnu.tar.gz"
-        dir="$RUNNER_TEMP/agnix"
-        mkdir -p "$dir"
-        url="https://github.com/agent-sh/agnix/releases/download/v${AGNIX_VERSION}/${asset}"
-        status="$(curl -fsSL --retry 3 --retry-all-errors --connect-timeout 20 --max-time 120 -w '%{http_code}' \
-          -o "$dir/$asset" "$url")" || {
-          echo "::error::download failed with HTTP status ${status:-000}: $url"
-          exit 1
-        }
-        echo "${AGNIX_SHA256}  $dir/$asset" | sha256sum -c -
-        tar -xzf "$dir/$asset" -C "$dir"
-        echo "$dir" >> "$GITHUB_PATH"
-    - name: Lint
-      run: |
-        agnix --version
-        agnix -c .agnix.toml --format github . || true
-        agnix -c .agnix.toml --format json . > agnix.json || true
-    - name: Lint the base branch
-      if: github.event_name == 'pull_request'
-      run: |
-        (cd base && agnix -c ../.agnix.toml --format json . > ../agnix-base.json) || true
-    - name: File issues for findings
-      continue-on-error: true
-      run: bash .github/scripts/agnix-file-issues.sh agnix.json
-      env:
-        GH_TOKEN: ${{ github.token }}
-        GITHUB_REPOSITORY: ${{ github.repository }}
-        MODE: ${{ github.event_name == 'push' && 'main' || 'pr' }}
-        PR_NUMBER: ${{ github.event.pull_request.number }}
-        TRACKED_FILE: tracked-issues.md
-        ISSUE_LABEL: bug
-        WARNING_ISSUE_LABEL: enhancement
-        RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-    - name: Find errors this pull request introduces
-      id: gate
-      if: github.event_name == 'pull_request'
-      continue-on-error: true
-      run: bash .github/scripts/agnix-introduced-errors.sh agnix.json agnix-base.json
-      env:
-        INTRODUCED_FILE: introduced-errors.txt
-    - name: Assemble comment
-      if: github.event_name == 'pull_request'
-      run: bash .github/scripts/agnix-assemble-comment.sh
-    - name: Report in the job summary
-      id: report
-      if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork == false && github.actor != 'dependabot[bot]'
-      continue-on-error: true
-      run: |
-        cat comment.md >> "$GITHUB_STEP_SUMMARY"
-    - name: Fail on introduced errors
-      if: github.event_name == 'pull_request' && steps.gate.outcome == 'failure'
-      run: |
-        echo "::error::This pull request introduces agnix errors; see the job summary."
-        exit 1
+    - name: agnix
+      uses: ./.github/actions/agnix
+      with:
+        version: ${{ env.AGNIX_VERSION }}
+        sha256: ${{ env.AGNIX_SHA256 }}
   quality-gate:
     name: aislop quality gate
     runs-on: ubuntu-latest

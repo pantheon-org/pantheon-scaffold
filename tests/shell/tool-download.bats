@@ -1,7 +1,7 @@
 #!/usr/bin/env bats
-# The "Install ... (pinned digest)" steps of scan-secrets.yml and of the agnix job of scan-analysis.yml (#514): a transient download failure is retried, the archive is
+# The "Install ... (pinned digest)" steps of scan-secrets.yml and of the agnix action (#514): a transient download failure is retried, the archive is
 # still checked against its digest, and a lasting failure names the HTTP status and the URL. The steps' run blocks are read from the
-# rendered workflows and run with the real curl against a local server.
+# rendered workflows and action and run with the real curl against a local server.
 
 load test_helper
 
@@ -66,6 +66,12 @@ install_step() {
   run bash -e "$WORK/step.sh"
 }
 
+# install_action_step <action>: the same for the install step of a composite action.
+install_action_step() {
+  yq -r '.runs.steps[] | select(.name == "Install*") | .run' "$REPO_ROOT/.github/actions/$1/action.yml" > "$WORK/step.sh"
+  run bash -e "$WORK/step.sh"
+}
+
 requests() { wc -l < "$WORK/requests" | tr -d ' '; }
 
 @test "betterleaks: a transient 504 is retried and the archive is installed" {
@@ -85,7 +91,7 @@ requests() { wc -l < "$WORK/requests" | tr -d ' '; }
 
 @test "agnix: a transient 502 is retried" {
   serve 502 1
-  install_step scan-analysis.yml agnix
+  install_action_step agnix
   [ "$status" -eq 0 ]
   [ "$(requests)" -eq 2 ]
 }

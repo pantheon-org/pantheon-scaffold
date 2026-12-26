@@ -36,6 +36,10 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
       steps {
         Shared.checkout
         new { name = "Check run blocks are short"; run = "bash .github/scripts/check-inline-scripts.sh" }
+        // actionlint does not check the steps of a composite action, so a repository that renders one has them checked here (#911).
+        when (!opts.localActions.isEmpty) {
+          new { name = "Shellcheck the run blocks of actions"; run = "bash .github/scripts/check-action-shell.sh" }
+        }
       }
     }
   }
@@ -44,4 +48,9 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
 /// The verbatim file of this builtin that `baseFiles()` renders.
 function baseFiles(): Mapping<String, GenFiles.GenFile> = new {
   [".github/scripts/check-inline-scripts.sh"] = new GenFiles.GenFile { content = read("assets/check-inline-scripts.sh").text; executable = true }
+}
+
+/// The script that shellchecks the run blocks of composite actions, rendered only for a repository that renders one.
+function actionFiles(): Mapping<String, GenFiles.GenFile> = new {
+  [".github/scripts/check-action-shell.sh"] = new GenFiles.GenFile { content = read("assets/check-action-shell.sh").text; executable = true }
 }

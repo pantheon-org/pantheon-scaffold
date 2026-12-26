@@ -273,6 +273,8 @@ local function localActionsProblem(opts: Config.Options, without: List<String>):
     "options.localActions names \"\(unsupported)\", which cannot be rendered as a local action. Supported: \(localActionBuiltins.join(", "))."
   else if (leftOut != null)
     "options.localActions names \"\(leftOut)\" but options.without leaves it out. Remove one of the two."
+  else if (!named.isEmpty && without.contains("inline-scripts"))
+    "options.localActions renders an action but options.without leaves out \"inline-scripts\", whose job shellchecks the action. Remove one of the two."
   else
     actionsLockProblem(opts, without)
 

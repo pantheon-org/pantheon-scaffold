@@ -2100,7 +2100,7 @@ fn gate(
     Ok(Gate::Go(pre.package_version))
 }
 
-/// `check` on a repository whose own workflow still waits for a workflow by an old name fails with exit 4 too (ADR-0082): nothing
+/// `check` on a repository whose own workflow still waits for a workflow by an old name fails with exit 4 too (ADR-0083): nothing
 /// else would ever report that it no longer runs.
 fn fail_stale_listeners(
     contract: &scaffold_core::contract::Contract,
@@ -2278,6 +2278,7 @@ fn run_render(
     let options = Options {
         manifest,
         keep_retired,
+        resume: true,
         ..render_options(flags, package_version, presets)
     };
     // Read before the render: a dry run or a refusal leaves these where they are, so they are warned about (ADR-0074).
@@ -2286,7 +2287,7 @@ fn run_render(
     } else {
         scaffold_core::path_moves::retired(contract, &flags.root).map_err(|e| e.to_string())?
     };
-    // `render` cannot edit the repository's own workflows, so under `--strict` it refuses before it writes (ADR-0082).
+    // `render` cannot edit the repository's own workflows, so under `--strict` it refuses before it writes (ADR-0083).
     let listeners = scaffold_core::renamed_workflows::warnings(contract, &flags.root);
     for warning in &listeners {
         io.complain(&format!("warning: {warning}"));

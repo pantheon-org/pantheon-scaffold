@@ -19,7 +19,7 @@ The folder is named after the builtin's key in `standardWorkflows` (`rust-ci`, `
 
 ## File names and workflow names
 
-`pkl/WorkflowNames.pkl` is the one table of the file and `name:` of every workflow ([ADR-0082](adr/0082-group-the-workflow-files-and-names-by-purpose.md)). Both start with one of five groups, so the folder and the Actions sidebar sort by purpose: `ci-rust.yml` is `CI: Rust`, `scan-cargo-deny.yml` is `Scan: cargo-deny`. The groups are `CI`, `PR`, `Release`, `Scan` and `Repo`; `release.yml` keeps its name. The key of a workflow (`workflows["rust-ci"]`) and its job names did not change. A new workflow needs an entry in the table, and its Builtin sets `name` and `packageKey` from it. A workflow of the repository's own keeps its key as its file name.
+`pkl/WorkflowNames.pkl` is the one table of the file and `name:` of every workflow ([ADR-0083](adr/0083-group-the-workflow-files-and-names-by-purpose.md)). Both start with one of five groups, so the folder and the Actions sidebar sort by purpose: `ci-rust.yml` is `CI: Rust`, `scan-cargo-deny.yml` is `Scan: cargo-deny`. The groups are `CI`, `PR`, `Release`, `Scan` and `Repo`; `release.yml` keeps its name. The key of a workflow (`workflows["rust-ci"]`) and its job names did not change. A new workflow needs an entry in the table, and its Builtin sets `name` and `packageKey` from it. A workflow of the repository's own keeps its key as its file name.
 
 ## Changed-path policy
 

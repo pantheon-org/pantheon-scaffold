@@ -620,7 +620,7 @@ fn a_single_builtin_function_still_renders_when_its_builtin_is_left_out_without_
     assert_eq!(got, [wf("rust-ci.yml")]);
 }
 
-// ADR-0082: a file written at a workflow's old path replaced the workflow, and still does.
+// ADR-0083: a file written at a workflow's old path replaced the workflow, and still does.
 #[test]
 fn a_file_written_at_a_workflows_old_path_replaces_it_at_the_new_one() {
     let composition = "workflows { ...Builtins.standardWorkflows(options) }\nfiles { [\".github/workflows/sync-labels.yml\"] = new GenFiles.GenFile { content = \"name: Mine\\n\" } }";

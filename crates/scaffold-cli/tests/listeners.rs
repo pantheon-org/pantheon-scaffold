@@ -1,4 +1,4 @@
-//! A renamed workflow (ADR-0082) through the real binary, with a fake `pkl` on the PATH whose contract lists one former name.
+//! A renamed workflow (ADR-0083) through the real binary, with a fake `pkl` on the PATH whose contract lists one former name.
 //! What counts as a stale listener is tested in `scaffold_core::renamed_workflows`.
 
 use scaffold_core::paths::WORKFLOWS_DIR;

@@ -1,4 +1,4 @@
-/// The file name and the `name:` of every workflow the package renders (#391, #392, ADR-0082). A file name starts with the group it
+/// The file name and the `name:` of every workflow the package renders (#391, #392, ADR-0083). A file name starts with the group it
 /// belongs to (`ci`, `pr`, `release`, `scan`, `repo`), and the name starts with the same group, so the folder and the Actions sidebar
 /// both sort by purpose. The key of a workflow is its old file name and does not change: a Preset still amends `"rust-ci"`.
 module pantheon.scaffold.WorkflowNames

@@ -46,7 +46,7 @@ A failed fetch never stops a run. The list can only produce a warning, or a refu
 
 - It deletes the manifest, and the cache, stage and lock folders under `.pkl-gen/`.
 - It deletes the owned files the package marked `removeOnDetach` (the consumer upgrade workflow, which would fail on every run once detached). A file edited by hand is refused unless `--force`.
-- Deleting those files goes through the same delete guard as a render (clean tracked tree, tracked files only, no sparse or partial checkout). With no such file, git is not needed.
+- Deleting those files goes through the same delete guard as a render (clean tracked tree, tracked files only, no sparse or partial checkout), without the exceptions a render has. With no such file, git is not needed.
 - Every other file stays as a plain file. A later render adopts files that still match.
 - Exit 0 done, 1 error (no manifest, lock held), 3 refused.
 

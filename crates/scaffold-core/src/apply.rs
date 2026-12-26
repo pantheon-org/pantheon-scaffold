@@ -4,7 +4,7 @@
 use std::path::Path;
 
 use crate::contract::{Contract, ContractError, ContractFile, FileClass, Mode};
-use crate::guard::{declared_move_guard, render_delete_guard};
+use crate::guard::{Unfinished, declared_move_guard, render_delete_guard};
 use crate::lock::{LockError, LockOptions, acquire_lock};
 use crate::manifest::{
     Manifest, ManifestEntry, ManifestError, ManifestPlace, OLD_MANIFEST_PATH, TOOL_DIR,
@@ -34,6 +34,8 @@ pub struct Options {
     pub manifest: ManifestPlace,
     /// Leaves a file at a retired path where it is (ADR-0074): the package's own repository (ADR-0064).
     pub keep_retired: bool,
+    /// Lets the orphan deletion through on the uncommitted changes an interrupted render left (ADR-0082). Only `render` sets it.
+    pub resume: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -150,6 +152,8 @@ pub struct Plan {
     pub deletes: Vec<String>,
     /// The files to move with `git mv` before anything is written, as `(from, to)`.
     pub moves: Vec<(String, String)>,
+    /// The moves an interrupted render already made, as `(from, to)` (ADR-0082).
+    pub moved: Vec<(String, String)>,
 }
 
 fn io_error(what: &str, e: &std::io::Error) -> ApplyError {
@@ -333,6 +337,11 @@ fn plan_owned(
     let prev_owned_hash = prev
         .filter(|p| p.class == FileClass::Owned)
         .and_then(|p| p.hash.as_deref());
+    // Before the recorded hash: a render that failed part-way wrote the file but not the manifest, so an old hash is no hand edit.
+    if current.as_deref() == Some(content) {
+        let adopt = prev_owned_hash.or(prev_seed_hash).is_none();
+        return settle(plan, f, place, adopt);
+    }
     if let (Some(text), Some(seeded)) = (&current, prev_seed_hash)
         && sha256(text) != seeded
         && !opts.force
@@ -355,22 +364,14 @@ fn plan_owned(
                 f.path,
                 short_diff(&text, content, 6)
             ));
-        } else if text == content {
-            settle(plan, f, place, false)?;
         } else {
             plan.writes.push(rendered_file(f, content));
             plan.actions.push(action(f, Kind::Update));
         }
     } else if prev_seed_hash.is_some_and(|seeded| sha256(&text) == seeded) {
         // An untouched seed becomes owned: it is still exactly what was seeded, so overwriting loses nothing.
-        if text == content {
-            settle(plan, f, place, false)?;
-        } else {
-            plan.writes.push(rendered_file(f, content));
-            plan.actions.push(action(f, Kind::Update));
-        }
-    } else if text == content {
-        settle(plan, f, place, true)?;
+        plan.writes.push(rendered_file(f, content));
+        plan.actions.push(action(f, Kind::Update));
     } else if opts.force || opts.adopt.contains(&f.path) {
         plan.writes.push(rendered_file(f, content));
         plan.actions.push(action(f, Kind::Update));
@@ -410,6 +411,7 @@ pub fn plan(
         chmods: Vec::new(),
         deletes: Vec::new(),
         moves: Vec::new(),
+        moved: Vec::new(),
     };
 
     let paths: Vec<&str> = contract.files.iter().map(|f| f.path.as_str()).collect();
@@ -424,12 +426,22 @@ pub fn plan(
         crate::path_moves::pending(contract, root)?
     };
     plan.refusals.extend(moving.both.iter().cloned());
+    let moved = if opts.keep_retired {
+        std::collections::BTreeMap::default()
+    } else {
+        crate::path_moves::made(contract, root, manifest)?
+    };
+    plan.moved = moved
+        .iter()
+        .map(|(to, from)| ((*from).to_owned(), (*to).to_owned()))
+        .collect();
 
     for f in &contract.files {
         // A file about to move is judged by what is at its old path, with what the manifest recorded for it there.
         let from = moving.moves.get(f.path.as_str()).copied();
         let abs = resolve_inside(root, from.unwrap_or(&f.path))?;
-        let prev = manifest.files.get(from.unwrap_or(&f.path));
+        let recorded_at = from.or_else(|| moved.get(f.path.as_str()).copied());
+        let prev = manifest.files.get(recorded_at.unwrap_or(&f.path));
         let current = read(&abs)?;
         if let Some(from) = from {
             plan.moves.push((from.to_owned(), f.path.clone()));
@@ -479,6 +491,7 @@ fn plan_orphans(
     for (path, e) in &manifest.files {
         // A moved file, or one that both paths hold, is not an orphan to delete.
         if moving.retired.contains(path.as_str())
+            || plan.moved.iter().any(|(from, _)| from == path)
             || e.class != FileClass::Owned
             || contract.files.iter().any(|f| f.path == *path)
         {
@@ -574,6 +587,37 @@ fn write_manifest(
     Ok(())
 }
 
+/// What an interrupted render may already have done of this plan: the files that need no write and no chmod, the orphans that are
+/// gone and the moves that were made.
+fn unfinished<'a>(
+    contract: &'a Contract,
+    root: &Path,
+    actions: &'a [Action],
+    moved: &'a [(String, String)],
+) -> Unfinished<'a> {
+    let of = |kinds: &'static [Kind]| {
+        actions
+            .iter()
+            .filter(|a| kinds.contains(&a.kind))
+            .map(|a| a.path.as_str())
+    };
+    let mut rendered: std::collections::BTreeSet<_> = of(&[Kind::Unchanged, Kind::Adopt]).collect();
+    for path in of(&[Kind::Chmod]) {
+        rendered.remove(path);
+    }
+    Unfinished {
+        rendered,
+        deleted: of(&[Kind::Forget])
+            .filter(|path| root.join(path).symlink_metadata().is_err())
+            .collect(),
+        moved: moved
+            .iter()
+            .map(|(from, to)| (to.as_str(), from.as_str()))
+            .collect(),
+        repointed: crate::path_moves::importers(contract).collect(),
+    }
+}
+
 fn run(contract: &Contract, root: &Path, opts: &Options) -> Result<Report, ApplyError> {
     if opts.repair {
         return repair(contract, root, opts);
@@ -588,11 +632,17 @@ fn run(contract: &Contract, root: &Path, opts: &Options) -> Result<Report, Apply
         chmods,
         deletes,
         moves,
+        moved,
     } = plan(contract, root, &manifest, opts)?;
     // The delete guard runs once, here, before anything is written. --force does not override it.
     if !deletes.is_empty() {
         let paths: Vec<&str> = deletes.iter().map(String::as_str).collect();
-        refusals.extend(render_delete_guard(root, &paths));
+        let unfinished = if opts.resume {
+            unfinished(contract, root, &actions, &moved)
+        } else {
+            Unfinished::default()
+        };
+        refusals.extend(render_delete_guard(root, &paths, unfinished));
     }
     if !moves.is_empty() {
         let paths: Vec<&str> = moves.iter().map(|(from, _)| from.as_str()).collect();
@@ -612,6 +662,10 @@ fn run(contract: &Contract, root: &Path, opts: &Options) -> Result<Report, Apply
         });
     }
 
+    // An interrupted render may have made a move and not pointed the imports at it yet. Doing it again changes nothing.
+    for (from, to) in &moved {
+        crate::path_moves::repoint(contract, root, from, to).map_err(ApplyError::Io)?;
+    }
     for (from, to) in &moves {
         crate::path_moves::git_move(root, from, to).map_err(ApplyError::Io)?;
         crate::path_moves::repoint(contract, root, from, to).map_err(ApplyError::Io)?;
@@ -893,6 +947,415 @@ mod tests {
                 "a.txt: was edited by hand since the last render (use --force to overwrite)\n    line 1 on disk:  edited\n    line 1 rendered: one"
             ]
         );
+    }
+
+    /// `a.txt` and `dir/b.txt` rendered, then a render of their next content that wrote `a.txt` and failed on `dir/b.txt`, and
+    /// the cause of the failure cleared. A file where `dir` belongs stops the write for root too, which a mode does not.
+    fn interrupted_render() -> (tempfile::TempDir, Contract) {
+        let dir = tmp();
+        let root = dir.path();
+        let both = |a: &str, b: &str| contract_of(vec![file("a.txt", a), file("dir/b.txt", b)]);
+        run(&both("a1\n", "b1\n"), root);
+        let next = both("a2\n", "b2\n");
+        std::fs::rename(root.join("dir"), root.join("aside")).unwrap();
+        put(root, "dir", "in the way\n");
+        assert!(fails(&next, root, &Options::default()).starts_with("dir/b.txt: "));
+        std::fs::remove_file(root.join("dir")).unwrap();
+        std::fs::rename(root.join("aside"), root.join("dir")).unwrap();
+        assert_eq!(get(root, "a.txt"), "a2\n", "the first write landed");
+        assert_eq!(get(root, "dir/b.txt"), "b1\n", "the second did not");
+        assert_eq!(entry(root, "a.txt").hash, Some(sha256("a1\n")));
+        (dir, next)
+    }
+
+    #[test]
+    fn a_render_after_one_that_failed_part_way_finishes_the_work_without_force() {
+        let (dir, next) = interrupted_render();
+        let r = run(&next, dir.path());
+        assert_eq!(r.refusals, Vec::<String>::new());
+        assert_eq!(kinds(&r), ["unchanged:a.txt", "update:dir/b.txt"]);
+        assert_eq!(get(dir.path(), "dir/b.txt"), "b2\n");
+        assert_eq!(entry(dir.path(), "a.txt").hash, Some(sha256("a2\n")));
+        assert_eq!(entry(dir.path(), "dir/b.txt").hash, Some(sha256("b2\n")));
+        assert!(
+            crate::check::check(&next, dir.path())
+                .unwrap()
+                .drift
+                .is_empty()
+        );
+    }
+
+    #[test]
+    fn a_hand_edit_after_a_render_that_failed_part_way_is_still_refused_with_nothing_written() {
+        let (dir, next) = interrupted_render();
+        put(dir.path(), "a.txt", "mine\n");
+        let r = run(&next, dir.path());
+        assert_eq!(r.refusals.len(), 1);
+        assert!(r.refusals[0].starts_with("a.txt: was edited by hand"));
+        assert_eq!(r.written, 0);
+        assert_eq!(get(dir.path(), "a.txt"), "mine\n");
+        assert_eq!(get(dir.path(), "dir/b.txt"), "b1\n");
+        assert_eq!(entry(dir.path(), "a.txt").hash, Some(sha256("a1\n")));
+    }
+
+    /// What `render` passes: an interrupted render may be finished (ADR-0082).
+    fn resume() -> Options {
+        Options {
+            resume: true,
+            ..Options::default()
+        }
+    }
+
+    /// A committed repository and the next contract for it, which moves five files, writes three, sets a mode and deletes two.
+    fn moves_writes_and_deletes() -> (crate::testutil::Repo, Contract) {
+        let repo = git_repo(&[("README.md", "r\n")]);
+        let before = contract_of(vec![
+            file("a.toml", "a1\n"),
+            file("same.toml", "same\n"),
+            seed("s.json", "{}\n"),
+            file("one.pkl", "one\n"),
+            file("two.pkl", "two\n"),
+            seed("hk.pkl", "seeded\n"),
+            file("keep.txt", "k1\n"),
+            file("run.sh", "#!/bin/sh\n"),
+            file("gone1.txt", "g1\n"),
+            file("gone2.txt", "g2\n"),
+        ]);
+        run(&before, &repo.root);
+        put(&repo.root, "s.json", "{\"mine\":1}\n");
+        put(&repo.root, "hk.pkl", HOOKS);
+        commit_all(&repo.root, "before");
+        let mut next = contract_of(vec![
+            file("m1/a.toml", "a2\n"),
+            file("m1/same.toml", "same\n"),
+            seed("m2/s.json", "{}\n"),
+            file("m1/one.pkl", "one\n"),
+            file("m2/two.pkl", "two\n"),
+            seed("hk.pkl", "seeded\n"),
+            file("keep.txt", "k2\n"),
+            file("new/c.txt", "c\n"),
+            owned("run.sh", "#!/bin/sh\n", Mode::Executable),
+        ]);
+        let moved = |from: &str, to: &str| crate::contract::FileMove {
+            from: from.into(),
+            to: to.into(),
+            since: "0.11.0".into(),
+            reason: "r".into(),
+            manual: None,
+        };
+        next.moves = Some(vec![
+            moved("a.toml", "m1/a.toml"),
+            moved("same.toml", "m1/same.toml"),
+            moved("s.json", "m2/s.json"),
+            moved("one.pkl", "m1/one.pkl"),
+            moved("two.pkl", "m2/two.pkl"),
+        ]);
+        (repo, next)
+    }
+
+    /// A seeded pkl file the owner has edited, which imports two modules that move.
+    const HOOKS: &str = "import \"one.pkl\" as one\nimport \"two.pkl\"\nlocal mine = 1\n";
+
+    /// Does the first `steps` changes of a render, in the order [`super::run`] does them, and stops as a killed runner would: no
+    /// manifest. Returns how many changes the whole render has. What an earlier render left to do for its moves comes first and
+    /// is not counted.
+    fn stop_after(c: &Contract, root: &Path, steps: usize) -> usize {
+        let plan = plan(c, root, &read_manifest(root).unwrap(), &resume()).unwrap();
+        assert_eq!(plan.refusals, Vec::<String>::new());
+        let mut changes: Vec<Box<dyn Fn() + '_>> = Vec::new();
+        for (from, to) in &plan.moved {
+            crate::path_moves::repoint(c, root, from, to).unwrap();
+        }
+        for (from, to) in &plan.moves {
+            changes.push(Box::new(move || {
+                crate::path_moves::git_move(root, from, to).unwrap();
+            }));
+            changes.push(Box::new(move || {
+                crate::path_moves::repoint(c, root, from, to).unwrap();
+            }));
+        }
+        for f in &plan.writes {
+            changes.push(Box::new(move || write_atomic(root, f).unwrap()));
+        }
+        for f in &plan.chmods {
+            changes.push(Box::new(move || {
+                set_executable(&root.join(&f.path), wants_exec(f)).unwrap();
+            }));
+        }
+        for path in &plan.deletes {
+            changes.push(Box::new(move || {
+                std::fs::remove_file(root.join(path)).unwrap();
+            }));
+        }
+        changes.iter().take(steps).for_each(|change| change());
+        changes.len()
+    }
+
+    /// What a render leaves for the commit that follows it.
+    fn outcome(root: &Path) -> (String, String, String) {
+        (
+            git(root, &["status", "--porcelain", "-uall"]),
+            git(root, &["diff", "HEAD"]),
+            get(root, ".scaffold/manifest.json"),
+        )
+    }
+
+    #[test]
+    fn a_render_stopped_after_any_change_is_finished_by_the_next_as_if_it_had_not_stopped() {
+        let (repo, next) = moves_writes_and_deletes();
+        assert_eq!(
+            run_with(&next, &repo.root, resume()).refusals,
+            Vec::<String>::new()
+        );
+        let whole = outcome(&repo.root);
+        assert_eq!(get(&repo.root, "m2/s.json"), "{\"mine\":1}\n");
+        assert_eq!(get(&repo.root, "hk.pkl"), REPOINTED);
+
+        let mut steps = 0;
+        loop {
+            let (repo, next) = moves_writes_and_deletes();
+            let all = stop_after(&next, &repo.root, steps);
+            let planned = run_with(
+                &next,
+                &repo.root,
+                Options {
+                    dry_run: true,
+                    ..resume()
+                },
+            );
+            let done = run_with(&next, &repo.root, resume());
+            assert_eq!(done.refusals, Vec::<String>::new(), "after {steps}");
+            assert_eq!(planned.refusals, done.refusals, "after {steps}");
+            assert_eq!(planned.actions, done.actions, "after {steps}");
+            assert_eq!(outcome(&repo.root), whole, "after {steps}");
+            let checked = crate::check::check(&next, &repo.root).unwrap();
+            assert!(checked.drift.is_empty(), "after {steps}");
+            if steps == all {
+                break;
+            }
+            steps += 1;
+        }
+        assert_eq!(
+            steps, 16,
+            "five moves with their imports, three writes, a mode, two deletes"
+        );
+    }
+
+    #[test]
+    fn a_render_stopped_again_and_again_is_still_finished_as_if_it_had_not_stopped() {
+        let (repo, next) = moves_writes_and_deletes();
+        run_with(&next, &repo.root, resume());
+        let whole = outcome(&repo.root);
+        let (repo, next) = moves_writes_and_deletes();
+        let mut stops = 0;
+        while stop_after(&next, &repo.root, 1) > 0 {
+            stops += 1;
+            let dry_run = true;
+            let planned = run_with(
+                &next,
+                &repo.root,
+                Options {
+                    dry_run,
+                    ..resume()
+                },
+            );
+            assert_eq!(planned.refusals, Vec::<String>::new(), "after {stops}");
+        }
+        assert!(stops > 10, "{stops}");
+        assert_eq!(
+            run_with(&next, &repo.root, resume()).refusals,
+            Vec::<String>::new()
+        );
+        assert_eq!(outcome(&repo.root), whole);
+    }
+
+    #[test]
+    fn a_failed_write_does_not_stop_the_next_render_from_deleting_an_orphan() {
+        let (repo, next) = moves_writes_and_deletes();
+        put(&repo.root, "new", "in the way\n");
+        assert!(fails(&next, &repo.root, &resume()).starts_with("new/c.txt: "));
+        assert!(has(&repo.root, "gone1.txt"), "the deletes come last");
+        std::fs::remove_file(repo.root.join("new")).unwrap();
+        let r = run_with(&next, &repo.root, resume());
+        assert_eq!(r.refusals, Vec::<String>::new());
+        assert_eq!((r.written, r.deleted), (1, 2));
+        assert!(!has(&repo.root, "gone1.txt") && !has(&repo.root, "gone2.txt"));
+    }
+
+    #[test]
+    fn a_failed_move_does_not_stop_the_next_render_from_making_the_rest() {
+        let (repo, next) = moves_writes_and_deletes();
+        put(&repo.root, "m2", "in the way\n");
+        assert!(fails(&next, &repo.root, &resume()).starts_with("m2/s.json: "));
+        assert!(has(&repo.root, "m1/a.toml") && has(&repo.root, "s.json"));
+        std::fs::remove_file(repo.root.join("m2")).unwrap();
+        let r = run_with(&next, &repo.root, resume());
+        assert_eq!(r.refusals, Vec::<String>::new());
+        assert_eq!(get(&repo.root, "m1/a.toml"), "a2\n");
+        assert_eq!(get(&repo.root, "m2/s.json"), "{\"mine\":1}\n");
+        assert_eq!(
+            entry(&repo.root, "m2/s.json").hash,
+            Some(sha256("{}\n")),
+            "the seed keeps the hash it was seeded with"
+        );
+    }
+
+    /// [`HOOKS`] after both moves.
+    const REPOINTED: &str = "import \"m1/one.pkl\" as one\nimport \"m2/two.pkl\"\nlocal mine = 1\n";
+
+    /// Stops a render after its moves and writes, lets `edit` change the repository, and returns what the next render refuses.
+    fn refused_after(edit: impl Fn(&Path), opts: Options) -> String {
+        let (repo, next) = moves_writes_and_deletes();
+        stop_after(&next, &repo.root, 13);
+        edit(&repo.root);
+        let status = || git(&repo.root, &["status", "--porcelain", "-uall"]);
+        let before = (status(), get(&repo.root, ".scaffold/manifest.json"));
+        let r = run_with(&next, &repo.root, opts);
+        assert_eq!((r.written, r.deleted), (0, 0));
+        let after = (status(), get(&repo.root, ".scaffold/manifest.json"));
+        assert_eq!(after, before, "a refusal changes nothing");
+        assert!(has(&repo.root, "gone1.txt"));
+        refusals(&r)
+    }
+
+    #[test]
+    fn a_change_the_interrupted_render_did_not_make_still_refuses_and_is_the_only_one_named() {
+        let dirty = |lines: &str| {
+            format!("the tracked tree is not clean, commit or stash first:\n    {lines}")
+        };
+        assert_eq!(
+            refused_after(|root| put(root, "README.md", "mine\n"), resume()),
+            dirty(" M README.md")
+        );
+        assert_eq!(
+            refused_after(|root| put(root, "m2/s.json", "{\"mine\":2}\n"), resume()),
+            dirty("RM s.json -> m2/s.json"),
+            "a moved seed edited since"
+        );
+        assert_eq!(
+            refused_after(
+                |root| {
+                    put(root, "keep.txt", "staged\n");
+                    git(root, &["add", "keep.txt"]);
+                    put(root, "keep.txt", "k2\n");
+                },
+                resume()
+            ),
+            dirty("MM keep.txt"),
+            "staged content the disk does not hold"
+        );
+        let edited = |path: &'static str| move |root: &Path| put(root, path, "mine\n");
+        for path in ["keep.txt", "m1/a.toml"] {
+            assert!(
+                refused_after(edited(path), resume())
+                    .starts_with(&format!("{path}: was edited by hand")),
+                "{path}"
+            );
+        }
+        assert!(refused_after(edited("gone1.txt"), resume()).contains("gone1.txt: no longer"));
+        assert_eq!(
+            refused_after(
+                edited("gone1.txt"),
+                Options {
+                    force: true,
+                    ..resume()
+                }
+            ),
+            dirty(" M gone1.txt"),
+            "--force does not override the guard"
+        );
+    }
+
+    #[test]
+    fn an_owners_edit_in_a_seed_whose_imports_were_rewritten_still_refuses() {
+        let dirty = |state: &str| {
+            format!("the tracked tree is not clean, commit or stash first:\n    {state} hk.pkl")
+        };
+        let edited = REPOINTED.replace("= 1", "= 2");
+        assert_eq!(
+            refused_after(|root| put(root, "hk.pkl", &edited), resume()),
+            dirty(" M")
+        );
+        let staged_edit = |root: &Path| {
+            put(root, "hk.pkl", &edited);
+            git(root, &["add", "hk.pkl"]);
+        };
+        assert_eq!(refused_after(staged_edit, resume()), dirty("M "));
+        assert_eq!(
+            refused_after(
+                |root| {
+                    staged_edit(root);
+                    put(root, "hk.pkl", REPOINTED);
+                },
+                resume()
+            ),
+            dirty("MM"),
+            "the staged edit would be out of sight"
+        );
+    }
+
+    #[test]
+    fn rewritten_imports_that_were_staged_since_do_not_stop_the_next_render() {
+        let (repo, next) = moves_writes_and_deletes();
+        stop_after(&next, &repo.root, 13);
+        git(&repo.root, &["add", "hk.pkl"]);
+        let r = run_with(&next, &repo.root, resume());
+        assert_eq!(r.refusals, Vec::<String>::new());
+        assert_eq!(get(&repo.root, "hk.pkl"), REPOINTED);
+    }
+
+    #[test]
+    fn only_a_render_may_finish_an_interrupted_one() {
+        let text = refused_after(|_| (), Options::default());
+        for line in [
+            " M keep.txt",
+            " M hk.pkl",
+            "RM a.toml -> m1/a.toml",
+            "R  s.json",
+        ] {
+            assert!(text.contains(line), "{line}: {text}");
+        }
+    }
+
+    #[test]
+    fn a_hand_edit_at_the_new_path_of_a_moved_file_not_yet_written_is_refused() {
+        let (repo, next) = moves_writes_and_deletes();
+        stop_after(&next, &repo.root, 10);
+        put(&repo.root, "m1/a.toml", "mine\n");
+        let r = run_with(&next, &repo.root, resume());
+        assert!(
+            r.refusals[0].starts_with("m1/a.toml: was edited by hand"),
+            "{r:?}"
+        );
+        assert_eq!(get(&repo.root, "m1/a.toml"), "mine\n");
+    }
+
+    #[test]
+    fn an_owned_file_that_already_equals_the_new_render_still_gets_the_contract_mode() {
+        let dir = tmp();
+        run(&one("run.sh", "one\n"), dir.path());
+        put(dir.path(), "run.sh", "two\n");
+        let next = contract_of(vec![owned("run.sh", "two\n", Mode::Executable)]);
+        let r = run(&next, dir.path());
+        assert_eq!(kinds(&r), ["chmod:run.sh"]);
+        assert_eq!(mode_of(dir.path(), "run.sh"), "0755");
+        assert_eq!(entry(dir.path(), "run.sh").hash, Some(sha256("two\n")));
+    }
+
+    #[test]
+    fn a_seed_that_already_equals_the_render_becomes_owned_without_force() {
+        let dir = tmp();
+        run(
+            &contract_of(vec![seed("README.md", "# first\n")]),
+            dir.path(),
+        );
+        put(dir.path(), "README.md", "# second\n");
+        let r = run(&one("README.md", "# second\n"), dir.path());
+        assert_eq!(r.refusals, Vec::<String>::new());
+        assert_eq!(kinds(&r), ["unchanged:README.md"]);
+        let recorded = entry(dir.path(), "README.md");
+        assert_eq!(recorded.class, FileClass::Owned);
+        assert_eq!(recorded.hash, Some(sha256("# second\n")));
     }
 
     #[test]

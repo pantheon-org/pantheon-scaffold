@@ -562,7 +562,7 @@ fn a_file_that_is_not_a_ruleset_is_a_warning_and_the_rest_are_checked() {
     assert!(scratch.summary().contains("| broken.json | invalid |"));
 }
 
-// ADR-0082: the warning tells a consumer which key to set, and the script only has the file name to go on.
+// ADR-0083: the warning tells a consumer which key to set, and the script only has the file name to go on.
 #[test]
 fn the_script_reads_the_workflow_key_back_from_every_grouped_file_name() {
     let script = read("pkl/Builtins/rulesets/assets/check-rulesets.sh");

@@ -41,7 +41,7 @@ max="${MAX_ATTEMPTS:-3}"
 issues_token="${ISSUES_TOKEN:-$GH_TOKEN}"
 workflow="${WORKFLOW_NAME:-ci}"
 workflow_id="${WORKFLOW_ID:-ci.yml}"
-# The event carries the workflow's `name:` (ADR-0082). The rules below, and the issue titles already filed, use the short name.
+# The event carries the workflow's `name:` (ADR-0083). The rules below, and the issue titles already filed, use the short name.
 case "$workflow" in
 "CI: Build and test") workflow=ci ;;
 "CI: Mutation tests") workflow=mutation ;;

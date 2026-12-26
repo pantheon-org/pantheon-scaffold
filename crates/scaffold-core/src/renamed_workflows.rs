@@ -1,5 +1,5 @@
 //! The workflows the package has given a new `name:`
-//! ([ADR-0082](../../../docs/adr/0082-group-the-workflow-files-and-names-by-purpose.md)). GitHub matches `on.workflow_run.workflows`
+//! ([ADR-0083](../../../docs/adr/0083-group-the-workflow-files-and-names-by-purpose.md)). GitHub matches `on.workflow_run.workflows`
 //! by name and reports nothing when a name matches no workflow, so a listener of the repository's own that waits for an old name
 //! would never run again. `check` fails on one, and `render` and `doctor` list each.
 

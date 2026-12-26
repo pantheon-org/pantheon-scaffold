@@ -433,3 +433,21 @@ entries:
       text: "#391"
       url: https://github.com/pantheon-org/pantheon-scaffold/issues/391
     review_by: "2027-06-25"
+  - id: no-workflow-name-groups
+    what: Renaming every rendered workflow's name with a group word first (CI:, PR:, Release:, Scan:, Repo:) so the Actions sidebar sorts by purpose
+    why: >-
+      The sidebar lists workflows by name, so a group word is the only way to
+      order it by purpose. But workflow_run listens by name: seven workflows
+      here do, and a consumer listener on an old name stops triggering with
+      no error. The rename would need a check that scans consumers' own
+      workflows, a warning and a migration, all to reorder a list. It is the
+      same trade refused for file prefixes (no-workflow-file-prefixes).
+    decided: "2026-12-26"
+    status: active
+    reopen_if: >-
+      A consumer asks for its workflows to be grouped in the Actions sidebar,
+      or GitHub groups workflows by something other than their name.
+    decided_in:
+      text: "#392"
+      url: https://github.com/pantheon-org/pantheon-scaffold/issues/392
+    review_by: "2027-06-26"

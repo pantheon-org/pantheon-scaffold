@@ -25,9 +25,9 @@ The suite needs `git`, `jq`, `tar` and mikefarah `yq` v4 on the `PATH`; GitHub-h
 
 `tests/shell/changed-paths.bats` is the test of the shared changed-path classifier (`.github/scripts/changed-paths.sh`): it builds a throwaway git repository for each category, because `pkl/Builtins/changed-paths.sh` is rendered through `baseFiles` and belongs to no single Builtin folder. `pkl/Builtins/rulesets/tests/check-rulesets.bats` also covers the warnings for a required status check whose workflow is path-filtered and for one that no job of any workflow produces, with workflows of several jobs.
 
-`tests/shell/tool-download.bats` tests no script file: it runs the `run:` blocks of the tool install steps of `secret-scan.yml` and of the `agnix` job of `analysis.yml` (this repository merges the `analysis` recipe), read from the rendered workflows with `yq`, with the real `curl` against a local server. It also needs `python3` for that server.
+`tests/shell/tool-download.bats` tests no script file: it runs the `run:` blocks of the tool install steps of `scan-secrets.yml` and of the `agnix` job of `scan-analysis.yml` (this repository merges the `analysis` recipe), read from the rendered workflows with `yq`, with the real `curl` against a local server. It also needs `python3` for that server.
 
-`tests/shell/bot-pr-failures-workflow.bats` tests no script file either: it reads `.github/workflows/bot-pr-failures.yml` with `yq` and fails when its `workflow_run` list misses a workflow with a `pull_request` trigger, or when a job holds more scopes than its part needs ([docs/bot-pr-failures.md](../../docs/bot-pr-failures.md)). Like `tool-download.bats`, it skips when `yq` is not installed.
+`tests/shell/bot-pr-failures-workflow.bats` tests no script file either: it reads `.github/workflows/repo-bot-pr-failures.yml` with `yq` and fails when its `workflow_run` list misses a workflow with a `pull_request` trigger, or when a job holds more scopes than its part needs ([docs/bot-pr-failures.md](../../docs/bot-pr-failures.md)). Like `tool-download.bats`, it skips when `yq` is not installed.
 
 ## A script that lives in a guide
 
@@ -44,7 +44,7 @@ interactive prompt needs a terminal and is not tested here. Another fnox provide
 fnox setup (another provider, the native `github-app` lease, its permission filter and the `Resource not accessible by integration` message),
 and the troubleshooting row for an age post-quantum key that an older fnox cannot read.
 
-CI runs the suite as the `Shell tests` required check (`.github/workflows/shell-tests.yml`) on every pull request and every push to `main`.
+CI runs the suite as the `Shell tests` required check (`.github/workflows/ci-shell-tests.yml`) on every pull request and every push to `main`.
 It is not part of the pre-commit hook: it takes longer than a hook should.
 
 ## What a test may use

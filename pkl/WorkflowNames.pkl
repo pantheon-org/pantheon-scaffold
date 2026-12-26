@@ -1,0 +1,69 @@
+/// The file name and the `name:` of every workflow the package renders (#391, #392, ADR-0082). A file name starts with the group it
+/// belongs to (`ci`, `pr`, `release`, `scan`, `repo`), and the name starts with the same group, so the folder and the Actions sidebar
+/// both sort by purpose. The key of a workflow is its old file name and does not change: a Preset still amends `"rust-ci"`.
+module pantheon.scaffold.WorkflowNames
+
+/// One workflow.
+class Entry {
+  /// The file name under `.github/workflows/`, without `.yml`.
+  file: String
+  /// The `name:` of the workflow.
+  name: String
+  /// The `name:` it had before 0.12.0, which a `workflow_run` listener of the repository's own may still name.
+  formerName: String
+}
+
+/// By workflow key.
+entries: Map<String, Entry> = Map(
+  "actions-lock", new Entry { file = "ci-actions-lock"; name = "CI: Actions lock"; formerName = "Actions lock" },
+  "agent-docs", new Entry { file = "ci-agent-docs"; name = "CI: Agent docs"; formerName = "Agent docs" },
+  "agent-policy", new Entry { file = "pr-agent-policy"; name = "PR: Agent policy"; formerName = "Agent Policy" },
+  "agent-policy-trigger", new Entry { file = "pr-agent-policy-trigger"; name = "PR: Agent policy trigger"; formerName = "Agent Policy trigger" },
+  "agnix", new Entry { file = "scan-agnix"; name = "Scan: agnix"; formerName = "agnix" },
+  "aislop", new Entry { file = "scan-aislop"; name = "Scan: aislop"; formerName = "aislop" },
+  "analysis", new Entry { file = "scan-analysis"; name = "Scan: Analysis"; formerName = "analysis" },
+  "audit-skill", new Entry { file = "ci-audit-skill"; name = "CI: Audit skill"; formerName = "Audit skill" },
+  "backlog-issue", new Entry { file = "repo-backlog-issue"; name = "Repo: Backlog issue"; formerName = "Backlog issue" },
+  "bdd", new Entry { file = "ci-bdd"; name = "CI: BDD"; formerName = "bdd" },
+  "cargo-deny", new Entry { file = "scan-cargo-deny"; name = "Scan: cargo-deny"; formerName = "Cargo Deny" },
+  "checks-summary", new Entry { file = "pr-checks-summary"; name = "PR: Checks summary"; formerName = "Checks summary" },
+  "codeql", new Entry { file = "scan-codeql"; name = "Scan: CodeQL"; formerName = "CodeQL" },
+  "commit-types", new Entry { file = "ci-commit-types"; name = "CI: Commit types"; formerName = "Commit Types" },
+  "conflict-markers", new Entry { file = "ci-conflict-markers"; name = "CI: Conflict markers"; formerName = "Conflict Markers" },
+  "conventional-commits", new Entry { file = "pr-conventional-commits"; name = "PR: Title"; formerName = "Conventional Commit Title" },
+  "dist-check", new Entry { file = "release-dist-check"; name = "Release: Dist check"; formerName = "Dist check" },
+  "inline-scripts", new Entry { file = "ci-inline-scripts"; name = "CI: Inline scripts"; formerName = "Inline Scripts" },
+  "issue-review", new Entry { file = "repo-issue-review"; name = "Repo: Issue review"; formerName = "Issue review" },
+  "mise-ci", new Entry { file = "ci-mise"; name = "CI: mise"; formerName = "mise CI" },
+  "no-cache-files", new Entry { file = "ci-no-cache-files"; name = "CI: No cache files"; formerName = "No Cache Files" },
+  "pages", new Entry { file = "repo-pages"; name = "Repo: Pages"; formerName = "Pages" },
+  "plumber", new Entry { file = "scan-plumber"; name = "Scan: Plumber"; formerName = "Plumber" },
+  "pr-agent", new Entry { file = "pr-agent"; name = "PR: Agent"; formerName = "PR Agent" },
+  "pr-auto-rebase", new Entry { file = "pr-auto-rebase"; name = "PR: Auto-rebase branches"; formerName = "Auto-rebase PR branches" },
+  "pr-conflict-label", new Entry { file = "pr-conflict-label"; name = "PR: Label conflicts"; formerName = "Label conflicting PRs" },
+  "pr-issue", new Entry { file = "pr-issue"; name = "PR: Issue link"; formerName = "Pull Request Issue" },
+  "release-automerge", new Entry { file = "release-automerge"; name = "Release: Auto-merge"; formerName = "Release Auto-merge" },
+  "release-bump", new Entry { file = "release-bump"; name = "Release: Bump"; formerName = "release-bump" },
+  "release-dry-run", new Entry { file = "release-dry-run"; name = "Release: Dry run"; formerName = "Release dry run" },
+  "release-please", new Entry { file = "release-please"; name = "Release: Pull request"; formerName = "Release Please" },
+  "rulesets", new Entry { file = "repo-rulesets"; name = "Repo: Rulesets"; formerName = "Repository rulesets" },
+  "rust-ci", new Entry { file = "ci-rust"; name = "CI: Rust"; formerName = "Rust CI" },
+  "scaffold-check", new Entry { file = "ci-scaffold-check"; name = "CI: Scaffold check"; formerName = "scaffold-check" },
+  "scorecard", new Entry { file = "scan-scorecard"; name = "Scan: Scorecard"; formerName = "Scorecard" },
+  "secret-scan", new Entry { file = "scan-secrets"; name = "Scan: Secrets"; formerName = "Secret scan" },
+  "sync-labels", new Entry { file = "repo-sync-labels"; name = "Repo: Sync labels"; formerName = "Sync Labels" },
+  "telemetry", new Entry { file = "repo-telemetry"; name = "Repo: Adoption report"; formerName = "Adoption report" },
+  "testing", new Entry { file = "ci-testing"; name = "CI: Testing"; formerName = "testing" },
+  "upgrade-scaffold", new Entry { file = "repo-upgrade-scaffold"; name = "Repo: Upgrade scaffold"; formerName = "Upgrade pantheon-scaffold" },
+  "zizmor", new Entry { file = "scan-zizmor"; name = "Scan: zizmor"; formerName = "zizmor" }
+)
+
+/// The `name:` of the workflow with this key.
+function nameOf(key: String): String = entries[key].name
+
+/// The file name, without `.yml`, of the workflow with this key. A key the table does not hold, such as a workflow of the repository's
+/// own, is its own file name.
+function fileOf(key: String): String = entries.getOrNull(key)?.file ?? key
+
+/// The path the workflow with this key is rendered at.
+function pathOf(key: String): String = ".github/workflows/\(fileOf(key)).yml"

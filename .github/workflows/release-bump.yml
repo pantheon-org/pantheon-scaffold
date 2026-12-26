@@ -7,11 +7,12 @@
 # request, and stops with a visible notice when there is nothing to do. A check of the pull request
 # that was cancelled, with nothing failed, has its run re-run once with the workflow token.
 # Needs the secret GH_APP_PRIVATE_KEY.
-name: release-bump
+name: 'Release: Bump'
 'on': # zizmor: ignore[dangerous-triggers] runs from main only, on the release workflow's own tag run, and executes nothing from a pull request
   workflow_run:
     workflows:
     - release
+    - 'Release: Publish'
     types:
     - completed
 permissions: {}

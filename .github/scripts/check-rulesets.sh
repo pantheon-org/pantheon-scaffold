@@ -255,6 +255,20 @@ if [ "${#files[@]}" -gt 0 ]; then
   done
 fi
 
+# The workflow key of a file name, which is what the options take: the package's file names start with a group (ADR-0082). A
+# workflow of the repository's own is its own key.
+workflow_key() {
+  case "$1" in
+    ci-mise) echo mise-ci ;;
+    ci-rust) echo rust-ci ;;
+    scan-secrets) echo secret-scan ;;
+    # These keys start with a group already, so their file names did not change.
+    pr-agent | pr-auto-rebase | pr-conflict-label | pr-issue | release-automerge | release-bump | release-dry-run | release-please) echo "$1" ;;
+    ci-* | pr-* | release-* | repo-* | scan-*) echo "${1#*-}" ;;
+    *) echo "$1" ;;
+  esac
+}
+
 # A required status check in a workflow that filters its pull_request trigger never reports on a pull request outside the filter, so the
 # pull request waits forever. Warn about every such pairing, naming the ruleset, the workflow and the option that keeps it unfiltered.
 dir="${dir%/}"
@@ -278,7 +292,7 @@ if [ "${#files[@]}" -gt 0 ]; then
         if workflow_has_context "$wf" "$context" && workflow_is_filtered "$wf"; then
           wf_name="$(basename "$wf")"
           key="${wf_name%.yml}"
-          key="${key%.yaml}"
+          key="$(workflow_key "${key%.yaml}")"
           warn "required check \"$context\" in $dir/$file_name comes from $workflows_dir/$wf_name, which is path-filtered on pull requests: set options.alwaysRun { \"$key\" } in the scaffold config and re-render, or remove the paths filter"
         fi
       done

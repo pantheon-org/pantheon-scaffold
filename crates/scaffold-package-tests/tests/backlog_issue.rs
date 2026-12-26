@@ -7,7 +7,7 @@ use scaffold_package_tests::pkg::{actionlint, content, eval, root};
 use scaffold_package_tests::repo::temp_dir;
 use serde_json::{Value, json};
 
-const WORKFLOW: &str = ".github/workflows/backlog-issue.yml";
+const WORKFLOW: &str = ".github/workflows/repo-backlog-issue.yml";
 const LABELS: &str = ".github/labels.txt";
 
 fn config(options: &str, files: bool) -> String {
@@ -68,7 +68,7 @@ fn the_default_renders_no_workflow_and_no_label() {
 #[test]
 fn the_option_publishes_on_issue_events_nightly_and_by_hand() {
     let workflow = workflow(&on());
-    assert_eq!(workflow["name"], "Backlog issue");
+    assert_eq!(workflow["name"], "Repo: Backlog issue");
     let types: Vec<&str> = workflow["on"]["issues"]["types"]
         .as_array()
         .unwrap()
@@ -179,8 +179,11 @@ fn with_the_issue_review_the_page_also_refreshes_when_a_review_completes() {
         r#"backlogIssue = true; backlogGate = "status"; issueReview = new IssueReview { model = "opencode-go/deepseek-v4.1-flash" }"#,
     );
     let workflow = workflow(&contract);
-    let review = parse_yaml(content(&contract, ".github/workflows/issue-review.yml"))
-        .expect("the review workflow parses");
+    let review = parse_yaml(content(
+        &contract,
+        ".github/workflows/repo-issue-review.yml",
+    ))
+    .expect("the review workflow parses");
     assert_eq!(
         workflow["on"]["workflow_run"],
         json!({ "workflows": [review["name"]], "types": ["completed"] }),

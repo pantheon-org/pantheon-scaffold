@@ -22,7 +22,7 @@ pub fn sha256_hex(bytes: &[u8]) -> String {
         .collect()
 }
 
-pub const WORKFLOW: &str = ".github/workflows/rust-ci.yml";
+pub const WORKFLOW: &str = ".github/workflows/ci-rust.yml";
 pub const PINS: &str = "pkl/Pins.pkl";
 pub const MANIFEST: &str = ".pkl-gen/manifest.json";
 pub const FRESHNESS: &str =
@@ -66,7 +66,7 @@ pub fn main_repo() -> tempfile::TempDir {
     );
     put(
         dir.path(),
-        ".github/workflows/update-pins.yml",
+        ".github/workflows/repo-update-pins.yml",
         &workflow('a', 'b', "    - run: echo up\n"),
     );
     put(

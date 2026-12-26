@@ -10,11 +10,11 @@ Feature: changed-path policy of the rendered workflows
     When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
     And the file ".github/scripts/changed-paths.sh" exists
-    And the file ".github/workflows/rust-ci.yml" contains "  changes:\n"
-    And the file ".github/workflows/rust-ci.yml" contains "    if: needs.changes.outputs.rust == 'true' || needs.changes.outputs.deps == 'true'\n"
-    And the file ".github/workflows/aislop.yml" contains "    if: needs.changes.outputs.code == 'true'\n"
-    And the file ".github/workflows/commit-types.yml" contains "    paths:\n"
-    And the file ".github/workflows/conventional-commits.yml" contains "Runs on every change:"
+    And the file ".github/workflows/ci-rust.yml" contains "  changes:\n"
+    And the file ".github/workflows/ci-rust.yml" contains "    if: needs.changes.outputs.rust == 'true' || needs.changes.outputs.deps == 'true'\n"
+    And the file ".github/workflows/scan-aislop.yml" contains "    if: needs.changes.outputs.code == 'true'\n"
+    And the file ".github/workflows/ci-commit-types.yml" contains "    paths:\n"
+    And the file ".github/workflows/pr-conventional-commits.yml" contains "Runs on every change:"
 
   Scenario: a documentation-only change sets docs and skips every compiling or scanning category
     Given a new git repository
@@ -47,6 +47,6 @@ Feature: changed-path policy of the rendered workflows
     And the project "path-policy-always-run"
     When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
-    And the file ".github/workflows/rust-ci.yml" does not contain "Changed paths"
-    And the file ".github/workflows/rust-ci.yml" does not contain "needs.changes"
-    And the file ".github/workflows/analysis.yml" does not contain "Changed paths"
+    And the file ".github/workflows/ci-rust.yml" does not contain "Changed paths"
+    And the file ".github/workflows/ci-rust.yml" does not contain "needs.changes"
+    And the file ".github/workflows/scan-analysis.yml" does not contain "Changed paths"

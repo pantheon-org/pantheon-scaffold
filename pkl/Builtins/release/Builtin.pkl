@@ -10,6 +10,7 @@ import "../../Pins.pkl"
 import "../../Tools.pkl"
 import "../../Values.pkl"
 import "../Shared.pkl"
+import "../../WorkflowNames.pkl"
 
 /// The drift check of the generated release.yml (`binary`). `dist generate --check` fails when release.yml is not what cargo-dist would write
 /// from dist-workspace.toml, which catches a hand edit and a Dependabot bump of an action inside the generated file (decision 85).
@@ -26,7 +27,8 @@ function workflow(opts: Config.Options): Workflows.Workflow =
     this workflow change. It is not meant to be a required status check; set
     options.alwaysRun { "dist-check" } to drop the filter, or only require it after that.
     """#
-  name = "Dist check"
+  name = WorkflowNames.nameOf("dist-check")
+  packageKey = "dist-check"
   on = new Mapping<String, Any?> {
     ["pull_request"] = new Mapping {
       ["branches"] = new Listing { "main" }
@@ -75,7 +77,8 @@ function dryRunWorkflow(opts: Config.Options): Workflows.Workflow = new {
     `dist init` adds to Cargo.toml. Leave it out with options.releaseDryRun = false in the scaffold config.
     Not meant to be a required status check.
     """#
-  name = "Release dry run"
+  name = WorkflowNames.nameOf("release-dry-run")
+  packageKey = "release-dry-run"
   on = new Mapping<String, Any?> {
     ["pull_request"] = new Mapping {
       ["types"] = new Listing { "opened"; "synchronize"; "reopened" }
@@ -141,7 +144,7 @@ local distPaths: List<String> = List(
   "dist-workspace.toml",
   ".github/workflows/release.yml",
   "Cargo.toml",
-  ".github/workflows/dist-check.yml"
+  ".github/workflows/release-dist-check.yml"
 )
 
 /// The targets as the TOML list of strings.

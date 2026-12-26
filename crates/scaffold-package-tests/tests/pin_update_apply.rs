@@ -181,7 +181,7 @@ fn a_new_workflow_a_hand_written_one_the_update_workflow_and_the_script_are_refu
     for path in [
         ".github/workflows/new.yml",
         ".github/workflows/ci.yml",
-        ".github/workflows/update-pins.yml",
+        ".github/workflows/repo-update-pins.yml",
     ] {
         let artifact = Artifact::quiet()
             .replace("changed.txt", &format!("{path}\n"))
@@ -212,7 +212,7 @@ fn a_new_workflow_a_hand_written_one_the_update_workflow_and_the_script_are_refu
 fn a_path_outside_the_list_or_in_another_case_is_refused() {
     for path in [
         "README.md",
-        ".GitHub/workflows/rust-ci.yml",
+        ".GitHub/workflows/ci-rust.yml",
         "pkl/Other.pkl",
         "scaffold.pkl",
     ] {

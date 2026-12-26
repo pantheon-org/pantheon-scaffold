@@ -49,7 +49,7 @@ What held:
 - `upgrade 0.1.8` exited 0. Its report named `presets/ci.pkl: 2 imports of the package`, the move of `pantheon.pkl` and of the runner pin in `mise.toml` from 0.1.7 to 0.1.8, and one re-rendered file.
 - Both imports of the Preset, the `amends` line and the Builtins import carried 0.1.8 and one checksum, equal to the `pantheon-scaffold@0.1.8` line of the attested `checksums.txt`.
 - `mise.lock` named only the three runner binaries, and the runner `mise` installed printed 0.1.8.
-- `check` exited 0, listed `preset presets/ci.pkl`, and printed no "changed since the last render" warning. The manifest held a new hash of the Preset, `rust-ci.yml` still had `timeout-minutes: 30`, and a second `render` wrote 0 files.
+- `check` exited 0, listed `preset presets/ci.pkl`, and printed no "changed since the last render" warning. The manifest held a new hash of the Preset, `ci-rust.yml` still had `timeout-minutes: 30`, and a second `render` wrote 0 files.
 - Only six files differed from the committed state: `pantheon.pkl`, `presets/ci.pkl`, `mise.toml`, `mise.lock`, `.pkl-gen/manifest.json` and `.github/dependabot.yml`. The last one changed because the only package change between the two releases is the Dependabot exclusion list.
 - The one-week `minimum_release_age` in the rendered `mise.toml` did not stop `mise install` of the exact 0.1.7 and 0.1.8 pins, although both releases were less than a week old.
 

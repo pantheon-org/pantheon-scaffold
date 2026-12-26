@@ -94,7 +94,7 @@ fn the_option_renders_the_workflow_and_the_scripts_executable_and_verbatim() {
 #[test]
 fn the_job_is_the_required_check_and_always_reports() {
     let workflow = workflow(&on());
-    assert_eq!(workflow["name"], "Pull Request Issue");
+    assert_eq!(workflow["name"], "PR: Issue link");
     let job = &workflow["jobs"]["pr-issue"];
     assert_eq!(job["name"], "Pull Request Issue", "the check context");
     assert_eq!(job["runs-on"], "ubuntu-latest");

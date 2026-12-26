@@ -9,7 +9,7 @@ use std::path::Path;
 use crate::contract::Contract;
 
 /// The workflow `options.skills` adds, and so the file that says whether the repository opted in.
-const AUDIT_WORKFLOW: &str = ".github/workflows/audit-skill.yml";
+const AUDIT_WORKFLOW: &str = ".github/workflows/ci-audit-skill.yml";
 
 /// The skills a repository's folders show, each list in name order.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -124,7 +124,7 @@ mod tests {
     fn a_repository_that_audits_its_skill_does_not_warn() {
         let dir = tempfile::tempdir().unwrap();
         skill(dir.path(), "skills/x");
-        let contract = contract(&[".github/workflows/audit-skill.yml"]);
+        let contract = contract(&[".github/workflows/ci-audit-skill.yml"]);
         assert!(warnings(&contract, dir.path()).is_empty());
     }
 

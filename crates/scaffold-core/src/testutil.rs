@@ -114,6 +114,7 @@ pub fn contract_of(files: Vec<ContractFile>) -> Contract {
         presets: None,
         deprecations: None,
         moves: None,
+        renamed_workflows: None,
     }
 }
 

@@ -104,6 +104,6 @@ fn a_repository_with_skills_and_a_binary_excludes_audit_skill_yml_and_dist_check
     let excluded = with_skills["github-actions"]["exclude-paths"]
         .as_array()
         .unwrap();
-    assert!(excluded.contains(&json!(".github/workflows/dist-check.yml")));
-    assert!(excluded.contains(&json!(".github/workflows/audit-skill.yml")));
+    assert!(excluded.contains(&json!(".github/workflows/release-dist-check.yml")));
+    assert!(excluded.contains(&json!(".github/workflows/ci-audit-skill.yml")));
 }

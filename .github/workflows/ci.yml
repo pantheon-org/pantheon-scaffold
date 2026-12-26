@@ -1,4 +1,4 @@
-name: ci
+name: "CI: Build and test"
 
 on:
   # Every pull request runs the cheap `changes` job and the Markdown check, because a Markdown-only change is exactly what that check
@@ -163,16 +163,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # rustup is preinstalled on GitHub-hosted runners. The version must match rust-toolchain.toml.
-      - name: Install the Rust toolchain
-        run: |
-          rustup toolchain install 1.96.1 --profile minimal
-          rustup default 1.96.1
-      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+      - uses: ./.github/actions/setup-rust
+      - uses: ./.github/actions/setup-mise
         with:
-          version: 2026.10.25
-          install: false
-          cache: false
+          install: "false"
       - uses: ./.github/actions/mitts
       - name: Build the release tool
         run: bash .github/scripts/mitts-or-cargo.sh build -p scaffold-release --locked
@@ -196,16 +190,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # rustup is preinstalled on GitHub-hosted runners. The version must match rust-toolchain.toml.
-      - name: Install the Rust toolchain
-        run: |
-          rustup toolchain install 1.96.1 --profile minimal
-          rustup default 1.96.1
-      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+      - uses: ./.github/actions/setup-rust
+      - uses: ./.github/actions/setup-mise
         with:
-          version: 2026.10.25
-          install: false
-          cache: false
+          install: "false"
       - uses: ./.github/actions/mitts
       - name: Build the release tool
         run: bash .github/scripts/mitts-or-cargo.sh build -p scaffold-release --locked
@@ -230,18 +218,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
-        with:
-          version: 2026.10.25
-          install: false
-          cache: false
-      - name: Install the Rust toolchain
-        run: |
-          rustup toolchain install 1.96.1 --profile minimal
-          rustup default 1.96.1
+      - uses: ./.github/actions/setup-mise
+      - uses: ./.github/actions/setup-rust
       - uses: ./.github/actions/mitts
-      - name: Install the pinned tools from the lock file
-        run: mise install --locked
       - name: Build the CLIs
         run: bash .github/scripts/mitts-or-cargo.sh build --locked -p scaffold-cli -p scaffold-release
       - name: Check the reference pages and lint the specs
@@ -262,16 +241,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
-        with:
-          version: 2026.10.25
-          install: false
-          cache: false
-      - name: Install the pinned tools from the lock file
-        run: mise install --locked
+      - uses: ./.github/actions/setup-mise
       - name: Lint the Markdown
         run: mise x -- rumdl check .
-      # Internal links and anchors only, with no network: an external link is checked weekly by links.yml, so a third party that is
+      # Internal links and anchors only, with no network: an external link is checked weekly by repo-links.yml, so a third party that is
       # down never fails a pull request (issue #347).
       - name: Check the internal links
         run: mise x -- bash .github/scripts/check-links.sh offline
@@ -336,13 +309,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
-        with:
-          version: 2026.10.25
-          install: false
-          cache: false
-      - name: Install the pinned tools from the lock file
-        run: mise install --locked
+      - uses: ./.github/actions/setup-mise
       - name: Lint the workflows
         run: mise x -- actionlint
       - name: Evaluate every pkl module
@@ -350,13 +317,13 @@ jobs:
       - name: Build the package
         run: mise x -- pkl project package pkl --output-path "$RUNNER_TEMP/package"
       # No test of this repository is TypeScript any more. The package tests are cargo tests in crates/scaffold-package-tests; they run with the
-      # Rust tests in the Build, test, lint job (the rendered testing.yml runs the same command), and the dependencies in Cargo Deny. This job is the
+      # Rust tests in the Build, test, lint job (the rendered ci-testing.yml runs the same command), and the dependencies in Cargo Deny. This job is the
       # package and workflow gate only, so the same fmt, clippy, test and cargo-deny do not run twice on every pull request.
       - name: Lint the consumer check sample
         run: mise x -- actionlint crates/scaffold-package-tests/fixtures/consumer-check.yml
 
   # Mutation testing runs beside the other checks and not inside them. A pull request and a push to main both mutate only the code
-  # their diff touches; the whole set no longer fits in one job, so it runs nightly in shards in mutation.yml (ADR-0052, #591).
+  # their diff touches; the whole set no longer fits in one job, so it runs nightly in shards in ci-mutation.yml (ADR-0052, #591).
   # cargo-mutants fails on any surviving mutant (stricter than the 90 percent of the plan); a justified survivor is excluded
   # by name in .cargo/mutants.toml, with the reason beside it.
   # A diff that touches no mutated Rust source adds no mutant, so the job skips everything after checkout: a pkl, docs or test
@@ -372,7 +339,7 @@ jobs:
       contents: read
     env:
       GITHUB_TOKEN: ${{ github.token }}
-      # On a push, `before` is the previous head; on a new branch it is all zeros, and the job skips: mutation.yml runs the full set.
+      # On a push, `before` is the previous head; on a new branch it is all zeros, and the job skips: ci-mutation.yml runs the full set.
       BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -391,21 +358,15 @@ jobs:
             echo "run=false" >> "$GITHUB_OUTPUT"
             echo "No mutated Rust source changed: mutation testing is skipped." >> "$GITHUB_STEP_SUMMARY"
           fi
-      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+      - uses: ./.github/actions/setup-mise
         if: steps.diff.outputs.run == 'true'
         with:
-          version: 2026.10.25
-          install: false
-          cache: false
-      - name: Install the pinned tools from the lock file
+          # The package tests run `hk`, which is a lazy pin (no Intel macOS build).
+          args: --include-lazy
+      - uses: ./.github/actions/setup-rust
         if: steps.diff.outputs.run == 'true'
-        # --include-lazy: the package tests run `hk`, which is a lazy pin (no Intel macOS build).
-        run: mise install --locked --include-lazy
-      - name: Install the Rust toolchain
-        if: steps.diff.outputs.run == 'true'
-        run: |
-          rustup toolchain install 1.96.1 --profile minimal --component rustfmt,clippy
-          rustup default 1.96.1
+        with:
+          components: rustfmt,clippy
       - name: Cache cargo-mutants
         id: cache
         if: steps.diff.outputs.run == 'true'
@@ -427,7 +388,7 @@ jobs:
           mise x -- cargo mutants --package scaffold-cli --package scaffold-release --jobs 2 --in-diff "$RUNNER_TEMP/pr.diff"
 
   # The features (features/*.feature), run against the Rust build: every scenario, nothing skipped. One definition lives in
-  # features-rust.yml, shared with features-macos.yml. Here they run on the two Linux targets only: they test behaviour that does not depend
+  # ci-features-rust.yml, shared with ci-features-macos.yml. Here they run on the two Linux targets only: they test behaviour that does not depend
   # on the platform, and a lost macOS runner must not turn `main` red, so macOS runs nightly (ADR-0080). The release pull request
   # cross-builds the macOS binary (rust-binary), and verify-release smoke tests the published one on a Mac.
   features-rust:
@@ -443,7 +404,7 @@ jobs:
           - { os: ubuntu-24.04-arm, target: linux-arm64, mise_env: rust-build }
     permissions:
       contents: read
-    uses: ./.github/workflows/features-rust.yml
+    uses: ./.github/workflows/ci-features-rust.yml
     with:
       os: ${{ matrix.os }}
       target: ${{ matrix.target }}
@@ -465,18 +426,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
-        with:
-          version: 2026.10.25
-          install: false
-          cache: false
-      - name: Install the pinned tools from the lock file
-        run: mise install --locked
-      # rustup is preinstalled on GitHub-hosted runners. The version must match rust-toolchain.toml.
-      - name: Install the Rust toolchain
-        run: |
-          rustup toolchain install 1.96.1 --profile minimal
-          rustup default 1.96.1
+      - uses: ./.github/actions/setup-mise
+      - uses: ./.github/actions/setup-rust
       - uses: ./.github/actions/mitts
       - name: Build the Rust runner
         run: bash .github/scripts/mitts-or-cargo.sh build -p scaffold-cli --locked
@@ -505,18 +456,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
-        with:
-          version: 2026.10.25
-          install: false
-          cache: false
-      - name: Install the pinned tools from the lock file
-        run: mise install --locked
-      # rustup is preinstalled on GitHub-hosted runners. The version must match rust-toolchain.toml.
-      - name: Install the Rust toolchain
-        run: |
-          rustup toolchain install 1.96.1 --profile minimal
-          rustup default 1.96.1
+      - uses: ./.github/actions/setup-mise
+      - uses: ./.github/actions/setup-rust
       - uses: ./.github/actions/mitts
       - name: Build the Rust runner
         run: bash .github/scripts/mitts-or-cargo.sh build -p scaffold-cli --locked
@@ -560,22 +501,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
-        with:
-          version: 2026.10.25
-          install: false
-          cache: false
       # Windows has fewer entries in mise.lock than Linux and macOS: mise installs, and `mise x` loads, only the tools named here.
       - name: Limit mise to the tools this machine has locked
         if: matrix.mise_tools
         run: echo "MISE_ENABLE_TOOLS=${{ matrix.mise_tools }}" >> "$GITHUB_ENV"
-      - name: Install the pinned tools from the lock file
-        run: mise install --locked
-      # rustup is preinstalled on GitHub-hosted runners. The version must match rust-toolchain.toml.
-      - name: Install the Rust toolchain
-        run: |
-          rustup toolchain install 1.96.1 --profile minimal
-          rustup default 1.96.1
+      - uses: ./.github/actions/setup-mise
+      - uses: ./.github/actions/setup-rust
       - name: Build the Rust release tool
         run: cargo build --release --locked -p scaffold-release
       - name: Build the release binary

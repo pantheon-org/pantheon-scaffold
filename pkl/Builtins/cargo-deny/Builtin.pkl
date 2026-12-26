@@ -11,6 +11,7 @@ import "../../Tools.pkl"
 import "../../Workflows.pkl"
 import "../Shared.pkl"
 import "../../Values.pkl"
+import "../../WorkflowNames.pkl"
 
 /// Checks the dependency tree against .github/deny.toml. The cargo-deny binary is cached under a key that names its version, so only a cold cache
 /// compiles it; the script keeps its version check, so a missing or stale binary is installed as before.
@@ -25,7 +26,8 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
     files) so the required check still reports. The weekly schedule and a manual run check the advisories alone and, when that fails,
     open or comment on the issue "cargo-deny: new security advisories" (.github/scripts/cargo-deny-report.sh).
     """
-  name = "Cargo Deny"
+  name = WorkflowNames.nameOf("cargo-deny")
+  packageKey = "cargo-deny"
   on = new Mapping<String, Any?> {
     ...Shared.mainTriggers()
     ["schedule"] = new Listing { new Mapping { ["cron"] = "17 5 * * 1" } }
@@ -100,7 +102,7 @@ function baseFiles(): Mapping<String, GenFiles.GenFile> = new {
 /// `deny.toml`, generated from the policy lists in Values.pkl.
 local function denyToml(): String =
   (List(
-    "# cargo-deny policy. Checked by .github/workflows/cargo-deny.yml.",
+    "# cargo-deny policy. Checked by .github/workflows/scan-cargo-deny.yml.",
     "# Shared across the pantheon-* tool repositories; keep the copies in step.",
     "",
     "[graph]",

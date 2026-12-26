@@ -5,11 +5,11 @@ setup() {
   load ../../../../tests/shell/test_helper
   common_setup
   cp "$REPO_ROOT/.github/commit-types.txt" types.txt
-  cp "$REPO_ROOT/.github/workflows/conventional-commits.yml" gate.yml
+  cp "$REPO_ROOT/.github/workflows/pr-conventional-commits.yml" gate.yml
 }
 
 @test "check-commit-types: the repository's own list and gate agree" {
-  run bash "$SCRIPTS/check-commit-types.sh" "$REPO_ROOT/.github/commit-types.txt" "$REPO_ROOT/.github/workflows/conventional-commits.yml"
+  run bash "$SCRIPTS/check-commit-types.sh" "$REPO_ROOT/.github/commit-types.txt" "$REPO_ROOT/.github/workflows/pr-conventional-commits.yml"
   [ "$status" -eq 0 ]
   assert_output_has "check-commit-types OK:"
 }

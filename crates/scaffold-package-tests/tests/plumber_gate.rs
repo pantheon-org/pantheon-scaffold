@@ -34,7 +34,8 @@ fn error_of(options: &str) -> String {
 }
 
 fn plumber(contract: &Value) -> Value {
-    parse_yaml(content(contract, ".github/workflows/plumber.yml")).expect("the workflow parses")
+    parse_yaml(content(contract, ".github/workflows/scan-plumber.yml"))
+        .expect("the workflow parses")
 }
 
 fn steps(workflow: &Value, job: &str) -> Vec<Value> {
@@ -62,7 +63,7 @@ fn by_default_only_a_critical_finding_blocks() {
             .iter()
             .any(|s| s["name"] == "Gate on Critical findings")
     );
-    let header = content(&render(""), ".github/workflows/plumber.yml")
+    let header = content(&render(""), ".github/workflows/scan-plumber.yml")
         .lines()
         .take(20)
         .collect::<Vec<_>>()
@@ -103,7 +104,7 @@ fn the_critical_gate_stays_as_the_second_check() {
 fn the_header_says_which_score_blocks() {
     let text = content(
         &render("plumberMinPoints = 90"),
-        ".github/workflows/plumber.yml",
+        ".github/workflows/scan-plumber.yml",
     )
     .to_string();
     let header: String = text.lines().take(24).collect::<Vec<_>>().join("\n");
@@ -142,8 +143,8 @@ fn the_merged_analysis_layout_carries_the_gate_too() {
         "workflowLayout { [\"analysis\"] = \"merged\" }",
     )
     .expect("the merged layout renders");
-    let analysis =
-        parse_yaml(content(&contract, ".github/workflows/analysis.yml")).expect("analysis parses");
+    let analysis = parse_yaml(content(&contract, ".github/workflows/scan-analysis.yml"))
+        .expect("analysis parses");
     let steps = steps(&analysis, "plumber");
     let action = action(&steps);
     assert_eq!(action["with"]["min-points"], json!("90"));
@@ -170,8 +171,8 @@ fn a_minimum_score_with_plumber_left_out_is_refused() {
 fn the_rendered_workflow_passes_actionlint_with_and_without_the_gate() {
     for options in ["", "plumberMinPoints = 90"] {
         let contract = render(options);
-        let text = content(&contract, ".github/workflows/plumber.yml");
-        let report = actionlint(&[(".github/workflows/plumber.yml", text)]);
+        let text = content(&contract, ".github/workflows/scan-plumber.yml");
+        let report = actionlint(&[(".github/workflows/scan-plumber.yml", text)]);
         assert_eq!(report, "", "{options}");
     }
 }

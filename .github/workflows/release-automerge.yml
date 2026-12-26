@@ -6,7 +6,7 @@
 # releasable commits. A scheduled run with the variable off ends with a notice in the
 # run summary and merges nothing. It refuses to merge while the latest ci run on main
 # is not green. Needs the secret GH_APP_PRIVATE_KEY.
-name: Release Auto-merge
+name: 'Release: Auto-merge'
 'on':
   schedule:
   - cron: 17 2 * * 1

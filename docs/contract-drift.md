@@ -74,7 +74,7 @@ needs a row in the table and a decision.
 - **Pre-commit.** The `contract-schema` step in `hk.pkl` covers the schema, `contract.rs`, the generator, `scaffold.pkl` and
   `pkl/`. Its `fix` runs the generator, stages the result and runs both guards; its `check` runs the guards without writing. It is
   part of the `pre-commit`, `fix` and `check` hooks.
-- **CI.** `.github/workflows/contract-schema.yml` runs on every pull request and every push to `main`, with no path filter, so
+- **CI.** `.github/workflows/ci-contract-schema.yml` runs on every pull request and every push to `main`, with no path filter, so
   `Contract schema drift` is a required check of `protect-main.json`. It runs both guards with `--features schema`, regenerates the
   schema and fails if `contract.schema.json` is not what the generator writes, and lints the generator. The ruleset is applied by
   hand ([.github/rulesets/README.md](../.github/rulesets/README.md)); the workflow reports on every pull request whether or not the

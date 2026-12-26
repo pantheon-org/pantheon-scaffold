@@ -30,5 +30,5 @@ The suite tests the repository's own copies of the scripts, and `assets.bats` ch
 ## Evidence
 
 - Issue #245.
-- [tests/shell/](../../tests/shell/README.md), [.github/workflows/shell-tests.yml](../../.github/workflows/shell-tests.yml), [mise.toml](../../mise.toml).
+- [tests/shell/](../../tests/shell/README.md), [.github/workflows/shell-tests.yml](../../.github/workflows/ci-shell-tests.yml), [mise.toml](../../mise.toml).
 - [.agents/rules/ci-scripts.md](../../.agents/rules/ci-scripts.md) and [.agents/rules/validation.md](../../.agents/rules/validation.md).

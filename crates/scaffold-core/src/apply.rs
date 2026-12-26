@@ -1364,8 +1364,8 @@ mod tests {
 
     #[test]
     fn a_hand_edited_file_a_recipe_moved_is_kept_and_forgotten_while_the_merged_file_renders() {
-        let old = ".github/workflows/zizmor.yml";
-        let mut merged = file(".github/workflows/analysis.yml", "all\n");
+        let old = ".github/workflows/scan-zizmor.yml";
+        let mut merged = file(".github/workflows/scan-analysis.yml", "all\n");
         merged.builtins = vec!["zizmor".into()];
         let repo = rendered(vec![file(old, "one\n")]);
         put(&repo.root, old, "mine\n");
@@ -1374,10 +1374,10 @@ mod tests {
         assert!(r.refusals.is_empty(), "{:?}", r.refusals);
         assert!(kinds(&r).contains(&format!("forget:{old}")));
         assert_eq!(get(&repo.root, old), "mine\n");
-        assert!(has(&repo.root, ".github/workflows/analysis.yml"));
+        assert!(has(&repo.root, ".github/workflows/scan-analysis.yml"));
         assert_eq!(
             manifest_paths(&repo.root),
-            [".github/workflows/analysis.yml"]
+            [".github/workflows/scan-analysis.yml"]
         );
     }
 

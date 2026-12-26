@@ -8,7 +8,7 @@ const WORKSPACE: &str = "--workspace --exclude scaffold-features --locked";
 
 #[test]
 fn every_workspace_test_run_uses_nextest_and_still_runs_the_doctests() {
-    for file in ["mise.toml", "hk.pkl", ".github/workflows/testing.yml"] {
+    for file in ["mise.toml", "hk.pkl", ".github/workflows/ci-testing.yml"] {
         let text = read(file);
         for command in ["nextest run", "test --doc"] {
             let run = format!("{SCRIPT} {command} {WORKSPACE}");

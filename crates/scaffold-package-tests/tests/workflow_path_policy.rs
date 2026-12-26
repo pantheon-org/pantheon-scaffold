@@ -3,7 +3,7 @@
 //! `options.alwaysRun` turns a workflow's policy off, and a merged recipe unions the path sets of its jobs.
 
 use scaffold_package_tests::parse_yaml;
-use scaffold_package_tests::pkg::{actionlint, content, eval, mode, root};
+use scaffold_package_tests::pkg::{actionlint, content, eval, mode, root, workflow_path};
 use scaffold_package_tests::repo::temp_dir;
 use serde_json::Value;
 
@@ -36,8 +36,7 @@ fn err(options: &str) -> String {
 }
 
 fn workflow(contract: &Value, name: &str) -> Value {
-    parse_yaml(content(contract, &format!(".github/workflows/{name}.yml")))
-        .unwrap_or_else(|e| panic!("{name}: {e}"))
+    parse_yaml(content(contract, &workflow_path(name))).unwrap_or_else(|e| panic!("{name}: {e}"))
 }
 
 fn trigger_has_paths(doc: &Value) -> bool {
@@ -145,7 +144,7 @@ fn the_required_workflows_stay_triggered_and_gate_their_jobs_at_the_job_level() 
     assert!(!trigger_has_paths(&title));
     assert!(title["jobs"].get("changes").is_none());
     assert!(
-        content(&contract, ".github/workflows/conventional-commits.yml")
+        content(&contract, ".github/workflows/pr-conventional-commits.yml")
             .contains("Runs on every change")
     );
 }

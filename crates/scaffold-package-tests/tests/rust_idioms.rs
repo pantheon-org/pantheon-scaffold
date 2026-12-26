@@ -6,7 +6,7 @@ use scaffold_package_tests::repo::temp_dir;
 use serde_json::Value;
 
 const RULE: &str = ".agents/rules/rust.md";
-const RUST_CI: &str = ".github/workflows/rust-ci.yml";
+const RUST_CI: &str = ".github/workflows/ci-rust.yml";
 const PLAIN_CLIPPY: &str = "cargo clippy --workspace --all-targets --locked -- -D warnings";
 
 fn try_render(options: &str) -> Result<Value, String> {

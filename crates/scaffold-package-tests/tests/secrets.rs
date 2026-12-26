@@ -7,7 +7,7 @@ use scaffold_package_tests::pkg::{actionlint, content, eval, file, mode, paths, 
 use scaffold_package_tests::repo::temp_dir;
 use serde_json::{Value, json};
 
-const WORKFLOW: &str = ".github/workflows/secret-scan.yml";
+const WORKFLOW: &str = ".github/workflows/scan-secrets.yml";
 
 fn render(options: &str) -> Value {
     let text = format!(

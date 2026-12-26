@@ -417,7 +417,7 @@ fn the_release_options_are_refused_with_a_message_that_names_what_is_wrong_whate
 fn release_bump_waits_for_the_workflow_that_the_release_shape_names() {
     let release = read(".github/workflows/release.yml");
     assert!(
-        Regex::new(r"(?m)^name: release$")
+        Regex::new(r#"(?m)^name: "Release: Publish"$"#)
             .unwrap()
             .is_match(&release)
     );
@@ -429,7 +429,9 @@ fn release_workflow_name_moves_the_workflow_and_dependabot_follows_it() {
         "binary = false; dependabotGithubActions = \"on\"; releaseWorkflowName = \"release\"",
     );
     assert!(!files.contains_key(RELEASE_PLEASE));
-    assert!(text(&files, ".github/workflows/release.yml").contains("name: Release Please"));
+    assert!(
+        text(&files, ".github/workflows/release.yml").contains("name: 'Release: Pull request'")
+    );
     let dependabot = text(&files, ".github/dependabot.yml");
     assert!(
         dependabot.contains(".github/workflows/release.yml"),

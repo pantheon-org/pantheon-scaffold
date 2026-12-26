@@ -12,7 +12,7 @@
 # With FIELD_ID set (deprecated) it also sets the Readiness field: `Ready` on such a pass, `Backlog` otherwise.
 # It posts one comment marked <!-- pantheon-scaffold:issue-review -->, or edits it on a rerun, and on a failing verdict it adds
 # `needs-human`. A passing rerun removes `needs-human` only when the review's own earlier comment recorded a fail, so a label a
-# person added stays. Run by .github/workflows/issue-review.yml.
+# person added stays. Run by .github/workflows/repo-issue-review.yml.
 #
 # Env: GH_TOKEN, GH_REPO (owner/name)
 #      ISSUE     the issue number

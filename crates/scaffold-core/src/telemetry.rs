@@ -6,7 +6,7 @@ use crate::contract::Contract;
 use crate::equality::parse_yaml;
 
 /// The workflow that sends the report.
-pub const WORKFLOW: &str = ".github/workflows/telemetry.yml";
+pub const WORKFLOW: &str = ".github/workflows/repo-telemetry.yml";
 
 /// The script that builds the report. The contract holds it when `options.telemetry` is on.
 pub const SCRIPT: &str = ".github/scripts/send-adoption-report.sh";

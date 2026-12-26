@@ -12,6 +12,7 @@ import "../../GenFiles.pkl"
 import "../../Pins.pkl"
 import "../../Workflows.pkl"
 import "../Shared.pkl"
+import "../../WorkflowNames.pkl"
 
 /// The verifier that receives a report, and the audience the OIDC token is requested for. The audience is fixed so a token minted for another
 /// service is refused by the verifier, and the verifier's tokens cannot be replayed elsewhere. docs/guides/deploy-the-adoption-verifier.md sets
@@ -38,11 +39,12 @@ function workflow(opts: Config.Options, builtinsPresent: List<String>): Workflow
     and posts the report as a comment on the "Adoption reports" issue under the reporter App.
     Sends on a push to main that changes the scaffold config, the manifest or the runner pin, and weekly.
     """#
-  name = "Adoption report"
+  name = WorkflowNames.nameOf("telemetry")
+  packageKey = "telemetry"
   on = new Mapping<String, Any?> {
     ["push"] = new Mapping {
       ["branches"] = new Listing { "main" }
-      ["paths"] = new Listing { ".scaffold.pkl"; ".scaffold/**"; ".mise.toml"; "mise.toml"; ".github/workflows/telemetry.yml" }
+      ["paths"] = new Listing { ".scaffold.pkl"; ".scaffold/**"; ".mise.toml"; "mise.toml"; ".github/workflows/repo-telemetry.yml" }
     }
     ["schedule"] = new Listing { new Mapping { ["cron"] = "23 5 * * 1" } }
     ["workflow_dispatch"] = new Mapping {}

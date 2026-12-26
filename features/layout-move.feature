@@ -15,7 +15,7 @@ Feature: render moves a retired layout to .scaffold
     And the file "presets/ci.pkl" does not exist
     And the file ".scaffold/config.pkl" contains 'import "presets/ci.pkl" as ci'
     And the file ".scaffold/presets/ci.pkl" exists
-    And the file ".github/workflows/rust-ci.yml" contains "timeout-minutes: 30"
+    And the file ".github/workflows/ci-rust.yml" contains "timeout-minutes: 30"
     And the file ".scaffold/manifest.json" exists
     When I run "check --root <repo> --allow-local-package <package>"
     Then the exit code is 0

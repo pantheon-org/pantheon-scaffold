@@ -1,4 +1,4 @@
-name: release
+name: "Release: Publish"
 
 # A v-tag push publishes a pre-release of the package and the runner binaries, together, under the version in pkl/PklProject.
 # Run by hand it is a dry run: everything is built, tested and assembled, and nothing is attested or published.
@@ -40,11 +40,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # rustup is preinstalled on GitHub-hosted runners. The version must match rust-toolchain.toml.
-      - name: Install the Rust toolchain
-        run: |
-          rustup toolchain install 1.96.1 --profile minimal
-          rustup default 1.96.1
+      - uses: ./.github/actions/setup-rust
       - name: Build the release tool
         id: build
         run: |
@@ -127,13 +123,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
-        with:
-          version: 2026.10.25
-          install: false
-          cache: false
-      - name: Install the pinned tools from the lock file
-        run: mise install --locked
+      - uses: ./.github/actions/setup-mise
       # The package tests are cargo tests and run in ci.yml, on every pull request.
       - name: Build the package
         run: mise x -- pkl project package pkl --output-path dist
@@ -176,22 +166,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
-        with:
-          version: 2026.10.25
-          install: false
-          cache: false
       # Windows has fewer entries in mise.lock than Linux and macOS: mise installs, and `mise x` loads, only the tools named here.
       - name: Limit mise to the tools this machine has locked
         if: matrix.mise_tools
         run: echo "MISE_ENABLE_TOOLS=${{ matrix.mise_tools }}" >> "$GITHUB_ENV"
-      - name: Install the pinned tools from the lock file
-        run: mise install --locked
-      # rustup is preinstalled on GitHub-hosted runners. The version must match rust-toolchain.toml.
-      - name: Install the Rust toolchain
-        run: |
-          rustup toolchain install 1.96.1 --profile minimal
-          rustup default 1.96.1
+      - uses: ./.github/actions/setup-mise
+      - uses: ./.github/actions/setup-rust
       # The release tool builds the runner (build-rust) and runs the smoke suite of this target in the next job. It is built here, in a job
       # with no write permission, and kept under a name that does not match binary-*, so that the release job never downloads it,
       # attests it or publishes it.
@@ -238,17 +218,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
-        with:
-          version: 2026.10.25
-          install: false
-          cache: false
       # Windows has fewer entries in mise.lock than Linux and macOS: mise installs, and `mise x` loads, only the tools named here.
       - name: Limit mise to the tools this machine has locked
         if: matrix.mise_tools
         run: echo "MISE_ENABLE_TOOLS=${{ matrix.mise_tools }}" >> "$GITHUB_ENV"
-      - name: Install the pinned tools from the lock file
-        run: mise install --locked
+      - uses: ./.github/actions/setup-mise
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: binary-${{ matrix.target }}
@@ -399,7 +373,7 @@ jobs:
           mise x -- pantheon-scaffold check standard.pkl --root "$RUNNER_TEMP/standard" --attempts 8
           mise x -- pantheon-scaffold render standard.pkl --root "$RUNNER_TEMP/standard" --attempts 8 | tee again.txt
           grep -q "written 0 file(s)" again.txt
-          for f in .github/workflows/dist-check.yml .github/workflows/audit-skill.yml .github/workflows/testing.yml dist-workspace.toml; do test -f "$RUNNER_TEMP/standard/$f"; done
+          for f in .github/workflows/release-dist-check.yml .github/workflows/ci-audit-skill.yml .github/workflows/ci-testing.yml dist-workspace.toml; do test -f "$RUNNER_TEMP/standard/$f"; done
           test ! -e "$RUNNER_TEMP/standard/.github/workflows/release.yml"
       - name: Dry-run upgrade against the real release
         run: |
@@ -410,7 +384,7 @@ jobs:
           cd "$RUNNER_TEMP/consumer"
           mise x -- pantheon-scaffold upgrade "$VERSION" --dry-run --root "$RUNNER_TEMP/old"
       # The macOS binary is cross-built on Linux, so this is where it first runs on a Mac (ADR-0080). A failure leaves the release a
-      # pre-release: promote.yml refuses a release run that did not succeed.
+      # pre-release: release-promote.yml refuses a release run that did not succeed.
       - name: Check out the tagged commit for the smoke suite
         if: runner.os == 'macOS'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -419,13 +393,11 @@ jobs:
       - name: Install the pinned tools from the lock file
         if: runner.os == 'macOS'
         run: mise install --locked
-      # rustup is preinstalled on GitHub-hosted runners. The version must match rust-toolchain.toml.
+      - uses: ./.github/actions/setup-rust
+        if: runner.os == 'macOS'
       - name: Build the release tool for the smoke suite
         if: runner.os == 'macOS'
-        run: |
-          rustup toolchain install 1.96.1 --profile minimal
-          rustup default 1.96.1
-          cargo build --release --locked -p scaffold-release
+        run: cargo build --release --locked -p scaffold-release
       - name: Run the smoke suite against the published macOS binary
         if: runner.os == 'macOS'
         run: |

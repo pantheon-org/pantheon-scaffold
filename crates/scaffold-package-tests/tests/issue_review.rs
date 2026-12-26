@@ -10,8 +10,8 @@ use std::fs::Permissions;
 use std::os::unix::fs::PermissionsExt;
 use std::process::Command;
 
-const WORKFLOW: &str = ".github/workflows/issue-review.yml";
-const BACKLOG: &str = ".github/workflows/backlog-issue.yml";
+const WORKFLOW: &str = ".github/workflows/repo-issue-review.yml";
+const BACKLOG: &str = ".github/workflows/repo-backlog-issue.yml";
 const ON: &str = r#"issueReview = new IssueReview { model = "opencode-go/deepseek-v4.1-flash"; fieldId = 51745934 }"#;
 
 fn config(options: &str, files: bool) -> String {

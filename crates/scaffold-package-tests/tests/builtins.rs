@@ -1,9 +1,9 @@
 //! Ported from `runner/test/builtins.test.ts`: the slice, three workflows and five verbatim files, rendered from the first builtins.
 
 use scaffold_package_tests::pkg::{
-    asset_path, content, expect_pins, file, git_blob_sha, mode, paths, read, render, unpin,
-    upstream_json, without_cargo_cache_step, without_cargo_deny_advisory_report,
-    without_cargo_deny_cache_step, without_path_policy,
+    asset_path, content, expect_pins, file, git_blob_sha, mode, paths, read, render, ungrouped,
+    unpin, upstream_json, without_cargo_cache_step, without_cargo_deny_advisory_report,
+    without_cargo_deny_cache_step, without_path_policy, workflow_path,
 };
 use scaffold_package_tests::{compare_workflows, parse_toml};
 use serde_json::Value;
@@ -23,9 +23,9 @@ fn the_slice_renders_the_three_workflows_seven_verbatim_files_and_no_external_fi
             ".github/scripts/check-inline-scripts.sh",
             ".github/scripts/check-toolchain-version.sh",
             ".github/scripts/set-issue-fields.sh",
-            ".github/workflows/cargo-deny.yml",
-            ".github/workflows/inline-scripts.yml",
-            ".github/workflows/rust-ci.yml",
+            ".github/workflows/ci-inline-scripts.yml",
+            ".github/workflows/ci-rust.yml",
+            ".github/workflows/scan-cargo-deny.yml",
             "rust-toolchain.toml",
         ]
     );
@@ -35,7 +35,7 @@ fn yml_equals_the_pinned_copy(name: &str) {
     let upstream = read(&format!(
         "crates/scaffold-package-tests/upstream/workflows/{name}.yml"
     ));
-    let rendered = content(&SLICE, &format!(".github/workflows/{name}.yml"));
+    let rendered = &ungrouped(content(&SLICE, &workflow_path(name)));
     let rendered = without_path_policy(&without_cargo_deny_cache_step(&without_cargo_cache_step(
         &without_cargo_deny_advisory_report(rendered),
     )));
@@ -125,8 +125,7 @@ fn rust_toolchain_toml_says_why_it_repeats_the_mise_pin_and_is_still_the_toolcha
 fn the_toolchain_option_reaches_both_workflows_that_install_it() {
     for name in ["cargo-deny", "rust-ci"] {
         assert!(
-            content(&SLICE, &format!(".github/workflows/{name}.yml"))
-                .contains("rustup toolchain install 1.96.1"),
+            content(&SLICE, &workflow_path(name)).contains("rustup toolchain install 1.96.1"),
             "{name}"
         );
     }
@@ -158,7 +157,7 @@ fn tools_cargo_deny_version() -> String {
 // #342: the binary is cached so a run compiles cargo-deny only on a cold cache, and the key names the version so a bump misses the cache.
 #[test]
 fn cargo_deny_caches_the_binary_under_its_version_before_the_check() {
-    let text = content(&SLICE, ".github/workflows/cargo-deny.yml");
+    let text = content(&SLICE, ".github/workflows/scan-cargo-deny.yml");
     let version = tools_cargo_deny_version();
     let install = text
         .find("- name: Install Rust toolchain")
@@ -187,7 +186,7 @@ fn cargo_deny_sh_defaults_to_the_version_the_cache_key_names() {
 
 #[test]
 fn rust_ci_caches_cargo_right_after_the_toolchain_install() {
-    let text = content(&SLICE, ".github/workflows/rust-ci.yml");
+    let text = content(&SLICE, ".github/workflows/ci-rust.yml");
     let install = text
         .find("- name: Install Rust toolchain")
         .expect("install step");
@@ -213,8 +212,9 @@ fn each_verbatim_file_renders_byte_for_byte_as_the_pinned_pantheon_adr_file() {
         } else {
             name
         };
+        // deny.toml's header names the workflow that reads it.
         assert_eq!(
-            git_blob_sha(content(&SLICE, path)),
+            git_blob_sha(&ungrouped(content(&SLICE, path))),
             blob.as_str().unwrap(),
             "{path}"
         );

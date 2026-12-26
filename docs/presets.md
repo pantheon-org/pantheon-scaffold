@@ -38,7 +38,7 @@ The Rust CI workflow gives its job 15 minutes. Yours needs 30.
    workflows = ci.apply(Builtins.standardWorkflows(options))
    ```
 
-3. **Render.** Run `mise x -- pantheon-scaffold render` (or `pantheon-scaffold render` if the runner is on the `PATH`). `.github/workflows/testing.yml` now has `timeout-minutes: 30` and nothing else about it changed.
+3. **Render.** Run `mise x -- pantheon-scaffold render` (or `pantheon-scaffold render` if the runner is on the `PATH`). `.github/workflows/ci-testing.yml` now has `timeout-minutes: 30` and nothing else about it changed.
 
 4. **Check.** Run `mise x -- pantheon-scaffold check` (same fallback). `check` lists the Presets it applied, in order, before its verdict:
 
@@ -94,7 +94,7 @@ Presets.amendWorkflow(workflows, "testing", (w) -> w.replaceJob("build-test", ne
 }))
 ```
 
-`render` writes the new job, and `check` passes on it like any rendered file, fails with exit 4 when the file is edited by hand, and names the replacement on a line of its own: `replaced   build-test in .github/workflows/testing.yml by a Preset`.
+`render` writes the new job, and `check` passes on it like any rendered file, fails with exit 4 when the file is edited by hand, and names the replacement on a line of its own: `replaced   build-test in .github/workflows/ci-testing.yml by a Preset`.
 
 **Add a job of your own.** `addJob` adds a job to a workflow the package renders, beside the built-in ones. It fails when the workflow already has a job under that key, so it never overwrites a built-in job; use `amendJob` or `replaceJob` to change one.
 
@@ -112,7 +112,7 @@ The added job renders like any job of the workflow:
 
 - **The changed-path gate.** In a workflow with a path policy it gains `needs: changes` and an `if:` on the workflow's path categories; an `if:` of its own is kept, in brackets, after it.
 - **A cancel-on-failure watcher.** With `cancelOnFailure` on, it gets a `<job>-cancel-run` watcher when it can run beside another job. Adding a job can also give a built-in job a watcher it did not have, because that job now has one beside it.
-- **A line in `check`.** `check` names it: `added     extra in .github/workflows/testing.yml by a Preset`. A job you add and then replace with `replaceJob` stays named as added.
+- **A line in `check`.** `check` names it: `added     extra in .github/workflows/ci-testing.yml by a Preset`. A job you add and then replace with `replaceJob` stays named as added.
 
 `addJob` does not check the job's own `needs`. A job added by plain pkl amending (`jobs { ["extra"] = ... }`) renders the same way, but `check` does not name it.
 
@@ -126,7 +126,7 @@ Presets.amendWorkflow(workflows, "testing", (w) -> w.removeJob("inline-scripts")
 
 - **Its watcher goes with it.** The `<job>-cancel-run` watcher is derived from the jobs, so it goes too, and a job left on its own loses its watcher, because nothing runs beside it any more.
 - **The header says so.** The workflow's header gains a last line, `A Preset removed: inline-scripts.`. The Builtin's notes stay in a merged workflow's header, because its files stay, and the manifest still names the Builtin.
-- **A line in `check`.** `check` names it: `removed    inline-scripts in .github/workflows/testing.yml by a Preset`.
+- **A line in `check`.** `check` names it: `removed    inline-scripts in .github/workflows/ci-testing.yml by a Preset`.
 - **A required check waits for it.** If a ruleset requires the job's check, every pull request waits for a check that never reports. `doctor` warns about a required check that no job produces before you open the pull request, and the `rulesets` workflow warns after the merge ([workflow-layer.md](workflow-layer.md#the-rulesets-builtin)). Remove the check from the ruleset first.
 
 `removeJob` fails when another job `needs` the one you remove, as the workflow is when it is called. A later Preset that adds a job needing the removed one is not caught: GitHub rejects that workflow when it runs. A job you add and then remove is named nowhere; a built-in job you remove and then add back with `addJob` is named as replaced; a job you replace and then remove is named as removed. Like `addJob`, the contract carries the removed jobs in a field an older runner refuses, so a repository whose Preset calls `removeJob` needs a runner from the release that ships it or later ([contract-drift.md](contract-drift.md#changing-the-contract-safely)).

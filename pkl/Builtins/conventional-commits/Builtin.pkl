@@ -7,6 +7,7 @@ module pantheon.scaffold.builtins.ConventionalCommits
 
 import "../../Config.pkl"
 import "../../Workflows.pkl"
+import "../../WorkflowNames.pkl"
 
 /// Checks that the pull request title is a conventional commit. The job name is the required status check, so it must not change.
 ///
@@ -16,7 +17,8 @@ function workflow(opts: Config.Options): Workflows.Workflow =
   let (target = opts.conventionalCommitsEvent == "pull_request_target")
   new {
     header = if (target) targetHeader else pullRequestHeader
-    name = "Conventional Commit Title"
+    name = WorkflowNames.nameOf("conventional-commits")
+    packageKey = "conventional-commits"
     onComment = if (target) "zizmor: ignore[dangerous-triggers] reads only the PR title; checks out and runs no PR code" else null
     on = new Mapping<String, Any?> {
       [opts.conventionalCommitsEvent] = new Mapping {

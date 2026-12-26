@@ -10,7 +10,7 @@ Every shared rule, skill and agent definition is here, in one copy. The common `
 
 ## How each tool reaches them
 
-- **OpenCode**: auto-loads the root `AGENTS.md`, and `opencode.jsonc` loads `.agents/rules/*.md` through `instructions` and `skills/` through `skills`. `.opencode/agents` is a symlink to `agents/`.
+- **OpenCode**: auto-loads the root `AGENTS.md`, and `.opencode/opencode.jsonc` loads `.agents/rules/*.md` through `instructions` and `skills/` through `skills`. `.opencode/agents` is a symlink to `agents/`.
 - **Claude Code**: `CLAUDE.md` imports `AGENTS.md`, and `.claude/rules` is a symlink to `rules/`, so Claude loads every rule natively. `.claude/skills` and `.claude/agents` are symlinks to `skills/` and `agents/`.
 - **Any other agent**: read the root `AGENTS.md`; its Rules section links every file in `rules/`.
 

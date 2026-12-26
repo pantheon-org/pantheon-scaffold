@@ -91,7 +91,7 @@ If the request was the audit alone, stop here: report the gaps with their cost a
 
 **Title:** a noun phrase for the outcome, in the repository's voice.
 
-BAD: `tekhne has no-cache-files.yml`
+BAD: `tekhne has ci-no-cache-files.yml`
 
 GOOD: `Add a no-cache-files Builtin that fails when a cache folder is tracked`
 

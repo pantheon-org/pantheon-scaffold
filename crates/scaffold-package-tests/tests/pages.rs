@@ -39,7 +39,7 @@ fn error_of(options: &str) -> String {
 }
 
 fn workflow(contract: &Value) -> Value {
-    parse_yaml(content(contract, ".github/workflows/pages.yml")).expect("the workflow parses")
+    parse_yaml(content(contract, ".github/workflows/repo-pages.yml")).expect("the workflow parses")
 }
 
 fn has_file(contract: &Value, path: &str) -> bool {
@@ -72,7 +72,7 @@ fn step<'a>(job: &'a Value, name: &str) -> &'a Value {
 #[test]
 fn no_pages_option_renders_no_workflow() {
     let contract = render("");
-    assert!(!has_file(&contract, ".github/workflows/pages.yml"));
+    assert!(!has_file(&contract, ".github/workflows/repo-pages.yml"));
 }
 
 #[test]
@@ -267,8 +267,11 @@ fn the_builtin_uses_the_five_pins_and_no_escape_hatch() {
 #[test]
 fn the_rendered_workflow_passes_actionlint() {
     let contract = render(PAGES);
-    let text = content(&contract, ".github/workflows/pages.yml");
-    assert_eq!(actionlint(&[(".github/workflows/pages.yml", text)]), "");
+    let text = content(&contract, ".github/workflows/repo-pages.yml");
+    assert_eq!(
+        actionlint(&[(".github/workflows/repo-pages.yml", text)]),
+        ""
+    );
 }
 
 #[test]
@@ -286,7 +289,7 @@ fn dependabot_excludes_the_pages_workflow_it_renders() {
         entry["exclude-paths"]
             .as_array()
             .unwrap()
-            .contains(&json!(".github/workflows/pages.yml"))
+            .contains(&json!(".github/workflows/repo-pages.yml"))
     );
 }
 

@@ -10,6 +10,7 @@ import "../../Values.pkl"
 import "../../Jobs.pkl"
 import "../../Workflows.pkl"
 import "../Shared.pkl"
+import "../../WorkflowNames.pkl"
 
 /// After a release run that published a plain vX.Y.Z tag, opens a pull request that sets the version in `options.versionFile` to the
 /// next patch, and squash-merges it once its checks are green. Present only when `options.versionFile` is set (docs/release-process.md). It runs
@@ -29,10 +30,11 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
     Needs the secret \#(opts.appPrivateKeySecret).
     """#
   onComment = "zizmor: ignore[dangerous-triggers] runs from main only, on the release workflow's own tag run, and executes nothing from a pull request"
-  name = "release-bump"
+  name = WorkflowNames.nameOf("release-bump")
+  packageKey = "release-bump"
   on = new Mapping<String, Any?> {
     ["workflow_run"] = new Mapping {
-      ["workflows"] = new Listing { Values.releaseWorkflowName[opts.resolvedReleaseShape()] }
+      ["workflows"] = Values.releaseWorkflowName[opts.resolvedReleaseShape()].toListing()
       ["types"] = new Listing { "completed" }
     }
   }

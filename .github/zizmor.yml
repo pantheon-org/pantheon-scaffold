@@ -5,4 +5,4 @@ rules:
       # The adoption receiver (docs/adoption.md) must run on `issue_comment`: a consumer reports by commenting on one issue. It runs only for
       # the reporter App's bot account on the issue titled "Adoption reports", reads the comment body as data through `env:` and a file, never
       # runs it, never checks out or runs code from the comment or a pull request, and holds contents write only to push the data branch.
-      - adoption-receiver.yml
+      - repo-adoption-receiver.yml

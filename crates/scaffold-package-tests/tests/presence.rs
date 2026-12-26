@@ -5,6 +5,7 @@
 use regex::Regex;
 use scaffold_package_tests::cli::run;
 use scaffold_package_tests::pkg::root;
+use scaffold_package_tests::pkg::workflow_path;
 use scaffold_package_tests::presence::{COMPOSITION, config, eval_config, folders, render};
 use scaffold_package_tests::repo::{commit_all, get, git_repo, has, put, temp_dir};
 use std::process::Command;
@@ -51,8 +52,9 @@ struct Expected {
     dependabot: bool,
 }
 
+/// The path of a package workflow, named by its old file name, which is its key.
 fn wf(name: &str) -> String {
-    format!(".github/workflows/{name}")
+    workflow_path(name.trim_end_matches(".yml"))
 }
 fn sc(name: &str) -> String {
     format!(".github/scripts/{name}")
@@ -410,13 +412,13 @@ fn every_builtin_has_an_entry_in_the_table_of_what_leaving_it_out_removes() {
 // .mise.toml, mise.toml, hk.shared.pkl, the seeded hk.pkl, .rumdl.toml and the zizmor workflow header read which builtins are present and change too;
 // presence_templates.rs asserts exactly how.
 const READ_PRESENCE: [&str; 7] = [
-    ".github/workflows/checks-summary.yml",
+    ".github/workflows/pr-checks-summary.yml",
     ".mise.toml",
     "mise.toml",
     ".github/hk.shared.pkl",
     "hk.pkl",
     ".rumdl.toml",
-    ".github/workflows/zizmor.yml",
+    ".github/workflows/scan-zizmor.yml",
 ];
 
 #[test]
@@ -467,6 +469,7 @@ fn leaving_a_builtin_out_removes_what_it_owns_changes_only_dependabot_yml_and_th
         if entry.name == "pr-conflict-label" {
             want.push(".github/labels.txt".into());
         }
+        want.sort();
         assert_eq!(changed, want, "{}", entry.name);
         let added: Vec<&String> = r.keys().filter(|p| !full.contains_key(*p)).collect();
         assert!(added.is_empty(), "{}: {added:?}", entry.name);
@@ -522,7 +525,7 @@ fn leaving_out_a_builtin_that_another_needs_fails_and_names_both_with_the_way_ou
         (
             "cargo-deny",
             "rust-ci",
-            r"checks the toolchain lines of \.github/workflows/cargo-deny\.yml",
+            r"checks the toolchain lines of \.github/workflows/scan-cargo-deny\.yml",
         ),
     ] {
         let message = error_of(&[needs]);
@@ -614,6 +617,26 @@ fn a_single_builtin_function_still_renders_when_its_builtin_is_left_out_without_
         .map(|f| f["path"].as_str().unwrap())
         .collect();
     assert_eq!(got, [wf("rust-ci.yml")]);
+}
+
+// ADR-0082: a file written at a workflow's old path replaced the workflow, and still does.
+#[test]
+fn a_file_written_at_a_workflows_old_path_replaces_it_at_the_new_one() {
+    let composition = "workflows { ...Builtins.standardWorkflows(options) }\nfiles { [\".github/workflows/sync-labels.yml\"] = new GenFiles.GenFile { content = \"name: Mine\\n\" } }";
+    let imports = format!("import \"file://{}/pkl/GenFiles.pkl\"", root().display());
+    let contract = eval_config(&[], "", composition, &imports).unwrap();
+    let got = scaffold_package_tests::pkg::paths(&contract);
+    assert!(
+        !got.contains(&".github/workflows/sync-labels.yml".to_owned()),
+        "{got:?}"
+    );
+    let new = contract["files"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|f| f["path"] == wf("sync-labels.yml"))
+        .expect("rendered at the new path");
+    assert_eq!(new["content"], "name: Mine\n");
 }
 
 /// Renders a configuration into a repository with the CLI, the way a consumer would; returns the exit code and what it printed.

@@ -3,7 +3,9 @@
 //! structure and scaffold-check is compared with the consumer-check sample that docs/check-in-ci.md describes.
 
 use regex::Regex;
-use scaffold_package_tests::pkg::{content, expect_pins, file, read, render_separate, unpin};
+use scaffold_package_tests::pkg::{
+    content, expect_pins, file, read, render_separate, ungrouped, unpin,
+};
 use scaffold_package_tests::{compare_directives, compare_workflows, parse_yaml};
 use serde_json::{Value, json};
 use std::sync::LazyLock;
@@ -11,8 +13,8 @@ use std::sync::LazyLock;
 static ADR: LazyLock<Value> = LazyLock::new(|| render_separate("real-workflows-pantheon-adr"));
 static KIT: LazyLock<Value> =
     LazyLock::new(|| render_separate("real-workflows-pantheon-agentic-harness-dev-kit"));
-const DIST: &str = ".github/workflows/dist-check.yml";
-const CHECK: &str = ".github/workflows/scaffold-check.yml";
+const DIST: &str = ".github/workflows/release-dist-check.yml";
+const CHECK: &str = ".github/workflows/ci-scaffold-check.yml";
 
 fn has_file(contract: &Value, path: &str) -> bool {
     contract["files"]
@@ -105,7 +107,7 @@ fn dist_check_yml_uses_no_secrets_reads_contents_only_pins_every_action_and_keep
 fn scaffold_check_yml_equals_the_consumer_check_sample_under_p1_with_the_pins_masked_and_the_directive_comments()
  {
     let sample = read("crates/scaffold-package-tests/fixtures/consumer-check.yml");
-    let mine = content(&ADR, CHECK);
+    let mine = &ungrouped(content(&ADR, CHECK));
     let result = compare_workflows(&unpin(&sample), &unpin(mine)).unwrap();
     assert!(result.equal, "{:?}", result.differences);
     assert!(result.duplicate_keys.is_empty());

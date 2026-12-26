@@ -7,8 +7,8 @@ const SCRIPT: &str = "bash .github/scripts/mitts-or-cargo.sh";
 const ACTION: &str = "uses: ./.github/actions/mitts";
 const WORKFLOWS: [&str; 3] = [
     ".github/workflows/ci.yml",
-    ".github/workflows/contract-schema.yml",
-    ".github/workflows/features-rust.yml",
+    ".github/workflows/ci-contract-schema.yml",
+    ".github/workflows/ci-features-rust.yml",
 ];
 
 /// The lines of `workflow` that run cargo to build, test or run the workspace.
@@ -83,5 +83,5 @@ fn the_action_installs_mitts_from_the_pin_and_shares_the_store_of_the_testing_jo
     // The testing workflow's build-test job saves the store these jobs restore, so the two keys are the same.
     let key = "mitts-store-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/Cargo.lock') }}";
     assert!(action.contains(key), "{action}");
-    assert!(read(".github/workflows/testing.yml").contains(key));
+    assert!(read(".github/workflows/ci-testing.yml").contains(key));
 }

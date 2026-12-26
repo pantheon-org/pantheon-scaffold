@@ -8,8 +8,8 @@ Feature: the conflict-markers builtin
     And the project "conflict-markers"
     When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
-    And the file ".github/workflows/conflict-markers.yml" contains "name: Conflict Markers\n"
-    And the file ".github/workflows/conflict-markers.yml" contains "run: bash .github/scripts/check-conflict-markers.sh --tracked"
+    And the file ".github/workflows/ci-conflict-markers.yml" contains "name: Conflict Markers\n"
+    And the file ".github/workflows/ci-conflict-markers.yml" contains "run: bash .github/scripts/check-conflict-markers.sh --tracked"
     And the file ".github/scripts/check-conflict-markers.sh" has the mode "755"
     And the file ".github/hk.shared.pkl" contains 'check = "bash .github/scripts/check-conflict-markers.sh -- {{files}}"'
 
@@ -18,7 +18,7 @@ Feature: the conflict-markers builtin
     And the project "conflict-markers-none"
     When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
-    And the file ".github/workflows/conflict-markers.yml" does not exist
+    And the file ".github/workflows/ci-conflict-markers.yml" does not exist
     And the file ".github/scripts/check-conflict-markers.sh" does not exist
     And the file ".github/hk.shared.pkl" does not contain "conflict-markers"
 
@@ -28,4 +28,4 @@ Feature: the conflict-markers builtin
     When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 1
     And the error contains 'options.conflictMarkers is true but options.without leaves out "conflict-markers"'
-    And the file ".github/workflows/conflict-markers.yml" does not exist
+    And the file ".github/workflows/ci-conflict-markers.yml" does not exist

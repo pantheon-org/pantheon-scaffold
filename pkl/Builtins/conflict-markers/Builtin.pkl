@@ -10,6 +10,7 @@ module pantheon.scaffold.builtins.ConflictMarkers
 import "../../GenFiles.pkl"
 import "../../Workflows.pkl"
 import "../Shared.pkl"
+import "../../WorkflowNames.pkl"
 
 /// The path of the script the workflow and the `hk` step run.
 const scriptPath: String = ".github/scripts/check-conflict-markers.sh"
@@ -29,7 +30,8 @@ function workflow(): Workflows.Workflow = new {
     main as a post-merge safety net. Deterministic and offline. Turned on with
     options.conflictMarkers = true in the scaffold config.
     """
-  name = "Conflict Markers"
+  name = WorkflowNames.nameOf("conflict-markers")
+  packageKey = "conflict-markers"
   on = Shared.mainTriggers()
   permissions = Shared.readOnly
   concurrency = Shared.concurrencyPerRef

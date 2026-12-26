@@ -756,7 +756,7 @@ fn the_pre_push_comment_names_the_rust_ci_workflow_only_when_rust_ci_is_present(
 #[test]
 fn the_zizmor_workflow_header_runs_zizmor_through_mise_and_says_it_is_pinned_there_only_when_mise_is_present()
  {
-    let path = ".github/workflows/zizmor.yml";
+    let path = ".github/workflows/scan-zizmor.yml";
     let full = render(&[], "");
     assert!(text(&full, path).contains("(zizmor is pinned in .mise.toml)"));
     assert!(text(&full, path).contains("mise exec -- zizmor --min-severity high"));

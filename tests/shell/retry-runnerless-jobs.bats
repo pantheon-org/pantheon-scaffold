@@ -354,3 +354,11 @@ failed_build='Build the runner linux-x64\x1fGitHub Actions 12\x1fubuntu-latest\x
   [ "$status" -eq 0 ]
   refute_called "issue create"
 }
+
+@test "retry-runnerless-jobs: reads the workflow's grouped name as its short one" {
+  WORKFLOW_ID=123 WORKFLOW_NAME="CI: Mutation tests" HEAD_BRANCH=main OPEN_ISSUES='[{"number":30,"title":"mutation: main run 5 is red"}]' \
+    JOBS="$ran_and_failed" run bash "$SCRIPTS/retry-runnerless-jobs.sh"
+  [ "$status" -eq 0 ]
+  assert_called "issue comment 30 --repo owner/name --body-file "
+  refute_called "issue create"
+}

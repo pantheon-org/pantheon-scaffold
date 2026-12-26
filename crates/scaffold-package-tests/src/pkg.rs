@@ -96,6 +96,49 @@ pub fn raw_eval(config: &Path) -> Result<Value, String> {
     eval_contract_json(config, &root(), &opts).map_err(|e| e.to_string())
 }
 
+/// Where the package renders the workflow with this key, read from `pkl/WorkflowNames.pkl` (ADR-0082). A key the table does not hold is
+/// its own file name.
+///
+/// # Panics
+///
+/// Never panics; the regular expression is a fixed valid pattern.
+pub fn workflow_path(key: &str) -> String {
+    let table = read("pkl/WorkflowNames.pkl");
+    let entry = Regex::new(&format!(
+        r#""{}", new Entry \{{ file = "([^"]+)""#,
+        regex::escape(key)
+    ))
+    .expect("valid");
+    let file = entry
+        .captures(&table)
+        .map_or_else(|| key.to_owned(), |c| c[1].to_owned());
+    format!(".github/workflows/{file}.yml")
+}
+
+/// `text` with the grouped workflow names of ADR-0082 put back: its `name:` line and every `<file>.yml` it mentions, for a
+/// comparison with a pinned upstream copy, which predates them.
+///
+/// # Panics
+///
+/// Never panics; the regular expressions are fixed valid patterns.
+pub fn ungrouped(text: &str) -> String {
+    let table = read("pkl/WorkflowNames.pkl");
+    let entry = Regex::new(
+        r#""([^"]+)", new Entry \{ file = "([^"]+)"; name = "([^"]+)"; formerName = "([^"]+)""#,
+    )
+    .expect("valid");
+    let mut text = text.to_owned();
+    for found in entry.captures_iter(&table) {
+        let (key, file, name, former) = (&found[1], &found[2], &found[3], &found[4]);
+        let line = Regex::new(&format!(r"(?m)^name: '?{}'?$", regex::escape(name))).expect("valid");
+        text = line
+            .replace(&text, regex::NoExpand(&format!("name: {former}")))
+            .into_owned();
+        text = text.replace(&format!("{file}.yml"), &format!("{key}.yml"));
+    }
+    text
+}
+
 /// The files of a contract, by path, in the order the contract has them.
 ///
 /// # Panics

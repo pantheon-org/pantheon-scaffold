@@ -35,7 +35,8 @@ fn render(options: &str) -> Value {
 }
 
 fn plumber(contract: &Value) -> Value {
-    parse_yaml(content(contract, ".github/workflows/plumber.yml")).expect("the workflow parses")
+    parse_yaml(content(contract, ".github/workflows/scan-plumber.yml"))
+        .expect("the workflow parses")
 }
 
 fn steps(workflow: &Value) -> Vec<Value> {
@@ -188,13 +189,13 @@ fn turned_off_the_job_is_what_it_was() {
     let all = paths(&contract);
     assert!(!all.contains(&ISSUES_SCRIPT.to_owned()));
     assert!(!all.contains(&COMMENT_SCRIPT.to_owned()));
-    let text = content(&contract, ".github/workflows/plumber.yml");
+    let text = content(&contract, ".github/workflows/scan-plumber.yml");
     assert!(!text.contains("rolling issue"), "{text}");
 }
 
 #[test]
 fn the_header_says_where_the_findings_are_shown() {
-    let on = content(&render(""), ".github/workflows/plumber.yml").to_owned();
+    let on = content(&render(""), ".github/workflows/scan-plumber.yml").to_owned();
     let header: String = on.lines().take(30).collect::<Vec<_>>().join("\n");
     assert!(header.contains("rolling issue"), "{header}");
     assert!(header.contains("read-only token"), "{header}");
@@ -215,8 +216,8 @@ fn without_plumber_there_are_no_scripts() {
 fn the_merged_analysis_layout_carries_the_steps_and_the_permissions_on_the_job() {
     let contract = try_render("", "workflowLayout { [\"analysis\"] = \"merged\" }")
         .expect("the merged layout renders");
-    let analysis =
-        parse_yaml(content(&contract, ".github/workflows/analysis.yml")).expect("analysis parses");
+    let analysis = parse_yaml(content(&contract, ".github/workflows/scan-analysis.yml"))
+        .expect("analysis parses");
     let job = &analysis["jobs"]["plumber"];
     assert_eq!(job["permissions"]["issues"], json!("write"));
     assert_eq!(job["permissions"]["pull-requests"], json!("write"));
@@ -249,8 +250,8 @@ fn no_run_block_is_longer_than_the_limit_of_the_ci_scripts_rule() {
 fn the_rendered_workflow_passes_actionlint_with_and_without_the_comments() {
     for options in ["", "plumberComments = false", "plumberMinPoints = 90"] {
         let contract = render(options);
-        let text = content(&contract, ".github/workflows/plumber.yml");
-        let report = actionlint(&[(".github/workflows/plumber.yml", text)]);
+        let text = content(&contract, ".github/workflows/scan-plumber.yml");
+        let report = actionlint(&[(".github/workflows/scan-plumber.yml", text)]);
         assert_eq!(report, "", "{options}");
     }
 }

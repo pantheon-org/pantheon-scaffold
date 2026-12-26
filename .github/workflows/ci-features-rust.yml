@@ -1,0 +1,40 @@
+# The feature suite (features/*.feature) against the Rust build, as a reusable workflow so that ci.yml (the Linux targets, on every change) and
+# ci-features-macos.yml (macOS, nightly) run one definition. SCAFFOLD_SKIP_TAGS (see features/README.md) exists for a scenario that one build cannot pass.
+name: "CI: Features (Rust)"
+
+on:
+  workflow_call:
+    inputs:
+      os:
+        description: The runner label.
+        required: true
+        type: string
+      target:
+        description: The target name, for the check.
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  features:
+    name: Features (Rust) ${{ inputs.target }}
+    runs-on: ${{ inputs.os }}
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+      SCAFFOLD_VERSION: 0.0.1-ci.${{ github.run_number }}
+      SCAFFOLD_BIN: ${{ github.workspace }}/target/debug/pantheon-scaffold
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-mise
+      - uses: ./.github/actions/setup-rust
+      - uses: ./.github/actions/mitts
+      - name: Build the Rust runner
+        run: bash .github/scripts/mitts-or-cargo.sh build -p scaffold-cli --locked
+      - name: Run the features against the Rust build
+        run: mise x -- bash .github/scripts/mitts-or-cargo.sh test -p scaffold-features --locked

@@ -1,7 +1,7 @@
 #!/usr/bin/env bats
 # shellcheck disable=SC2016
 
-# The "Fail on findings" step of secret-scan.yml (#710): only `outcome=leaks` is a finding. An empty outcome (the install step failed, so no
+# The "Fail on findings" step of scan-secrets.yml (#710): only `outcome=leaks` is a finding. An empty outcome (the install step failed, so no
 # scan ran) and `error` (the scan did not finish) must not tell the reader to rotate a secret. The run block is read from the rendered workflow.
 
 setup() {
@@ -9,7 +9,7 @@ setup() {
   common_setup
   command -v yq >/dev/null || skip "yq is not installed"
   yq -r '.jobs.betterleaks.steps[] | select(.name == "Fail on findings") | .run' \
-    "$REPO_ROOT/.github/workflows/secret-scan.yml" > "$WORK/step.sh"
+    "$REPO_ROOT/.github/workflows/scan-secrets.yml" > "$WORK/step.sh"
 }
 
 @test "fail on findings: leaks asks to rotate or allow-list the secret" {

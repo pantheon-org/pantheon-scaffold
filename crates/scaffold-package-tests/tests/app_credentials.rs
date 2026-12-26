@@ -20,7 +20,7 @@ const MINTING: [&str; 5] = [
     ".github/workflows/release-automerge.yml",
     ".github/workflows/release-please.yml",
     ".github/workflows/release-bump.yml",
-    ".github/workflows/upgrade-scaffold.yml",
+    ".github/workflows/repo-upgrade-scaffold.yml",
 ];
 
 fn render(extra: &str) -> BTreeMap<String, String> {
@@ -129,7 +129,7 @@ fn the_app_name_and_both_secret_names_follow_the_options() {
         "the release-please header names the App"
     );
     assert!(
-        text(&files, ".github/workflows/upgrade-scaffold.yml")
+        text(&files, ".github/workflows/repo-upgrade-scaffold.yml")
             .contains("git -c user.name=\"all-lights-green[bot]\""),
         "the upgrade pull request commits as the App"
     );
@@ -221,7 +221,7 @@ fn the_guarded_workflows_pass_actionlint() {
 fn the_guard_keeps_a_condition_a_step_or_job_already_has() {
     let extra = format!("{DRAFT}; appCredentials = \"optional\"");
     let files = render(&extra);
-    let upgrade = workflow(&files, ".github/workflows/upgrade-scaffold.yml");
+    let upgrade = workflow(&files, ".github/workflows/repo-upgrade-scaffold.yml");
     let bump = workflow(&files, ".github/workflows/release-bump.yml");
     let upgrade_step = steps(&upgrade)
         .into_iter()

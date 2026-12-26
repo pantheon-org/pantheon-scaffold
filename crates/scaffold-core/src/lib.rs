@@ -51,6 +51,7 @@ pub mod presets;
 pub mod release_automerge;
 pub mod release_history;
 pub mod relocate;
+pub mod renamed_workflows;
 pub mod render;
 pub mod renovate_move;
 pub mod required_checks;

@@ -67,7 +67,7 @@ Put each file in the table below, using [classify-drift.md](references/classify-
 
 | File | Kind | Recommendation | Why |
 |---|---|---|---|
-| `.github/workflows/plumber.yml` | pin or timeout | overwrite | only action pins and a timeout differ |
+| `.github/workflows/scan-plumber.yml` | pin or timeout | overwrite | only action pins and a timeout differ |
 | `.gitignore` | behaviour | keep | the scaffold's list would stop ignoring `.env` |
 
 Verify: every row names one of `keep` or `overwrite`, and every `behaviour` row says what would change for the repository.

@@ -6,7 +6,7 @@ use std::path::Path;
 use crate::contract::Contract;
 
 /// The workflow the `checks-summary` Builtin renders.
-const SUMMARY: &str = ".github/workflows/checks-summary.yml";
+const SUMMARY: &str = ".github/workflows/pr-checks-summary.yml";
 
 /// How a workflow or its script writes a pull request comment.
 const COMMENTS: [&str; 3] = ["create-or-update-comment", "gh pr comment", "/comments"];

@@ -7,7 +7,7 @@ use scaffold_package_tests::pkg::{actionlint, content, eval, root};
 use scaffold_package_tests::repo::temp_dir;
 use serde_json::Value;
 
-const WORKFLOW: &str = ".github/workflows/telemetry.yml";
+const WORKFLOW: &str = ".github/workflows/repo-telemetry.yml";
 const SCRIPT: &str = ".github/scripts/send-adoption-report.sh";
 
 fn render(options: &str) -> Result<Value, String> {

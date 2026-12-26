@@ -7,7 +7,7 @@ use scaffold_package_tests::pkg::{actionlint, asset_path, content, eval, mode, r
 use scaffold_package_tests::repo::temp_dir;
 use serde_json::{Value, json};
 
-const WORKFLOW: &str = ".github/workflows/conflict-markers.yml";
+const WORKFLOW: &str = ".github/workflows/ci-conflict-markers.yml";
 const SCRIPT: &str = ".github/scripts/check-conflict-markers.sh";
 const HK_SHARED: &str = ".github/hk.shared.pkl";
 const HK_STEP: &str = "bash .github/scripts/check-conflict-markers.sh -- {{files}}";
@@ -108,7 +108,7 @@ fn leaving_hk_out_keeps_the_workflow() {
 fn the_job_always_reports_and_reads_every_tracked_file() {
     let contract = render("conflictMarkers = true");
     let workflow = parse_yaml(content(&contract, WORKFLOW)).expect("the workflow parses");
-    assert_eq!(workflow["name"], "Conflict Markers");
+    assert_eq!(workflow["name"], "CI: Conflict markers");
     let job = &workflow["jobs"]["conflict-markers"];
     assert_eq!(job["name"], "Conflict Markers", "the check context");
     assert_eq!(job["timeout-minutes"], 5);

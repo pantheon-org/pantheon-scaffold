@@ -1,0 +1,54 @@
+# Answers the checkbox of the outage comment (#947, ADR-0086): when a person ticks "Re-run the failed jobs", re-runs the jobs of the
+# pull request's current commit that a service outage failed, and updates the comment. Hand-written: this repository's own, not a
+# Builtin. The comment is written by repo-retry-runnerless.yml.
+#
+# Anyone can edit a comment they wrote and put a checkbox in it, so the job runs only for an edit, by a person, of a comment the
+# workflow token wrote, and ci-outage.sh checks that the person has write access and reads the comment again. Nothing from the
+# comment's text is used but whether the box is ticked. Editing the comment with the workflow token starts no workflow, so the
+# update does not run this again. The re-run uses the pantheon-ai-bot App token, so that repo-retry-runnerless.yml sees the new
+# attempt finish (a run GITHUB_TOKEN starts would not trigger it). It checks out .github/scripts from main only.
+name: "Repo: Re-run checkbox"
+'on': # zizmor: ignore[dangerous-triggers] only a person's edit of the workflow token's own comment, write access checked, scripts from main
+  issue_comment:
+    types:
+    - edited
+permissions: {}
+jobs:
+  rerun:
+    name: Re-run the jobs an outage failed
+    runs-on: ubuntu-latest
+    if: >-
+      github.event.issue.pull_request && github.event.sender.type != 'Bot' && github.event.comment.user.login == 'github-actions[bot]'
+      && contains(github.event.comment.body, '<!-- ci-outage -->') && contains(github.event.comment.body, '- [x] Re-run the failed jobs')
+    concurrency:
+      group: rerun-checkbox-${{ github.event.issue.number }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: write
+      issues: write
+    timeout-minutes: 5
+    steps:
+    - name: Mint pantheon-ai-bot token
+      id: app-token
+      uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+      with:
+        client-id: Iv23ligzn16vkDCWfHgc
+        private-key: ${{ secrets.GH_APP_PRIVATE_KEY }}
+        permission-actions: write
+    - name: Checkout scripts
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        ref: main
+        persist-credentials: false
+        sparse-checkout: .github/scripts
+    - name: Re-run the outage runs and update the comment
+      run: bash .github/scripts/ci-outage.sh rerun "$PR_NUMBER" "$COMMENT_ID" "$SENDER"
+      env:
+        GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        ISSUES_TOKEN: ${{ github.token }}
+        GH_REPO: ${{ github.repository }}
+        PR_NUMBER: ${{ github.event.issue.number }}
+        COMMENT_ID: ${{ github.event.comment.id }}
+        SENDER: ${{ github.event.sender.login }}

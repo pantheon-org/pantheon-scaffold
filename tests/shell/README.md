@@ -31,6 +31,8 @@ The suite needs `git`, `jq`, `tar` and mikefarah `yq` v4 on the `PATH`; GitHub-h
 
 ## A script that lives in a guide
 
+`tests/shell/retry-runnerless-workflow.bats` reads `repo-retry-runnerless.yml` and `repo-rerun-checkbox.yml` with `yq`: the token scopes, the workflows offered an outage comment, and the condition that starts the checkbox workflow ([docs/ci-outage-retry.md](../../docs/ci-outage-retry.md)).
+
 `pkl/Builtins/telemetry/tests/send-adoption-report.bats` runs the script from its asset folder, not from `.github/scripts/`, because this repository does not opt in to `telemetry`: it points `PANTHEON_SCAFFOLD` at a stand-in runner, and `curl` at a stub that answers the OIDC token request and records the report it is sent.
 
 `fnox-github-app-token-guide.bats` is the one file that does not test a script under `.github/scripts/`. It tests the mise task that

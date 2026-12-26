@@ -39,6 +39,15 @@ fn no_release_target() {
 
 const LINUX: bool = cfg!(target_os = "linux");
 
+/// The cargo command that builds `triple`: the macOS binary is linked by cargo-zigbuild on every machine.
+fn cargo_command(triple: &str) -> &'static str {
+    if triple.ends_with("-apple-darwin") {
+        "zigbuild"
+    } else {
+        "build"
+    }
+}
+
 fn script(path: &Path, body: &str) {
     std::fs::write(path, format!("#!/bin/sh\n{body}\n")).unwrap();
     settle(path);
@@ -128,11 +137,7 @@ fn a_build_runs_rustup_and_cargo_for_the_target_and_puts_the_binary_where_the_re
         log.contains(&format!("rustup target add {triple}\n")),
         "{log}"
     );
-    let command = if triple.ends_with("-apple-darwin") {
-        "zigbuild"
-    } else {
-        "build"
-    };
+    let command = cargo_command(triple);
     assert!(
         log.contains(&format!(
             "cargo {command} --release --locked -p scaffold-cli --target {triple}\n"
@@ -206,7 +211,8 @@ fn a_failing_cargo_or_rustup_is_an_error_that_names_the_command_and_its_exit_cod
     assert_eq!(
         cargo.err,
         format!(
-            "cargo build --release --locked -p scaffold-cli --target {triple} failed (exit 3)\n"
+            "cargo {} --release --locked -p scaffold-cli --target {triple} failed (exit 3)\n",
+            cargo_command(triple)
         )
     );
     assert!(!s.root.path().join("dist").exists());

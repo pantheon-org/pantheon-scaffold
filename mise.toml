@@ -78,6 +78,10 @@ run = "bash .github/scripts/update-rulesets.sh"
 description = "Show what the Agent Policy gate flags on a pull request and add the approval label: `mise run pr:approve <number>`. For a person, never an agent"
 run = "bash .github/scripts/approve-pr.sh"
 
+[tasks."pr:merge-without-agent-policy"]
+description = "Escape hatch: squash-merge a pull request stuck on Agent Policy by lifting that one required check and putting it back: `mise run pr:merge-without-agent-policy <number>`. For a person, never an agent (docs: .github/rulesets/README.md)"
+run = "bash .github/scripts/merge-without-agent-policy.sh"
+
 [tasks.build]
 description = "Build the workspace with Mitts where it is installed, cargo where it is not (docs: .agents/rules/validation.md)"
 run = "bash .github/scripts/mitts-or-cargo.sh build --workspace --locked"

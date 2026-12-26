@@ -6,6 +6,38 @@ module pantheon.scaffold.Jobs
 import "Pins.pkl"
 import "Steps.pkl"
 
+local const yaml = new YamlRenderer { omitNullProperties = true }
+
+/// The keys a step of a composite action may carry. Anything else a step holds (only `raw` can add one, such as `timeout-minutes`) is refused.
+local const compositeStepKeys: Set<String> = Set("name", "id", "if", "uses", "run", "with", "env", "continue-on-error", "working-directory", "shell")
+
+/// The shell a `run` step of a workflow gets when it names none. `shell: bash` alone would add `pipefail`, and the step would behave differently
+/// inside the action than it did in the job.
+local const workflowShell = "bash -e {0}"
+
+/// An input of a local action. `default` is what a caller that passes nothing gets; `value` is what the job that renders the action passes.
+class ActionInput {
+  description: String
+  default: String
+  value: String?
+}
+
+class ActionOutput {
+  description: String
+  value: String
+}
+
+/// Says that a job's steps after its last checkout render as the composite action `.github/actions/<name>/action.yml`, which the job calls
+/// (`options.localActions`, ADR-0082). The job itself keeps everything an action cannot hold.
+class LocalAction {
+  name: String
+  description: String
+  inputs: Mapping<String, ActionInput>
+  outputs: Mapping<String, ActionOutput> = new {}
+  /// The environment of every `run` step, so that what the action reads from its caller comes through an input. A step's own `env` wins.
+  env: Mapping<String, String> = new {}
+}
+
 class Job {
   name: String?
   `runs-on`: String = "ubuntu-latest"
@@ -19,6 +51,8 @@ class Job {
   strategy: Mapping<String, Any>?
   outputs: Mapping<String, String>?
   steps: Listing<Steps.Step>
+  /// Set to render the steps as a local composite action.
+  localAction: LocalAction?
   raw: Mapping<String, Any>?
 
   /// Every pin used by the steps of this job, in order, with repeats.
@@ -47,9 +81,71 @@ class Job {
       when (self.env != null) { env = self.env }
       when (self.strategy != null) { strategy = self.strategy }
       when (self.outputs != null) { outputs = self.outputs }
-      steps = self.steps.toList().map((s) -> s.rendered).toListing()
+      steps =
+        if (self.localAction == null) self.steps.toList().map((s) -> s.rendered).toListing()
+        else (self.steps.toList().take(checkoutSteps).map((s) -> s.rendered) + List(callStep)).toListing()
       when (self.raw != null) { ...self.raw }
     }
+
+  /// How many leading steps stay in the job when it renders a local action: all up to and including its last checkout, because the runner reads
+  /// the action from the checked-out repository.
+  local checkoutSteps: Int =
+    let (indexes = steps.toList().mapIndexed((i, s) -> if (s.pin?.action == "actions/checkout") i else -1).filter((i) -> i >= 0))
+    if (indexes.isEmpty)
+      throw("job \"\(name ?? "")\" cannot render as a local action: it has no checkout step, and the runner reads a local action from the checked-out repository.")
+    else
+      indexes.last + 1
+
+  /// The step that calls the local action.
+  local callStep: Dynamic =
+    let (self = this)
+    let (passed = self.localAction.inputs.toMap().filter((_, i) -> i.value != null))
+    new Dynamic {
+      name = self.localAction.name
+      uses = "./.github/actions/\(self.localAction.name)"
+      when (!passed.isEmpty) { `with` = passed.mapValues((_, i) -> i.value).toMapping() }
+    }
+
+  /// One step as the action holds it. Fails on what a composite action cannot hold.
+  local function actionStep(step: Steps.Step): Dynamic =
+    let (label = step.name ?? step.id ?? step.usesRef ?? "")
+    let (keys = step.rendered.toMap().keys)
+    let (other = keys.toList().filter((k) -> !compositeStepKeys.contains(k)))
+    if (!other.isEmpty)
+      throw("job \"\(name ?? "")\" cannot render as a local action: the step \"\(label)\" sets \(other.join(", ")), which a step of a composite action cannot hold.")
+    else if (yaml.renderValue(step.rendered).contains(Regex(#"\$\{\{[^}]*\bsecrets\b"#)))
+      throw("job \"\(name ?? "")\" cannot render as a local action: the step \"\(label)\" reads a secret, which an action cannot do. Keep the job inline.")
+    else
+      let (fields = step.rendered.toMap())
+      let (shared = localAction.env.toMap())
+      let (merged = if (step.run == null) fields
+        else
+          let (env = shared + (fields.getOrNull("env")?.toMap() ?? Map()))
+          let (withShell = if (fields.containsKey("shell")) fields else fields.put("shell", workflowShell))
+          if (env.isEmpty) withShell else withShell.put("env", env.toMapping()))
+      merged.toDynamic()
+
+  /// The text of `.github/actions/<name>/action.yml`, or null when the job renders its steps itself.
+  fixed actionContent: String? =
+    if (localAction == null) null
+    else if (outputs != null)
+      throw("job \"\(name ?? "")\" cannot render as a local action: its outputs name steps that would move into the action.")
+    else
+      let (moved = steps.toList().drop(checkoutSteps).map((s) -> actionStep(s)))
+      let (self = this)
+      "# Rendered by pantheon-scaffold: the steps of the \(self.localAction.name) job (options.localActions).\n"
+      + yaml.renderValue(new Dynamic {
+        name = self.localAction.name
+        description = self.localAction.description
+        inputs = self.localAction.inputs.toMap().mapValues((_, i) -> new Mapping { ["description"] = i.description; ["default"] = i.default }).toMapping()
+        when (!self.localAction.outputs.isEmpty) {
+          outputs = self.localAction.outputs.toMap().mapValues((_, o) -> new Dynamic { description = o.description; value = o.value }).toMapping()
+        }
+        runs = new Dynamic {
+          using = "composite"
+          steps = moved.toListing()
+        }
+      })
 
   local function noSuchStep(stepName: String): nothing =
     throw("preset: step \"\(stepName)\" does not exist in job \"\(name ?? "")\". Steps: \(stepNames.sort().join(", "))")

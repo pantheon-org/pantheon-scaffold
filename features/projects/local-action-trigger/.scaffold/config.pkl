@@ -1,0 +1,16 @@
+amends "@PACKAGE@/Config.pkl"
+import "@PACKAGE@/Builtins.pkl"
+import "@PACKAGE@/Presets.pkl"
+
+options {
+  ecosystem = "typescript"
+  runnerVersion = "0.1.9"
+  localActions { "agnix" }
+}
+
+workflows = Presets.amendWorkflow(Builtins.standardWorkflows(options), "analysis", (w) -> (w) { on { ["pull_request_target"] = null } })
+
+files {
+  ...Builtins.standardFiles(options)
+  ...Builtins.toolingFiles(options)
+}

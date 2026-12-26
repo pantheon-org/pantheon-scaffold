@@ -1,0 +1,15 @@
+amends "@PACKAGE@/Config.pkl"
+import "@PACKAGE@/Builtins.pkl"
+import "@PACKAGE@/Presets.pkl"
+options {
+  ecosystem = "typescript"
+  runnerVersion = "0.1.9"
+  localActions { "agnix" }
+}
+
+workflows = Presets.amendWorkflow(Builtins.standardWorkflows(options), "analysis", (w) -> w.amendJob("agnix", (j) -> j.amendStep("Lint", (s) -> (s) { env { ["KEY"] = "${{ secrets.SOME_KEY }}" } })))
+
+files {
+  ...Builtins.standardFiles(options)
+  ...Builtins.toolingFiles(options)
+}

@@ -338,6 +338,9 @@ class Options {
   /// an error that names both. A name that is not a builtin, or one listed twice, is an error. Only the aggregators read it: calling a single builtin
   /// function (`rustCi(opts)`) still renders it, and not spreading an aggregator is not leaving its builtins out.
   without: Listing<String> = new {}
+  /// The builtins whose job steps render as a composite action under `.github/actions/<builtin>/`, which the job calls, with the builtin's
+  /// scripts beside it (ADR-0082). Only `agnix` can be named. Empty by default: every step renders in its workflow.
+  localActions: Listing<String> = new {}
   /// How the workflows of a group of builtins are laid out, by recipe name. `merged` (the default for every recipe, and for a recipe not listed) renders
   /// one workflow file for the recipe, with a job for each builtin that is present. `separate` renders one workflow file for each builtin. The recipes are
   /// `analysis` (zizmor, agnix, aislop, plumber and ctxharness as `analysis.yml`) and `testing` (rust-ci, inline-scripts and scaffold-check as `testing.yml`;
@@ -555,7 +558,19 @@ local generated: Map<String, GenFiles.GenFile> =
       addedJobs = w.addedJobs
       removedJobs = w.removedJobs
     })
+  + actionFiles
   + files.toMap()
+
+/// The composite action of every job that renders its steps as one (`options.localActions`).
+local actionFiles: Map<String, GenFiles.GenFile> =
+  workflows.toMap().values
+    .flatMap((w) -> w.jobs.toMap().values)
+    .filter((j) -> j.localAction != null)
+    .fold(Map(), (files, j) ->
+      files.put(".github/actions/\(j.localAction.name)/action.yml", new GenFiles.GenFile {
+        content = j.actionContent
+        builtins = List(j.localAction.name)
+      }))
 
 contract: Dynamic = new Dynamic {
   schemaVersion = module.schemaVersion

@@ -259,6 +259,21 @@ local function prIssueProblem(opts: Config.Options, without: List<String>): Stri
   else if (!opts.prIssue && opts.prIssueRefs != "enforce")
     "options.prIssueRefs is \"\(opts.prIssueRefs)\" but options.prIssue is false: the Refs check is part of the pr-issue job. Set prIssue = true, or remove prIssueRefs."
   else
+    localActionsProblem(opts, without)
+
+/// The builtins whose steps can render as a local action.
+local localActionBuiltins: List<String> = List("agnix")
+
+/// What is wrong with the `localActions` option, or null.
+local function localActionsProblem(opts: Config.Options, without: List<String>): String? =
+  let (named = opts.localActions.toList())
+  let (unsupported = named.findOrNull((n) -> !localActionBuiltins.contains(n)))
+  let (leftOut = named.findOrNull((n) -> without.contains(n)))
+  if (unsupported != null)
+    "options.localActions names \"\(unsupported)\", which cannot be rendered as a local action. Supported: \(localActionBuiltins.join(", "))."
+  else if (leftOut != null)
+    "options.localActions names \"\(leftOut)\" but options.without leaves it out. Remove one of the two."
+  else
     actionsLockProblem(opts, without)
 
 /// What is wrong with the `actionsLock` option, or null. The toggle with its builtin left out is an error rather than a check that silently

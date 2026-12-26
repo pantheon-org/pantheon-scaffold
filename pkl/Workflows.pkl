@@ -108,12 +108,19 @@ class Workflow {
     if (removedJobs.isEmpty) header
     else (if (header == null) "" else header + "\n\n") + "A Preset removed: \(removedJobs.join(", "))."
 
+  /// The events that run the workflow file of the default branch. A job there that checks out a pull request's head would load a local action
+  /// from that untrusted tree while holding the default branch's token and secrets, so these workflows keep their steps inline.
+  local untrustedTriggers: List<String> = List("pull_request_target", "workflow_run", "issue_comment")
+
   /// The workflow file's text: the header comment, then the YAML. A workflow with `pathCategories` gains the `changes` classifier job and
   /// every one of its jobs is gated on those categories with a job-level `if:`.
   fixed rendered: String =
     let (self = this)
     let (categories = self.pathCategories)
-    if (categories != null && self.jobs.containsKey("changes"))
+    let (exposed = untrustedTriggers.filter((t) -> self.on.containsKey(t)))
+    if (!exposed.isEmpty && self.jobs.toMap().values.any((j) -> j.localAction != null))
+      throw("workflow \"\(self.name)\" runs on \(exposed.join(", ")), so its jobs cannot render as local actions: a job that checks out a pull request would run that pull request's action with the default branch's token.")
+    else if (categories != null && self.jobs.containsKey("changes"))
       throw("workflow \"\(self.name)\" has a job called \"changes\", the id of the classifier job its path policy adds. Rename the job, or clear pathCategories.")
     else
       let (policy = if (categories != null) new Mapping { ["changes"] = PathPolicy.changesJob(categories.toList()) }.toMap() else new Mapping {}.toMap())

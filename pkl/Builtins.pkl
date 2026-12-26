@@ -130,7 +130,7 @@ function baseFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
 function toolingFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
   let (p = Presence.forOptions(opts))
   new {
-    when (p.has("agnix")) { ...ownedBy("agnix", agnixBuiltin.toolingFiles()) }
+    when (p.has("agnix")) { ...ownedBy("agnix", agnixBuiltin.toolingFiles(opts)) }
     when (p.has("plumber") && opts.plumberComments) { ...ownedBy("plumber", plumberBuiltin.toolingFiles()) }
     when (p.has("secrets")) { ...ownedBy("secrets", secretsBuiltin.toolingFiles(opts)) }
     when (p.has("ctxharness")) { ...ownedBy("ctxharness", ctxharnessBuiltin.toolingFiles(opts)) }

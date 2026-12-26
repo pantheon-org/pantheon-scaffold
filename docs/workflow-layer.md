@@ -801,7 +801,15 @@ options {
 
 A Preset changes a step the same way with the option on or off: the action is rendered from the job's steps after Presets have applied. A step a composite action cannot hold (one that reads `secrets`, or sets a key such as `timeout-minutes`), a job with no checkout or with `outputs`, and a workflow that runs on `pull_request_target`, `workflow_run` or `issue_comment` stop the render with a message.
 
-Two things differ in the action. agnix is not left on `PATH` for the steps that follow in the job, so a step that runs it starts with `export PATH="$RUNNER_TEMP/agnix:$PATH"`. And actionlint does not check the steps of a composite action ([#911](https://github.com/pantheon-org/pantheon-scaffold/issues/911)). The updaters and the changed-path policy do not know about rendered actions yet ([#912](https://github.com/pantheon-org/pantheon-scaffold/issues/912)).
+One thing differs in the action: agnix is not left on `PATH` for the steps that follow in the job, so a step that runs it starts with `export PATH="$RUNNER_TEMP/agnix:$PATH"`.
+
+While an action is rendered, three more things follow from the option:
+
+| What | How |
+|---|---|
+| Shell errors | actionlint does not check the steps of a composite action, so the `inline-scripts` job runs `.github/scripts/check-action-shell.sh`, which runs `shellcheck` over every `bash` or `sh` `run` block of `.github/actions/*/action.yml`, your own actions included. Leaving `inline-scripts` out while an action is rendered is an error |
+| Updaters | Renovate is turned off for the rendered `action.yml`, as for the workflow files. Dependabot's `github-actions` entry looks at the root directory, which does not include `.github/actions/` |
+| Changed paths | A change to the action runs the job that calls it: the job's categories include `workflows`, which covers `.github/` |
 
 ## Cancelling the run when a job fails
 

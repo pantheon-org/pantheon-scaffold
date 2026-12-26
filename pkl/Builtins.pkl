@@ -132,6 +132,7 @@ function toolingFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
   let (p = Presence.forOptions(opts))
   new {
     when (p.has("agnix")) { ...ownedBy("agnix", agnixBuiltin.toolingFiles(opts)) }
+    when (p.has("inline-scripts") && !opts.localActions.isEmpty) { ...ownedBy("inline-scripts", inlineScriptsBuiltin.actionFiles()) }
     when (p.has("aislop")) { ...ownedBy("aislop", aislopBuiltin.toolingFiles()) }
     when (p.has("plumber") && opts.plumberComments) { ...ownedBy("plumber", plumberBuiltin.toolingFiles()) }
     when (p.has("secrets")) { ...ownedBy("secrets", secretsBuiltin.toolingFiles(opts)) }
@@ -302,9 +303,10 @@ function renovate(opts: Config.Options): GenFiles.GenFile =
   let (workflows = standardWorkflows(opts).keys.toList() + (if (p.has("upgrade")) List("upgrade-scaffold") else List()))
   let (others = (if (p.has("mise")) List(".mise.toml") else List()) + (if (p.has("rust-toolchain")) List("rust-toolchain.toml") else List())
     + (if (p.has("aislop")) List(".github/aislop/package.json") else List()))
+  let (actions = opts.localActions.toList().map((n) -> ".github/actions/\(n)/action.yml"))
   renovateBuiltin.file(
     opts,
-    workflows.map((k) -> WorkflowNames.pathOf(k)) + others,
+    workflows.map((k) -> WorkflowNames.pathOf(k)) + actions + others,
     p.hasRust() || opts.binary,
     opts.githubActionsUpdates(workflowLeftOut(opts))
   )

@@ -97,7 +97,7 @@ pub fn raw_eval(config: &Path) -> Result<Value, String> {
     eval_contract_json(config, &root(), &opts).map_err(|e| e.to_string())
 }
 
-/// Where the package renders the workflow with this key, read from `pkl/WorkflowNames.pkl` (ADR-0084). A key the table does not hold is
+/// Where the package renders the workflow with this key, read from `pkl/WorkflowNames.pkl` (ADR-0083). A key the table does not hold is
 /// its own file name.
 ///
 /// # Panics
@@ -116,7 +116,7 @@ pub fn workflow_path(key: &str) -> String {
     format!("{WORKFLOWS_PREFIX}{file}.yml")
 }
 
-/// `text` with the grouped workflow names of ADR-0084 put back: its `name:` line and every `<file>.yml` it mentions, for a
+/// `text` with the grouped workflow names of ADR-0083 put back: its `name:` line and every `<file>.yml` it mentions, for a
 /// comparison with a pinned upstream copy, which predates them.
 ///
 /// # Panics

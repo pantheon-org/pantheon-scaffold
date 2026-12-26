@@ -465,6 +465,8 @@ pub fn verbatim_presets_of(
 
 #[cfg(test)]
 mod tests {
+    use crate::workflow_path;
+
     use super::*;
     use crate::contract::parse_contract;
     use crate::testutil::put;
@@ -690,7 +692,7 @@ mod tests {
         put(dir.path(), "z.toml", "z = 0\n");
         put(
             dir.path(),
-            ".github/workflows/ci.yml",
+            workflow_path!("ci.yml"),
             "name: \"CI\"\n\"on\": push\njobs: {test: {timeout-minutes: 10}}\n",
         );
         put(dir.path(), "own.md", "mine\n");
@@ -698,7 +700,7 @@ mod tests {
             ("same.toml", "owned", "x = 1\n"),
             ("old.toml", "owned", "x = 1\n"),
             ("z.toml", "owned", "z = 1\n"),
-            (".github/workflows/ci.yml", "owned", WORKFLOW),
+            (workflow_path!("ci.yml"), "owned", WORKFLOW),
             ("fresh.toml", "owned", "n = 1\n"),
         ]);
         let r = classify(&c, dir.path()).unwrap();
@@ -706,7 +708,7 @@ mod tests {
         assert_eq!(
             r.adopt_accepting_drifted().into_iter().collect::<Vec<_>>(),
             vec![
-                ".github/workflows/ci.yml".to_owned(),
+                workflow_path!("ci.yml").to_owned(),
                 "old.toml".to_owned(),
                 "z.toml".to_owned()
             ],
@@ -714,7 +716,7 @@ mod tests {
         );
         assert_eq!(
             r.adopt().into_iter().collect::<Vec<_>>(),
-            vec![".github/workflows/ci.yml".to_owned()],
+            vec![workflow_path!("ci.yml").to_owned()],
             "adopt() itself is unchanged"
         );
     }
@@ -756,17 +758,17 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         put(
             dir.path(),
-            ".github/workflows/ci.yml",
+            workflow_path!("ci.yml"),
             "name: \"CI\"\n\"on\": push\njobs: {test: {timeout-minutes: 10}}\n",
         );
-        let c = contract(&[(".github/workflows/ci.yml", "owned", WORKFLOW)]);
+        let c = contract(&[(workflow_path!("ci.yml"), "owned", WORKFLOW)]);
         let r = classify(&c, dir.path()).unwrap();
-        let e = find(&r, ".github/workflows/ci.yml");
+        let e = find(&r, workflow_path!("ci.yml"));
         assert_eq!(e.class, Class::Identical);
         assert!(e.text_differs);
         assert_eq!(
             r.adopt().into_iter().collect::<Vec<_>>(),
-            vec![".github/workflows/ci.yml".to_owned()]
+            vec![workflow_path!("ci.yml").to_owned()]
         );
     }
 
@@ -775,12 +777,12 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         put(
             dir.path(),
-            ".github/workflows/ci.yml",
+            workflow_path!("ci.yml"),
             &WORKFLOW.replace("10", "20"),
         );
-        let c = contract(&[(".github/workflows/ci.yml", "owned", WORKFLOW)]);
+        let c = contract(&[(workflow_path!("ci.yml"), "owned", WORKFLOW)]);
         let r = classify(&c, dir.path()).unwrap();
-        let e = find(&r, ".github/workflows/ci.yml");
+        let e = find(&r, workflow_path!("ci.yml"));
         assert_eq!(e.class, Class::Drifted);
         assert_eq!(
             e.differences,
@@ -823,7 +825,7 @@ mod tests {
         let c = contract(&[
             ("SECURITY.md", "seed", "theirs\n"),
             ("CONTRIBUTING.md", "seed", "x\n"),
-            (".github/workflows/release.yml", "external", ""),
+            (workflow_path!("release.yml"), "external", ""),
         ]);
         let r = classify(&c, dir.path()).unwrap();
         assert_eq!(
@@ -831,7 +833,7 @@ mod tests {
             vec![
                 ("SECURITY.md".into(), "seed-kept"),
                 ("CONTRIBUTING.md".into(), "new"),
-                (".github/workflows/release.yml".into(), "external"),
+                (workflow_path!("release.yml").into(), "external"),
             ]
         );
         assert!(r.drifted().is_empty() && r.adopt().is_empty());
@@ -843,7 +845,7 @@ mod tests {
         put(dir.path(), "README.md", "r\n");
         put(dir.path(), "a.toml", "x = 1\n");
         put(dir.path(), "src/main.rs", "fn main() {}\n");
-        put(dir.path(), ".github/workflows/ci.yml", "name: CI\n");
+        put(dir.path(), workflow_path!("ci.yml"), "name: CI\n");
         put(dir.path(), ".github/scripts/deep/run.sh", "echo\n");
         put(dir.path(), ".git/config", "[core]\n");
         put(dir.path(), ".pkl-gen/manifest.json", "{}\n");
@@ -859,7 +861,7 @@ mod tests {
             per_repo,
             vec![
                 ".github/scripts/deep/run.sh",
-                ".github/workflows/ci.yml",
+                workflow_path!("ci.yml"),
                 "README.md"
             ]
         );
@@ -904,12 +906,12 @@ mod tests {
     #[test]
     fn a_preset_is_named_after_the_file_stem_and_never_after_a_file_that_is_there() {
         let dir = tempfile::tempdir().unwrap();
-        put(dir.path(), ".github/workflows/ci.yml", "x: 1\n");
+        put(dir.path(), workflow_path!("ci.yml"), "x: 1\n");
         put(dir.path(), "ci.toml", "x = 1\n");
         put(dir.path(), ".gitignore", "a\n");
         put(dir.path(), ".scaffold/presets/ci.pkl", "mine\n");
         let c = contract(&[
-            (".github/workflows/ci.yml", "owned", "x: 2\n"),
+            (workflow_path!("ci.yml"), "owned", "x: 2\n"),
             ("ci.toml", "owned", "x = 2\n"),
             (".gitignore", "owned", "b\n"),
         ]);
@@ -924,7 +926,7 @@ mod tests {
                 "presets/gitignore.pkl"
             ]
         );
-        assert_eq!(presets[0].target, ".github/workflows/ci.yml");
+        assert_eq!(presets[0].target, workflow_path!("ci.yml"));
     }
 
     #[test]
@@ -1005,7 +1007,7 @@ mod tests {
 
     #[test]
     fn the_stem_drops_the_directory_the_dots_and_what_a_preset_path_does_not_allow() {
-        assert_eq!(stem(".github/workflows/sync-labels.yml"), "sync-labels");
+        assert_eq!(stem(workflow_path!("sync-labels.yml")), "sync-labels");
         assert_eq!(stem(".gitignore"), "gitignore");
         assert_eq!(stem("Dockerfile"), "Dockerfile");
         assert_eq!(stem("a b.toml"), "a-b");

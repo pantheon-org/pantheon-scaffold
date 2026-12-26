@@ -4,12 +4,13 @@
 //! `check` and `render` warn when a repository ships one and renders no `audit-skill.yml` (docs/migrate.md#skills-the-repository-ships).
 //! Reads the folders only; it never changes a verdict.
 
+use crate::workflow_path;
 use std::path::Path;
 
 use crate::contract::Contract;
 
 /// The workflow `options.skills` adds, and so the file that says whether the repository opted in.
-const AUDIT_WORKFLOW: &str = ".github/workflows/ci-audit-skill.yml";
+const AUDIT_WORKFLOW: &str = workflow_path!("ci-audit-skill.yml");
 
 /// The skills a repository's folders show, each list in name order.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -59,6 +60,8 @@ pub fn warnings(contract: &Contract, root: &Path) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
+    use crate::workflow_path;
+
     use super::*;
     use crate::contract::parse_contract;
     use serde_json::json;
@@ -124,7 +127,7 @@ mod tests {
     fn a_repository_that_audits_its_skill_does_not_warn() {
         let dir = tempfile::tempdir().unwrap();
         skill(dir.path(), "skills/x");
-        let contract = contract(&[".github/workflows/ci-audit-skill.yml"]);
+        let contract = contract(&[workflow_path!("ci-audit-skill.yml")]);
         assert!(warnings(&contract, dir.path()).is_empty());
     }
 

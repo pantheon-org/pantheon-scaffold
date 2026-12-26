@@ -1,6 +1,8 @@
 //! A renamed workflow (ADR-0082) through the real binary, with a fake `pkl` on the PATH whose contract lists one former name.
 //! What counts as a stale listener is tested in `scaffold_core::renamed_workflows`.
 
+use scaffold_core::paths::WORKFLOWS_DIR;
+use scaffold_core::workflow_path;
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use std::process::Command;
@@ -21,13 +23,13 @@ fn setup() -> (tempfile::TempDir, tempfile::TempDir) {
     std::fs::set_permissions(&pkl, std::fs::Permissions::from_mode(0o755)).unwrap();
     let repo = tempfile::tempdir().unwrap();
     std::fs::create_dir_all(repo.path().join(".scaffold")).unwrap();
-    std::fs::create_dir_all(repo.path().join(".github/workflows")).unwrap();
+    std::fs::create_dir_all(repo.path().join(WORKFLOWS_DIR)).unwrap();
     std::fs::write(
         repo.path().join(".scaffold/config.pkl"),
         "amends \"x\"\nreleaseAutomerge = \"variable\"\n",
     )
     .unwrap();
-    std::fs::write(repo.path().join(".github/workflows/mine.yml"), LISTENER).unwrap();
+    std::fs::write(repo.path().join(workflow_path!("mine.yml")), LISTENER).unwrap();
     (bin, repo)
 }
 
@@ -79,7 +81,7 @@ fn render_warns_and_strict_render_refuses() {
 fn check_passes_once_the_listener_names_the_new_workflow() {
     let (bin, repo) = setup();
     let listener = LISTENER.replace("Rust CI", "CI: Rust");
-    std::fs::write(repo.path().join(".github/workflows/mine.yml"), listener).unwrap();
+    std::fs::write(repo.path().join(workflow_path!("mine.yml")), listener).unwrap();
     let (code, err) = run(bin.path(), repo.path(), &["check"]);
     assert!(!err.contains("listener"), "{code} {err}");
 }

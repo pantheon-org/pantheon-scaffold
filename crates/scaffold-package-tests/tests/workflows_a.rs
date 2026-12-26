@@ -1,6 +1,8 @@
 //! Ported from `runner/test/workflows-a.test.ts`: the first six workflows and the four config files they use, against the pinned
 //! pantheon-adr copies.
 
+use scaffold_core::paths::WORKFLOWS_PREFIX;
+use scaffold_core::workflow_path;
 use scaffold_package_tests::pkg::{
     actionlint, content, expect_pins, file, git_blob_sha, jobs, mode, paths, read, render,
     ungrouped, unpin, upstream_json, with_root_config_paths, without_path_policy,
@@ -72,12 +74,12 @@ fn wave_a_renders_the_six_workflows_the_config_files_they_use_the_seeds_and_the_
             ".github/labels.txt",
             ".github/plumber.yaml",
             ".github/pull_request_template.md",
-            ".github/workflows/ci-commit-types.yml",
-            ".github/workflows/pr-auto-rebase.yml",
-            ".github/workflows/pr-conventional-commits.yml",
-            ".github/workflows/release-automerge.yml",
-            ".github/workflows/repo-sync-labels.yml",
-            ".github/workflows/scan-plumber.yml",
+            workflow_path!("ci-commit-types.yml"),
+            workflow_path!("pr-auto-rebase.yml"),
+            workflow_path!("pr-conventional-commits.yml"),
+            workflow_path!("release-automerge.yml"),
+            workflow_path!("repo-sync-labels.yml"),
+            workflow_path!("scan-plumber.yml"),
         ]
     );
 }
@@ -385,12 +387,7 @@ fn actionlint_is_clean_on_the_six_rendered_workflows() {
         .as_array()
         .unwrap()
         .iter()
-        .filter(|f| {
-            f["path"]
-                .as_str()
-                .unwrap()
-                .starts_with(".github/workflows/")
-        })
+        .filter(|f| f["path"].as_str().unwrap().starts_with(WORKFLOWS_PREFIX))
         .map(|f| (f["path"].as_str().unwrap(), f["content"].as_str().unwrap()))
         .collect();
     assert_eq!(workflows.len(), 6);
@@ -418,7 +415,7 @@ const TARGET: &str = "conventionalCommitsEvent = \"pull_request_target\"";
 
 fn title_workflow(extra: &str) -> String {
     render_composition(&[], extra)
-        .remove(".github/workflows/pr-conventional-commits.yml")
+        .remove(workflow_path!("pr-conventional-commits.yml"))
         .expect("the title workflow is rendered")
 }
 

@@ -5,6 +5,8 @@
 //!
 //! `trustedOwners` belongs to another control (`actionsMustBePinnedByCommitSha`, a pinning exemption) and is not a source rule.
 
+use scaffold_core::paths::WORKFLOWS_PREFIX;
+use scaffold_core::workflow_path;
 use scaffold_package_tests::parse_yaml;
 use scaffold_package_tests::pkg::{content, eval, paths, render, root};
 use scaffold_package_tests::repo::temp_dir;
@@ -24,7 +26,7 @@ const UNUSED_ON_PURPOSE: [(&str, &str); 0] = [];
 fn workflow_texts(contract: &Value) -> Vec<String> {
     paths(contract)
         .into_iter()
-        .filter(|p| p.starts_with(".github/workflows/") && p.ends_with(".yml"))
+        .filter(|p| p.starts_with(WORKFLOWS_PREFIX) && p.ends_with(".yml"))
         .filter(|p| contract_has_content(contract, p))
         .map(|p| content(contract, &p).to_string())
         .collect()
@@ -85,7 +87,7 @@ fn upgrade_workflow() -> String {
     let config = dir.path().join("upgrade.pkl");
     std::fs::write(&config, text).unwrap();
     let contract = eval(&config).expect("the upgrade workflow renders");
-    content(&contract, ".github/workflows/upgrade.yml").to_string()
+    content(&contract, workflow_path!("upgrade.yml")).to_string()
 }
 
 fn all_used() -> BTreeSet<String> {

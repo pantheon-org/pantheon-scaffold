@@ -157,6 +157,8 @@ pub fn removed_jobs(contract: &crate::contract::Contract) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
+    use crate::workflow_path;
+
     use super::*;
     use crate::testutil::put;
 
@@ -173,8 +175,8 @@ mod tests {
         let c = crate::contract::parse_contract(&serde_json::json!({
             "schemaVersion": 4,
             "files": [
-                {"path": ".github/workflows/ci-rust.yml", "class": "owned", "mode": "0644", "content": "x", "replacedJobs": ["build-test", "lint"]},
-                {"path": ".github/workflows/scan-zizmor.yml", "class": "owned", "mode": "0644", "content": "x"}
+                {"path": workflow_path!("ci-rust.yml"), "class": "owned", "mode": "0644", "content": "x", "replacedJobs": ["build-test", "lint"]},
+                {"path": workflow_path!("scan-zizmor.yml"), "class": "owned", "mode": "0644", "content": "x"}
             ],
             "pins": [],
             "escapeHatch": {"uses": 0, "constructs": 0}
@@ -194,9 +196,9 @@ mod tests {
         let c = crate::contract::parse_contract(&serde_json::json!({
             "schemaVersion": 4,
             "files": [
-                {"path": ".github/workflows/ci-rust.yml", "class": "owned", "mode": "0644", "content": "x", "addedJobs": ["extra", "docs"]},
-                {"path": ".github/workflows/scan-zizmor.yml", "class": "owned", "mode": "0644", "content": "x", "addedJobs": []},
-                {"path": ".github/workflows/ci-testing.yml", "class": "owned", "mode": "0644", "content": "x", "addedJobs": ["more"]}
+                {"path": workflow_path!("ci-rust.yml"), "class": "owned", "mode": "0644", "content": "x", "addedJobs": ["extra", "docs"]},
+                {"path": workflow_path!("scan-zizmor.yml"), "class": "owned", "mode": "0644", "content": "x", "addedJobs": []},
+                {"path": workflow_path!("ci-testing.yml"), "class": "owned", "mode": "0644", "content": "x", "addedJobs": ["more"]}
             ],
             "pins": [],
             "escapeHatch": {"uses": 0, "constructs": 0}
@@ -217,7 +219,7 @@ mod tests {
         let c = crate::contract::parse_contract(&serde_json::json!({
             "schemaVersion": 4,
             "files": [
-                {"path": ".github/workflows/ci-rust.yml", "class": "owned", "mode": "0644", "content": "x", "replacedJobs": ["build-test"]}
+                {"path": workflow_path!("ci-rust.yml"), "class": "owned", "mode": "0644", "content": "x", "replacedJobs": ["build-test"]}
             ],
             "pins": [],
             "escapeHatch": {"uses": 0, "constructs": 0}
@@ -231,9 +233,9 @@ mod tests {
         let c = crate::contract::parse_contract(&serde_json::json!({
             "schemaVersion": 4,
             "files": [
-                {"path": ".github/workflows/ci-testing.yml", "class": "owned", "mode": "0644", "content": "x", "removedJobs": ["inline-scripts", "scaffold-check"]},
-                {"path": ".github/workflows/scan-zizmor.yml", "class": "owned", "mode": "0644", "content": "x", "removedJobs": []},
-                {"path": ".github/workflows/scan-analysis.yml", "class": "owned", "mode": "0644", "content": "x", "removedJobs": ["agnix"]}
+                {"path": workflow_path!("ci-testing.yml"), "class": "owned", "mode": "0644", "content": "x", "removedJobs": ["inline-scripts", "scaffold-check"]},
+                {"path": workflow_path!("scan-zizmor.yml"), "class": "owned", "mode": "0644", "content": "x", "removedJobs": []},
+                {"path": workflow_path!("scan-analysis.yml"), "class": "owned", "mode": "0644", "content": "x", "removedJobs": ["agnix"]}
             ],
             "pins": [],
             "escapeHatch": {"uses": 0, "constructs": 0}
@@ -254,7 +256,7 @@ mod tests {
         let c = crate::contract::parse_contract(&serde_json::json!({
             "schemaVersion": 4,
             "files": [
-                {"path": ".github/workflows/ci-rust.yml", "class": "owned", "mode": "0644", "content": "x", "addedJobs": ["extra"]}
+                {"path": workflow_path!("ci-rust.yml"), "class": "owned", "mode": "0644", "content": "x", "addedJobs": ["extra"]}
             ],
             "pins": [],
             "escapeHatch": {"uses": 0, "constructs": 0}

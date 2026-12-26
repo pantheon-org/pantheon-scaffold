@@ -1,6 +1,8 @@
 //! Every `workflow_run` listener of this repository waits for a workflow that exists. A name that matches none never fires, and
 //! nothing else fails: the checks notice and the bot failure reports would only stay quiet.
 
+use scaffold_core::paths::WORKFLOWS_DIR;
+use scaffold_core::paths::WORKFLOWS_PREFIX;
 use scaffold_package_tests::pkg::{read, root};
 
 /// The one name no workflow here has: release-bump also waits for the name a consumer's own release workflow keeps (#392).
@@ -14,7 +16,7 @@ fn unquote(value: &str) -> String {
 }
 
 fn workflows() -> Vec<(String, String)> {
-    std::fs::read_dir(root().join(".github/workflows"))
+    std::fs::read_dir(root().join(WORKFLOWS_DIR))
         .expect("the workflows folder")
         .map(|entry| {
             entry
@@ -25,7 +27,7 @@ fn workflows() -> Vec<(String, String)> {
         })
         .filter(|name| name.ends_with(".yml"))
         .map(|name| {
-            let text = read(&format!(".github/workflows/{name}"));
+            let text = read(&format!("{WORKFLOWS_PREFIX}{name}"));
             (name, text)
         })
         .collect()

@@ -4,6 +4,9 @@
 //! installation holds. So a new permission on the App is safe only if each mint step, here and in what the Builtins render for other repositories, asks for
 //! exactly what it needs. This test is that check; it runs on every pull request.
 
+use scaffold_core::paths::WORKFLOWS_DIR;
+use scaffold_core::paths::WORKFLOWS_PREFIX;
+use scaffold_core::workflow_path;
 use scaffold_package_tests::pkg::root;
 use scaffold_package_tests::presence::render;
 use scaffold_package_tests::workflow::{Workflow, uses_of};
@@ -13,8 +16,8 @@ const MINT: &str = "actions/create-github-app-token@";
 /// The workflows that may ask for the `workflows` permission: one pushes the rendered workflow files of a pin update, the other rebases a pull
 /// request whose branch changes a workflow file (GitHub refuses that update without the permission).
 const MAY_WRITE_WORKFLOWS: [&str; 2] = [
-    ".github/workflows/pr-auto-rebase.yml",
-    ".github/workflows/repo-update-pins.yml",
+    workflow_path!("pr-auto-rebase.yml"),
+    workflow_path!("repo-update-pins.yml"),
 ];
 
 /// The `permission-*` inputs of a mint step.
@@ -65,11 +68,11 @@ fn check(name: &str, steps: &[Value], may_write_workflows: bool) {
 #[test]
 fn every_mint_step_of_the_workflows_of_this_repository_names_its_permissions() {
     let mut seen = 0;
-    for entry in std::fs::read_dir(root().join(".github/workflows"))
+    for entry in std::fs::read_dir(root().join(WORKFLOWS_DIR))
         .unwrap()
         .flatten()
     {
-        let name = format!(".github/workflows/{}", entry.file_name().to_string_lossy());
+        let name = format!("{WORKFLOWS_PREFIX}{}", entry.file_name().to_string_lossy());
         if !name.ends_with(".yml") {
             continue;
         }
@@ -89,7 +92,7 @@ fn every_mint_step_that_the_builtins_render_for_other_repositories_names_its_per
     let mut seen = 0;
     for (path, text) in files
         .iter()
-        .filter(|(p, _)| p.starts_with(".github/workflows/") && p.ends_with(".yml"))
+        .filter(|(p, _)| p.starts_with(WORKFLOWS_PREFIX) && p.ends_with(".yml"))
     {
         if !text.contains(MINT) {
             continue;

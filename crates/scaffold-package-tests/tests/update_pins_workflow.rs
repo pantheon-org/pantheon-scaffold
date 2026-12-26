@@ -6,12 +6,13 @@
 //! the dry-run twin of `update`. The tests that pinned "one tool, no mise" were rescoped in #162 to the `update` job, where the reason for them still holds.
 
 use regex::Regex;
+use scaffold_core::workflow_path;
 use scaffold_package_tests::workflow::{Workflow, needs, run_of, steps_of, uses_of};
 use serde_json::{Value, json};
 use std::sync::LazyLock;
 
 static WF: LazyLock<Workflow> =
-    LazyLock::new(|| Workflow::load(".github/workflows/repo-update-pins.yml"));
+    LazyLock::new(|| Workflow::load(workflow_path!("repo-update-pins.yml")));
 
 /// The condition of everything that writes: not a manual dry run. A schedule event has no inputs, so it is not a dry run.
 const NOT_DRY: &str = "${{ !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}";

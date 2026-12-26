@@ -2,12 +2,13 @@
 //! (`options.telemetry`), so a consumer that does not opt in gets nothing. The job holds no secret and only `contents: read` plus
 //! `id-token: write`, so a change that widens it fails here.
 
+use scaffold_core::workflow_path;
 use scaffold_package_tests::parse_yaml;
 use scaffold_package_tests::pkg::{actionlint, content, eval, root};
 use scaffold_package_tests::repo::temp_dir;
 use serde_json::Value;
 
-const WORKFLOW: &str = ".github/workflows/repo-telemetry.yml";
+const WORKFLOW: &str = workflow_path!("repo-telemetry.yml");
 const SCRIPT: &str = ".github/scripts/send-adoption-report.sh";
 
 fn render(options: &str) -> Result<Value, String> {

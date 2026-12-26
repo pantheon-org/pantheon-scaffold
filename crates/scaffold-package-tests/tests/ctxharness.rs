@@ -3,12 +3,13 @@
 //! trigger, permission, pin or guard cannot move without a test failing, and check that it can never fail the build.
 //! pkl/Builtins/ctxharness/tests/ctxharness-report.bats covers the script.
 
+use scaffold_core::workflow_path;
 use scaffold_package_tests::parse_yaml;
 use scaffold_package_tests::pkg::{actionlint, content, eval, file, mode, paths, read, root};
 use scaffold_package_tests::repo::temp_dir;
 use serde_json::{Value, json};
 
-const WORKFLOW: &str = ".github/workflows/ci-agent-docs.yml";
+const WORKFLOW: &str = workflow_path!("ci-agent-docs.yml");
 const SCRIPT: &str = ".github/scripts/ctxharness-report.sh";
 const ISSUES_SCRIPT: &str = ".github/scripts/ctxharness-file-issues.sh";
 const SEED: &str = ".github/ctxharness.yml";

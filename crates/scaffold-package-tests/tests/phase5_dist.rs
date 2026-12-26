@@ -3,6 +3,7 @@
 //! structure and scaffold-check is compared with the consumer-check sample that docs/check-in-ci.md describes.
 
 use regex::Regex;
+use scaffold_core::workflow_path;
 use scaffold_package_tests::pkg::{
     content, expect_pins, file, read, render_separate, ungrouped, unpin,
 };
@@ -13,8 +14,8 @@ use std::sync::LazyLock;
 static ADR: LazyLock<Value> = LazyLock::new(|| render_separate("real-workflows-pantheon-adr"));
 static KIT: LazyLock<Value> =
     LazyLock::new(|| render_separate("real-workflows-pantheon-agentic-harness-dev-kit"));
-const DIST: &str = ".github/workflows/release-dist-check.yml";
-const CHECK: &str = ".github/workflows/ci-scaffold-check.yml";
+const DIST: &str = workflow_path!("release-dist-check.yml");
+const CHECK: &str = workflow_path!("ci-scaffold-check.yml");
 
 fn has_file(contract: &Value, path: &str) -> bool {
     contract["files"]
@@ -76,7 +77,7 @@ fn dist_check_yml_runs_dist_generate_check_on_a_pull_request_a_push_to_main_or_b
     }));
     let paths = parsed["on"]["pull_request"]["paths"].as_array().unwrap();
     assert!(paths.contains(&json!("dist-workspace.toml")));
-    assert!(paths.contains(&json!(".github/workflows/release.yml")));
+    assert!(paths.contains(&json!(workflow_path!("release.yml"))));
 }
 
 #[test]

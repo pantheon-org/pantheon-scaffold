@@ -109,6 +109,8 @@ fn check_with(
 
 #[cfg(test)]
 mod tests {
+    use crate::workflow_path;
+
     use super::*;
     use crate::contract::{Mode, Pin};
     use crate::testutil::{contract_of, external, owned, put, seed};
@@ -248,7 +250,7 @@ mod tests {
         let dir = tmp();
         let sha = "3d3c42e5aac5ba805825da76410c181273ba90b1";
         let mut c = contract_of(vec![owned(
-            ".github/workflows/x.yml",
+            workflow_path!("x.yml"),
             &format!("steps:\n  - uses: actions/checkout@{sha}\n"),
             Mode::Regular,
         )]);
@@ -259,13 +261,13 @@ mod tests {
         }];
         put(
             dir.path(),
-            ".github/workflows/x.yml",
+            workflow_path!("x.yml"),
             &format!("steps:\n  - uses: actions/checkout@{sha} # v7.0.1\n"),
         );
         assert_eq!(check(&c, dir.path()).unwrap().drift, []);
         put(
             dir.path(),
-            ".github/workflows/x.yml",
+            workflow_path!("x.yml"),
             &format!("steps:\n  - uses: actions/checkout@{sha}\n"),
         );
         assert_eq!(check(&c, dir.path()).unwrap().drift.len(), 1);
@@ -326,7 +328,7 @@ mod tests {
     fn a_workflow_with_an_unknown_pin_is_an_error_naming_the_file() {
         let sha = "3d3c42e5aac5ba805825da76410c181273ba90b1";
         let c = contract_of(vec![owned(
-            ".github/workflows/x.yml",
+            workflow_path!("x.yml"),
             &format!("steps:\n  - uses: a/b@{sha}\n"),
             Mode::Regular,
         )]);

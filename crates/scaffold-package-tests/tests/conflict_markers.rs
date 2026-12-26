@@ -2,12 +2,13 @@
 //! and the `hk` pre-commit step that runs the same script on the staged files. Off by default, so a consumer that does not set
 //! `options.conflictMarkers` renders nothing new.
 
+use scaffold_core::workflow_path;
 use scaffold_package_tests::parse_yaml;
 use scaffold_package_tests::pkg::{actionlint, asset_path, content, eval, mode, read, root};
 use scaffold_package_tests::repo::temp_dir;
 use serde_json::{Value, json};
 
-const WORKFLOW: &str = ".github/workflows/ci-conflict-markers.yml";
+const WORKFLOW: &str = workflow_path!("ci-conflict-markers.yml");
 const SCRIPT: &str = ".github/scripts/check-conflict-markers.sh";
 const HK_SHARED: &str = ".github/hk.shared.pkl";
 const HK_STEP: &str = "bash .github/scripts/check-conflict-markers.sh -- {{files}}";

@@ -2,13 +2,14 @@
 //! from the file, so a change that breaks one fails here.
 
 use regex::Regex;
+use scaffold_core::workflow_path;
 use scaffold_package_tests::pkg::read;
 use scaffold_package_tests::workflow::{Workflow, needs, run_of, steps_of, uses_of, writes};
 use serde_json::{Value, json};
 use std::sync::LazyLock;
 
-static WF: LazyLock<Workflow> = LazyLock::new(|| Workflow::load(".github/workflows/release.yml"));
-static CI: LazyLock<Workflow> = LazyLock::new(|| Workflow::load(".github/workflows/ci.yml"));
+static WF: LazyLock<Workflow> = LazyLock::new(|| Workflow::load(workflow_path!("release.yml")));
+static CI: LazyLock<Workflow> = LazyLock::new(|| Workflow::load(workflow_path!("ci.yml")));
 
 fn release_runs(job: &str) -> Vec<&'static str> {
     WF.steps(job).iter().map(run_of).collect()
@@ -726,9 +727,9 @@ fn verify_release_renders_the_standard_workflows_and_files_through_the_published
     );
     assert!(run.contains("written 0 file(s)"));
     for f in [
-        ".github/workflows/release-dist-check.yml",
-        ".github/workflows/ci-audit-skill.yml",
-        ".github/workflows/ci-testing.yml",
+        workflow_path!("release-dist-check.yml"),
+        workflow_path!("ci-audit-skill.yml"),
+        workflow_path!("ci-testing.yml"),
     ] {
         assert!(run.contains(f), "{f}");
     }
@@ -817,7 +818,7 @@ fn the_options_verify_release_renders_the_standard_set_with_are_accepted_by_the_
         scaffold_package_tests::pkg::eval(&config).unwrap_or_else(|e| panic!("{block}: {e}"));
     assert!(
         scaffold_package_tests::pkg::paths(&contract)
-            .contains(&".github/workflows/ci-testing.yml".to_owned())
+            .contains(&workflow_path!("ci-testing.yml").to_owned())
     );
 }
 

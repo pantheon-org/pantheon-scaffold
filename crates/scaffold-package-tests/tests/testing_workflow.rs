@@ -2,6 +2,7 @@
 //! features/testing.feature shows the behaviour through the runner. These tests compare the merged jobs with the separate workflows, so a merge
 //! cannot change a step, a job name (the required status checks), a permission or a condition without a test failing.
 
+use scaffold_core::workflow_path;
 use scaffold_package_tests::parse_yaml;
 use scaffold_package_tests::pkg::{actionlint, content, eval, jobs, root, workflow_path};
 use scaffold_package_tests::repo::temp_dir;
@@ -87,7 +88,7 @@ fn the_default_renders_testing_yml_and_none_of_the_separate_workflows() {
         assert!(!has_file(&contract, &workflow_path(name)), "{name}");
     }
     // An empty layout and a layout that says `merged` are the same render.
-    let path = ".github/workflows/ci-testing.yml";
+    let path = workflow_path!("ci-testing.yml");
     assert_eq!(content(&contract, path), content(&merged(""), path));
 }
 
@@ -102,7 +103,7 @@ fn a_separate_layout_renders_one_workflow_for_each_of_them() {
         };
         assert!(has_file(&contract, &workflow_path(file)), "{name}");
     }
-    assert!(!has_file(&contract, ".github/workflows/ci-testing.yml"));
+    assert!(!has_file(&contract, workflow_path!("ci-testing.yml")));
 }
 
 #[test]
@@ -126,7 +127,7 @@ fn the_merged_jobs_keep_the_ids_names_and_steps_of_the_separate_workflows() {
 #[test]
 fn the_merged_job_names_are_the_names_of_the_required_status_checks() {
     let names: Vec<(String, Option<String>)> =
-        jobs(content(&merged(""), ".github/workflows/ci-testing.yml"))
+        jobs(content(&merged(""), workflow_path!("ci-testing.yml")))
             .into_iter()
             .filter(|(id, _)| id != "changes" && !id.ends_with("-cancel-run"))
             .collect();
@@ -228,18 +229,15 @@ fn a_repository_that_is_not_rust_merges_the_checks_it_has() {
         condition.contains("&& (github.event_name == 'pull_request')"),
         "{condition}"
     );
-    assert!(!has_file(&contract, ".github/workflows/ci-rust.yml"));
-    assert!(has_file(&contract, ".github/workflows/ci-testing.yml"));
+    assert!(!has_file(&contract, workflow_path!("ci-rust.yml")));
+    assert!(has_file(&contract, workflow_path!("ci-testing.yml")));
 }
 
 #[test]
 fn the_merged_workflow_passes_actionlint() {
     let contract = merged("");
-    let text = content(&contract, ".github/workflows/ci-testing.yml");
-    assert_eq!(
-        actionlint(&[(".github/workflows/ci-testing.yml", text)]),
-        ""
-    );
+    let text = content(&contract, workflow_path!("ci-testing.yml"));
+    assert_eq!(actionlint(&[(workflow_path!("ci-testing.yml"), text)]), "");
 }
 
 #[test]
@@ -271,6 +269,6 @@ fn dependabot_counts_the_checks_left_out_of_a_merged_workflow() {
     // rust-ci is left out: its workflow is the repository's own, outside the exclude list.
     let kept = entry(&merged("without { \"rust-ci\" }")).expect("the github-actions entry");
     let excluded = kept["exclude-paths"].as_array().unwrap();
-    assert!(excluded.contains(&json!(".github/workflows/ci-testing.yml")));
-    assert!(!excluded.contains(&json!(".github/workflows/ci-rust.yml")));
+    assert!(excluded.contains(&json!(workflow_path!("ci-testing.yml"))));
+    assert!(!excluded.contains(&json!(workflow_path!("ci-rust.yml"))));
 }

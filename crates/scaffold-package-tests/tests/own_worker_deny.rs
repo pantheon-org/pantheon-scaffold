@@ -2,13 +2,14 @@
 //! required Cargo Deny job that runs cargo-deny in `crates/scaffold-reporter-worker`, which is its own workspace and lockfile,
 //! while the `cargo-deny` Builtin stays unchanged for consumers.
 
+use scaffold_core::workflow_path;
 use std::sync::LazyLock;
 
 use scaffold_package_tests::parse_yaml;
 use scaffold_package_tests::pkg::{content, eval, render, root};
 use serde_json::{Value, json};
 
-const WORKFLOW: &str = ".github/workflows/scan-cargo-deny.yml";
+const WORKFLOW: &str = workflow_path!("scan-cargo-deny.yml");
 const WORKER: &str = "crates/scaffold-reporter-worker";
 
 static ROOT_CONTRACT: LazyLock<Value> =

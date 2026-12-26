@@ -1,5 +1,6 @@
 //! The package under test: where it is, how a config is evaluated against it, and the few helpers the tests share.
 
+use scaffold_core::paths::WORKFLOWS_PREFIX;
 use std::path::{Path, PathBuf};
 
 use regex::Regex;
@@ -112,7 +113,7 @@ pub fn workflow_path(key: &str) -> String {
     let file = entry
         .captures(&table)
         .map_or_else(|| key.to_owned(), |c| c[1].to_owned());
-    format!(".github/workflows/{file}.yml")
+    format!("{WORKFLOWS_PREFIX}{file}.yml")
 }
 
 /// `text` with the grouped workflow names of ADR-0082 put back: its `name:` line and every `<file>.yml` it mentions, for a

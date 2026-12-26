@@ -1,6 +1,7 @@
 //! The GitHub App options (issue #183): the App's name, the client id (literal or secret), the two secret names, and the "not configured" guard of
 //! `options.appCredentials = "optional"`. The default render has to stay what the four pantheon repositories carry today.
 
+use scaffold_core::workflow_path;
 use std::collections::BTreeMap;
 
 use scaffold_package_tests::parse_yaml;
@@ -16,11 +17,11 @@ const DRAFT: &str = "binary = false; releaseShape = \"draft\"; versionFile = \"p
 
 /// The five workflows that mint a token: the four standard ones and the consumer upgrade workflow.
 const MINTING: [&str; 5] = [
-    ".github/workflows/pr-auto-rebase.yml",
-    ".github/workflows/release-automerge.yml",
-    ".github/workflows/release-please.yml",
-    ".github/workflows/release-bump.yml",
-    ".github/workflows/repo-upgrade-scaffold.yml",
+    workflow_path!("pr-auto-rebase.yml"),
+    workflow_path!("release-automerge.yml"),
+    workflow_path!("release-please.yml"),
+    workflow_path!("release-bump.yml"),
+    workflow_path!("repo-upgrade-scaffold.yml"),
 ];
 
 fn render(extra: &str) -> BTreeMap<String, String> {
@@ -124,12 +125,12 @@ fn the_app_name_and_both_secret_names_follow_the_options() {
         );
     }
     assert!(
-        text(&files, ".github/workflows/release-please.yml")
+        text(&files, workflow_path!("release-please.yml"))
             .contains("Uses the all-lights-green App token"),
         "the release-please header names the App"
     );
     assert!(
-        text(&files, ".github/workflows/repo-upgrade-scaffold.yml")
+        text(&files, workflow_path!("repo-upgrade-scaffold.yml"))
             .contains("git -c user.name=\"all-lights-green[bot]\""),
         "the upgrade pull request commits as the App"
     );
@@ -221,8 +222,8 @@ fn the_guarded_workflows_pass_actionlint() {
 fn the_guard_keeps_a_condition_a_step_or_job_already_has() {
     let extra = format!("{DRAFT}; appCredentials = \"optional\"");
     let files = render(&extra);
-    let upgrade = workflow(&files, ".github/workflows/repo-upgrade-scaffold.yml");
-    let bump = workflow(&files, ".github/workflows/release-bump.yml");
+    let upgrade = workflow(&files, workflow_path!("repo-upgrade-scaffold.yml"));
+    let bump = workflow(&files, workflow_path!("release-bump.yml"));
     let upgrade_step = steps(&upgrade)
         .into_iter()
         .find(|s| {

@@ -1,6 +1,7 @@
 //! Workflow files a recipe moved into one merged file (#579, ADR-0048). A render deletes the separate file it rendered before. One that
 //! was edited by hand is kept and no longer tracked, so its tool runs twice: `render`, `upgrade` and `check` warn.
 
+use crate::paths::WORKFLOWS_PREFIX;
 use std::path::Path;
 
 use crate::contract::Contract;
@@ -33,7 +34,7 @@ const RENAMED: [(&str, &str); 10] = [
 ];
 
 fn workflow(name: &str) -> String {
-    format!(".github/workflows/{name}.yml")
+    format!("{WORKFLOWS_PREFIX}{name}.yml")
 }
 
 fn renamed(name: &str) -> &str {
@@ -115,18 +116,20 @@ pub fn fails_check(strict: bool, stale: &[String], warned: &[String]) -> bool {
 
 #[cfg(test)]
 mod tests {
+    use crate::workflow_path;
+
     use super::*;
     use crate::contract::parse_contract;
     use crate::manifest::ManifestEntry;
     use crate::testutil::put;
     use serde_json::{Value, json};
 
-    const ZIZMOR: &str = ".github/workflows/scan-zizmor.yml";
+    const ZIZMOR: &str = workflow_path!("scan-zizmor.yml");
 
     fn contract(extra: Value) -> Contract {
         let mut doc = json!({
             "schemaVersion": 4, "pins": [], "escapeHatch": {"uses": 0, "constructs": 0},
-            "files": [{"path": ".github/workflows/scan-analysis.yml", "class": "owned", "mode": "0644", "content": "x", "builtins": ["zizmor"]}]
+            "files": [{"path": workflow_path!("scan-analysis.yml"), "class": "owned", "mode": "0644", "content": "x", "builtins": ["zizmor"]}]
         });
         for (key, value) in extra.as_object().expect("an object") {
             doc[key] = value.clone();
@@ -162,9 +165,9 @@ mod tests {
     #[test]
     fn a_file_whose_tool_the_merged_workflow_does_not_run_is_not_moved() {
         let dir = tempfile::tempdir().unwrap();
-        put(dir.path(), ".github/workflows/scan-agnix.yml", "x");
+        put(dir.path(), workflow_path!("scan-agnix.yml"), "x");
         assert!(warnings(&contract(json!({})), dir.path()).is_empty());
-        assert!(replacement(&contract(json!({})), ".github/workflows/ci.yml").is_none());
+        assert!(replacement(&contract(json!({})), workflow_path!("ci.yml")).is_none());
     }
 
     #[test]

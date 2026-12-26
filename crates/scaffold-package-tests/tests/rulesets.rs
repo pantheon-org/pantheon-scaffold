@@ -2,6 +2,8 @@
 //! checks in step with the job names of `.github/workflows`: a renamed job must be renamed in the ruleset too, or a pull request waits for a check
 //! that never reports.
 
+use scaffold_core::paths::WORKFLOWS_DIR;
+use scaffold_core::workflow_path;
 use std::collections::BTreeSet;
 use std::process::Command;
 
@@ -30,7 +32,7 @@ fn rule_types(ruleset: &Value) -> Vec<String> {
 /// The job names of every workflow, which are the status check names a required check matches. A reusable workflow's check is named after the
 /// caller job, so the caller's `name` is the one a ruleset must carry.
 fn job_names() -> BTreeSet<String> {
-    let dir = root().join(".github/workflows");
+    let dir = root().join(WORKFLOWS_DIR);
     let mut names = BTreeSet::new();
     for entry in std::fs::read_dir(&dir)
         .expect("the workflows folder")
@@ -160,7 +162,7 @@ fn protect_adoption_data_forbids_deleting_and_force_pushing_the_branch_and_nothi
 
 // --- The rendered builtin ---------------------------------------------------------------------------------------------------------------
 
-const WORKFLOW: &str = ".github/workflows/repo-rulesets.yml";
+const WORKFLOW: &str = workflow_path!("repo-rulesets.yml");
 const SCRIPT: &str = ".github/scripts/check-rulesets.sh";
 
 fn render(options: &str) -> Value {

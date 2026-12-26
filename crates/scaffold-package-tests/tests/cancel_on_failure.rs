@@ -2,6 +2,7 @@
 //! job gets a watcher job, `<job>-cancel-run`, that needs it, runs only on `failure()` and calls `gh run cancel`. Only the watcher holds
 //! `actions: write`, so no job that builds or tests code is given a token that can manage runs (ADR-0037).
 
+use scaffold_core::workflow_path;
 use scaffold_package_tests::parse_yaml;
 use scaffold_package_tests::pkg::{actionlint, content, eval, root, workflow_path};
 use scaffold_package_tests::repo::temp_dir;
@@ -202,7 +203,7 @@ fn the_rendered_watchers_pass_actionlint() {
 /// ci.yml is hand-written, so it carries its watchers by hand, in the shape the package renders.
 #[test]
 fn every_job_of_the_hand_written_ci_workflow_has_a_watcher() {
-    let ci = Workflow::load(".github/workflows/ci.yml");
+    let ci = Workflow::load(workflow_path!("ci.yml"));
     let pair = workflow(&render_with("", CUSTOM), "pair");
     let shape = &pair["jobs"]["a-cancel-run"];
     for (id, job) in ci.jobs() {
@@ -225,7 +226,7 @@ fn every_job_of_the_hand_written_ci_workflow_has_a_watcher() {
 /// A matrix leg that fails cancels its siblings, so the watcher of the matrix job does not wait for them to finish.
 #[test]
 fn the_matrix_jobs_of_ci_fail_fast() {
-    let ci = Workflow::load(".github/workflows/ci.yml");
+    let ci = Workflow::load(workflow_path!("ci.yml"));
     for (id, job) in ci.jobs() {
         if job["strategy"].is_object() {
             assert_ne!(job["strategy"]["fail-fast"], json!(false), "{id}");

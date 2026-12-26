@@ -2,12 +2,13 @@
 //! the file, so a change that breaks one fails here.
 
 use regex::Regex;
+use scaffold_core::workflow_path;
 use scaffold_package_tests::workflow::{Workflow, needs, run_of, steps_of, uses_of, writes};
 use serde_json::{Value, json};
 use std::sync::LazyLock;
 
 static WF: LazyLock<Workflow> =
-    LazyLock::new(|| Workflow::load(".github/workflows/release-promote.yml"));
+    LazyLock::new(|| Workflow::load(workflow_path!("release-promote.yml")));
 
 /// How a run asks the tool to edit a release.
 const RUST_EDIT: &str = "tool/scaffold-release promote promote \"$TAG\"";

@@ -3,6 +3,7 @@
 //! through Presence.forOptions, which every aggregator reads.
 
 use regex::Regex;
+use scaffold_core::workflow_path;
 use scaffold_package_tests::pkg::{eval, read, root};
 use scaffold_package_tests::repo::temp_dir;
 use serde_json::{Value, json};
@@ -73,7 +74,7 @@ fn text<'a>(files: &'a BTreeMap<String, Rendered>, path: &str) -> &'a str {
 }
 
 const DRAFT: &str = "binary = false; releaseShape = \"draft\"; versionFile = \"pkl/PklProject\"; versionCommitScope = \"pkl\"";
-const RELEASE_PLEASE: &str = ".github/workflows/release-please.yml";
+const RELEASE_PLEASE: &str = workflow_path!("release-please.yml");
 
 #[test]
 fn the_shape_follows_binary_unless_it_is_set_and_each_shape_has_its_own_header() {
@@ -216,7 +217,7 @@ fn the_seed_for_this_repositorys_options_is_the_committed_release_please_config_
 
 #[test]
 fn release_automerge_runs_on_the_monday_schedule_by_default_and_variable_keeps_the_notice() {
-    let path = ".github/workflows/release-automerge.yml";
+    let path = workflow_path!("release-automerge.yml");
     let default_files = render("binary = false");
     let always = text(&default_files, path);
     assert!(!always.contains("RELEASE_AUTOMERGE_SCHEDULE"));
@@ -237,7 +238,7 @@ fn release_automerge_runs_on_the_monday_schedule_by_default_and_variable_keeps_t
 /// workflow that GitHub cannot read.
 #[test]
 fn release_automerge_cron_is_an_option_with_the_previous_monday_default() {
-    let path = ".github/workflows/release-automerge.yml";
+    let path = workflow_path!("release-automerge.yml");
     let default = render("binary = false");
     let wf = text(&default, path);
     assert!(wf.contains("cron: 37 8 * * 1"), "{wf}");
@@ -268,7 +269,7 @@ fn release_automerge_reads_the_checks_with_the_workflow_token_and_has_time_to_wa
         "binary = false; releaseAutomerge = \"variable\"",
     ] {
         let m = render(extra);
-        let wf = text(&m, ".github/workflows/release-automerge.yml");
+        let wf = text(&m, workflow_path!("release-automerge.yml"));
         assert!(wf.contains("timeout-minutes: 30"), "{extra}");
         assert!(wf.contains("CHECKS_TOKEN: ${{ github.token }}"), "{extra}");
         for permission in [
@@ -294,7 +295,7 @@ fn release_automerge_reads_the_checks_with_the_workflow_token_and_has_time_to_wa
 #[test]
 fn release_automerge_passes_the_files_of_the_rust_release_type_to_the_file_guard() {
     let m = render("binary = false");
-    let wf = text(&m, ".github/workflows/release-automerge.yml");
+    let wf = text(&m, workflow_path!("release-automerge.yml"));
     assert!(
         wf.contains(r#"RELEASE_TYPE_FILES: '{"rust":["Cargo.toml","Cargo.lock"]}'"#),
         "{wf}"
@@ -318,7 +319,7 @@ fn typescript_automerge(extra: &str) -> String {
         .as_array()
         .unwrap()
         .iter()
-        .find(|f| f["path"] == ".github/workflows/release-automerge.yml")
+        .find(|f| f["path"] == workflow_path!("release-automerge.yml"))
         .and_then(|f| f["content"].as_str())
         .expect("release-automerge.yml is rendered")
         .to_owned()
@@ -341,7 +342,7 @@ fn release_automerge_passes_the_files_of_the_node_release_type_when_the_seed_typ
     let plain = typescript_automerge("");
     assert!(!plain.contains("RELEASE_TYPE_FILES"), "{plain}");
     let rust = render("binary = false; seedReleaseType = \"node\"");
-    let wf = text(&rust, ".github/workflows/release-automerge.yml");
+    let wf = text(&rust, workflow_path!("release-automerge.yml"));
     assert!(
         wf.contains(&format!(
             r#"RELEASE_TYPE_FILES: '{{"rust":["Cargo.toml","Cargo.lock"],{node}}}'"#
@@ -357,11 +358,11 @@ fn release_bump_renders_only_with_version_file_as_a_workflow_and_a_script_that_n
  {
     let none = render("binary = false");
     assert!(
-        !(none.contains_key(".github/workflows/release-bump.yml")
+        !(none.contains_key(workflow_path!("release-bump.yml"))
             || none.contains_key(".github/scripts/release-bump.sh"))
     );
     let m = render(DRAFT);
-    let wf = text(&m, ".github/workflows/release-bump.yml");
+    let wf = text(&m, workflow_path!("release-bump.yml"));
     assert!(wf.contains("workflows:\n    - release"));
     assert!(wf.contains("zizmor: ignore[dangerous-triggers]"));
     assert!(wf.contains("timeout-minutes: 45"));
@@ -370,7 +371,7 @@ fn release_bump_renders_only_with_version_file_as_a_workflow_and_a_script_that_n
     assert!(script.contains("chore(pkl): start $next"));
     assert!(script.contains("max_polls=\"${MAX_POLLS:-60}\""));
     assert_eq!(m[".github/scripts/release-bump.sh"].mode, "0755");
-    assert!(text(&m, ".github/dependabot.yml").contains(".github/workflows/release-bump.yml"));
+    assert!(text(&m, ".github/dependabot.yml").contains(workflow_path!("release-bump.yml")));
     let unscoped =
         render("binary = false; releaseShape = \"draft\"; versionFile = \"version.toml\"");
     assert!(text(&unscoped, ".github/scripts/release-bump.sh").contains("\"chore: start $next\""));
@@ -415,7 +416,7 @@ fn the_release_options_are_refused_with_a_message_that_names_what_is_wrong_whate
 
 #[test]
 fn release_bump_waits_for_the_workflow_that_the_release_shape_names() {
-    let release = read(".github/workflows/release.yml");
+    let release = read(workflow_path!("release.yml"));
     assert!(
         Regex::new(r#"(?m)^name: "Release: Publish"$"#)
             .unwrap()
@@ -429,17 +430,15 @@ fn release_workflow_name_moves_the_workflow_and_dependabot_follows_it() {
         "binary = false; dependabotGithubActions = \"on\"; releaseWorkflowName = \"release\"",
     );
     assert!(!files.contains_key(RELEASE_PLEASE));
-    assert!(
-        text(&files, ".github/workflows/release.yml").contains("name: 'Release: Pull request'")
-    );
+    assert!(text(&files, workflow_path!("release.yml")).contains("name: 'Release: Pull request'"));
     let dependabot = text(&files, ".github/dependabot.yml");
     assert!(
-        dependabot.contains(".github/workflows/release.yml"),
+        dependabot.contains(workflow_path!("release.yml")),
         "{dependabot}"
     );
     assert!(!dependabot.contains("release-please.yml"), "{dependabot}");
     assert!(
-        text(&files, ".github/workflows/release-automerge.yml")
+        text(&files, workflow_path!("release-automerge.yml"))
             .contains("push to main fires release.yml")
     );
 }
@@ -447,7 +446,7 @@ fn release_workflow_name_moves_the_workflow_and_dependabot_follows_it() {
 #[test]
 fn release_workflow_name_is_named_by_the_tagging_script_of_a_binary() {
     let files = render("binary = true; releaseWorkflowName = \"tagging\"");
-    assert!(files.contains_key(".github/workflows/tagging.yml"));
+    assert!(files.contains_key(workflow_path!("tagging.yml")));
     assert!(
         text(&files, ".github/scripts/tag-release.sh")
             .contains("Run by .github/workflows/tagging.yml.")

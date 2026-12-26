@@ -3,12 +3,13 @@
 //! job's OIDC token and rejects a workflow that breaks its restrictions; those restrictions are asserted here, so a later edit that
 //! would make the API refuse the results fails a test instead of a weekly run.
 
+use scaffold_core::workflow_path;
 use scaffold_package_tests::parse_yaml;
 use scaffold_package_tests::pkg::{actionlint, content, eval, root};
 use scaffold_package_tests::repo::temp_dir;
 use serde_json::{Value, json};
 
-const WORKFLOW: &str = ".github/workflows/scan-scorecard.yml";
+const WORKFLOW: &str = workflow_path!("scan-scorecard.yml");
 
 /// The actions the Scorecard API accepts in the job that runs `ossf/scorecard-action` when the results are published.
 const APPROVED: [&str; 5] = [

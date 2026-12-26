@@ -2351,6 +2351,8 @@ fn run_render(
 
 #[cfg(test)]
 mod tests {
+    use scaffold_core::workflow_path;
+
     use super::*;
     use scaffold_core::contract::{Contract, EscapeHatch};
 
@@ -3657,7 +3659,7 @@ mod tests {
             "mise.toml",
             "rust-toolchain.toml",
             ".scaffold/manifest.json",
-            ".github/workflows/ci-testing.yml",
+            workflow_path!("ci-testing.yml"),
         ] {
             assert!(dir.path().join(file).exists(), "{file}");
         }

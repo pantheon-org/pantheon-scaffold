@@ -3,13 +3,14 @@
 //! `workflows: write` (decision 83, plan P.4).
 
 use regex::Regex;
+use scaffold_core::workflow_path;
 use scaffold_package_tests::parse_yaml;
 use scaffold_package_tests::pkg::{file, paths, render};
 use serde_json::{Value, json};
 use std::sync::LazyLock;
 
 static CONTRACT: LazyLock<Value> = LazyLock::new(|| render("workflows-c"));
-const PATH: &str = ".github/workflows/repo-upgrade-scaffold.yml";
+const PATH: &str = workflow_path!("repo-upgrade-scaffold.yml");
 
 fn text() -> &'static str {
     file(&CONTRACT, PATH)["content"].as_str().unwrap()

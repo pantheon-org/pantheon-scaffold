@@ -2,6 +2,7 @@
 //! made. The tar is untrusted input: every refusal here is a way a tampered or broken tar could reach the token, and each one checks that nothing was written.
 
 use scaffold_core::pinmask::mask_pinned_uses;
+use scaffold_core::workflow_path;
 use scaffold_package_tests::pinupdate::{
     Artifact, FRESHNESS, MANIFEST, PINS, WORKFLOW, apply, assert_refused, link, main_repo,
     manifest, pins, sha, sha256_hex, snapshot, workflow,
@@ -179,9 +180,9 @@ fn the_same_name_twice_is_judged_on_the_file_that_is_left() {
 #[test]
 fn a_new_workflow_a_hand_written_one_the_update_workflow_and_the_script_are_refused() {
     for path in [
-        ".github/workflows/new.yml",
-        ".github/workflows/ci.yml",
-        ".github/workflows/repo-update-pins.yml",
+        workflow_path!("new.yml"),
+        workflow_path!("ci.yml"),
+        workflow_path!("repo-update-pins.yml"),
     ] {
         let artifact = Artifact::quiet()
             .replace("changed.txt", &format!("{path}\n"))

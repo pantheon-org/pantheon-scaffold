@@ -4,6 +4,7 @@
 //! no job produces at all, because a job was removed or renamed, waits forever the same way. The `rulesets` script checks the same two
 //! conditions after a merge, and `doctor` reports them before a pull request.
 
+use crate::paths::WORKFLOWS_DIR;
 use std::collections::BTreeSet;
 use std::path::Path;
 
@@ -96,7 +97,7 @@ fn ruleset_docs(root: &Path) -> Vec<(String, Value)> {
 /// Every workflow under `.github/workflows/` by file name, with its parsed document, or `None` for a file that cannot be read or
 /// parsed. `None` overall when the folder does not exist.
 fn workflow_docs(root: &Path) -> Option<Vec<(String, Option<Value>)>> {
-    let dir = root.join(".github/workflows");
+    let dir = root.join(WORKFLOWS_DIR);
     if !dir.is_dir() {
         return None;
     }
@@ -357,6 +358,8 @@ pub fn warnings(root: &Path, contract: Option<&Contract>) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
+    use crate::workflow_path;
+
     use super::*;
 
     const RULESET: &str = r#"{
@@ -398,11 +401,7 @@ jobs:
     fn repo() -> tempfile::TempDir {
         let dir = tempfile::tempdir().unwrap();
         put(dir.path(), ".github/rulesets/protect-main.json", RULESET);
-        put(
-            dir.path(),
-            ".github/workflows/ci-shell-tests.yml",
-            UNFILTERED,
-        );
+        put(dir.path(), workflow_path!("ci-shell-tests.yml"), UNFILTERED);
         dir
     }
 
@@ -410,7 +409,7 @@ jobs:
     fn a_required_context_in_a_path_filtered_workflow_is_a_warning_naming_the_file_and_the_option()
     {
         let dir = repo();
-        put(dir.path(), ".github/workflows/ci-rust.yml", FILTERED);
+        put(dir.path(), workflow_path!("ci-rust.yml"), FILTERED);
         let found = findings(dir.path());
         assert_eq!(
             found,
@@ -430,18 +429,18 @@ jobs:
             text.contains(".github/rulesets/protect-main.json"),
             "{text}"
         );
-        assert!(text.contains(".github/workflows/ci-rust.yml"), "{text}");
+        assert!(text.contains(workflow_path!("ci-rust.yml")), "{text}");
         assert!(text.contains("options.alwaysRun { \"ci-rust\" }"), "{text}");
     }
 
     #[test]
     fn a_renamed_workflow_is_named_by_its_key_which_is_the_name_it_moved_from() {
         let dir = repo();
-        put(dir.path(), ".github/workflows/ci-rust.yml", FILTERED);
+        put(dir.path(), workflow_path!("ci-rust.yml"), FILTERED);
         let mut contract = crate::testutil::contract_of(Vec::new());
         contract.moves = Some(vec![crate::contract::FileMove {
-            from: ".github/workflows/rust-ci.yml".to_owned(),
-            to: ".github/workflows/ci-rust.yml".to_owned(),
+            from: workflow_path!("rust-ci.yml").to_owned(),
+            to: workflow_path!("ci-rust.yml").to_owned(),
             since: "0.12.0".to_owned(),
             reason: "grouped".to_owned(),
             manual: None,
@@ -458,7 +457,7 @@ jobs:
         let dir = repo();
         put(
             dir.path(),
-            ".github/workflows/ci-rust.yml",
+            workflow_path!("ci-rust.yml"),
             r#"name: Rust CI
 'on':
   pull_request:
@@ -483,7 +482,7 @@ jobs:
         let dir = repo();
         put(
             dir.path(),
-            ".github/workflows/ci-rust.yml",
+            workflow_path!("ci-rust.yml"),
             r#"name: Rust CI
 'on':
   pull_request:
@@ -500,7 +499,7 @@ jobs:
         assert_eq!(findings(dir.path()).len(), 1);
         put(
             dir.path(),
-            ".github/workflows/ci-rust.yml",
+            workflow_path!("ci-rust.yml"),
             r#"name: Rust CI
 'on':
   pull_request:
@@ -535,7 +534,7 @@ jobs:
         );
         put(
             dir.path(),
-            ".github/workflows/ci-rust.yml",
+            workflow_path!("ci-rust.yml"),
             r#"name: Rust CI
 'on':
   pull_request:
@@ -555,7 +554,7 @@ jobs:
     #[test]
     fn warnings_lists_the_required_check_of_a_path_filtered_workflow() {
         let dir = repo();
-        put(dir.path(), ".github/workflows/ci-rust.yml", FILTERED);
+        put(dir.path(), workflow_path!("ci-rust.yml"), FILTERED);
         let found = findings(dir.path());
         assert_eq!(
             warnings(dir.path(), None),
@@ -586,7 +585,7 @@ jobs:
             ".github/rulesets/protect-main.json",
             &ruleset_requiring(checks),
         );
-        put(dir.path(), ".github/workflows/ci.yml", workflow);
+        put(dir.path(), workflow_path!("ci.yml"), workflow);
         unproduced(dir.path())
             .into_iter()
             .map(|u| u.context)
@@ -765,11 +764,11 @@ jobs:
         let dir = repo();
         put(
             dir.path(),
-            ".github/workflows/broken.yml",
+            workflow_path!("broken.yml"),
             "jobs: [unclosed\n",
         );
         assert!(unproduced(dir.path()).is_empty());
-        put(dir.path(), ".github/workflows/ci-rust.yml", FILTERED);
+        put(dir.path(), workflow_path!("ci-rust.yml"), FILTERED);
         assert_eq!(findings(dir.path()).len(), 1);
     }
 

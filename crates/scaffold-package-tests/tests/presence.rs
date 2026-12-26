@@ -3,6 +3,7 @@
 //! the baseline of pull request 116 by `scaffold-release baseline`, not here.
 
 use regex::Regex;
+use scaffold_core::workflow_path;
 use scaffold_package_tests::cli::run;
 use scaffold_package_tests::pkg::root;
 use scaffold_package_tests::pkg::workflow_path;
@@ -412,13 +413,13 @@ fn every_builtin_has_an_entry_in_the_table_of_what_leaving_it_out_removes() {
 // .mise.toml, mise.toml, hk.shared.pkl, the seeded hk.pkl, .rumdl.toml and the zizmor workflow header read which builtins are present and change too;
 // presence_templates.rs asserts exactly how.
 const READ_PRESENCE: [&str; 7] = [
-    ".github/workflows/pr-checks-summary.yml",
+    workflow_path!("pr-checks-summary.yml"),
     ".mise.toml",
     "mise.toml",
     ".github/hk.shared.pkl",
     "hk.pkl",
     ".rumdl.toml",
-    ".github/workflows/scan-zizmor.yml",
+    workflow_path!("scan-zizmor.yml"),
 ];
 
 #[test]
@@ -627,7 +628,7 @@ fn a_file_written_at_a_workflows_old_path_replaces_it_at_the_new_one() {
     let contract = eval_config(&[], "", composition, &imports).unwrap();
     let got = scaffold_package_tests::pkg::paths(&contract);
     assert!(
-        !got.contains(&".github/workflows/sync-labels.yml".to_owned()),
+        !got.contains(&workflow_path!("sync-labels.yml").to_owned()),
         "{got:?}"
     );
     let new = contract["files"]

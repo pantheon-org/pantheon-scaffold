@@ -1,6 +1,7 @@
 //! The tools each rendered Builtin runs (`builtinTools`) and the duplicates a repository ignores (`duplicateIgnore`), as the
 //! package renders them into the contract for the duplicate check of `migrate` and `check` (ADR-0049, #577).
 
+use scaffold_core::workflow_path;
 use scaffold_package_tests::pkg::{eval, root};
 use scaffold_package_tests::repo::temp_dir;
 use serde_json::{Value, json};
@@ -115,6 +116,6 @@ fn the_duplicate_ignore_option_reaches_the_contract_only_when_set() {
     let contract = render("duplicateIgnore { \".github/workflows/ai-hygiene.yml\" }");
     assert_eq!(
         contract["duplicateIgnore"],
-        json!([".github/workflows/ai-hygiene.yml"])
+        json!([workflow_path!("ai-hygiene.yml")])
     );
 }

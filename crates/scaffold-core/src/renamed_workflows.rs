@@ -109,11 +109,13 @@ pub fn warnings(contract: &Contract, root: &Path) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
+    use crate::workflow_path;
+
     use super::*;
     use crate::contract::{Mode, WorkflowRename};
     use crate::testutil::{contract_of, external, git_repo, owned};
 
-    const RENDERED: &str = ".github/workflows/scan-cargo-deny.yml";
+    const RENDERED: &str = workflow_path!("scan-cargo-deny.yml");
 
     fn contract() -> Contract {
         let mut contract = contract_of(vec![
@@ -122,7 +124,7 @@ mod tests {
                 "name: \"Scan: cargo-deny\"\non: push\n",
                 Mode::Regular,
             ),
-            external(".github/workflows/release.yml"),
+            external(workflow_path!("release.yml")),
         ]);
         contract.renamed_workflows = Some(vec![WorkflowRename {
             from: "Cargo Deny".into(),
@@ -149,7 +151,7 @@ mod tests {
     fn a_listener_of_an_old_name_is_found_as_a_list_or_a_string() {
         for names in ["[\"Cargo Deny\", other]", "Cargo Deny"] {
             assert_eq!(
-                found(&[(".github/workflows/mine.yml", &listener(names))]),
+                found(&[(workflow_path!("mine.yml"), &listener(names))]),
                 [".github/workflows/mine.yml Cargo Deny Scan: cargo-deny"],
                 "{names}"
             );
@@ -159,21 +161,21 @@ mod tests {
     #[test]
     fn the_cargo_dist_workflow_is_the_repositorys_own() {
         let text = listener("[\"Cargo Deny\"]");
-        assert_eq!(found(&[(".github/workflows/release.yml", &text)]).len(), 1);
+        assert_eq!(found(&[(workflow_path!("release.yml"), &text)]).len(), 1);
     }
 
     #[test]
     fn a_listener_of_the_new_name_or_of_another_is_left_alone() {
         let text = listener("[\"Scan: cargo-deny\", Release]");
-        assert!(found(&[(".github/workflows/mine.yml", &text)]).is_empty());
+        assert!(found(&[(workflow_path!("mine.yml"), &text)]).is_empty());
     }
 
     #[test]
     fn a_name_the_repository_still_gives_a_workflow_is_not_old() {
         assert!(
             found(&[
-                (".github/workflows/mine.yml", &listener("[\"Cargo Deny\"]")),
-                (".github/workflows/deny.yml", "name: Cargo Deny\non: push\n"),
+                (workflow_path!("mine.yml"), &listener("[\"Cargo Deny\"]")),
+                (workflow_path!("deny.yml"), "name: Cargo Deny\non: push\n"),
             ])
             .is_empty()
         );
@@ -186,7 +188,7 @@ mod tests {
 
     #[test]
     fn the_warning_names_the_file_both_names_and_the_edit() {
-        let repo = git_repo(&[(".github/workflows/mine.yml", &listener("[\"Cargo Deny\"]"))]);
+        let repo = git_repo(&[(workflow_path!("mine.yml"), &listener("[\"Cargo Deny\"]"))]);
         let lines = warnings(&contract(), &repo.root);
         assert_eq!(lines.len(), 1);
         for part in [
@@ -201,7 +203,7 @@ mod tests {
 
     #[test]
     fn a_contract_with_no_rename_finds_nothing() {
-        let repo = git_repo(&[(".github/workflows/mine.yml", &listener("[\"Cargo Deny\"]"))]);
+        let repo = git_repo(&[(workflow_path!("mine.yml"), &listener("[\"Cargo Deny\"]"))]);
         assert!(stale(&contract_of(Vec::new()), &repo.root).is_empty());
     }
 }

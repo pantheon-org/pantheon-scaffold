@@ -2,12 +2,13 @@
 //! renders, and the `hk` pre-push step that puts the issue in the branch name. Off by default (`options.prIssue`), so a consumer that does
 //! not opt in gets nothing; `options.prTemplate` decides whether the template step fails, warns or is left out.
 
+use scaffold_core::workflow_path;
 use scaffold_package_tests::parse_yaml;
 use scaffold_package_tests::pkg::{actionlint, asset_path, content, eval, mode, read, root};
 use scaffold_package_tests::repo::temp_dir;
 use serde_json::{Value, json};
 
-const WORKFLOW: &str = ".github/workflows/pr-issue.yml";
+const WORKFLOW: &str = workflow_path!("pr-issue.yml");
 const CHECK: &str = ".github/scripts/check-pr-issue.sh";
 const TEMPLATE: &str = ".github/scripts/check-pr-template.sh";
 const BRANCH: &str = ".github/scripts/check-branch-issue.sh";

@@ -1,5 +1,6 @@
 //! Ported from `runner/test/builtins.test.ts`: the slice, three workflows and five verbatim files, rendered from the first builtins.
 
+use scaffold_core::workflow_path;
 use scaffold_package_tests::pkg::{
     asset_path, content, expect_pins, file, git_blob_sha, mode, paths, read, render, ungrouped,
     unpin, upstream_json, without_cargo_cache_step, without_cargo_deny_advisory_report,
@@ -23,9 +24,9 @@ fn the_slice_renders_the_three_workflows_seven_verbatim_files_and_no_external_fi
             ".github/scripts/check-inline-scripts.sh",
             ".github/scripts/check-toolchain-version.sh",
             ".github/scripts/set-issue-fields.sh",
-            ".github/workflows/ci-inline-scripts.yml",
-            ".github/workflows/ci-rust.yml",
-            ".github/workflows/scan-cargo-deny.yml",
+            workflow_path!("ci-inline-scripts.yml"),
+            workflow_path!("ci-rust.yml"),
+            workflow_path!("scan-cargo-deny.yml"),
             "rust-toolchain.toml",
         ]
     );
@@ -157,7 +158,7 @@ fn tools_cargo_deny_version() -> String {
 // #342: the binary is cached so a run compiles cargo-deny only on a cold cache, and the key names the version so a bump misses the cache.
 #[test]
 fn cargo_deny_caches_the_binary_under_its_version_before_the_check() {
-    let text = content(&SLICE, ".github/workflows/scan-cargo-deny.yml");
+    let text = content(&SLICE, workflow_path!("scan-cargo-deny.yml"));
     let version = tools_cargo_deny_version();
     let install = text
         .find("- name: Install Rust toolchain")
@@ -186,7 +187,7 @@ fn cargo_deny_sh_defaults_to_the_version_the_cache_key_names() {
 
 #[test]
 fn rust_ci_caches_cargo_right_after_the_toolchain_install() {
-    let text = content(&SLICE, ".github/workflows/ci-rust.yml");
+    let text = content(&SLICE, workflow_path!("ci-rust.yml"));
     let install = text
         .find("- name: Install Rust toolchain")
         .expect("install step");

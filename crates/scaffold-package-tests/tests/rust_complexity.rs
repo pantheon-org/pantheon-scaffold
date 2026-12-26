@@ -2,12 +2,13 @@
 //! `rust-ci` Clippy step and the `hk` pre-push clippy step. Off by default, so a consumer that does not set
 //! `options.rustComplexity` renders nothing new.
 
+use scaffold_core::workflow_path;
 use scaffold_package_tests::pkg::{content, eval, read, root};
 use scaffold_package_tests::repo::temp_dir;
 use serde_json::Value;
 
 const CLIPPY_TOML: &str = "clippy.toml";
-const RUST_CI: &str = ".github/workflows/ci-rust.yml";
+const RUST_CI: &str = workflow_path!("ci-rust.yml");
 const HOOKS: &str = ".github/hk.shared.pkl";
 const PLAIN_CLIPPY: &str = "cargo clippy --workspace --all-targets --locked -- -D warnings";
 

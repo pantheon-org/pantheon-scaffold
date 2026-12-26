@@ -1,14 +1,15 @@
 //! The `agent-policy` builtin (#506): the two workflows that hold a pull request whose diff touches what the policy flags, their two scripts
 //! and the seeded policy. Off by default. The scripts' own behaviour is covered by the bats tests beside the Builtin.
 
+use scaffold_core::workflow_path;
 use scaffold_package_tests::parse_yaml;
 use scaffold_package_tests::pkg::{actionlint, content, eval, mode, read, root};
 use scaffold_package_tests::repo::temp_dir;
 use serde_json::{Value, json};
 
-const WORKFLOW: &str = ".github/workflows/pr-agent-policy.yml";
-const NOTICE: &str = ".github/workflows/pr-checks-summary.yml";
-const TRIGGER: &str = ".github/workflows/pr-agent-policy-trigger.yml";
+const WORKFLOW: &str = workflow_path!("pr-agent-policy.yml");
+const NOTICE: &str = workflow_path!("pr-checks-summary.yml");
+const TRIGGER: &str = workflow_path!("pr-agent-policy-trigger.yml");
 const POLICY: &str = ".scaffold/agent-policy.conf";
 const SCRIPTS: [&str; 2] = ["agent-policy-gate.sh", "check-agent-policy.sh"];
 

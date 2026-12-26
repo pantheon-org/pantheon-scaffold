@@ -43,6 +43,8 @@ pub fn short_diff(on_disk: &str, rendered: &str, max: usize) -> String {
 
 #[cfg(test)]
 mod tests {
+    use crate::workflow_path;
+
     use super::*;
     use crate::contract::Mode;
     use crate::testutil::{external, owned};
@@ -64,7 +66,7 @@ mod tests {
     #[test]
     fn a_workflow_gets_version_comments() {
         for path in [
-            ".github/workflows/ci.yml",
+            workflow_path!("ci.yml"),
             ".github/workflows/ci.yaml",
             ".github/actions/setup/action.yml",
             ".github/actions/setup/action.yaml",
@@ -94,7 +96,7 @@ mod tests {
     #[test]
     fn a_problem_with_a_pin_names_the_file() {
         let err = final_content(
-            &owned(".github/workflows/ci.yml", &uses(), Mode::Regular),
+            &owned(workflow_path!("ci.yml"), &uses(), Mode::Regular),
             &[],
         )
         .unwrap_err();

@@ -3,6 +3,7 @@
 //! checked against what each toggle owns.
 
 use regex::Regex;
+use scaffold_core::workflow_path;
 use scaffold_package_tests::cli::run;
 use scaffold_package_tests::pkg::{eval, root};
 use scaffold_package_tests::repo::{commit_all, get, git_repo, has, put, temp_dir};
@@ -101,14 +102,14 @@ fn skills_off_removes_and_changes_exactly_the_files_that_toggle_owns_and_adds_no
         skills: false,
         ..BASE
     });
-    assert_eq!(removed, strings(&[".github/workflows/ci-audit-skill.yml"]));
+    assert_eq!(removed, strings(&[workflow_path!("ci-audit-skill.yml")]));
     assert_eq!(
         changed,
         strings(&[
             ".agnix.toml",
             ".github/dependabot.yml",
-            ".github/workflows/pr-checks-summary.yml",
-            ".github/workflows/scan-analysis.yml",
+            workflow_path!("pr-checks-summary.yml"),
+            workflow_path!("scan-analysis.yml"),
             ".pr_agent.toml",
             "SECURITY.md",
         ])
@@ -127,9 +128,9 @@ fn binary_off_removes_and_changes_exactly_the_files_that_toggle_owns_and_adds_no
         strings(&[
             ".github/actionlint.yaml",
             ".github/scripts/tag-release.sh",
-            ".github/workflows/release-dist-check.yml",
-            ".github/workflows/release-dry-run.yml",
-            ".github/workflows/release.yml",
+            workflow_path!("release-dist-check.yml"),
+            workflow_path!("release-dry-run.yml"),
+            workflow_path!("release.yml"),
             ".github/zizmor.yml",
             "dist-workspace.toml",
         ])
@@ -139,9 +140,9 @@ fn binary_off_removes_and_changes_exactly_the_files_that_toggle_owns_and_adds_no
         strings(&[
             ".github/dependabot.yml",
             ".github/release-please-config.json",
-            ".github/workflows/pr-checks-summary.yml",
-            ".github/workflows/release-please.yml",
-            ".github/workflows/scan-analysis.yml",
+            workflow_path!("pr-checks-summary.yml"),
+            workflow_path!("release-please.yml"),
+            workflow_path!("scan-analysis.yml"),
             "SECURITY.md",
         ])
     );
@@ -155,7 +156,7 @@ fn features_all_removes_and_changes_exactly_the_files_that_toggle_owns_and_adds_
         ..BASE
     });
     assert!(removed.is_empty());
-    assert_eq!(changed, strings(&[".github/workflows/ci-testing.yml"]));
+    assert_eq!(changed, strings(&[workflow_path!("ci-testing.yml")]));
     assert!(added.is_empty());
 }
 
@@ -169,8 +170,8 @@ fn composite_action_on_removes_and_changes_exactly_the_files_that_toggle_owns_an
     assert_eq!(
         changed,
         strings(&[
-            ".github/workflows/ci-audit-skill.yml",
-            ".github/workflows/scan-analysis.yml",
+            workflow_path!("ci-audit-skill.yml"),
+            workflow_path!("scan-analysis.yml"),
             ".github/zizmor.yml",
         ])
     );
@@ -217,7 +218,7 @@ fn skills_off_needs_no_skill_name_and_binary_off_needs_no_crate_name() {
     })
     .unwrap();
     assert!(r.contains_key("SECURITY.md"));
-    assert!(!r.contains_key(".github/workflows/ci-audit-skill.yml"));
+    assert!(!r.contains_key(workflow_path!("ci-audit-skill.yml")));
 }
 
 #[test]
@@ -283,7 +284,7 @@ fn turning_skills_and_binary_off_deletes_only_the_files_they_owned_and_never_tou
     assert_eq!(cli_render(repo.path(), &BASE), 0);
     put(
         repo.path(),
-        ".github/workflows/release.yml",
+        workflow_path!("release.yml"),
         "# written by dist generate\n",
     );
     commit_all(repo.path(), "render, and the generated release.yml");
@@ -307,18 +308,18 @@ fn turning_skills_and_binary_off_deletes_only_the_files_they_owned_and_never_tou
         strings(&[
             ".github/actionlint.yaml",
             ".github/scripts/tag-release.sh",
-            ".github/workflows/ci-audit-skill.yml",
-            ".github/workflows/release-dist-check.yml",
-            ".github/workflows/release-dry-run.yml",
+            workflow_path!("ci-audit-skill.yml"),
+            workflow_path!("release-dist-check.yml"),
+            workflow_path!("release-dry-run.yml"),
             ".github/zizmor.yml",
             "dist-workspace.toml",
         ])
     );
     assert_eq!(
-        get(repo.path(), ".github/workflows/release.yml"),
+        get(repo.path(), workflow_path!("release.yml")),
         "# written by dist generate\n"
     );
-    assert!(has(repo.path(), ".github/workflows/scan-analysis.yml"));
+    assert!(has(repo.path(), workflow_path!("scan-analysis.yml")));
 }
 
 #[test]
@@ -331,8 +332,8 @@ fn turning_a_toggle_back_on_writes_its_files_again() {
             ..BASE
         },
     );
-    assert!(!has(repo.path(), ".github/workflows/ci-audit-skill.yml"));
+    assert!(!has(repo.path(), workflow_path!("ci-audit-skill.yml")));
     commit_all(repo.path(), "skills off");
     assert_eq!(cli_render(repo.path(), &BASE), 0);
-    assert!(has(repo.path(), ".github/workflows/ci-audit-skill.yml"));
+    assert!(has(repo.path(), workflow_path!("ci-audit-skill.yml")));
 }

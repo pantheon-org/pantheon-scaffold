@@ -2,12 +2,13 @@
 //! the `needs-human` label it adds to `.github/labels.txt`. Off by default (`options.backlogIssue`), because it writes to the tracker, so a
 //! consumer that does not opt in gets nothing.
 
+use scaffold_core::workflow_path;
 use scaffold_package_tests::parse_yaml;
 use scaffold_package_tests::pkg::{actionlint, content, eval, root};
 use scaffold_package_tests::repo::temp_dir;
 use serde_json::{Value, json};
 
-const WORKFLOW: &str = ".github/workflows/repo-backlog-issue.yml";
+const WORKFLOW: &str = workflow_path!("repo-backlog-issue.yml");
 const LABELS: &str = ".github/labels.txt";
 
 fn config(options: &str, files: bool) -> String {
@@ -179,11 +180,8 @@ fn with_the_issue_review_the_page_also_refreshes_when_a_review_completes() {
         r#"backlogIssue = true; backlogGate = "status"; issueReview = new IssueReview { model = "opencode-go/deepseek-v4.1-flash" }"#,
     );
     let workflow = workflow(&contract);
-    let review = parse_yaml(content(
-        &contract,
-        ".github/workflows/repo-issue-review.yml",
-    ))
-    .expect("the review workflow parses");
+    let review = parse_yaml(content(&contract, workflow_path!("repo-issue-review.yml")))
+        .expect("the review workflow parses");
     assert_eq!(
         workflow["on"]["workflow_run"],
         json!({ "workflows": [review["name"]], "types": ["completed"] }),

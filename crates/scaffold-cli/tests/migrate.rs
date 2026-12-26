@@ -3,6 +3,7 @@
 //! tests are about what `migrate` reports and writes for a given contract, not about what the package renders; that is the
 //! scenarios of features/migrate.feature, which use the real package.
 
+use scaffold_core::workflow_path;
 use std::collections::HashMap;
 use std::io::{Read, Write};
 use std::os::unix::fs::PermissionsExt;
@@ -158,12 +159,12 @@ const WORKFLOW: &str = "name: CI\n'on': push\njobs:\n  test:\n    timeout-minute
 fn clean() -> Setup {
     let s = setup(&[
         ("a.toml", "owned", "x = 1\n"),
-        (".github/workflows/ci.yml", "owned", WORKFLOW),
+        (workflow_path!("ci.yml"), "owned", WORKFLOW),
         ("new.toml", "owned", "n = 1\n"),
     ]);
     s.put("a.toml", "x = 1\n");
     s.put(
-        ".github/workflows/ci.yml",
+        workflow_path!("ci.yml"),
         "# mine\nname: \"CI\"\n\"on\": push\njobs: {test: {timeout-minutes: 10}}\n",
     );
     s.put("README.md", "# mine\n");
@@ -188,7 +189,7 @@ fn a_dry_run_lists_every_file_with_its_class_and_writes_nothing() {
     assert!(!s.exists(".scaffold/config.pkl"));
     assert!(!s.exists("new.toml"));
     assert!(!s.exists(".scaffold/manifest.json"));
-    assert!(s.get(".github/workflows/ci.yml").starts_with("# mine"));
+    assert!(s.get(workflow_path!("ci.yml")).starts_with("# mine"));
 }
 
 #[test]
@@ -246,7 +247,7 @@ fn write_creates_the_new_files_and_adopts_the_yaml_text_and_leaves_the_repositor
         r.out
     );
     assert_eq!(s.get("new.toml"), "n = 1\n");
-    assert_eq!(s.get(".github/workflows/ci.yml"), WORKFLOW);
+    assert_eq!(s.get(workflow_path!("ci.yml")), WORKFLOW);
     assert_eq!(s.get("README.md"), "# mine\n");
     assert!(
         s.get(".scaffold/config.pkl")
@@ -314,7 +315,7 @@ fn a_missing_toolchain_is_a_usage_error_that_names_migrate() {
 fn a_seed_that_exists_and_an_external_file_are_named_and_not_counted() {
     let s = setup(&[
         ("SECURITY.md", "seed", "theirs\n"),
-        (".github/workflows/release.yml", "external", ""),
+        (workflow_path!("release.yml"), "external", ""),
     ]);
     s.put("SECURITY.md", "mine\n");
     let r = s.run(&["--toolchain", "1.96.1"]);
@@ -760,7 +761,7 @@ fn the_release_history_is_reported_and_written_as_the_seed_options() {
     s.put("a.toml", "x = 1\n");
     s.put("package.json", "{\"version\": \"2.0.1\"}\n");
     s.put(
-        ".github/workflows/release.yml",
+        workflow_path!("release.yml"),
         "jobs:\n  r:\n    steps:\n      - uses: googleapis/release-please-action@v4\n        with:\n          release-type: node\n",
     );
     let r = s.run(&["--toolchain", "1.96.1", "--write"]);
@@ -1076,10 +1077,10 @@ const PLUMBER_SCRIPTS: [&str; 3] = [
 /// A repository whose plumber.yml ran three scripts that the scaffold's plumber.yml does not.
 fn replaced_workflow() -> Setup {
     let s = setup_with_presets(
-        &[(".github/workflows/scan-plumber.yml", "owned", NEW_PLUMBER)],
-        &[(".github/workflows/scan-plumber.yml", "owned", OLD_PLUMBER)],
+        &[(workflow_path!("scan-plumber.yml"), "owned", NEW_PLUMBER)],
+        &[(workflow_path!("scan-plumber.yml"), "owned", OLD_PLUMBER)],
     );
-    s.put(".github/workflows/scan-plumber.yml", OLD_PLUMBER);
+    s.put(workflow_path!("scan-plumber.yml"), OLD_PLUMBER);
     for script in PLUMBER_SCRIPTS {
         s.put(script, "echo\n");
     }
@@ -1116,7 +1117,7 @@ fn a_kept_workflow_leaves_no_orphan() {
         "--toolchain",
         "1.96.1",
         "--keep",
-        ".github/workflows/scan-plumber.yml",
+        workflow_path!("scan-plumber.yml"),
     ]);
     assert_eq!(r.code, 0, "{} {}", r.out, r.err);
     assert!(!r.out.contains("orphaned"), "{}", r.out);
@@ -1171,7 +1172,7 @@ fn remove_orphans_is_refused_before_anything_is_written_when_git_does_not_hold_a
         r.err
     );
     assert!(!s.exists(".scaffold/config.pkl"));
-    assert_eq!(s.get(".github/workflows/scan-plumber.yml"), OLD_PLUMBER);
+    assert_eq!(s.get(workflow_path!("scan-plumber.yml")), OLD_PLUMBER);
 }
 
 #[test]
@@ -1181,17 +1182,17 @@ fn a_rendered_file_keeps_a_script_and_a_kept_seed_counts_with_its_own_text_not_t
     let seeded_hk = "// bash .github/workflows/scripts/plumber-pr-comment.sh\n";
     let s = setup_with_presets(
         &[
-            (".github/workflows/scan-plumber.yml", "owned", NEW_PLUMBER),
+            (workflow_path!("scan-plumber.yml"), "owned", NEW_PLUMBER),
             ("mise.toml", "owned", rendered_mise),
             ("hk.pkl", "seed", seeded_hk),
         ],
         &[
-            (".github/workflows/scan-plumber.yml", "owned", OLD_PLUMBER),
+            (workflow_path!("scan-plumber.yml"), "owned", OLD_PLUMBER),
             ("mise.toml", "owned", rendered_mise),
             ("hk.pkl", "seed", seeded_hk),
         ],
     );
-    s.put(".github/workflows/scan-plumber.yml", OLD_PLUMBER);
+    s.put(workflow_path!("scan-plumber.yml"), OLD_PLUMBER);
     s.put("hk.pkl", "// the repository's own hooks\n");
     for script in PLUMBER_SCRIPTS {
         s.put(script, "echo\n");

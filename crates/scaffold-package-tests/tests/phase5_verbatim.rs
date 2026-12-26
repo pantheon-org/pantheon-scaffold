@@ -2,6 +2,7 @@
 //! blobs are those of pantheon-adr at 1e2fd46; the same three binary files are identical in pantheon-journal and pantheon-skill-auditor, and
 //! .gitignore in all three (survey, 08-11-2026).
 
+use scaffold_core::workflow_path;
 use scaffold_package_tests::cli::run;
 use scaffold_package_tests::pkg::{
     content, file, fixture, git_blob_sha, mode, paths, read, render, root,
@@ -25,7 +26,7 @@ fn a_repository_with_a_binary_gets_gitignore_actionlint_yaml_dist_workspace_toml
         sorted(&BINARY),
         [
             ".github/actionlint.yaml",
-            ".github/workflows/release.yml",
+            workflow_path!("release.yml"),
             ".gitignore",
             "dist-workspace.toml"
         ]
@@ -113,7 +114,7 @@ fn gitignore_is_the_same_in_both_kinds_of_repository_target_is_the_decided_pick_
 
 #[test]
 fn release_yml_is_external_listed_with_no_content_because_dist_generate_writes_it() {
-    let f = file(&BINARY, ".github/workflows/release.yml");
+    let f = file(&BINARY, workflow_path!("release.yml"));
     assert_eq!(f["class"], "external");
     assert!(f.get("content").is_none());
 }
@@ -135,6 +136,6 @@ fn an_external_release_yml_is_never_written_and_an_existing_one_is_left_alone() 
         &root(),
     );
     assert_eq!(rendered.code, 0, "{}", rendered.err);
-    assert!(!has(dir.path(), ".github/workflows/release.yml"));
+    assert!(!has(dir.path(), workflow_path!("release.yml")));
     assert!(has(dir.path(), "dist-workspace.toml"));
 }

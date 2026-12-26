@@ -19,7 +19,7 @@ const MOVED: [(&str, &str, &str); 8] = [
     ("scaffold-check", "scaffold-check", "testing"),
 ];
 
-/// The file names those separate workflows and merged files have since 0.12.0 (ADR-0083), by their old names.
+/// The file names those separate workflows and merged files have since 0.12.0 (ADR-0084), by their old names.
 const RENAMED: [(&str, &str); 10] = [
     ("zizmor", "scan-zizmor"),
     ("agnix", "scan-agnix"),

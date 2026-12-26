@@ -1,4 +1,4 @@
-# ADR-0083: Group the workflow files and names by purpose
+# ADR-0084: Group the workflow files and names by purpose
 
 - **Status:** Accepted
 - **Date:** 2026-12-25

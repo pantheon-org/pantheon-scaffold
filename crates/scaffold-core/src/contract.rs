@@ -137,7 +137,7 @@ pub struct FileMove {
     pub manual: Option<String>,
 }
 
-/// A workflow the package has given a new `name:` (ADR-0083): a `workflow_run` listener of the repository's own that names `from`
+/// A workflow the package has given a new `name:` (ADR-0084): a `workflow_run` listener of the repository's own that names `from`
 /// would never run again.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
@@ -181,14 +181,14 @@ pub struct Contract {
     /// The files the package has moved (ADR-0074). Absent when none applies to this repository.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub moves: Option<Vec<FileMove>>,
-    /// The names the package's workflows had before (ADR-0083). Absent when none applies to this repository.
+    /// The names the package's workflows had before (ADR-0084). Absent when none applies to this repository.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub renamed_workflows: Option<Vec<WorkflowRename>>,
 }
 
 impl Contract {
     /// The key of the workflow at `.github/workflows/<file>`, when the package moved it there: a moved workflow keeps its key,
-    /// which is the name of the file it moved from (ADR-0083). `None` for a file that did not move.
+    /// which is the name of the file it moved from (ADR-0084). `None` for a file that did not move.
     #[must_use]
     pub fn moved_workflow_key(&self, file: &str) -> Option<&str> {
         let path = format!("{WORKFLOWS_PREFIX}{file}");

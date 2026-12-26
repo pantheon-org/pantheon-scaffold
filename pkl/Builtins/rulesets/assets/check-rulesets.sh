@@ -255,7 +255,7 @@ if [ "${#files[@]}" -gt 0 ]; then
   done
 fi
 
-# The workflow key of a file name, which is what the options take: the package's file names start with a group (ADR-0083). A
+# The workflow key of a file name, which is what the options take: the package's file names start with a group (ADR-0084). A
 # workflow of the repository's own is its own key.
 workflow_key() {
   case "$1" in

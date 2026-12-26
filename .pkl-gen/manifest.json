@@ -273,7 +273,7 @@
     },
     ".github/scripts/check-rulesets.sh": {
       "class": "owned",
-      "hash": "c8bbe7e8742d3cdae2853faa493146a17280a46af82c0091d90c81001dacb06a",
+      "hash": "c19735bfcd334b8eebd8550c04e5b171aa13890f530ccd3784420afd75597ad9",
       "builtins": [
         "rulesets"
       ]

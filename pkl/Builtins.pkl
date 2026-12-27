@@ -13,6 +13,7 @@ import "Config.pkl"
 import "GenFiles.pkl"
 import "Workflows.pkl"
 import "Presence.pkl"
+import "CiTools.pkl"
 import "Builtins/Shared.pkl"
 import "Builtins/Recipes.pkl"
 import "Builtins/rust-toolchain/Builtin.pkl" as rustToolchainBuiltin
@@ -133,10 +134,10 @@ function toolingFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
   new {
     when (p.has("agnix")) { ...ownedBy("agnix", agnixBuiltin.toolingFiles(opts)) }
     when (p.has("inline-scripts") && !opts.localActions.isEmpty) { ...ownedBy("inline-scripts", inlineScriptsBuiltin.actionFiles()) }
-    when (p.has("aislop")) { ...ownedBy("aislop", aislopBuiltin.toolingFiles()) }
     when (p.has("plumber") && opts.plumberComments) { ...ownedBy("plumber", plumberBuiltin.toolingFiles()) }
     when (p.has("secrets")) { ...ownedBy("secrets", secretsBuiltin.toolingFiles(opts)) }
     when (p.has("ctxharness")) { ...ownedBy("ctxharness", ctxharnessBuiltin.toolingFiles(opts)) }
+    ...CiTools.files(CiTools.builtins.filter((n) -> p.has(n)))
     when (p.has("scaffold-check")) { ...ownedBy("scaffold-check", scaffoldCheckBuiltin.toolingFiles()) }
     when (p.has("checks-summary") && opts.checksSummary) { ...ownedBy("checks-summary", checksSummaryBuiltin.toolingFiles()) }
     when (p.has("pr-agent") && opts.resolvedReviewBot() == "pr-agent") { ...ownedBy("pr-agent", prAgentBuiltin.toolingFiles()) }
@@ -269,7 +270,7 @@ function zizmor(opts: Config.Options): Workflows.Workflow = zizmorBuiltin.workfl
 /// A pull request fails only on an error it introduces.
 function agnix(opts: Config.Options): Workflows.Workflow = agnixBuiltin.workflow(opts)
 
-/// The code-quality gate (aislop), scored out of 100, installed by mise from the lock the Builtin renders (ADR-0091).
+/// The code-quality gate (aislop), scored out of 100, installed by mise from the lock the Builtin renders (ADR-0092).
 function aislop(opts: Config.Options): Workflows.Workflow = aislopBuiltin.workflow(opts)
 
 /// How many workflows the repository would have as separate files: the keys of `standardWorkflows`, with a merged recipe's key counted as the builtins
@@ -302,8 +303,7 @@ function renovate(opts: Config.Options): GenFiles.GenFile =
   let (p = Presence.forOptions(opts))
   let (workflows = standardWorkflows(opts).keys.toList() + (if (p.has("upgrade")) List("upgrade-scaffold") else List()))
   let (others = (if (p.has("mise")) List(".mise.toml") else List()) + (if (p.has("rust-toolchain")) List("rust-toolchain.toml") else List())
-    + (if (p.has("aislop")) List(".github/aislop/mise.toml") else List())
-    + (if (p.has("ctxharness")) List(".github/ctxharness/mise.toml") else List()))
+    + (if (CiTools.builtins.any((n) -> p.has(n))) List(".github/mise/mise.toml") else List()))
   let (actions = opts.localActions.toList().map((n) -> ".github/actions/\(n)/action.yml"))
   renovateBuiltin.file(
     opts,

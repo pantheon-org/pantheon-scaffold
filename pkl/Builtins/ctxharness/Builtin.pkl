@@ -6,6 +6,7 @@ import "../../Config.pkl"
 import "../../GenFiles.pkl"
 import "../../Workflows.pkl"
 import "../../Pins.pkl"
+import "../../CiTools.pkl"
 import "../../Tools.pkl"
 import "../Shared.pkl"
 import "../../WorkflowNames.pkl"
@@ -53,7 +54,7 @@ local function comment(opts: Config.Options): Shared.StickyComment = new Shared.
 
 /// Checks that the agent docs (AGENTS.md, CLAUDE.md) still describe the repository, with ctxharness scan (every path they name exists) and the
 /// assertions in .github/ctxharness.yml, and reports the result in the job summary and in one pull request comment. Advisory: it never fails the build. ctxharness and its dependencies
-/// are installed by mise from the lock `toolingFiles` renders, and the steps that need a write token run in a job of their own (ADR-0090, #964).
+/// are installed by mise from the lock of `CiTools.pkl`, and the steps that need a write token run in a job of their own (ADR-0092, #964).
 function workflow(opts: Config.Options): Workflows.Workflow = new {
   header = """
     Agent-doc drift report (ctxharness, https://ctxharness.bruniaux.com).
@@ -68,7 +69,7 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
     repository's own.
     \(issuesHeader(opts))
 
-    mise installs ctxharness and its dependencies from .github/ctxharness/ (mise.lock
+    mise installs Node, ctxharness and its dependencies from .github/mise/ (mise.lock
     and the dependency graph under .mise/locks/), checked against the hashes there,
     with install scripts off, from a copy outside the checkout. The job that runs them can only read. The steps that write
     with a token run in a second job, on a fresh checkout, so no installed package can
@@ -93,28 +94,7 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
       permissions = new Mapping { ["contents"] = "read" }
       steps {
         Shared.checkout
-        new {
-          uses = Pins.setupNode
-          `with` = new Mapping { ["node-version"] = 22 }
-        }
-        new {
-          uses = Pins.miseAction
-          `with` = new Mapping {
-            ["version"] = Tools.mise
-            ["install"] = false
-            ["cache"] = false
-          }
-        }
-        new {
-          name = "Install ctxharness from the mise lock"
-          env = new Mapping { ["MISE_TRUSTED_CONFIG_PATHS"] = "${{ runner.temp }}/ctxharness" }
-          run = #"""
-            cp -R .github/ctxharness "$RUNNER_TEMP/ctxharness"
-            mise -C "$RUNNER_TEMP/ctxharness" install --locked
-            bin="$(mise -C "$RUNNER_TEMP/ctxharness" which ctxharness)"
-            echo "CTXHARNESS_BIN=$bin" >> "$GITHUB_ENV"
-            """#
-        }
+        ...CiTools.installSteps("ctxharness", "CTXHARNESS_BIN")
         new {
           name = "Check the agent docs"
           env = new Mapping {
@@ -182,21 +162,8 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
   }
 }
 
-/// The job's own mise config, lock and dependency graph.
-local lockFiles: List<String> = List(
-  "mise.toml",
-  "mise.lock",
-  ".mise/locks/npm-ctxharness/\(Tools.ctxharness)/aube-lock.yaml",
-  ".mise/locks/npm-ctxharness/\(Tools.ctxharness)/package.json"
-)
-
 /// The scripts the job runs, verbatim and executable: the report, and with `options.ctxharnessIssues` the issue filing.
 function toolingFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> = new {
-  // The mise config the job installs from, apart from the repository's own. To move ctxharness, or to refresh its dependencies, see
-  // docs/workflow-layer.md#the-ctxharness-lock. `mise` checks each file of the graph against the digest in mise.lock.
-  for (file in lockFiles) {
-    [".github/ctxharness/\(file)"] = new GenFiles.GenFile { content = read("assets/\(file)").text }
-  }
   [".github/scripts/ctxharness-report.sh"] = new GenFiles.GenFile { content = read("assets/ctxharness-report.sh").text; executable = true }
   when (opts.ctxharnessIssues) {
     [".github/scripts/ctxharness-file-issues.sh"] = new GenFiles.GenFile { content = read("assets/ctxharness-file-issues.sh").text; executable = true }

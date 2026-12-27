@@ -6,6 +6,7 @@ import "../../Config.pkl"
 import "../../Jobs.pkl"
 import "../../Workflows.pkl"
 import "../../Pins.pkl"
+import "../../Tools.pkl"
 import "../Shared.pkl"
 import "../../Presence.pkl"
 import "../actions-lock/Builtin.pkl" as actionsLock
@@ -54,7 +55,7 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
         new {
           name = "Install the pinned tools"
           uses = Pins.miseAction
-          `with` = new Mapping { ["install"] = true }
+          `with` = new Mapping { ["version"] = Tools.mise; ["install"] = true }
         }
         new {
           name = "Check the freshness record"

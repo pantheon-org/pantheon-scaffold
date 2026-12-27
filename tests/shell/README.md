@@ -23,7 +23,7 @@ The suite needs `git`, `jq`, `tar` and mikefarah `yq` v4 on the `PATH`; GitHub-h
 `fnox-github-app-token-guide.bats` also needs `fnox`, `age` and `age-keygen`, which `mise install --locked` installs from the pins in
 `mise.toml`; on GitHub Actions a missing one fails that file instead of skipping it.
 
-`tests/shell/changed-paths.bats` is the test of the shared changed-path classifier (`.github/scripts/changed-paths.sh`): it builds a throwaway git repository for each category, because `pkl/Builtins/changed-paths.sh` is rendered through `baseFiles` and belongs to no single Builtin folder. `pkl/Builtins/rulesets/tests/check-rulesets.bats` also covers the warnings for a required status check whose workflow is path-filtered and for one that no job of any workflow produces, with workflows of several jobs.
+`tests/shell/changed-paths.bats` is the test of the shared changed-path classifier (`.github/scripts/changed-paths.sh`): it builds a throwaway git repository for each category, because `pkl/Builtins/changed-paths.sh` is rendered through `baseFiles` and belongs to no single Builtin folder. `pkl/Builtins/rulesets/tests/check-rulesets.bats` also covers the warnings for a required status check whose workflow is path-filtered and for one that no job of any workflow produces, with workflows of several jobs, and the warning for a `Release hold` check that no ruleset file requires.
 
 `tests/shell/tool-download.bats` tests no script file: it runs the `run:` blocks of the tool install steps of `scan-secrets.yml` and of the `agnix` action (`.github/actions/agnix/action.yml`), read from the rendered files with `yq`, with the real `curl` against a local server. It also needs `python3` for that server.
 

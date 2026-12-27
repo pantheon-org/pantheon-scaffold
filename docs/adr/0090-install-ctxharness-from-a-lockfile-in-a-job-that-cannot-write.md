@@ -1,4 +1,4 @@
-# ADR-0089: Install ctxharness from a committed lockfile, in a job that cannot write
+# ADR-0090: Install ctxharness from a committed lockfile, in a job that cannot write
 
 - **Status:** Accepted
 - **Date:** 2026-12-27

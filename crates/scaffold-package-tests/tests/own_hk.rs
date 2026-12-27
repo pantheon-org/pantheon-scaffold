@@ -115,8 +115,8 @@ fn the_pre_push_hook_runs_the_workspace_tests_without_scaffold_features() {
         "the Builtin's Mitts test command changed: update hk.pkl to match"
     );
     assert!(
-        read("scaffold.pkl").contains("\n  mittsHook = true\n"),
-        "scaffold.pkl does not turn on mittsHook, so the script hk.pkl runs is not rendered"
+        read(".scaffold.pkl").contains("\n  mittsHook = true\n"),
+        ".scaffold.pkl does not turn on mittsHook, so the script hk.pkl runs is not rendered"
     );
     assert!(
         read(".agents/rules/validation.md")

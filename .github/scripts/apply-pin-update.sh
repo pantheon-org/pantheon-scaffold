@@ -15,7 +15,7 @@
 # What is checked, against the checkout (main):
 #   - the tar is the one that was built (its sha256), holds only regular files and directories, and no name has `..` or a leading `/`;
 #   - the files in tree/ are exactly the files in changed.txt (a file the upload dropped is not a silent no-op);
-#   - each path is pkl/Pins.pkl, .pkl-gen/manifest.json, or a workflow or action that main's manifest lists as owned, and is a regular file on main;
+#   - each path is pkl/Pins.pkl, .scaffold/manifest.json, or a workflow or action that main's manifest lists as owned, and is a regular file on main;
 #   - a workflow or action equals main's with every pin masked, and every commit in it is in the new Pins.pkl or was in main's file;
 #   - pkl/Pins.pkl equals main's with every sha and version masked;
 #   - the manifest equals main's except for the hashes, and each hash is that of the new file (main's hash for a file that did not change);
@@ -58,7 +58,7 @@ sha256() {
 }
 
 for tool in tar jq; do command -v "$tool" > /dev/null || fail "$tool is needed on the PATH"; done
-manifest=.pkl-gen/manifest.json
+manifest=.scaffold/manifest.json
 [ -f "$manifest" ] || fail "no $manifest in the checkout: run this from the root of main"
 [ -f "$tar_file" ] || fail "no tar at $tar_file"
 [ "$(sha256 "$tar_file")" = "$expected" ] || fail "the tar is not the one that was built (its sha256 differs)"
@@ -108,7 +108,7 @@ uses_shas() { grep -E "^[ $tab]*(-[ $tab]+)?uses:" "$1" | grep -oE '@[0-9a-f]{40
 while IFS= read -r path; do
   [ -n "$path" ] || continue
   case "$path" in
-  pkl/Pins.pkl | .pkl-gen/manifest.json) ;;
+  pkl/Pins.pkl | .scaffold/manifest.json) ;;
   .github/workflows/*.yml)
     [[ "$path" =~ ^\.github/workflows/[A-Za-z0-9._-]+\.yml$ ]] || fail "$path is not a workflow name this script accepts"
     jq -e --arg p "$path" '.files[$p].class == "owned"' "$manifest" > /dev/null || fail "$path is not a workflow that main's manifest lists as owned (a hand-written workflow, or a new one)"
@@ -127,7 +127,7 @@ while IFS= read -r path; do
       <(sed -E 's/sha = "[0-9a-f]{40}"; version = "[^"]*"/sha = "<pin>"; version = "<pin>"/' "$path") ||
       fail "pkl/Pins.pkl differs from main in more than the sha and version of its pins"
     ;;
-  .pkl-gen/manifest.json)
+  .scaffold/manifest.json)
     cmp -s <(jq -S 'del(.files[].hash)' "$tree/$path") <(jq -S 'del(.files[].hash)' "$path") ||
       fail "the manifest differs from main in more than its hashes"
     ;;

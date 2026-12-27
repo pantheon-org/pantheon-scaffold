@@ -107,7 +107,7 @@ A script that cannot be tested without changing it (a hard-coded path, a command
 refactor that makes it testable, such as reading a path from an environment variable with the current value as the default. Say so in the
 pull request. A change to what a script does is a separate pull request.
 
-A script that is also a Builtin asset is rendered into `.github/scripts/` by this repository's own `scaffold.pkl`, and its test lives
+A script that is also a Builtin asset is rendered into `.github/scripts/` by this repository's own `.scaffold.pkl`, and its test lives
 beside the Builtin in `pkl/Builtins/<name>/tests/`. Change its asset under `pkl/Builtins/<name>/assets/`, then render it with
-`cargo run -p scaffold-cli -- render scaffold.pkl --allow-local-package pkl`; `check` fails when the rendered copy drifts from the asset.
+`cargo run -p scaffold-cli -- render .scaffold.pkl --allow-local-package pkl`; `check` fails when the rendered copy drifts from the asset.
 Templated scripts are tested through their rendered copy under `.github/scripts/`.

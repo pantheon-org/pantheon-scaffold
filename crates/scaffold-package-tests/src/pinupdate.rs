@@ -25,7 +25,7 @@ pub fn sha256_hex(bytes: &[u8]) -> String {
 
 pub const WORKFLOW: &str = workflow_path!("ci-rust.yml");
 pub const PINS: &str = "pkl/Pins.pkl";
-pub const MANIFEST: &str = ".pkl-gen/manifest.json";
+pub const MANIFEST: &str = ".scaffold/manifest.json";
 pub const FRESHNESS: &str =
     "{\n  \"schemaVersion\": 1,\n  \"lastSuccessfulPinCheck\": \"2026-11-17T04:23:10Z\"\n}\n";
 
@@ -124,7 +124,7 @@ impl Artifact {
                 Member::dir("tree/.github/"),
                 Member::dir("tree/.github/workflows/"),
                 Member::file(&format!("tree/{WORKFLOW}"), &wf),
-                Member::dir("tree/.pkl-gen/"),
+                Member::dir("tree/.scaffold/"),
                 Member::file(
                     &format!("tree/{MANIFEST}"),
                     &manifest(&sha256_hex(wf.as_bytes())),

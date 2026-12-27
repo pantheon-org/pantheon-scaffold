@@ -6,7 +6,10 @@ use scaffold_package_tests::pkg::{fixture, root};
 
 #[test]
 fn this_repository_is_the_package_repository() {
-    assert!(is_package_repository(&root(), &root().join("scaffold.pkl")));
+    assert!(is_package_repository(
+        &root(),
+        &root().join(".scaffold.pkl")
+    ));
 }
 
 #[test]

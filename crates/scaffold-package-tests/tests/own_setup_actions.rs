@@ -10,7 +10,7 @@ use serde_json::Value;
 /// The hand-written workflows: those the manifest does not list.
 fn hand_written() -> Vec<String> {
     let manifest: Value =
-        serde_json::from_str(&read(".pkl-gen/manifest.json")).expect("the manifest is JSON");
+        serde_json::from_str(&read(".scaffold/manifest.json")).expect("the manifest is JSON");
     std::fs::read_dir(root().join(WORKFLOWS_DIR))
         .expect("the workflows folder")
         .map(|entry| entry.expect("an entry").file_name())
@@ -43,7 +43,7 @@ fn the_rust_action_takes_its_version_from_rust_toolchain_toml() {
 #[test]
 fn the_setup_actions_are_owned_by_the_scaffold_and_pinned_from_pins_pkl() {
     let manifest: Value =
-        serde_json::from_str(&read(".pkl-gen/manifest.json")).expect("the manifest is JSON");
+        serde_json::from_str(&read(".scaffold/manifest.json")).expect("the manifest is JSON");
     let pins = read("pkl/Pins.pkl");
     let renovate = read(".github/renovate.json5");
     for name in ["setup-mise", "setup-rust", "mitts", "download-tool"] {

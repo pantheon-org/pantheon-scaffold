@@ -482,7 +482,7 @@
     },
     ".github/workflows/ci-testing.yml": {
       "class": "owned",
-      "hash": "566467d1c7341749c36ea810ac1f193a2dae70895186b96984a27a50b1a81812",
+      "hash": "6bffe6dbf867bb95bb4475c0e8cf46d242f858d7aaaf453b8f8abcbe5a00dda3",
       "builtins": [
         "rust-ci",
         "inline-scripts",
@@ -519,7 +519,7 @@
     },
     ".github/workflows/pr-checks-summary.yml": {
       "class": "owned",
-      "hash": "fe5823282ff24255302a4be0b00c02f10c25854f946cd75409b837e2e9040221",
+      "hash": "548638d7f8f57758d122d00b265e67a69562157cc4b60b3b51fbb7ce42869ca5",
       "builtins": [
         "checks-summary"
       ]
@@ -704,7 +704,7 @@
   "presets": {
     "presets/adoption-receiver.pkl": "3ca440f5d5e0b0948865c9020a1a98e0058d3ba280f4f80e9278a3b983f4c1f2",
     "presets/backlog-issue.pkl": "699f9f97416dbf9ce82fca6a4afcf9e2938f631267c70d698da149a09ba3c853",
-    "presets/checks-summary.pkl": "d9168d9ead4c49623fedd09407e732b6a8089b0366e4e0e27d0c5a9fe6a3da37",
+    "presets/checks-summary.pkl": "a5477f843e214e5d14a6703b4b05f86a439257c2ed03b6f15bb39a197564f846",
     "presets/claude-hooks.pkl": "7984f34000984087dcff5571b21d207db5b97c9c0283683886f07ac39b7bbdd0",
     "presets/gitignore.pkl": "ffb50b562890054e63aca8a3b39000df086e8ed34fae52dcd1c897626e0ac03b",
     "presets/labels.pkl": "308c3729d9335fadb96ddb2a10334faa3c7dbadd765589020cfa76c3108174ad",
@@ -715,6 +715,6 @@
     "presets/reporter-worker-deny.pkl": "1b958fdc8e183dfda9911ef03e7737314e1a50d4343275c86fc617272d1635ec",
     "presets/reporter-worker.pkl": "27f633f3408330e77eb4c3de949ac20a8b46ff3a6ee9072d33287f673d3013a9",
     "presets/rust-ci.pkl": "8cf0cb5bc3fd1757fc65769d3c02fac5054519be09c81e147369271b838bcfb4",
-    "presets/scaffold-check.pkl": "24665bdcf0b2ec2a92544f595fd7638fd522359eaff1bd85c04dfc44ef2d565a"
+    "presets/scaffold-check.pkl": "9342a7d470509abdbfd20cdd013bbc8f43bd885e8e2265126157662c16eb9737"
   }
 }

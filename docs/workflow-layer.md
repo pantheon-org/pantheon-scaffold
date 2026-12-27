@@ -431,7 +431,7 @@ as production code. A ratchet was not needed. The `complexity` crate would add a
 parses the sources rather than riding `cargo clippy`, and a pin, and its full report would still be advisory beside the
 lint gate; it was rejected. No tool or dependency is added, so there is no ADR.
 
-This repository turns the option on in `scaffold.pkl`, adds the four lints to `[workspace.lints.clippy]` in `Cargo.toml`
+This repository turns the option on in `.scaffold.pkl`, adds the four lints to `[workspace.lints.clippy]` in `Cargo.toml`
 so a plain `cargo clippy` agrees with the hook and CI, and runs the same flags in its hand-written `hk.pkl` pre-push
 step. The rendered `.github/workflows/ci-rust.yml` carries them in the Clippy step.
 
@@ -536,7 +536,7 @@ A kind that was not checked (no agent doc, no `.github/ctxharness.yml`) is `unch
 
 ### The ctxharness lockfile
 
-The `ctxharness` job installs ctxharness and all its dependencies with `npm ci --ignore-scripts` from `.github/ctxharness/package-lock.json`, in the runner's temporary folder, and the script runs that copy (`CTXHARNESS_BIN`) ([ADR-0089](adr/0089-install-ctxharness-from-a-lockfile-in-a-job-that-cannot-write.md), [#964](https://github.com/pantheon-org/pantheon-scaffold/issues/964)). That job can only read. It hands `comment.md` and `ctxharness-state/` to `ctxharness-report` as an artifact, kept one day and unpacked outside that job's checkout, so no installed package can change a script that runs with a write token.
+The `ctxharness` job installs ctxharness and all its dependencies with `npm ci --ignore-scripts` from `.github/ctxharness/package-lock.json`, in the runner's temporary folder, and the script runs that copy (`CTXHARNESS_BIN`) ([ADR-0090](adr/0090-install-ctxharness-from-a-lockfile-in-a-job-that-cannot-write.md), [#964](https://github.com/pantheon-org/pantheon-scaffold/issues/964)). That job can only read. It hands `comment.md` and `ctxharness-state/` to `ctxharness-report` as an artifact, kept one day and unpacked outside that job's checkout, so no installed package can change a script that runs with a write token.
 
 The lockfile and `package.json` are owned files, rendered from `pkl/Builtins/ctxharness/assets/`, and Renovate is turned off for the rendered copy. To move ctxharness, change the version in `package.json` and in `pkl/Tools.pkl` (`ctxharness`, with its verified date), then run the commands of [The aislop lockfile](#the-aislop-lockfile) in `pkl/Builtins/ctxharness/assets`. A test fails when the two versions differ.
 

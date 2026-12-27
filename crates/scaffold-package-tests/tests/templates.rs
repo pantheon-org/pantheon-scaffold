@@ -41,7 +41,7 @@ fn every_toml_yaml_and_json_asset_a_builtin_ships_is_a_jinja_template() {
     let plain: Vec<String> = assets()
         .iter()
         .filter(|a| structured.is_match(&a.file))
-        // npm reads these two, and Renovate updates them, only under their own names (ADR-0087, ADR-0089). They are copied, never rendered.
+        // npm reads these two, and Renovate updates them, only under their own names (ADR-0087, ADR-0090). They are copied, never rendered.
         .filter(|a| {
             !(["aislop", "ctxharness"].contains(&a.builtin.as_str())
                 && a.file.starts_with("package"))

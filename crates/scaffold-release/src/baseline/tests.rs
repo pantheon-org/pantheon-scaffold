@@ -702,7 +702,7 @@ esac
 fn mini_tree() -> tempfile::TempDir {
     let tree = tempfile::tempdir().unwrap();
     let fixtures = "crates/scaffold-package-tests/fixtures";
-    for path in ["scaffold.pkl", &format!("{fixtures}/alpha/scaffold.pkl")] {
+    for path in [".scaffold.pkl", &format!("{fixtures}/alpha/scaffold.pkl")] {
         let full = tree.path().join(path);
         std::fs::create_dir_all(full.parent().unwrap()).unwrap();
         std::fs::write(full, "x").unwrap();
@@ -763,7 +763,7 @@ fn assert_snapshot_files(out: &Path, tree: &Path) {
     let root = snapshot_json(out, "root.json");
     assert_eq!(
         root["contract"]["out"].as_str().unwrap().replace('\n', ""),
-        "contract ok CI=[] cwd=<dir> config=<tree>/scaffold.pkl"
+        "contract ok CI=[] cwd=<dir> config=<tree>/.scaffold.pkl"
     );
     assert_eq!(
         root["render"]["out"].as_str().unwrap().trim_end(),
@@ -811,7 +811,7 @@ fn a_snapshot_writes_one_file_for_each_configuration_with_what_the_runner_did() 
 fn a_snapshot_for_the_old_api_writes_the_old_call_and_a_tree_without_a_root_configuration_has_none()
 {
     let (tree, work) = (mini_tree(), tempfile::tempdir().unwrap());
-    std::fs::remove_file(tree.path().join("scaffold.pkl")).unwrap();
+    std::fs::remove_file(tree.path().join(".scaffold.pkl")).unwrap();
     let runner = fake_runner(work.path(), false);
     let out = work.path().join("out");
     let (code, log, _) = snapshot_of(tree.path(), &runner, &out, &["--api", "old"]);

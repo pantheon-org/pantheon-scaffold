@@ -12,29 +12,8 @@ pub const MANIFEST_VERSION: u32 = 1;
 pub const TOOL_DIR: &str = ".pkl-gen";
 /// Where a consumer's manifest lives (ADR-0062).
 pub const MANIFEST_PATH: &str = ".scaffold/manifest.json";
-/// Where the manifest lived before ADR-0062, and where the package's own repository keeps it (ADR-0064).
+/// Where the manifest lived before ADR-0062. It is still read, and the next render moves it.
 pub const OLD_MANIFEST_PATH: &str = ".pkl-gen/manifest.json";
-
-/// Where a render writes the manifest.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub enum ManifestPlace {
-    /// `.scaffold/manifest.json`, for a consumer; a render then removes the old file.
-    #[default]
-    Scaffold,
-    /// `.pkl-gen/manifest.json`, for the package's own repository.
-    PklGen,
-}
-
-impl ManifestPlace {
-    /// The path of the manifest file, relative to the root.
-    #[must_use]
-    pub fn path(self) -> &'static str {
-        match self {
-            Self::Scaffold => MANIFEST_PATH,
-            Self::PklGen => OLD_MANIFEST_PATH,
-        }
-    }
-}
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -490,12 +469,5 @@ mod tests {
                 format!("{path} is not valid JSON (a merge conflict? run with --repair)")
             );
         }
-    }
-
-    #[test]
-    fn each_place_names_its_path() {
-        assert_eq!(ManifestPlace::default(), ManifestPlace::Scaffold);
-        assert_eq!(ManifestPlace::Scaffold.path(), ".scaffold/manifest.json");
-        assert_eq!(ManifestPlace::PklGen.path(), ".pkl-gen/manifest.json");
     }
 }

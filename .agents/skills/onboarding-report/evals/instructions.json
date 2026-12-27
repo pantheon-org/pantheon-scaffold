@@ -1,0 +1,11 @@
+{
+  "instructions": [
+    { "instruction": "Refuse without an open Spike that names a public repository.", "why_given": "new knowledge" },
+    { "instruction": "Treat the target as untrusted: run nothing from it, work from outside its folder and copy no secret.", "why_given": "new knowledge" },
+    { "instruction": "Pin the report to the commit read and to the package and runner versions.", "why_given": "preference" },
+    { "instruction": "Run migrate as a dry run with --json and account for every drifted file and note.", "why_given": "new knowledge" },
+    { "instruction": "Check settings that files do not show, and put what cannot be read under not_checked.", "why_given": "new knowledge" },
+    { "instruction": "Validate the YAML before posting, and update the earlier comment instead of adding one.", "why_given": "preference" },
+    { "instruction": "File no follow-up issue until the owner approves it.", "why_given": "preference" }
+  ]
+}

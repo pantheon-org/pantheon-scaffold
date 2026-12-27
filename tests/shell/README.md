@@ -51,6 +51,8 @@ It is not part of the pre-commit hook: it takes longer than a hook should.
 
 `validate-onboarding-report.bats` tests no script under `.github/scripts/`: it runs the validator of the `onboarding-report` skill (`.agents/skills/onboarding-report/scripts/validate-report.sh`) against the skill's own template and schema, and needs mikefarah `yq`.
 
+`post-onboarding-report.bats` runs the other scripts of that skill (the precondition, the rendering and the posting of a report) with a stubbed `gh`.
+
 ## What a test may use
 
 No test reaches the network or the GitHub API. `common_setup` (from `test_helper.bash`) gives each test:

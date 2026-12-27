@@ -110,3 +110,4 @@ Where the other kinds of record live:
 | [0089](0089-give-the-packages-own-repository-the-consumers-manifest-path-and-config-name.md) | Give the package's own repository the consumers' manifest path and config name | Accepted | 2026-12-26 |
 | [0090](0090-install-ctxharness-with-mise-in-a-job-that-cannot-write.md) | Install ctxharness with mise from a locked config, in a job that cannot write | Accepted | 2026-12-27 |
 | [0091](0091-install-aislop-with-mise-from-a-locked-config.md) | Install aislop with mise from a locked config | Accepted | 2026-12-27 |
+| [0092](0092-hold-and-force-a-release-from-comments-on-the-release-pull-request.md) | Hold and force a release from comments on the release pull request | Accepted | 2026-12-27 |

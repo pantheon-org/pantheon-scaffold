@@ -314,7 +314,13 @@ fn expected_c() -> Vec<Expected> {
         e(
             "release-automerge",
             &[],
-            vec![sc("release-automerge.sh"), wf("release-automerge.yml")],
+            vec![
+                sc("release-automerge.sh"),
+                sc("release-command.sh"),
+                wf("release-automerge.yml"),
+                wf("release-command.yml"),
+                wf("release-hold.yml"),
+            ],
             true,
         ),
         // Not rendered unless options.versionFile is set (the full render here does not set it), so leaving it out changes nothing;
@@ -441,7 +447,7 @@ const READ_PRESENCE: [&str; 7] = [
 fn leaving_a_builtin_out_removes_what_it_owns_changes_only_dependabot_yml_and_the_files_that_read_presence_and_adds_nothing()
  {
     let full = render(&[], "");
-    assert_eq!(full.len(), 92);
+    assert_eq!(full.len(), 95);
     for entry in expected() {
         let mut without = vec![entry.name];
         without.extend(entry.also);
@@ -482,7 +488,8 @@ fn leaving_a_builtin_out_removes_what_it_owns_changes_only_dependabot_yml_and_th
             );
         }
         // `sync-labels` appends the `conflict` label line only while the builtin is present.
-        if entry.name == "pr-conflict-label" {
+        // It appends the `release-paused` line for `release-automerge` too.
+        if entry.name == "pr-conflict-label" || entry.name == "release-automerge" {
             want.push(".github/labels.txt".into());
         }
         want.sort();

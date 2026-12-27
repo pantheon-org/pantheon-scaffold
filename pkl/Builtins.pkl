@@ -384,7 +384,11 @@ local function checkedWorkflows(opts: Config.Options): Mapping<String, Workflows
     when (!analysisMerged && p.has("ctxharness")) { ["agent-docs"] = workflowOf(List("ctxharness"), agentDocs(opts)) }
     when (p.has("pr-auto-rebase")) { ["pr-auto-rebase"] = workflowOf(List("pr-auto-rebase"), prAutoRebase(opts)) }
     when (p.has("pr-conflict-label")) { ["pr-conflict-label"] = workflowOf(List("pr-conflict-label"), prConflictLabel()) }
-    when (p.has("release-automerge")) { ["release-automerge"] = workflowOf(List("release-automerge"), releaseAutomerge(opts)) }
+    when (p.has("release-automerge")) {
+      ["release-automerge"] = workflowOf(List("release-automerge"), releaseAutomerge(opts))
+      ["release-command"] = workflowOf(List("release-automerge"), releaseAutomergeBuiltin.commandWorkflow(opts))
+      ["release-hold"] = workflowOf(List("release-automerge"), releaseAutomergeBuiltin.holdWorkflow())
+    }
     when (opts.versionFile != null && p.has("release-bump")) { ["release-bump"] = workflowOf(List("release-bump"), releaseBump(opts)) }
     when (p.has("commit-types")) { ["commit-types"] = workflowOf(List("commit-types"), commitTypes(opts)) }
     when (p.has("conventional-commits")) { ["conventional-commits"] = workflowOf(List("conventional-commits"), conventionalCommits(opts)) }

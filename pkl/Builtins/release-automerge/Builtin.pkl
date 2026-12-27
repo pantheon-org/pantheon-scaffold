@@ -103,9 +103,121 @@ function workflow(opts: Config.Options): Workflows.Workflow =
     }
   }
 
-/// The verbatim file of this builtin that `toolingFiles()` renders.
+/// The release commands (#986): /pause, /resume and /release on the release pull request. `issue_comment` reads the workflow from the
+/// default branch, and the job checks out that branch, so a pull request cannot change what answers it. Only `release` joins the
+/// auto-merge's concurrency group, per job, so a comment never cancels a running release and /pause never waits for one.
+function commandWorkflow(opts: Config.Options): Workflows.Workflow =
+  new {
+    header = #"""
+      Answers /pause, /resume and /release on the release pull request, from a person with write access.
+      /pause holds the release with the release-paused label, /resume lifts the hold, and /release runs
+      release-automerge.sh now, with all of its gates. Needs the secret \#(opts.appPrivateKeySecret).
+      """#
+    name = WorkflowNames.nameOf("release-command")
+    packageKey = "release-command"
+    onComment = "zizmor: ignore[dangerous-triggers] runs the default branch's script only, for a person with write access; comment text is passed by env and only matched"
+    on = new Mapping<String, Any?> { ["issue_comment"] = new Mapping { ["types"] = new Listing { "created" } } }
+    permissions = new Mapping {}
+    // The two jobs never run for the same comment, so there is nothing to cancel.
+    cancelOnFailure = false
+    jobs {
+      ["hold"] = commandJob(opts, "Pause or resume the release", "startsWith(github.event.comment.body, '/pause') || startsWith(github.event.comment.body, '/resume')", false)
+      ["release"] = commandJob(opts, "Release now", "startsWith(github.event.comment.body, '/release')", true)
+    }
+  }
+
+/// One job of the command workflow. The job that releases needs what the auto-merge needs, and waits its turn behind a running merge.
+local function commandJob(opts: Config.Options, title: String, commands: String, releases: Boolean): Jobs.Job =
+  Shared.guardApp(opts, new Jobs.Job {
+    name = title
+    // Only a team member's comment on a pull request starts a job; the script then requires write access.
+    `if` = "github.event.issue.pull_request && github.event.sender.type != 'Bot' && contains(fromJSON('[\"OWNER\", \"MEMBER\", \"COLLABORATOR\"]'), github.event.comment.author_association) && (\(commands))"
+    when (releases) {
+      concurrency = new Mapping {
+        ["group"] = "release-automerge"
+        ["cancel-in-progress"] = false
+      }
+    }
+    `timeout-minutes` = if (releases) 30 else 5
+    permissions = new Mapping {
+      ["contents"] = "read"
+      ["pull-requests"] = "write"
+      when (releases) {
+        ["checks"] = "read"
+        ["statuses"] = "read"
+        ["actions"] = "read"
+      }
+    }
+    steps {
+      Shared.mintToken(opts)
+      Shared.checkoutScripts
+      new {
+        name = "Answer the command"
+        env = new Mapping {
+          ["GH_TOKEN"] = "${{ steps.app-token.outputs.token }}"
+          ["REPLY_TOKEN"] = "${{ github.token }}"
+          ["GH_REPO"] = "${{ github.repository }}"
+          ["PR_NUMBER"] = "${{ github.event.issue.number }}"
+          ["SENDER"] = "${{ github.event.sender.login }}"
+          ["COMMENT_BODY"] = "${{ github.event.comment.body }}"
+          ["RUN_URL"] = "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          when (releases) {
+            ["CHECKS_TOKEN"] = "${{ github.token }}"
+            when (!releaseTypeFiles(opts).isEmpty) {
+              ["RELEASE_TYPE_FILES"] = "{" + releaseTypeFiles(opts).join(",") + "}"
+            }
+          }
+        }
+        run = "bash .github/scripts/release-command.sh"
+      }
+    }
+  })
+
+/// The check that blocks the merge button of a paused release pull request (#988), where the repository requires it. It reports on every
+/// pull request, so it can be required, and fails only for a held release pull request. It needs no token and no checkout.
+function holdWorkflow(): Workflows.Workflow = new {
+  header = """
+    Fails the `Release hold` check while the release pull request carries the release-paused label, and passes on
+    every other pull request. Require that check in the ruleset of main to block the merge button of a paused release.
+    Runs on every change: a required check has to report on every pull request.
+    """
+  name = WorkflowNames.nameOf("release-hold")
+  packageKey = "release-hold"
+  on = new Mapping<String, Any?> {
+    ["pull_request"] = new Mapping {
+      ["types"] = new Listing { "opened"; "synchronize"; "reopened"; "labeled"; "unlabeled" }
+    }
+  }
+  permissions = new Mapping {}
+  jobs {
+    ["release-hold"] {
+      name = "Release hold"
+      `timeout-minutes` = 5
+      steps {
+        new {
+          name = "Fail while the release is paused"
+          env = new Mapping {
+            ["HELD"] = "${{ startsWith(github.head_ref, 'release-please--branches--main') && github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.labels.*.name, 'release-paused') }}"
+          }
+          run = #"""
+            if [ "$HELD" = true ]; then
+              echo "::error::The release is paused: comment /resume on this pull request to lift the hold."
+              exit 1
+            fi
+            """#
+        }
+      }
+    }
+  }
+}
+
+/// The `labels.txt` line `sync-labels` creates the hold label from.
+const labelLine: String = "release-paused|fbca04|The release pull request is held: comment /resume to release it\n"
+
+/// The verbatim files of this builtin that `toolingFiles()` renders.
 function toolingFiles(): Mapping<String, GenFiles.GenFile> = new {
   [".github/scripts/release-automerge.sh"] = new GenFiles.GenFile { content = read("assets/release-automerge.sh").text; executable = true }
+  [".github/scripts/release-command.sh"] = new GenFiles.GenFile { content = read("assets/release-command.sh").text; executable = true }
 }
 
 /// The `RELEASE_TYPE_FILES` entries of the release types this repository uses, as JSON members in a fixed order: `rust` for the Rust

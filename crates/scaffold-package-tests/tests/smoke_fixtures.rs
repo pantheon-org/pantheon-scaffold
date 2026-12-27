@@ -24,7 +24,7 @@ fn smoke_case_a_and_smoke_case_b_render_the_same_file_under_names_that_differ_on
 }
 
 #[test]
-fn the_phase_3_fixtures_render_the_same_28_files_with_the_default_and_with_all_features() {
+fn the_phase_3_fixtures_render_the_same_29_files_with_the_default_and_with_all_features() {
     let expected = [
         ".claude/settings.json",
         ".github/aislop/.mise/locks/npm-aislop/0.25.1~47cfe087/aube-lock.yaml",
@@ -56,6 +56,7 @@ fn the_phase_3_fixtures_render_the_same_28_files_with_the_default_and_with_all_f
         ".github/scripts/label-conflicts.sh",
         ".github/scripts/pr-agent-served-by.sh",
         ".github/scripts/release-automerge.sh",
+        ".github/scripts/release-command.sh",
         ".github/scripts/scaffold-check-comment.sh",
         ".github/scripts/set-issue-fields.sh",
         ".github/scripts/sync-labels.sh",

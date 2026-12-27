@@ -38,6 +38,7 @@
           { "context": "Loosened gates" },
           { "context": "Plumber Score" },
           { "context": "Pull Request Issue" },
+          { "context": "Release hold" },
           { "context": "Scaffold check" },
           { "context": "Shell tests" },
           { "context": "agnix" },

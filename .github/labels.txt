@@ -5,4 +5,5 @@ rust|dea584|Pull requests that update Rust code
 needs-human|d93f0b|The next step is a decision or an action only a person can take
 conflict|b60205|The pull request has a merge conflict with its base branch
 agent-policy-approved|0e8a16|A person has read what the agent policy flagged
+release-paused|fbca04|The release pull request is held: comment /resume to release it
 tech-debt|5319e7|Work that makes the project easier to maintain, with no change in behaviour

@@ -204,6 +204,10 @@ pub(crate) struct MigrateArgs {
     /// Leave this workflow out of the duplicate check, and write it into duplicateIgnore
     #[usage(long, value_name = "PATH")]
     pub(crate) ignore_duplicate: Vec<String>,
+
+    /// Print the dry run as one JSON document instead of text; not with --write
+    #[usage(long)]
+    pub(crate) json: bool,
 }
 
 #[derive(Debug, Args)]
@@ -695,6 +699,7 @@ pub(crate) fn invoke(cli: RunnerCli, cwd: &Path) -> Invocation {
                 overwrite: c.overwrite,
                 remove_orphans: c.remove_orphans,
                 ignore_duplicate: c.ignore_duplicate,
+                json: c.json,
                 ..with_init(base_flags(cwd), cwd, c.init)
             },
         },

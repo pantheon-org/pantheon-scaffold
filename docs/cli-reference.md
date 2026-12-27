@@ -322,6 +322,8 @@ Bring an existing repository under the scaffold
 
 - **`--ignore-duplicate <PATH>`** — Leave this workflow out of the duplicate check, and write it into duplicateIgnore
 
+- **`--json`** — Print the dry run as one JSON document instead of text; not with --write
+
 - **`-h --help`** — Print help
 
 ## `pantheon-scaffold skill`

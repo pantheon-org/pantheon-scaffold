@@ -207,6 +207,7 @@ mod tests {
         let mut io = Io {
             out: &mut out,
             err: &mut err,
+            notes: None,
         };
         let result = gate(contract, flags, mode, env, &mut io).unwrap();
         let text = String::from_utf8(err).unwrap();

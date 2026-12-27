@@ -17,6 +17,7 @@ mod doctor;
 mod gate;
 mod init;
 mod layout_move;
+mod migrate_json;
 mod releases;
 pub mod skill;
 mod telemetry;
@@ -118,15 +119,36 @@ fn resolve(cwd: &Path, value: &str) -> PathBuf {
 struct Io<'a> {
     out: &'a mut dyn Write,
     err: &'a mut dyn Write,
+    /// Set by `migrate --json`: the text report is not printed, and its lines are kept here as `(kind, text)` for the document.
+    notes: Option<Vec<(&'static str, String)>>,
 }
 
 impl Io<'_> {
+    /// A line of the text report that the JSON document carries in another form, or that only explains the text.
     fn say(&mut self, line: &str) {
-        let _ = writeln!(self.out, "{line}");
+        if self.notes.is_none() {
+            let _ = writeln!(self.out, "{line}");
+        }
+    }
+
+    /// A line of the report under its label, such as `warning`.
+    fn note(&mut self, kind: &'static str, text: &str) {
+        self.line(kind, text, &format!("{kind:<10} {text}"));
+    }
+
+    /// A line of the report that has no label of its own in the text.
+    fn line(&mut self, kind: &'static str, text: &str, printed: &str) {
+        match &mut self.notes {
+            Some(notes) => notes.push((kind, text.to_owned())),
+            None => self.say(printed),
+        }
     }
 
     fn complain(&mut self, text: &str) {
         let _ = writeln!(self.err, "{text}");
+        if let Some(notes) = &mut self.notes {
+            notes.push(("stderr", text.to_owned()));
+        }
     }
 }
 
@@ -200,7 +222,11 @@ pub fn run_with_env<S: AsRef<OsStr>>(
     out: &mut dyn Write,
     err: &mut dyn Write,
 ) -> i32 {
-    let mut io = Io { out, err };
+    let mut io = Io {
+        out,
+        err,
+        notes: None,
+    };
     let words: Vec<&OsStr> = argv.iter().map(AsRef::as_ref).collect();
     if let Some(spec) = cli::RunnerCli::spec_request(&words) {
         let _ = write!(io.out, "{spec}");
@@ -500,7 +526,7 @@ impl Migration {
     }
 
     fn undecided(
-        &self,
+        &mut self,
         resolved: &scaffold_core::migrate::Resolved,
         io: &mut Io,
     ) -> Result<Option<i32>, String> {
@@ -521,8 +547,8 @@ impl Migration {
         let mut replaced: std::collections::BTreeSet<String> =
             resolved.undecided.iter().cloned().collect();
         replaced.extend(resolved.overwrite.iter().cloned());
-        let orphans = self.find_orphans(&replaced)?;
-        print_orphans(&orphans, self.flags.remove_orphans, io);
+        self.orphans = self.find_orphans(&replaced)?;
+        print_orphans(&self.orphans, self.flags.remove_orphans, io);
         io.say(&format!(
             "migrate: {}. Nothing was written. --write is refused while a drifted file has no choice; --keep <path> or --overwrite <path> chooses for one file, --as-presets keeps every unchosen one as a Preset and --accept-builtins replaces every unchosen one with the Builtins' file.",
             self.counts
@@ -829,6 +855,28 @@ impl Migration {
 /// Otherwise it writes `scaffold.pkl` and the new files, and overwrites only the YAML files that are equal to the render and
 /// differ in their text.
 fn run_migrate(flags: &Flags, env: &Env, io: &mut Io) -> Result<i32, String> {
+    if flags.json && flags.write {
+        io.complain("--json cannot be used with --write: the document is the report of a dry run");
+        return Ok(EXIT_USAGE);
+    }
+    if flags.json {
+        io.notes = Some(Vec::new());
+    }
+    let mut document = None;
+    let code = migrate(flags, env, io, &mut document)?;
+    // No document when the run stopped before the files were classified: stderr says why.
+    if let (Some(notes), Some(document)) = (io.notes.take(), document) {
+        let _ = writeln!(io.out, "{}", document.render(&notes, code));
+    }
+    Ok(code)
+}
+
+fn migrate(
+    flags: &Flags,
+    env: &Env,
+    io: &mut Io,
+    document: &mut Option<migrate_json::Document>,
+) -> Result<i32, String> {
     use scaffold_core::migrate::classify;
     use scaffold_core::renovate_move;
     let shadowing = renovate_move::shadowing(&flags.root);
@@ -852,22 +900,23 @@ fn run_migrate(flags: &Flags, env: &Env, io: &mut Io) -> Result<i32, String> {
         .entries
         .retain(|e| Some(&e.path) != shadowing.as_ref());
     let counts = print_migration_report(&report, io);
+    let found = document.insert(migrate_json::Document::of(&report));
     let shape = if request.binary {
         scaffold_core::release_history::ReleaseShape::CargoDist
     } else {
         scaffold_core::release_history::ReleaseShape::Published
     };
     for warning in scaffold_core::release_history::detect(&flags.root).release_warnings(shape) {
-        io.say(&format!("warning    {warning}"));
+        io.note("warning", &warning.to_string());
     }
     for warning in scaffold_core::hk_shared::warnings(&contract, &flags.root) {
-        io.say(&format!("warning    {warning}"));
+        io.note("warning", &warning.to_string());
     }
     for warning in scaffold_core::duplicates::warnings(&contract, &flags.root) {
-        io.say(&format!("duplicate  {warning}"));
+        io.note("duplicate", &warning.to_string());
     }
     for warning in scaffold_core::own_report::warnings(&contract, &flags.root) {
-        io.say(&format!("report     {warning}"));
+        io.note("report", &warning.to_string());
     }
     let mut migration = Migration {
         flags,
@@ -885,28 +934,41 @@ fn run_migrate(flags: &Flags, env: &Env, io: &mut Io) -> Result<i32, String> {
         orphans: Vec::new(),
         counts,
     };
-    if let Some(code) = migration.resolve(io)? {
-        return Ok(code);
+    let code = migration.finish(env, io);
+    found.decided(
+        &migration.presets,
+        migration.moved.as_ref(),
+        &migration.orphans,
+    );
+    code
+}
+
+impl Migration {
+    /// Resolves the choices and, with them, writes or says what a write would do.
+    fn finish(&mut self, env: &Env, io: &mut Io) -> Result<i32, String> {
+        if let Some(code) = self.resolve(io)? {
+            return Ok(code);
+        }
+        self.move_renovate()?;
+        self.apply_presets(io)?;
+        let replaced = self.resolved.overwrite.clone();
+        self.orphans = self.find_orphans(&replaced)?;
+        print_orphans(&self.orphans, self.flags.remove_orphans, io);
+        if let Some(code) = self.guard_orphans(io) {
+            return Ok(code);
+        }
+        let code = self.run_apply(io)?;
+        if code == EXIT_OK && self.flags.write && self.request.telemetry == Some(true) {
+            show_first_report(
+                &self.flags.root.join(NEW_CONFIG),
+                &self.flags,
+                env,
+                &self.contract,
+                io,
+            );
+        }
+        Ok(code)
     }
-    migration.move_renovate()?;
-    migration.apply_presets(io)?;
-    let replaced = migration.resolved.overwrite.clone();
-    migration.orphans = migration.find_orphans(&replaced)?;
-    print_orphans(&migration.orphans, migration.flags.remove_orphans, io);
-    if let Some(code) = migration.guard_orphans(io) {
-        return Ok(code);
-    }
-    let code = migration.run_apply(io)?;
-    if code == EXIT_OK && migration.flags.write && migration.request.telemetry == Some(true) {
-        show_first_report(
-            &migration.flags.root.join(NEW_CONFIG),
-            &migration.flags,
-            env,
-            &migration.contract,
-            io,
-        );
-    }
-    Ok(code)
 }
 
 /// `--accept-builtins`: the drifted files are replaced by the render, so git must hold what they held, because a write that fails
@@ -914,7 +976,8 @@ fn run_migrate(flags: &Flags, env: &Env, io: &mut Io) -> Result<i32, String> {
 /// write, or the exit code when `--write` is refused. A dry run reports the check and what it would replace, and writes nothing.
 fn accept_drifted(flags: &Flags, paths: &[&str], io: &mut Io) -> Result<Vec<String>, i32> {
     if paths.is_empty() {
-        io.say("no file has drifted, so --accept-builtins replaces nothing");
+        let nothing = "no file has drifted, so --accept-builtins replaces nothing";
+        io.line("guard", nothing, nothing);
         return Ok(Vec::new());
     }
     let reasons = scaffold_core::guard::replace_guard(&flags.root, paths);
@@ -926,7 +989,7 @@ fn accept_drifted(flags: &Flags, paths: &[&str], io: &mut Io) -> Result<Vec<Stri
         return Err(EXIT_REFUSED);
     }
     if !flags.write {
-        io.say(&if reasons.is_empty() {
+        let guard = if reasons.is_empty() {
             format!(
                 "git guard: ok, {} file(s) to replace are tracked and the tree is clean",
                 paths.len()
@@ -936,8 +999,10 @@ fn accept_drifted(flags: &Flags, paths: &[&str], io: &mut Io) -> Result<Vec<Stri
                 "git guard: a write would be refused:\n  {}",
                 reasons.join("\n  ")
             )
-        });
-        io.say(&format!("would replace {} file(s)", paths.len()));
+        };
+        io.line("guard", &guard, &guard);
+        let count = format!("would replace {} file(s)", paths.len());
+        io.line("guard", &count, &count);
     }
     Ok(paths.iter().map(|p| (*p).to_owned()).collect())
 }
@@ -2231,6 +2296,7 @@ mod tests {
                 &mut Io {
                     out: &mut out,
                     err: &mut err,
+                    notes: None,
                 },
             );
             String::from_utf8(out).expect("utf-8")

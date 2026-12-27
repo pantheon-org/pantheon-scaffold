@@ -107,3 +107,4 @@ Where the other kinds of record live:
 | [0086](0086-retry-an-outage-once-and-offer-a-re-run-from-the-pull-request.md) | Retry an outage once and offer a re-run from the pull request | Accepted | 2026-12-26 |
 | [0087](0087-install-aislop-from-a-committed-lockfile.md) | Install aislop from a committed lockfile, not the official action | Accepted | 2026-12-26 |
 | [0088](0088-extend-a-rendered-action-with-presets-and-inputs-only.md) | Extend a rendered action with Presets and inputs only | Accepted | 2026-12-26 |
+| [0089](0089-install-ctxharness-from-a-lockfile-in-a-job-that-cannot-write.md) | Install ctxharness from a committed lockfile, in a job that cannot write | Accepted | 2026-12-27 |

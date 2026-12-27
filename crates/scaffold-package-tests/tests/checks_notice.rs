@@ -70,6 +70,12 @@ fn a_tool_that_passes_with_findings_runs_the_step_the_notice_looks_for() {
 fn without_the_notice_each_tool_posts_its_own_comment() {
     let contract = render("checksSummary = false;");
     for (workflow, id) in TOOLS {
+        // ctxharness writes from a job of its own (#964).
+        let id = if id == "ctxharness" {
+            "ctxharness-report"
+        } else {
+            id
+        };
         let job = job(&contract, workflow, id);
         assert!(comments(&job), "{workflow}");
         assert_eq!(job["permissions"]["pull-requests"], "write", "{workflow}");

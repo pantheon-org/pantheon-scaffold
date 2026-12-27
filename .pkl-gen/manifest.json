@@ -150,6 +150,20 @@
         "commit-types"
       ]
     },
+    ".github/ctxharness/package-lock.json": {
+      "class": "owned",
+      "hash": "b294e8324be5a33ec867e25c16e993d7c2a9354a6a8632c6e470f2329337c3cb",
+      "builtins": [
+        "ctxharness"
+      ]
+    },
+    ".github/ctxharness/package.json": {
+      "class": "owned",
+      "hash": "20dc8a01456c6cf3b32b80003c695f6106b32e50166eea8303cf161cd623e566",
+      "builtins": [
+        "ctxharness"
+      ]
+    },
     ".github/issue-review-checklist.md": {
       "class": "owned",
       "hash": "d4f0e32b90fb7f8be3bc8de1bb8a1b84a758de1420d9154c0323908e16253c47",
@@ -180,7 +194,7 @@
     },
     ".github/renovate.json5": {
       "class": "owned",
-      "hash": "cc07a3fd3aca63f5f0d4cd085782cc13c8554572cfb9dfb3d8a3fa222a29b2f9",
+      "hash": "6d94dbe88e3d6c948ecf1ccad43ae9a55cb2e52d6d642f1a790ada97f091e5dc",
       "builtins": [
         "renovate"
       ]
@@ -345,7 +359,7 @@
     },
     ".github/scripts/ctxharness-report.sh": {
       "class": "owned",
-      "hash": "550ef5a756bd2eb47a4c4a534630301480c5b257f2605ce3362f3235ac87350a",
+      "hash": "8062b4b3ed9426cf29aabb4ddbc163cc6109d5577b9d83365f82ba5e0d620b4a",
       "builtins": [
         "ctxharness"
       ]
@@ -586,7 +600,7 @@
     },
     ".github/workflows/scan-analysis.yml": {
       "class": "owned",
-      "hash": "249c423fe01478306e2688999d33b8a6342313862b08093770084dce6068789e",
+      "hash": "552eff730d5e88258180ced00e6d887723f5473c1e49081f1ebd05d901f06e96",
       "builtins": [
         "zizmor",
         "agnix",

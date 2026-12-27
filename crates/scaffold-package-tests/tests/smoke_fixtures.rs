@@ -29,6 +29,8 @@ fn the_phase_3_fixtures_render_the_same_28_files_with_the_default_and_with_all_f
         ".claude/settings.json",
         ".github/aislop/package-lock.json",
         ".github/aislop/package.json",
+        ".github/ctxharness/package-lock.json",
+        ".github/ctxharness/package.json",
         ".github/deny.toml",
         ".github/hk.shared.pkl",
         ".github/scripts/agnix-assemble-comment.sh",

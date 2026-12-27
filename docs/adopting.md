@@ -298,6 +298,13 @@ mise x -- pantheon-scaffold upgrade NEWVERSION
 
 It verifies the new release's attestation first, then rewrites the `amends` line, **every import of the package**, and the runner pin in one step, runs `mise install` and `mise lock`, and renders with the new runner. Success is the second command exiting 0, with the pins, the lock file and the rendered files updated; run `mise x -- pantheon-scaffold check scaffold.pkl` and expect exit 0, then commit. If `mise` fails, everything is put back. If the final render is refused, the pins stay updated: fix what it reports and run `render` again.
 
+**The ctxharness report installs from a committed lockfile and writes from a second job ([ADR-0089](adr/0089-install-ctxharness-from-a-lockfile-in-a-job-that-cannot-write.md), [#964](https://github.com/pantheon-org/pantheon-scaffold/issues/964), security).** `upgrade` re-renders `scan-analysis.yml` (or `ci-agent-docs.yml`), `.github/scripts/ctxharness-report.sh` and your Renovate config, and adds `.github/ctxharness/package.json` and `.github/ctxharness/package-lock.json`.
+
+- Commit both new files. If a `.gitignore` rule of yours ignores `package-lock.json`, add them with `git add --force`, or the job fails at `npm ci`.
+- Do not edit them or merge a Dependabot security pull request against them: that is drift, and `check` exits 4. They move with the package.
+- A new job, `ctxharness-report` (`ctxharness report`), files the issues and posts the comment. A Preset that changes those steps on the `ctxharness` job must name the new job.
+- The report script no longer downloads ctxharness. Run by hand, it uses `CTXHARNESS_BIN`, or the `ctxharness` on your `PATH`.
+
 **The aislop gate installs from a committed lockfile ([ADR-0087](adr/0087-install-aislop-from-a-committed-lockfile.md), [#949](https://github.com/pantheon-org/pantheon-scaffold/issues/949), security).** It replaces the `scanaislop/aislop` action, which resolved aislop's dependencies at run time. `upgrade` re-renders `scan-analysis.yml` (or `scan-aislop.yml`), `.github/plumber.yaml` and your Renovate config, and adds `.github/aislop/package.json` and `.github/aislop/package-lock.json`.
 
 - Commit both new files. If a `.gitignore` rule of yours ignores `package-lock.json`, add them with `git add --force`, or the job fails at `npm ci`.

@@ -1,0 +1,8 @@
+{
+  "name": "pantheon-scaffold-ctxharness",
+  "private": true,
+  "description": "The ctxharness job installs exactly what package-lock.json names. Rendered by pantheon-scaffold.",
+  "dependencies": {
+    "ctxharness": "0.6.0"
+  }
+}

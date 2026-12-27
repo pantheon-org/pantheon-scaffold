@@ -66,6 +66,8 @@ fn the_tooling_files_are_the_nine_shared_scripts_check_toolchain_version_sh_the_
             ".claude/settings.json",
             ".github/aislop/package-lock.json",
             ".github/aislop/package.json",
+            ".github/ctxharness/package-lock.json",
+            ".github/ctxharness/package.json",
             ".github/deny.toml",
             ".github/scripts/agnix-assemble-comment.sh",
             ".github/scripts/agnix-file-issues.sh",

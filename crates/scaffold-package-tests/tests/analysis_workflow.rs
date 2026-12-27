@@ -129,7 +129,14 @@ fn the_merged_jobs_keep_the_ids_names_and_steps_of_the_separate_workflows() {
         }
     }
     // The `-cancel-run` watchers (options.cancelOnFailure, tests/cancel_on_failure.rs) are not merged jobs.
-    assert_eq!(own_jobs(&analysis).len(), 5);
+    assert_eq!(own_jobs(&analysis).len(), 6);
+    for key in ["name", "needs", "steps"] {
+        assert_eq!(
+            analysis["jobs"]["ctxharness-report"][key],
+            workflow(&apart, "agent-docs")["jobs"]["ctxharness-report"][key],
+            "{key}"
+        );
+    }
 }
 
 #[test]
@@ -145,6 +152,7 @@ fn the_merged_job_names_are_the_names_of_the_required_status_checks() {
         ("quality-gate", "aislop quality gate"),
         ("plumber", "Plumber Score"),
         ("ctxharness", "ctxharness"),
+        ("ctxharness-report", "ctxharness report"),
     ];
     assert_eq!(
         names,

@@ -4,15 +4,15 @@
 setup() {
   load ../../../../tests/shell/test_helper
   common_setup
-  export CTXHARNESS_VERSION=1.2.3 RUN_URL="https://example.test/run/1"
+  export CTXHARNESS_VERSION=1.2.3 CTXHARNESS_BIN=ctxharness RUN_URL="https://example.test/run/1"
   printf 'version: 1\n' > .ctxharness.yml
   printf 'See `docs/a.md` and `*.bats`.\n' > AGENTS.md
 }
 
-# A stand-in for npx: `scan` prints the doc it was given and exits with $SCAN_EXIT; `run` prints a line and exits with $RUN_EXIT.
+# A stand-in for the installed ctxharness: `scan` prints the doc it was given and exits with $SCAN_EXIT; `run` prints a line and exits with $RUN_EXIT.
 stub_ctxharness() {
-  stub npx 'case "$3" in
-    scan) echo "Tip: .ctxharness.yml found"; echo "Scanning $4"; cat "$4"; exit "${SCAN_EXIT:-0}" ;;
+  stub ctxharness 'case "$1" in
+    scan) echo "Tip: .ctxharness.yml found"; echo "Scanning $2"; cat "$2"; exit "${SCAN_EXIT:-0}" ;;
     run) printf "\033[32m✓ All 1 assertion passed\033[0m\n"; exit "${RUN_EXIT:-0}" ;;
   esac'
 }
@@ -21,8 +21,8 @@ stub_ctxharness() {
   stub_ctxharness
   run bash "$SCRIPTS/ctxharness-report.sh" comment.md
   [ "$status" -eq 0 ]
-  assert_called "npx --yes ctxharness@1.2.3 scan .ctxharness-scan/AGENTS.md"
-  assert_called "npx --yes ctxharness@1.2.3 run --config .ctxharness.yml --no-trend"
+  assert_called "ctxharness scan .ctxharness-scan/AGENTS.md"
+  assert_called "ctxharness run --config .ctxharness.yml --no-trend"
   refute_called "CLAUDE.md"
   assert_file_has comment.md "<!-- ctxharness-report -->"
   assert_file_has comment.md "## Agent docs"
@@ -72,10 +72,10 @@ stub_ctxharness() {
 
 @test "ctxharness-report: skips without calling ctxharness when there is nothing to check" {
   rm .ctxharness.yml AGENTS.md
-  stub npx 'exit 99'
+  stub ctxharness 'exit 99'
   run bash "$SCRIPTS/ctxharness-report.sh" comment.md
   [ "$status" -eq 0 ]
-  refute_called "npx"
+  refute_called "ctxharness "
   assert_file_has comment.md "**SKIPPED**"
   assert_output_has "::notice::"
 }
@@ -119,5 +119,15 @@ stub_ctxharness() {
   stub_ctxharness
   run bash "$SCRIPTS/ctxharness-report.sh"
   [ "$status" -eq 0 ]
-  assert_called "npx --yes ctxharness@1.2.3 run --config .github/ctxharness.yml --no-trend"
+  assert_called "ctxharness run --config .github/ctxharness.yml --no-trend"
+}
+
+@test "ctxharness-report: downloads nothing, running the copy CTXHARNESS_BIN names" {
+  stub_ctxharness
+  mv "$(command -v ctxharness)" "$BATS_TEST_TMPDIR/installed-ctxharness"
+  stub npx 'exit 99'
+  CTXHARNESS_BIN="$BATS_TEST_TMPDIR/installed-ctxharness" run bash "$SCRIPTS/ctxharness-report.sh" comment.md
+  [ "$status" -eq 0 ]
+  refute_called "npx"
+  assert_file_has comment.md "**PASS**"
 }

@@ -102,7 +102,7 @@ function analysis(opts: Config.Options, p: Presence.Present): Workflows.Workflow
       }
     }
     pathCategories = if (union.isEmpty) null else recipeCategories(opts, "analysis", parts.map((s) -> s.first), union.toList())
-    advisoryJobs = if (p.has("ctxharness")) List("ctxharness") else List()
+    advisoryJobs = if (p.has("ctxharness")) ctxharnessBuiltin.jobIds(opts) else List()
     permissions = Shared.readOnly
     concurrency = analysisConcurrency
     jobs = Shared.compose(parts.map((s) ->

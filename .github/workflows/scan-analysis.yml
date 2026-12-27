@@ -109,6 +109,12 @@
 # opens missing issues, refreshes the log when it changed and closes an issue once
 # that kind passes. A fork or Dependabot pull request files nothing.
 #
+# ctxharness and its dependencies come from .github/ctxharness/package-lock.json,
+# checked against the hashes in it, with install scripts off, and are installed
+# outside the checkout. The job that runs them can only read. The steps that write
+# with a token run in a second job, on a fresh checkout, so no installed package can
+# change a script before it runs with that token.
+#
 # Runs on every change: any moved path can break a path the agent docs name, so the
 # repository's diff cannot narrow this check.
 #
@@ -291,7 +297,6 @@ jobs:
     if: github.event_name != 'schedule'
     permissions:
       contents: read
-      issues: write
     timeout-minutes: 10
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -300,22 +305,18 @@ jobs:
     - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
       with:
         node-version: 22
+    - name: Install ctxharness from the lockfile
+      run: |-
+        mkdir -p "$RUNNER_TEMP/ctxharness"
+        cp .github/ctxharness/package.json .github/ctxharness/package-lock.json "$RUNNER_TEMP/ctxharness/"
+        cd "$RUNNER_TEMP/ctxharness" && npm ci --ignore-scripts --no-audit --no-fund
     - name: Check the agent docs
       run: bash .github/scripts/ctxharness-report.sh comment.md
       env:
+        CTXHARNESS_BIN: ${{ runner.temp }}/ctxharness/node_modules/.bin/ctxharness
         CTXHARNESS_VERSION: 0.6.0
         RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         CTXHARNESS_STATE_DIR: ctxharness-state
-    - name: File issues for agent-doc drift
-      if: '!cancelled() && (github.event_name == ''push'' || github.event_name == ''pull_request'' && github.event.pull_request.head.repo.fork == false && github.actor != ''dependabot[bot]'')'
-      continue-on-error: true
-      run: bash .github/scripts/ctxharness-file-issues.sh ctxharness-state
-      env:
-        GH_TOKEN: ${{ github.token }}
-        GITHUB_REPOSITORY: ${{ github.repository }}
-        MODE: ${{ github.event_name == 'push' && 'main' || 'pr' }}
-        ISSUE_LABEL: bug
-        RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     - name: Report in the job summary
       id: report
       if: '!cancelled() && github.event_name == ''pull_request'' && github.event.pull_request.head.repo.fork == false && github.actor != ''dependabot[bot]'''
@@ -327,6 +328,44 @@ jobs:
     - name: Needs a look
       if: '!cancelled() && steps.report.outputs.needs_look == ''true'''
       run: echo "This check passed with findings to read; see the job summary."
+    - name: Hand the report to the report job
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: ctxharness-report
+        path: |-
+          comment.md
+          ctxharness-state
+        overwrite: true
+        retention-days: 1
+  ctxharness-report:
+    name: ctxharness report
+    runs-on: ubuntu-24.04
+    needs:
+    - ctxharness
+    if: github.event_name != 'schedule'
+    permissions:
+      contents: read
+      issues: write
+    timeout-minutes: 10
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+    - name: Take the report
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      with:
+        name: ctxharness-report
+        path: ${{ runner.temp }}/ctxharness-report
+    - name: File issues for agent-doc drift
+      if: '!cancelled() && (github.event_name == ''push'' || github.event_name == ''pull_request'' && github.event.pull_request.head.repo.fork == false && github.actor != ''dependabot[bot]'')'
+      continue-on-error: true
+      run: bash .github/scripts/ctxharness-file-issues.sh "$RUNNER_TEMP/ctxharness-report/ctxharness-state"
+      env:
+        GH_TOKEN: ${{ github.token }}
+        GITHUB_REPOSITORY: ${{ github.repository }}
+        MODE: ${{ github.event_name == 'push' && 'main' || 'pr' }}
+        ISSUE_LABEL: bug
+        RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
   zizmor-cancel-run:
     name: Cancel the run (zizmor failed)
     runs-on: ubuntu-latest

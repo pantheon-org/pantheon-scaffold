@@ -49,6 +49,8 @@
    ".claude/settings.json 644 90d8f96f0c1a1a3bbf0142b85b941c1e5a022e490f608033fe57c40575f992ad",
    ".github/aislop/package-lock.json 644 5ea745ac6dc8ca4ecb523c7db19f3d4a10e67f7a47b13eef8771f3ae62699649",
    ".github/aislop/package.json 644 5460e21d206978ceaf33107cc2f624010c42b10852767fc6f4cf5377b17ae852",
+   ".github/ctxharness/package-lock.json 644 b294e8324be5a33ec867e25c16e993d7c2a9354a6a8632c6e470f2329337c3cb",
+   ".github/ctxharness/package.json 644 20dc8a01456c6cf3b32b80003c695f6106b32e50166eea8303cf161cd623e566",
    ".github/hk.shared.pkl 644 d0de128d0c845f5abeb63c7b1806e15ee2997dcca83ea9bdde0111454e8c1a31",
    ".github/scripts/agnix-assemble-comment.sh 755 795d21c6027395b57c2e1a2dc5cce6d8f4a439fd4ee572efe4495a8d576c4d56",
    ".github/scripts/agnix-file-issues.sh 755 8fd0fa86e472a9bbec6ced9c88485a7553761ec28896d0cdd2d93c20a66e98e3",
@@ -61,7 +63,7 @@
    ".github/scripts/check-no-cache-files.sh 755 8766f3d3e9de1475aab4cfdddf426d10e7764fa7cb3ba85e747fadb321b6c10d",
    ".github/scripts/checks-summary.sh 755 5e3c12b9e183f6807a0754d5e36f0c45f5ce91725d4974646fba8fe4b5356b9e",
    ".github/scripts/ctxharness-file-issues.sh 755 93cae28c5f10e0417238e931349efe4e4e1e4c4a8542095fb6275e63b71726cc",
-   ".github/scripts/ctxharness-report.sh 755 550ef5a756bd2eb47a4c4a534630301480c5b257f2605ce3362f3235ac87350a",
+   ".github/scripts/ctxharness-report.sh 755 8062b4b3ed9426cf29aabb4ddbc163cc6109d5577b9d83365f82ba5e0d620b4a",
    ".github/scripts/label-conflicts.sh 755 34e1a80ea1ce2fb3641483bafff93659ccb7eb135ccde5c43d6baabe32de4066",
    ".github/scripts/plumber-assemble-comment.sh 755 9f8c20510fa1d4097ba06c4119e379411e44b117e0450b15421de77743ce5a32",
    ".github/scripts/plumber-file-issues.sh 755 dc9bcc28e75c60ecbb98db7fe21142b1d012fafde26eb27861a8649d894c95da",
@@ -70,10 +72,10 @@
    ".github/scripts/scaffold-check-comment.sh 755 719c7afb73d6d8c22218c7017260e4f6d7c9140d4e8437d4bd691a83b0ea078a",
    ".github/scripts/sync-labels.sh 755 678d96a3de3cdd340a2d7e1a0c358f3d1ce475d4fe46f2c6767dfe3c6edb6467",
    ".rumdl.toml 644 39671d5669de7634568b7877f296f90629936662c2e1a6f892a7f591ea358599",
-   ".scaffold/manifest.json 644 32a1a1d298ec550ad1f9cf88f52f7b264dea7e8ffb7a1d5fa2a3b6044f4139d8",
+   ".scaffold/manifest.json 644 01387f0436242e6e1c3c670400cdb7ff14c71ea95cced33da7d56b71bcc7b34a",
    "hk.pkl 644 c671c12541f304be7936a3ec6a321d519e52b9ee681edb05dc537a20b1b07901"
   ],
-  "manifest": "32a1a1d298ec550ad1f9cf88f52f7b264dea7e8ffb7a1d5fa2a3b6044f4139d8"
+  "manifest": "01387f0436242e6e1c3c670400cdb7ff14c71ea95cced33da7d56b71bcc7b34a"
  },
  "fixture-minimal": {
   "codes": [
@@ -121,6 +123,8 @@
    ".claude/settings.json 644 90d8f96f0c1a1a3bbf0142b85b941c1e5a022e490f608033fe57c40575f992ad",
    ".github/aislop/package-lock.json 644 5ea745ac6dc8ca4ecb523c7db19f3d4a10e67f7a47b13eef8771f3ae62699649",
    ".github/aislop/package.json 644 5460e21d206978ceaf33107cc2f624010c42b10852767fc6f4cf5377b17ae852",
+   ".github/ctxharness/package-lock.json 644 b294e8324be5a33ec867e25c16e993d7c2a9354a6a8632c6e470f2329337c3cb",
+   ".github/ctxharness/package.json 644 20dc8a01456c6cf3b32b80003c695f6106b32e50166eea8303cf161cd623e566",
    ".github/deny.toml 644 6b0f96828d20da19402078de97dfa8a2c1a5b0f7a8c51cd6de2796007264a7e6",
    ".github/hk.shared.pkl 644 33a4ded4ad62185926077b2b8da1f88e54e8b417fcf8374fb6e55eeb7597105c",
    ".github/scripts/agnix-assemble-comment.sh 755 795d21c6027395b57c2e1a2dc5cce6d8f4a439fd4ee572efe4495a8d576c4d56",
@@ -138,7 +142,7 @@
    ".github/scripts/check-no-cache-files.sh 755 8766f3d3e9de1475aab4cfdddf426d10e7764fa7cb3ba85e747fadb321b6c10d",
    ".github/scripts/check-toolchain-version.sh 755 37e4a8d781b858f9c191050b5f65e7ff4dfecae3b72f8cf6369249db79c58381",
    ".github/scripts/ctxharness-file-issues.sh 755 93cae28c5f10e0417238e931349efe4e4e1e4c4a8542095fb6275e63b71726cc",
-   ".github/scripts/ctxharness-report.sh 755 550ef5a756bd2eb47a4c4a534630301480c5b257f2605ce3362f3235ac87350a",
+   ".github/scripts/ctxharness-report.sh 755 8062b4b3ed9426cf29aabb4ddbc163cc6109d5577b9d83365f82ba5e0d620b4a",
    ".github/scripts/label-conflicts.sh 755 34e1a80ea1ce2fb3641483bafff93659ccb7eb135ccde5c43d6baabe32de4066",
    ".github/scripts/pr-agent-served-by.sh 755 8d1d68f34254637735e66c66f275d2c86661f1ddf4597dab7b9d7cbee1117fa6",
    ".github/scripts/release-automerge.sh 755 99473abfdd7c4d8ba4ef2baa84cc67904a7d6e08fce978cc0771ad3b914a8401",
@@ -147,12 +151,12 @@
    ".github/scripts/sync-labels.sh 755 678d96a3de3cdd340a2d7e1a0c358f3d1ce475d4fe46f2c6767dfe3c6edb6467",
    ".mise.toml 644 5747c071f91f2a4f5d3cebed08b9994fe91f561189b30419dbd2dc0d73dc1a61",
    ".rumdl.toml 644 39671d5669de7634568b7877f296f90629936662c2e1a6f892a7f591ea358599",
-   ".scaffold/manifest.json 644 d7dcc65a9168ac4a24cff27089e4c229be7b759158b27ae38254383e2316a515",
+   ".scaffold/manifest.json 644 04e276ab10bab860dbfec1ff1c7a08b73749579468cf33768982b767278cebad",
    "hk.pkl 644 c671c12541f304be7936a3ec6a321d519e52b9ee681edb05dc537a20b1b07901",
    "mise.toml 644 fe5557905fbc105ed25abaec255af1405e686cfd1476ce3a1524a9f528775c04",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "d7dcc65a9168ac4a24cff27089e4c229be7b759158b27ae38254383e2316a515"
+  "manifest": "04e276ab10bab860dbfec1ff1c7a08b73749579468cf33768982b767278cebad"
  },
  "fixture-phase3": {
   "codes": [
@@ -164,6 +168,8 @@
    ".claude/settings.json 644 90d8f96f0c1a1a3bbf0142b85b941c1e5a022e490f608033fe57c40575f992ad",
    ".github/aislop/package-lock.json 644 5ea745ac6dc8ca4ecb523c7db19f3d4a10e67f7a47b13eef8771f3ae62699649",
    ".github/aislop/package.json 644 5460e21d206978ceaf33107cc2f624010c42b10852767fc6f4cf5377b17ae852",
+   ".github/ctxharness/package-lock.json 644 b294e8324be5a33ec867e25c16e993d7c2a9354a6a8632c6e470f2329337c3cb",
+   ".github/ctxharness/package.json 644 20dc8a01456c6cf3b32b80003c695f6106b32e50166eea8303cf161cd623e566",
    ".github/deny.toml 644 6b0f96828d20da19402078de97dfa8a2c1a5b0f7a8c51cd6de2796007264a7e6",
    ".github/hk.shared.pkl 644 d0de128d0c845f5abeb63c7b1806e15ee2997dcca83ea9bdde0111454e8c1a31",
    ".github/scripts/agnix-assemble-comment.sh 755 795d21c6027395b57c2e1a2dc5cce6d8f4a439fd4ee572efe4495a8d576c4d56",
@@ -181,7 +187,7 @@
    ".github/scripts/check-no-cache-files.sh 755 8766f3d3e9de1475aab4cfdddf426d10e7764fa7cb3ba85e747fadb321b6c10d",
    ".github/scripts/check-toolchain-version.sh 755 37e4a8d781b858f9c191050b5f65e7ff4dfecae3b72f8cf6369249db79c58381",
    ".github/scripts/ctxharness-file-issues.sh 755 93cae28c5f10e0417238e931349efe4e4e1e4c4a8542095fb6275e63b71726cc",
-   ".github/scripts/ctxharness-report.sh 755 550ef5a756bd2eb47a4c4a534630301480c5b257f2605ce3362f3235ac87350a",
+   ".github/scripts/ctxharness-report.sh 755 8062b4b3ed9426cf29aabb4ddbc163cc6109d5577b9d83365f82ba5e0d620b4a",
    ".github/scripts/label-conflicts.sh 755 34e1a80ea1ce2fb3641483bafff93659ccb7eb135ccde5c43d6baabe32de4066",
    ".github/scripts/pr-agent-served-by.sh 755 8d1d68f34254637735e66c66f275d2c86661f1ddf4597dab7b9d7cbee1117fa6",
    ".github/scripts/release-automerge.sh 755 99473abfdd7c4d8ba4ef2baa84cc67904a7d6e08fce978cc0771ad3b914a8401",
@@ -190,12 +196,12 @@
    ".github/scripts/sync-labels.sh 755 678d96a3de3cdd340a2d7e1a0c358f3d1ce475d4fe46f2c6767dfe3c6edb6467",
    ".mise.toml 644 5747c071f91f2a4f5d3cebed08b9994fe91f561189b30419dbd2dc0d73dc1a61",
    ".rumdl.toml 644 39671d5669de7634568b7877f296f90629936662c2e1a6f892a7f591ea358599",
-   ".scaffold/manifest.json 644 f364afba9333f66be66a8c2e9f7ef89bfd0714226f1b3949106279b6026885bb",
+   ".scaffold/manifest.json 644 04e010b2a5b704d952c22aefd604fd0f319910c41b1f71c2f0fef1e2f772b9e8",
    "hk.pkl 644 c671c12541f304be7936a3ec6a321d519e52b9ee681edb05dc537a20b1b07901",
    "mise.toml 644 fe5557905fbc105ed25abaec255af1405e686cfd1476ce3a1524a9f528775c04",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "f364afba9333f66be66a8c2e9f7ef89bfd0714226f1b3949106279b6026885bb"
+  "manifest": "04e010b2a5b704d952c22aefd604fd0f319910c41b1f71c2f0fef1e2f772b9e8"
  },
  "fixture-phase5-binary": {
   "codes": [
@@ -272,17 +278,17 @@
    ".github/workflows/release-dry-run.yml 644 ba12f3a37c0f5ec8be51049576c71fb85bbfa9e110099b5522b38629d3ce4c60",
    ".github/workflows/release-please.yml 644 e642cab5655ba73f339ab6a662c753ff57cd56421645b4f57f1619f6c33ec171",
    ".github/workflows/repo-sync-labels.yml 644 443f7deaf3b0496a5db89cb20f31b976015b82aa068b8abe3927b0f0b5a037d3",
-   ".github/workflows/scan-analysis.yml 644 3fa0eea58e675eb123631152741dab4e8230e3bb2c562b4c8c32155d9f4cc6cc",
+   ".github/workflows/scan-analysis.yml 644 da70b84e5e8897e25db00a77ed8ee7f3a276b61b6a04a06e7ed8c41eacd7910d",
    ".github/workflows/scan-cargo-deny.yml 644 004abdec7d01af571a37627188cee7db89b34e4c64f3b3d35434362eba4ee131",
    ".github/workflows/scan-scorecard.yml 644 89adf4d98d4dab3aafd2139f0aefdf9228273c0731df236e7b4d5f4a0ba02017",
    ".github/workflows/scan-secrets.yml 644 5461c063eb2a5a57220da983e14394e2d2ae79721575fcde55dcf1cd34af1e26",
    ".github/zizmor.yml 644 e68cccd17c7652d4f467544aa816489934fdda0ac876f096e8217199c521542c",
    ".gitignore 644 898a16031f748de8b9e9fb24a5177fab2ee8e3bf3c621ad55b36d1e76e7dad65",
-   ".scaffold/manifest.json 644 4d5c38bacbe3fbe3c22dea0af261102493d067085adb87e377f7354939ab834d",
+   ".scaffold/manifest.json 644 4bd02a49f72daeb53d0d9633b9d2e813efc9f43c41f53f21b18b3a7aafaf492d",
    "SECURITY.md 644 bfdfcd56670720216869c2d27071e2e8ed138812609fd1c186db8286c43c65fb",
    "dist-workspace.toml 644 b3a63875905049197222fd3113a9658093ad1b401bf8a31661d64f33b572d737"
   ],
-  "manifest": "4d5c38bacbe3fbe3c22dea0af261102493d067085adb87e377f7354939ab834d"
+  "manifest": "4bd02a49f72daeb53d0d9633b9d2e813efc9f43c41f53f21b18b3a7aafaf492d"
  },
  "fixture-real-workflows-pantheon-agentic-harness-dev-kit": {
   "codes": [
@@ -319,15 +325,15 @@
    ".github/workflows/release-automerge.yml 644 eb10903b7bea772e211a969d1be3a94b477cc1882a28fdd84fbef34a3c2e4b7b",
    ".github/workflows/release-please.yml 644 b18b90e2aa6a6a520139eca236c94e3fc8c6722b20a5106e4d4251948d709b38",
    ".github/workflows/repo-sync-labels.yml 644 443f7deaf3b0496a5db89cb20f31b976015b82aa068b8abe3927b0f0b5a037d3",
-   ".github/workflows/scan-analysis.yml 644 0f5bc666f6f018f7da3d6ff0b68dbb892d780fe3a124599ac9a055dbfa2b9d3e",
+   ".github/workflows/scan-analysis.yml 644 c29368fe83aedf4938d25643106ad839f9da3006b786bd435f1c53c754fc3a2e",
    ".github/workflows/scan-cargo-deny.yml 644 004abdec7d01af571a37627188cee7db89b34e4c64f3b3d35434362eba4ee131",
    ".github/workflows/scan-scorecard.yml 644 89adf4d98d4dab3aafd2139f0aefdf9228273c0731df236e7b4d5f4a0ba02017",
    ".github/workflows/scan-secrets.yml 644 5461c063eb2a5a57220da983e14394e2d2ae79721575fcde55dcf1cd34af1e26",
    ".gitignore 644 898a16031f748de8b9e9fb24a5177fab2ee8e3bf3c621ad55b36d1e76e7dad65",
-   ".scaffold/manifest.json 644 fda8ea14665b713239d096d22dcc1d085d7f3901e8be3f25ce7fc4ebb77b2a31",
+   ".scaffold/manifest.json 644 1bf224304fa04ed1952afdb92bde00c5eaaf2e80a9de03ae205a96c5b515f607",
    "SECURITY.md 644 3cb548c5f656fd6024014b61efab8d18b5cc9265d2d4d01cadf1ccb9fa710352"
   ],
-  "manifest": "fda8ea14665b713239d096d22dcc1d085d7f3901e8be3f25ce7fc4ebb77b2a31"
+  "manifest": "1bf224304fa04ed1952afdb92bde00c5eaaf2e80a9de03ae205a96c5b515f607"
  },
  "fixture-real-workflows-pantheon-journal": {
   "codes": [
@@ -369,17 +375,17 @@
    ".github/workflows/release-dry-run.yml 644 ba12f3a37c0f5ec8be51049576c71fb85bbfa9e110099b5522b38629d3ce4c60",
    ".github/workflows/release-please.yml 644 daef01a3fa8089154626fde4ebe60842a7d6fa1d604bb9d900e5eccf9cf0923f",
    ".github/workflows/repo-sync-labels.yml 644 443f7deaf3b0496a5db89cb20f31b976015b82aa068b8abe3927b0f0b5a037d3",
-   ".github/workflows/scan-analysis.yml 644 3fa0eea58e675eb123631152741dab4e8230e3bb2c562b4c8c32155d9f4cc6cc",
+   ".github/workflows/scan-analysis.yml 644 da70b84e5e8897e25db00a77ed8ee7f3a276b61b6a04a06e7ed8c41eacd7910d",
    ".github/workflows/scan-cargo-deny.yml 644 004abdec7d01af571a37627188cee7db89b34e4c64f3b3d35434362eba4ee131",
    ".github/workflows/scan-scorecard.yml 644 89adf4d98d4dab3aafd2139f0aefdf9228273c0731df236e7b4d5f4a0ba02017",
    ".github/workflows/scan-secrets.yml 644 5461c063eb2a5a57220da983e14394e2d2ae79721575fcde55dcf1cd34af1e26",
    ".github/zizmor.yml 644 e68cccd17c7652d4f467544aa816489934fdda0ac876f096e8217199c521542c",
    ".gitignore 644 898a16031f748de8b9e9fb24a5177fab2ee8e3bf3c621ad55b36d1e76e7dad65",
-   ".scaffold/manifest.json 644 09b75941255d43dbff7f8e881c2da4e26f6ed2291d4040a395818390460a4537",
+   ".scaffold/manifest.json 644 bb492dd7119b9de2a037acf7fbe3a1e596bb1d45576ee94818824e64b916592c",
    "SECURITY.md 644 58f5450cfe32b7d30b0dfb0e7a0f939584b6194caf7ca1bb9483ba343f9bacee",
    "dist-workspace.toml 644 b3a63875905049197222fd3113a9658093ad1b401bf8a31661d64f33b572d737"
   ],
-  "manifest": "09b75941255d43dbff7f8e881c2da4e26f6ed2291d4040a395818390460a4537"
+  "manifest": "bb492dd7119b9de2a037acf7fbe3a1e596bb1d45576ee94818824e64b916592c"
  },
  "fixture-real-workflows-pantheon-skill-auditor": {
   "codes": [
@@ -421,17 +427,17 @@
    ".github/workflows/release-dry-run.yml 644 ba12f3a37c0f5ec8be51049576c71fb85bbfa9e110099b5522b38629d3ce4c60",
    ".github/workflows/release-please.yml 644 80f040718db43fb8170c5a8f3630d22fd8bd6583b5e35f810d6169941febd523",
    ".github/workflows/repo-sync-labels.yml 644 443f7deaf3b0496a5db89cb20f31b976015b82aa068b8abe3927b0f0b5a037d3",
-   ".github/workflows/scan-analysis.yml 644 125468588cb16368f26f9ca633e60525d5ecc75d413a1322096c742d9225081d",
+   ".github/workflows/scan-analysis.yml 644 97faf5cda6a1df2ef461f59c6d246d5e9d99d8de6f6456beb55666bc45adadcb",
    ".github/workflows/scan-cargo-deny.yml 644 004abdec7d01af571a37627188cee7db89b34e4c64f3b3d35434362eba4ee131",
    ".github/workflows/scan-scorecard.yml 644 89adf4d98d4dab3aafd2139f0aefdf9228273c0731df236e7b4d5f4a0ba02017",
    ".github/workflows/scan-secrets.yml 644 5461c063eb2a5a57220da983e14394e2d2ae79721575fcde55dcf1cd34af1e26",
    ".github/zizmor.yml 644 7920dddd85e899436c52681450b3041e21421bc6f7b9dd163b62aca01209975f",
    ".gitignore 644 898a16031f748de8b9e9fb24a5177fab2ee8e3bf3c621ad55b36d1e76e7dad65",
-   ".scaffold/manifest.json 644 90dd95c301d4fd2deffc45efde41da2c29ec7c853214d96c8a7aba09e62d0645",
+   ".scaffold/manifest.json 644 5af342f7ba5e32ca13ec9a740897e7875c2e50f71de4a4c54571c267b4f33ba6",
    "SECURITY.md 644 cc25720faf090cfbbb467a075a34a9a43d8c3f044cc6e082a65c6308a8fe2487",
    "dist-workspace.toml 644 b3a63875905049197222fd3113a9658093ad1b401bf8a31661d64f33b572d737"
   ],
-  "manifest": "90dd95c301d4fd2deffc45efde41da2c29ec7c853214d96c8a7aba09e62d0645"
+  "manifest": "5af342f7ba5e32ca13ec9a740897e7875c2e50f71de4a4c54571c267b4f33ba6"
  },
  "fixture-slice": {
   "codes": [
@@ -602,6 +608,8 @@
    ".claude/settings.json 644 90d8f96f0c1a1a3bbf0142b85b941c1e5a022e490f608033fe57c40575f992ad",
    ".github/aislop/package-lock.json 644 5ea745ac6dc8ca4ecb523c7db19f3d4a10e67f7a47b13eef8771f3ae62699649",
    ".github/aislop/package.json 644 5460e21d206978ceaf33107cc2f624010c42b10852767fc6f4cf5377b17ae852",
+   ".github/ctxharness/package-lock.json 644 b294e8324be5a33ec867e25c16e993d7c2a9354a6a8632c6e470f2329337c3cb",
+   ".github/ctxharness/package.json 644 20dc8a01456c6cf3b32b80003c695f6106b32e50166eea8303cf161cd623e566",
    ".github/deny.toml 644 6b0f96828d20da19402078de97dfa8a2c1a5b0f7a8c51cd6de2796007264a7e6",
    ".github/scripts/agnix-assemble-comment.sh 755 795d21c6027395b57c2e1a2dc5cce6d8f4a439fd4ee572efe4495a8d576c4d56",
    ".github/scripts/agnix-file-issues.sh 755 8fd0fa86e472a9bbec6ced9c88485a7553761ec28896d0cdd2d93c20a66e98e3",
@@ -618,7 +626,7 @@
    ".github/scripts/check-no-cache-files.sh 755 8766f3d3e9de1475aab4cfdddf426d10e7764fa7cb3ba85e747fadb321b6c10d",
    ".github/scripts/check-toolchain-version.sh 755 37e4a8d781b858f9c191050b5f65e7ff4dfecae3b72f8cf6369249db79c58381",
    ".github/scripts/ctxharness-file-issues.sh 755 93cae28c5f10e0417238e931349efe4e4e1e4c4a8542095fb6275e63b71726cc",
-   ".github/scripts/ctxharness-report.sh 755 550ef5a756bd2eb47a4c4a534630301480c5b257f2605ce3362f3235ac87350a",
+   ".github/scripts/ctxharness-report.sh 755 8062b4b3ed9426cf29aabb4ddbc163cc6109d5577b9d83365f82ba5e0d620b4a",
    ".github/scripts/label-conflicts.sh 755 34e1a80ea1ce2fb3641483bafff93659ccb7eb135ccde5c43d6baabe32de4066",
    ".github/scripts/pr-agent-served-by.sh 755 8d1d68f34254637735e66c66f275d2c86661f1ddf4597dab7b9d7cbee1117fa6",
    ".github/scripts/release-automerge.sh 755 99473abfdd7c4d8ba4ef2baa84cc67904a7d6e08fce978cc0771ad3b914a8401",
@@ -626,10 +634,10 @@
    ".github/scripts/set-issue-fields.sh 755 68f18dc858d669b584765c6923e278915627c19db75dc7b697712a04ed156b8f",
    ".github/scripts/sync-labels.sh 755 678d96a3de3cdd340a2d7e1a0c358f3d1ce475d4fe46f2c6767dfe3c6edb6467",
    ".rumdl.toml 644 39671d5669de7634568b7877f296f90629936662c2e1a6f892a7f591ea358599",
-   ".scaffold/manifest.json 644 0ce120a058bcfdbc1db92c3f4c833ee9bcfa5970e48bc4cdaf5a4cc9dc072562",
+   ".scaffold/manifest.json 644 b014780d0633906d8095c5632d817e667971f377459243cb07ad132757149aae",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "0ce120a058bcfdbc1db92c3f4c833ee9bcfa5970e48bc4cdaf5a4cc9dc072562"
+  "manifest": "b014780d0633906d8095c5632d817e667971f377459243cb07ad132757149aae"
  },
  "fixture-workflows-a-client-id": {
   "codes": [
@@ -761,6 +769,8 @@
    ".github/commit-types.txt 644 f508d8316fbf38f9324b590de2e5d1556771fbee746b72fada1f0a237d37b508",
    ".github/ctxharness-ignore 644 c1f1a2ef411b7623fde98f3bb2f99f89d7ced09f13d23d6a17853be0ce66ee9c",
    ".github/ctxharness.yml 644 d64964059ff60a90a3711b0c6d3c20e3dfc0c1559c7d80943920cd6752ee6c73",
+   ".github/ctxharness/package-lock.json 644 b294e8324be5a33ec867e25c16e993d7c2a9354a6a8632c6e470f2329337c3cb",
+   ".github/ctxharness/package.json 644 20dc8a01456c6cf3b32b80003c695f6106b32e50166eea8303cf161cd623e566",
    ".github/deny.toml 644 6b0f96828d20da19402078de97dfa8a2c1a5b0f7a8c51cd6de2796007264a7e6",
    ".github/dependabot.yml 644 a57bb7db25e7bf7470348160cec1eb2bf9563f3ac1fe100d0213e4a58ed4b757",
    ".github/hk.shared.pkl 644 d0de128d0c845f5abeb63c7b1806e15ee2997dcca83ea9bdde0111454e8c1a31",
@@ -786,7 +796,7 @@
    ".github/scripts/check-toolchain-version.sh 755 37e4a8d781b858f9c191050b5f65e7ff4dfecae3b72f8cf6369249db79c58381",
    ".github/scripts/checks-summary.sh 755 5e3c12b9e183f6807a0754d5e36f0c45f5ce91725d4974646fba8fe4b5356b9e",
    ".github/scripts/ctxharness-file-issues.sh 755 93cae28c5f10e0417238e931349efe4e4e1e4c4a8542095fb6275e63b71726cc",
-   ".github/scripts/ctxharness-report.sh 755 550ef5a756bd2eb47a4c4a534630301480c5b257f2605ce3362f3235ac87350a",
+   ".github/scripts/ctxharness-report.sh 755 8062b4b3ed9426cf29aabb4ddbc163cc6109d5577b9d83365f82ba5e0d620b4a",
    ".github/scripts/label-conflicts.sh 755 34e1a80ea1ce2fb3641483bafff93659ccb7eb135ccde5c43d6baabe32de4066",
    ".github/scripts/plumber-assemble-comment.sh 755 9f8c20510fa1d4097ba06c4119e379411e44b117e0450b15421de77743ce5a32",
    ".github/scripts/plumber-file-issues.sh 755 dc9bcc28e75c60ecbb98db7fe21142b1d012fafde26eb27861a8649d894c95da",
@@ -810,7 +820,7 @@
    ".github/workflows/release-dry-run.yml 644 ba12f3a37c0f5ec8be51049576c71fb85bbfa9e110099b5522b38629d3ce4c60",
    ".github/workflows/release-please.yml 644 777817b882e41e1910be7f05f678cc736b442c3b0bc3793f3e24581eef996aef",
    ".github/workflows/repo-sync-labels.yml 644 443f7deaf3b0496a5db89cb20f31b976015b82aa068b8abe3927b0f0b5a037d3",
-   ".github/workflows/scan-analysis.yml 644 65f180367fede89589b2a6ba98e22214d7f8b1705d86b263f81f9dc615b87770",
+   ".github/workflows/scan-analysis.yml 644 06ddbf3d818e70276eccd2ab0662b2bfd3bcf01ec1518d2beb2776006de4f540",
    ".github/workflows/scan-cargo-deny.yml 644 004abdec7d01af571a37627188cee7db89b34e4c64f3b3d35434362eba4ee131",
    ".github/workflows/scan-scorecard.yml 644 89adf4d98d4dab3aafd2139f0aefdf9228273c0731df236e7b4d5f4a0ba02017",
    ".github/workflows/scan-secrets.yml 644 240fa113b338a8418e0c8102ccee6bb62d4172b6ecce04b7df388e053810f031",
@@ -819,14 +829,14 @@
    ".mise.toml 644 9d4868ae6867c959821c078baa9f914c2c3ad1d0d08d06633a225402e1204147",
    ".pr_agent.toml 644 bc24a3a4c09fa14723c93a1fa0213f331f8cf2e8dfa806b5fde7ee1161da405d",
    ".rumdl.toml 644 39671d5669de7634568b7877f296f90629936662c2e1a6f892a7f591ea358599",
-   ".scaffold/manifest.json 644 9f5b18c28afee0a82d1a15dbe4050bf62e3e5a3e46fd5ab07a632bf1c47d8230",
+   ".scaffold/manifest.json 644 e46805b2a98a4de7499bdee9b27694927442ff062e8fd26fd5478b44735293c5",
    "SECURITY.md 644 d7f5871e6d8dc4c50d3eeddd64ca8998e510e3834048ce47fe3aac2ca8c2782f",
    "dist-workspace.toml 644 b3a63875905049197222fd3113a9658093ad1b401bf8a31661d64f33b572d737",
    "hk.pkl 644 c671c12541f304be7936a3ec6a321d519e52b9ee681edb05dc537a20b1b07901",
    "mise.toml 644 fe5557905fbc105ed25abaec255af1405e686cfd1476ce3a1524a9f528775c04",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "9f5b18c28afee0a82d1a15dbe4050bf62e3e5a3e46fd5ab07a632bf1c47d8230"
+  "manifest": "e46805b2a98a4de7499bdee9b27694927442ff062e8fd26fd5478b44735293c5"
  },
  "m-skills-false-binary-false-composite-false-features-all": {
   "codes": [
@@ -849,6 +859,8 @@
    ".github/commit-types.txt 644 f508d8316fbf38f9324b590de2e5d1556771fbee746b72fada1f0a237d37b508",
    ".github/ctxharness-ignore 644 c1f1a2ef411b7623fde98f3bb2f99f89d7ced09f13d23d6a17853be0ce66ee9c",
    ".github/ctxharness.yml 644 d64964059ff60a90a3711b0c6d3c20e3dfc0c1559c7d80943920cd6752ee6c73",
+   ".github/ctxharness/package-lock.json 644 b294e8324be5a33ec867e25c16e993d7c2a9354a6a8632c6e470f2329337c3cb",
+   ".github/ctxharness/package.json 644 20dc8a01456c6cf3b32b80003c695f6106b32e50166eea8303cf161cd623e566",
    ".github/deny.toml 644 6b0f96828d20da19402078de97dfa8a2c1a5b0f7a8c51cd6de2796007264a7e6",
    ".github/dependabot.yml 644 f97de5d1ec68315dedda04278c7578660bcd14751362aa8edb919f87564f9137",
    ".github/hk.shared.pkl 644 33a4ded4ad62185926077b2b8da1f88e54e8b417fcf8374fb6e55eeb7597105c",
@@ -874,7 +886,7 @@
    ".github/scripts/check-toolchain-version.sh 755 37e4a8d781b858f9c191050b5f65e7ff4dfecae3b72f8cf6369249db79c58381",
    ".github/scripts/checks-summary.sh 755 5e3c12b9e183f6807a0754d5e36f0c45f5ce91725d4974646fba8fe4b5356b9e",
    ".github/scripts/ctxharness-file-issues.sh 755 93cae28c5f10e0417238e931349efe4e4e1e4c4a8542095fb6275e63b71726cc",
-   ".github/scripts/ctxharness-report.sh 755 550ef5a756bd2eb47a4c4a534630301480c5b257f2605ce3362f3235ac87350a",
+   ".github/scripts/ctxharness-report.sh 755 8062b4b3ed9426cf29aabb4ddbc163cc6109d5577b9d83365f82ba5e0d620b4a",
    ".github/scripts/label-conflicts.sh 755 34e1a80ea1ce2fb3641483bafff93659ccb7eb135ccde5c43d6baabe32de4066",
    ".github/scripts/plumber-assemble-comment.sh 755 9f8c20510fa1d4097ba06c4119e379411e44b117e0450b15421de77743ce5a32",
    ".github/scripts/plumber-file-issues.sh 755 dc9bcc28e75c60ecbb98db7fe21142b1d012fafde26eb27861a8649d894c95da",
@@ -894,7 +906,7 @@
    ".github/workflows/release-automerge.yml 644 eb10903b7bea772e211a969d1be3a94b477cc1882a28fdd84fbef34a3c2e4b7b",
    ".github/workflows/release-please.yml 644 b18b90e2aa6a6a520139eca236c94e3fc8c6722b20a5106e4d4251948d709b38",
    ".github/workflows/repo-sync-labels.yml 644 443f7deaf3b0496a5db89cb20f31b976015b82aa068b8abe3927b0f0b5a037d3",
-   ".github/workflows/scan-analysis.yml 644 3fa9ea2eec7d81c1530c5255c4a7351faaa361f42cf9e747342dce258f07ccde",
+   ".github/workflows/scan-analysis.yml 644 49874c475dbb6dcae36aa943b6d50d5290199283b6a72bbd270b8b0970f0f72c",
    ".github/workflows/scan-cargo-deny.yml 644 004abdec7d01af571a37627188cee7db89b34e4c64f3b3d35434362eba4ee131",
    ".github/workflows/scan-scorecard.yml 644 89adf4d98d4dab3aafd2139f0aefdf9228273c0731df236e7b4d5f4a0ba02017",
    ".github/workflows/scan-secrets.yml 644 240fa113b338a8418e0c8102ccee6bb62d4172b6ecce04b7df388e053810f031",
@@ -902,13 +914,13 @@
    ".mise.toml 644 9d4868ae6867c959821c078baa9f914c2c3ad1d0d08d06633a225402e1204147",
    ".pr_agent.toml 644 e38932445687cffcf5d465bf8c86d8887d21e5c835524b340ac15ad06c14d61e",
    ".rumdl.toml 644 39671d5669de7634568b7877f296f90629936662c2e1a6f892a7f591ea358599",
-   ".scaffold/manifest.json 644 8fd288ceadf7e43a0fc5c0c522a027ec0e4ebd0cfa2e30e6e006ac7f71f63848",
+   ".scaffold/manifest.json 644 e57830305638d6a02fa9853f6777edc4dc70db54ac32bc888e0023a831557d8b",
    "SECURITY.md 644 3cb548c5f656fd6024014b61efab8d18b5cc9265d2d4d01cadf1ccb9fa710352",
    "hk.pkl 644 c671c12541f304be7936a3ec6a321d519e52b9ee681edb05dc537a20b1b07901",
    "mise.toml 644 fe5557905fbc105ed25abaec255af1405e686cfd1476ce3a1524a9f528775c04",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "8fd288ceadf7e43a0fc5c0c522a027ec0e4ebd0cfa2e30e6e006ac7f71f63848"
+  "manifest": "e57830305638d6a02fa9853f6777edc4dc70db54ac32bc888e0023a831557d8b"
  },
  "m-skills-false-binary-false-composite-false-features-default": {
   "codes": [
@@ -931,6 +943,8 @@
    ".github/commit-types.txt 644 f508d8316fbf38f9324b590de2e5d1556771fbee746b72fada1f0a237d37b508",
    ".github/ctxharness-ignore 644 c1f1a2ef411b7623fde98f3bb2f99f89d7ced09f13d23d6a17853be0ce66ee9c",
    ".github/ctxharness.yml 644 d64964059ff60a90a3711b0c6d3c20e3dfc0c1559c7d80943920cd6752ee6c73",
+   ".github/ctxharness/package-lock.json 644 b294e8324be5a33ec867e25c16e993d7c2a9354a6a8632c6e470f2329337c3cb",
+   ".github/ctxharness/package.json 644 20dc8a01456c6cf3b32b80003c695f6106b32e50166eea8303cf161cd623e566",
    ".github/deny.toml 644 6b0f96828d20da19402078de97dfa8a2c1a5b0f7a8c51cd6de2796007264a7e6",
    ".github/dependabot.yml 644 f97de5d1ec68315dedda04278c7578660bcd14751362aa8edb919f87564f9137",
    ".github/hk.shared.pkl 644 d0de128d0c845f5abeb63c7b1806e15ee2997dcca83ea9bdde0111454e8c1a31",
@@ -956,7 +970,7 @@
    ".github/scripts/check-toolchain-version.sh 755 37e4a8d781b858f9c191050b5f65e7ff4dfecae3b72f8cf6369249db79c58381",
    ".github/scripts/checks-summary.sh 755 5e3c12b9e183f6807a0754d5e36f0c45f5ce91725d4974646fba8fe4b5356b9e",
    ".github/scripts/ctxharness-file-issues.sh 755 93cae28c5f10e0417238e931349efe4e4e1e4c4a8542095fb6275e63b71726cc",
-   ".github/scripts/ctxharness-report.sh 755 550ef5a756bd2eb47a4c4a534630301480c5b257f2605ce3362f3235ac87350a",
+   ".github/scripts/ctxharness-report.sh 755 8062b4b3ed9426cf29aabb4ddbc163cc6109d5577b9d83365f82ba5e0d620b4a",
    ".github/scripts/label-conflicts.sh 755 34e1a80ea1ce2fb3641483bafff93659ccb7eb135ccde5c43d6baabe32de4066",
    ".github/scripts/plumber-assemble-comment.sh 755 9f8c20510fa1d4097ba06c4119e379411e44b117e0450b15421de77743ce5a32",
    ".github/scripts/plumber-file-issues.sh 755 dc9bcc28e75c60ecbb98db7fe21142b1d012fafde26eb27861a8649d894c95da",
@@ -976,7 +990,7 @@
    ".github/workflows/release-automerge.yml 644 eb10903b7bea772e211a969d1be3a94b477cc1882a28fdd84fbef34a3c2e4b7b",
    ".github/workflows/release-please.yml 644 b18b90e2aa6a6a520139eca236c94e3fc8c6722b20a5106e4d4251948d709b38",
    ".github/workflows/repo-sync-labels.yml 644 443f7deaf3b0496a5db89cb20f31b976015b82aa068b8abe3927b0f0b5a037d3",
-   ".github/workflows/scan-analysis.yml 644 3fa9ea2eec7d81c1530c5255c4a7351faaa361f42cf9e747342dce258f07ccde",
+   ".github/workflows/scan-analysis.yml 644 49874c475dbb6dcae36aa943b6d50d5290199283b6a72bbd270b8b0970f0f72c",
    ".github/workflows/scan-cargo-deny.yml 644 004abdec7d01af571a37627188cee7db89b34e4c64f3b3d35434362eba4ee131",
    ".github/workflows/scan-scorecard.yml 644 89adf4d98d4dab3aafd2139f0aefdf9228273c0731df236e7b4d5f4a0ba02017",
    ".github/workflows/scan-secrets.yml 644 240fa113b338a8418e0c8102ccee6bb62d4172b6ecce04b7df388e053810f031",
@@ -984,13 +998,13 @@
    ".mise.toml 644 9d4868ae6867c959821c078baa9f914c2c3ad1d0d08d06633a225402e1204147",
    ".pr_agent.toml 644 e38932445687cffcf5d465bf8c86d8887d21e5c835524b340ac15ad06c14d61e",
    ".rumdl.toml 644 39671d5669de7634568b7877f296f90629936662c2e1a6f892a7f591ea358599",
-   ".scaffold/manifest.json 644 f84908659a66e2cd2f2e1b3a6a2503d0428306a2985b721920d57c1b6ec437ad",
+   ".scaffold/manifest.json 644 d23469b8599902b828acc0dd5968c520f8b506f52a460eca8b474baef9e185f6",
    "SECURITY.md 644 3cb548c5f656fd6024014b61efab8d18b5cc9265d2d4d01cadf1ccb9fa710352",
    "hk.pkl 644 c671c12541f304be7936a3ec6a321d519e52b9ee681edb05dc537a20b1b07901",
    "mise.toml 644 fe5557905fbc105ed25abaec255af1405e686cfd1476ce3a1524a9f528775c04",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "f84908659a66e2cd2f2e1b3a6a2503d0428306a2985b721920d57c1b6ec437ad"
+  "manifest": "d23469b8599902b828acc0dd5968c520f8b506f52a460eca8b474baef9e185f6"
  },
  "m-skills-false-binary-false-composite-true-features-all": {
   "codes": [
@@ -1013,6 +1027,8 @@
    ".github/commit-types.txt 644 f508d8316fbf38f9324b590de2e5d1556771fbee746b72fada1f0a237d37b508",
    ".github/ctxharness-ignore 644 c1f1a2ef411b7623fde98f3bb2f99f89d7ced09f13d23d6a17853be0ce66ee9c",
    ".github/ctxharness.yml 644 d64964059ff60a90a3711b0c6d3c20e3dfc0c1559c7d80943920cd6752ee6c73",
+   ".github/ctxharness/package-lock.json 644 b294e8324be5a33ec867e25c16e993d7c2a9354a6a8632c6e470f2329337c3cb",
+   ".github/ctxharness/package.json 644 20dc8a01456c6cf3b32b80003c695f6106b32e50166eea8303cf161cd623e566",
    ".github/deny.toml 644 6b0f96828d20da19402078de97dfa8a2c1a5b0f7a8c51cd6de2796007264a7e6",
    ".github/dependabot.yml 644 7d5cd1507ad994206f58e834c051ef1bc6c9192767df20770f9812ae1b467c5b",
    ".github/hk.shared.pkl 644 33a4ded4ad62185926077b2b8da1f88e54e8b417fcf8374fb6e55eeb7597105c",
@@ -1038,7 +1054,7 @@
    ".github/scripts/check-toolchain-version.sh 755 37e4a8d781b858f9c191050b5f65e7ff4dfecae3b72f8cf6369249db79c58381",
    ".github/scripts/checks-summary.sh 755 5e3c12b9e183f6807a0754d5e36f0c45f5ce91725d4974646fba8fe4b5356b9e",
    ".github/scripts/ctxharness-file-issues.sh 755 93cae28c5f10e0417238e931349efe4e4e1e4c4a8542095fb6275e63b71726cc",
-   ".github/scripts/ctxharness-report.sh 755 550ef5a756bd2eb47a4c4a534630301480c5b257f2605ce3362f3235ac87350a",
+   ".github/scripts/ctxharness-report.sh 755 8062b4b3ed9426cf29aabb4ddbc163cc6109d5577b9d83365f82ba5e0d620b4a",
    ".github/scripts/label-conflicts.sh 755 34e1a80ea1ce2fb3641483bafff93659ccb7eb135ccde5c43d6baabe32de4066",
    ".github/scripts/plumber-assemble-comment.sh 755 9f8c20510fa1d4097ba06c4119e379411e44b117e0450b15421de77743ce5a32",
    ".github/scripts/plumber-file-issues.sh 755 dc9bcc28e75c60ecbb98db7fe21142b1d012fafde26eb27861a8649d894c95da",
@@ -1058,7 +1074,7 @@
    ".github/workflows/release-automerge.yml 644 eb10903b7bea772e211a969d1be3a94b477cc1882a28fdd84fbef34a3c2e4b7b",
    ".github/workflows/release-please.yml 644 b18b90e2aa6a6a520139eca236c94e3fc8c6722b20a5106e4d4251948d709b38",
    ".github/workflows/repo-sync-labels.yml 644 443f7deaf3b0496a5db89cb20f31b976015b82aa068b8abe3927b0f0b5a037d3",
-   ".github/workflows/scan-analysis.yml 644 ccc9b5d4a80f71e72dd2473afeac14edd747f88a6ea01a617f00ed9697f40886",
+   ".github/workflows/scan-analysis.yml 644 2ebdc8080bee20dc9ee8e02f4cb1735237f79e3090ed830c2cdf10fb330dea3e",
    ".github/workflows/scan-cargo-deny.yml 644 004abdec7d01af571a37627188cee7db89b34e4c64f3b3d35434362eba4ee131",
    ".github/workflows/scan-scorecard.yml 644 89adf4d98d4dab3aafd2139f0aefdf9228273c0731df236e7b4d5f4a0ba02017",
    ".github/workflows/scan-secrets.yml 644 240fa113b338a8418e0c8102ccee6bb62d4172b6ecce04b7df388e053810f031",
@@ -1066,13 +1082,13 @@
    ".mise.toml 644 9d4868ae6867c959821c078baa9f914c2c3ad1d0d08d06633a225402e1204147",
    ".pr_agent.toml 644 e38932445687cffcf5d465bf8c86d8887d21e5c835524b340ac15ad06c14d61e",
    ".rumdl.toml 644 39671d5669de7634568b7877f296f90629936662c2e1a6f892a7f591ea358599",
-   ".scaffold/manifest.json 644 fd8b9a080bb74f5e71e151375969d2b28a77e99d313ce043dc596b86806bd39e",
+   ".scaffold/manifest.json 644 499151248b16287fad49bac83e71701e46adfc9fe76fc36c25f600d857756c42",
    "SECURITY.md 644 3cb548c5f656fd6024014b61efab8d18b5cc9265d2d4d01cadf1ccb9fa710352",
    "hk.pkl 644 c671c12541f304be7936a3ec6a321d519e52b9ee681edb05dc537a20b1b07901",
    "mise.toml 644 fe5557905fbc105ed25abaec255af1405e686cfd1476ce3a1524a9f528775c04",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "fd8b9a080bb74f5e71e151375969d2b28a77e99d313ce043dc596b86806bd39e"
+  "manifest": "499151248b16287fad49bac83e71701e46adfc9fe76fc36c25f600d857756c42"
  },
  "m-skills-false-binary-false-composite-true-features-default": {
   "codes": [
@@ -1095,6 +1111,8 @@
    ".github/commit-types.txt 644 f508d8316fbf38f9324b590de2e5d1556771fbee746b72fada1f0a237d37b508",
    ".github/ctxharness-ignore 644 c1f1a2ef411b7623fde98f3bb2f99f89d7ced09f13d23d6a17853be0ce66ee9c",
    ".github/ctxharness.yml 644 d64964059ff60a90a3711b0c6d3c20e3dfc0c1559c7d80943920cd6752ee6c73",
+   ".github/ctxharness/package-lock.json 644 b294e8324be5a33ec867e25c16e993d7c2a9354a6a8632c6e470f2329337c3cb",
+   ".github/ctxharness/package.json 644 20dc8a01456c6cf3b32b80003c695f6106b32e50166eea8303cf161cd623e566",
    ".github/deny.toml 644 6b0f96828d20da19402078de97dfa8a2c1a5b0f7a8c51cd6de2796007264a7e6",
    ".github/dependabot.yml 644 7d5cd1507ad994206f58e834c051ef1bc6c9192767df20770f9812ae1b467c5b",
    ".github/hk.shared.pkl 644 d0de128d0c845f5abeb63c7b1806e15ee2997dcca83ea9bdde0111454e8c1a31",
@@ -1120,7 +1138,7 @@
    ".github/scripts/check-toolchain-version.sh 755 37e4a8d781b858f9c191050b5f65e7ff4dfecae3b72f8cf6369249db79c58381",
    ".github/scripts/checks-summary.sh 755 5e3c12b9e183f6807a0754d5e36f0c45f5ce91725d4974646fba8fe4b5356b9e",
    ".github/scripts/ctxharness-file-issues.sh 755 93cae28c5f10e0417238e931349efe4e4e1e4c4a8542095fb6275e63b71726cc",
-   ".github/scripts/ctxharness-report.sh 755 550ef5a756bd2eb47a4c4a534630301480c5b257f2605ce3362f3235ac87350a",
+   ".github/scripts/ctxharness-report.sh 755 8062b4b3ed9426cf29aabb4ddbc163cc6109d5577b9d83365f82ba5e0d620b4a",
    ".github/scripts/label-conflicts.sh 755 34e1a80ea1ce2fb3641483bafff93659ccb7eb135ccde5c43d6baabe32de4066",
    ".github/scripts/plumber-assemble-comment.sh 755 9f8c20510fa1d4097ba06c4119e379411e44b117e0450b15421de77743ce5a32",
    ".github/scripts/plumber-file-issues.sh 755 dc9bcc28e75c60ecbb98db7fe21142b1d012fafde26eb27861a8649d894c95da",
@@ -1140,7 +1158,7 @@
    ".github/workflows/release-automerge.yml 644 eb10903b7bea772e211a969d1be3a94b477cc1882a28fdd84fbef34a3c2e4b7b",
    ".github/workflows/release-please.yml 644 b18b90e2aa6a6a520139eca236c94e3fc8c6722b20a5106e4d4251948d709b38",
    ".github/workflows/repo-sync-labels.yml 644 443f7deaf3b0496a5db89cb20f31b976015b82aa068b8abe3927b0f0b5a037d3",
-   ".github/workflows/scan-analysis.yml 644 ccc9b5d4a80f71e72dd2473afeac14edd747f88a6ea01a617f00ed9697f40886",
+   ".github/workflows/scan-analysis.yml 644 2ebdc8080bee20dc9ee8e02f4cb1735237f79e3090ed830c2cdf10fb330dea3e",
    ".github/workflows/scan-cargo-deny.yml 644 004abdec7d01af571a37627188cee7db89b34e4c64f3b3d35434362eba4ee131",
    ".github/workflows/scan-scorecard.yml 644 89adf4d98d4dab3aafd2139f0aefdf9228273c0731df236e7b4d5f4a0ba02017",
    ".github/workflows/scan-secrets.yml 644 240fa113b338a8418e0c8102ccee6bb62d4172b6ecce04b7df388e053810f031",
@@ -1148,13 +1166,13 @@
    ".mise.toml 644 9d4868ae6867c959821c078baa9f914c2c3ad1d0d08d06633a225402e1204147",
    ".pr_agent.toml 644 e38932445687cffcf5d465bf8c86d8887d21e5c835524b340ac15ad06c14d61e",
    ".rumdl.toml 644 39671d5669de7634568b7877f296f90629936662c2e1a6f892a7f591ea358599",
-   ".scaffold/manifest.json 644 1ececae13cbda99a6fefc1c273efa01f8a28468ba5df76c8dc30fc1d8bc918f7",
+   ".scaffold/manifest.json 644 e187e4d9b73d649b11cf5efcb1b782c274df2e90dd0462996342a1cdecb2c11d",
    "SECURITY.md 644 3cb548c5f656fd6024014b61efab8d18b5cc9265d2d4d01cadf1ccb9fa710352",
    "hk.pkl 644 c671c12541f304be7936a3ec6a321d519e52b9ee681edb05dc537a20b1b07901",
    "mise.toml 644 fe5557905fbc105ed25abaec255af1405e686cfd1476ce3a1524a9f528775c04",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "1ececae13cbda99a6fefc1c273efa01f8a28468ba5df76c8dc30fc1d8bc918f7"
+  "manifest": "e187e4d9b73d649b11cf5efcb1b782c274df2e90dd0462996342a1cdecb2c11d"
  },
  "m-skills-false-binary-true-composite-false-features-all": {
   "codes": [
@@ -1178,6 +1196,8 @@
    ".github/commit-types.txt 644 f508d8316fbf38f9324b590de2e5d1556771fbee746b72fada1f0a237d37b508",
    ".github/ctxharness-ignore 644 c1f1a2ef411b7623fde98f3bb2f99f89d7ced09f13d23d6a17853be0ce66ee9c",
    ".github/ctxharness.yml 644 d64964059ff60a90a3711b0c6d3c20e3dfc0c1559c7d80943920cd6752ee6c73",
+   ".github/ctxharness/package-lock.json 644 b294e8324be5a33ec867e25c16e993d7c2a9354a6a8632c6e470f2329337c3cb",
+   ".github/ctxharness/package.json 644 20dc8a01456c6cf3b32b80003c695f6106b32e50166eea8303cf161cd623e566",
    ".github/deny.toml 644 6b0f96828d20da19402078de97dfa8a2c1a5b0f7a8c51cd6de2796007264a7e6",
    ".github/dependabot.yml 644 166fd149f1be14c7280c60807de56a0efb50523a377604017844db03d836df56",
    ".github/hk.shared.pkl 644 33a4ded4ad62185926077b2b8da1f88e54e8b417fcf8374fb6e55eeb7597105c",
@@ -1203,7 +1223,7 @@
    ".github/scripts/check-toolchain-version.sh 755 37e4a8d781b858f9c191050b5f65e7ff4dfecae3b72f8cf6369249db79c58381",
    ".github/scripts/checks-summary.sh 755 5e3c12b9e183f6807a0754d5e36f0c45f5ce91725d4974646fba8fe4b5356b9e",
    ".github/scripts/ctxharness-file-issues.sh 755 93cae28c5f10e0417238e931349efe4e4e1e4c4a8542095fb6275e63b71726cc",
-   ".github/scripts/ctxharness-report.sh 755 550ef5a756bd2eb47a4c4a534630301480c5b257f2605ce3362f3235ac87350a",
+   ".github/scripts/ctxharness-report.sh 755 8062b4b3ed9426cf29aabb4ddbc163cc6109d5577b9d83365f82ba5e0d620b4a",
    ".github/scripts/label-conflicts.sh 755 34e1a80ea1ce2fb3641483bafff93659ccb7eb135ccde5c43d6baabe32de4066",
    ".github/scripts/plumber-assemble-comment.sh 755 9f8c20510fa1d4097ba06c4119e379411e44b117e0450b15421de77743ce5a32",
    ".github/scripts/plumber-file-issues.sh 755 dc9bcc28e75c60ecbb98db7fe21142b1d012fafde26eb27861a8649d894c95da",
@@ -1226,7 +1246,7 @@
    ".github/workflows/release-dry-run.yml 644 ba12f3a37c0f5ec8be51049576c71fb85bbfa9e110099b5522b38629d3ce4c60",
    ".github/workflows/release-please.yml 644 777817b882e41e1910be7f05f678cc736b442c3b0bc3793f3e24581eef996aef",
    ".github/workflows/repo-sync-labels.yml 644 443f7deaf3b0496a5db89cb20f31b976015b82aa068b8abe3927b0f0b5a037d3",
-   ".github/workflows/scan-analysis.yml 644 5f94941ce58e3405e8658cc19289351b781e5fb3aaae8ca1bfb83f2451e013b5",
+   ".github/workflows/scan-analysis.yml 644 25d6fe6011b81e485ee8cc106a34fb1054ce6f2437d05acba35a6b8d5282cab9",
    ".github/workflows/scan-cargo-deny.yml 644 004abdec7d01af571a37627188cee7db89b34e4c64f3b3d35434362eba4ee131",
    ".github/workflows/scan-scorecard.yml 644 89adf4d98d4dab3aafd2139f0aefdf9228273c0731df236e7b4d5f4a0ba02017",
    ".github/workflows/scan-secrets.yml 644 240fa113b338a8418e0c8102ccee6bb62d4172b6ecce04b7df388e053810f031",
@@ -1235,14 +1255,14 @@
    ".mise.toml 644 9d4868ae6867c959821c078baa9f914c2c3ad1d0d08d06633a225402e1204147",
    ".pr_agent.toml 644 e38932445687cffcf5d465bf8c86d8887d21e5c835524b340ac15ad06c14d61e",
    ".rumdl.toml 644 39671d5669de7634568b7877f296f90629936662c2e1a6f892a7f591ea358599",
-   ".scaffold/manifest.json 644 5859696203c02a5d8ae4603b44030e53d8b4e761c91fae516ae530e3cf7f67f0",
+   ".scaffold/manifest.json 644 0e1966f89422311ec17efa365d9b9d6dfe9404ecf6231899a4cf623aa5d64463",
    "SECURITY.md 644 2d3143f1dfafc54b47396e905370861702b8d2bd811a91baef980df2a107abdc",
    "dist-workspace.toml 644 b3a63875905049197222fd3113a9658093ad1b401bf8a31661d64f33b572d737",
    "hk.pkl 644 c671c12541f304be7936a3ec6a321d519e52b9ee681edb05dc537a20b1b07901",
    "mise.toml 644 fe5557905fbc105ed25abaec255af1405e686cfd1476ce3a1524a9f528775c04",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "5859696203c02a5d8ae4603b44030e53d8b4e761c91fae516ae530e3cf7f67f0"
+  "manifest": "0e1966f89422311ec17efa365d9b9d6dfe9404ecf6231899a4cf623aa5d64463"
  },
  "m-skills-false-binary-true-composite-false-features-default": {
   "codes": [
@@ -1266,6 +1286,8 @@
    ".github/commit-types.txt 644 f508d8316fbf38f9324b590de2e5d1556771fbee746b72fada1f0a237d37b508",
    ".github/ctxharness-ignore 644 c1f1a2ef411b7623fde98f3bb2f99f89d7ced09f13d23d6a17853be0ce66ee9c",
    ".github/ctxharness.yml 644 d64964059ff60a90a3711b0c6d3c20e3dfc0c1559c7d80943920cd6752ee6c73",
+   ".github/ctxharness/package-lock.json 644 b294e8324be5a33ec867e25c16e993d7c2a9354a6a8632c6e470f2329337c3cb",
+   ".github/ctxharness/package.json 644 20dc8a01456c6cf3b32b80003c695f6106b32e50166eea8303cf161cd623e566",
    ".github/deny.toml 644 6b0f96828d20da19402078de97dfa8a2c1a5b0f7a8c51cd6de2796007264a7e6",
    ".github/dependabot.yml 644 166fd149f1be14c7280c60807de56a0efb50523a377604017844db03d836df56",
    ".github/hk.shared.pkl 644 d0de128d0c845f5abeb63c7b1806e15ee2997dcca83ea9bdde0111454e8c1a31",
@@ -1291,7 +1313,7 @@
    ".github/scripts/check-toolchain-version.sh 755 37e4a8d781b858f9c191050b5f65e7ff4dfecae3b72f8cf6369249db79c58381",
    ".github/scripts/checks-summary.sh 755 5e3c12b9e183f6807a0754d5e36f0c45f5ce91725d4974646fba8fe4b5356b9e",
    ".github/scripts/ctxharness-file-issues.sh 755 93cae28c5f10e0417238e931349efe4e4e1e4c4a8542095fb6275e63b71726cc",
-   ".github/scripts/ctxharness-report.sh 755 550ef5a756bd2eb47a4c4a534630301480c5b257f2605ce3362f3235ac87350a",
+   ".github/scripts/ctxharness-report.sh 755 8062b4b3ed9426cf29aabb4ddbc163cc6109d5577b9d83365f82ba5e0d620b4a",
    ".github/scripts/label-conflicts.sh 755 34e1a80ea1ce2fb3641483bafff93659ccb7eb135ccde5c43d6baabe32de4066",
    ".github/scripts/plumber-assemble-comment.sh 755 9f8c20510fa1d4097ba06c4119e379411e44b117e0450b15421de77743ce5a32",
    ".github/scripts/plumber-file-issues.sh 755 dc9bcc28e75c60ecbb98db7fe21142b1d012fafde26eb27861a8649d894c95da",
@@ -1314,7 +1336,7 @@
    ".github/workflows/release-dry-run.yml 644 ba12f3a37c0f5ec8be51049576c71fb85bbfa9e110099b5522b38629d3ce4c60",
    ".github/workflows/release-please.yml 644 777817b882e41e1910be7f05f678cc736b442c3b0bc3793f3e24581eef996aef",
    ".github/workflows/repo-sync-labels.yml 644 443f7deaf3b0496a5db89cb20f31b976015b82aa068b8abe3927b0f0b5a037d3",
-   ".github/workflows/scan-analysis.yml 644 5f94941ce58e3405e8658cc19289351b781e5fb3aaae8ca1bfb83f2451e013b5",
+   ".github/workflows/scan-analysis.yml 644 25d6fe6011b81e485ee8cc106a34fb1054ce6f2437d05acba35a6b8d5282cab9",
    ".github/workflows/scan-cargo-deny.yml 644 004abdec7d01af571a37627188cee7db89b34e4c64f3b3d35434362eba4ee131",
    ".github/workflows/scan-scorecard.yml 644 89adf4d98d4dab3aafd2139f0aefdf9228273c0731df236e7b4d5f4a0ba02017",
    ".github/workflows/scan-secrets.yml 644 240fa113b338a8418e0c8102ccee6bb62d4172b6ecce04b7df388e053810f031",
@@ -1323,14 +1345,14 @@
    ".mise.toml 644 9d4868ae6867c959821c078baa9f914c2c3ad1d0d08d06633a225402e1204147",
    ".pr_agent.toml 644 e38932445687cffcf5d465bf8c86d8887d21e5c835524b340ac15ad06c14d61e",
    ".rumdl.toml 644 39671d5669de7634568b7877f296f90629936662c2e1a6f892a7f591ea358599",
-   ".scaffold/manifest.json 644 437d4aff6b5bcc91e06beca2b5bf496c518a08c1c5b61574fd1eec9961e57d12",
+   ".scaffold/manifest.json 644 677bacd28812e0e21dbeddc2815d03745cbdd27815bd83faac29373704362cc8",
    "SECURITY.md 644 2d3143f1dfafc54b47396e905370861702b8d2bd811a91baef980df2a107abdc",
    "dist-workspace.toml 644 b3a63875905049197222fd3113a9658093ad1b401bf8a31661d64f33b572d737",
    "hk.pkl 644 c671c12541f304be7936a3ec6a321d519e52b9ee681edb05dc537a20b1b07901",
    "mise.toml 644 fe5557905fbc105ed25abaec255af1405e686cfd1476ce3a1524a9f528775c04",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "437d4aff6b5bcc91e06beca2b5bf496c518a08c1c5b61574fd1eec9961e57d12"
+  "manifest": "677bacd28812e0e21dbeddc2815d03745cbdd27815bd83faac29373704362cc8"
  },
  "m-skills-false-binary-true-composite-true-features-all": {
   "codes": [
@@ -1354,6 +1376,8 @@
    ".github/commit-types.txt 644 f508d8316fbf38f9324b590de2e5d1556771fbee746b72fada1f0a237d37b508",
    ".github/ctxharness-ignore 644 c1f1a2ef411b7623fde98f3bb2f99f89d7ced09f13d23d6a17853be0ce66ee9c",
    ".github/ctxharness.yml 644 d64964059ff60a90a3711b0c6d3c20e3dfc0c1559c7d80943920cd6752ee6c73",
+   ".github/ctxharness/package-lock.json 644 b294e8324be5a33ec867e25c16e993d7c2a9354a6a8632c6e470f2329337c3cb",
+   ".github/ctxharness/package.json 644 20dc8a01456c6cf3b32b80003c695f6106b32e50166eea8303cf161cd623e566",
    ".github/deny.toml 644 6b0f96828d20da19402078de97dfa8a2c1a5b0f7a8c51cd6de2796007264a7e6",
    ".github/dependabot.yml 644 166fd149f1be14c7280c60807de56a0efb50523a377604017844db03d836df56",
    ".github/hk.shared.pkl 644 33a4ded4ad62185926077b2b8da1f88e54e8b417fcf8374fb6e55eeb7597105c",
@@ -1379,7 +1403,7 @@
    ".github/scripts/check-toolchain-version.sh 755 37e4a8d781b858f9c191050b5f65e7ff4dfecae3b72f8cf6369249db79c58381",
    ".github/scripts/checks-summary.sh 755 5e3c12b9e183f6807a0754d5e36f0c45f5ce91725d4974646fba8fe4b5356b9e",
    ".github/scripts/ctxharness-file-issues.sh 755 93cae28c5f10e0417238e931349efe4e4e1e4c4a8542095fb6275e63b71726cc",
-   ".github/scripts/ctxharness-report.sh 755 550ef5a756bd2eb47a4c4a534630301480c5b257f2605ce3362f3235ac87350a",
+   ".github/scripts/ctxharness-report.sh 755 8062b4b3ed9426cf29aabb4ddbc163cc6109d5577b9d83365f82ba5e0d620b4a",
    ".github/scripts/label-conflicts.sh 755 34e1a80ea1ce2fb3641483bafff93659ccb7eb135ccde5c43d6baabe32de4066",
    ".github/scripts/plumber-assemble-comment.sh 755 9f8c20510fa1d4097ba06c4119e379411e44b117e0450b15421de77743ce5a32",
    ".github/scripts/plumber-file-issues.sh 755 dc9bcc28e75c60ecbb98db7fe21142b1d012fafde26eb27861a8649d894c95da",
@@ -1402,7 +1426,7 @@
    ".github/workflows/release-dry-run.yml 644 ba12f3a37c0f5ec8be51049576c71fb85bbfa9e110099b5522b38629d3ce4c60",
    ".github/workflows/release-please.yml 644 777817b882e41e1910be7f05f678cc736b442c3b0bc3793f3e24581eef996aef",
    ".github/workflows/repo-sync-labels.yml 644 443f7deaf3b0496a5db89cb20f31b976015b82aa068b8abe3927b0f0b5a037d3",
-   ".github/workflows/scan-analysis.yml 644 a5e5c4aea9af8d7ed9978e446f68cf58e2337d2572e154a8749f38a38417587d",
+   ".github/workflows/scan-analysis.yml 644 d1eb04f5227439defcd5b80d68bc2fb7cf5cc582e8aae2e5bf8a3789641b0e02",
    ".github/workflows/scan-cargo-deny.yml 644 004abdec7d01af571a37627188cee7db89b34e4c64f3b3d35434362eba4ee131",
    ".github/workflows/scan-scorecard.yml 644 89adf4d98d4dab3aafd2139f0aefdf9228273c0731df236e7b4d5f4a0ba02017",
    ".github/workflows/scan-secrets.yml 644 240fa113b338a8418e0c8102ccee6bb62d4172b6ecce04b7df388e053810f031",
@@ -1411,14 +1435,14 @@
    ".mise.toml 644 9d4868ae6867c959821c078baa9f914c2c3ad1d0d08d06633a225402e1204147",
    ".pr_agent.toml 644 e38932445687cffcf5d465bf8c86d8887d21e5c835524b340ac15ad06c14d61e",
    ".rumdl.toml 644 39671d5669de7634568b7877f296f90629936662c2e1a6f892a7f591ea358599",
-   ".scaffold/manifest.json 644 a0c64f9e4acec04b98870ae6df5e223f004a0b0e754e6ac9523a516114b9198a",
+   ".scaffold/manifest.json 644 62498a42f56787d1f9c6bae7f1824776aa096f0abdf21e32dc16b98bd7893ec9",
    "SECURITY.md 644 2d3143f1dfafc54b47396e905370861702b8d2bd811a91baef980df2a107abdc",
    "dist-workspace.toml 644 b3a63875905049197222fd3113a9658093ad1b401bf8a31661d64f33b572d737",
    "hk.pkl 644 c671c12541f304be7936a3ec6a321d519e52b9ee681edb05dc537a20b1b07901",
    "mise.toml 644 fe5557905fbc105ed25abaec255af1405e686cfd1476ce3a1524a9f528775c04",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "a0c64f9e4acec04b98870ae6df5e223f004a0b0e754e6ac9523a516114b9198a"
+  "manifest": "62498a42f56787d1f9c6bae7f1824776aa096f0abdf21e32dc16b98bd7893ec9"
  },
  "m-skills-false-binary-true-composite-true-features-default": {
   "codes": [
@@ -1442,6 +1466,8 @@
    ".github/commit-types.txt 644 f508d8316fbf38f9324b590de2e5d1556771fbee746b72fada1f0a237d37b508",
    ".github/ctxharness-ignore 644 c1f1a2ef411b7623fde98f3bb2f99f89d7ced09f13d23d6a17853be0ce66ee9c",
    ".github/ctxharness.yml 644 d64964059ff60a90a3711b0c6d3c20e3dfc0c1559c7d80943920cd6752ee6c73",
+   ".github/ctxharness/package-lock.json 644 b294e8324be5a33ec867e25c16e993d7c2a9354a6a8632c6e470f2329337c3cb",
+   ".github/ctxharness/package.json 644 20dc8a01456c6cf3b32b80003c695f6106b32e50166eea8303cf161cd623e566",
    ".github/deny.toml 644 6b0f96828d20da19402078de97dfa8a2c1a5b0f7a8c51cd6de2796007264a7e6",
    ".github/dependabot.yml 644 166fd149f1be14c7280c60807de56a0efb50523a377604017844db03d836df56",
    ".github/hk.shared.pkl 644 d0de128d0c845f5abeb63c7b1806e15ee2997dcca83ea9bdde0111454e8c1a31",
@@ -1467,7 +1493,7 @@
    ".github/scripts/check-toolchain-version.sh 755 37e4a8d781b858f9c191050b5f65e7ff4dfecae3b72f8cf6369249db79c58381",
    ".github/scripts/checks-summary.sh 755 5e3c12b9e183f6807a0754d5e36f0c45f5ce91725d4974646fba8fe4b5356b9e",
    ".github/scripts/ctxharness-file-issues.sh 755 93cae28c5f10e0417238e931349efe4e4e1e4c4a8542095fb6275e63b71726cc",
-   ".github/scripts/ctxharness-report.sh 755 550ef5a756bd2eb47a4c4a534630301480c5b257f2605ce3362f3235ac87350a",
+   ".github/scripts/ctxharness-report.sh 755 8062b4b3ed9426cf29aabb4ddbc163cc6109d5577b9d83365f82ba5e0d620b4a",
    ".github/scripts/label-conflicts.sh 755 34e1a80ea1ce2fb3641483bafff93659ccb7eb135ccde5c43d6baabe32de4066",
    ".github/scripts/plumber-assemble-comment.sh 755 9f8c20510fa1d4097ba06c4119e379411e44b117e0450b15421de77743ce5a32",
    ".github/scripts/plumber-file-issues.sh 755 dc9bcc28e75c60ecbb98db7fe21142b1d012fafde26eb27861a8649d894c95da",
@@ -1490,7 +1516,7 @@
    ".github/workflows/release-dry-run.yml 644 ba12f3a37c0f5ec8be51049576c71fb85bbfa9e110099b5522b38629d3ce4c60",
    ".github/workflows/release-please.yml 644 777817b882e41e1910be7f05f678cc736b442c3b0bc3793f3e24581eef996aef",
    ".github/workflows/repo-sync-labels.yml 644 443f7deaf3b0496a5db89cb20f31b976015b82aa068b8abe3927b0f0b5a037d3",
-   ".github/workflows/scan-analysis.yml 644 a5e5c4aea9af8d7ed9978e446f68cf58e2337d2572e154a8749f38a38417587d",
+   ".github/workflows/scan-analysis.yml 644 d1eb04f5227439defcd5b80d68bc2fb7cf5cc582e8aae2e5bf8a3789641b0e02",
    ".github/workflows/scan-cargo-deny.yml 644 004abdec7d01af571a37627188cee7db89b34e4c64f3b3d35434362eba4ee131",
    ".github/workflows/scan-scorecard.yml 644 89adf4d98d4dab3aafd2139f0aefdf9228273c0731df236e7b4d5f4a0ba02017",
    ".github/workflows/scan-secrets.yml 644 240fa113b338a8418e0c8102ccee6bb62d4172b6ecce04b7df388e053810f031",
@@ -1499,14 +1525,14 @@
    ".mise.toml 644 9d4868ae6867c959821c078baa9f914c2c3ad1d0d08d06633a225402e1204147",
    ".pr_agent.toml 644 e38932445687cffcf5d465bf8c86d8887d21e5c835524b340ac15ad06c14d61e",
    ".rumdl.toml 644 39671d5669de7634568b7877f296f90629936662c2e1a6f892a7f591ea358599",
-   ".scaffold/manifest.json 644 41c285474ea9585efc2ae17932aa8e7fe8de787dde5605855b67f059bc852299",
+   ".scaffold/manifest.json 644 58a8d20ebe42072d7e9f53089f2ae4bb6a48bbe05b9105ef2ed035eea068d215",
    "SECURITY.md 644 2d3143f1dfafc54b47396e905370861702b8d2bd811a91baef980df2a107abdc",
    "dist-workspace.toml 644 b3a63875905049197222fd3113a9658093ad1b401bf8a31661d64f33b572d737",
    "hk.pkl 644 c671c12541f304be7936a3ec6a321d519e52b9ee681edb05dc537a20b1b07901",
    "mise.toml 644 fe5557905fbc105ed25abaec255af1405e686cfd1476ce3a1524a9f528775c04",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "41c285474ea9585efc2ae17932aa8e7fe8de787dde5605855b67f059bc852299"
+  "manifest": "58a8d20ebe42072d7e9f53089f2ae4bb6a48bbe05b9105ef2ed035eea068d215"
  },
  "m-skills-true-binary-false-composite-false-features-all": {
   "codes": [
@@ -1529,6 +1555,8 @@
    ".github/commit-types.txt 644 f508d8316fbf38f9324b590de2e5d1556771fbee746b72fada1f0a237d37b508",
    ".github/ctxharness-ignore 644 c1f1a2ef411b7623fde98f3bb2f99f89d7ced09f13d23d6a17853be0ce66ee9c",
    ".github/ctxharness.yml 644 d64964059ff60a90a3711b0c6d3c20e3dfc0c1559c7d80943920cd6752ee6c73",
+   ".github/ctxharness/package-lock.json 644 b294e8324be5a33ec867e25c16e993d7c2a9354a6a8632c6e470f2329337c3cb",
+   ".github/ctxharness/package.json 644 20dc8a01456c6cf3b32b80003c695f6106b32e50166eea8303cf161cd623e566",
    ".github/deny.toml 644 6b0f96828d20da19402078de97dfa8a2c1a5b0f7a8c51cd6de2796007264a7e6",
    ".github/dependabot.yml 644 f97de5d1ec68315dedda04278c7578660bcd14751362aa8edb919f87564f9137",
    ".github/hk.shared.pkl 644 33a4ded4ad62185926077b2b8da1f88e54e8b417fcf8374fb6e55eeb7597105c",
@@ -1554,7 +1582,7 @@
    ".github/scripts/check-toolchain-version.sh 755 37e4a8d781b858f9c191050b5f65e7ff4dfecae3b72f8cf6369249db79c58381",
    ".github/scripts/checks-summary.sh 755 5e3c12b9e183f6807a0754d5e36f0c45f5ce91725d4974646fba8fe4b5356b9e",
    ".github/scripts/ctxharness-file-issues.sh 755 93cae28c5f10e0417238e931349efe4e4e1e4c4a8542095fb6275e63b71726cc",
-   ".github/scripts/ctxharness-report.sh 755 550ef5a756bd2eb47a4c4a534630301480c5b257f2605ce3362f3235ac87350a",
+   ".github/scripts/ctxharness-report.sh 755 8062b4b3ed9426cf29aabb4ddbc163cc6109d5577b9d83365f82ba5e0d620b4a",
    ".github/scripts/label-conflicts.sh 755 34e1a80ea1ce2fb3641483bafff93659ccb7eb135ccde5c43d6baabe32de4066",
    ".github/scripts/plumber-assemble-comment.sh 755 9f8c20510fa1d4097ba06c4119e379411e44b117e0450b15421de77743ce5a32",
    ".github/scripts/plumber-file-issues.sh 755 dc9bcc28e75c60ecbb98db7fe21142b1d012fafde26eb27861a8649d894c95da",
@@ -1575,7 +1603,7 @@
    ".github/workflows/release-automerge.yml 644 eb10903b7bea772e211a969d1be3a94b477cc1882a28fdd84fbef34a3c2e4b7b",
    ".github/workflows/release-please.yml 644 b18b90e2aa6a6a520139eca236c94e3fc8c6722b20a5106e4d4251948d709b38",
    ".github/workflows/repo-sync-labels.yml 644 443f7deaf3b0496a5db89cb20f31b976015b82aa068b8abe3927b0f0b5a037d3",
-   ".github/workflows/scan-analysis.yml 644 c3cb8a41cb09c04a1347aab6e7f50fb199f6708901e1b8907fdb32ea75506d14",
+   ".github/workflows/scan-analysis.yml 644 afb7d9845de3344c5e61683f82053aa0ca9ed0248ad20b058d9378dd5c7e4f95",
    ".github/workflows/scan-cargo-deny.yml 644 004abdec7d01af571a37627188cee7db89b34e4c64f3b3d35434362eba4ee131",
    ".github/workflows/scan-scorecard.yml 644 89adf4d98d4dab3aafd2139f0aefdf9228273c0731df236e7b4d5f4a0ba02017",
    ".github/workflows/scan-secrets.yml 644 240fa113b338a8418e0c8102ccee6bb62d4172b6ecce04b7df388e053810f031",
@@ -1583,13 +1611,13 @@
    ".mise.toml 644 9d4868ae6867c959821c078baa9f914c2c3ad1d0d08d06633a225402e1204147",
    ".pr_agent.toml 644 bc24a3a4c09fa14723c93a1fa0213f331f8cf2e8dfa806b5fde7ee1161da405d",
    ".rumdl.toml 644 39671d5669de7634568b7877f296f90629936662c2e1a6f892a7f591ea358599",
-   ".scaffold/manifest.json 644 36ad06478e614d65536a5bf5e78d900d3475c9c979fd5f508e8b6e7847699432",
+   ".scaffold/manifest.json 644 64ee35c10b060049b7abbd6e4a046f60f6fd6a6c418dee2f79792352cd2bf2a5",
    "SECURITY.md 644 3cb548c5f656fd6024014b61efab8d18b5cc9265d2d4d01cadf1ccb9fa710352",
    "hk.pkl 644 c671c12541f304be7936a3ec6a321d519e52b9ee681edb05dc537a20b1b07901",
    "mise.toml 644 fe5557905fbc105ed25abaec255af1405e686cfd1476ce3a1524a9f528775c04",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "36ad06478e614d65536a5bf5e78d900d3475c9c979fd5f508e8b6e7847699432"
+  "manifest": "64ee35c10b060049b7abbd6e4a046f60f6fd6a6c418dee2f79792352cd2bf2a5"
  },
  "m-skills-true-binary-false-composite-false-features-default": {
   "codes": [
@@ -1612,6 +1640,8 @@
    ".github/commit-types.txt 644 f508d8316fbf38f9324b590de2e5d1556771fbee746b72fada1f0a237d37b508",
    ".github/ctxharness-ignore 644 c1f1a2ef411b7623fde98f3bb2f99f89d7ced09f13d23d6a17853be0ce66ee9c",
    ".github/ctxharness.yml 644 d64964059ff60a90a3711b0c6d3c20e3dfc0c1559c7d80943920cd6752ee6c73",
+   ".github/ctxharness/package-lock.json 644 b294e8324be5a33ec867e25c16e993d7c2a9354a6a8632c6e470f2329337c3cb",
+   ".github/ctxharness/package.json 644 20dc8a01456c6cf3b32b80003c695f6106b32e50166eea8303cf161cd623e566",
    ".github/deny.toml 644 6b0f96828d20da19402078de97dfa8a2c1a5b0f7a8c51cd6de2796007264a7e6",
    ".github/dependabot.yml 644 f97de5d1ec68315dedda04278c7578660bcd14751362aa8edb919f87564f9137",
    ".github/hk.shared.pkl 644 d0de128d0c845f5abeb63c7b1806e15ee2997dcca83ea9bdde0111454e8c1a31",
@@ -1637,7 +1667,7 @@
    ".github/scripts/check-toolchain-version.sh 755 37e4a8d781b858f9c191050b5f65e7ff4dfecae3b72f8cf6369249db79c58381",
    ".github/scripts/checks-summary.sh 755 5e3c12b9e183f6807a0754d5e36f0c45f5ce91725d4974646fba8fe4b5356b9e",
    ".github/scripts/ctxharness-file-issues.sh 755 93cae28c5f10e0417238e931349efe4e4e1e4c4a8542095fb6275e63b71726cc",
-   ".github/scripts/ctxharness-report.sh 755 550ef5a756bd2eb47a4c4a534630301480c5b257f2605ce3362f3235ac87350a",
+   ".github/scripts/ctxharness-report.sh 755 8062b4b3ed9426cf29aabb4ddbc163cc6109d5577b9d83365f82ba5e0d620b4a",
    ".github/scripts/label-conflicts.sh 755 34e1a80ea1ce2fb3641483bafff93659ccb7eb135ccde5c43d6baabe32de4066",
    ".github/scripts/plumber-assemble-comment.sh 755 9f8c20510fa1d4097ba06c4119e379411e44b117e0450b15421de77743ce5a32",
    ".github/scripts/plumber-file-issues.sh 755 dc9bcc28e75c60ecbb98db7fe21142b1d012fafde26eb27861a8649d894c95da",
@@ -1658,7 +1688,7 @@
    ".github/workflows/release-automerge.yml 644 eb10903b7bea772e211a969d1be3a94b477cc1882a28fdd84fbef34a3c2e4b7b",
    ".github/workflows/release-please.yml 644 b18b90e2aa6a6a520139eca236c94e3fc8c6722b20a5106e4d4251948d709b38",
    ".github/workflows/repo-sync-labels.yml 644 443f7deaf3b0496a5db89cb20f31b976015b82aa068b8abe3927b0f0b5a037d3",
-   ".github/workflows/scan-analysis.yml 644 c3cb8a41cb09c04a1347aab6e7f50fb199f6708901e1b8907fdb32ea75506d14",
+   ".github/workflows/scan-analysis.yml 644 afb7d9845de3344c5e61683f82053aa0ca9ed0248ad20b058d9378dd5c7e4f95",
    ".github/workflows/scan-cargo-deny.yml 644 004abdec7d01af571a37627188cee7db89b34e4c64f3b3d35434362eba4ee131",
    ".github/workflows/scan-scorecard.yml 644 89adf4d98d4dab3aafd2139f0aefdf9228273c0731df236e7b4d5f4a0ba02017",
    ".github/workflows/scan-secrets.yml 644 240fa113b338a8418e0c8102ccee6bb62d4172b6ecce04b7df388e053810f031",
@@ -1666,13 +1696,13 @@
    ".mise.toml 644 9d4868ae6867c959821c078baa9f914c2c3ad1d0d08d06633a225402e1204147",
    ".pr_agent.toml 644 bc24a3a4c09fa14723c93a1fa0213f331f8cf2e8dfa806b5fde7ee1161da405d",
    ".rumdl.toml 644 39671d5669de7634568b7877f296f90629936662c2e1a6f892a7f591ea358599",
-   ".scaffold/manifest.json 644 150c4767b16bb54a5f8515f736f4334de46056d934d5a40ae86d03935b3d3277",
+   ".scaffold/manifest.json 644 bccb88bf2862608d7657aa19177e20ecf9a4adfd94d6b055b1c1821f501e6eb0",
    "SECURITY.md 644 3cb548c5f656fd6024014b61efab8d18b5cc9265d2d4d01cadf1ccb9fa710352",
    "hk.pkl 644 c671c12541f304be7936a3ec6a321d519e52b9ee681edb05dc537a20b1b07901",
    "mise.toml 644 fe5557905fbc105ed25abaec255af1405e686cfd1476ce3a1524a9f528775c04",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "150c4767b16bb54a5f8515f736f4334de46056d934d5a40ae86d03935b3d3277"
+  "manifest": "bccb88bf2862608d7657aa19177e20ecf9a4adfd94d6b055b1c1821f501e6eb0"
  },
  "m-skills-true-binary-false-composite-true-features-all": {
   "codes": [
@@ -1695,6 +1725,8 @@
    ".github/commit-types.txt 644 f508d8316fbf38f9324b590de2e5d1556771fbee746b72fada1f0a237d37b508",
    ".github/ctxharness-ignore 644 c1f1a2ef411b7623fde98f3bb2f99f89d7ced09f13d23d6a17853be0ce66ee9c",
    ".github/ctxharness.yml 644 d64964059ff60a90a3711b0c6d3c20e3dfc0c1559c7d80943920cd6752ee6c73",
+   ".github/ctxharness/package-lock.json 644 b294e8324be5a33ec867e25c16e993d7c2a9354a6a8632c6e470f2329337c3cb",
+   ".github/ctxharness/package.json 644 20dc8a01456c6cf3b32b80003c695f6106b32e50166eea8303cf161cd623e566",
    ".github/deny.toml 644 6b0f96828d20da19402078de97dfa8a2c1a5b0f7a8c51cd6de2796007264a7e6",
    ".github/dependabot.yml 644 e0bda4a7ddd3dafec424c2ed3c7add0a09bd4e638a477572cc76a879f0ebb609",
    ".github/hk.shared.pkl 644 33a4ded4ad62185926077b2b8da1f88e54e8b417fcf8374fb6e55eeb7597105c",
@@ -1720,7 +1752,7 @@
    ".github/scripts/check-toolchain-version.sh 755 37e4a8d781b858f9c191050b5f65e7ff4dfecae3b72f8cf6369249db79c58381",
    ".github/scripts/checks-summary.sh 755 5e3c12b9e183f6807a0754d5e36f0c45f5ce91725d4974646fba8fe4b5356b9e",
    ".github/scripts/ctxharness-file-issues.sh 755 93cae28c5f10e0417238e931349efe4e4e1e4c4a8542095fb6275e63b71726cc",
-   ".github/scripts/ctxharness-report.sh 755 550ef5a756bd2eb47a4c4a534630301480c5b257f2605ce3362f3235ac87350a",
+   ".github/scripts/ctxharness-report.sh 755 8062b4b3ed9426cf29aabb4ddbc163cc6109d5577b9d83365f82ba5e0d620b4a",
    ".github/scripts/label-conflicts.sh 755 34e1a80ea1ce2fb3641483bafff93659ccb7eb135ccde5c43d6baabe32de4066",
    ".github/scripts/plumber-assemble-comment.sh 755 9f8c20510fa1d4097ba06c4119e379411e44b117e0450b15421de77743ce5a32",
    ".github/scripts/plumber-file-issues.sh 755 dc9bcc28e75c60ecbb98db7fe21142b1d012fafde26eb27861a8649d894c95da",
@@ -1741,7 +1773,7 @@
    ".github/workflows/release-automerge.yml 644 eb10903b7bea772e211a969d1be3a94b477cc1882a28fdd84fbef34a3c2e4b7b",
    ".github/workflows/release-please.yml 644 b18b90e2aa6a6a520139eca236c94e3fc8c6722b20a5106e4d4251948d709b38",
    ".github/workflows/repo-sync-labels.yml 644 443f7deaf3b0496a5db89cb20f31b976015b82aa068b8abe3927b0f0b5a037d3",
-   ".github/workflows/scan-analysis.yml 644 313e12092a4bb0b346ebc055280b596180695fbfb27fa15d28cbbe62aaaf535a",
+   ".github/workflows/scan-analysis.yml 644 62491744ca396f0f9b92f22603ee12e99d40ec060fd8794835689652d48662c5",
    ".github/workflows/scan-cargo-deny.yml 644 004abdec7d01af571a37627188cee7db89b34e4c64f3b3d35434362eba4ee131",
    ".github/workflows/scan-scorecard.yml 644 89adf4d98d4dab3aafd2139f0aefdf9228273c0731df236e7b4d5f4a0ba02017",
    ".github/workflows/scan-secrets.yml 644 240fa113b338a8418e0c8102ccee6bb62d4172b6ecce04b7df388e053810f031",
@@ -1749,13 +1781,13 @@
    ".mise.toml 644 9d4868ae6867c959821c078baa9f914c2c3ad1d0d08d06633a225402e1204147",
    ".pr_agent.toml 644 bc24a3a4c09fa14723c93a1fa0213f331f8cf2e8dfa806b5fde7ee1161da405d",
    ".rumdl.toml 644 39671d5669de7634568b7877f296f90629936662c2e1a6f892a7f591ea358599",
-   ".scaffold/manifest.json 644 8f1a3dcdbeece0f5099df5db976602690645077e7113f9db92afb202283175de",
+   ".scaffold/manifest.json 644 777656d7798ceb95898b779e57666cd08c346ed3bf03ee0f3a1fcd95426b16c6",
    "SECURITY.md 644 3cb548c5f656fd6024014b61efab8d18b5cc9265d2d4d01cadf1ccb9fa710352",
    "hk.pkl 644 c671c12541f304be7936a3ec6a321d519e52b9ee681edb05dc537a20b1b07901",
    "mise.toml 644 fe5557905fbc105ed25abaec255af1405e686cfd1476ce3a1524a9f528775c04",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "8f1a3dcdbeece0f5099df5db976602690645077e7113f9db92afb202283175de"
+  "manifest": "777656d7798ceb95898b779e57666cd08c346ed3bf03ee0f3a1fcd95426b16c6"
  },
  "m-skills-true-binary-false-composite-true-features-default": {
   "codes": [
@@ -1778,6 +1810,8 @@
    ".github/commit-types.txt 644 f508d8316fbf38f9324b590de2e5d1556771fbee746b72fada1f0a237d37b508",
    ".github/ctxharness-ignore 644 c1f1a2ef411b7623fde98f3bb2f99f89d7ced09f13d23d6a17853be0ce66ee9c",
    ".github/ctxharness.yml 644 d64964059ff60a90a3711b0c6d3c20e3dfc0c1559c7d80943920cd6752ee6c73",
+   ".github/ctxharness/package-lock.json 644 b294e8324be5a33ec867e25c16e993d7c2a9354a6a8632c6e470f2329337c3cb",
+   ".github/ctxharness/package.json 644 20dc8a01456c6cf3b32b80003c695f6106b32e50166eea8303cf161cd623e566",
    ".github/deny.toml 644 6b0f96828d20da19402078de97dfa8a2c1a5b0f7a8c51cd6de2796007264a7e6",
    ".github/dependabot.yml 644 e0bda4a7ddd3dafec424c2ed3c7add0a09bd4e638a477572cc76a879f0ebb609",
    ".github/hk.shared.pkl 644 d0de128d0c845f5abeb63c7b1806e15ee2997dcca83ea9bdde0111454e8c1a31",
@@ -1803,7 +1837,7 @@
    ".github/scripts/check-toolchain-version.sh 755 37e4a8d781b858f9c191050b5f65e7ff4dfecae3b72f8cf6369249db79c58381",
    ".github/scripts/checks-summary.sh 755 5e3c12b9e183f6807a0754d5e36f0c45f5ce91725d4974646fba8fe4b5356b9e",
    ".github/scripts/ctxharness-file-issues.sh 755 93cae28c5f10e0417238e931349efe4e4e1e4c4a8542095fb6275e63b71726cc",
-   ".github/scripts/ctxharness-report.sh 755 550ef5a756bd2eb47a4c4a534630301480c5b257f2605ce3362f3235ac87350a",
+   ".github/scripts/ctxharness-report.sh 755 8062b4b3ed9426cf29aabb4ddbc163cc6109d5577b9d83365f82ba5e0d620b4a",
    ".github/scripts/label-conflicts.sh 755 34e1a80ea1ce2fb3641483bafff93659ccb7eb135ccde5c43d6baabe32de4066",
    ".github/scripts/plumber-assemble-comment.sh 755 9f8c20510fa1d4097ba06c4119e379411e44b117e0450b15421de77743ce5a32",
    ".github/scripts/plumber-file-issues.sh 755 dc9bcc28e75c60ecbb98db7fe21142b1d012fafde26eb27861a8649d894c95da",
@@ -1824,7 +1858,7 @@
    ".github/workflows/release-automerge.yml 644 eb10903b7bea772e211a969d1be3a94b477cc1882a28fdd84fbef34a3c2e4b7b",
    ".github/workflows/release-please.yml 644 b18b90e2aa6a6a520139eca236c94e3fc8c6722b20a5106e4d4251948d709b38",
    ".github/workflows/repo-sync-labels.yml 644 443f7deaf3b0496a5db89cb20f31b976015b82aa068b8abe3927b0f0b5a037d3",
-   ".github/workflows/scan-analysis.yml 644 313e12092a4bb0b346ebc055280b596180695fbfb27fa15d28cbbe62aaaf535a",
+   ".github/workflows/scan-analysis.yml 644 62491744ca396f0f9b92f22603ee12e99d40ec060fd8794835689652d48662c5",
    ".github/workflows/scan-cargo-deny.yml 644 004abdec7d01af571a37627188cee7db89b34e4c64f3b3d35434362eba4ee131",
    ".github/workflows/scan-scorecard.yml 644 89adf4d98d4dab3aafd2139f0aefdf9228273c0731df236e7b4d5f4a0ba02017",
    ".github/workflows/scan-secrets.yml 644 240fa113b338a8418e0c8102ccee6bb62d4172b6ecce04b7df388e053810f031",
@@ -1832,13 +1866,13 @@
    ".mise.toml 644 9d4868ae6867c959821c078baa9f914c2c3ad1d0d08d06633a225402e1204147",
    ".pr_agent.toml 644 bc24a3a4c09fa14723c93a1fa0213f331f8cf2e8dfa806b5fde7ee1161da405d",
    ".rumdl.toml 644 39671d5669de7634568b7877f296f90629936662c2e1a6f892a7f591ea358599",
-   ".scaffold/manifest.json 644 a03a244badc420d7c0ed2d8e10cdf99040ceee61e178101768e8f266459ab17b",
+   ".scaffold/manifest.json 644 ce1898f0d539df54c86c922e818a44dab00c65fbc79a2fe530381117a7b872fe",
    "SECURITY.md 644 3cb548c5f656fd6024014b61efab8d18b5cc9265d2d4d01cadf1ccb9fa710352",
    "hk.pkl 644 c671c12541f304be7936a3ec6a321d519e52b9ee681edb05dc537a20b1b07901",
    "mise.toml 644 fe5557905fbc105ed25abaec255af1405e686cfd1476ce3a1524a9f528775c04",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "a03a244badc420d7c0ed2d8e10cdf99040ceee61e178101768e8f266459ab17b"
+  "manifest": "ce1898f0d539df54c86c922e818a44dab00c65fbc79a2fe530381117a7b872fe"
  },
  "m-skills-true-binary-true-composite-false-features-all": {
   "codes": [
@@ -1862,6 +1896,8 @@
    ".github/commit-types.txt 644 f508d8316fbf38f9324b590de2e5d1556771fbee746b72fada1f0a237d37b508",
    ".github/ctxharness-ignore 644 c1f1a2ef411b7623fde98f3bb2f99f89d7ced09f13d23d6a17853be0ce66ee9c",
    ".github/ctxharness.yml 644 d64964059ff60a90a3711b0c6d3c20e3dfc0c1559c7d80943920cd6752ee6c73",
+   ".github/ctxharness/package-lock.json 644 b294e8324be5a33ec867e25c16e993d7c2a9354a6a8632c6e470f2329337c3cb",
+   ".github/ctxharness/package.json 644 20dc8a01456c6cf3b32b80003c695f6106b32e50166eea8303cf161cd623e566",
    ".github/deny.toml 644 6b0f96828d20da19402078de97dfa8a2c1a5b0f7a8c51cd6de2796007264a7e6",
    ".github/dependabot.yml 644 1a04af40ef4907f5d29c858c180c536db3191d481e9256039776deb54f6dec15",
    ".github/hk.shared.pkl 644 33a4ded4ad62185926077b2b8da1f88e54e8b417fcf8374fb6e55eeb7597105c",
@@ -1887,7 +1923,7 @@
    ".github/scripts/check-toolchain-version.sh 755 37e4a8d781b858f9c191050b5f65e7ff4dfecae3b72f8cf6369249db79c58381",
    ".github/scripts/checks-summary.sh 755 5e3c12b9e183f6807a0754d5e36f0c45f5ce91725d4974646fba8fe4b5356b9e",
    ".github/scripts/ctxharness-file-issues.sh 755 93cae28c5f10e0417238e931349efe4e4e1e4c4a8542095fb6275e63b71726cc",
-   ".github/scripts/ctxharness-report.sh 755 550ef5a756bd2eb47a4c4a534630301480c5b257f2605ce3362f3235ac87350a",
+   ".github/scripts/ctxharness-report.sh 755 8062b4b3ed9426cf29aabb4ddbc163cc6109d5577b9d83365f82ba5e0d620b4a",
    ".github/scripts/label-conflicts.sh 755 34e1a80ea1ce2fb3641483bafff93659ccb7eb135ccde5c43d6baabe32de4066",
    ".github/scripts/plumber-assemble-comment.sh 755 9f8c20510fa1d4097ba06c4119e379411e44b117e0450b15421de77743ce5a32",
    ".github/scripts/plumber-file-issues.sh 755 dc9bcc28e75c60ecbb98db7fe21142b1d012fafde26eb27861a8649d894c95da",
@@ -1911,7 +1947,7 @@
    ".github/workflows/release-dry-run.yml 644 ba12f3a37c0f5ec8be51049576c71fb85bbfa9e110099b5522b38629d3ce4c60",
    ".github/workflows/release-please.yml 644 777817b882e41e1910be7f05f678cc736b442c3b0bc3793f3e24581eef996aef",
    ".github/workflows/repo-sync-labels.yml 644 443f7deaf3b0496a5db89cb20f31b976015b82aa068b8abe3927b0f0b5a037d3",
-   ".github/workflows/scan-analysis.yml 644 65f180367fede89589b2a6ba98e22214d7f8b1705d86b263f81f9dc615b87770",
+   ".github/workflows/scan-analysis.yml 644 06ddbf3d818e70276eccd2ab0662b2bfd3bcf01ec1518d2beb2776006de4f540",
    ".github/workflows/scan-cargo-deny.yml 644 004abdec7d01af571a37627188cee7db89b34e4c64f3b3d35434362eba4ee131",
    ".github/workflows/scan-scorecard.yml 644 89adf4d98d4dab3aafd2139f0aefdf9228273c0731df236e7b4d5f4a0ba02017",
    ".github/workflows/scan-secrets.yml 644 240fa113b338a8418e0c8102ccee6bb62d4172b6ecce04b7df388e053810f031",
@@ -1920,14 +1956,14 @@
    ".mise.toml 644 9d4868ae6867c959821c078baa9f914c2c3ad1d0d08d06633a225402e1204147",
    ".pr_agent.toml 644 bc24a3a4c09fa14723c93a1fa0213f331f8cf2e8dfa806b5fde7ee1161da405d",
    ".rumdl.toml 644 39671d5669de7634568b7877f296f90629936662c2e1a6f892a7f591ea358599",
-   ".scaffold/manifest.json 644 fe91bda0afcb4ee3e03da52b50ad1f9464feab20d6a1e14f9141f424c8ad62cd",
+   ".scaffold/manifest.json 644 f027f629338b61b4529b727dbb23812ea24972e2afd93bdc75bb0fcb58c9f0da",
    "SECURITY.md 644 d7f5871e6d8dc4c50d3eeddd64ca8998e510e3834048ce47fe3aac2ca8c2782f",
    "dist-workspace.toml 644 b3a63875905049197222fd3113a9658093ad1b401bf8a31661d64f33b572d737",
    "hk.pkl 644 c671c12541f304be7936a3ec6a321d519e52b9ee681edb05dc537a20b1b07901",
    "mise.toml 644 fe5557905fbc105ed25abaec255af1405e686cfd1476ce3a1524a9f528775c04",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "fe91bda0afcb4ee3e03da52b50ad1f9464feab20d6a1e14f9141f424c8ad62cd"
+  "manifest": "f027f629338b61b4529b727dbb23812ea24972e2afd93bdc75bb0fcb58c9f0da"
  },
  "m-skills-true-binary-true-composite-false-features-default": {
   "codes": [
@@ -1951,6 +1987,8 @@
    ".github/commit-types.txt 644 f508d8316fbf38f9324b590de2e5d1556771fbee746b72fada1f0a237d37b508",
    ".github/ctxharness-ignore 644 c1f1a2ef411b7623fde98f3bb2f99f89d7ced09f13d23d6a17853be0ce66ee9c",
    ".github/ctxharness.yml 644 d64964059ff60a90a3711b0c6d3c20e3dfc0c1559c7d80943920cd6752ee6c73",
+   ".github/ctxharness/package-lock.json 644 b294e8324be5a33ec867e25c16e993d7c2a9354a6a8632c6e470f2329337c3cb",
+   ".github/ctxharness/package.json 644 20dc8a01456c6cf3b32b80003c695f6106b32e50166eea8303cf161cd623e566",
    ".github/deny.toml 644 6b0f96828d20da19402078de97dfa8a2c1a5b0f7a8c51cd6de2796007264a7e6",
    ".github/dependabot.yml 644 1a04af40ef4907f5d29c858c180c536db3191d481e9256039776deb54f6dec15",
    ".github/hk.shared.pkl 644 d0de128d0c845f5abeb63c7b1806e15ee2997dcca83ea9bdde0111454e8c1a31",
@@ -1976,7 +2014,7 @@
    ".github/scripts/check-toolchain-version.sh 755 37e4a8d781b858f9c191050b5f65e7ff4dfecae3b72f8cf6369249db79c58381",
    ".github/scripts/checks-summary.sh 755 5e3c12b9e183f6807a0754d5e36f0c45f5ce91725d4974646fba8fe4b5356b9e",
    ".github/scripts/ctxharness-file-issues.sh 755 93cae28c5f10e0417238e931349efe4e4e1e4c4a8542095fb6275e63b71726cc",
-   ".github/scripts/ctxharness-report.sh 755 550ef5a756bd2eb47a4c4a534630301480c5b257f2605ce3362f3235ac87350a",
+   ".github/scripts/ctxharness-report.sh 755 8062b4b3ed9426cf29aabb4ddbc163cc6109d5577b9d83365f82ba5e0d620b4a",
    ".github/scripts/label-conflicts.sh 755 34e1a80ea1ce2fb3641483bafff93659ccb7eb135ccde5c43d6baabe32de4066",
    ".github/scripts/plumber-assemble-comment.sh 755 9f8c20510fa1d4097ba06c4119e379411e44b117e0450b15421de77743ce5a32",
    ".github/scripts/plumber-file-issues.sh 755 dc9bcc28e75c60ecbb98db7fe21142b1d012fafde26eb27861a8649d894c95da",
@@ -2000,7 +2038,7 @@
    ".github/workflows/release-dry-run.yml 644 ba12f3a37c0f5ec8be51049576c71fb85bbfa9e110099b5522b38629d3ce4c60",
    ".github/workflows/release-please.yml 644 777817b882e41e1910be7f05f678cc736b442c3b0bc3793f3e24581eef996aef",
    ".github/workflows/repo-sync-labels.yml 644 443f7deaf3b0496a5db89cb20f31b976015b82aa068b8abe3927b0f0b5a037d3",
-   ".github/workflows/scan-analysis.yml 644 65f180367fede89589b2a6ba98e22214d7f8b1705d86b263f81f9dc615b87770",
+   ".github/workflows/scan-analysis.yml 644 06ddbf3d818e70276eccd2ab0662b2bfd3bcf01ec1518d2beb2776006de4f540",
    ".github/workflows/scan-cargo-deny.yml 644 004abdec7d01af571a37627188cee7db89b34e4c64f3b3d35434362eba4ee131",
    ".github/workflows/scan-scorecard.yml 644 89adf4d98d4dab3aafd2139f0aefdf9228273c0731df236e7b4d5f4a0ba02017",
    ".github/workflows/scan-secrets.yml 644 240fa113b338a8418e0c8102ccee6bb62d4172b6ecce04b7df388e053810f031",
@@ -2009,14 +2047,14 @@
    ".mise.toml 644 9d4868ae6867c959821c078baa9f914c2c3ad1d0d08d06633a225402e1204147",
    ".pr_agent.toml 644 bc24a3a4c09fa14723c93a1fa0213f331f8cf2e8dfa806b5fde7ee1161da405d",
    ".rumdl.toml 644 39671d5669de7634568b7877f296f90629936662c2e1a6f892a7f591ea358599",
-   ".scaffold/manifest.json 644 76ac06be88acc5eec35cc7ce911173dc728d7fc0f2fe21ef879ae58a71dd5b8f",
+   ".scaffold/manifest.json 644 32b08674e1017b7aa3a318a63f0fac813215eb5a5debb0594e0972381b8be5a5",
    "SECURITY.md 644 d7f5871e6d8dc4c50d3eeddd64ca8998e510e3834048ce47fe3aac2ca8c2782f",
    "dist-workspace.toml 644 b3a63875905049197222fd3113a9658093ad1b401bf8a31661d64f33b572d737",
    "hk.pkl 644 c671c12541f304be7936a3ec6a321d519e52b9ee681edb05dc537a20b1b07901",
    "mise.toml 644 fe5557905fbc105ed25abaec255af1405e686cfd1476ce3a1524a9f528775c04",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "76ac06be88acc5eec35cc7ce911173dc728d7fc0f2fe21ef879ae58a71dd5b8f"
+  "manifest": "32b08674e1017b7aa3a318a63f0fac813215eb5a5debb0594e0972381b8be5a5"
  },
  "m-skills-true-binary-true-composite-true-features-all": {
   "codes": [
@@ -2040,6 +2078,8 @@
    ".github/commit-types.txt 644 f508d8316fbf38f9324b590de2e5d1556771fbee746b72fada1f0a237d37b508",
    ".github/ctxharness-ignore 644 c1f1a2ef411b7623fde98f3bb2f99f89d7ced09f13d23d6a17853be0ce66ee9c",
    ".github/ctxharness.yml 644 d64964059ff60a90a3711b0c6d3c20e3dfc0c1559c7d80943920cd6752ee6c73",
+   ".github/ctxharness/package-lock.json 644 b294e8324be5a33ec867e25c16e993d7c2a9354a6a8632c6e470f2329337c3cb",
+   ".github/ctxharness/package.json 644 20dc8a01456c6cf3b32b80003c695f6106b32e50166eea8303cf161cd623e566",
    ".github/deny.toml 644 6b0f96828d20da19402078de97dfa8a2c1a5b0f7a8c51cd6de2796007264a7e6",
    ".github/dependabot.yml 644 1a04af40ef4907f5d29c858c180c536db3191d481e9256039776deb54f6dec15",
    ".github/hk.shared.pkl 644 33a4ded4ad62185926077b2b8da1f88e54e8b417fcf8374fb6e55eeb7597105c",
@@ -2065,7 +2105,7 @@
    ".github/scripts/check-toolchain-version.sh 755 37e4a8d781b858f9c191050b5f65e7ff4dfecae3b72f8cf6369249db79c58381",
    ".github/scripts/checks-summary.sh 755 5e3c12b9e183f6807a0754d5e36f0c45f5ce91725d4974646fba8fe4b5356b9e",
    ".github/scripts/ctxharness-file-issues.sh 755 93cae28c5f10e0417238e931349efe4e4e1e4c4a8542095fb6275e63b71726cc",
-   ".github/scripts/ctxharness-report.sh 755 550ef5a756bd2eb47a4c4a534630301480c5b257f2605ce3362f3235ac87350a",
+   ".github/scripts/ctxharness-report.sh 755 8062b4b3ed9426cf29aabb4ddbc163cc6109d5577b9d83365f82ba5e0d620b4a",
    ".github/scripts/label-conflicts.sh 755 34e1a80ea1ce2fb3641483bafff93659ccb7eb135ccde5c43d6baabe32de4066",
    ".github/scripts/plumber-assemble-comment.sh 755 9f8c20510fa1d4097ba06c4119e379411e44b117e0450b15421de77743ce5a32",
    ".github/scripts/plumber-file-issues.sh 755 dc9bcc28e75c60ecbb98db7fe21142b1d012fafde26eb27861a8649d894c95da",
@@ -2089,7 +2129,7 @@
    ".github/workflows/release-dry-run.yml 644 ba12f3a37c0f5ec8be51049576c71fb85bbfa9e110099b5522b38629d3ce4c60",
    ".github/workflows/release-please.yml 644 777817b882e41e1910be7f05f678cc736b442c3b0bc3793f3e24581eef996aef",
    ".github/workflows/repo-sync-labels.yml 644 443f7deaf3b0496a5db89cb20f31b976015b82aa068b8abe3927b0f0b5a037d3",
-   ".github/workflows/scan-analysis.yml 644 d2dbf4b0fe0f3a014ad09735fda0bd873c7c8cf7315e8918b2c43bc561fb0c39",
+   ".github/workflows/scan-analysis.yml 644 fc908806ff5190ee71acbdb2e3ce5b062f8448a83827bcc210d5fd100a309c0e",
    ".github/workflows/scan-cargo-deny.yml 644 004abdec7d01af571a37627188cee7db89b34e4c64f3b3d35434362eba4ee131",
    ".github/workflows/scan-scorecard.yml 644 89adf4d98d4dab3aafd2139f0aefdf9228273c0731df236e7b4d5f4a0ba02017",
    ".github/workflows/scan-secrets.yml 644 240fa113b338a8418e0c8102ccee6bb62d4172b6ecce04b7df388e053810f031",
@@ -2098,14 +2138,14 @@
    ".mise.toml 644 9d4868ae6867c959821c078baa9f914c2c3ad1d0d08d06633a225402e1204147",
    ".pr_agent.toml 644 bc24a3a4c09fa14723c93a1fa0213f331f8cf2e8dfa806b5fde7ee1161da405d",
    ".rumdl.toml 644 39671d5669de7634568b7877f296f90629936662c2e1a6f892a7f591ea358599",
-   ".scaffold/manifest.json 644 1c7dd4c260ac660c0516b579c95b4bb2b83e5affc3d49f5b7cd9ecd867d4242b",
+   ".scaffold/manifest.json 644 7d89c9a2119bd26703819e1c196669b31d1ffc00202ae2985b88b4ea6a9741fe",
    "SECURITY.md 644 d7f5871e6d8dc4c50d3eeddd64ca8998e510e3834048ce47fe3aac2ca8c2782f",
    "dist-workspace.toml 644 b3a63875905049197222fd3113a9658093ad1b401bf8a31661d64f33b572d737",
    "hk.pkl 644 c671c12541f304be7936a3ec6a321d519e52b9ee681edb05dc537a20b1b07901",
    "mise.toml 644 fe5557905fbc105ed25abaec255af1405e686cfd1476ce3a1524a9f528775c04",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "1c7dd4c260ac660c0516b579c95b4bb2b83e5affc3d49f5b7cd9ecd867d4242b"
+  "manifest": "7d89c9a2119bd26703819e1c196669b31d1ffc00202ae2985b88b4ea6a9741fe"
  },
  "m-skills-true-binary-true-composite-true-features-default": {
   "codes": [
@@ -2129,6 +2169,8 @@
    ".github/commit-types.txt 644 f508d8316fbf38f9324b590de2e5d1556771fbee746b72fada1f0a237d37b508",
    ".github/ctxharness-ignore 644 c1f1a2ef411b7623fde98f3bb2f99f89d7ced09f13d23d6a17853be0ce66ee9c",
    ".github/ctxharness.yml 644 d64964059ff60a90a3711b0c6d3c20e3dfc0c1559c7d80943920cd6752ee6c73",
+   ".github/ctxharness/package-lock.json 644 b294e8324be5a33ec867e25c16e993d7c2a9354a6a8632c6e470f2329337c3cb",
+   ".github/ctxharness/package.json 644 20dc8a01456c6cf3b32b80003c695f6106b32e50166eea8303cf161cd623e566",
    ".github/deny.toml 644 6b0f96828d20da19402078de97dfa8a2c1a5b0f7a8c51cd6de2796007264a7e6",
    ".github/dependabot.yml 644 1a04af40ef4907f5d29c858c180c536db3191d481e9256039776deb54f6dec15",
    ".github/hk.shared.pkl 644 d0de128d0c845f5abeb63c7b1806e15ee2997dcca83ea9bdde0111454e8c1a31",
@@ -2154,7 +2196,7 @@
    ".github/scripts/check-toolchain-version.sh 755 37e4a8d781b858f9c191050b5f65e7ff4dfecae3b72f8cf6369249db79c58381",
    ".github/scripts/checks-summary.sh 755 5e3c12b9e183f6807a0754d5e36f0c45f5ce91725d4974646fba8fe4b5356b9e",
    ".github/scripts/ctxharness-file-issues.sh 755 93cae28c5f10e0417238e931349efe4e4e1e4c4a8542095fb6275e63b71726cc",
-   ".github/scripts/ctxharness-report.sh 755 550ef5a756bd2eb47a4c4a534630301480c5b257f2605ce3362f3235ac87350a",
+   ".github/scripts/ctxharness-report.sh 755 8062b4b3ed9426cf29aabb4ddbc163cc6109d5577b9d83365f82ba5e0d620b4a",
    ".github/scripts/label-conflicts.sh 755 34e1a80ea1ce2fb3641483bafff93659ccb7eb135ccde5c43d6baabe32de4066",
    ".github/scripts/plumber-assemble-comment.sh 755 9f8c20510fa1d4097ba06c4119e379411e44b117e0450b15421de77743ce5a32",
    ".github/scripts/plumber-file-issues.sh 755 dc9bcc28e75c60ecbb98db7fe21142b1d012fafde26eb27861a8649d894c95da",
@@ -2178,7 +2220,7 @@
    ".github/workflows/release-dry-run.yml 644 ba12f3a37c0f5ec8be51049576c71fb85bbfa9e110099b5522b38629d3ce4c60",
    ".github/workflows/release-please.yml 644 777817b882e41e1910be7f05f678cc736b442c3b0bc3793f3e24581eef996aef",
    ".github/workflows/repo-sync-labels.yml 644 443f7deaf3b0496a5db89cb20f31b976015b82aa068b8abe3927b0f0b5a037d3",
-   ".github/workflows/scan-analysis.yml 644 d2dbf4b0fe0f3a014ad09735fda0bd873c7c8cf7315e8918b2c43bc561fb0c39",
+   ".github/workflows/scan-analysis.yml 644 fc908806ff5190ee71acbdb2e3ce5b062f8448a83827bcc210d5fd100a309c0e",
    ".github/workflows/scan-cargo-deny.yml 644 004abdec7d01af571a37627188cee7db89b34e4c64f3b3d35434362eba4ee131",
    ".github/workflows/scan-scorecard.yml 644 89adf4d98d4dab3aafd2139f0aefdf9228273c0731df236e7b4d5f4a0ba02017",
    ".github/workflows/scan-secrets.yml 644 240fa113b338a8418e0c8102ccee6bb62d4172b6ecce04b7df388e053810f031",
@@ -2187,14 +2229,14 @@
    ".mise.toml 644 9d4868ae6867c959821c078baa9f914c2c3ad1d0d08d06633a225402e1204147",
    ".pr_agent.toml 644 bc24a3a4c09fa14723c93a1fa0213f331f8cf2e8dfa806b5fde7ee1161da405d",
    ".rumdl.toml 644 39671d5669de7634568b7877f296f90629936662c2e1a6f892a7f591ea358599",
-   ".scaffold/manifest.json 644 d6e733e81ccce6c69b8001a53b00554509d7b970bcb447d6f761bf2b1fe623d3",
+   ".scaffold/manifest.json 644 1115d2a15915efbcefee5cad8d3c0d9832fc5b5e057ffcd51ba5791a68e4feab",
    "SECURITY.md 644 d7f5871e6d8dc4c50d3eeddd64ca8998e510e3834048ce47fe3aac2ca8c2782f",
    "dist-workspace.toml 644 b3a63875905049197222fd3113a9658093ad1b401bf8a31661d64f33b572d737",
    "hk.pkl 644 c671c12541f304be7936a3ec6a321d519e52b9ee681edb05dc537a20b1b07901",
    "mise.toml 644 fe5557905fbc105ed25abaec255af1405e686cfd1476ce3a1524a9f528775c04",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "d6e733e81ccce6c69b8001a53b00554509d7b970bcb447d6f761bf2b1fe623d3"
+  "manifest": "1115d2a15915efbcefee5cad8d3c0d9832fc5b5e057ffcd51ba5791a68e4feab"
  },
  "root": {
   "codes": [
@@ -2226,11 +2268,13 @@
    ".github/aislop/package-lock.json 644 5ea745ac6dc8ca4ecb523c7db19f3d4a10e67f7a47b13eef8771f3ae62699649",
    ".github/aislop/package.json 644 5460e21d206978ceaf33107cc2f624010c42b10852767fc6f4cf5377b17ae852",
    ".github/commit-types.txt 644 f508d8316fbf38f9324b590de2e5d1556771fbee746b72fada1f0a237d37b508",
+   ".github/ctxharness/package-lock.json 644 b294e8324be5a33ec867e25c16e993d7c2a9354a6a8632c6e470f2329337c3cb",
+   ".github/ctxharness/package.json 644 20dc8a01456c6cf3b32b80003c695f6106b32e50166eea8303cf161cd623e566",
    ".github/issue-review-checklist.md 644 d4f0e32b90fb7f8be3bc8de1bb8a1b84a758de1420d9154c0323908e16253c47",
    ".github/labels.retired.txt 644 9d24b5bb2bf59535917bcb0dafebd2c7c44ece5bf90ed2cf980fe4f707a94296",
    ".github/labels.txt 644 11901830720cae178b05f3a57ee10ce11d1f0c9878581daa6520c69e4eb96f02",
    ".github/pull_request_template.md 644 4db19c029dd44117b930ee619afdeb3e6c5167ef808396fe3fa1084d16549bbc",
-   ".github/renovate.json5 644 cc07a3fd3aca63f5f0d4cd085782cc13c8554572cfb9dfb3d8a3fa222a29b2f9",
+   ".github/renovate.json5 644 6d94dbe88e3d6c948ecf1ccad43ae9a55cb2e52d6d642f1a790ada97f091e5dc",
    ".github/scripts/agent-policy-gate.sh 755 54ac1e0eefd028187f8995af27a6ce000b4454221537a2ad92b251f3664fdfcf",
    ".github/scripts/auto-rebase.sh 755 57c1b45cb78e8c45a357e26d7407029ce102523be6c62a52672aa13ead4eb0e5",
    ".github/scripts/betterleaks-assemble-comment.sh 755 b694e6f90d7efab808fa99b5a3db42f163819d9f76648243de86bab3abc2abb6",
@@ -2252,7 +2296,7 @@
    ".github/scripts/check-toolchain-version.sh 755 37e4a8d781b858f9c191050b5f65e7ff4dfecae3b72f8cf6369249db79c58381",
    ".github/scripts/checks-summary.sh 755 5e3c12b9e183f6807a0754d5e36f0c45f5ce91725d4974646fba8fe4b5356b9e",
    ".github/scripts/ctxharness-file-issues.sh 755 93cae28c5f10e0417238e931349efe4e4e1e4c4a8542095fb6275e63b71726cc",
-   ".github/scripts/ctxharness-report.sh 755 550ef5a756bd2eb47a4c4a534630301480c5b257f2605ce3362f3235ac87350a",
+   ".github/scripts/ctxharness-report.sh 755 8062b4b3ed9426cf29aabb4ddbc163cc6109d5577b9d83365f82ba5e0d620b4a",
    ".github/scripts/issue-review-apply.sh 755 12458c53943f499e91dcc9fb6219f0274d0421ea366f30ebaec26761e591ad66",
    ".github/scripts/issue-review-prompt.sh 755 9f6f136a8dfa1f0ac929f4da61b9e4b79e60e8425da637533531b3106fb5c4e5",
    ".github/scripts/label-conflicts.sh 755 34e1a80ea1ce2fb3641483bafff93659ccb7eb135ccde5c43d6baabe32de4066",
@@ -2287,7 +2331,7 @@
    ".github/workflows/repo-issue-review.yml 644 ea5caad3c7d4b5360e2aca8068dfd28ebd5b6753cf0d16ccd7f33e6d3b42daa6",
    ".github/workflows/repo-rulesets.yml 644 cd5bd5611beafce57ccb2e807626c9b2612dae8d958ce9f5f803aa6ad9410ed6",
    ".github/workflows/repo-sync-labels.yml 644 443f7deaf3b0496a5db89cb20f31b976015b82aa068b8abe3927b0f0b5a037d3",
-   ".github/workflows/scan-analysis.yml 644 36a4f1e5ce0f4ccd442869022350e6eee85088abacb922668fcaf98ec65efdfd",
+   ".github/workflows/scan-analysis.yml 644 4dbb01a02263538533bf58a53d08ea8762881bab13d4e1265ccee18aae0bf693",
    ".github/workflows/scan-cargo-deny.yml 644 3d8585ea7c7080edf7124fb782b1c35dfe725adfb7e6ffe3763e460965572730",
    ".github/workflows/scan-scorecard.yml 644 89adf4d98d4dab3aafd2139f0aefdf9228273c0731df236e7b4d5f4a0ba02017",
    ".github/workflows/scan-secrets.yml 644 240fa113b338a8418e0c8102ccee6bb62d4172b6ecce04b7df388e053810f031",
@@ -2297,13 +2341,13 @@
    ".release-please-manifest.json 644 b9c66e0126774ab9fa34536f15972438356e7035724a2c0f0ca3b125967e6399",
    ".rumdl.toml 644 39671d5669de7634568b7877f296f90629936662c2e1a6f892a7f591ea358599",
    ".scaffold/agent-policy.conf 644 84abf4aecdb0d4a6451837b9508bc1635a578f41e82e34b7c9791758fc6df7a7",
-   ".scaffold/manifest.json 644 401b73ff5a248aa59a7236b7b8b23a818d69adefb6a9a4e61d45c4ecc2f78fc7",
+   ".scaffold/manifest.json 644 31897bedf7ca3d3e7c451254ae5b989e5f2f79009dfce720f0ec8b19b23efa72",
    "SECURITY.md 644 3cb548c5f656fd6024014b61efab8d18b5cc9265d2d4d01cadf1ccb9fa710352",
    "clippy.toml 644 1fe43a096bf1b011f0877c48f03b640ee4da76f988d2bf93bae5a259dedbbaab",
    "release-please-config.json 644 a55806ded9141ec0d51a7ef98be7c17a7265f0632ac762012f6a41d2899f07da",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "401b73ff5a248aa59a7236b7b8b23a818d69adefb6a9a4e61d45c4ecc2f78fc7"
+  "manifest": "31897bedf7ca3d3e7c451254ae5b989e5f2f79009dfce720f0ec8b19b23efa72"
  },
  "w-hk-and-mise": {
   "codes": [
@@ -2327,6 +2371,8 @@
    ".github/commit-types.txt 644 f508d8316fbf38f9324b590de2e5d1556771fbee746b72fada1f0a237d37b508",
    ".github/ctxharness-ignore 644 c1f1a2ef411b7623fde98f3bb2f99f89d7ced09f13d23d6a17853be0ce66ee9c",
    ".github/ctxharness.yml 644 d64964059ff60a90a3711b0c6d3c20e3dfc0c1559c7d80943920cd6752ee6c73",
+   ".github/ctxharness/package-lock.json 644 b294e8324be5a33ec867e25c16e993d7c2a9354a6a8632c6e470f2329337c3cb",
+   ".github/ctxharness/package.json 644 20dc8a01456c6cf3b32b80003c695f6106b32e50166eea8303cf161cd623e566",
    ".github/deny.toml 644 6b0f96828d20da19402078de97dfa8a2c1a5b0f7a8c51cd6de2796007264a7e6",
    ".github/dependabot.yml 644 1a04af40ef4907f5d29c858c180c536db3191d481e9256039776deb54f6dec15",
    ".github/labels.retired.txt 644 9d24b5bb2bf59535917bcb0dafebd2c7c44ece5bf90ed2cf980fe4f707a94296",
@@ -2351,7 +2397,7 @@
    ".github/scripts/check-toolchain-version.sh 755 37e4a8d781b858f9c191050b5f65e7ff4dfecae3b72f8cf6369249db79c58381",
    ".github/scripts/checks-summary.sh 755 5e3c12b9e183f6807a0754d5e36f0c45f5ce91725d4974646fba8fe4b5356b9e",
    ".github/scripts/ctxharness-file-issues.sh 755 93cae28c5f10e0417238e931349efe4e4e1e4c4a8542095fb6275e63b71726cc",
-   ".github/scripts/ctxharness-report.sh 755 550ef5a756bd2eb47a4c4a534630301480c5b257f2605ce3362f3235ac87350a",
+   ".github/scripts/ctxharness-report.sh 755 8062b4b3ed9426cf29aabb4ddbc163cc6109d5577b9d83365f82ba5e0d620b4a",
    ".github/scripts/label-conflicts.sh 755 34e1a80ea1ce2fb3641483bafff93659ccb7eb135ccde5c43d6baabe32de4066",
    ".github/scripts/plumber-assemble-comment.sh 755 9f8c20510fa1d4097ba06c4119e379411e44b117e0450b15421de77743ce5a32",
    ".github/scripts/plumber-file-issues.sh 755 dc9bcc28e75c60ecbb98db7fe21142b1d012fafde26eb27861a8649d894c95da",
@@ -2375,7 +2421,7 @@
    ".github/workflows/release-dry-run.yml 644 ba12f3a37c0f5ec8be51049576c71fb85bbfa9e110099b5522b38629d3ce4c60",
    ".github/workflows/release-please.yml 644 777817b882e41e1910be7f05f678cc736b442c3b0bc3793f3e24581eef996aef",
    ".github/workflows/repo-sync-labels.yml 644 443f7deaf3b0496a5db89cb20f31b976015b82aa068b8abe3927b0f0b5a037d3",
-   ".github/workflows/scan-analysis.yml 644 5c9a3eefd2e28fc992dfa5031ca66459cb3d49a9ae1153fb3ce03e8ead96b08d",
+   ".github/workflows/scan-analysis.yml 644 d3ea4bec31dedfc39f617e198ea82e33f8b5ea378f9b63a09996b49183c997fe",
    ".github/workflows/scan-cargo-deny.yml 644 004abdec7d01af571a37627188cee7db89b34e4c64f3b3d35434362eba4ee131",
    ".github/workflows/scan-scorecard.yml 644 89adf4d98d4dab3aafd2139f0aefdf9228273c0731df236e7b4d5f4a0ba02017",
    ".github/workflows/scan-secrets.yml 644 240fa113b338a8418e0c8102ccee6bb62d4172b6ecce04b7df388e053810f031",
@@ -2383,12 +2429,12 @@
    ".gitignore 644 898a16031f748de8b9e9fb24a5177fab2ee8e3bf3c621ad55b36d1e76e7dad65",
    ".pr_agent.toml 644 bc24a3a4c09fa14723c93a1fa0213f331f8cf2e8dfa806b5fde7ee1161da405d",
    ".rumdl.toml 644 92b01b77de341aa3f3baeba05bc4d1b473f1787bc64546bb01594ab44417ef80",
-   ".scaffold/manifest.json 644 45fa2deaf55a1de4e8298ec38e5fc9d69f713df0c2d31bec0606a0ce70cbda97",
+   ".scaffold/manifest.json 644 940b99dce9f7bfc60f2082681db480df014a3a58d74b2c78ba11e2caaf995ce9",
    "SECURITY.md 644 d7f5871e6d8dc4c50d3eeddd64ca8998e510e3834048ce47fe3aac2ca8c2782f",
    "dist-workspace.toml 644 b3a63875905049197222fd3113a9658093ad1b401bf8a31661d64f33b572d737",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "45fa2deaf55a1de4e8298ec38e5fc9d69f713df0c2d31bec0606a0ce70cbda97"
+  "manifest": "940b99dce9f7bfc60f2082681db480df014a3a58d74b2c78ba11e2caaf995ce9"
  },
  "w-hk": {
   "codes": [
@@ -2412,6 +2458,8 @@
    ".github/commit-types.txt 644 f508d8316fbf38f9324b590de2e5d1556771fbee746b72fada1f0a237d37b508",
    ".github/ctxharness-ignore 644 c1f1a2ef411b7623fde98f3bb2f99f89d7ced09f13d23d6a17853be0ce66ee9c",
    ".github/ctxharness.yml 644 d64964059ff60a90a3711b0c6d3c20e3dfc0c1559c7d80943920cd6752ee6c73",
+   ".github/ctxharness/package-lock.json 644 b294e8324be5a33ec867e25c16e993d7c2a9354a6a8632c6e470f2329337c3cb",
+   ".github/ctxharness/package.json 644 20dc8a01456c6cf3b32b80003c695f6106b32e50166eea8303cf161cd623e566",
    ".github/deny.toml 644 6b0f96828d20da19402078de97dfa8a2c1a5b0f7a8c51cd6de2796007264a7e6",
    ".github/dependabot.yml 644 1a04af40ef4907f5d29c858c180c536db3191d481e9256039776deb54f6dec15",
    ".github/labels.retired.txt 644 9d24b5bb2bf59535917bcb0dafebd2c7c44ece5bf90ed2cf980fe4f707a94296",
@@ -2436,7 +2484,7 @@
    ".github/scripts/check-toolchain-version.sh 755 37e4a8d781b858f9c191050b5f65e7ff4dfecae3b72f8cf6369249db79c58381",
    ".github/scripts/checks-summary.sh 755 5e3c12b9e183f6807a0754d5e36f0c45f5ce91725d4974646fba8fe4b5356b9e",
    ".github/scripts/ctxharness-file-issues.sh 755 93cae28c5f10e0417238e931349efe4e4e1e4c4a8542095fb6275e63b71726cc",
-   ".github/scripts/ctxharness-report.sh 755 550ef5a756bd2eb47a4c4a534630301480c5b257f2605ce3362f3235ac87350a",
+   ".github/scripts/ctxharness-report.sh 755 8062b4b3ed9426cf29aabb4ddbc163cc6109d5577b9d83365f82ba5e0d620b4a",
    ".github/scripts/label-conflicts.sh 755 34e1a80ea1ce2fb3641483bafff93659ccb7eb135ccde5c43d6baabe32de4066",
    ".github/scripts/plumber-assemble-comment.sh 755 9f8c20510fa1d4097ba06c4119e379411e44b117e0450b15421de77743ce5a32",
    ".github/scripts/plumber-file-issues.sh 755 dc9bcc28e75c60ecbb98db7fe21142b1d012fafde26eb27861a8649d894c95da",
@@ -2460,7 +2508,7 @@
    ".github/workflows/release-dry-run.yml 644 ba12f3a37c0f5ec8be51049576c71fb85bbfa9e110099b5522b38629d3ce4c60",
    ".github/workflows/release-please.yml 644 777817b882e41e1910be7f05f678cc736b442c3b0bc3793f3e24581eef996aef",
    ".github/workflows/repo-sync-labels.yml 644 443f7deaf3b0496a5db89cb20f31b976015b82aa068b8abe3927b0f0b5a037d3",
-   ".github/workflows/scan-analysis.yml 644 65f180367fede89589b2a6ba98e22214d7f8b1705d86b263f81f9dc615b87770",
+   ".github/workflows/scan-analysis.yml 644 06ddbf3d818e70276eccd2ab0662b2bfd3bcf01ec1518d2beb2776006de4f540",
    ".github/workflows/scan-cargo-deny.yml 644 004abdec7d01af571a37627188cee7db89b34e4c64f3b3d35434362eba4ee131",
    ".github/workflows/scan-scorecard.yml 644 89adf4d98d4dab3aafd2139f0aefdf9228273c0731df236e7b4d5f4a0ba02017",
    ".github/workflows/scan-secrets.yml 644 240fa113b338a8418e0c8102ccee6bb62d4172b6ecce04b7df388e053810f031",
@@ -2469,13 +2517,13 @@
    ".mise.toml 644 8e0d34e9f8a06bb15cd6e274fd2a72864088928589ec0b6689f643e4b135d609",
    ".pr_agent.toml 644 bc24a3a4c09fa14723c93a1fa0213f331f8cf2e8dfa806b5fde7ee1161da405d",
    ".rumdl.toml 644 39671d5669de7634568b7877f296f90629936662c2e1a6f892a7f591ea358599",
-   ".scaffold/manifest.json 644 ed0c68e3b85f4c2c7f424a417f53e7330d50027737f71a4c90cacfcc1517881d",
+   ".scaffold/manifest.json 644 d915f982e572a028d518c4d3287a60e0b494cb44bd01e630b1798755d37ecdaa",
    "SECURITY.md 644 d7f5871e6d8dc4c50d3eeddd64ca8998e510e3834048ce47fe3aac2ca8c2782f",
    "dist-workspace.toml 644 b3a63875905049197222fd3113a9658093ad1b401bf8a31661d64f33b572d737",
    "mise.toml 644 fc8709d9c3a9212a9bc94f024f9dc0a08af6ec44acf8f37a53269eeba59a69bf",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "ed0c68e3b85f4c2c7f424a417f53e7330d50027737f71a4c90cacfcc1517881d"
+  "manifest": "d915f982e572a028d518c4d3287a60e0b494cb44bd01e630b1798755d37ecdaa"
  },
  "w-mise": {
   "codes": [
@@ -2499,6 +2547,8 @@
    ".github/commit-types.txt 644 f508d8316fbf38f9324b590de2e5d1556771fbee746b72fada1f0a237d37b508",
    ".github/ctxharness-ignore 644 c1f1a2ef411b7623fde98f3bb2f99f89d7ced09f13d23d6a17853be0ce66ee9c",
    ".github/ctxharness.yml 644 d64964059ff60a90a3711b0c6d3c20e3dfc0c1559c7d80943920cd6752ee6c73",
+   ".github/ctxharness/package-lock.json 644 b294e8324be5a33ec867e25c16e993d7c2a9354a6a8632c6e470f2329337c3cb",
+   ".github/ctxharness/package.json 644 20dc8a01456c6cf3b32b80003c695f6106b32e50166eea8303cf161cd623e566",
    ".github/deny.toml 644 6b0f96828d20da19402078de97dfa8a2c1a5b0f7a8c51cd6de2796007264a7e6",
    ".github/dependabot.yml 644 1a04af40ef4907f5d29c858c180c536db3191d481e9256039776deb54f6dec15",
    ".github/hk.shared.pkl 644 e4772ca7cc8649ffb27b419a58ea9b0f1fa0832ace190a7070ae2f590fe513ef",
@@ -2524,7 +2574,7 @@
    ".github/scripts/check-toolchain-version.sh 755 37e4a8d781b858f9c191050b5f65e7ff4dfecae3b72f8cf6369249db79c58381",
    ".github/scripts/checks-summary.sh 755 5e3c12b9e183f6807a0754d5e36f0c45f5ce91725d4974646fba8fe4b5356b9e",
    ".github/scripts/ctxharness-file-issues.sh 755 93cae28c5f10e0417238e931349efe4e4e1e4c4a8542095fb6275e63b71726cc",
-   ".github/scripts/ctxharness-report.sh 755 550ef5a756bd2eb47a4c4a534630301480c5b257f2605ce3362f3235ac87350a",
+   ".github/scripts/ctxharness-report.sh 755 8062b4b3ed9426cf29aabb4ddbc163cc6109d5577b9d83365f82ba5e0d620b4a",
    ".github/scripts/label-conflicts.sh 755 34e1a80ea1ce2fb3641483bafff93659ccb7eb135ccde5c43d6baabe32de4066",
    ".github/scripts/plumber-assemble-comment.sh 755 9f8c20510fa1d4097ba06c4119e379411e44b117e0450b15421de77743ce5a32",
    ".github/scripts/plumber-file-issues.sh 755 dc9bcc28e75c60ecbb98db7fe21142b1d012fafde26eb27861a8649d894c95da",
@@ -2548,7 +2598,7 @@
    ".github/workflows/release-dry-run.yml 644 ba12f3a37c0f5ec8be51049576c71fb85bbfa9e110099b5522b38629d3ce4c60",
    ".github/workflows/release-please.yml 644 777817b882e41e1910be7f05f678cc736b442c3b0bc3793f3e24581eef996aef",
    ".github/workflows/repo-sync-labels.yml 644 443f7deaf3b0496a5db89cb20f31b976015b82aa068b8abe3927b0f0b5a037d3",
-   ".github/workflows/scan-analysis.yml 644 5c9a3eefd2e28fc992dfa5031ca66459cb3d49a9ae1153fb3ce03e8ead96b08d",
+   ".github/workflows/scan-analysis.yml 644 d3ea4bec31dedfc39f617e198ea82e33f8b5ea378f9b63a09996b49183c997fe",
    ".github/workflows/scan-cargo-deny.yml 644 004abdec7d01af571a37627188cee7db89b34e4c64f3b3d35434362eba4ee131",
    ".github/workflows/scan-scorecard.yml 644 89adf4d98d4dab3aafd2139f0aefdf9228273c0731df236e7b4d5f4a0ba02017",
    ".github/workflows/scan-secrets.yml 644 240fa113b338a8418e0c8102ccee6bb62d4172b6ecce04b7df388e053810f031",
@@ -2556,13 +2606,13 @@
    ".gitignore 644 898a16031f748de8b9e9fb24a5177fab2ee8e3bf3c621ad55b36d1e76e7dad65",
    ".pr_agent.toml 644 bc24a3a4c09fa14723c93a1fa0213f331f8cf2e8dfa806b5fde7ee1161da405d",
    ".rumdl.toml 644 92b01b77de341aa3f3baeba05bc4d1b473f1787bc64546bb01594ab44417ef80",
-   ".scaffold/manifest.json 644 19c02f3c7aa2b44f31a35e5f35cf0756db76b9c9c91e0cc252867b340c4d3835",
+   ".scaffold/manifest.json 644 6c05eae9de86151d014ba757d13e94ef1ad7150c888aa2d2e53bf0ae63be7bd0",
    "SECURITY.md 644 d7f5871e6d8dc4c50d3eeddd64ca8998e510e3834048ce47fe3aac2ca8c2782f",
    "dist-workspace.toml 644 b3a63875905049197222fd3113a9658093ad1b401bf8a31661d64f33b572d737",
    "hk.pkl 644 6af6fa80a1308e35c53199bdf1e3c94c0adef2b4906f60ce87115f458854ce61",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "19c02f3c7aa2b44f31a35e5f35cf0756db76b9c9c91e0cc252867b340c4d3835"
+  "manifest": "6c05eae9de86151d014ba757d13e94ef1ad7150c888aa2d2e53bf0ae63be7bd0"
  },
  "w-rumdl": {
   "codes": [
@@ -2586,6 +2636,8 @@
    ".github/commit-types.txt 644 f508d8316fbf38f9324b590de2e5d1556771fbee746b72fada1f0a237d37b508",
    ".github/ctxharness-ignore 644 c1f1a2ef411b7623fde98f3bb2f99f89d7ced09f13d23d6a17853be0ce66ee9c",
    ".github/ctxharness.yml 644 d64964059ff60a90a3711b0c6d3c20e3dfc0c1559c7d80943920cd6752ee6c73",
+   ".github/ctxharness/package-lock.json 644 b294e8324be5a33ec867e25c16e993d7c2a9354a6a8632c6e470f2329337c3cb",
+   ".github/ctxharness/package.json 644 20dc8a01456c6cf3b32b80003c695f6106b32e50166eea8303cf161cd623e566",
    ".github/deny.toml 644 6b0f96828d20da19402078de97dfa8a2c1a5b0f7a8c51cd6de2796007264a7e6",
    ".github/dependabot.yml 644 1a04af40ef4907f5d29c858c180c536db3191d481e9256039776deb54f6dec15",
    ".github/hk.shared.pkl 644 670e5fd06ab7240319926e88a0cdca66a43ef43562e0faf5181fe6be973ffbf2",
@@ -2611,7 +2663,7 @@
    ".github/scripts/check-toolchain-version.sh 755 37e4a8d781b858f9c191050b5f65e7ff4dfecae3b72f8cf6369249db79c58381",
    ".github/scripts/checks-summary.sh 755 5e3c12b9e183f6807a0754d5e36f0c45f5ce91725d4974646fba8fe4b5356b9e",
    ".github/scripts/ctxharness-file-issues.sh 755 93cae28c5f10e0417238e931349efe4e4e1e4c4a8542095fb6275e63b71726cc",
-   ".github/scripts/ctxharness-report.sh 755 550ef5a756bd2eb47a4c4a534630301480c5b257f2605ce3362f3235ac87350a",
+   ".github/scripts/ctxharness-report.sh 755 8062b4b3ed9426cf29aabb4ddbc163cc6109d5577b9d83365f82ba5e0d620b4a",
    ".github/scripts/label-conflicts.sh 755 34e1a80ea1ce2fb3641483bafff93659ccb7eb135ccde5c43d6baabe32de4066",
    ".github/scripts/plumber-assemble-comment.sh 755 9f8c20510fa1d4097ba06c4119e379411e44b117e0450b15421de77743ce5a32",
    ".github/scripts/plumber-file-issues.sh 755 dc9bcc28e75c60ecbb98db7fe21142b1d012fafde26eb27861a8649d894c95da",
@@ -2635,7 +2687,7 @@
    ".github/workflows/release-dry-run.yml 644 ba12f3a37c0f5ec8be51049576c71fb85bbfa9e110099b5522b38629d3ce4c60",
    ".github/workflows/release-please.yml 644 777817b882e41e1910be7f05f678cc736b442c3b0bc3793f3e24581eef996aef",
    ".github/workflows/repo-sync-labels.yml 644 443f7deaf3b0496a5db89cb20f31b976015b82aa068b8abe3927b0f0b5a037d3",
-   ".github/workflows/scan-analysis.yml 644 65f180367fede89589b2a6ba98e22214d7f8b1705d86b263f81f9dc615b87770",
+   ".github/workflows/scan-analysis.yml 644 06ddbf3d818e70276eccd2ab0662b2bfd3bcf01ec1518d2beb2776006de4f540",
    ".github/workflows/scan-cargo-deny.yml 644 004abdec7d01af571a37627188cee7db89b34e4c64f3b3d35434362eba4ee131",
    ".github/workflows/scan-scorecard.yml 644 89adf4d98d4dab3aafd2139f0aefdf9228273c0731df236e7b4d5f4a0ba02017",
    ".github/workflows/scan-secrets.yml 644 240fa113b338a8418e0c8102ccee6bb62d4172b6ecce04b7df388e053810f031",
@@ -2643,14 +2695,14 @@
    ".gitignore 644 898a16031f748de8b9e9fb24a5177fab2ee8e3bf3c621ad55b36d1e76e7dad65",
    ".mise.toml 644 a2682666a5cb68d3ad2e8d8855a860f08d71ba559f97b619fc7923ad9bf11fed",
    ".pr_agent.toml 644 bc24a3a4c09fa14723c93a1fa0213f331f8cf2e8dfa806b5fde7ee1161da405d",
-   ".scaffold/manifest.json 644 f74bf578df1f01aa7a511cf7033830c2f759e1eb859f0bca30a239ebc10db50d",
+   ".scaffold/manifest.json 644 f6d7bba8a3c7fc3e0bd72a3958d43f3ce69f9ccd8f6332b147bdd5dbef3b2086",
    "SECURITY.md 644 d7f5871e6d8dc4c50d3eeddd64ca8998e510e3834048ce47fe3aac2ca8c2782f",
    "dist-workspace.toml 644 b3a63875905049197222fd3113a9658093ad1b401bf8a31661d64f33b572d737",
    "hk.pkl 644 c671c12541f304be7936a3ec6a321d519e52b9ee681edb05dc537a20b1b07901",
    "mise.toml 644 cf4503347b34d2e6d6f4694150c831c2a0d79f3bdea542a70692bff4ca4adaca",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "f74bf578df1f01aa7a511cf7033830c2f759e1eb859f0bca30a239ebc10db50d"
+  "manifest": "f6d7bba8a3c7fc3e0bd72a3958d43f3ce69f9ccd8f6332b147bdd5dbef3b2086"
  },
  "w-rust-ci-and-toolchain": {
   "codes": [
@@ -2674,6 +2726,8 @@
    ".github/commit-types.txt 644 f508d8316fbf38f9324b590de2e5d1556771fbee746b72fada1f0a237d37b508",
    ".github/ctxharness-ignore 644 c1f1a2ef411b7623fde98f3bb2f99f89d7ced09f13d23d6a17853be0ce66ee9c",
    ".github/ctxharness.yml 644 d64964059ff60a90a3711b0c6d3c20e3dfc0c1559c7d80943920cd6752ee6c73",
+   ".github/ctxharness/package-lock.json 644 b294e8324be5a33ec867e25c16e993d7c2a9354a6a8632c6e470f2329337c3cb",
+   ".github/ctxharness/package.json 644 20dc8a01456c6cf3b32b80003c695f6106b32e50166eea8303cf161cd623e566",
    ".github/deny.toml 644 6b0f96828d20da19402078de97dfa8a2c1a5b0f7a8c51cd6de2796007264a7e6",
    ".github/dependabot.yml 644 1a04af40ef4907f5d29c858c180c536db3191d481e9256039776deb54f6dec15",
    ".github/hk.shared.pkl 644 308ef8465999020f4fc512edd41b664a84c04ed540b29a4af394decc9ebb8884",
@@ -2698,7 +2752,7 @@
    ".github/scripts/check-no-cache-files.sh 755 8766f3d3e9de1475aab4cfdddf426d10e7764fa7cb3ba85e747fadb321b6c10d",
    ".github/scripts/checks-summary.sh 755 5e3c12b9e183f6807a0754d5e36f0c45f5ce91725d4974646fba8fe4b5356b9e",
    ".github/scripts/ctxharness-file-issues.sh 755 93cae28c5f10e0417238e931349efe4e4e1e4c4a8542095fb6275e63b71726cc",
-   ".github/scripts/ctxharness-report.sh 755 550ef5a756bd2eb47a4c4a534630301480c5b257f2605ce3362f3235ac87350a",
+   ".github/scripts/ctxharness-report.sh 755 8062b4b3ed9426cf29aabb4ddbc163cc6109d5577b9d83365f82ba5e0d620b4a",
    ".github/scripts/label-conflicts.sh 755 34e1a80ea1ce2fb3641483bafff93659ccb7eb135ccde5c43d6baabe32de4066",
    ".github/scripts/plumber-assemble-comment.sh 755 9f8c20510fa1d4097ba06c4119e379411e44b117e0450b15421de77743ce5a32",
    ".github/scripts/plumber-file-issues.sh 755 dc9bcc28e75c60ecbb98db7fe21142b1d012fafde26eb27861a8649d894c95da",
@@ -2722,7 +2776,7 @@
    ".github/workflows/release-dry-run.yml 644 ba12f3a37c0f5ec8be51049576c71fb85bbfa9e110099b5522b38629d3ce4c60",
    ".github/workflows/release-please.yml 644 777817b882e41e1910be7f05f678cc736b442c3b0bc3793f3e24581eef996aef",
    ".github/workflows/repo-sync-labels.yml 644 443f7deaf3b0496a5db89cb20f31b976015b82aa068b8abe3927b0f0b5a037d3",
-   ".github/workflows/scan-analysis.yml 644 65f180367fede89589b2a6ba98e22214d7f8b1705d86b263f81f9dc615b87770",
+   ".github/workflows/scan-analysis.yml 644 06ddbf3d818e70276eccd2ab0662b2bfd3bcf01ec1518d2beb2776006de4f540",
    ".github/workflows/scan-cargo-deny.yml 644 004abdec7d01af571a37627188cee7db89b34e4c64f3b3d35434362eba4ee131",
    ".github/workflows/scan-scorecard.yml 644 89adf4d98d4dab3aafd2139f0aefdf9228273c0731df236e7b4d5f4a0ba02017",
    ".github/workflows/scan-secrets.yml 644 240fa113b338a8418e0c8102ccee6bb62d4172b6ecce04b7df388e053810f031",
@@ -2731,13 +2785,13 @@
    ".mise.toml 644 2c59d5711bae9b7936c9dc4a79e878e911d213f2d48e7f0536a0d247a15860e3",
    ".pr_agent.toml 644 bc24a3a4c09fa14723c93a1fa0213f331f8cf2e8dfa806b5fde7ee1161da405d",
    ".rumdl.toml 644 39671d5669de7634568b7877f296f90629936662c2e1a6f892a7f591ea358599",
-   ".scaffold/manifest.json 644 62c0bb23cd4bebadefb70e39bfdc6059bbfa1b27f2dad26c4a928bf97d05d1a7",
+   ".scaffold/manifest.json 644 c0910df0eee6b871d58928a61c661a29e38325e15e910025e282d2435960ab37",
    "SECURITY.md 644 d7f5871e6d8dc4c50d3eeddd64ca8998e510e3834048ce47fe3aac2ca8c2782f",
    "dist-workspace.toml 644 b3a63875905049197222fd3113a9658093ad1b401bf8a31661d64f33b572d737",
    "hk.pkl 644 c671c12541f304be7936a3ec6a321d519e52b9ee681edb05dc537a20b1b07901",
    "mise.toml 644 2dd13a8724493a48e19dcf4b0e97823d8dac6ffa90fe7a2486423d97f058d644"
   ],
-  "manifest": "62c0bb23cd4bebadefb70e39bfdc6059bbfa1b27f2dad26c4a928bf97d05d1a7"
+  "manifest": "c0910df0eee6b871d58928a61c661a29e38325e15e910025e282d2435960ab37"
  },
  "w-rust-ci": {
   "codes": [
@@ -2761,6 +2815,8 @@
    ".github/commit-types.txt 644 f508d8316fbf38f9324b590de2e5d1556771fbee746b72fada1f0a237d37b508",
    ".github/ctxharness-ignore 644 c1f1a2ef411b7623fde98f3bb2f99f89d7ced09f13d23d6a17853be0ce66ee9c",
    ".github/ctxharness.yml 644 d64964059ff60a90a3711b0c6d3c20e3dfc0c1559c7d80943920cd6752ee6c73",
+   ".github/ctxharness/package-lock.json 644 b294e8324be5a33ec867e25c16e993d7c2a9354a6a8632c6e470f2329337c3cb",
+   ".github/ctxharness/package.json 644 20dc8a01456c6cf3b32b80003c695f6106b32e50166eea8303cf161cd623e566",
    ".github/deny.toml 644 6b0f96828d20da19402078de97dfa8a2c1a5b0f7a8c51cd6de2796007264a7e6",
    ".github/dependabot.yml 644 1a04af40ef4907f5d29c858c180c536db3191d481e9256039776deb54f6dec15",
    ".github/hk.shared.pkl 644 7ed2a0fa3272ea52fcdf0eb40c6da226bd00df1eaccad00439dcdc7c20c5ac41",
@@ -2785,7 +2841,7 @@
    ".github/scripts/check-no-cache-files.sh 755 8766f3d3e9de1475aab4cfdddf426d10e7764fa7cb3ba85e747fadb321b6c10d",
    ".github/scripts/checks-summary.sh 755 5e3c12b9e183f6807a0754d5e36f0c45f5ce91725d4974646fba8fe4b5356b9e",
    ".github/scripts/ctxharness-file-issues.sh 755 93cae28c5f10e0417238e931349efe4e4e1e4c4a8542095fb6275e63b71726cc",
-   ".github/scripts/ctxharness-report.sh 755 550ef5a756bd2eb47a4c4a534630301480c5b257f2605ce3362f3235ac87350a",
+   ".github/scripts/ctxharness-report.sh 755 8062b4b3ed9426cf29aabb4ddbc163cc6109d5577b9d83365f82ba5e0d620b4a",
    ".github/scripts/label-conflicts.sh 755 34e1a80ea1ce2fb3641483bafff93659ccb7eb135ccde5c43d6baabe32de4066",
    ".github/scripts/plumber-assemble-comment.sh 755 9f8c20510fa1d4097ba06c4119e379411e44b117e0450b15421de77743ce5a32",
    ".github/scripts/plumber-file-issues.sh 755 dc9bcc28e75c60ecbb98db7fe21142b1d012fafde26eb27861a8649d894c95da",
@@ -2809,7 +2865,7 @@
    ".github/workflows/release-dry-run.yml 644 ba12f3a37c0f5ec8be51049576c71fb85bbfa9e110099b5522b38629d3ce4c60",
    ".github/workflows/release-please.yml 644 777817b882e41e1910be7f05f678cc736b442c3b0bc3793f3e24581eef996aef",
    ".github/workflows/repo-sync-labels.yml 644 443f7deaf3b0496a5db89cb20f31b976015b82aa068b8abe3927b0f0b5a037d3",
-   ".github/workflows/scan-analysis.yml 644 65f180367fede89589b2a6ba98e22214d7f8b1705d86b263f81f9dc615b87770",
+   ".github/workflows/scan-analysis.yml 644 06ddbf3d818e70276eccd2ab0662b2bfd3bcf01ec1518d2beb2776006de4f540",
    ".github/workflows/scan-cargo-deny.yml 644 004abdec7d01af571a37627188cee7db89b34e4c64f3b3d35434362eba4ee131",
    ".github/workflows/scan-scorecard.yml 644 89adf4d98d4dab3aafd2139f0aefdf9228273c0731df236e7b4d5f4a0ba02017",
    ".github/workflows/scan-secrets.yml 644 240fa113b338a8418e0c8102ccee6bb62d4172b6ecce04b7df388e053810f031",
@@ -2818,13 +2874,13 @@
    ".mise.toml 644 809a605ba45b89168248b6474149f8c8477303e81aec364b0ac65af85b0cb1fb",
    ".pr_agent.toml 644 bc24a3a4c09fa14723c93a1fa0213f331f8cf2e8dfa806b5fde7ee1161da405d",
    ".rumdl.toml 644 39671d5669de7634568b7877f296f90629936662c2e1a6f892a7f591ea358599",
-   ".scaffold/manifest.json 644 8321b543ca13e5ec21cfb2fb4a6c66488a8efae03b4a3731bb1bf341a04779f8",
+   ".scaffold/manifest.json 644 a8fe1efd31be6e1ed5e9ade7c9434459ca5a57ccae80630d54f83cd1de198759",
    "SECURITY.md 644 d7f5871e6d8dc4c50d3eeddd64ca8998e510e3834048ce47fe3aac2ca8c2782f",
    "dist-workspace.toml 644 b3a63875905049197222fd3113a9658093ad1b401bf8a31661d64f33b572d737",
    "hk.pkl 644 c671c12541f304be7936a3ec6a321d519e52b9ee681edb05dc537a20b1b07901",
    "mise.toml 644 fe5557905fbc105ed25abaec255af1405e686cfd1476ce3a1524a9f528775c04",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "8321b543ca13e5ec21cfb2fb4a6c66488a8efae03b4a3731bb1bf341a04779f8"
+  "manifest": "a8fe1efd31be6e1ed5e9ade7c9434459ca5a57ccae80630d54f83cd1de198759"
  }
 }

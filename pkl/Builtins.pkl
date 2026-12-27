@@ -302,7 +302,8 @@ function renovate(opts: Config.Options): GenFiles.GenFile =
   let (p = Presence.forOptions(opts))
   let (workflows = standardWorkflows(opts).keys.toList() + (if (p.has("upgrade")) List("upgrade-scaffold") else List()))
   let (others = (if (p.has("mise")) List(".mise.toml") else List()) + (if (p.has("rust-toolchain")) List("rust-toolchain.toml") else List())
-    + (if (p.has("aislop")) List(".github/aislop/package.json") else List()))
+    + (if (p.has("aislop")) List(".github/aislop/package.json") else List())
+    + (if (p.has("ctxharness")) List(".github/ctxharness/package.json") else List()))
   let (actions = opts.localActions.toList().map((n) -> ".github/actions/\(n)/action.yml"))
   renovateBuiltin.file(
     opts,

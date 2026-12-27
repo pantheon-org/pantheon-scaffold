@@ -1,0 +1,35 @@
+# The onboarding report. Copy this file, replace every value, then run scripts/validate-report.sh on it.
+# assets/schemas/report.schema.json is the source of truth for the shape.
+schema_version: 1
+target:
+  repository: https://github.com/example-owner/example-repo
+  commit: "0123456789abcdef0123456789abcdef01234567" # the full commit that was read
+  private: false # only public repositories are assessed
+scaffold:
+  package_version: 0.13.0 # the package the dry run rendered
+  runner_version: 0.13.0 # the pantheon-scaffold that ran it
+spike: 1 # the open Spike this report is posted on
+verdict: onboard-after-changes # onboard | onboard-after-changes | not-yet
+summary: One paragraph the owner can decide from.
+gaps: # what stands in the way, each with its proof
+  - gap: The release workflow publishes on a tag, which the rendered one does not.
+    evidence: .github/workflows/release.yml lines 3-6 at the commit above.
+porting: # what the repository has that the scaffold could take
+  - item: A workflow that checks the lock file.
+    bucket: gap # present | ahead | not-applicable | gap
+    reason: No Builtin checks it.
+scaffold_changes: # what has to change in pantheon-scaffold
+  - change: An option for tag-triggered releases.
+    blocking: true
+    issue: null # the number of the issue that already covers it, or null
+settings: # what no file shows
+  - kind: secret # ruleset | secret | variable | app | other
+    name: OPENCODE_API_KEY
+    note: Set on the organisation, so a repository outside it does not get it.
+end_state: What the repository looks like once onboarded, naming the files kept, replaced and added.
+follow_ups: # drafts only; none is filed until the owner approves it
+  - title: "feat(release): support tag-triggered releases"
+    type: Task
+    body: Gap, evidence, proposed change and acceptance criteria.
+not_checked: # at least one line; say what was not looked at
+  - Branch rulesets, which this token cannot read.

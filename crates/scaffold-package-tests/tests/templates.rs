@@ -41,8 +41,13 @@ fn every_toml_yaml_and_json_asset_a_builtin_ships_is_a_jinja_template() {
     let plain: Vec<String> = assets()
         .iter()
         .filter(|a| structured.is_match(&a.file))
-        // npm reads these two, and Renovate updates them, only under their own names (ADR-0087). They are copied, never rendered.
+        // npm and mise read these, and Renovate updates them, only under their own names (ADR-0087, ADR-0090). mise also checks its
+        // graph against the digest in its lock. They are copied, never rendered.
         .filter(|a| !(a.builtin == "aislop" && a.file.starts_with("package")))
+        .filter(|a| {
+            !(a.builtin == "ctxharness"
+                && (a.file.starts_with("mise.") || a.file.starts_with(".mise/")))
+        })
         .map(|a| format!("{}/{}", a.builtin, a.file))
         .collect();
     assert_eq!(plain, Vec::<String>::new());

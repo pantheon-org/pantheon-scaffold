@@ -150,6 +150,34 @@
         "commit-types"
       ]
     },
+    ".github/ctxharness/.mise/locks/npm-ctxharness/0.6.0/aube-lock.yaml": {
+      "class": "owned",
+      "hash": "9675b75663801eac3573b2460c4e261f6067c0fb0c77b6f0eb42e0c3895176f6",
+      "builtins": [
+        "ctxharness"
+      ]
+    },
+    ".github/ctxharness/.mise/locks/npm-ctxharness/0.6.0/package.json": {
+      "class": "owned",
+      "hash": "8e8e1b77cb2309f19feb0c42ed5809b767bab57e206e850e857e4ca166ff65b6",
+      "builtins": [
+        "ctxharness"
+      ]
+    },
+    ".github/ctxharness/mise.lock": {
+      "class": "owned",
+      "hash": "e11bcc3f76dcf4c99d508f52a0e0495891a90af2dd93c419c26c9dfff9b0040f",
+      "builtins": [
+        "ctxharness"
+      ]
+    },
+    ".github/ctxharness/mise.toml": {
+      "class": "owned",
+      "hash": "4d20c238a3840fd2530c411a3eb980209118975925bcaf8cb15ca0cb87cd2f97",
+      "builtins": [
+        "ctxharness"
+      ]
+    },
     ".github/issue-review-checklist.md": {
       "class": "owned",
       "hash": "d4f0e32b90fb7f8be3bc8de1bb8a1b84a758de1420d9154c0323908e16253c47",
@@ -180,7 +208,7 @@
     },
     ".github/renovate.json5": {
       "class": "owned",
-      "hash": "cc07a3fd3aca63f5f0d4cd085782cc13c8554572cfb9dfb3d8a3fa222a29b2f9",
+      "hash": "53b79b6f6535ebe9915eced6a8158d25bfdd44a4875b34877dcb14c006c1d10c",
       "builtins": [
         "renovate"
       ]
@@ -345,7 +373,7 @@
     },
     ".github/scripts/ctxharness-report.sh": {
       "class": "owned",
-      "hash": "550ef5a756bd2eb47a4c4a534630301480c5b257f2605ce3362f3235ac87350a",
+      "hash": "8062b4b3ed9426cf29aabb4ddbc163cc6109d5577b9d83365f82ba5e0d620b4a",
       "builtins": [
         "ctxharness"
       ]
@@ -586,7 +614,7 @@
     },
     ".github/workflows/scan-analysis.yml": {
       "class": "owned",
-      "hash": "249c423fe01478306e2688999d33b8a6342313862b08093770084dce6068789e",
+      "hash": "3b495f3499031ce984ccde443d7b54952258ebb749ca7143e60c3a4a8d26a3a8",
       "builtins": [
         "zizmor",
         "agnix",

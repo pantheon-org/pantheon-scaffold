@@ -143,7 +143,8 @@
         ".github/actions/download-tool/action.yml",
         ".mise.toml",
         "rust-toolchain.toml",
-        ".github/aislop/package.json"
+        ".github/aislop/package.json",
+        ".github/ctxharness/mise.toml"
       ],
       "enabled": false
     },

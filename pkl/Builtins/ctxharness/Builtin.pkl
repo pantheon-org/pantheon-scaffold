@@ -28,9 +28,32 @@ local function issuesHeader(opts: Config.Options): String =
 /// Where the report leaves the status and log of each kind of finding for the issue-filing script.
 local stateDir: String = "ctxharness-state"
 
+/// The artifact the check job hands the report job, and the folder outside the checkout the report job unpacks it in. Nothing in it can
+/// replace a file of the checkout.
+local artifact: String = "ctxharness-report"
+local downloadDir: String = "${{ runner.temp }}/\(artifact)"
+
+/// Whether a step of the report needs a token that can write: filing issues, or posting the comment where the checks summary does not speak.
+function needsReportJob(opts: Config.Options): Boolean = opts.ctxharnessIssues || !Shared.summaryOn(opts)
+
+/// The ids of the jobs, all advisory.
+function jobIds(opts: Config.Options): List<String> = if (needsReportJob(opts)) List("ctxharness", "ctxharness-report") else List("ctxharness")
+
+/// The comment on the pull request, or the same report in the job summary where the checks summary speaks for this tool.
+local function comment(opts: Config.Options): Shared.StickyComment = new Shared.StickyComment {
+  findName = "Find the agent docs comment"
+  postName = "Post or update the agent docs comment"
+  marker = module.marker
+  inSummary = Shared.summaryOn(opts)
+  needsLook = #"^\*\*DRIFT\*\*"#
+  // ctxharness-report.sh writes the job summary itself.
+  writeSummary = false
+  notice = "No agent docs comment\(if (opts.ctxharnessIssues) " or issue" else ""): a pull request from a fork or from Dependabot has a read-only token. The report is in the job summary."
+}
+
 /// Checks that the agent docs (AGENTS.md, CLAUDE.md) still describe the repository, with ctxharness scan (every path they name exists) and the
-/// assertions in .github/ctxharness.yml, and reports the result in the job summary and in one pull request comment. Advisory: it never fails the build. ctxharness's version is pinned in Tools.pkl,
-/// because Dependabot does not read an inline npx version.
+/// assertions in .github/ctxharness.yml, and reports the result in the job summary and in one pull request comment. Advisory: it never fails the build. ctxharness and its dependencies
+/// are installed by mise from the lock `toolingFiles` renders, and the steps that need a write token run in a job of their own (ADR-0090, #964).
 function workflow(opts: Config.Options): Workflows.Workflow = new {
   header = """
     Agent-doc drift report (ctxharness, https://ctxharness.bruniaux.com).
@@ -45,6 +68,12 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
     repository's own.
     \(issuesHeader(opts))
 
+    mise installs ctxharness and its dependencies from .github/ctxharness/ (mise.lock
+    and the dependency graph under .mise/locks/), checked against the hashes there,
+    with install scripts off, from a copy outside the checkout. The job that runs them can only read. The steps that write
+    with a token run in a second job, on a fresh checkout, so no installed package can
+    change a script before it runs with that token.
+
     Runs on every change: any moved path can break a path the agent docs name, so the
     repository's diff cannot narrow this check.
 
@@ -55,21 +84,36 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
   on = Shared.mainTriggers()
   permissions = Shared.readOnly
   concurrency = Shared.concurrencyPerRef
+  advisoryJobs = jobIds(opts)
   jobs {
     ["ctxharness"] {
       name = "ctxharness"
       `runs-on` = "ubuntu-24.04"
       `timeout-minutes` = 10
-      permissions = new Mapping {
-        ["contents"] = "read"
-        when (!Shared.summaryOn(opts)) { ["pull-requests"] = "write" }
-        when (opts.ctxharnessIssues) { ["issues"] = "write" }
-      }
+      permissions = new Mapping { ["contents"] = "read" }
       steps {
         Shared.checkout
         new {
           uses = Pins.setupNode
           `with` = new Mapping { ["node-version"] = 22 }
+        }
+        new {
+          uses = Pins.miseAction
+          `with` = new Mapping {
+            ["version"] = Tools.mise
+            ["install"] = false
+            ["cache"] = false
+          }
+        }
+        new {
+          name = "Install ctxharness from the mise lock"
+          env = new Mapping { ["MISE_TRUSTED_CONFIG_PATHS"] = "${{ runner.temp }}/ctxharness" }
+          run = #"""
+            cp -R .github/ctxharness "$RUNNER_TEMP/ctxharness"
+            mise -C "$RUNNER_TEMP/ctxharness" install --locked
+            bin="$(mise -C "$RUNNER_TEMP/ctxharness" which ctxharness)"
+            echo "CTXHARNESS_BIN=$bin" >> "$GITHUB_ENV"
+            """#
         }
         new {
           name = "Check the agent docs"
@@ -80,32 +124,79 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
           }
           run = "bash .github/scripts/ctxharness-report.sh comment.md"
         }
-        when (opts.ctxharnessIssues) {
-          Shared.issueStep(
-            "File issues for agent-doc drift",
-            "!cancelled() && (github.event_name == 'push' || \(Shared.commentGuard))",
-            "bash .github/scripts/ctxharness-file-issues.sh \(stateDir)",
-            Map("ISSUE_LABEL", "bug"),
-            Map("MODE", "${{ github.event_name == 'push' && 'main' || 'pr' }}")
-          )
+        when (Shared.summaryOn(opts)) { ...Shared.commentSteps(comment(opts)) }
+        when (needsReportJob(opts)) {
+          new {
+            name = "Hand the report to the report job"
+            uses = Pins.uploadArtifact
+            `with` = new Mapping {
+              ["name"] = artifact
+              ["path"] = "comment.md\(if (opts.ctxharnessIssues) "\n" + stateDir else "")"
+              ["overwrite"] = true
+              ["retention-days"] = 1
+            }
+          }
         }
-        ...Shared.commentSteps(new Shared.StickyComment {
-          findName = "Find the agent docs comment"
-          postName = "Post or update the agent docs comment"
-          marker = module.marker
-          inSummary = Shared.summaryOn(opts)
-          needsLook = #"^\*\*DRIFT\*\*"#
-          // ctxharness-report.sh writes the job summary itself.
-          writeSummary = false
-          notice = "No agent docs comment\(if (opts.ctxharnessIssues) " or issue" else ""): a pull request from a fork or from Dependabot has a read-only token. The report is in the job summary."
-        })
+      }
+    }
+    when (needsReportJob(opts)) {
+      ["ctxharness-report"] {
+        name = "ctxharness report"
+        needs { "ctxharness" }
+        `runs-on` = "ubuntu-24.04"
+        `timeout-minutes` = 10
+        permissions = new Mapping {
+          ["contents"] = "read"
+          when (!Shared.summaryOn(opts)) { ["pull-requests"] = "write" }
+          when (opts.ctxharnessIssues) { ["issues"] = "write" }
+        }
+        steps {
+          Shared.checkout
+          new {
+            name = "Take the report"
+            uses = Pins.downloadArtifact
+            `with` = new Mapping {
+              ["name"] = artifact
+              ["path"] = downloadDir
+            }
+          }
+          when (opts.ctxharnessIssues) {
+            Shared.issueStep(
+              "File issues for agent-doc drift",
+              "!cancelled() && (github.event_name == 'push' || \(Shared.commentGuard))",
+              "bash .github/scripts/ctxharness-file-issues.sh \"$RUNNER_TEMP/\(artifact)/\(stateDir)\"",
+              Map("ISSUE_LABEL", "bug"),
+              Map("MODE", "${{ github.event_name == 'push' && 'main' || 'pr' }}")
+            )
+          }
+          when (!Shared.summaryOn(opts)) {
+            new {
+              name = "Put the report where the comment reads it"
+              run = "cp \"$RUNNER_TEMP/\(artifact)/comment.md\" comment.md"
+            }
+            ...Shared.commentSteps(comment(opts))
+          }
+        }
       }
     }
   }
 }
 
+/// The job's own mise config, lock and dependency graph.
+local lockFiles: List<String> = List(
+  "mise.toml",
+  "mise.lock",
+  ".mise/locks/npm-ctxharness/\(Tools.ctxharness)/aube-lock.yaml",
+  ".mise/locks/npm-ctxharness/\(Tools.ctxharness)/package.json"
+)
+
 /// The scripts the job runs, verbatim and executable: the report, and with `options.ctxharnessIssues` the issue filing.
 function toolingFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> = new {
+  // The mise config the job installs from, apart from the repository's own. To move ctxharness, or to refresh its dependencies, see
+  // docs/workflow-layer.md#the-ctxharness-lock. `mise` checks each file of the graph against the digest in mise.lock.
+  for (file in lockFiles) {
+    [".github/ctxharness/\(file)"] = new GenFiles.GenFile { content = read("assets/\(file)").text }
+  }
   [".github/scripts/ctxharness-report.sh"] = new GenFiles.GenFile { content = read("assets/ctxharness-report.sh").text; executable = true }
   when (opts.ctxharnessIssues) {
     [".github/scripts/ctxharness-file-issues.sh"] = new GenFiles.GenFile { content = read("assets/ctxharness-file-issues.sh").text; executable = true }

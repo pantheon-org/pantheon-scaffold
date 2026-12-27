@@ -109,11 +109,15 @@ fn it_runs_on_pull_requests_and_pushes_to_main_and_may_write_only_pull_request_c
     assert_eq!(workflow["permissions"], json!({ "contents": "read" }));
     let job = &workflow["jobs"]["ctxharness"];
     assert_eq!(job["name"], "ctxharness");
+    assert_eq!(job["permissions"], json!({ "contents": "read" }));
+    let report = &workflow["jobs"]["ctxharness-report"];
     assert_eq!(
-        job["permissions"],
+        report["permissions"],
         json!({ "contents": "read", "pull-requests": "write", "issues": "write" })
     );
-    assert_eq!(steps(job)[0]["with"]["persist-credentials"], false);
+    for job in [job, report] {
+        assert_eq!(steps(job)[0]["with"]["persist-credentials"], false);
+    }
 }
 
 #[test]
@@ -123,7 +127,7 @@ fn the_check_runs_the_pinned_version_through_the_script_and_cannot_fail_the_buil
     let check = step(job, "Check the agent docs");
     assert_eq!(check["run"], format!("bash {SCRIPT} comment.md"));
     assert_eq!(check["env"]["CTXHARNESS_VERSION"], pin());
-    for s in steps(job) {
+    for s in steps(&workflow["jobs"]["ctxharness-report"]) {
         if s["uses"]
             .as_str()
             .is_some_and(|u| u.starts_with("peter-evans/"))
@@ -144,7 +148,7 @@ fn the_check_runs_the_pinned_version_through_the_script_and_cannot_fail_the_buil
 #[test]
 fn the_comment_goes_only_to_a_pull_request_whose_token_can_write_it_and_is_updated_in_place() {
     let workflow = workflow(&render(""));
-    let job = &workflow["jobs"]["ctxharness"];
+    let job = &workflow["jobs"]["ctxharness-report"];
     for name in [
         "Find the agent docs comment",
         "Post or update the agent docs comment",
@@ -190,14 +194,11 @@ fn drift_is_filed_as_issues_on_a_push_and_on_a_pull_request_whose_token_can_writ
     let job = &workflow["jobs"]["ctxharness"];
     let report = step(job, "Check the agent docs");
     assert_eq!(report["env"]["CTXHARNESS_STATE_DIR"], "ctxharness-state");
-    let names: Vec<_> = steps(job).iter().map(|s| s["name"].as_str()).collect();
-    let at = |n: &str| names.iter().position(|x| *x == Some(n)).unwrap();
-    assert!(at("Check the agent docs") < at("File issues for agent-doc drift"));
-
+    let job = &workflow["jobs"]["ctxharness-report"];
     let file = step(job, "File issues for agent-doc drift");
     assert_eq!(
         file["run"],
-        format!("bash {ISSUES_SCRIPT} ctxharness-state")
+        format!("bash {ISSUES_SCRIPT} \"$RUNNER_TEMP/ctxharness-report/ctxharness-state\"")
     );
     assert_eq!(
         file["continue-on-error"], true,
@@ -230,7 +231,7 @@ fn turning_the_issues_off_renders_the_workflow_and_files_as_they_were() {
         "no script"
     );
     let workflow = workflow(&contract);
-    let job = &workflow["jobs"]["ctxharness"];
+    let job = &workflow["jobs"]["ctxharness-report"];
     assert_eq!(
         job["permissions"],
         json!({ "contents": "read", "pull-requests": "write" })
@@ -240,7 +241,7 @@ fn turning_the_issues_off_renders_the_workflow_and_files_as_they_were() {
             .iter()
             .any(|s| s["name"] == "File issues for agent-doc drift")
     );
-    assert!(step(job, "Check the agent docs")["env"]["CTXHARNESS_STATE_DIR"].is_null());
+    assert!(step(&workflow["jobs"]["ctxharness"], "Check the agent docs")["env"]["CTXHARNESS_STATE_DIR"].is_null());
     assert!(
         step(job, "Say why there is no comment")["run"]
             .as_str()

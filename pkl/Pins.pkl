@@ -32,6 +32,7 @@ setupNode: Pin = new { action = "actions/setup-node"; sha = "8fccf151e3ba8038c30
 findComment: Pin = new { action = "peter-evans/find-comment"; sha = "b30e6a3c0ed37e7c023ccd3f1db5c6c0b0c23aad"; version = "v4.0.0" }
 createOrUpdateComment: Pin = new { action = "peter-evans/create-or-update-comment"; sha = "e8674b075228eee787fea43ef493e45ece1004c9"; version = "v5.0.0" }
 rustCache: Pin = new { action = "Swatinem/rust-cache"; sha = "d1527c8f67ef9af357290475d4af4b0fab8f12e0"; version = "v2.9.3" }
+uploadArtifact: Pin = new { action = "actions/upload-artifact"; sha = "cf430e030ddbb5b0abf93d22962f4752f3646cd9"; version = "v7.0.2" }
 downloadArtifact: Pin = new { action = "actions/download-artifact"; sha = "9000827ccba6bdab643e8b6fd33ac0654aef8333"; version = "v8.0.2" }
 cache: Pin = new { action = "actions/cache"; sha = "55cc8345863c7cc4c66a329aec7e433d2d1c52a9"; version = "v6.1.0" }
 configurePages: Pin = new { action = "actions/configure-pages"; sha = "45bfe0192ca1faeb007ade9deae92b16b8254a0d"; version = "v6.0.0" }

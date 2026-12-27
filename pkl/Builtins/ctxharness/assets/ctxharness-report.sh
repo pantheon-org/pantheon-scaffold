@@ -11,7 +11,7 @@
 #
 # The report is advisory: this script exits 0 whatever ctxharness finds, and says what it found in a ::warning:: line.
 #
-# Environment: CTXHARNESS_VERSION (required); CTXHARNESS_CONFIG (default .ctxharness.yml); CTXHARNESS_IGNORE (default .ctxharness-ignore,
+# Environment: CTXHARNESS_VERSION (required); CTXHARNESS_BIN (default ctxharness, on the PATH); CTXHARNESS_CONFIG (default .ctxharness.yml); CTXHARNESS_IGNORE (default .ctxharness-ignore,
 # one name per line, # starts a comment); CTXHARNESS_DOCS (default "AGENTS.md CLAUDE.md"); RUN_URL (optional, linked from the report);
 # CTXHARNESS_STATE_DIR (optional, see above).
 set -uo pipefail
@@ -30,7 +30,9 @@ run_log="$(mktemp)"
 max_bytes=30000
 trap 'rm -rf "$work" "$scan_log" "$run_log"' EXIT
 
-ctxharness() { NO_COLOR=1 npx --yes "ctxharness@${version}" "$@"; }
+# The copy the workflow installed from its lockfile; without CTXHARNESS_BIN, the one on the PATH. Nothing is downloaded here.
+bin="${CTXHARNESS_BIN:-ctxharness}"
+ctxharness() { NO_COLOR=1 command "$bin" "$@"; }
 
 # A copy of the doc with every ignored name un-backticked, so scan does not read it as a path claim.
 filtered_copy() {

@@ -1,0 +1,11 @@
+# The ctxharness job installs exactly what mise.lock and .mise/locks/ name. Rendered by pantheon-scaffold: do not edit.
+# To move ctxharness or refresh its dependencies, see docs/workflow-layer.md#the-ctxharness-lock in pantheon-scaffold.
+[settings]
+lockfile = true
+lockfile_platforms = ["linux-x64", "linux-arm64"]
+minimum_release_age = "7d"
+npm.package_manager = "aube"
+skills.fetch = false
+
+[tools]
+"npm:ctxharness" = "0.6.0"

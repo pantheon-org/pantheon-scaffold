@@ -1,6 +1,6 @@
 # Builtins baseline: render a tree and compare it with origin/main at 0b466dc
 
-These scripts render a tree's own `scaffold.pkl`, every `crates/scaffold-package-tests/fixtures/*/scaffold.pkl` and an option matrix with one binary, and compare the
+These scripts render a tree's own `.scaffold.pkl`, every `crates/scaffold-package-tests/fixtures/*/scaffold.pkl` and an option matrix with one binary, and compare the
 result with a baseline render field by field. They are how the Builtins split (pull request 116) and the presence work show that the default render
 did not change: same binary, same inputs, only `pkl/` differs.
 
@@ -124,3 +124,4 @@ Refresh history:
 - 2026-12-26, #949: 35 of the 61 configurations changed (every one that renders the aislop job): the job installs from the two new files under `.github/aislop/` ([ADR-0087](../../../docs/adr/0087-install-aislop-from-a-committed-lockfile.md)), with the manifest, `plumber.yaml` and the Renovate config where rendered.
 - 2026-12-26, #911 and #912: the repository's own configuration changed: with an action rendered, `ci-testing.yml` gains the shellcheck step, `check-action-shell.sh` is added, `renovate.json5` leaves the action alone, and the manifest follows. No other configuration changed.
 - 2026-12-26, #913 and #914: the repository's own configuration changed: `setup-mise`, `setup-rust`, `mitts` and `download-tool` under `.github/actions/` are rendered, `renovate.json5` leaves them alone, and the manifest follows. No other configuration changed.
+- 2026-12-26, #938 and #939: the repository's own configuration changed in `ci-testing.yml`, `pr-checks-summary.yml` and the manifest, which name `.scaffold.pkl`. The other 60 configurations did not move.

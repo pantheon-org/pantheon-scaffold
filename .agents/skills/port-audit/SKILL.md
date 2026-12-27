@@ -137,7 +137,7 @@ A workflow here is not a file that survives a copy: `Builtins.standardWorkflows(
 
 - a new `pkl/Builtins/<name>/` (workflow + assets + its slice of the file aggregators), or an upgrade to an existing one;
 - the registry entry in `Presence.pkl` and the re-export in `Builtins.pkl`;
-- dogfooding through this repository's `scaffold.pkl`, where `Presets` cover what the Builtin does not;
+- dogfooding through this repository's `.scaffold.pkl`, where `Presets` cover what the Builtin does not;
 - a fixture under `crates/scaffold-package-tests/fixtures/` and a test.
 
 That ordering matters in the issue: "add a Builtin", not "add a workflow". An issue that says the latter invites a pull request that `check` then rejects.

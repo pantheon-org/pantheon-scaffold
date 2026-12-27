@@ -48,7 +48,7 @@ The tests are two layers, on purpose:
 
 ## The package side
 
-`crates/scaffold-package-tests/tests/contract_schema.rs` evaluates this repository's `scaffold.pkl` through the real pkl binary and
+`crates/scaffold-package-tests/tests/contract_schema.rs` evaluates this repository's `.scaffold.pkl` through the real pkl binary and
 the runner's `parse_contract`, then compares the rendered contract with the schema:
 
 - Every property the package renders is one the schema declares, and every property the schema requires is rendered.

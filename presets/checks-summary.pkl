@@ -12,5 +12,9 @@ function apply(workflows: Mapping<String, Workflows.Workflow>): Mapping<String, 
         }
       }
     }).amendJob("summary", (j) -> j.amendStep("Write the notice", (s) -> (s) {
-      env { ["WORKFLOWS"] = s.env["WORKFLOWS"] + ",Scan: arbitre" }
+      env {
+        ["WORKFLOWS"] = s.env["WORKFLOWS"] + ",Scan: arbitre"
+        // The Builtin's hint names a consumer's old config; this repository's is `.scaffold.pkl`.
+        ["TOOLS"] = s.env["TOOLS"].replaceAll("render scaffold.pkl", "render .scaffold.pkl")
+      }
     })))

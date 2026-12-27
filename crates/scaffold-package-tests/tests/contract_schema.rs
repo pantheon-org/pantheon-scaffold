@@ -15,13 +15,13 @@ fn schema() -> Value {
     serde_json::from_str(&read("contract.schema.json")).expect("contract.schema.json is valid JSON")
 }
 
-/// The contract of this repository, evaluated once: two tests read it, and evaluating `scaffold.pkl` spawns pkl.
+/// The contract of this repository, evaluated once: two tests read it, and evaluating `.scaffold.pkl` spawns pkl.
 fn contract() -> Value {
     static CONTRACT: OnceLock<Value> = OnceLock::new();
     CONTRACT
         .get_or_init(|| {
-            eval(&root().join("scaffold.pkl")).unwrap_or_else(|e| {
-                panic!("scaffold.pkl does not evaluate and match the schema: {e}")
+            eval(&root().join(".scaffold.pkl")).unwrap_or_else(|e| {
+                panic!(".scaffold.pkl does not evaluate and match the schema: {e}")
             })
         })
         .clone()

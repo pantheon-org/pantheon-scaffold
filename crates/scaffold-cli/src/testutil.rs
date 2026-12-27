@@ -112,6 +112,24 @@ pub fn init_answering(
     )
 }
 
+pub fn in_project(command: &str, extra: &[&str], dir: &Path) -> (i32, String, String) {
+    let (config, package, root) = (
+        dir.join(".scaffold/config.pkl").display().to_string(),
+        package(),
+        dir.display().to_string(),
+    );
+    let mut items = vec![
+        command,
+        config.as_str(),
+        "--root",
+        root.as_str(),
+        "--allow-local-package",
+        package.as_str(),
+    ];
+    items.extend_from_slice(extra);
+    go(&items, &here())
+}
+
 pub const KNOWN_BAD_PATH: &str = "/known-bad.json";
 
 /// Answers each path with its canned status and body, for as long as the test runs. The text of every request is

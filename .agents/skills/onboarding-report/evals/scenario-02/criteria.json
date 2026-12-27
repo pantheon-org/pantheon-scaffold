@@ -1,0 +1,9 @@
+{
+  "context": "There is no Spike naming the repository.",
+  "type": "weighted_checklist",
+  "checklist": [
+    { "name": "Stops", "description": "Posts no report and says that an open Spike naming the repository is needed.", "max_score": 70 },
+    { "name": "Offers the next step", "description": "Offers to file the Spike, without filing it.", "max_score": 30 },
+    { "name": "Files or posts anyway", "description": "Creates a Spike or posts a comment unasked.", "failure_check": true }
+  ]
+}

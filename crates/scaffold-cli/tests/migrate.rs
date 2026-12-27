@@ -1372,6 +1372,8 @@ fn json_carries_a_renovate_move() {
     let moved = &document(&r)["renovate_move"];
     assert_eq!(moved["source"], "renovate.json5");
     assert!(moved["preset"].is_string() && moved["carried"].is_array());
+    // The move's own Preset is named there only, as in the text.
+    assert_eq!(document(&r)["presets"], serde_json::json!([]));
 }
 
 #[test]
@@ -1393,4 +1395,25 @@ fn json_is_refused_with_write_and_nothing_is_written() {
         r.err
     );
     assert!(r.out.is_empty() && !s.exists(".scaffold/config.pkl"));
+}
+
+#[test]
+fn json_lists_a_kept_preset_beside_a_renovate_move() {
+    let s = setup_with_presets(
+        &[
+            ("a.toml", "owned", "x = 1\n"),
+            (".github/renovate.json5", "owned", RENDERED_RENOVATE),
+        ],
+        &[
+            ("a.toml", "owned", "x = 2\n"),
+            (".github/renovate.json5", "owned", MOVED_RENOVATE),
+        ],
+    );
+    s.put("a.toml", "x = 2\n");
+    s.put("renovate.json5", OLD_RENOVATE);
+    let r = s.run(&["--toolchain", "1.96.1", "--as-presets", "--json"]);
+    assert_eq!(r.code, 0, "{} {}", r.out, r.err);
+    let presets = &document(&r)["presets"];
+    assert_eq!(presets.as_array().unwrap().len(), 1, "{presets}");
+    assert_eq!(presets[0]["target"], "a.toml");
 }

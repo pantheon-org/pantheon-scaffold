@@ -15,8 +15,8 @@
 # What is checked, against the checkout (main):
 #   - the tar is the one that was built (its sha256), holds only regular files and directories, and no name has `..` or a leading `/`;
 #   - the files in tree/ are exactly the files in changed.txt (a file the upload dropped is not a silent no-op);
-#   - each path is pkl/Pins.pkl, .scaffold/manifest.json or a workflow that main's manifest lists as owned, and is a regular file on main;
-#   - a workflow equals main's with every pin masked, and every commit in it is in the new Pins.pkl or was in main's file;
+#   - each path is pkl/Pins.pkl, .scaffold/manifest.json, or a workflow or action that main's manifest lists as owned, and is a regular file on main;
+#   - a workflow or action equals main's with every pin masked, and every commit in it is in the new Pins.pkl or was in main's file;
 #   - pkl/Pins.pkl equals main's with every sha and version masked;
 #   - the manifest equals main's except for the hashes, and each hash is that of the new file (main's hash for a file that did not change);
 #   - freshness.json has the shape the freshness check accepts, and no file is over its size limit.
@@ -113,6 +113,10 @@ while IFS= read -r path; do
     [[ "$path" =~ ^\.github/workflows/[A-Za-z0-9._-]+\.yml$ ]] || fail "$path is not a workflow name this script accepts"
     jq -e --arg p "$path" '.files[$p].class == "owned"' "$manifest" > /dev/null || fail "$path is not a workflow that main's manifest lists as owned (a hand-written workflow, or a new one)"
     ;;
+  .github/actions/*/action.yml)
+    [[ "$path" =~ ^\.github/actions/[A-Za-z0-9_-]+/action\.yml$ ]] || fail "$path is not an action name this script accepts"
+    jq -e --arg p "$path" '.files[$p].class == "owned"' "$manifest" > /dev/null || fail "$path is not a file that main's manifest lists as owned"
+    ;;
   *) fail "$path is outside the list of files a pin update may change" ;;
   esac
   { [ -f "$path" ] && [ ! -L "$path" ] && [ ! -x "$path" ]; } || fail "$path is not a regular, non-executable file on main"
@@ -127,7 +131,7 @@ while IFS= read -r path; do
     cmp -s <(jq -S 'del(.files[].hash)' "$tree/$path") <(jq -S 'del(.files[].hash)' "$path") ||
       fail "the manifest differs from main in more than its hashes"
     ;;
-  .github/workflows/*)
+  .github/workflows/* | .github/actions/*)
     cmp -s <(mask_uses < "$tree/$path") <(mask_uses < "$path") || fail "$path differs from main in more than the pins of its uses: lines"
     allowed_shas="$({
       [ -f "$new_pins" ] && pin_shas "$new_pins"

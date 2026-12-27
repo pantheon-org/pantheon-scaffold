@@ -132,6 +132,8 @@ jobs:
         persist-credentials: false
     - name: Check run blocks are short
       run: bash .github/scripts/check-inline-scripts.sh
+    - name: Shellcheck the run blocks of actions
+      run: bash .github/scripts/check-action-shell.sh
   check:
     name: Scaffold check
     runs-on: ubuntu-latest

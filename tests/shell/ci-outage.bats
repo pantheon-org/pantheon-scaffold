@@ -1,6 +1,8 @@
 #!/usr/bin/env bats
 # shellcheck disable=SC2016
 
+bats_require_minimum_version 1.5.0
+
 setup() {
   load test_helper
   common_setup
@@ -10,7 +12,17 @@ setup() {
   export FAILED=11 LOG_11="" LOG_12="" COMMENT_ID="" PERMISSION=write AUTHOR="github-actions[bot]"
   export BODY=$'- [x] Re-run the failed jobs\n<!-- ci-outage -->'
   export RUNS=$'9\x1f2\x1fCI: Testing\x1fhttps://github.com/owner/name/actions/runs/9\n'
+  # ESCAPES: this gh refuses a log with escape sequences unless told otherwise. NO_LOG: the log cannot be read.
+  export ESCAPES="" NO_LOG=""
   stub gh '
+if [ "$*" = "api --help" ]; then [ -z "$ESCAPES" ] || echo "  --allow-escape-sequences"; exit 0; fi
+case "$*" in *"/logs")
+  [ -z "$NO_LOG" ] || { echo "HTTP 404" >&2; exit 1; }
+  if [ -n "$ESCAPES" ]; then
+    [ "$2" = --allow-escape-sequences ] || { echo "refusing to output escape sequences" >&2; exit 1; }
+    set -- api "$3"
+  fi ;;
+esac
 case "$*" in
   "api repos/owner/name/actions/runs/"*"/attempts/"*"/jobs?per_page=100 --jq "*) [ -z "$FAILED" ] || printf "%s\n" $FAILED ;;
   "api repos/owner/name/actions/jobs/11/logs") printf "%s\n" "$LOG_11" ;;
@@ -39,6 +51,18 @@ classify() { run bash "$SCRIPTS/ci-outage.sh" classify 9 1; }
   LOG_11="$mise_503" classify
   [ "$status" -eq 0 ]
   [ "$output" = outage ]
+}
+
+@test "ci-outage: reads the log with a gh that refuses escape sequences" {
+  ESCAPES=1 LOG_11="$mise_503" classify
+  [ "$status" -eq 0 ]
+  [ "$output" = outage ]
+}
+
+@test "ci-outage: says so when a log cannot be read, and calls it other" {
+  NO_LOG=1 run --separate-stderr bash "$SCRIPTS/ci-outage.sh" classify 9 1
+  [ "$output" = other ]
+  [[ "$stderr" == *"Could not read the log of job 11: HTTP 404"* ]]
 }
 
 @test "ci-outage: the other recognised outage errors" {

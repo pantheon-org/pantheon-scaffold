@@ -118,6 +118,19 @@ fn every_owner_in_the_table_is_a_builtin() {
 }
 
 #[test]
+fn inline_scripts_needs_shellcheck_only_while_an_action_is_rendered() {
+    for (renders, wanted) in [(false, false), (true, true)] {
+        let json = shared(&format!(
+            "local p = new Presence.Present {{ without = List(\"actionlint\", \"hk\"); rendersActions = {renders} }}\ntools = p.toolFlags"
+        ));
+        assert_eq!(
+            json["tools"]["shellcheck"], wanted,
+            "renders actions: {renders}"
+        );
+    }
+}
+
+#[test]
 fn a_tool_is_present_while_any_of_its_owners_is_and_gone_when_all_are_left_out() {
     let (owners, _) = tables();
     for (tool, list) in &owners {

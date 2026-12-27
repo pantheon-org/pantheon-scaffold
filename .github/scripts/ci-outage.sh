@@ -11,7 +11,8 @@
 #   comment <head sha>              writes or updates the comment on the open pull request of that commit.
 #   rerun <pr> <comment id> <user>  answers a ticked checkbox: re-runs the outage runs of the pull request's current commit.
 #
-# A log is untrusted input: it is only matched, never printed, copied into a comment or run.
+# A log is untrusted input: it is only matched, never printed, copied into a comment or run. Every Actions log carries colour codes,
+# which newer gh refuses to output without --allow-escape-sequences (#954), so the flag is passed where the installed gh knows it.
 #
 # Env: GH_REPO (owner/name), GH_TOKEN (reads runs and logs, and re-runs them), ISSUES_TOKEN (optional, reads pull requests and
 #      writes comments; defaults to GH_TOKEN).
@@ -57,13 +58,18 @@ transient='^npm (error|ERR!) 404 Not Found - GET https://registry\.npmjs\.org/[^
 
 # job_verdict <job id>: outage, transient or other for one job's log. An unreadable log is other.
 job_verdict() {
-  local log near
+  local log near err allow_escapes=""
   log="$(mktemp)"
-  if ! gh api "repos/$GH_REPO/actions/jobs/$1/logs" > "$log" 2> /dev/null; then
-    rm -f "$log"
+  err="$(mktemp)"
+  # The help is read whole first: with pipefail, grep -q closing the pipe early could fail the test.
+  if grep -q -- '--allow-escape-sequences' <<< "$(gh api --help 2>&1)"; then allow_escapes=--allow-escape-sequences; fi
+  if ! gh api ${allow_escapes:+"$allow_escapes"} "repos/$GH_REPO/actions/jobs/$1/logs" > "$log" 2> "$err"; then
+    echo "::warning::Could not read the log of job $1: $(head -n 1 "$err")" >&2
+    rm -f "$log" "$err"
     echo other
     return 0
   fi
+  rm -f "$err"
   # Drop carriage returns, colour codes and the runner's timestamp, then keep the lines up to the first error.
   near="$(sed -e $'s/\r$//' -e $'s/\x1b\\[[0-9;]*m//g' -e 's/^[^ ]*[0-9]Z //' "$log" |
     awk -v n="$window" '{ line[NR] = $0 } /^##\[error\]/ { exit } END { for (i = (NR > n ? NR - n : 1); i <= NR; i++) print line[i] }')"

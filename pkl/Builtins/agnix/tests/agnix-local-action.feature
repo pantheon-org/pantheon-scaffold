@@ -70,3 +70,40 @@ Feature: the agnix job as a local action
     When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 1
     And the error contains "runs on pull_request_target"
+
+  Scenario: a rendered action has its run blocks shellchecked
+    Given a new git repository
+    And the project "local-action"
+    When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
+    Then the exit code is 0
+    And the file ".github/scripts/check-action-shell.sh" has the mode "755"
+    And the file ".github/workflows/ci-testing.yml" contains "run: bash .github/scripts/check-action-shell.sh\n"
+
+  Scenario: without the option nothing about actions is checked
+    Given a new git repository
+    And the project "local-action-off"
+    When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
+    Then the exit code is 0
+    And the file ".github/scripts/check-action-shell.sh" does not exist
+    And the file ".github/workflows/ci-testing.yml" does not contain "check-action-shell"
+
+  Scenario: leaving out the builtin that lints the action is refused
+    Given a new empty repository
+    And the project "local-action-no-inline"
+    When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
+    Then the exit code is 1
+    And the error contains 'options.without leaves out "inline-scripts"'
+
+  Scenario: Renovate leaves the rendered action alone
+    Given a new git repository
+    And the project "local-action-renovate"
+    When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
+    Then the exit code is 0
+    And the file ".github/renovate.json5" contains ".github/actions/agnix/action.yml"
+
+  Scenario: with a workflow of its own, a change to the action runs the job that calls it
+    Given a new git repository
+    And the project "local-action-separate"
+    When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
+    Then the exit code is 0
+    And the file ".github/workflows/scan-agnix.yml" contains "needs.changes.outputs.workflows == 'true' || needs.changes.outputs.skills == 'true'"

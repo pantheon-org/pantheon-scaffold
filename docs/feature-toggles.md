@@ -174,7 +174,7 @@ script names a tool outside its comments whose builtin is not an owner.
 | `agnix` | `agnix` | the local run of the agnix scripts |
 | `hk` | `hk` | the hooks and the `setup` and `check` tasks |
 | `yq` | `hk`, `inline-scripts` | the `yamllint` hook step, and `check-inline-scripts.sh` |
-| `shellcheck` | `actionlint`, `hk` | actionlint shells out to it, and the `shellcheck` hook step |
+| `shellcheck` | `actionlint`, `hk`, `inline-scripts` with `options.localActions` | actionlint shells out to it, the `shellcheck` hook step, and `check-action-shell.sh` |
 | `jq` | `agnix`, `ctxharness`, `inline-scripts`, `issue-review`, `plumber`, `release-automerge`, `release-bump`, `release-please`, `rulesets`, `secrets` | the scripts that call it |
 | `pkl`, the runner | always | the runner starts pkl, and `scaffold-check` and `upgrade` run the runner |
 

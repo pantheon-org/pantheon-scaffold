@@ -101,7 +101,16 @@ fn expected_a() -> Vec<Expected> {
             ],
             true,
         ),
-        e("aislop", &[], vec![wf("aislop.yml")], true),
+        e(
+            "aislop",
+            &[],
+            vec![
+                wf("aislop.yml"),
+                ".github/aislop/package-lock.json".into(),
+                ".github/aislop/package.json".into(),
+            ],
+            true,
+        ),
         e("audit-skill", &[], vec![wf("audit-skill.yml")], true),
         // Rendered only when `options.backlogIssue` is on, like `actions-lock`: the full render here leaves the option off, so leaving the
         // builtin out removes nothing. `backlog_issue.rs` covers the option on and its error.
@@ -426,7 +435,7 @@ const READ_PRESENCE: [&str; 7] = [
 fn leaving_a_builtin_out_removes_what_it_owns_changes_only_dependabot_yml_and_the_files_that_read_presence_and_adds_nothing()
  {
     let full = render(&[], "");
-    assert_eq!(full.len(), 84);
+    assert_eq!(full.len(), 86);
     for entry in expected() {
         let mut without = vec![entry.name];
         without.extend(entry.also);

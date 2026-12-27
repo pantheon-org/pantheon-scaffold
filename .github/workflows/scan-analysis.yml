@@ -60,6 +60,11 @@
 # Runs on every pull request with its job gated on code changes (a documentation-only
 # diff skips it) at the job level, so the required check still reports.
 #
+# aislop and its dependencies come from .github/aislop/package-lock.json, checked
+# against the hashes in it, with install scripts off. It is installed outside the
+# checkout, so the repository's own npm settings do not apply and aislop does not
+# scan its own packages.
+#
 # plumber
 #
 # CI/CD security scan of this repository's GitHub Actions workflows (unpinned
@@ -207,10 +212,16 @@ jobs:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         persist-credentials: false
-    - name: aislop ci
-      uses: scanaislop/aislop@6b2f3fb4eea73fa557167f7b63a71145765887b3 # v0.25.1
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
       with:
-        format: human
+        node-version: 24
+    - name: Install aislop from the lockfile
+      run: |-
+        mkdir -p "$RUNNER_TEMP/aislop"
+        cp .github/aislop/package.json .github/aislop/package-lock.json "$RUNNER_TEMP/aislop/"
+        cd "$RUNNER_TEMP/aislop" && npm ci --ignore-scripts --no-audit --no-fund
+    - name: aislop ci
+      run: '"$RUNNER_TEMP/aislop/node_modules/.bin/aislop" ci . --human'
   plumber:
     name: Plumber Score
     runs-on: ubuntu-24.04

@@ -1,0 +1,34 @@
+# Rendered by pantheon-scaffold from presets/own-actions.pkl: change it there, not in this file.
+# Downloads a tool an earlier job built and checks it against the digest that job put in its outputs, before anything runs it (#914).
+# A job that cannot write builds the tool; the jobs that can write run only what passes here. The job checks out first.
+name: download-tool
+description: Download a built tool and check its digest before it can run
+
+inputs:
+  name:
+    description: The name of the artifact that holds the tool
+    required: true
+  path:
+    description: The folder to download into
+    required: true
+  digests:
+    description: One line per binary, `<sha256>  <file>`, the file named relative to `path`
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      with:
+        name: ${{ inputs.name }}
+        path: ${{ inputs.path }}
+    - name: Check that the tool is the one that was built
+      shell: bash
+      env:
+        TOOL_DIR: ${{ inputs.path }}
+        DIGESTS: ${{ inputs.digests }}
+      run: |
+        cd "$TOOL_DIR" || exit 1
+        lines="$(printf '%s\n' "$DIGESTS" | sed '/^$/d')"
+        printf '%s\n' "$lines" | sha256sum --check --strict -
+        printf '%s\n' "$lines" | awk '{ print $2 }' | xargs chmod +x

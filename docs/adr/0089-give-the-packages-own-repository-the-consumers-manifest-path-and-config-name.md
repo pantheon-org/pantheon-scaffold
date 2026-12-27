@@ -1,4 +1,4 @@
-# ADR-0087: Give the package's own repository the consumers' manifest path and config name
+# ADR-0089: Give the package's own repository the consumers' manifest path and config name
 
 - **Status:** Proposed
 - **Date:** 2026-12-26

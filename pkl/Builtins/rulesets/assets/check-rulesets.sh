@@ -263,7 +263,7 @@ workflow_key() {
     ci-rust) echo rust-ci ;;
     scan-secrets) echo secret-scan ;;
     # These keys start with a group already, so their file names did not change.
-    pr-agent | pr-auto-rebase | pr-conflict-label | pr-issue | release-automerge | release-bump | release-dry-run | release-please) echo "$1" ;;
+    pr-agent | pr-auto-rebase | pr-conflict-label | pr-issue | release-automerge | release-bump | release-command | release-dry-run | release-hold | release-please) echo "$1" ;;
     ci-* | pr-* | release-* | repo-* | scan-*) echo "${1#*-}" ;;
     *) echo "$1" ;;
   esac
@@ -338,6 +338,13 @@ if [ "${#files[@]}" -gt 0 ] && [ -d "$workflows_dir" ]; then
       fi
     done <<< "$contexts"
   done
+fi
+
+# The Release hold check blocks the merge button of a paused release only where a ruleset requires it (#988).
+required=""
+[ "${#files[@]}" -eq 0 ] || required="$(jq -r '.rules[]? | select(.type == "required_status_checks") | .parameters.required_status_checks[]? | .context // empty' "${files[@]}" 2> /dev/null)"
+if [ "${#files[@]}" -gt 0 ] && [ -f "$workflows_dir/release-hold.yml" ] && ! grep -qxF "Release hold" <<< "$required"; then
+  warn "no ruleset file under $dir requires \"Release hold\": the merge button of a paused release is not blocked. Add it to the required status checks of main"
 fi
 
 if [ "$live" = true ]; then

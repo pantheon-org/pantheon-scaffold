@@ -293,7 +293,9 @@ fn the_four_config_files_are_the_pinned_pantheon_adr_files_apart_from_the_labels
             )
         } else if path == ".github/labels.txt" {
             // The `conflict` line is the pr-conflict-label Builtin's, which pantheon-adr's copy does not have.
-            let (text, _) = without_lines_containing(text, &["conflict|b60205|"]);
+            // The `release-paused` line is release-automerge's, which pantheon-adr's copy does not have either.
+            let (text, _) =
+                without_lines_containing(text, &["conflict|b60205|", "release-paused|fbca04|"]);
             (
                 format!("{text}{}", LABELS_REMOVED.concat()),
                 LABELS_REMOVED.len(),

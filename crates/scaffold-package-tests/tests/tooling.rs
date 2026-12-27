@@ -93,6 +93,7 @@ fn the_tooling_files_are_the_nine_shared_scripts_check_toolchain_version_sh_the_
             ".github/scripts/label-conflicts.sh",
             ".github/scripts/pr-agent-served-by.sh",
             ".github/scripts/release-automerge.sh",
+            ".github/scripts/release-command.sh",
             ".github/scripts/scaffold-check-comment.sh",
             ".github/scripts/set-issue-fields.sh",
             ".github/scripts/sync-labels.sh",

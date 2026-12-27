@@ -11,6 +11,7 @@ import "../../Presence.pkl"
 import "../backlog-issue/Builtin.pkl" as backlogIssue
 import "../pr-conflict-label/Builtin.pkl" as prConflictLabel
 import "../agent-policy/Builtin.pkl" as agentPolicy
+import "../release-automerge/Builtin.pkl" as releaseAutomerge
 import "../../WorkflowNames.pkl"
 
 /// Creates the labels Dependabot applies, from .github/labels.txt, and deletes the labels the
@@ -78,6 +79,7 @@ function workflowFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> 
       + (if ((opts.backlogIssue && Presence.forOptions(opts).has("backlog-issue")) || Presence.forOptions(opts).has("issue-review")) backlogIssue.labelLine else "")
       + (if (Presence.forOptions(opts).has("pr-conflict-label")) prConflictLabel.labelLine else "")
       + (if (opts.agentPolicy && Presence.forOptions(opts).has("agent-policy")) agentPolicy.labelLine else "")
+      + (if (Presence.forOptions(opts).has("release-automerge")) releaseAutomerge.labelLine else "")
   }
   [".github/labels.retired.txt"] = new GenFiles.GenFile { content = read("assets/labels.retired.txt").text }
 }

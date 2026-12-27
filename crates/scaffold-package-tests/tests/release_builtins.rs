@@ -477,3 +477,21 @@ fn release_workflow_name_is_refused_where_it_cannot_be_used() {
         "releaseWorkflowName",
     );
 }
+
+/// #986: the release commands and the hold check come with release-automerge. A comment never cancels a running release, and the
+/// script gets the same release type files as the Monday merge.
+#[test]
+fn release_automerge_brings_the_release_commands_and_the_hold_check() {
+    let files = render("binary = false");
+    let commands = text(&files, workflow_path!("release-command.yml"));
+    assert!(commands.contains("types:\n    - created"), "{commands}");
+    assert!(commands.contains("group: release-automerge"), "{commands}");
+    assert!(!commands.contains("cancel-run"), "{commands}");
+    assert!(
+        commands.contains("run: bash .github/scripts/release-command.sh"),
+        "{commands}"
+    );
+    let hold = text(&files, workflow_path!("release-hold.yml"));
+    assert!(hold.contains("name: Release hold"), "{hold}");
+    assert!(hold.contains("- unlabeled"), "{hold}");
+}

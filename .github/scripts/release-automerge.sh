@@ -24,14 +24,23 @@
 #
 # A release PR whose branch is behind main is rebased and merged in the same run, not left to the next one: the schedule is weekly,
 # so a deferred merge is a week away (#341). The checks of the rebased head are the ones the wait below watches.
+#
+# A release PR with the `release-paused` label is held (#987): it is not rebased or merged. The label is read again just before the
+# merge, so a hold set while the checks run is honoured. A release PR is one whose head branch is in this repository, never a fork's.
+# Env: RELEASE_PR_NUMBER (optional) limits the run to that release PR, for the /release command.
 
 set -euo pipefail
 
 # The release-please head branch starts with release-please--branches--main and may
 # carry a component suffix, so match by prefix instead of passing --head.
+only=""
+if [ -n "${RELEASE_PR_NUMBER:-}" ]; then
+  [[ "$RELEASE_PR_NUMBER" =~ ^[0-9]+$ ]] || { echo "::error::RELEASE_PR_NUMBER is not a number."; exit 1; }
+  only=" | select(.number == $RELEASE_PR_NUMBER)"
+fi
 pr=$(gh pr list --repo "$GH_REPO" --state open \
-  --json number,title,mergeStateStatus,isDraft,headRefName \
-  --jq '[.[] | select(.headRefName | startswith("release-please--branches--main"))][0] // empty')
+  --json number,title,mergeStateStatus,isDraft,headRefName,isCrossRepository,labels \
+  --jq '[.[] | select(.headRefName | startswith("release-please--branches--main")) | select(.isCrossRepository | not)'"$only"'][0] // empty')
 
 if [ -z "$pr" ]; then
   echo "No open release PR found." | tee -a "$GITHUB_STEP_SUMMARY"
@@ -46,6 +55,16 @@ echo "Found release PR #$number (mergeStateStatus=$state, draft=$draft)"
 if [ "$draft" = "true" ]; then
   echo "PR #$number is a draft; skipping." | tee -a "$GITHUB_STEP_SUMMARY"
   exit 0
+fi
+
+hold_label="release-paused"
+held() {
+  echo "PR #$number is paused (label $hold_label); not merging. Comment /resume on it to release it." | tee -a "$GITHUB_STEP_SUMMARY"
+  exit 0
+}
+
+if jq -e --arg label "$hold_label" 'any(.labels[]?; .name == $label)' <<<"$pr" > /dev/null; then
+  held
 fi
 
 read_gh() { GH_TOKEN="${CHECKS_TOKEN:-$GH_TOKEN}" gh "$@"; }
@@ -183,6 +202,12 @@ while IFS= read -r file; do
 done <<<"$files"
 if [ "$outside" -ne 0 ]; then
   refuse "changes files outside the release files"
+fi
+
+# The checks took a while: a hold set meanwhile still counts.
+labels="$(gh pr view "$number" --repo "$GH_REPO" --json labels --jq '.labels[].name')"
+if grep -qxF -- "$hold_label" <<<"$labels"; then
+  held
 fi
 
 gh pr merge "$number" --repo "$GH_REPO" --squash --delete-branch

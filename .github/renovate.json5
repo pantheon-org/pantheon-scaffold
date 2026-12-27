@@ -118,6 +118,8 @@
         ".github/workflows/pr-auto-rebase.yml",
         ".github/workflows/pr-conflict-label.yml",
         ".github/workflows/release-automerge.yml",
+        ".github/workflows/release-command.yml",
+        ".github/workflows/release-hold.yml",
         ".github/workflows/release-bump.yml",
         ".github/workflows/ci-commit-types.yml",
         ".github/workflows/pr-conventional-commits.yml",

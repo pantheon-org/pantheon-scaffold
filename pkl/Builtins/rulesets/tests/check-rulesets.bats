@@ -328,3 +328,20 @@ YAML
   assert_output_has "::warning::no ruleset files under .github/rulesets"
   assert_file_has "$GITHUB_STEP_SUMMARY" "No ruleset files under"
 }
+
+@test "check-rulesets: warns when no ruleset requires Release hold although the workflow exists" {
+  ruleset protect-main "$(required_file '{ "context": "Shell tests" }')"
+  write_file ".github/workflows/shell-tests.yml" "$(shell_tests_workflow)"
+  write_file ".github/workflows/release-hold.yml" $'name: hold\n'
+  run bash "$SCRIPTS/check-rulesets.sh"
+  [ "$status" -eq 0 ]
+  assert_output_has 'requires "Release hold"'
+}
+
+@test "check-rulesets: is quiet when a ruleset requires Release hold" {
+  ruleset protect-main "$(required_file '{ "context": "Release hold" }')"
+  write_file ".github/workflows/release-hold.yml" $'name: hold\njobs:\n  release-hold:\n    name: Release hold\n'
+  run bash "$SCRIPTS/check-rulesets.sh"
+  [ "$status" -eq 0 ]
+  [[ "$output" != *'requires "Release hold"'* ]]
+}

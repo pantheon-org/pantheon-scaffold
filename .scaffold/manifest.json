@@ -208,7 +208,7 @@
     },
     ".github/labels.txt": {
       "class": "owned",
-      "hash": "11901830720cae178b05f3a57ee10ce11d1f0c9878581daa6520c69e4eb96f02",
+      "hash": "7bc7d55b40288b923abe13f84f1480908c0109c87aca5612b5d75b41d20637ef",
       "builtins": [
         "sync-labels"
       ]
@@ -222,7 +222,7 @@
     },
     ".github/renovate.json5": {
       "class": "owned",
-      "hash": "0e9868f02b26347605fc6334238eb5f97886f82dff2cec71b2601b87f6444578",
+      "hash": "1cb7f341aac09ee744cc711d5e2486c6273a50f2d8c80b1dc040d89a4bcead91",
       "builtins": [
         "renovate"
       ]
@@ -359,7 +359,7 @@
     },
     ".github/scripts/check-rulesets.sh": {
       "class": "owned",
-      "hash": "c19735bfcd334b8eebd8550c04e5b171aa13890f530ccd3784420afd75597ad9",
+      "hash": "52ff3ae5fb851d59e213f2c954d3a1f57fc9de4481a4e22391f5adb1bea5eb2b",
       "builtins": [
         "rulesets"
       ]
@@ -450,7 +450,7 @@
     },
     ".github/scripts/release-automerge.sh": {
       "class": "owned",
-      "hash": "99473abfdd7c4d8ba4ef2baa84cc67904a7d6e08fce978cc0771ad3b914a8401",
+      "hash": "b925ed561f6457269a978982101ad4ceb06eeb16aff2c38f2f10cb04f64b2aaa",
       "builtins": [
         "release-automerge"
       ]
@@ -460,6 +460,13 @@
       "hash": "d8957997809f1763abd3fb4ae71893f4d8f2074c4a37d84599b4cdde2f4bb3ff",
       "builtins": [
         "release-bump"
+      ]
+    },
+    ".github/scripts/release-command.sh": {
+      "class": "owned",
+      "hash": "a70f6bdb268d9fab95d4b14de3355c00bee92d2cd0a89ac8b4e97a71eb7beb62",
+      "builtins": [
+        "release-automerge"
       ]
     },
     ".github/scripts/scaffold-check-comment.sh": {
@@ -547,7 +554,7 @@
     },
     ".github/workflows/pr-checks-summary.yml": {
       "class": "owned",
-      "hash": "548638d7f8f57758d122d00b265e67a69562157cc4b60b3b51fbb7ce42869ca5",
+      "hash": "f773ced0aa66024d6818d3e54232e7e90ca38b3b2209b27ec874ab715b5a00a9",
       "builtins": [
         "checks-summary"
       ]
@@ -585,6 +592,20 @@
       "hash": "90f6e8ff49c9f8248a6f68e7347effdd06ebef91f67bfed9af0bd02fa758db56",
       "builtins": [
         "release-bump"
+      ]
+    },
+    ".github/workflows/release-command.yml": {
+      "class": "owned",
+      "hash": "ba29c2c8d9d0f264e24a446d095fca631729284f013bc302c4c361101c915ffa",
+      "builtins": [
+        "release-automerge"
+      ]
+    },
+    ".github/workflows/release-hold.yml": {
+      "class": "owned",
+      "hash": "e9b622ef03f1908f579e3dfd2b712f5614c13a3553db2cddd319974b57176b45",
+      "builtins": [
+        "release-automerge"
       ]
     },
     ".github/workflows/release-please.yml": {

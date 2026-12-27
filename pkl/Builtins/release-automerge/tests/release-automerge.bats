@@ -17,6 +17,7 @@ setup() {
   stub gh '
 case "$*" in
   "pr list"*) printf "%s" "$RELEASE_PR" ;;
+  "pr view"*"--json labels"*) printf "%s\n" "${LABELS_NOW:-}" ;;
   "pr view"*) [ -z "$PR_FILES" ] || printf "%s\n" "$PR_FILES" ;;
   "api repos/owner/name/commits/main --jq .sha") printf "%s\n" "$MAIN_SHA" ;;
   "api repos/owner/name/actions/workflows/ci.yml/runs?branch=main&event=push&per_page=1 --jq "*)
@@ -233,8 +234,8 @@ esac'
 @test "release-automerge: reads the changed files after the checks pass and before it merges" {
   RELEASE_PR="$(release_pr CLEAN)" run bash "$SCRIPTS/release-automerge.sh"
   [ "$status" -eq 0 ]
-  [ "$(grep -n "pr checks 7 --repo owner/name --watch" "$CALLS_LOG" | cut -d: -f1)" -lt "$(grep -n "pr view 7" "$CALLS_LOG" | cut -d: -f1)" ]
-  [ "$(grep -n "pr view 7" "$CALLS_LOG" | cut -d: -f1)" -lt "$(grep -n "pr merge" "$CALLS_LOG" | cut -d: -f1)" ]
+  [ "$(grep -n "pr checks 7 --repo owner/name --watch" "$CALLS_LOG" | cut -d: -f1)" -lt "$(grep -n "pr view 7 .*--json files" "$CALLS_LOG" | cut -d: -f1)" ]
+  [ "$(grep -n "pr view 7 .*--json files" "$CALLS_LOG" | cut -d: -f1)" -lt "$(grep -n "pr merge" "$CALLS_LOG" | cut -d: -f1)" ]
 }
 
 @test "release-automerge: refuses a release pull request that changes a file outside the release files" {
@@ -347,4 +348,32 @@ esac'
   RELEASE_PR="$(release_pr CLEAN)" run bash "$SCRIPTS/release-automerge.sh"
   [ "$status" -eq 0 ]
   assert_called "pr merge 7"
+}
+
+@test "release-automerge: does not merge or rebase a paused release pull request" {
+  RELEASE_PR='{"number":7,"mergeStateStatus":"BEHIND","isDraft":false,"labels":[{"name":"release-paused"}]}' run bash "$SCRIPTS/release-automerge.sh"
+  [ "$status" -eq 0 ]
+  assert_output_has "PR #7 is paused (label release-paused); not merging."
+  assert_file_has "$GITHUB_STEP_SUMMARY" "PR #7 is paused"
+  refute_called "gh pr update-branch"
+  refute_called "gh pr merge"
+}
+
+@test "release-automerge: a pause set while the checks ran stops the merge" {
+  RELEASE_PR="$(release_pr CLEAN)" LABELS_NOW="release-paused" run bash "$SCRIPTS/release-automerge.sh"
+  [ "$status" -eq 0 ]
+  assert_output_has "PR #7 is paused"
+  refute_called "gh pr merge"
+}
+
+@test "release-automerge: never picks a release branch of a fork" {
+  run bash "$SCRIPTS/release-automerge.sh"
+  [ "$status" -eq 0 ]
+  assert_called "select(.isCrossRepository | not)"
+}
+
+@test "release-automerge: RELEASE_PR_NUMBER limits the run to that pull request" {
+  RELEASE_PR_NUMBER=7 run bash "$SCRIPTS/release-automerge.sh"
+  [ "$status" -eq 0 ]
+  assert_called "select(.number == 7)"
 }

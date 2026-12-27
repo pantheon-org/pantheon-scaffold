@@ -24,7 +24,7 @@ local function config(absent: List<String>): String =
     if (line.startsWith("#") && !acc.first.isEmpty && acc.first.contains("[tools]")) Pair(acc.first, acc.second.add(line))
     else if (absent.any((n) -> line.startsWith("\"npm:\(n)\""))) Pair(acc.first, List())
     else Pair(acc.first + acc.second + List(line), List())
-  ).first.join("\n")
+  ).first.join("\n").trimEnd() + "\n"
 
 /// `mise.lock` without the blocks of the absent Builtins. A tool's options table follows its block, so it goes with it.
 local function lock(absent: List<String>): String =

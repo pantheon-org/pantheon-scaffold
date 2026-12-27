@@ -160,16 +160,16 @@ fn with_the_locked_install(text: &str) -> String {
     )
     .expect("valid");
     let locked = concat!(
-        "      - uses: actions/setup-node@0000000000000000000000000000000000000000\n",
-        "        with:\n          node-version: 24\n",
         "      - uses: jdx/mise-action@0000000000000000000000000000000000000000\n",
         "        with:\n          version: MISE\n          install: false\n          cache: false\n",
         "      - name: Install aislop from the mise lock\n",
-        "        env:\n          MISE_TRUSTED_CONFIG_PATHS: ${{ runner.temp }}/aislop\n",
+        "        env:\n          MISE_TRUSTED_CONFIG_PATHS: ${{ runner.temp }}/ci-mise\n",
         "        run: |-\n",
-        "          cp -R .github/aislop \"$RUNNER_TEMP/aislop\"\n",
-        "          mise -C \"$RUNNER_TEMP/aislop\" install --locked\n",
-        "          bin=\"$(mise -C \"$RUNNER_TEMP/aislop\" which aislop)\"\n",
+        "          cp -R .github/mise \"$RUNNER_TEMP/ci-mise\"\n",
+        "          mise -C \"$RUNNER_TEMP/ci-mise\" install --locked node npm:aislop\n",
+        "          node=\"$(mise -C \"$RUNNER_TEMP/ci-mise\" which node)\"\n",
+        "          dirname \"$node\" >> \"$GITHUB_PATH\"\n",
+        "          bin=\"$(mise -C \"$RUNNER_TEMP/ci-mise\" which aislop)\"\n",
         "          echo \"AISLOP_BIN=$bin\" >> \"$GITHUB_ENV\"\n",
         "      - name: aislop ci\n        run: '\"$AISLOP_BIN\" ci . --human'\n",
     )

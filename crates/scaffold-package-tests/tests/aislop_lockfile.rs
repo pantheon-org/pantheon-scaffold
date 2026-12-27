@@ -7,9 +7,9 @@ use serde_json::Value;
 
 const COMPOSITION: &str = "workflows { ...Builtins.standardWorkflows(options) }\nfiles {\n  ...Builtins.standardFiles(options)\n  ...Builtins.baseFiles(options)\n  ...Builtins.toolingFiles(options)\n}";
 
-const CONFIG: &str = ".github/aislop/mise.toml";
-const LOCK: &str = ".github/aislop/mise.lock";
-const GRAPH: &str = ".github/aislop/.mise/locks/npm-aislop";
+const CONFIG: &str = ".github/mise/mise.toml";
+const LOCK: &str = ".github/mise/mise.lock";
+const GRAPH: &str = ".github/mise/.mise/locks/npm-aislop";
 
 /// The one release of a dependency that mise's trust policy would refuse, named with its version (ADR-0091).
 const TRUSTED_BY_HAND: &str = "trust_policy_excludes = [\"expo-doctor@1.20.6\"]";
@@ -73,9 +73,9 @@ fn the_job_installs_with_mise_from_the_lock_outside_the_checkout_and_runs_that_c
         let text = content(&contract, workflow);
         for wanted in [
             "jdx/mise-action@",
-            "cp -R .github/aislop \"$RUNNER_TEMP/aislop\"",
-            "mise -C \"$RUNNER_TEMP/aislop\" install --locked",
-            "mise -C \"$RUNNER_TEMP/aislop\" which aislop",
+            "cp -R .github/mise \"$RUNNER_TEMP/ci-mise\"",
+            "mise -C \"$RUNNER_TEMP/ci-mise\" install --locked node npm:aislop",
+            "mise -C \"$RUNNER_TEMP/ci-mise\" which aislop",
             "\"$AISLOP_BIN\" ci . --human",
         ] {
             assert!(text.contains(wanted), "{workflow}: no {wanted}\n{text}");
@@ -94,18 +94,29 @@ fn the_job_installs_with_mise_from_the_lock_outside_the_checkout_and_runs_that_c
 }
 
 #[test]
-fn the_config_the_lock_and_the_graph_are_owned_by_the_aislop_builtin() {
+fn the_config_and_lock_are_shared_and_the_graph_is_the_builtins_own() {
     let contract = render("");
     let [graph_lock, package] = graph(&contract);
-    let paths = [CONFIG, LOCK, &graph_lock, &package];
-    for path in paths {
+    for (path, builtins) in [
+        (CONFIG, serde_json::json!(["aislop", "ctxharness"])),
+        (LOCK, serde_json::json!(["aislop", "ctxharness"])),
+        (graph_lock.as_str(), serde_json::json!(["aislop"])),
+        (package.as_str(), serde_json::json!(["aislop"])),
+    ] {
         let found = file(&contract, path).unwrap_or_else(|| panic!("{path} is not rendered"));
         assert_eq!(found["class"], "owned", "{path}");
-        assert_eq!(found["builtins"], serde_json::json!(["aislop"]), "{path}");
+        assert_eq!(found["builtins"], builtins, "{path}");
     }
     let without = render("without { \"aislop\" }");
-    for path in paths {
+    for path in [&graph_lock, &package] {
         assert!(file(&without, path).is_none(), "{path}");
+    }
+    for path in [CONFIG, LOCK] {
+        assert!(!content(&without, path).contains("aislop"), "{path}");
+    }
+    let neither = render("without { \"aislop\"; \"ctxharness\" }");
+    for path in [CONFIG, LOCK] {
+        assert!(file(&neither, path).is_none(), "{path}");
     }
 }
 
@@ -166,4 +177,29 @@ fn renovate_leaves_the_rendered_copy_alone() {
     let contract = render("updater = \"renovate\"");
     let config = content(&contract, ".github/renovate.json5");
     assert!(config.contains(&format!("\"{CONFIG}\"")), "{config}");
+}
+
+#[test]
+fn node_and_mise_have_one_version_and_no_job_sets_up_node_its_own_way() {
+    let contract = render("");
+    let tools = std::fs::read_to_string(root().join("pkl/Tools.pkl")).unwrap();
+    let node = content(&contract, CONFIG)
+        .split("\nnode = \"")
+        .nth(1)
+        .and_then(|rest| rest.split('"').next())
+        .expect("mise.toml pins node");
+    assert!(
+        tools.contains(&format!("const node: String = \"{node}\"")),
+        "{node}"
+    );
+    let workflow = content(&contract, workflow_path!("scan-analysis.yml"));
+    assert!(!workflow.contains("actions/setup-node@"), "{workflow}");
+    let steps = workflow.matches("jdx/mise-action@").count();
+    let version = tools
+        .split("const mise: String = \"")
+        .nth(1)
+        .and_then(|rest| rest.split('"').next())
+        .unwrap();
+    assert!(steps >= 2);
+    assert!(workflow.matches(&format!("version: {version}")).count() >= steps);
 }

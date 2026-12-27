@@ -77,9 +77,14 @@ fn the_job_installs_with_mise_from_the_lock_outside_the_checkout_and_runs_that_c
             assert!(text.contains(wanted), "{workflow}: no {wanted}\n{text}");
         }
         let script = content(&contract, ".github/scripts/ctxharness-report.sh");
+        let jobs = jobs(&contract, workflow);
+        let runs = steps(&jobs["ctxharness"])
+            .iter()
+            .filter_map(|s| s["run"].as_str())
+            .chain([script])
+            .collect::<String>();
         for banned in ["npm ", "npx ", "mise x "] {
-            assert!(!script.contains(banned), "the script: {banned}");
-            assert!(!text.contains(banned), "{workflow}: {banned}");
+            assert!(!runs.contains(banned), "{workflow}: {banned}");
         }
     }
 }

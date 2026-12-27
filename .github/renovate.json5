@@ -144,7 +144,7 @@
         ".mise.toml",
         "rust-toolchain.toml",
         ".github/aislop/package.json",
-        ".github/ctxharness/package.json"
+        ".github/ctxharness/mise.toml"
       ],
       "enabled": false
     },

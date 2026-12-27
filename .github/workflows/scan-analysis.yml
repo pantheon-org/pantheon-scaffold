@@ -109,9 +109,9 @@
 # opens missing issues, refreshes the log when it changed and closes an issue once
 # that kind passes. A fork or Dependabot pull request files nothing.
 #
-# ctxharness and its dependencies come from .github/ctxharness/package-lock.json,
-# checked against the hashes in it, with install scripts off, and are installed
-# outside the checkout. The job that runs them can only read. The steps that write
+# mise installs ctxharness and its dependencies from .github/ctxharness/ (mise.lock
+# and the dependency graph under .mise/locks/), checked against the hashes there,
+# with install scripts off, from a copy outside the checkout. The job that runs them can only read. The steps that write
 # with a token run in a second job, on a fresh checkout, so no installed package can
 # change a script before it runs with that token.
 #
@@ -305,15 +305,22 @@ jobs:
     - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
       with:
         node-version: 22
-    - name: Install ctxharness from the lockfile
+    - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
+      with:
+        version: 2026.10.25
+        install: false
+        cache: false
+    - name: Install ctxharness from the mise lock
       run: |-
-        mkdir -p "$RUNNER_TEMP/ctxharness"
-        cp .github/ctxharness/package.json .github/ctxharness/package-lock.json "$RUNNER_TEMP/ctxharness/"
-        cd "$RUNNER_TEMP/ctxharness" && npm ci --ignore-scripts --no-audit --no-fund
+        cp -R .github/ctxharness "$RUNNER_TEMP/ctxharness"
+        mise -C "$RUNNER_TEMP/ctxharness" install --locked
+        bin="$(mise -C "$RUNNER_TEMP/ctxharness" which ctxharness)"
+        echo "CTXHARNESS_BIN=$bin" >> "$GITHUB_ENV"
+      env:
+        MISE_TRUSTED_CONFIG_PATHS: ${{ runner.temp }}/ctxharness
     - name: Check the agent docs
       run: bash .github/scripts/ctxharness-report.sh comment.md
       env:
-        CTXHARNESS_BIN: ${{ runner.temp }}/ctxharness/node_modules/.bin/ctxharness
         CTXHARNESS_VERSION: 0.6.0
         RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         CTXHARNESS_STATE_DIR: ctxharness-state

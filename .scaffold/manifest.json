@@ -150,16 +150,30 @@
         "commit-types"
       ]
     },
-    ".github/ctxharness/package-lock.json": {
+    ".github/ctxharness/.mise/locks/npm-ctxharness/0.6.0/aube-lock.yaml": {
       "class": "owned",
-      "hash": "b294e8324be5a33ec867e25c16e993d7c2a9354a6a8632c6e470f2329337c3cb",
+      "hash": "9675b75663801eac3573b2460c4e261f6067c0fb0c77b6f0eb42e0c3895176f6",
       "builtins": [
         "ctxharness"
       ]
     },
-    ".github/ctxharness/package.json": {
+    ".github/ctxharness/.mise/locks/npm-ctxharness/0.6.0/package.json": {
       "class": "owned",
-      "hash": "20dc8a01456c6cf3b32b80003c695f6106b32e50166eea8303cf161cd623e566",
+      "hash": "8e8e1b77cb2309f19feb0c42ed5809b767bab57e206e850e857e4ca166ff65b6",
+      "builtins": [
+        "ctxharness"
+      ]
+    },
+    ".github/ctxharness/mise.lock": {
+      "class": "owned",
+      "hash": "e11bcc3f76dcf4c99d508f52a0e0495891a90af2dd93c419c26c9dfff9b0040f",
+      "builtins": [
+        "ctxharness"
+      ]
+    },
+    ".github/ctxharness/mise.toml": {
+      "class": "owned",
+      "hash": "4d20c238a3840fd2530c411a3eb980209118975925bcaf8cb15ca0cb87cd2f97",
       "builtins": [
         "ctxharness"
       ]
@@ -194,7 +208,7 @@
     },
     ".github/renovate.json5": {
       "class": "owned",
-      "hash": "6d94dbe88e3d6c948ecf1ccad43ae9a55cb2e52d6d642f1a790ada97f091e5dc",
+      "hash": "53b79b6f6535ebe9915eced6a8158d25bfdd44a4875b34877dcb14c006c1d10c",
       "builtins": [
         "renovate"
       ]
@@ -600,7 +614,7 @@
     },
     ".github/workflows/scan-analysis.yml": {
       "class": "owned",
-      "hash": "552eff730d5e88258180ced00e6d887723f5473c1e49081f1ebd05d901f06e96",
+      "hash": "3b495f3499031ce984ccde443d7b54952258ebb749ca7143e60c3a4a8d26a3a8",
       "builtins": [
         "zizmor",
         "agnix",

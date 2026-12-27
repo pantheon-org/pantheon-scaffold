@@ -141,6 +141,17 @@ fn with_agnix_permissions_on_the_job(text: &str) -> String {
     )
 }
 
+/// `Tools.mise`, the mise version the rendered jobs install.
+fn mise_version() -> String {
+    let tools = std::fs::read_to_string(root().join("pkl/Tools.pkl")).unwrap();
+    tools
+        .split("const mise: String = \"")
+        .nth(1)
+        .and_then(|rest| rest.split('"').next())
+        .expect("Tools.pkl names mise")
+        .to_owned()
+}
+
 /// The pinned upstream copy of `aislop.yml` sets Node up and runs aislop through `npx`. The Builtin has mise install it from a lock
 /// instead (#949, #976), so make that change to the copy before comparing. Other workflows are returned unchanged.
 fn with_the_locked_install(text: &str) -> String {
@@ -162,8 +173,8 @@ fn with_the_locked_install(text: &str) -> String {
         "          echo \"AISLOP_BIN=$bin\" >> \"$GITHUB_ENV\"\n",
         "      - name: aislop ci\n        run: '\"$AISLOP_BIN\" ci . --human'\n",
     )
-    .replace("MISE", &tool("mise"));
-    steps.replace(text, regex::NoExpand(locked)).into_owned()
+    .replace("version: MISE", &format!("version: {}", mise_version()));
+    steps.replace(text, regex::NoExpand(&locked)).into_owned()
 }
 
 // Each rendering is compared with the pinned copy of the repository it stands for: P.1, the comments a tool acts on, job ids and names.

@@ -64,8 +64,10 @@ fn the_tooling_files_are_the_nine_shared_scripts_check_toolchain_version_sh_the_
         got,
         [
             ".claude/settings.json",
-            ".github/aislop/package-lock.json",
-            ".github/aislop/package.json",
+            ".github/aislop/.mise/locks/npm-aislop/0.25.1~47cfe087/aube-lock.yaml",
+            ".github/aislop/.mise/locks/npm-aislop/0.25.1~47cfe087/package.json",
+            ".github/aislop/mise.lock",
+            ".github/aislop/mise.toml",
             ".github/ctxharness/.mise/locks/npm-ctxharness/0.6.0/aube-lock.yaml",
             ".github/ctxharness/.mise/locks/npm-ctxharness/0.6.0/package.json",
             ".github/ctxharness/mise.lock",

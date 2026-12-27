@@ -141,8 +141,8 @@ fn with_agnix_permissions_on_the_job(text: &str) -> String {
     )
 }
 
-/// The pinned upstream copy of `aislop.yml` sets Node up and runs aislop through `npx`. The Builtin installs it from a lockfile
-/// instead (#949), so make that change to the copy before comparing. Other workflows are returned unchanged.
+/// The pinned upstream copy of `aislop.yml` sets Node up and runs aislop through `npx`. The Builtin has mise install it from a lock
+/// instead (#949, #976), so make that change to the copy before comparing. Other workflows are returned unchanged.
 fn with_the_locked_install(text: &str) -> String {
     let steps = regex::Regex::new(
         r"(?m)^      - uses: actions/setup-node@.*\n(?:(?:        .*|      #.*|)\n)+      - name: aislop ci\n        run: npx .*aislop@.*\n",
@@ -151,12 +151,18 @@ fn with_the_locked_install(text: &str) -> String {
     let locked = concat!(
         "      - uses: actions/setup-node@0000000000000000000000000000000000000000\n",
         "        with:\n          node-version: 24\n",
-        "      - name: Install aislop from the lockfile\n        run: |-\n",
-        "          mkdir -p \"$RUNNER_TEMP/aislop\"\n",
-        "          cp .github/aislop/package.json .github/aislop/package-lock.json \"$RUNNER_TEMP/aislop/\"\n",
-        "          cd \"$RUNNER_TEMP/aislop\" && npm ci --ignore-scripts --no-audit --no-fund\n",
-        "      - name: aislop ci\n        run: '\"$RUNNER_TEMP/aislop/node_modules/.bin/aislop\" ci . --human'\n",
-    );
+        "      - uses: jdx/mise-action@0000000000000000000000000000000000000000\n",
+        "        with:\n          version: MISE\n          install: false\n          cache: false\n",
+        "      - name: Install aislop from the mise lock\n",
+        "        env:\n          MISE_TRUSTED_CONFIG_PATHS: ${{ runner.temp }}/aislop\n",
+        "        run: |-\n",
+        "          cp -R .github/aislop \"$RUNNER_TEMP/aislop\"\n",
+        "          mise -C \"$RUNNER_TEMP/aislop\" install --locked\n",
+        "          bin=\"$(mise -C \"$RUNNER_TEMP/aislop\" which aislop)\"\n",
+        "          echo \"AISLOP_BIN=$bin\" >> \"$GITHUB_ENV\"\n",
+        "      - name: aislop ci\n        run: '\"$AISLOP_BIN\" ci . --human'\n",
+    )
+    .replace("MISE", &tool("mise"));
     steps.replace(text, regex::NoExpand(locked)).into_owned()
 }
 
@@ -421,7 +427,7 @@ fn the_tool_versions_the_workflows_pin_are_the_ones_in_tools_pkl_the_same_ones_m
             .contains(&format!("version: {}", tool("zizmor")))
     );
     let aislop = content(&ADR, workflow_path!("scan-aislop.yml"));
-    assert!(aislop.contains("npm ci --ignore-scripts"), "{aislop}");
+    assert!(aislop.contains("install --locked"), "{aislop}");
     assert!(
         !aislop.contains("npx"),
         "the CLI version is the one the rendered lockfile holds"

@@ -1,4 +1,4 @@
-//! The aislop job installs aislop from a lockfile the package renders, so no run can pick a version nobody has seen (#949).
+//! The aislop job has mise install aislop from a lock the package renders, so no run can pick a version nobody has seen (#949, #976).
 
 use scaffold_core::workflow_path;
 use scaffold_package_tests::pkg::{eval, root};
@@ -7,8 +7,12 @@ use serde_json::Value;
 
 const COMPOSITION: &str = "workflows { ...Builtins.standardWorkflows(options) }\nfiles {\n  ...Builtins.standardFiles(options)\n  ...Builtins.baseFiles(options)\n  ...Builtins.toolingFiles(options)\n}";
 
-const PACKAGE: &str = ".github/aislop/package.json";
-const LOCK: &str = ".github/aislop/package-lock.json";
+const CONFIG: &str = ".github/aislop/mise.toml";
+const LOCK: &str = ".github/aislop/mise.lock";
+const GRAPH: &str = ".github/aislop/.mise/locks/npm-aislop";
+
+/// The one release of a dependency that mise's trust policy would refuse, named with its version (ADR-0091).
+const TRUSTED_BY_HAND: &str = "trust_policy_excludes = [\"expo-doctor@1.20.6\"]";
 
 fn render(options: &str) -> Value {
     let dir = temp_dir();
@@ -38,12 +42,26 @@ fn content<'a>(contract: &'a Value, path: &str) -> &'a str {
         .unwrap()
 }
 
-fn json(contract: &Value, path: &str) -> Value {
-    serde_json::from_str(content(contract, path)).unwrap()
+fn version(contract: &Value) -> &str {
+    content(contract, CONFIG)
+        .split("\"npm:aislop\" = { version = \"")
+        .nth(1)
+        .and_then(|rest| rest.split('"').next())
+        .expect("mise.toml names one exact version")
+}
+
+/// The paths of the dependency graph the lock names.
+fn graph(contract: &Value) -> [String; 2] {
+    let folder = content(contract, LOCK)
+        .split("path = \".mise/locks/npm-aislop/")
+        .nth(1)
+        .and_then(|rest| rest.split('"').next())
+        .expect("the lock names the graph");
+    ["aube-lock.yaml", "package.json"].map(|file| format!("{GRAPH}/{folder}/{file}"))
 }
 
 #[test]
-fn the_job_installs_from_the_lockfile_without_scripts_and_runs_that_copy() {
+fn the_job_installs_with_mise_from_the_lock_outside_the_checkout_and_runs_that_copy() {
     for (options, workflow) in [
         ("", workflow_path!("scan-analysis.yml")),
         (
@@ -54,17 +72,21 @@ fn the_job_installs_from_the_lockfile_without_scripts_and_runs_that_copy() {
         let contract = render(options);
         let text = content(&contract, workflow);
         for wanted in [
-            "cp .github/aislop/package.json .github/aislop/package-lock.json \"$RUNNER_TEMP/aislop/\"",
-            "npm ci --ignore-scripts --no-audit --no-fund",
-            "\"$RUNNER_TEMP/aislop/node_modules/.bin/aislop\" ci . --human",
+            "jdx/mise-action@",
+            "cp -R .github/aislop \"$RUNNER_TEMP/aislop\"",
+            "mise -C \"$RUNNER_TEMP/aislop\" install --locked",
+            "mise -C \"$RUNNER_TEMP/aislop\" which aislop",
+            "\"$AISLOP_BIN\" ci . --human",
         ] {
             assert!(text.contains(wanted), "{workflow}: no {wanted}\n{text}");
         }
         for banned in [
             "scanaislop/aislop@",
+            "npm ci",
             "npm exec",
             "npm install",
             "npx aislop",
+            "mise x ",
         ] {
             assert!(!text.contains(banned), "{workflow}: {banned}");
         }
@@ -72,47 +94,76 @@ fn the_job_installs_from_the_lockfile_without_scripts_and_runs_that_copy() {
 }
 
 #[test]
-fn the_lockfile_and_its_package_file_are_owned_by_the_aislop_builtin() {
+fn the_config_the_lock_and_the_graph_are_owned_by_the_aislop_builtin() {
     let contract = render("");
-    for path in [PACKAGE, LOCK] {
+    let [graph_lock, package] = graph(&contract);
+    let paths = [CONFIG, LOCK, &graph_lock, &package];
+    for path in paths {
         let found = file(&contract, path).unwrap_or_else(|| panic!("{path} is not rendered"));
         assert_eq!(found["class"], "owned", "{path}");
         assert_eq!(found["builtins"], serde_json::json!(["aislop"]), "{path}");
     }
     let without = render("without { \"aislop\" }");
-    assert!(file(&without, PACKAGE).is_none() && file(&without, LOCK).is_none());
-}
-
-#[test]
-fn every_locked_package_has_a_hash_comes_from_the_npm_registry_and_runs_no_script() {
-    let contract = render("");
-    let version = json(&contract, PACKAGE)["dependencies"]["aislop"]
-        .as_str()
-        .unwrap()
-        .to_owned();
-    assert!(
-        version.chars().all(|c| c.is_ascii_digit() || c == '.'),
-        "an exact version, not a range: {version}"
-    );
-    let lock = json(&contract, LOCK);
-    let packages = lock["packages"].as_object().unwrap();
-    assert_eq!(packages[""]["dependencies"]["aislop"], version.as_str());
-    assert_eq!(packages["node_modules/aislop"]["version"], version.as_str());
-    for (name, package) in packages.iter().filter(|(name, _)| !name.is_empty()) {
-        let resolved = package["resolved"].as_str().unwrap_or_default();
-        let integrity = package["integrity"].as_str().unwrap_or_default();
-        assert!(
-            resolved.starts_with("https://registry.npmjs.org/"),
-            "{name}: {resolved}"
-        );
-        assert!(integrity.starts_with("sha512-"), "{name}: {integrity}");
-        assert!(package.get("hasInstallScript").is_none(), "{name}");
+    for path in paths {
+        assert!(file(&without, path).is_none(), "{path}");
     }
 }
 
 #[test]
-fn renovate_leaves_the_rendered_lockfile_alone() {
+fn the_locked_version_is_the_one_tools_pkl_names_and_the_lock_vouches_for_the_graph() {
+    let contract = render("");
+    let version = version(&contract);
+    let tools = std::fs::read_to_string(root().join("pkl/Tools.pkl")).unwrap();
+    assert!(
+        tools.contains(&format!("const aislop: String = \"{version}\"")),
+        "Tools.pkl names the locked version {version}"
+    );
+    let lock = content(&contract, LOCK);
+    assert!(lock.contains(&format!("version = \"{version}\"")), "{lock}");
+    let digest = lock
+        .split("digest = \"sha256:")
+        .nth(1)
+        .and_then(|rest| rest.split('"').next())
+        .expect("the lock holds a digest of the graph");
+    assert_eq!(digest.len(), 64);
+}
+
+#[test]
+fn every_package_of_the_graph_has_a_hash_and_none_names_another_source_or_runs_a_script() {
+    let contract = render("");
+    let [graph_lock, _] = graph(&contract);
+    let text = content(&contract, &graph_lock);
+    let packages: Vec<&str> = text
+        .split("\npackages:\n")
+        .nth(1)
+        .and_then(|rest| rest.split("\nsnapshots:\n").next())
+        .expect("a pnpm lock lists its packages")
+        .lines()
+        .filter(|l| l.trim_start().starts_with("resolution:"))
+        .collect();
+    assert!(packages.len() > 1);
+    assert_eq!(packages.len(), text.matches("\n    resolution:").count());
+    for resolution in packages {
+        assert!(resolution.contains("integrity: sha512-"), "{resolution}");
+        assert!(!resolution.contains("tarball:"), "{resolution}");
+    }
+    for config in [content(&contract, CONFIG), content(&contract, &graph_lock)] {
+        assert!(!config.contains("allowBuilds") && !config.contains("onlyBuiltDependencies"));
+    }
+}
+
+#[test]
+fn the_trust_policy_stays_on_and_excepts_one_release() {
+    let contract = render("");
+    let config = content(&contract, CONFIG);
+    assert!(config.contains(TRUSTED_BY_HAND), "{config}");
+    assert_eq!(config.matches("trust_policy_excludes").count(), 1);
+    assert!(!config.contains("trust_policy =") && !config.contains("trust_policy="));
+}
+
+#[test]
+fn renovate_leaves_the_rendered_copy_alone() {
     let contract = render("updater = \"renovate\"");
     let config = content(&contract, ".github/renovate.json5");
-    assert!(config.contains(&format!("\"{PACKAGE}\"")), "{config}");
+    assert!(config.contains(&format!("\"{CONFIG}\"")), "{config}");
 }

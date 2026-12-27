@@ -106,8 +106,10 @@ fn expected_a() -> Vec<Expected> {
             &[],
             vec![
                 wf("aislop.yml"),
-                ".github/aislop/package-lock.json".into(),
-                ".github/aislop/package.json".into(),
+                ".github/aislop/.mise/locks/npm-aislop/0.25.1~47cfe087/aube-lock.yaml".into(),
+                ".github/aislop/.mise/locks/npm-aislop/0.25.1~47cfe087/package.json".into(),
+                ".github/aislop/mise.lock".into(),
+                ".github/aislop/mise.toml".into(),
             ],
             true,
         ),

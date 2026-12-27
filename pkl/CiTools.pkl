@@ -7,7 +7,7 @@ module pantheon.scaffold.CiTools
 import "GenFiles.pkl"
 import "Pins.pkl"
 import "Tools.pkl"
-import "Workflows.pkl"
+import "Steps.pkl"
 
 /// The Builtins that install a tool from the config.
 const builtins: List<String> = List("aislop", "ctxharness")
@@ -49,8 +49,8 @@ function files(present: List<String>): Mapping<String, GenFiles.GenFile> =
 
 /// The steps that install `tool` and Node from the lock, outside the checkout, put Node on the `PATH` and leave the tool's binary in the
 /// environment variable `variable`.
-function installSteps(tool: String, variable: String): Listing<Workflows.Step> = new {
-  new {
+function installSteps(tool: String, variable: String): Listing<Steps.Step> = new {
+  new Steps.Step {
     uses = Pins.miseAction
     `with` = new Mapping {
       ["version"] = Tools.mise
@@ -58,7 +58,7 @@ function installSteps(tool: String, variable: String): Listing<Workflows.Step> =
       ["cache"] = false
     }
   }
-  new {
+  new Steps.Step {
     name = "Install \(tool) from the mise lock"
     env = new Mapping { ["MISE_TRUSTED_CONFIG_PATHS"] = "${{ runner.temp }}/ci-mise" }
     run = """

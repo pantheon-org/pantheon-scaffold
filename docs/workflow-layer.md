@@ -696,18 +696,19 @@ Decision 74 settled how the four repositories differ, so these builtins take opt
 
 `scan-agnix.yml` pins agnix's version and SHA-256 and `scan-zizmor.yml` pins zizmor's version, and `.mise.toml` pins agnix and zizmor too, while their builtins are present. They now all come from `pkl/Tools.pkl`. aislop's version is in the lockfile below, not in `Tools.pkl` or `Pins.pkl`. `Tools.pkl` ends the "keep in sync with the workflow" comments the repositories carried. The SHA-256 belongs to the agnix version, so they change together.
 
-### The aislop lockfile
+### The aislop lock
 
-The aislop job installs aislop and all its dependencies with `npm ci --ignore-scripts` from `.github/aislop/package-lock.json`, then runs that copy ([ADR-0087](adr/0087-install-aislop-from-a-committed-lockfile.md), [#949](https://github.com/pantheon-org/pantheon-scaffold/issues/949)). The install is outside the checkout, in the runner's temporary folder. The lockfile and `.github/aislop/package.json` are owned files, rendered from `pkl/Builtins/aislop/assets/`.
+The aislop job installs aislop with mise from `.github/aislop/`: `mise.toml`, `mise.lock` and the npm dependency graph under `.mise/locks/`, apart from the repository's own mise config ([ADR-0091](adr/0091-install-aislop-with-mise-from-a-locked-config.md), [#976](https://github.com/pantheon-org/pantheon-scaffold/issues/976)). It copies the folder to the runner's temporary folder, runs `mise install --locked` there and runs that copy (`AISLOP_BIN`). `mise.toml` excepts one release, `expo-doctor@1.20.6`, from mise's publisher trust policy; the ADR says what was checked.
 
-Renovate is turned off for the rendered copy and updates the package's own `pkl/Builtins/aislop/assets/package.json`. Its pull request then needs a render committed to it (`cargo run -p scaffold-cli -- render scaffold.pkl --allow-local-package pkl`) before the checks pass. Nothing refreshes the dependencies of an unchanged aislop version, so do that by hand when an advisory asks for it. With npm 11.10 or later, from the repository root:
+The files are owned, rendered from `pkl/Builtins/aislop/assets/`, and Renovate is turned off for the rendered copy. Renovate updates the package's own `assets/mise.toml` with its lock and graph; its pull request then needs a render committed to it. To move aislop by hand, change the version in `assets/mise.toml` and in `pkl/Tools.pkl` (`aislop`, with its verified date), then run, from the repository root:
 
 ```sh
 cd pkl/Builtins/aislop/assets
-npm install --package-lock-only --ignore-scripts --min-release-age=7
+rm -rf mise.lock .mise
+mise trust mise.toml && mise lock
 ```
 
-To move aislop itself, change the version in `package.json` first. Delete `package-lock.json` before the command to re-resolve every dependency. Then render, refresh the frozen baseline and commit.
+Use the mise version of `Tools.mise`. The graph's folder name carries a hash of the tool's options, so copy the new name from `mise.lock` into `graph` in `pkl/Builtins/aislop/Builtin.pkl`. If `mise lock` reports a trust downgrade, review that release before changing the exception. Then render, refresh the frozen baseline and commit. A test fails when the two versions differ.
 
 ### How it is checked
 

@@ -1,6 +1,6 @@
 # ADR-0087: Install aislop from a committed lockfile, not the official action
 
-- **Status:** Accepted
+- **Status:** Superseded by [ADR-0091](0091-install-aislop-with-mise-from-a-locked-config.md)
 - **Date:** 2026-12-26
 - **Provenance:** Decided by thoroc on 2026-12-26 on a decision card about [#949](https://github.com/pantheon-org/pantheon-scaffold/issues/949): "Locked install", and "Locked even if that means we are reverting a decision".
 

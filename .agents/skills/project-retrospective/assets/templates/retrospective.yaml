@@ -1,0 +1,104 @@
+# The project retrospective. Copy this file, replace every value, then run scripts/validate-retrospective.sh on it.
+# assets/schemas/retrospective.schema.json is the source of truth for the shape.
+schema_version: 1
+project: # from scripts/collect-figures.sh
+  repository: example-owner/example-repo
+  commit: "0123456789abcdef0123456789abcdef01234567" # the full commit that was measured
+  period:
+    from: "2026-11-07"
+    to: "2026-12-27"
+rechecked_at: "2026-12-27T18:40:00Z" # when scripts/recheck-issues.sh last passed
+summary: Two or three sentences the owner can decide from, the main finding first.
+act_now: # what cannot wait, with its deadline; empty when nothing is urgent
+  - action: Hold the release until the install fix lands.
+    deadline: "2026-12-28T02:17:00Z"
+    evidence: The release pull request is mergeable and the scheduled merge is on.
+figures: # from scripts/collect-figures.sh; null means it could not be read, never zero
+  pull_requests:
+    merged: 501
+    breaking: 29
+    without_review_decision: 495 # neither approved nor asked for changes
+    median_hours_to_merge: 0.4
+    p90_hours_to_merge: 6.4
+  issues:
+    opened: 453
+    completed: 335
+    not_planned: 19
+    open_now: 99
+    completed_with_checklist: 202
+    completed_with_unticked_box: 196
+  releases:
+    published: 26
+    still_prerelease: 7
+  workflow_runs:
+    failed: 743
+    never_started: 97
+  code:
+    rust_production_lines: 27140
+    rust_test_lines: 55970
+    largest_module_lines: 1584
+    plain_text_errors: 224
+    builtins: 55
+    workflows: 42
+    adrs: 89
+    adrs_proposed: 19
+  actions_cache_gb: 11.1
+settings: # from scripts/collect-figures.sh: enabled | disabled | null when the token cannot read it
+  secret_scanning: enabled
+  push_protection: enabled
+  dependabot_security_updates: enabled
+  private_vulnerability_reporting: null
+latest_release: v0.12.0 # null when it could not be read
+consumers: # from scripts/consumer-versions.sh
+  - repository: example-owner/example-consumer
+    state: adopted # adopted | not-adopted | unknown
+    version: 0.4.2 # null unless adopted
+done_right: # each with its proof
+  - point: The main branch stays green.
+    evidence: 138 successes and no failures of ci.yml on main since 18-12-2026.
+missed: # most important first
+  - point: No automated test upgrades from a real older release.
+    evidence: The release check upgrades from a made-up 0.0.0 consumer.
+    impact: high # high | medium | low
+    status: open # open | done
+    issue: null # the number of the issue that tracks it, or null
+improve:
+  - point: The nightly mutation run is red for the wrong reason.
+    evidence: Both failures were a timeout and a test flake, not a missed mutant.
+    impact: medium
+    status: open
+    issue: 1
+assessment: # good | mixed | poor, each with at least one strength or weakness
+  shape:
+    verdict: good
+    reason: Clear crate boundaries, with one oversized module.
+    strengths: [A test fails on a new dependency between crates.]
+    weaknesses: [The runner's main module has 1,584 production lines.]
+  health:
+    verdict: mixed
+    reason: CI is sound; two dependencies are unmaintained.
+    strengths: [The dependency audit passes.]
+    weaknesses: [Two ignored advisories are past their review date.]
+  quality:
+    verdict: good
+    reason: Every check that was run passed.
+    strengths: [A full mutation run missed no mutants.]
+    weaknesses: [Most errors are plain text.]
+checks: # every check considered, including those not run
+  - check: Rust tests
+    result: passed # passed | failed | not-run
+    detail: 2,574 passed, 0 failed, 4 skipped, on macOS.
+  - check: Baseline render
+    result: not-run
+    detail: CI runs it on every pull request.
+actions: # in recommended order
+  - action: Upgrade one consumer to the latest release.
+    why: It proves the product and shows what the migrations miss.
+    status: open # open | done
+    issue: null
+since_last: # null for the first report
+  report: 2026-12-27-retrospective.yaml
+  changes:
+    - Two of fourteen actions are done.
+limits: # at least one line; say what was sampled, estimated or not looked at
+  - Causes of failed runs come from samples, not from every run.

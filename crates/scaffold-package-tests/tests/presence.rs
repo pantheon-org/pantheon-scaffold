@@ -106,8 +106,10 @@ fn expected_a() -> Vec<Expected> {
             &[],
             vec![
                 wf("aislop.yml"),
-                ".github/aislop/package-lock.json".into(),
-                ".github/aislop/package.json".into(),
+                ".github/aislop/.mise/locks/npm-aislop/0.25.1~47cfe087/aube-lock.yaml".into(),
+                ".github/aislop/.mise/locks/npm-aislop/0.25.1~47cfe087/package.json".into(),
+                ".github/aislop/mise.lock".into(),
+                ".github/aislop/mise.toml".into(),
             ],
             true,
         ),
@@ -439,7 +441,7 @@ const READ_PRESENCE: [&str; 7] = [
 fn leaving_a_builtin_out_removes_what_it_owns_changes_only_dependabot_yml_and_the_files_that_read_presence_and_adds_nothing()
  {
     let full = render(&[], "");
-    assert_eq!(full.len(), 90);
+    assert_eq!(full.len(), 92);
     for entry in expected() {
         let mut without = vec![entry.name];
         without.extend(entry.also);

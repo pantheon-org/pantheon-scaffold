@@ -269,7 +269,7 @@ function zizmor(opts: Config.Options): Workflows.Workflow = zizmorBuiltin.workfl
 /// A pull request fails only on an error it introduces.
 function agnix(opts: Config.Options): Workflows.Workflow = agnixBuiltin.workflow(opts)
 
-/// The code-quality gate (aislop), scored out of 100, installed from the lockfile the Builtin renders (ADR-0087).
+/// The code-quality gate (aislop), scored out of 100, installed by mise from the lock the Builtin renders (ADR-0091).
 function aislop(opts: Config.Options): Workflows.Workflow = aislopBuiltin.workflow(opts)
 
 /// How many workflows the repository would have as separate files: the keys of `standardWorkflows`, with a merged recipe's key counted as the builtins
@@ -302,7 +302,7 @@ function renovate(opts: Config.Options): GenFiles.GenFile =
   let (p = Presence.forOptions(opts))
   let (workflows = standardWorkflows(opts).keys.toList() + (if (p.has("upgrade")) List("upgrade-scaffold") else List()))
   let (others = (if (p.has("mise")) List(".mise.toml") else List()) + (if (p.has("rust-toolchain")) List("rust-toolchain.toml") else List())
-    + (if (p.has("aislop")) List(".github/aislop/package.json") else List())
+    + (if (p.has("aislop")) List(".github/aislop/mise.toml") else List())
     + (if (p.has("ctxharness")) List(".github/ctxharness/mise.toml") else List()))
   let (actions = opts.localActions.toList().map((n) -> ".github/actions/\(n)/action.yml"))
   renovateBuiltin.file(

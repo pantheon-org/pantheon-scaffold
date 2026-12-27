@@ -27,8 +27,10 @@ fn smoke_case_a_and_smoke_case_b_render_the_same_file_under_names_that_differ_on
 fn the_phase_3_fixtures_render_the_same_28_files_with_the_default_and_with_all_features() {
     let expected = [
         ".claude/settings.json",
-        ".github/aislop/package-lock.json",
-        ".github/aislop/package.json",
+        ".github/aislop/.mise/locks/npm-aislop/0.25.1~47cfe087/aube-lock.yaml",
+        ".github/aislop/.mise/locks/npm-aislop/0.25.1~47cfe087/package.json",
+        ".github/aislop/mise.lock",
+        ".github/aislop/mise.toml",
         ".github/ctxharness/.mise/locks/npm-ctxharness/0.6.0/aube-lock.yaml",
         ".github/ctxharness/.mise/locks/npm-ctxharness/0.6.0/package.json",
         ".github/ctxharness/mise.lock",

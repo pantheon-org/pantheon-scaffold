@@ -129,16 +129,30 @@
       "class": "owned",
       "hash": "92a1df2dfabb2b832eb6ab6266dd2681e1be5b3a799595c32fb54f5af269ed37"
     },
-    ".github/aislop/package-lock.json": {
+    ".github/aislop/.mise/locks/npm-aislop/0.25.1~47cfe087/aube-lock.yaml": {
       "class": "owned",
-      "hash": "5ea745ac6dc8ca4ecb523c7db19f3d4a10e67f7a47b13eef8771f3ae62699649",
+      "hash": "90e7a18e3ade11343df490b581048c914a9709211253cfa86f6d89ea16ff7714",
       "builtins": [
         "aislop"
       ]
     },
-    ".github/aislop/package.json": {
+    ".github/aislop/.mise/locks/npm-aislop/0.25.1~47cfe087/package.json": {
       "class": "owned",
-      "hash": "5460e21d206978ceaf33107cc2f624010c42b10852767fc6f4cf5377b17ae852",
+      "hash": "987bb409e3bc7434bbb7617a6a3fad115c55a1d4888ee2191c3e76b2e799fdc9",
+      "builtins": [
+        "aislop"
+      ]
+    },
+    ".github/aislop/mise.lock": {
+      "class": "owned",
+      "hash": "f9c130ad8f8e467b8e75d912d29f83c1e9e48ef7d8dc0f229826a21af617f9ad",
+      "builtins": [
+        "aislop"
+      ]
+    },
+    ".github/aislop/mise.toml": {
+      "class": "owned",
+      "hash": "4bb14241b69ef1e147b63503e9fe72d0d150195eb926e7246a55b46af644ac74",
       "builtins": [
         "aislop"
       ]
@@ -208,7 +222,7 @@
     },
     ".github/renovate.json5": {
       "class": "owned",
-      "hash": "53b79b6f6535ebe9915eced6a8158d25bfdd44a4875b34877dcb14c006c1d10c",
+      "hash": "0e9868f02b26347605fc6334238eb5f97886f82dff2cec71b2601b87f6444578",
       "builtins": [
         "renovate"
       ]
@@ -614,7 +628,7 @@
     },
     ".github/workflows/scan-analysis.yml": {
       "class": "owned",
-      "hash": "3b495f3499031ce984ccde443d7b54952258ebb749ca7143e60c3a4a8d26a3a8",
+      "hash": "9c710855492be973ed4cca778d3bc82c9efbc6c41e0e450e6eaeba18184d1829",
       "builtins": [
         "zizmor",
         "agnix",

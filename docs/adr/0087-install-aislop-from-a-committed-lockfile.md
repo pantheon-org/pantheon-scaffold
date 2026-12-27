@@ -1,6 +1,6 @@
 # ADR-0087: Install aislop from a committed lockfile, not the official action
 
-- **Status:** Accepted
+- **Status:** Superseded by [ADR-0091](0091-install-aislop-with-mise-from-a-locked-config.md)
 - **Date:** 2026-12-26
 - **Provenance:** Decided by thoroc on 2026-12-26 on a decision card about [#949](https://github.com/pantheon-org/pantheon-scaffold/issues/949): "Locked install", and "Locked even if that means we are reverting a decision".
 
@@ -23,7 +23,7 @@ Do not go back to the action, or to `npx`, unless what it installs is fixed by a
 
 - A run installs the same bytes until the lockfile changes, and no dependency's install script runs.
 - The package now carries a lockfile and must keep it fresh. An advisory in a dependency is fixed by a release of this package, not by the consumer.
-- Renovate updates the version in the package's assets, and someone has to render its pull request ([workflow-layer.md](../workflow-layer.md#the-aislop-lockfile)).
+- Renovate updates the version in the package's assets, and someone has to render its pull request ([workflow-layer.md](../workflow-layer.md#the-aislop-lock)).
 - ctxharness still runs through `npx` and has the same weakness; it is not covered here.
 - `crates/scaffold-package-tests/tests/aislop_lockfile.rs` fails if the job installs another way, a locked package has no hash, or one has an install script.
 

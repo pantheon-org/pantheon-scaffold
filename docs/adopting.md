@@ -306,9 +306,10 @@ It verifies the new release's attestation first, then rewrites the `amends` line
 - A new job, `ctxharness-report` (`ctxharness report`), files the issues and posts the comment. A Preset that changes those steps on the `ctxharness` job must name the new job.
 - The report script no longer downloads ctxharness. Run by hand, it uses `CTXHARNESS_BIN`, or the `ctxharness` on your `PATH`.
 
-**The aislop gate installs from a committed lockfile ([ADR-0087](adr/0087-install-aislop-from-a-committed-lockfile.md), [#949](https://github.com/pantheon-org/pantheon-scaffold/issues/949), security).** It replaces the `scanaislop/aislop` action, which resolved aislop's dependencies at run time. `upgrade` re-renders `scan-analysis.yml` (or `scan-aislop.yml`), `.github/plumber.yaml` and your Renovate config, and adds `.github/aislop/package.json` and `.github/aislop/package-lock.json`.
+**The aislop gate installs with mise from a locked config ([ADR-0091](adr/0091-install-aislop-with-mise-from-a-locked-config.md), [#949](https://github.com/pantheon-org/pantheon-scaffold/issues/949), [#976](https://github.com/pantheon-org/pantheon-scaffold/issues/976), security).** It replaces the `scanaislop/aislop` action, which resolved aislop's dependencies at run time. `upgrade` re-renders `scan-analysis.yml` (or `scan-aislop.yml`), `.github/plumber.yaml` and your Renovate config, and adds `.github/aislop/mise.toml`, `mise.lock` and the graph under `.github/aislop/.mise/locks/`.
 
-- Commit both new files. If a `.gitignore` rule of yours ignores `package-lock.json`, add them with `git add --force`, or the job fails at `npm ci`.
+- Commit all four new files. If a `.gitignore` rule of yours ignores `mise.lock` or `.mise/`, add them with `git add --force`, or the job fails at `mise install`.
+- The job uses `jdx/mise-action`. It works whether or not you use the `mise` Builtin; if your organisation restricts actions, allow it.
 - Do not edit them or merge a Dependabot security pull request against them: that is drift, and `check` exits 4. They move with the package.
 - A Preset that sets `uses` or `with` on the `aislop ci` step no longer fits a step that runs a command; change it or remove it.
 - A workflow of your own that uses `scanaislop/aislop` is still reported as a duplicate, and the rendered `.github/plumber.yaml` no longer trusts that action.

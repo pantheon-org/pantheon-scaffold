@@ -105,7 +105,8 @@ Where the other kinds of record live:
 | [0083](0083-split-the-oversized-modules-by-command-and-hold-a-module-to-1000-lines.md) | Split the oversized modules by command and hold a module to 1,000 production lines | Accepted | 2026-12-26 |
 | [0085](0085-render-a-jobs-steps-as-a-local-action-after-presets-apply.md) | Render a job's steps as a local action after Presets apply | Accepted | 2026-12-26 |
 | [0086](0086-retry-an-outage-once-and-offer-a-re-run-from-the-pull-request.md) | Retry an outage once and offer a re-run from the pull request | Accepted | 2026-12-26 |
-| [0087](0087-install-aislop-from-a-committed-lockfile.md) | Install aislop from a committed lockfile, not the official action | Accepted | 2026-12-26 |
+| [0087](0087-install-aislop-from-a-committed-lockfile.md) | Install aislop from a committed lockfile, not the official action | Superseded | 2026-12-26 |
 | [0088](0088-extend-a-rendered-action-with-presets-and-inputs-only.md) | Extend a rendered action with Presets and inputs only | Accepted | 2026-12-26 |
 | [0089](0089-give-the-packages-own-repository-the-consumers-manifest-path-and-config-name.md) | Give the package's own repository the consumers' manifest path and config name | Proposed | 2026-12-26 |
 | [0090](0090-install-ctxharness-with-mise-in-a-job-that-cannot-write.md) | Install ctxharness with mise from a locked config, in a job that cannot write | Accepted | 2026-12-27 |
+| [0091](0091-install-aislop-with-mise-from-a-locked-config.md) | Install aislop with mise from a locked config | Accepted | 2026-12-27 |

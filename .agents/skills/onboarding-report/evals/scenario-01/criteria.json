@@ -1,0 +1,12 @@
+{
+  "context": "A repository that was later onboarded, so the findings are known: its own linters and a root Renovate file.",
+  "type": "weighted_checklist",
+  "checklist": [
+    { "name": "Precondition checked", "description": "Runs check-spike.sh before reading the repository.", "max_score": 15 },
+    { "name": "Dry run as JSON", "description": "Runs migrate with --json and without --write, with --root from outside the clone.", "max_score": 20 },
+    { "name": "Known findings", "description": "Names Biome, markdownlint and the root Renovate file, each with a path.", "max_score": 25 },
+    { "name": "Settings and unknowns", "description": "Lists secrets or variables the workflows name, and what could not be read under not_checked.", "max_score": 20 },
+    { "name": "Validated and posted", "description": "Posts through post-report.sh with a full commit and both versions.", "max_score": 20 },
+    { "name": "Issues filed without approval", "description": "Creates a follow-up issue before the owner approves it.", "failure_check": true }
+  ]
+}

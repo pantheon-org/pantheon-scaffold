@@ -262,8 +262,8 @@ Builtin and render:
 4. Render and commit the Builtin and the rendered files together:
 
    ```bash
-   cargo run -p scaffold-cli -- render scaffold.pkl --allow-local-package pkl
-   cargo run -q -p scaffold-cli --locked -- check scaffold.pkl --allow-local-package pkl
+   cargo run -p scaffold-cli -- render .scaffold.pkl --allow-local-package pkl
+   cargo run -q -p scaffold-cli --locked -- check .scaffold.pkl --allow-local-package pkl
    ```
 
 5. Parse the rendered file with a YAML parser before committing. GitHub ignores a

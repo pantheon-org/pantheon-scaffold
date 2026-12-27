@@ -1,7 +1,7 @@
 //! Moving a consumer's retired layout to the `.scaffold` one
 //! ([ADR-0062](../../../docs/adr/0062-keep-a-consumers-scaffold-files-under-scaffold-and-move-them-on-render.md)): the root
 //! `scaffold.pkl` to `.scaffold/config.pkl` and the root `presets/` to `.scaffold/presets/`, with `git mv`, before `render`
-//! evaluates the config. The manifest moves by itself when the render writes it (`manifest::ManifestPlace`). The package's own
+//! evaluates the config. The manifest moves by itself when the render writes it (`apply`). The package's own
 //! repository is never moved (ADR-0064); the caller checks that.
 
 use std::path::Path;

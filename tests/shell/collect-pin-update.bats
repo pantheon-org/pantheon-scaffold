@@ -6,7 +6,7 @@ setup() {
   common_setup
   new_repo
   write_file pkl/Pins.pkl 'pins { a { sha = "1111111111111111111111111111111111111111"; version = "v1.0.0" } }'
-  write_file .pkl-gen/manifest.json '{"files":{}}'
+  write_file .scaffold/manifest.json '{"files":{}}'
   write_file .github/workflows/ci.yml 'name: ci'
   commit_all baseline
   # The freshness record and the output folder live outside the checkout, so git status does not see them.

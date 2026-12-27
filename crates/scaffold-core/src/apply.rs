@@ -7,7 +7,7 @@ use crate::contract::{Contract, ContractError, ContractFile, FileClass, Mode};
 use crate::guard::{Unfinished, declared_move_guard, render_delete_guard};
 use crate::lock::{LockError, LockOptions, acquire_lock};
 use crate::manifest::{
-    Manifest, ManifestEntry, ManifestError, ManifestPlace, OLD_MANIFEST_PATH, TOOL_DIR,
+    MANIFEST_PATH, Manifest, ManifestEntry, ManifestError, OLD_MANIFEST_PATH, TOOL_DIR,
     read_manifest, serialise_manifest, sha256,
 };
 use crate::mode::{ModeSource, set_executable};
@@ -29,9 +29,6 @@ pub struct Options {
     pub adopt: std::collections::BTreeSet<String>,
     /// Turns a warning of the plan into a refusal, so nothing is written (`--strict`).
     pub strict: bool,
-    /// Where the manifest is written: `.scaffold/manifest.json` for a consumer, which also removes the old file, or
-    /// `.pkl-gen/manifest.json` for the package's own repository (ADR-0062, ADR-0064).
-    pub manifest: ManifestPlace,
     /// Leaves a file at a retired path where it is (ADR-0074): the package's own repository (ADR-0064).
     pub keep_retired: bool,
     /// Lets the orphan deletion through on the uncommitted changes an interrupted render left (ADR-0082). Only `render` sets it.
@@ -561,15 +558,14 @@ pub fn apply(contract: &Contract, root: &Path, opts: &Options) -> Result<Report,
     run(contract, root, opts)
 }
 
-/// Writes the manifest in `place`. Writing `.scaffold/manifest.json` removes `.pkl-gen/manifest.json` afterwards, so a consumer
-/// ends with one manifest; the old one is removed only once the new one is written.
+/// Writes `.scaffold/manifest.json` and removes `.pkl-gen/manifest.json` afterwards, so a repository ends with one manifest;
+/// the old one is removed only once the new one is written.
 fn write_manifest(
     root: &Path,
     manifest: &Manifest,
     only_if_changed: bool,
-    place: ManifestPlace,
 ) -> Result<(), ApplyError> {
-    let name = place.path();
+    let name = MANIFEST_PATH;
     let path = root.join(name);
     if let Some(folder) = path.parent() {
         std::fs::create_dir_all(folder).map_err(|e| io_error(name, &e))?;
@@ -581,7 +577,7 @@ fn write_manifest(
         std::fs::write(&path, text).map_err(|e| io_error(name, &e))?;
     }
     let old = root.join(OLD_MANIFEST_PATH);
-    if place == ManifestPlace::Scaffold && old.exists() {
+    if old.exists() {
         std::fs::remove_file(&old).map_err(|e| io_error(OLD_MANIFEST_PATH, &e))?;
     }
     Ok(())
@@ -684,7 +680,7 @@ fn run(contract: &Contract, root: &Path, opts: &Options) -> Result<Report, Apply
     if stage.exists() {
         std::fs::remove_dir_all(&stage).map_err(|e| io_error(".pkl-gen/stage", &e))?;
     }
-    write_manifest(root, &next, true, opts.manifest)?;
+    write_manifest(root, &next, true)?;
     Ok(Report {
         actions,
         refusals,
@@ -732,7 +728,7 @@ fn repair(contract: &Contract, root: &Path, opts: &Options) -> Result<Report, Ap
         }
     }
     if !opts.dry_run {
-        write_manifest(root, &next, false, opts.manifest)?;
+        write_manifest(root, &next, false)?;
     }
     Ok(Report {
         actions: Vec::new(),
@@ -860,23 +856,6 @@ mod tests {
         assert_eq!(kinds(&r), ["unchanged:a.txt"], "the old manifest is read");
         assert_eq!(get(dir.path(), ".scaffold/manifest.json"), text);
         assert!(!has(dir.path(), ".pkl-gen/manifest.json"));
-    }
-
-    #[test]
-    fn the_package_repository_keeps_its_manifest_in_pkl_gen() {
-        let dir = tmp();
-        let opts = || Options {
-            manifest: ManifestPlace::PklGen,
-            ..Options::default()
-        };
-        let c = one("a.txt", "one\n");
-        run_with(&c, dir.path(), opts());
-        assert!(has(dir.path(), ".pkl-gen/manifest.json"));
-        assert!(!has(dir.path(), ".scaffold"));
-        assert_eq!(
-            kinds(&run_with(&c, dir.path(), opts())),
-            ["unchanged:a.txt"]
-        );
     }
 
     #[test]

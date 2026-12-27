@@ -431,7 +431,7 @@ as production code. A ratchet was not needed. The `complexity` crate would add a
 parses the sources rather than riding `cargo clippy`, and a pin, and its full report would still be advisory beside the
 lint gate; it was rejected. No tool or dependency is added, so there is no ADR.
 
-This repository turns the option on in `scaffold.pkl`, adds the four lints to `[workspace.lints.clippy]` in `Cargo.toml`
+This repository turns the option on in `.scaffold.pkl`, adds the four lints to `[workspace.lints.clippy]` in `Cargo.toml`
 so a plain `cargo clippy` agrees with the hook and CI, and runs the same flags in its hand-written `hk.pkl` pre-push
 step. The rendered `.github/workflows/ci-rust.yml` carries them in the Clippy step.
 

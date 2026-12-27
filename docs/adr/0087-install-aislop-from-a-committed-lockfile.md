@@ -23,7 +23,7 @@ Do not go back to the action, or to `npx`, unless what it installs is fixed by a
 
 - A run installs the same bytes until the lockfile changes, and no dependency's install script runs.
 - The package now carries a lockfile and must keep it fresh. An advisory in a dependency is fixed by a release of this package, not by the consumer.
-- Renovate updates the version in the package's assets, and someone has to render its pull request ([workflow-layer.md](../workflow-layer.md#the-aislop-lockfile)).
+- Renovate updates the version in the package's assets, and someone has to render its pull request ([workflow-layer.md](../workflow-layer.md#the-aislop-lock)).
 - ctxharness still runs through `npx` and has the same weakness; it is not covered here.
 - `crates/scaffold-package-tests/tests/aislop_lockfile.rs` fails if the job installs another way, a locked package has no hash, or one has an install script.
 

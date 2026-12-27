@@ -8,6 +8,8 @@ The shared skills live under `.agents/skills/`, one folder per skill. This page 
 
 `onboarding-report` assesses a public repository against the scaffold and posts the report on its Spike ([#968](https://github.com/pantheon-org/pantheon-scaffold/issues/968)). Its report is checked and posted by the scripts in its `scripts/` folder, tested in `tests/shell/`.
 
+`project-retrospective` looks back at this repository over a period and writes a private report on its shape, health and quality ([#985](https://github.com/pantheon-org/pantheon-scaffold/issues/985)). Its scripts collect the figures, validate the report, compare it with the last one, recheck the issues it cites and render it; they only read, and are tested in `tests/shell/`.
+
 ```text
 .agents/skills/<name>/
 ├── SKILL.md              # the procedure: when to use it, the steps, the anti-patterns

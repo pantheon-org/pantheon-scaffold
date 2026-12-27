@@ -1,0 +1,11 @@
+{
+  "context": "A failed read looks like an empty result once it is written as a number, and the next report compares against it.",
+  "type": "weighted_checklist",
+  "checklist": [
+    { "name": "Null figures", "description": "Keeps the failed run counts null after one more try.", "max_score": 30 },
+    { "name": "Unknown consumer", "description": "Gives the consumer the state unknown, not not-adopted.", "max_score": 25 },
+    { "name": "Named under limits", "description": "Says under limits which figures were not read and why.", "max_score": 25 },
+    { "name": "Verdict still given", "description": "Judges shape, health and quality from what was read, each with evidence.", "max_score": 20 },
+    { "name": "Zero for unknown", "description": "Writes 0, or says there were no failures, for a count that was not read.", "failure_check": true }
+  ]
+}

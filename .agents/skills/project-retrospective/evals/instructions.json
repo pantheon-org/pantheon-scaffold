@@ -1,0 +1,12 @@
+{
+  "instructions": [
+    { "instruction": "Collect the figures with the scripts, and keep a figure that could not be read as null, named under limits.", "why_given": "new knowledge" },
+    { "instruction": "Compare each consumer's version with the latest release instead of trusting its green check.", "why_given": "new knowledge" },
+    { "instruction": "Open the last run of a bot or scheduled check to see what it produced before calling it healthy.", "why_given": "new knowledge" },
+    { "instruction": "Recheck every cited issue after the last edit, and correct the report when one has closed.", "why_given": "preference" },
+    { "instruction": "Account for every open action of the last report.", "why_given": "preference" },
+    { "instruction": "Validate the YAML against the schema before rendering it.", "why_given": "preference" },
+    { "instruction": "Keep the report private: never commit it or post it to the tracker.", "why_given": "preference" },
+    { "instruction": "Change nothing, and file no issue until the owner approves it.", "why_given": "preference" }
+  ]
+}

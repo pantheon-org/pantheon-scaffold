@@ -1,0 +1,1 @@
+Produce a validated report that measures the period, judges it and accounts for the last report.

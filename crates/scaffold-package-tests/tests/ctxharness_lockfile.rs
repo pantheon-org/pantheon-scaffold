@@ -7,8 +7,9 @@ use serde_json::{Value, json};
 
 const COMPOSITION: &str = "workflows { ...Builtins.standardWorkflows(options) }\nfiles {\n  ...Builtins.standardFiles(options)\n  ...Builtins.baseFiles(options)\n  ...Builtins.toolingFiles(options)\n}";
 
-const PACKAGE: &str = ".github/ctxharness/package.json";
-const LOCK: &str = ".github/ctxharness/package-lock.json";
+const CONFIG: &str = ".github/ctxharness/mise.toml";
+const LOCK: &str = ".github/ctxharness/mise.lock";
+const GRAPH: &str = ".github/ctxharness/.mise/locks/npm-ctxharness";
 
 fn render(options: &str) -> Value {
     let dir = temp_dir();
@@ -38,10 +39,6 @@ fn content<'a>(contract: &'a Value, path: &str) -> &'a str {
         .unwrap()
 }
 
-fn json(contract: &Value, path: &str) -> Value {
-    serde_json::from_str(content(contract, path)).unwrap()
-}
-
 fn jobs(contract: &Value, workflow: &str) -> Value {
     scaffold_package_tests::parse_yaml(content(contract, workflow)).expect("the workflow parses")
         ["jobs"]
@@ -67,20 +64,22 @@ const LAYOUTS: [(&str, &str); 2] = [
 ];
 
 #[test]
-fn the_job_installs_from_the_lockfile_without_scripts_and_runs_that_copy() {
+fn the_job_installs_with_mise_from_the_lock_outside_the_checkout_and_runs_that_copy() {
     for (layout, workflow) in LAYOUTS {
         let contract = render(layout);
         let text = content(&contract, workflow);
         for wanted in [
-            "cp .github/ctxharness/package.json .github/ctxharness/package-lock.json \"$RUNNER_TEMP/ctxharness/\"",
-            "cd \"$RUNNER_TEMP/ctxharness\" && npm ci --ignore-scripts --no-audit --no-fund",
-            "${{ runner.temp }}/ctxharness/node_modules/.bin/ctxharness",
+            "jdx/mise-action@",
+            "cp -R .github/ctxharness \"$RUNNER_TEMP/ctxharness\"",
+            "mise -C \"$RUNNER_TEMP/ctxharness\" install --locked",
+            "mise -C \"$RUNNER_TEMP/ctxharness\" which ctxharness",
         ] {
             assert!(text.contains(wanted), "{workflow}: no {wanted}\n{text}");
         }
         let script = content(&contract, ".github/scripts/ctxharness-report.sh");
-        for banned in ["npm exec", "npm install", "npx "] {
+        for banned in ["npm ", "npx ", "mise x "] {
             assert!(!script.contains(banned), "the script: {banned}");
+            assert!(!text.contains(banned), "{workflow}: {banned}");
         }
     }
 }
@@ -122,51 +121,80 @@ fn with_nothing_to_write_there_is_one_job_and_no_artifact() {
     }
 }
 
+/// The paths of the dependency graph of the locked version.
+fn graph(contract: &Value) -> [String; 2] {
+    let config = content(contract, CONFIG);
+    let version = config
+        .lines()
+        .find_map(|l| l.strip_prefix("\"npm:ctxharness\" = \""))
+        .and_then(|l| l.strip_suffix('"'))
+        .expect("mise.toml names one exact version");
+    ["aube-lock.yaml", "package.json"].map(|file| format!("{GRAPH}/{version}/{file}"))
+}
+
 #[test]
-fn the_lockfile_and_its_package_file_are_owned_by_the_ctxharness_builtin() {
+fn the_config_the_lock_and_the_graph_are_owned_by_the_ctxharness_builtin() {
     let contract = render("");
-    for path in [PACKAGE, LOCK] {
+    let [graph_lock, package] = graph(&contract);
+    let paths = [CONFIG, LOCK, &graph_lock, &package];
+    for path in paths {
         let found = file(&contract, path).unwrap_or_else(|| panic!("{path} is not rendered"));
         assert_eq!(found["class"], "owned", "{path}");
         assert_eq!(found["builtins"], json!(["ctxharness"]), "{path}");
     }
     let without = render("without { \"ctxharness\" }");
-    assert!(file(&without, PACKAGE).is_none() && file(&without, LOCK).is_none());
+    for path in paths {
+        assert!(file(&without, path).is_none(), "{path}");
+    }
 }
 
 #[test]
-fn every_locked_package_has_a_hash_comes_from_the_npm_registry_and_runs_no_script() {
+fn the_locked_version_is_the_one_tools_pkl_names_and_the_lock_vouches_for_the_graph() {
     let contract = render("");
-    let version = json(&contract, PACKAGE)["dependencies"]["ctxharness"]
-        .as_str()
-        .unwrap()
-        .to_owned();
+    let [graph_lock, _] = graph(&contract);
+    let version = graph_lock.rsplit('/').nth(1).unwrap();
     let tools = std::fs::read_to_string(root().join("pkl/Tools.pkl")).unwrap();
     assert!(
         tools.contains(&format!("const ctxharness: String = \"{version}\"")),
         "Tools.pkl names the locked version {version}"
     );
-    let lock = json(&contract, LOCK);
-    let packages = lock["packages"].as_object().unwrap();
-    assert_eq!(
-        packages["node_modules/ctxharness"]["version"],
-        version.as_str()
-    );
-    for (name, package) in packages.iter().filter(|(name, _)| !name.is_empty()) {
-        let resolved = package["resolved"].as_str().unwrap_or_default();
-        let integrity = package["integrity"].as_str().unwrap_or_default();
-        assert!(
-            resolved.starts_with("https://registry.npmjs.org/"),
-            "{name}: {resolved}"
-        );
-        assert!(integrity.starts_with("sha512-"), "{name}: {integrity}");
-        assert!(package.get("hasInstallScript").is_none(), "{name}");
+    let lock = content(&contract, LOCK);
+    assert!(lock.contains(&format!("version = \"{version}\"")), "{lock}");
+    let digest = lock
+        .split("digest = \"sha256:")
+        .nth(1)
+        .and_then(|rest| rest.split('"').next())
+        .expect("the lock holds a digest of the graph");
+    assert_eq!(digest.len(), 64);
+}
+
+#[test]
+fn every_package_of_the_graph_has_a_hash_and_none_names_another_source() {
+    let contract = render("");
+    let [graph_lock, _] = graph(&contract);
+    let text = content(&contract, &graph_lock);
+    let packages: Vec<&str> = text
+        .split("\npackages:\n")
+        .nth(1)
+        .and_then(|rest| rest.split("\nsnapshots:\n").next())
+        .expect("a pnpm lock lists its packages")
+        .lines()
+        .filter(|l| l.trim_start().starts_with("resolution:"))
+        .collect();
+    assert!(packages.len() > 1);
+    assert_eq!(packages.len(), text.matches("\n    resolution:").count());
+    for resolution in packages {
+        assert!(resolution.contains("integrity: sha512-"), "{resolution}");
+        assert!(!resolution.contains("tarball:"), "{resolution}");
+    }
+    for config in [content(&contract, CONFIG), content(&contract, &graph_lock)] {
+        assert!(!config.contains("allowBuilds") && !config.contains("onlyBuiltDependencies"));
     }
 }
 
 #[test]
-fn renovate_leaves_the_rendered_lockfile_alone() {
+fn renovate_leaves_the_rendered_copy_alone() {
     let contract = render("updater = \"renovate\"");
     let config = content(&contract, ".github/renovate.json5");
-    assert!(config.contains(&format!("\"{PACKAGE}\"")), "{config}");
+    assert!(config.contains(&format!("\"{CONFIG}\"")), "{config}");
 }

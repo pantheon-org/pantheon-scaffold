@@ -53,7 +53,7 @@ local function comment(opts: Config.Options): Shared.StickyComment = new Shared.
 
 /// Checks that the agent docs (AGENTS.md, CLAUDE.md) still describe the repository, with ctxharness scan (every path they name exists) and the
 /// assertions in .github/ctxharness.yml, and reports the result in the job summary and in one pull request comment. Advisory: it never fails the build. ctxharness and its dependencies
-/// are installed from the lockfile `toolingFiles` renders, and the steps that need a write token run in a job of their own (ADR-0090, #964).
+/// are installed by mise from the lock `toolingFiles` renders, and the steps that need a write token run in a job of their own (ADR-0090, #964).
 function workflow(opts: Config.Options): Workflows.Workflow = new {
   header = """
     Agent-doc drift report (ctxharness, https://ctxharness.bruniaux.com).
@@ -68,9 +68,9 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
     repository's own.
     \(issuesHeader(opts))
 
-    ctxharness and its dependencies come from .github/ctxharness/package-lock.json,
-    checked against the hashes in it, with install scripts off, and are installed
-    outside the checkout. The job that runs them can only read. The steps that write
+    mise installs ctxharness and its dependencies from .github/ctxharness/ (mise.lock
+    and the dependency graph under .mise/locks/), checked against the hashes there,
+    with install scripts off, from a copy outside the checkout. The job that runs them can only read. The steps that write
     with a token run in a second job, on a fresh checkout, so no installed package can
     change a script before it runs with that token.
 
@@ -98,17 +98,26 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
           `with` = new Mapping { ["node-version"] = 22 }
         }
         new {
-          name = "Install ctxharness from the lockfile"
+          uses = Pins.miseAction
+          `with` = new Mapping {
+            ["version"] = Tools.mise
+            ["install"] = false
+            ["cache"] = false
+          }
+        }
+        new {
+          name = "Install ctxharness from the mise lock"
+          env = new Mapping { ["MISE_TRUSTED_CONFIG_PATHS"] = "${{ runner.temp }}/ctxharness" }
           run = #"""
-            mkdir -p "$RUNNER_TEMP/ctxharness"
-            cp .github/ctxharness/package.json .github/ctxharness/package-lock.json "$RUNNER_TEMP/ctxharness/"
-            cd "$RUNNER_TEMP/ctxharness" && npm ci --ignore-scripts --no-audit --no-fund
+            cp -R .github/ctxharness "$RUNNER_TEMP/ctxharness"
+            mise -C "$RUNNER_TEMP/ctxharness" install --locked
+            bin="$(mise -C "$RUNNER_TEMP/ctxharness" which ctxharness)"
+            echo "CTXHARNESS_BIN=$bin" >> "$GITHUB_ENV"
             """#
         }
         new {
           name = "Check the agent docs"
           env = new Mapping {
-            ["CTXHARNESS_BIN"] = "${{ runner.temp }}/ctxharness/node_modules/.bin/ctxharness"
             ["CTXHARNESS_VERSION"] = Tools.ctxharness
             ["RUN_URL"] = "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
             when (opts.ctxharnessIssues) { ["CTXHARNESS_STATE_DIR"] = stateDir }
@@ -173,11 +182,21 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
   }
 }
 
+/// The job's own mise config, lock and dependency graph.
+local lockFiles: List<String> = List(
+  "mise.toml",
+  "mise.lock",
+  ".mise/locks/npm-ctxharness/\(Tools.ctxharness)/aube-lock.yaml",
+  ".mise/locks/npm-ctxharness/\(Tools.ctxharness)/package.json"
+)
+
 /// The scripts the job runs, verbatim and executable: the report, and with `options.ctxharnessIssues` the issue filing.
 function toolingFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> = new {
-  // What the job installs from. To move ctxharness, or to refresh its dependencies, see docs/workflow-layer.md#the-ctxharness-lockfile.
-  [".github/ctxharness/package.json"] = new GenFiles.GenFile { content = read("assets/package.json").text }
-  [".github/ctxharness/package-lock.json"] = new GenFiles.GenFile { content = read("assets/package-lock.json").text }
+  // The mise config the job installs from, apart from the repository's own. To move ctxharness, or to refresh its dependencies, see
+  // docs/workflow-layer.md#the-ctxharness-lock. `mise` checks each file of the graph against the digest in mise.lock.
+  for (file in lockFiles) {
+    [".github/ctxharness/\(file)"] = new GenFiles.GenFile { content = read("assets/\(file)").text }
+  }
   [".github/scripts/ctxharness-report.sh"] = new GenFiles.GenFile { content = read("assets/ctxharness-report.sh").text; executable = true }
   when (opts.ctxharnessIssues) {
     [".github/scripts/ctxharness-file-issues.sh"] = new GenFiles.GenFile { content = read("assets/ctxharness-file-issues.sh").text; executable = true }

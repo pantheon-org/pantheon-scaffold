@@ -247,12 +247,30 @@ Renovate reads the first of its configuration files that exists (`renovate.json`
 
 The Preset follows the Builtin: when the package changes what it renders, the Preset applies on top of the new file, and fails, saying which edit found nothing to change, if the Builtin's file no longer has the shape it edits. After the move, `check` and `render` see no root file, so the refusal in the Builtin stays in force against one coming back. The rules are carried over as written; they are not translated into Dependabot settings. Only `renovate.json5` and the other JSON-shaped files in Renovate's list are read.
 
+## The report as JSON: `--json`
+
+`migrate --json` prints the dry run as one JSON document on standard output and nothing else there, for a program that reads the report. It takes the other options of a dry run, and is refused with `--write` (exit 2).
+
+| Field | What it holds |
+|---|---|
+| `schema_version` | `1`. A renamed or removed field raises it; a new field does not. |
+| `exit_code` | The run's exit code. |
+| `counts` | `identical`, `drifted`, `new` and `per_repo`, as in the last line of the text. |
+| `files` | One entry per file: `path`, `class`, `explanation` (what differs, for a drifted file) and `equal_as_yaml_different_text`. These are the classes before `--keep`, `--overwrite` and the like are applied. |
+| `moves` | `from` and `to` for each file the package has moved. |
+| `presets` | The Presets the choices would write: `path`, `target` and `adds`. |
+| `renovate_move` | `source`, `preset`, `carried` and `left_out`, or `null`. |
+| `orphans` | `path` and `used_by` for each file a replaced file would leave behind. |
+| `notes` | Every other line of the report as `kind` and `text`. The kinds are `tool`, `skill`, `release`, `warning`, `duplicate`, `report`, `guard` and `stderr`, the last holding what also went to standard error. |
+
+A run that stops before it has classified the files, for example on a missing `--toolchain`, prints no document: standard error says why.
+
 ## Exit codes
 
 | Code | When |
 |---|---|
 | 0 | A report was produced (even with drift), or `--write` finished. |
-| 2 | `--ecosystem rust` without `--toolchain`, `--toolchain` with a repository that is not Rust, or an option does not fit (for example `--binary` without `--crate-name`, or `--accept-builtins` with `--as-presets`, or `--keep` or `--overwrite` naming a file that has not drifted). |
+| 2 | `--ecosystem rust` without `--toolchain`, `--toolchain` with a repository that is not Rust, or an option does not fit (for example `--binary` without `--crate-name`, or `--accept-builtins` with `--as-presets`, or `--keep` or `--overwrite` naming a file that has not drifted, or `--json` with `--write`). |
 | 3 | a config already exists (`scaffold.pkl`, `.scaffold.pkl` or `.scaffold/config.pkl`), or `--write` was asked while a drifted file has no choice, or `--overwrite` or `--accept-builtins` with `--write` found that git cannot hold what it would replace, or `--remove-orphans` with `--write` found that git cannot hold an orphan, or the render would be refused. Nothing is written. |
 | 1 | An error: the release could not be verified, a file could not be read, or the Presets would not reproduce a file. |
 

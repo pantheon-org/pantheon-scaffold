@@ -42,6 +42,15 @@ Feature: migrate
     And the file "mise.toml" does not exist
     And the file ".scaffold/manifest.json" does not exist
 
+  Scenario: the dry run prints as one JSON document
+    Given the project "migrate-mixed"
+    When I run "migrate --root <repo> --allow-local-package <package> --toolchain 1.96.1 --json"
+    Then the exit code is 0
+    And the output contains '"schema_version": 1'
+    And the output contains '"class": "drifted"'
+    And the output does not contain "Nothing was written."
+    And the file ".scaffold/config.pkl" does not exist
+
   Scenario: a workflow that differs only in quoting, comments and layout is identical
     Given the project "migrate-mixed"
     When I run "migrate --root <repo> --allow-local-package <package> --toolchain 1.96.1"

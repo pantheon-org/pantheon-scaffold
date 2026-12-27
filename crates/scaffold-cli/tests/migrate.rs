@@ -1269,3 +1269,151 @@ fn a_kept_hk_pkl_that_does_not_import_the_shared_steps_is_warned_about() {
     let r = s.run(&["--toolchain", "1.96.1"]);
     assert!(!r.out.contains("warning    hk.pkl"), "{}", r.out);
 }
+
+fn document(r: &Run) -> serde_json::Value {
+    serde_json::from_str(&r.out).unwrap_or_else(|e| panic!("not one JSON document: {e}\n{}", r.out))
+}
+
+fn notes(doc: &serde_json::Value) -> Vec<(String, String)> {
+    doc["notes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|n| {
+            (
+                n["kind"].as_str().unwrap().to_owned(),
+                n["text"].as_str().unwrap().to_owned(),
+            )
+        })
+        .collect()
+}
+
+#[test]
+fn json_prints_one_document_with_every_file_its_differences_and_the_counts() {
+    let s = clean();
+    s.put("a.toml", "x = 2\n");
+    let r = s.run(&["--toolchain", "1.96.1", "--json"]);
+    assert_eq!(r.code, 0, "{} {}", r.out, r.err);
+    let doc = document(&r);
+    assert_eq!(doc["schema_version"], 1);
+    assert_eq!(doc["exit_code"], 0);
+    assert_eq!(
+        doc["counts"],
+        serde_json::json!({"identical": 1, "drifted": 1, "new": 1, "per_repo": 1})
+    );
+    let files = doc["files"].as_array().unwrap();
+    let file = |path: &str| files.iter().find(|f| f["path"] == path).unwrap();
+    assert_eq!(file("a.toml")["class"], "drifted");
+    assert!(
+        file("a.toml")["explanation"]
+            .to_string()
+            .contains("yours has the line `x = 2`")
+    );
+    assert_eq!(file("new.toml")["class"], "new");
+    assert_eq!(file("README.md")["class"], "per-repo");
+    assert_eq!(
+        file(workflow_path!("ci.yml"))["equal_as_yaml_different_text"],
+        true
+    );
+    assert!(!s.exists(".scaffold/config.pkl"));
+}
+
+#[test]
+fn every_labelled_line_of_the_text_report_is_in_the_json_document() {
+    let s = replaced_workflow();
+    s.put("CHANGELOG.md", "# Changes\n");
+    let args = ["--toolchain", "1.96.1", "--accept-builtins"];
+    let text = s.run(&args);
+    let doc = document(&s.run(&[&args[..], &["--json"]].concat()));
+    let as_json = doc.to_string();
+    let mut labelled = 0;
+    for line in text.out.lines().filter(|l| !l.starts_with(' ')) {
+        let Some((label, rest)) = line.split_once(' ') else {
+            continue;
+        };
+        if label.ends_with(':') || rest.is_empty() {
+            continue;
+        }
+        labelled += 1;
+        // A file line names its path, an orphan line starts with it, every other line is a note with that text.
+        let needle = match label {
+            "orphaned" => rest.trim().split(':').next().unwrap(),
+            _ => rest.trim(),
+        };
+        let needle = serde_json::Value::from(needle).to_string();
+        assert!(
+            as_json.contains(needle.trim_matches('"')),
+            "{line}\n{as_json}"
+        );
+    }
+    assert!(labelled > 3, "{}", text.out);
+    assert!(!doc["orphans"].as_array().unwrap().is_empty());
+}
+
+#[test]
+fn json_carries_the_presets_a_dry_run_would_write() {
+    let s = drifted();
+    let r = s.run(&["--toolchain", "1.96.1", "--as-presets", "--json"]);
+    assert_eq!(r.code, 0, "{} {}", r.out, r.err);
+    let doc = document(&r);
+    let preset = &doc["presets"][0];
+    assert!(preset["path"].as_str().unwrap().starts_with("presets/"));
+    assert!(
+        preset["target"].is_string() && preset["adds"].is_array(),
+        "{doc}"
+    );
+}
+
+#[test]
+fn json_carries_a_renovate_move() {
+    let s = renovate();
+    let r = s.run(&["--toolchain", "1.96.1", "--json"]);
+    assert_eq!(r.code, 0, "{} {}", r.out, r.err);
+    let moved = &document(&r)["renovate_move"];
+    assert_eq!(moved["source"], "renovate.json5");
+    assert!(moved["preset"].is_string() && moved["carried"].is_array());
+    // The move's own Preset is named there only, as in the text.
+    assert_eq!(document(&r)["presets"], serde_json::json!([]));
+}
+
+#[test]
+fn json_carries_the_release_lines_and_warnings_as_notes() {
+    let s = clean();
+    let r = s.run(&["--toolchain", "1.96.1", "--json"]);
+    let notes = notes(&document(&r));
+    assert!(notes.iter().any(|(kind, _)| kind == "release"), "{notes:?}");
+}
+
+#[test]
+fn json_is_refused_with_write_and_nothing_is_written() {
+    let s = clean();
+    let r = s.run(&["--toolchain", "1.96.1", "--json", "--write"]);
+    assert_eq!(r.code, 2, "{} {}", r.out, r.err);
+    assert!(
+        r.err.contains("--json cannot be used with --write"),
+        "{}",
+        r.err
+    );
+    assert!(r.out.is_empty() && !s.exists(".scaffold/config.pkl"));
+}
+
+#[test]
+fn json_lists_a_kept_preset_beside_a_renovate_move() {
+    let s = setup_with_presets(
+        &[
+            ("a.toml", "owned", "x = 1\n"),
+            (".github/renovate.json5", "owned", RENDERED_RENOVATE),
+        ],
+        &[
+            ("a.toml", "owned", "x = 2\n"),
+            (".github/renovate.json5", "owned", MOVED_RENOVATE),
+        ],
+    );
+    s.put("a.toml", "x = 2\n");
+    s.put("renovate.json5", OLD_RENOVATE);
+    let r = s.run(&["--toolchain", "1.96.1", "--as-presets", "--json"]);
+    assert_eq!(r.code, 0, "{} {}", r.out, r.err);
+    let presets = &document(&r)["presets"];
+    assert_eq!(presets.as_array().unwrap().len(), 1, "{presets}");
+    assert_eq!(presets[0]["target"], "a.toml");
+}

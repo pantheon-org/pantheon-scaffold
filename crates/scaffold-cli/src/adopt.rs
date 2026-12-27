@@ -98,9 +98,12 @@ fn use_shipped_skill(
 ) -> Option<i32> {
     let skills = scaffold_core::skills::detect(root);
     for name in &skills.development {
-        io.say(&format!(
-            "skill      .agents/skills/{name}/SKILL.md: a development skill, reported and not audited"
-        ));
+        io.note(
+            "skill",
+            &format!(
+                ".agents/skills/{name}/SKILL.md: a development skill, reported and not audited"
+            ),
+        );
     }
     if request.skill_name.is_some() {
         return None;
@@ -108,8 +111,8 @@ fn use_shipped_skill(
     match skills.product.as_slice() {
         [] => None,
         [name] => {
-            io.say(&format!(
-                "skill      skills/{name}/SKILL.md: skills = true, skillName = \"{name}\": the scaffold audits it, and the first audit can fail below B"
+            io.note("skill", &format!(
+                "skills/{name}/SKILL.md: skills = true, skillName = \"{name}\": the scaffold audits it, and the first audit can fail below B"
             ));
             request.skills = true;
             request.skill_name = Some(name.clone());
@@ -130,7 +133,7 @@ fn use_shipped_skill(
 fn seed_release(root: &Path, request: &mut scaffold_core::init::InitOptions, io: &mut Io) {
     let seed = scaffold_core::release_history::detect(root).seed();
     for line in &seed.report {
-        io.say(&format!("release    {line}"));
+        io.note("release", &line.to_string());
     }
     request.seed_release_version = seed.version;
     request.seed_release_type = seed.release_type;
@@ -215,10 +218,10 @@ pub(super) fn prepare(
             (Some(option), None) => format!("{option} = true: the scaffold runs it"),
             (None, _) => "kept as it is, the scaffold has no Builtin for it".to_owned(),
         };
-        io.say(&format!(
-            "tool       {}: {} ({}): {note}",
-            tool.kind, tool.name, found.config
-        ));
+        io.note(
+            "tool",
+            &format!("{}: {} ({}): {note}", tool.kind, tool.name, found.config),
+        );
     }
     if let Some(code) = use_shipped_skill(command, &flags.root, &mut request, io) {
         return Ok(Err(code));

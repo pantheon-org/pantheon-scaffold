@@ -254,14 +254,14 @@ fn the_release_tool_is_built_in_a_job_that_cannot_write_and_holds_no_token_and_p
         let job = WF.job(name);
         assert!(needs(job).contains(&"tool".to_owned()), "{name}");
         let steps = steps_of(job);
-        let download = index_of(steps, |s| {
-            uses_of(s).starts_with("actions/download-artifact@")
-                && s["with"]["name"] == "scaffold-release"
-        })
-        .unwrap_or_else(|| panic!("{name} downloads the tool"));
-        let verify = index_of(steps, |s| run_of(s).contains("sha256sum --check --strict"))
-            .unwrap_or_else(|| panic!("{name} checks its checksum"));
-        assert!(verify > download, "{name}");
+        let verify = index_of(steps, |s| uses_of(s) == "./.github/actions/download-tool")
+            .unwrap_or_else(|| panic!("{name} downloads and checks the tool"));
+        assert_eq!(steps[verify]["with"]["name"], "scaffold-release", "{name}");
+        assert_eq!(
+            steps[verify]["with"]["digests"],
+            "${{ needs.tool.outputs.sha256 }}  scaffold-release\n",
+            "{name}"
+        );
         let first_run = index_of(steps, |s| {
             run_of(s).contains("tool/scaffold-release release-assets")
         })
@@ -516,13 +516,10 @@ fn smoke_tests_the_binary_built_for_its_own_target_and_the_release_gets_the_pack
         .find(|s| uses_of(s).starts_with("actions/download-artifact@"))
         .unwrap();
     assert_eq!(smoke["with"]["name"], "binary-${{ matrix.target }}");
-    // The release tool is downloaded into tool/, beside the files that go into dist/; only the dist/ downloads are listed here.
+    // The release tool is downloaded by its own action, so these are the downloads into dist/.
     let steps = WF.steps("release");
     let downloads: Vec<usize> = (0..steps.len())
-        .filter(|i| {
-            uses_of(&steps[*i]).starts_with("actions/download-artifact@")
-                && steps[*i]["with"]["name"] != "scaffold-release"
-        })
+        .filter(|i| uses_of(&steps[*i]).starts_with("actions/download-artifact@"))
         .collect();
     let with: Vec<&Value> = downloads.iter().map(|i| &steps[*i]["with"]).collect();
     assert_eq!(

@@ -539,7 +539,7 @@ workflows: Mapping<String, Workflows.Workflow> = new {}
 files: Mapping<String, GenFiles.GenFile> = new {}
 
 /// Every pin used by a step, de-duplicated by action and sha.
-local usedPins: List<Pins.Pin> = workflows.toMap().values.flatMap((w) -> w.pins).distinct
+local usedPins: List<Pins.Pin> = (workflows.toMap().values.flatMap((w) -> w.pins) + files.toMap().values.flatMap((f) -> f.pins)).distinct
 
 /// Escape hatch accounting for gate B: uses over typed constructs (workflows, jobs and steps).
 local escapeUses: Int = workflows.toMap().values.map((w) -> w.escapeUses).fold(0, (a, b) -> a + b)

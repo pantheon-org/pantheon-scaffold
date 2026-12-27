@@ -39,3 +39,25 @@ fn the_rust_action_takes_its_version_from_rust_toolchain_toml() {
     assert!(action.contains("rust-toolchain.toml"), "{action}");
     assert!(action.contains(r#"rustup default "$channel""#), "{action}");
 }
+
+#[test]
+fn the_setup_actions_are_owned_by_the_scaffold_and_pinned_from_pins_pkl() {
+    let manifest: Value =
+        serde_json::from_str(&read(".pkl-gen/manifest.json")).expect("the manifest is JSON");
+    let pins = read("pkl/Pins.pkl");
+    let renovate = read(".github/renovate.json5");
+    for name in ["setup-mise", "setup-rust", "mitts", "download-tool"] {
+        let path = format!(".github/actions/{name}/action.yml");
+        assert_eq!(manifest["files"][&path]["class"], "owned", "{path}");
+        assert!(renovate.contains(&format!("\"{path}\"")), "{path}");
+        for line in read(&path).lines() {
+            let Some((_, used)) = line.split_once("uses: ") else {
+                continue;
+            };
+            // `actions/cache/restore` is a folder of the pinned `actions/cache`.
+            let (_, sha) = used.split_once('@').expect("a pinned action");
+            let sha = sha.split_whitespace().next().expect("a commit");
+            assert!(pins.contains(&format!("sha = \"{sha}\"")), "{path}: {used}");
+        }
+    }
+}

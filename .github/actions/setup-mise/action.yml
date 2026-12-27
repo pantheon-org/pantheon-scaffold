@@ -1,4 +1,5 @@
-# The mise setup of this repository's own workflows (#393): the one place that pins mise-action and the mise version. The job
+# Rendered by pantheon-scaffold from presets/own-actions.pkl: change it there, not in this file.
+# The mise setup of this repository's own workflows (#393): the one place that uses mise-action and the mise version. The job
 # checks out first. `MISE_ENV` and `MISE_ENABLE_TOOLS` are read from the job's environment. The rendered workflows do not use
 # this: they share their setup through pkl/Builtins/Shared.pkl.
 name: setup-mise
@@ -15,7 +16,7 @@ inputs:
 runs:
   using: composite
   steps:
-    - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+    - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
       with:
         version: 2026.10.25
         install: false

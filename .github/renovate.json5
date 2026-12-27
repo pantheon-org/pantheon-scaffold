@@ -137,6 +137,10 @@
         ".github/workflows/pr-checks-summary.yml",
         ".github/workflows/repo-upgrade-scaffold.yml",
         ".github/actions/agnix/action.yml",
+        ".github/actions/setup-mise/action.yml",
+        ".github/actions/setup-rust/action.yml",
+        ".github/actions/mitts/action.yml",
+        ".github/actions/download-tool/action.yml",
         ".mise.toml",
         "rust-toolchain.toml",
         ".github/aislop/package.json"

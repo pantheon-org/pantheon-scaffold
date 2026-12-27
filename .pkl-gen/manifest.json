@@ -113,6 +113,22 @@
         "agnix"
       ]
     },
+    ".github/actions/download-tool/action.yml": {
+      "class": "owned",
+      "hash": "bb47823678a1ea44dad40b25feb711acd4bb45b09bc1221bfcbc2000ba974511"
+    },
+    ".github/actions/mitts/action.yml": {
+      "class": "owned",
+      "hash": "914d1c2d44b4e70d5fb1bad5ba570f79a0937bd50e7099dde88c7ee4bb955737"
+    },
+    ".github/actions/setup-mise/action.yml": {
+      "class": "owned",
+      "hash": "f94fee8da96f783f5b40ea272ad69b502e843cdebb1133e6960ca43865c87da3"
+    },
+    ".github/actions/setup-rust/action.yml": {
+      "class": "owned",
+      "hash": "92a1df2dfabb2b832eb6ab6266dd2681e1be5b3a799595c32fb54f5af269ed37"
+    },
     ".github/aislop/package-lock.json": {
       "class": "owned",
       "hash": "5ea745ac6dc8ca4ecb523c7db19f3d4a10e67f7a47b13eef8771f3ae62699649",
@@ -164,7 +180,7 @@
     },
     ".github/renovate.json5": {
       "class": "owned",
-      "hash": "0ae1087efa8082b2de496cf46bc7fa7fd4b86d5ae2e10ae6fcaa4bee498e2cfa",
+      "hash": "cc07a3fd3aca63f5f0d4cd085782cc13c8554572cfb9dfb3d8a3fa222a29b2f9",
       "builtins": [
         "renovate"
       ]
@@ -678,6 +694,7 @@
     "presets/claude-hooks.pkl": "7984f34000984087dcff5571b21d207db5b97c9c0283683886f07ac39b7bbdd0",
     "presets/gitignore.pkl": "ffb50b562890054e63aca8a3b39000df086e8ed34fae52dcd1c897626e0ac03b",
     "presets/labels.pkl": "308c3729d9335fadb96ddb2a10334faa3c7dbadd765589020cfa76c3108174ad",
+    "presets/own-actions.pkl": "52192e40331837f8b471d89238f809249ac3ab2e449224403ee3f6ec9e1d083f",
     "presets/own-deny.pkl": "308cd13791ea982a8fd559fd36b2587a6577b47ed2bf9b6d0c26406a3e51adfa",
     "presets/own-layout.pkl": "b4ba0eead0da472cc7673fa0b374550895575af1b915bb87341f784e705859cd",
     "presets/renovate.pkl": "4a16de92ed8785dcf195d993e9ad7d8fc3015ef1d043cc5e5961f7b77c0b7ddc",

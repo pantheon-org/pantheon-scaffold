@@ -1,0 +1,185 @@
+// The composite actions this repository's hand-written workflows share (#393, #913): setup-mise, setup-rust and mitts, and download-tool (#914). They are
+// rendered so that `check` keeps them and their pins move with pkl/Pins.pkl and pkl/Tools.pkl. Renovate is turned off for them, as for
+// the other rendered files that carry a pin. A consumer does not get them.
+import "../pkl/GenFiles.pkl"
+import "../pkl/Pins.pkl"
+import "../pkl/Presets.pkl"
+import "../pkl/Tools.pkl"
+
+local setupMise =
+  #"""
+    # Rendered by pantheon-scaffold from presets/own-actions.pkl: change it there, not in this file.
+    # The mise setup of this repository's own workflows (#393): the one place that uses mise-action and the mise version. The job
+    # checks out first. `MISE_ENV` and `MISE_ENABLE_TOOLS` are read from the job's environment. The rendered workflows do not use
+    # this: they share their setup through pkl/Builtins/Shared.pkl.
+    name: setup-mise
+    description: Set up mise and install the pinned tools from the lock file
+
+    inputs:
+      install:
+        description: Set to "false" to set up mise and install nothing
+        default: "true"
+      args:
+        description: Arguments added to `mise install --locked`, such as `--include-lazy` or a tool name
+        default: ""
+
+    runs:
+      using: composite
+      steps:
+        - uses: \#(Pins.miseAction.action)@\#(Pins.miseAction.sha) # \#(Pins.miseAction.version)
+          with:
+            version: \#(Tools.mise)
+            install: false
+            cache: false
+        - name: Install the pinned tools from the lock file
+          if: inputs.install == 'true'
+          shell: bash
+          env:
+            ARGS: ${{ inputs.args }}
+          run: |
+            read -ra words <<< "$ARGS"
+            mise install --locked ${words[@]+"${words[@]}"}
+
+    """#
+
+local setupRust =
+  #"""
+    # Rendered by pantheon-scaffold from presets/own-actions.pkl: change it there, not in this file.
+    # The Rust toolchain of this repository's own workflows (#393). The version is read from rust-toolchain.toml, so no workflow
+    # repeats it. rustup is preinstalled on GitHub-hosted runners. The job checks out first.
+    name: setup-rust
+    description: Install the toolchain rust-toolchain.toml names and make it the default
+
+    inputs:
+      components:
+        description: Comma-separated components, such as `rustfmt,clippy`
+        default: ""
+      targets:
+        description: Comma-separated targets, such as `wasm32-unknown-unknown`
+        default: ""
+
+    runs:
+      using: composite
+      steps:
+        - name: Install the Rust toolchain
+          shell: bash
+          env:
+            COMPONENTS: ${{ inputs.components }}
+            TARGETS: ${{ inputs.targets }}
+          run: |
+            channel="$(sed -nE 's/^channel *= *"([^"]+)".*/\1/p' rust-toolchain.toml)"
+            test -n "$channel"
+            rustup toolchain install "$channel" --profile minimal ${COMPONENTS:+--component "$COMPONENTS"} ${TARGETS:+--target "$TARGETS"}
+            rustup default "$channel"
+
+    """#
+
+local mitts =
+  #"""
+    # Rendered by pantheon-scaffold from presets/own-actions.pkl: change it there, not in this file.
+    # Mitts for a job of this repository's own workflows (#738, ADR-0071). The job runs mise-action and installs the Rust
+    # toolchain itself. On x64 Linux the store is only restored: the build-test job of ci-testing.yml builds the whole workspace
+    # and saves it, so these jobs add nothing to the repository's cache. No job saves one for another runner, so there the job
+    # keeps its own.
+    name: mitts
+    description: Restore the Mitts store and install Mitts from the mise pin
+
+    runs:
+      using: composite
+      steps:
+        # rust-cache turns incremental builds off in the job that saves the store, and Mitts keys a unit on that setting: with
+        # it on, nothing in the store matches and every unit compiles again.
+        - name: Match the incremental setting of the stored units
+          shell: bash
+          run: echo "CARGO_INCREMENTAL=0" >> "$GITHUB_ENV"
+        - name: Restore the Mitts store
+          if: runner.os == 'Linux' && runner.arch == 'X64'
+          uses: \#(Pins.cache.action)/restore@\#(Pins.cache.sha) # \#(Pins.cache.version)
+          with:
+            path: ~/.cache/mitts
+            key: mitts-store-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/Cargo.lock') }}
+            restore-keys: mitts-store-${{ runner.os }}-${{ runner.arch }}-
+        - name: Cache the Mitts store of this runner
+          if: runner.os != 'Linux' || runner.arch != 'X64'
+          uses: \#(Pins.cache.action)@\#(Pins.cache.sha) # \#(Pins.cache.version)
+          with:
+            path: ~/.cache/mitts
+            key: mitts-store-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/Cargo.lock') }}
+            restore-keys: mitts-store-${{ runner.os }}-${{ runner.arch }}-
+        - name: Install Mitts from the pin
+          shell: bash
+          # `mise which` fails the job when Mitts is missing: the script would otherwise build with cargo and the job look green.
+          run: mise install --locked "github:alex09x/mitts" && mise which mitts
+
+    """#
+
+local downloadTool =
+  #"""
+    # Rendered by pantheon-scaffold from presets/own-actions.pkl: change it there, not in this file.
+    # Downloads a tool an earlier job built and checks it against the digest that job put in its outputs, before anything runs it (#914).
+    # A job that cannot write builds the tool; the jobs that can write run only what passes here. The job checks out first.
+    name: download-tool
+    description: Download a built tool and check its digest before it can run
+
+    inputs:
+      name:
+        description: The name of the artifact that holds the tool
+        required: true
+      path:
+        description: The folder to download into
+        required: true
+      digests:
+        description: One line per binary, `<sha256>  <file>`, the file named relative to `path`
+        required: true
+
+    runs:
+      using: composite
+      steps:
+        - uses: \#(Pins.downloadArtifact.action)@\#(Pins.downloadArtifact.sha) # \#(Pins.downloadArtifact.version)
+          with:
+            name: ${{ inputs.name }}
+            path: ${{ inputs.path }}
+        - name: Check that the tool is the one that was built
+          shell: bash
+          env:
+            TOOL_DIR: ${{ inputs.path }}
+            DIGESTS: ${{ inputs.digests }}
+          run: |
+            cd "$TOOL_DIR" || exit 1
+            lines="$(printf '%s\n' "$DIGESTS" | sed '/^$/d')"
+            printf '%s\n' "$lines" | sha256sum --check --strict -
+            printf '%s\n' "$lines" | awk '{ print $2 }' | xargs chmod +x
+
+    """#
+
+/// `actions/cache/restore` is a folder of the pinned `actions/cache`, so it moves with that pin.
+local cacheRestore: Pins.Pin = new { action = "\(Pins.cache.action)/restore"; sha = Pins.cache.sha; version = Pins.cache.version }
+
+local used: Map<String, List<Pins.Pin>> = Map(
+  ".github/actions/setup-mise/action.yml", List(Pins.miseAction),
+  ".github/actions/setup-rust/action.yml", List(),
+  ".github/actions/mitts/action.yml", List(Pins.cache, cacheRestore),
+  ".github/actions/download-tool/action.yml", List(Pins.downloadArtifact)
+)
+
+local actions: Map<String, String> = Map(
+  ".github/actions/setup-mise/action.yml", setupMise,
+  ".github/actions/setup-rust/action.yml", setupRust,
+  ".github/actions/mitts/action.yml", mitts,
+  ".github/actions/download-tool/action.yml", downloadTool
+)
+
+/// The entry of the rendered agnix action in Renovate's list of rendered files that carry a pin, after which these are listed.
+local anchor = "\".github/actions/agnix/action.yml\","
+
+function apply(files: Mapping<String, GenFiles.GenFile>): Mapping<String, GenFiles.GenFile> =
+  let (added = (files) {
+    for (path, text in actions) {
+      [path] = new GenFiles.GenFile { content = text; pins = used[path] }
+    }
+  })
+  Presets.amendFile(added, ".github/renovate.json5", (f) ->
+    if (!f.content.contains(anchor)) throw("own-actions: .github/renovate.json5 no longer lists the agnix action")
+    else (f) {
+      content = f.content.replaceFirst(anchor, anchor + actions.keys.toList().map((path) -> "\n        \"\(path)\",").join(""))
+    })

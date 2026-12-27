@@ -3,6 +3,8 @@
 @ModuleInfo { minPklVersion = "0.32.0" }
 module pantheon.scaffold.GenFiles
 
+import "Pins.pkl"
+
 typealias FileClass = "owned"|"seed"|"external"
 
 class GenFile {
@@ -16,6 +18,9 @@ class GenFile {
   /// The values `template` reads: strings, booleans, integers, lists and mappings. Every variable the template reads must be here.
   context: Mapping<String, Any>?
   executable: Boolean = false
+  /// The action pins `content` uses, for a file that is not a workflow (a composite action). The runner knows a pin's version only from the
+  /// contract, which lists these beside the pins of the workflows.
+  pins: List<Pins.Pin> = List()
   /// The runner deletes this owned file on `detach`, for a file that would fail on every run once detached (the consumer upgrade workflow).
   removeOnDetach: Boolean = false
   /// The Builtins that render this file, by name; empty for a file no Builtin owns (a Preset's file, a file the repository adds). The runner records

@@ -678,7 +678,7 @@ mod tests {
     use crate::contract::{ContractFile, FileMove};
     use crate::manifest::{Manifest, ManifestEntry, serialise_manifest, sha256};
     use crate::pins::RUNNER_TOOL;
-    use crate::testutil::{commit_all, contract_of, get, git, git_repo, has, put, seed};
+    use crate::testutil::{commit_all, contract_of, get, git, git_repo, has, put, seed, settle};
     use std::cell::RefCell;
     use std::collections::HashMap;
 
@@ -2368,10 +2368,9 @@ mod tests {
 
     // The real dependencies, with `gh` and `mise` replaced by small scripts that record what they were asked.
     fn script(dir: &Path, name: &str, body: &str) -> OsString {
-        use std::os::unix::fs::PermissionsExt;
         let path = dir.join(name);
         std::fs::write(&path, format!("#!/bin/sh\n{body}\n")).unwrap();
-        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+        settle(&path);
         path.into_os_string()
     }
 
@@ -2515,21 +2514,8 @@ mod tests {
             ..SystemDeps::default()
         };
         let work = tempfile::tempdir().unwrap();
-        // The script was written a moment ago; another test thread forking at that instant can make the first start fail with
-        // "Text file busy". Only that is retried, so a real failure still fails the test.
-        let exec = |args: &[&str]| {
-            let mut result = deps.exec(args, work.path());
-            for _ in 0..50 {
-                if !matches!(&result, Err(e) if e.contains("Text file busy")) {
-                    break;
-                }
-                std::thread::sleep(std::time::Duration::from_millis(20));
-                result = deps.exec(args, work.path());
-            }
-            result
-        };
-        assert_eq!(exec(&["mise", "install"]), Ok(0));
-        assert_eq!(exec(&["mise", "lock"]), Ok(7));
+        assert_eq!(deps.exec(&["mise", "install"], work.path()), Ok(0));
+        assert_eq!(deps.exec(&["mise", "lock"], work.path()), Ok(7));
         let lines: Vec<String> = std::fs::read_to_string(log)
             .unwrap()
             .lines()

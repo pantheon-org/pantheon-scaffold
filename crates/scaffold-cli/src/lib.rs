@@ -745,6 +745,24 @@ fn fail_moved(
     Ok(Some(EXIT_DRIFT))
 }
 
+/// The error `check --strict` ends with when no file drifted and a warning still stands: the first of them, or `None`.
+fn strict_check_error(
+    strict: bool,
+    unrecorded: &[String],
+    duplicates: &[String],
+    wrong_policy: Option<&str>,
+) -> Option<String> {
+    if scaffold_core::attribution::fails_strict(strict, unrecorded) {
+        return Some(
+            "error: --strict: the manifest is missing the Builtin behind some files, so `check` fails"
+                .to_owned(),
+        );
+    }
+    scaffold_core::duplicates::strict_error(strict, duplicates).or_else(|| {
+        scaffold_core::security_text::strict_error(strict, wrong_policy).map(str::to_owned)
+    })
+}
+
 fn run_check(
     contract: &scaffold_core::contract::Contract,
     flags: &Flags,
@@ -811,18 +829,13 @@ fn run_check(
         return Ok(EXIT_DRIFT);
     }
     if result.drift.is_empty() {
-        if scaffold_core::attribution::fails_strict(flags.strict, &unrecorded) {
-            io.complain("error: --strict: the manifest is missing the Builtin behind some files, so `check` fails");
-            return Ok(EXIT_DRIFT);
-        }
-        if let Some(error) = scaffold_core::duplicates::strict_error(flags.strict, &duplicates) {
+        if let Some(error) = strict_check_error(
+            flags.strict,
+            &unrecorded,
+            &duplicates,
+            wrong_policy.as_deref(),
+        ) {
             io.complain(&error);
-            return Ok(EXIT_DRIFT);
-        }
-        if let Some(error) =
-            scaffold_core::security_text::strict_error(flags.strict, wrong_policy.as_deref())
-        {
-            io.complain(error);
             return Ok(EXIT_DRIFT);
         }
         io.say(&format!(

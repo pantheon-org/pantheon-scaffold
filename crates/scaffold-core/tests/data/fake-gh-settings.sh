@@ -40,6 +40,9 @@ fi
 
 case "$method ${path#"repos/$slug"}" in
   'GET ')
+    if [ -f "$state/lost-after-write" ] && grep -q -e '--method' "$state/log"; then
+      answer '502 Bad Gateway' '{"message":"Server Error"}'
+    fi
     block=
     if [ -f "$state/scanning" ]; then
       block=",\"security_and_analysis\":{\"secret_scanning\":{\"status\":\"$(cat "$state/scanning")\"},\"secret_scanning_push_protection\":{\"status\":\"$(cat "$state/push")\"}}"

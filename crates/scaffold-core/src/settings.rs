@@ -138,8 +138,8 @@ pub struct Target<'a> {
     pub root: &'a Path,
     /// The `gh` program.
     pub program: &'a str,
-    /// Whether this is a GitHub Actions job, whose log is public when the repository is.
-    pub in_actions: bool,
+    /// In a GitHub Actions job, the `owner/name` the job runs for, whose log this output goes to; empty when it is not known.
+    pub job: Option<&'a str>,
 }
 
 /// One answer of the GitHub API.
@@ -334,10 +334,13 @@ pub fn run(
             return FAILED;
         }
     };
-    if target.in_actions && repository.public {
+    // The log is as public as the job's repository. Only a private repository's own job is known to have a private one.
+    let could_be_public =
+        |job: &str| repository.public || !job.eq_ignore_ascii_case(&repository.name);
+    if target.job.is_some_and(could_be_public) {
         say(
             err,
-            "refused: this is a GitHub Actions job on a public repository, and the log is public: it would show which protection is missing. Run it on your own machine",
+            "refused: this is a GitHub Actions job, and unless it is a private repository's own job the log is public: it would show which protection is missing. Run it on your own machine",
         );
         return REFUSED;
     }

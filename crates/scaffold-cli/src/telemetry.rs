@@ -30,12 +30,17 @@ fn quoted(word: &str) -> String {
 
 /// `owner/name` of the `origin` remote.
 pub(super) fn origin(root: &Path) -> Option<String> {
+    repository_of(&git(root, &["remote", "get-url", "origin"])?)
+}
+
+/// What a git command prints in `root`, trimmed, or `None` when git cannot be started.
+pub(super) fn git(root: &Path, args: &[&str]) -> Option<String> {
     let output = Command::new("git")
-        .args(["remote", "get-url", "origin"])
+        .args(args)
         .current_dir(root)
         .output()
         .ok()?;
-    repository_of(&String::from_utf8_lossy(&output.stdout))
+    Some(String::from_utf8_lossy(&output.stdout).trim().to_owned())
 }
 
 fn wrapper(request: &Request<'_>) -> String {

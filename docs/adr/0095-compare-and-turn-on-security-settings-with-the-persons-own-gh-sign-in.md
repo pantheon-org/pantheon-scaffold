@@ -15,7 +15,7 @@ The package declares the wanted settings in `options.securitySettings`, all four
 - `settings check` reads the settings of the repository the `origin` remote names, changes nothing, and passes only when every wanted setting is on.
 - `settings apply` lists what it would turn on, and does it only with `--write`.
 
-No code path turns a setting off. `false` in the option means the repository does not ask for the setting, so it is neither compared nor changed. An answer the runner does not recognise is reported as "cannot tell" and fails, because GitHub answers "Not Found" both for "off" and for "you may not see this". Both commands refuse to run in a GitHub Actions job of a public repository, where the log is public. `init`, `migrate` and the render that ends an `upgrade` name `settings check` in their last line, and make no call.
+No code path turns a setting off. `false` in the option means the repository does not ask for the setting, so it is neither compared nor changed. An answer the runner does not recognise is reported as "cannot tell" and fails, because GitHub answers "Not Found" both for "off" and for "you may not see this". Both commands refuse to run in a GitHub Actions job, unless it is a private repository's own job, because the log of a public one is public. `init`, `migrate` and the render that an `upgrade` runs name `settings check` in their last line, and make no call.
 
 ## Alternatives considered
 
@@ -28,7 +28,7 @@ No code path turns a setting off. `false` in the option means the repository doe
 
 - An administrator brings a repository to the declared state with one command, and sees the list first.
 - Nothing in CI notices a setting that is turned off later, or never turned on: somebody has to run `settings check`. This is accepted, because the alternative publishes the gap.
-- The runner now changes something outside the checkout. It is limited to the four settings, to one direction and to `--write`.
+- The runner now changes a repository's settings. It is limited to the four settings, to one direction and to `--write`.
 - The contract gains the optional `securitySettings`, which the package always writes, so an older runner refuses the new package. The `schemaVersion` stays 4.
 - "The alerts are off" is recognised by the text of GitHub's message. If GitHub changes it, the command says "cannot tell" until the runner is updated.
 - The tests use a fake `gh`. No test calls GitHub, so a change in GitHub's answers is not caught by CI.

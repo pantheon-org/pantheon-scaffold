@@ -218,6 +218,23 @@ fn a_config_outside_the_repository_is_refused() {
     assert_eq!(s.calls(), "");
 }
 
+/// git walks up to a parent repository, whose settings the config of a folder inside it must not decide.
+#[test]
+fn a_folder_inside_another_repository_is_refused() {
+    let s = setup(WANTED);
+    let nested = s.repo.path().join("examples/one");
+    fs::create_dir_all(nested.join(".scaffold")).unwrap();
+    fs::write(nested.join(".scaffold/config.pkl"), "amends \"x\"\n").unwrap();
+    let run = s.run_in(&nested, &["settings", "apply", "--write"], &[]);
+    assert_eq!((run.code, run.out.as_str()), (3, ""), "{}", run.err);
+    assert!(
+        run.err.contains("not the root of a git repository"),
+        "{}",
+        run.err
+    );
+    assert_eq!(s.calls(), "");
+}
+
 #[test]
 fn the_config_and_the_root_can_be_given() {
     let s = setup(WANTED);
@@ -254,6 +271,25 @@ fn a_github_actions_job_on_a_public_repository_is_refused() {
     let s = setup(WANTED);
     let run = s.run(&["settings", "check"], &[("GITHUB_ACTIONS", "true")]);
     assert_eq!((run.code, run.out.as_str()), (3, ""), "{}", run.err);
+    fs::write(s.state("private"), "true").unwrap();
+    let job = [
+        ("GITHUB_ACTIONS", "true"),
+        ("GITHUB_REPOSITORY", "someone/something"),
+    ];
+    assert_eq!(
+        s.run(&["settings", "check"], &job).code,
+        4,
+        "its own private repository"
+    );
+    let job = [
+        ("GITHUB_ACTIONS", "true"),
+        ("GITHUB_REPOSITORY", "someone/public"),
+    ];
+    assert_eq!(
+        s.run(&["settings", "check"], &job).code,
+        3,
+        "another repository's log"
+    );
     let run = s.run(&["settings", "check"], &[("GITHUB_ACTIONS", "false")]);
     assert_eq!(run.code, 4, "{}{}", run.out, run.err);
 }

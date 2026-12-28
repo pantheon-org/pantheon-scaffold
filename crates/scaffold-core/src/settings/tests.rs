@@ -69,16 +69,16 @@ impl Fake {
     }
 
     fn run(&self, action: Action, wanted: &SecuritySettings) -> Ran {
-        self.run_as(action, wanted, false)
+        self.run_as(action, wanted, None)
     }
 
-    fn run_as(&self, action: Action, wanted: &SecuritySettings, in_actions: bool) -> Ran {
+    fn run_as(&self, action: Action, wanted: &SecuritySettings, job: Option<&str>) -> Ran {
         let program = self.dir.path().join("gh").display().to_string();
         let target = Target {
             repository: SLUG,
             root: self.dir.path(),
             program: &program,
-            in_actions,
+            job,
         };
         let (mut out, mut err) = (Vec::new(), Vec::new());
         let code = run(action, wanted, &target, &mut out, &mut err);
@@ -599,6 +599,18 @@ fn a_change_github_has_accepted_but_not_made_yet_is_exit_4() {
 }
 
 #[test]
+fn settings_that_cannot_be_read_again_after_a_change_are_exit_1() {
+    let fake = Fake::new();
+    fake.set("alerts", "off");
+    fake.set("lost-after-write", "");
+    let ran = fake.run(WRITE, &ALL);
+    assert_eq!(ran.code, 1, "{}{}", ran.out, ran.err);
+    assert!(ran.out.contains("turned on dependabotAlerts"));
+    assert!(ran.err.contains("could not be read again"), "{}", ran.err);
+    assert!(!ran.out.contains("settings ok"), "{}", ran.out);
+}
+
+#[test]
 fn apply_on_a_private_repository_turns_on_what_it_is_offered_and_exits_4() {
     let fake = Fake::new();
     fake.set("private", "true");
@@ -635,7 +647,7 @@ fn an_archived_repository_gets_no_call_that_changes_it() {
 fn in_github_actions_a_public_repository_is_refused_and_a_private_one_is_not() {
     for action in [CHECK, LIST, WRITE] {
         let fake = Fake::off();
-        let ran = fake.run_as(action, &ALL, true);
+        let ran = fake.run_as(action, &ALL, Some(SLUG));
         assert_eq!((ran.code, ran.out.as_str()), (3, ""));
         assert!(ran.err.contains("the log is public"), "{}", ran.err);
         for setting in Setting::ALL {
@@ -649,7 +661,12 @@ fn in_github_actions_a_public_repository_is_refused_and_a_private_one_is_not() {
         private_vulnerability_reporting: false,
         ..ALL
     };
-    assert_eq!(fake.run_as(CHECK, &wanted, true).code, 0);
+    assert_eq!(fake.run_as(CHECK, &wanted, Some(SLUG)).code, 0);
+    // The log belongs to the repository of the job, which can be a public one.
+    for job in ["someone/else", ""] {
+        let ran = fake.run_as(CHECK, &wanted, Some(job));
+        assert_eq!((ran.code, ran.out.as_str()), (3, ""), "{job:?}");
+    }
 }
 
 /// A visibility GitHub did not say is taken as public in Actions: the refusal is the safe side.
@@ -657,7 +674,7 @@ fn in_github_actions_a_public_repository_is_refused_and_a_private_one_is_not() {
 fn in_github_actions_an_unknown_visibility_is_refused() {
     let fake = Fake::new();
     fake.answer("GET-something", "200 OK", r#"{"archived":false}"#);
-    assert_eq!(fake.run_as(CHECK, &ALL, true).code, 3);
+    assert_eq!(fake.run_as(CHECK, &ALL, Some(SLUG)).code, 3);
 }
 
 #[test]

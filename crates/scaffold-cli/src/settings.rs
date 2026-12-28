@@ -5,7 +5,7 @@ use std::path::Path;
 use scaffold_core::settings::{Action, Target, run};
 
 use super::config::{config_path, load_contract};
-use super::telemetry::origin;
+use super::telemetry::{git, origin};
 use super::{EXIT_REFUSED, Env, Flags, Io, finish, resolve};
 
 pub(super) fn run_settings(
@@ -50,6 +50,15 @@ fn settings(
         ));
         return Ok(EXIT_REFUSED);
     }
+    // git answers for the repository around a folder that is not one itself.
+    let top = git(&flags.root, &["rev-parse", "--show-toplevel"]).unwrap_or_default();
+    if top.is_empty() || real(Path::new(&top))? != real(&flags.root)? {
+        io.complain(&format!(
+            "refused: {} is not the root of a git repository. Run it from there, or set --root to it",
+            flags.root.display()
+        ));
+        return Ok(EXIT_REFUSED);
+    }
     let contract = load_contract(&path.display().to_string(), cwd, flags)?;
     let wanted = contract.security_settings.ok_or(
         "this config's package is older than options.securitySettings, so it does not say which settings the repository asks for. Move to a newer one with `pantheon-scaffold upgrade <version>`",
@@ -64,7 +73,9 @@ fn settings(
         repository: &repository,
         root: &flags.root,
         program: "gh",
-        in_actions: env.github_actions,
+        job: env
+            .github_actions
+            .then(|| env.github_repository.as_deref().unwrap_or_default()),
     };
     Ok(run(action, &wanted, &target, io.out, io.err))
 }

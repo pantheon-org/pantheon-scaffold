@@ -78,7 +78,7 @@ function apply(base: Config.SecuritySettings): Config.SecuritySettings =
   (base) { privateVulnerabilityReporting = false }
 ```
 
-and in the config, `options { securitySettings = security.apply(new Config.SecuritySettings {}) }`, with both `presets/security.pkl` and `Config.pkl` imported.
+and in the config, `options { securitySettings = security.apply(new Config.SecuritySettings {}) }`, with both `presets/security.pkl` and `Config.pkl` imported, and the file listed with `presets { "presets/security.pkl" }` as in the worked example.
 
 Only a template file has a context. A config the Builtin generates as `content` in Pkl
 (for example `rust-toolchain.toml`, `.rumdl.toml`, `dist-workspace.toml`, `.github/betterleaks.toml`,

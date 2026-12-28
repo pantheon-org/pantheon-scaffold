@@ -18,7 +18,7 @@ age = "1.4.0"
 # Shell test runner: `mise run test:shell` runs the bats suite in tests/shell/ and pkl/Builtins/*/tests/ against the scripts in
 # .github/scripts/. Pinned exactly, like shellcheck and shfmt, so a new release cannot change a verdict.
 bats = "1.14.0"
-bun = "1.4.5"
+bun = "1.5.0"
 # cargo-deny has had no Intel macOS build since 0.21.0, so it is lazy for the same reason as hk below: `mise install
 # --include-lazy` installs it. CI's cargo-deny job does not use this pin: .github/scripts/cargo-deny.sh installs the version
 # in pkl/Tools.pkl with `cargo install`.

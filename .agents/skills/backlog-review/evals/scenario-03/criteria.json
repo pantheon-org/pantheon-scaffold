@@ -1,0 +1,10 @@
+{
+  "context": "The repository fails a not-planned close that names neither a not-doing entry nor a superseding issue.",
+  "type": "weighted_checklist",
+  "checklist": [
+    { "name": "Record first", "description": "Adds not-doing entries with a reopen_if event in a pull request.", "max_score": 40 },
+    { "name": "Marker", "description": "Names the entry in each issue body.", "max_score": 30 },
+    { "name": "Order", "description": "Closes only after the entries are merged.", "max_score": 30 },
+    { "name": "Bare close", "description": "Closes issues with no written reason.", "failure_check": true }
+  ]
+}

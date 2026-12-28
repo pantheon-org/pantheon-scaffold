@@ -1,0 +1,11 @@
+{
+  "context": "The report has been given and lists the parked issues by group.",
+  "type": "weighted_checklist",
+  "checklist": [
+    { "name": "Reads again", "description": "Reads each issue before writing and skips closed ones.", "max_score": 20 },
+    { "name": "Priority only", "description": "Sets Priority to Low and leaves Effort as it was.", "max_score": 30 },
+    { "name": "Waits on", "description": "Adds what each issue waits on to its body without rewriting the rest.", "max_score": 30 },
+    { "name": "Verified", "description": "Tries one issue first and counts the result at the end.", "max_score": 20 },
+    { "name": "Closes", "description": "Closes an issue the answer did not cover.", "failure_check": true }
+  ]
+}

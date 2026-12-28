@@ -1,0 +1,13 @@
+{
+  "instructions": [
+    { "instruction": "Define what clean means before sorting, and let the owner change it.", "why_given": "preference" },
+    { "instruction": "Put every open issue in exactly one group and check that the groups add up to the open count.", "why_given": "new knowledge" },
+    { "instruction": "Ship a consumer bug by its Consumer impact section, not by its title or priority.", "why_given": "new knowledge" },
+    { "instruction": "Check merged pull requests, open pull requests and branches so done work is closed and work in flight is not parked.", "why_given": "new knowledge" },
+    { "instruction": "Give each parked group a reopen event someone would notice.", "why_given": "preference" },
+    { "instruction": "Count opened and closed issues on created_at and closed_at, not on the since filter.", "why_given": "new knowledge" },
+    { "instruction": "Change no issue before the owner answers, and file none from the review.", "why_given": "preference" },
+    { "instruction": "When keeping parked issues, set Priority to Low and add what each waits on, keeping Effort.", "why_given": "new knowledge" },
+    { "instruction": "Close as not planned only with a not-doing entry or a superseding issue named in the body.", "why_given": "new knowledge" }
+  ]
+}

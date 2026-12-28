@@ -10,6 +10,8 @@ The shared skills live under `.agents/skills/`, one folder per skill. This page 
 
 `project-retrospective` looks back at this repository over a period and writes a private report on its shape, health and quality ([#985](https://github.com/pantheon-org/pantheon-scaffold/issues/985)). Its scripts collect the figures, validate the report, compare it with the last one, recheck the issues it cites and render it; they only read, and are tested in `tests/shell/`. After a minor release the same skill writes a one-page release review, with its own template and schema: it accounts for every action the last report left open, shows which consumers have the previous release, and proposes at most five issues for the next round, which are filed only after the owner approves them ([#1012](https://github.com/pantheon-org/pantheon-scaffold/issues/1012)).
 
+`backlog-review` reads every open issue and reports what must ship for the project to be clean, what is done, what to park and why the list grows. It changes the tracker only after the owner answers ([#1055](https://github.com/pantheon-org/pantheon-scaffold/issues/1055)).
+
 ```text
 .agents/skills/<name>/
 ├── SKILL.md              # the procedure: when to use it, the steps, the anti-patterns

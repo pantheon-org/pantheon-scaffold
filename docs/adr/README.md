@@ -114,3 +114,4 @@ Where the other kinds of record live:
 | [0093](0093-install-the-ci-tools-from-one-mise-config.md) | Install the CI tools from one mise config | Accepted | 2026-12-27 |
 | [0094](0094-replace-an-unedited-seed-that-was-seeded-with-a-wrong-text-on-render.md) | Replace an unedited SECURITY.md that was seeded with a wrong text, on render | Accepted | 2026-12-28 |
 | [0095](0095-build-the-documentation-site-with-astro-and-the-pages-builtin.md) | Build the documentation site with Astro and deploy it with the pages Builtin | Accepted | 2026-12-28 |
+| [0096](0096-compare-and-turn-on-security-settings-with-the-persons-own-gh-sign-in.md) | Compare and turn on security settings with the person's own gh sign-in | Accepted | 2026-12-28 |

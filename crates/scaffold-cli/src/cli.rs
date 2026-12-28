@@ -432,6 +432,44 @@ pub(crate) struct BacklogArgs {
     pub(crate) action: BacklogAction,
 }
 
+#[derive(Debug, Args)]
+pub(crate) struct SettingsCheckArgs {
+    /// The scaffold config to read; default the one in --root
+    #[usage(value_name = "SCAFFOLD_PKL")]
+    pub(crate) scaffold: Option<String>,
+
+    #[usage(flatten)]
+    pub(crate) rooted: RootedSourceArgs,
+}
+
+#[derive(Debug, Args)]
+pub(crate) struct SettingsApplyArgs {
+    /// The scaffold config to read; default the one in --root
+    #[usage(value_name = "SCAFFOLD_PKL")]
+    pub(crate) scaffold: Option<String>,
+
+    /// Turn the missing settings on, rather than list them
+    #[usage(long)]
+    pub(crate) write: bool,
+
+    #[usage(flatten)]
+    pub(crate) rooted: RootedSourceArgs,
+}
+
+#[derive(Debug, Subcommands)]
+pub(crate) enum SettingsAction {
+    /// Compare the settings with GitHub, changing nothing
+    Check(SettingsCheckArgs),
+    /// List the missing settings, or turn them on with --write
+    Apply(SettingsApplyArgs),
+}
+
+#[derive(Debug, Args)]
+pub(crate) struct SettingsArgs {
+    #[usage(subcommand)]
+    pub(crate) action: SettingsAction,
+}
+
 /// The runner: render and check a repository's scaffold.
 #[derive(Debug, Cli)]
 #[usage(
@@ -475,6 +513,8 @@ pub(crate) enum RunnerCommand {
     Skill(SkillArgs),
     /// Print or publish the backlog order
     Backlog(BacklogArgs),
+    /// Compare or turn on the GitHub security settings the config asks for
+    Settings(SettingsArgs),
 }
 
 /// The parsed runner command, with the `Flags` the existing command implementations read.
@@ -530,6 +570,11 @@ pub(crate) enum Invocation {
     BacklogMigrateStatus {
         field: String,
         apply: bool,
+    },
+    Settings {
+        action: scaffold_core::settings::Action,
+        config: Option<String>,
+        flags: Flags,
     },
 }
 
@@ -705,6 +750,21 @@ pub(crate) fn invoke(cli: RunnerCli, cwd: &Path) -> Invocation {
         },
         RunnerCommand::Skill(c) => Invocation::Skill(c),
         RunnerCommand::Backlog(c) => backlog_invocation(c),
+        RunnerCommand::Settings(c) => settings_invocation(c, cwd),
+    }
+}
+
+/// The `settings` subcommand as an invocation.
+fn settings_invocation(c: SettingsArgs, cwd: &Path) -> Invocation {
+    use scaffold_core::settings::Action as Settings;
+    let (action, config, rooted) = match c.action {
+        SettingsAction::Check(c) => (Settings::Check, c.scaffold, c.rooted),
+        SettingsAction::Apply(a) => (Settings::Apply { write: a.write }, a.scaffold, a.rooted),
+    };
+    Invocation::Settings {
+        action,
+        config,
+        flags: rooted_flags(cwd, rooted),
     }
 }
 

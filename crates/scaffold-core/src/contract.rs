@@ -147,6 +147,22 @@ pub struct WorkflowRename {
     pub to: String,
 }
 
+/// The GitHub security settings the repository asks for (#1000): `true` when it wants the setting on. `false` asks for nothing, so
+/// the runner neither compares the setting nor turns it off.
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "four independent settings of GitHub, each on or not asked for, as the contract writes them"
+)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct SecuritySettings {
+    pub private_vulnerability_reporting: bool,
+    pub secret_scanning: bool,
+    pub secret_scanning_push_protection: bool,
+    pub dependabot_alerts: bool,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -184,6 +200,10 @@ pub struct Contract {
     /// The names the package's workflows had before (ADR-0084). Absent when none applies to this repository.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub renamed_workflows: Option<Vec<WorkflowRename>>,
+    /// `options.securitySettings`: what `pantheon-scaffold settings` compares with GitHub (#1000). Absent from a package older than
+    /// the option.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub security_settings: Option<SecuritySettings>,
 }
 
 impl Contract {

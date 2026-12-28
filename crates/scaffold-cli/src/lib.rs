@@ -19,6 +19,7 @@ mod layout_move;
 mod migrate;
 mod migrate_json;
 mod releases;
+mod settings;
 pub mod skill;
 mod telemetry;
 #[cfg(test)]
@@ -166,6 +167,8 @@ pub struct Env {
     pub release_base: Option<String>,
     /// `GITHUB_REPOSITORY`: the `owner/name` a report names; unset, the `origin` remote says it.
     pub github_repository: Option<String>,
+    /// `GITHUB_ACTIONS` is `true`: this is a workflow job, and its log is public when the repository is.
+    pub github_actions: bool,
     /// This runner's own file, which the report script calls back.
     pub runner_exe: Option<PathBuf>,
     /// Reads one answer from the person. `None` when there is nobody to ask: standard input or output is not a terminal.
@@ -190,6 +193,7 @@ impl Env {
             github_token: github_token(var("GITHUB_TOKEN"), var("GH_TOKEN")),
             release_base: var("PANTHEON_SCAFFOLD_RELEASE_BASE"),
             github_repository: var("GITHUB_REPOSITORY"),
+            github_actions: var("GITHUB_ACTIONS").as_deref() == Some("true"),
             runner_exe: std::env::current_exe().ok(),
             prompt: someone_to_ask(
                 std::io::stdin().is_terminal(),
@@ -295,6 +299,11 @@ pub fn run_with_env<S: AsRef<OsStr>>(
             finish(run_upgrade(&version, &flags, env, &mut io), &mut io)
         }
         cli::Invocation::Skill(args) => skill::command(args, cwd, io.out, io.err),
+        cli::Invocation::Settings {
+            action,
+            config,
+            flags,
+        } => settings::run_settings(action, config.as_ref(), cwd, &flags, env, &mut io),
         cli::Invocation::BacklogMigrateStatus { field, apply } => {
             let migration = scaffold_core::backlog::migrate::Migration {
                 field: &field,
@@ -880,6 +889,7 @@ fn run_render(
         io.complain("refused: --strict and a workflow waits for an old name");
         return Ok(EXIT_REFUSED);
     }
+    let new_version = !flags.dry_run && brings_a_new_version(&options, &flags.root);
     let report = apply(contract, &flags.root, &options).map_err(|e| e.to_string())?;
     // Under `--strict` a dry run is refused, as it leaves the files where they are; a real render moves them.
     let strict_dry_run = flags.strict && report.dry_run && !retired.is_empty();
@@ -931,7 +941,26 @@ fn run_render(
             report.written, report.deleted
         )
     });
+    if new_version {
+        say_settings_hint(contract, io);
+    }
     Ok(EXIT_OK)
+}
+
+/// Whether this render moves the repository to another released package than the one its manifest records. `upgrade` ends with such
+/// a render, run by the new runner.
+fn brings_a_new_version(options: &scaffold_core::apply::Options, root: &Path) -> bool {
+    options.package_version.is_some()
+        && scaffold_core::manifest::read_manifest(root)
+            .is_ok_and(|manifest| manifest.package_version != options.package_version)
+}
+
+/// The last line of a written `init` or `migrate` and of a render that brings a new package: the settings are not files, so nothing
+/// else says they exist.
+fn say_settings_hint(contract: &scaffold_core::contract::Contract, io: &mut Io) {
+    if let Some(hint) = scaffold_core::settings::hint(contract) {
+        io.say(hint);
+    }
 }
 
 #[cfg(test)]

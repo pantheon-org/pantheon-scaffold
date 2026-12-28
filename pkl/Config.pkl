@@ -88,7 +88,26 @@ class IssueReview {
   fieldId: Int(this > 0)? = null
 }
 
+/// The GitHub security settings a repository asks for (#1000), all four on unless the config says otherwise. `true` means the repository wants
+/// the setting on: `pantheon-scaffold settings check` reports it when it is not, and `settings apply --write` turns it on. `false` means the
+/// repository does not ask for it: it is not compared, and never turned off. They are settings of the repository on GitHub, not files, so they
+/// change nothing the package renders.
+class SecuritySettings {
+  /// People can report a vulnerability to the maintainers in private. GitHub offers it on public repositories only.
+  privateVulnerabilityReporting: Boolean = true
+  /// GitHub looks for secrets in the repository's content and history. Free on a public repository; a private one needs GitHub Secret Protection.
+  secretScanning: Boolean = true
+  /// GitHub refuses a push that contains a secret it recognises. It needs `secretScanning`.
+  secretScanningPushProtection: Boolean = true
+  /// GitHub reports dependencies with a known vulnerability. Renovate, where it may read the alerts, then opens a pull request for each one at
+  /// once, outside its schedule.
+  dependabotAlerts: Boolean = true
+}
+
 class Options {
+  /// The GitHub security settings the repository asks for, read by `pantheon-scaffold settings` (docs/adopting.md). Change one with
+  /// `securitySettings { dependabotAlerts = false }`.
+  securitySettings: SecuritySettings = new {}
   /// The language ecosystem of the repository. `typescript` (the default), `python` and `go` leave the Rust Builtins out: `rust-ci`,
   /// `rust-toolchain` and `cargo-deny`, so a repository that is not Rust writes no `toolchain` and no `without`, and its `.mise.toml`,
   /// `dependabot.yml` and `hk.shared.pkl` carry no Rust. `python` and `go` render the same non-Rust set as `typescript` for now: they
@@ -502,6 +521,12 @@ class Options {
   /// `crateName`, or an error that says why it is needed. Read by the builtins that name the crate.
   function requireCrateName(): String =
     crateName ?? throw("options.crateName is required when options.binary is true: tag-release.sh and SECURITY.md name the crate. Set crateName, or set binary = false.")
+
+  /// `securitySettings`, or an error when they contradict each other: GitHub has no push protection without secret scanning.
+  function checkedSecuritySettings(): SecuritySettings =
+    if (securitySettings.secretScanningPushProtection && !securitySettings.secretScanning)
+      throw("options.securitySettings.secretScanningPushProtection needs options.securitySettings.secretScanning to be true: GitHub has no push protection without secret scanning. Set both to false, or leave secretScanning on.")
+    else securitySettings
 }
 
 options: Options
@@ -606,6 +631,7 @@ contract: Dynamic = new Dynamic {
   when (!options.duplicateIgnore.isEmpty) { duplicateIgnore = options.duplicateIgnore }
   when (!deprecatedOptions.isEmpty) { deprecations = deprecatedOptions.toListing() }
   when (!movedFiles.isEmpty) { moves = movedFiles.toListing() }
+  securitySettings = options.checkedSecuritySettings()
   when (!formerWorkflowNames.isEmpty) { renamedWorkflows = formerWorkflowNames.toListing() }
 }
 

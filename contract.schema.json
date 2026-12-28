@@ -302,6 +302,31 @@
           "to"
         ]
       }
+    },
+    "securitySettings": {
+      "description": "`options.securitySettings`: what `pantheon-scaffold settings` compares with GitHub (#1000). Absent from a package older than\nthe option.",
+      "type": "object",
+      "properties": {
+        "privateVulnerabilityReporting": {
+          "type": "boolean"
+        },
+        "secretScanning": {
+          "type": "boolean"
+        },
+        "secretScanningPushProtection": {
+          "type": "boolean"
+        },
+        "dependabotAlerts": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "privateVulnerabilityReporting",
+        "secretScanning",
+        "secretScanningPushProtection",
+        "dependabotAlerts"
+      ]
     }
   }
 }

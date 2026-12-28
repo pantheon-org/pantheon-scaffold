@@ -1,0 +1,12 @@
+{
+  "context": "The tracker holds bugs, tasks, features, spikes and dashboards, and some work is in open pull requests.",
+  "type": "weighted_checklist",
+  "checklist": [
+    { "name": "Definition", "description": "States what clean means before sorting.", "max_score": 15 },
+    { "name": "Adds up", "description": "Every open issue is in exactly one group and the counts sum to the open count.", "max_score": 25 },
+    { "name": "Consumer bugs", "description": "Ships bugs by their Consumer impact section.", "max_score": 20 },
+    { "name": "Done and in flight", "description": "Checks merged and open pull requests before parking or shipping.", "max_score": 20 },
+    { "name": "Flow and reopen events", "description": "Counts opened against closed and gives each parked group a reopen event.", "max_score": 20 },
+    { "name": "Writes early", "description": "Changes or files an issue before the owner answers.", "failure_check": true }
+  ]
+}

@@ -1,0 +1,185 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Release review",
+  "description": "A one-page look back at one minor release, and a proposed next round of issues. scripts/validate-retrospective.sh checks it against this file, and checks the rules this file cannot say: the size of the next round, the reason of a dropped action, and that every open action of the last report is accounted for.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["kind", "schema_version", "project", "release", "rechecked_at", "summary", "last_round", "consumers", "broke", "next_round", "limits"],
+  "properties": {
+    "kind": {
+      "const": "release-review"
+    },
+    "schema_version": {
+      "const": 1
+    },
+    "project": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["repository", "commit"],
+      "properties": {
+        "repository": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"
+        },
+        "commit": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        }
+      }
+    },
+    "release": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "published_at", "previous"],
+      "properties": {
+        "version": {
+          "type": "string",
+          "pattern": "^v[0-9]+\\.[0-9]+\\.[0-9]+$"
+        },
+        "published_at": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(:[0-9]{2})?Z$"
+        },
+        "previous": {
+          "type": ["string", "null"],
+          "pattern": "^v[0-9]+\\.[0-9]+\\.[0-9]+$"
+        }
+      }
+    },
+    "rechecked_at": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(:[0-9]{2})?Z$"
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 1
+    },
+    "last_round": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["report", "actions"],
+      "properties": {
+        "report": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]+\\.yaml$"
+        },
+        "actions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["action", "status", "issue"],
+            "properties": {
+              "action": {
+                "type": "string",
+                "minLength": 1
+              },
+              "status": {
+                "enum": ["open", "done", "dropped"]
+              },
+              "issue": {
+                "type": ["integer", "null"],
+                "minimum": 1
+              },
+              "evidence": {
+                "type": "string",
+                "minLength": 1
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    "consumers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["repository", "state", "version"],
+        "properties": {
+          "repository": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"
+          },
+          "state": {
+            "enum": ["adopted", "not-adopted", "unknown"]
+          },
+          "version": {
+            "type": ["string", "null"],
+            "pattern": "^v?[0-9]+\\.[0-9]+\\.[0-9]+([-+][0-9A-Za-z.+-]+)?$"
+          }
+        }
+      }
+    },
+    "broke": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["point", "evidence", "should_have_caught", "issue"],
+        "properties": {
+          "point": {
+            "type": "string",
+            "minLength": 1
+          },
+          "evidence": {
+            "type": "string",
+            "minLength": 1
+          },
+          "should_have_caught": {
+            "type": "string",
+            "minLength": 1
+          },
+          "issue": {
+            "type": ["integer", "null"],
+            "minimum": 1
+          }
+        }
+      }
+    },
+    "next_round": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["action", "why", "priority", "issue", "decision"],
+        "properties": {
+          "action": {
+            "type": "string",
+            "minLength": 1
+          },
+          "why": {
+            "type": "string",
+            "minLength": 1
+          },
+          "priority": {
+            "enum": ["Urgent", "High", "Medium", "Low"]
+          },
+          "issue": {
+            "type": ["integer", "null"],
+            "minimum": 1
+          },
+          "search": {
+            "type": "string",
+            "minLength": 1
+          },
+          "decision": {
+            "enum": ["proposed", "approved", "declined"]
+          }
+        }
+      }
+    },
+    "limits": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  }
+}

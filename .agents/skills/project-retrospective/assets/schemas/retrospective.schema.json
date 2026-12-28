@@ -455,7 +455,12 @@
             "minLength": 1
           },
           "status": {
-            "enum": ["open", "done"]
+            "enum": ["open", "done", "dropped"]
+          },
+          "reason": {
+            "description": "Why the owner decided against it; needed when dropped.",
+            "type": "string",
+            "minLength": 1
           },
           "issue": {
             "type": ["integer", "null"],

@@ -7,6 +7,9 @@
     { "instruction": "Account for every open action of the last report.", "why_given": "preference" },
     { "instruction": "Validate the YAML against the schema before rendering it.", "why_given": "preference" },
     { "instruction": "Keep the report private: never commit it or post it to the tracker.", "why_given": "preference" },
-    { "instruction": "Change nothing, and file no issue until the owner approves it.", "why_given": "preference" }
+    { "instruction": "Change nothing, and file no issue until the owner approves it.", "why_given": "preference" },
+    { "instruction": "Write a one-page release review after a minor release, the full report about once a month, and neither for a patch release unless asked.", "why_given": "new knowledge" },
+    { "instruction": "Propose at most five issues for the next round, at most three of them new, each new one with the search that found no existing issue.", "why_given": "new knowledge" },
+    { "instruction": "Mark an action dropped only on the owner's word, with the reason.", "why_given": "preference" }
   ]
 }

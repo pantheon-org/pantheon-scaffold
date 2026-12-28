@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.13.1](https://github.com/pantheon-org/pantheon-scaffold/compare/v0.13.0...v0.13.1) (2026-12-28)
+
+
+### Features
+
+* **security:** compare and turn on the GitHub security settings a repository asks for ([#1033](https://github.com/pantheon-org/pantheon-scaffold/issues/1033)) ([5622ec3](https://github.com/pantheon-org/pantheon-scaffold/commit/5622ec32eda9a6fe53270ff096883bd5e32e872e))
+* **skills:** add a backlog-review skill that reports what to ship ([#1056](https://github.com/pantheon-org/pantheon-scaffold/issues/1056)) ([a452b30](https://github.com/pantheon-org/pantheon-scaffold/commit/a452b30473de8a4f18f5c0d17551d60399b23df3))
+
+
+### Bug Fixes
+
+* **upgrade:** clear the six bugs the adoption dry run found ([#1045](https://github.com/pantheon-org/pantheon-scaffold/issues/1045)) ([5683179](https://github.com/pantheon-org/pantheon-scaffold/commit/5683179471ceed7d0ae0be2f92afb1ad7e0a3fca))
+
 ## [0.13.0](https://github.com/pantheon-org/pantheon-scaffold/compare/v0.12.0...v0.13.0) (2026-12-28)
 
 

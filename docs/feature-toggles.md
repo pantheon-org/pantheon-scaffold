@@ -29,11 +29,11 @@ The new option `skillName` is the folder under `skills/` that the files below na
 | `.github/scripts/tag-release.sh` | `binary` | `crateName`. Executable |
 | `.coderabbit.yaml` | when `reviewBot` resolves to `coderabbit` | `skillName`. The two lines that exclude the skill are left out without `skills` |
 | `.pr_agent.toml` and `.github/workflows/pr-agent.yml` | when `reviewBot` resolves to `pr-agent` (the default) | `skills` (the skill folder in the ignore list), `prAgentProviders` (the models and the keys the workflow passes). See [the review bot](#the-review-bot) |
-| `SECURITY.md` | always, seeded once | binary text (names `pantheon-<crate>`, `crates/<crate>/`, and the skill line with `skills`) or the library text |
+| `SECURITY.md` | always, seeded once | binary text (names `pantheon-<crate>`, `crates/<crate>/`, and the skill line with `skills`) or the generic text (the source code of the repository, and the skill line with `skills`) |
 
 The skill auditor action is a typed pin built from `pkl/Tools.pkl` (commit, version and the binary's SHA-256 together), and is not in `pkl/Pins.pkl`: the pin update workflow would otherwise move the action without its binary. The runner still writes its `# v0.3.1` comment from the contract's pins.
 
-`SECURITY.md` is a seed, so the skill auditor repository, which words its scope bullets differently, keeps its own text. The report in [real-repo-workflows.md](evidence.md#release-proof) lists it and the library `.gitignore` as recorded differences. Checks: `crates/scaffold-package-tests/tests/phase5_parameterised.rs`, the mutation check in [`archive/spikes/phase-5-wave-b`](evidence.md#spikes-and-phase-evidence), and the real-repository render.
+`SECURITY.md` is a seed, so the skill auditor repository, which words its scope bullets differently, keeps its own text, and so does the dev kit, whose text names its crates. The one seed a render may replace is the dev kit's text in a repository without those crates ([ADR-0094](adr/0094-replace-an-unedited-seed-that-was-seeded-with-a-wrong-text-on-render.md)). The report in [real-repo-workflows.md](evidence.md#release-proof) lists it and the library `.gitignore` as recorded differences. Checks: `crates/scaffold-package-tests/tests/phase5_parameterised.rs`, the mutation check in [`archive/spikes/phase-5-wave-b`](evidence.md#spikes-and-phase-evidence), and the real-repository render.
 
 ## Wave C: the toggles
 
@@ -42,7 +42,7 @@ The four toggles are options of the scaffold config: `skills`, `binary`, `featur
 | Toggle | Needs | On | What flipping it changes |
 |---|---|---|---|
 | `skills` | `skillName` | on with `ecosystem = "rust"`, off otherwise | Removes `ci-audit-skill.yml`. Changes `.coderabbit.yaml` or `.pr_agent.toml` (the skill lines), `SECURITY.md` (the skill line), `.agnix.toml` and `scan-agnix.yml` (comment wording, decision 74) |
-| `binary` | `crateName` | on with `ecosystem = "rust"`, off otherwise | Removes `dist-workspace.toml`, `.github/actionlint.yaml`, `.github/scripts/tag-release.sh`, `.github/workflows/release-dist-check.yml`, `.github/workflows/release-dry-run.yml`, `.github/scan-zizmor.yml` and the external `release.yml`. Changes `dependabot.yml` (no ignore of the artifact actions), `release-please.yml` (no tag step), `scan-zizmor.yml` (no config) and `SECURITY.md` (the library text) |
+| `binary` | `crateName` | on with `ecosystem = "rust"`, off otherwise | Removes `dist-workspace.toml`, `.github/actionlint.yaml`, `.github/scripts/tag-release.sh`, `.github/workflows/release-dist-check.yml`, `.github/workflows/release-dry-run.yml`, `.github/scan-zizmor.yml` and the external `release.yml`. Changes `dependabot.yml` (no ignore of the artifact actions), `release-please.yml` (no tag step), `scan-zizmor.yml` (no config) and `SECURITY.md` (the generic text) |
 | `features` | none | `default` | `all` changes `ci-rust.yml` only (and the hook steps, which are not part of the standard files) |
 | `compositeAction` | none | `false` | `true` changes `ci-audit-skill.yml` (the repository's own action), `scan-zizmor.yml` and `.github/scan-zizmor.yml` (which also scan `action.yml`) |
 

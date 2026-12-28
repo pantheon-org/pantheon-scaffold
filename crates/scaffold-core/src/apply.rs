@@ -33,6 +33,9 @@ pub struct Options {
     pub keep_retired: bool,
     /// Lets the orphan deletion through on the uncommitted changes an interrupted render left (ADR-0082). Only `render` sets it.
     pub resume: bool,
+    /// Replaces an unedited `SECURITY.md` that was seeded with another repository's text, and warns about an edited one (ADR-0094). Only
+    /// `render` sets it, so `migrate` and `init` keep an existing seed.
+    pub correct_security_text: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -309,6 +312,35 @@ fn plan_seed(
     }
 }
 
+/// Plans the one seed a render may write again (ADR-0094): the `SECURITY.md` seeded with another repository's text. Returns whether it
+/// did; when it did not, the file is kept like any seed, with a warning when it still names that repository's crates.
+fn plan_wrong_seed(
+    f: &ContractFile,
+    content: &str,
+    current: &str,
+    prev: Option<&ManifestEntry>,
+    root: &Path,
+    plan: &mut Plan,
+) -> bool {
+    let recorded = prev.and_then(|p| p.hash.as_deref());
+    let kind = if crate::security_text::replaces(f, current, content, root) {
+        plan.writes.push(rendered_file(f, content));
+        Kind::Update
+    } else if crate::security_text::was_replaced(f, current, content, recorded) {
+        Kind::Unchanged
+    } else {
+        plan.warnings
+            .extend(crate::security_text::warning(f, current, content, root));
+        return false;
+    };
+    plan.actions.push(action(f, kind));
+    let hash = Some(sha256(content));
+    plan.next
+        .files
+        .insert(f.path.clone(), entry(f, FileClass::Seed, hash, false));
+    true
+}
+
 fn plan_owned(
     f: &ContractFile,
     content: &str,
@@ -465,7 +497,13 @@ pub fn plan(
             plan.warnings.extend(index_mode_warning(place, f)?);
         }
         if f.class == FileClass::Seed {
-            plan_seed(f, &content, current, prev, &mut plan);
+            let corrected = opts.correct_security_text
+                && current
+                    .as_deref()
+                    .is_some_and(|text| plan_wrong_seed(f, &content, text, prev, root, &mut plan));
+            if !corrected {
+                plan_seed(f, &content, current, prev, &mut plan);
+            }
         } else {
             plan_owned(f, &content, current, prev, opts, place, &mut plan)?;
         }
@@ -1434,6 +1472,123 @@ mod tests {
         );
         assert_eq!(kinds(&r), ["seed-kept:README.md"]);
         assert_eq!(get(dir.path(), "README.md"), "# mine\n");
+    }
+
+    const NEW_POLICY: &str = "# Security Policy\n\n- The source code of this repository.\n";
+    const OLD_POLICY: &str = crate::security_text::OLD_TEXT;
+
+    /// What `render` passes for the seeded policy (ADR-0094).
+    fn correcting() -> Options {
+        Options {
+            correct_security_text: true,
+            resume: true,
+            ..Options::default()
+        }
+    }
+
+    /// A repository whose policy was seeded with the old text, and the contract that now renders another.
+    fn seeded_with_the_old_policy() -> (tempfile::TempDir, Contract) {
+        let dir = tmp();
+        run(
+            &contract_of(vec![seed("SECURITY.md", OLD_POLICY)]),
+            dir.path(),
+        );
+        (dir, contract_of(vec![seed("SECURITY.md", NEW_POLICY)]))
+    }
+
+    #[test]
+    fn a_render_replaces_an_unedited_wrong_policy_once_and_strict_does_not_refuse_it() {
+        let (dir, next) = seeded_with_the_old_policy();
+        let strict = || Options {
+            strict: true,
+            ..correcting()
+        };
+        let dry = Options {
+            dry_run: true,
+            ..correcting()
+        };
+        assert_eq!(
+            kinds(&run_with(&next, dir.path(), dry)),
+            ["update:SECURITY.md"]
+        );
+        assert_eq!(get(dir.path(), "SECURITY.md"), OLD_POLICY);
+
+        let r = run_with(&next, dir.path(), strict());
+        assert_eq!(kinds(&r), ["update:SECURITY.md"]);
+        assert_eq!((r.refusals.len(), r.warnings.len()), (0, 0));
+        assert_eq!(get(dir.path(), "SECURITY.md"), NEW_POLICY);
+        let recorded = entry(dir.path(), "SECURITY.md");
+        assert_eq!(recorded.class, FileClass::Seed);
+        assert_eq!(recorded.hash, Some(sha256(NEW_POLICY)));
+
+        let again = run_with(&next, dir.path(), strict());
+        assert_eq!(kinds(&again), ["seed-kept:SECURITY.md"]);
+    }
+
+    #[test]
+    fn an_edited_wrong_policy_is_kept_with_a_warning_and_strict_refuses() {
+        let (dir, next) = seeded_with_the_old_policy();
+        let edited = format!("{OLD_POLICY}\nWrite to us.\n");
+        put(dir.path(), "SECURITY.md", &edited);
+        let r = run_with(&next, dir.path(), correcting());
+        assert_eq!(kinds(&r), ["seed-kept:SECURITY.md"]);
+        assert!(
+            r.warnings[0].contains("Correct the text there"),
+            "{:?}",
+            r.warnings
+        );
+        assert_eq!(get(dir.path(), "SECURITY.md"), edited);
+        let strict = Options {
+            strict: true,
+            ..correcting()
+        };
+        let refused = run_with(&next, dir.path(), strict);
+        assert!(
+            refused.refusals[0].ends_with("(--strict)"),
+            "{:?}",
+            refused.refusals
+        );
+    }
+
+    #[test]
+    fn the_repository_that_has_the_crates_keeps_the_policy_that_names_them() {
+        let (dir, next) = seeded_with_the_old_policy();
+        put(dir.path(), "crates/pahdk-core/Cargo.toml", "");
+        put(dir.path(), "crates/pahdk-install/Cargo.toml", "");
+        let r = run_with(&next, dir.path(), correcting());
+        assert_eq!(kinds(&r), ["seed-kept:SECURITY.md"]);
+        assert_eq!(r.warnings.len(), 0);
+        assert_eq!(get(dir.path(), "SECURITY.md"), OLD_POLICY);
+    }
+
+    #[test]
+    fn without_the_option_migrate_and_init_keep_a_wrong_policy_without_a_word() {
+        let (dir, next) = seeded_with_the_old_policy();
+        let r = run(&next, dir.path());
+        assert_eq!(kinds(&r), ["seed-kept:SECURITY.md"]);
+        assert_eq!(r.warnings.len(), 0);
+        assert_eq!(get(dir.path(), "SECURITY.md"), OLD_POLICY);
+    }
+
+    #[test]
+    fn a_render_stopped_after_it_replaced_the_policy_can_still_delete_its_orphan() {
+        let old = [
+            seed("SECURITY.md", OLD_POLICY),
+            owned("gone.txt", "gone\n", Mode::Regular),
+        ];
+        let repo = git_repo(&[("README.md", "# mine\n")]);
+        run(&contract_of(old.to_vec()), &repo.root);
+        commit_all(&repo.root, "rendered");
+        put(&repo.root, "SECURITY.md", NEW_POLICY);
+        let next = contract_of(vec![seed("SECURITY.md", NEW_POLICY)]);
+        let r = run_with(&next, &repo.root, correcting());
+        assert_eq!(kinds(&r), ["unchanged:SECURITY.md", "delete:gone.txt"]);
+        assert!(r.refusals.is_empty(), "{:?}", r.refusals);
+        assert!(!has(&repo.root, "gone.txt"));
+        assert_eq!(
+            entry(&repo.root, "SECURITY.md").hash,
+            Some(sha256(NEW_POLICY))
+        );
     }
 
     #[test]

@@ -55,6 +55,7 @@ pub mod renamed_workflows;
 pub mod render;
 pub mod renovate_move;
 pub mod required_checks;
+pub mod security_text;
 pub mod semver;
 pub mod skills;
 pub mod telemetry;

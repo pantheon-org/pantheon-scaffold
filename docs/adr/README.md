@@ -112,3 +112,4 @@ Where the other kinds of record live:
 | [0091](0091-install-aislop-with-mise-from-a-locked-config.md) | Install aislop with mise from a locked config | Superseded | 2026-12-27 |
 | [0092](0092-hold-and-force-a-release-from-comments-on-the-release-pull-request.md) | Hold and force a release from comments on the release pull request | Accepted | 2026-12-27 |
 | [0093](0093-install-the-ci-tools-from-one-mise-config.md) | Install the CI tools from one mise config | Accepted | 2026-12-27 |
+| [0094](0094-replace-an-unedited-seed-that-was-seeded-with-a-wrong-text-on-render.md) | Replace an unedited SECURITY.md that was seeded with a wrong text, on render | Accepted | 2026-12-28 |

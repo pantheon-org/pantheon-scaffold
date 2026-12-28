@@ -43,6 +43,8 @@ A consumer's root `scaffold.pkl` and root `presets/` are retired ([ADR-0062](adr
 
 An owned file that differs from both the render and the recorded hash was edited by hand: the run is refused, unless `--force`, and nothing is written.
 
+A seed is kept whatever it holds, with one exception: a `SECURITY.md` that is still byte for byte the text an earlier package seeded from another repository, in a repository without the crates it names, is replaced and reported as `update` ([ADR-0094](adr/0094-replace-an-unedited-seed-that-was-seeded-with-a-wrong-text-on-render.md)). A run that stopped after that write reports the file as `unchanged` and records its new hash.
+
 A `render` also finishes the moves and the deletions of an interrupted one ([ADR-0082](adr/0082-let-a-render-finish-an-interrupted-one.md)):
 
 - A file already moved, whose manifest entry is still at the old path, is judged at the new path with that entry. A hand edit still refuses, and a seed keeps the consumer's content.

@@ -781,6 +781,11 @@ fn run_check(
     for text in &duplicates {
         io.complain(&format!("warning: {text}"));
     }
+    // The policy seeded with another repository's text (ADR-0094): a warning, and under --strict a failure.
+    let wrong_policy = scaffold_core::security_text::warning_on_disk(contract, &flags.root);
+    if let Some(text) = &wrong_policy {
+        io.complain(&format!("warning: {text}"));
+    }
     // A workflow a recipe moved and the render left behind (#579): a warning, and a failure under --strict or while the manifest records it.
     let moved = scaffold_core::moved::warnings(contract, &flags.root);
     for text in &moved {
@@ -803,6 +808,12 @@ fn run_check(
         }
         if let Some(error) = scaffold_core::duplicates::strict_error(flags.strict, &duplicates) {
             io.complain(&error);
+            return Ok(EXIT_DRIFT);
+        }
+        if let Some(error) =
+            scaffold_core::security_text::strict_error(flags.strict, wrong_policy.as_deref())
+        {
+            io.complain(error);
             return Ok(EXIT_DRIFT);
         }
         io.say(&format!(
@@ -851,6 +862,7 @@ fn run_render(
     let options = Options {
         keep_retired,
         resume: true,
+        correct_security_text: true,
         ..render_options(flags, package_version, presets)
     };
     // Read before the render: a dry run or a refusal leaves these where they are, so they are warned about (ADR-0074).
@@ -1543,6 +1555,63 @@ mod tests {
             err.starts_with("warning: skills/x/SKILL.md is an agent skill this repository ships")
                 && err.contains("`skills = true` and `skillName = \"x\"`"),
             "{err}"
+        );
+    }
+
+    #[test]
+    fn check_warns_about_a_policy_seeded_for_another_repository_and_strict_fails() {
+        let project = preset_project(false);
+        let config = project.path().join(".scaffold/config.pkl");
+        let text = std::fs::read_to_string(&config).expect("the test setup works");
+        let seeded =
+            "files { [\"SECURITY.md\"] = new { `class` = \"seed\"; content = \"ours\\n\" };";
+        std::fs::write(&config, text.replace("files {", seeded)).expect("the test setup works");
+        in_project("render", &[], project.path());
+        let policy = project.path().join("SECURITY.md");
+        std::fs::write(&policy, "- The `pahdk-core` crate under `crates/`.\n")
+            .expect("the test setup works");
+        let (code, out, err) = in_project("check", &[], project.path());
+        assert_eq!(code, EXIT_OK);
+        assert!(out.contains("check ok:"), "{out}");
+        assert!(
+            err.starts_with("warning: SECURITY.md line 1 names `pahdk-core`"),
+            "{err}"
+        );
+
+        let (code, _, err) = in_project("check", &["--strict"], project.path());
+        assert_eq!(code, EXIT_DRIFT);
+        assert!(
+            err.ends_with("error: --strict: SECURITY.md names crates this repository does not have, so `check` fails\n"),
+            "{err}"
+        );
+
+        std::fs::create_dir_all(project.path().join("crates/pahdk-core"))
+            .expect("the test setup works");
+        let (code, _, err) = in_project("check", &["--strict"], project.path());
+        assert_eq!((code, err.as_str()), (EXIT_OK, ""));
+    }
+
+    #[test]
+    fn render_replaces_a_policy_nobody_edited_that_was_seeded_for_another_repository() {
+        let project = preset_project(false);
+        let config = project.path().join(".scaffold/config.pkl");
+        let text = std::fs::read_to_string(&config).expect("the test setup works");
+        let seeded =
+            "files { [\"SECURITY.md\"] = new { `class` = \"seed\"; content = \"ours\\n\" };";
+        std::fs::write(&config, text.replace("files {", seeded)).expect("the test setup works");
+        let policy = project.path().join("SECURITY.md");
+        std::fs::write(
+            &policy,
+            include_str!(
+                "../../scaffold-package-tests/upstream/phase5/pantheon-agentic-harness-dev-kit/SECURITY.md"
+            ),
+        )
+        .expect("the test setup works");
+        let (code, _, err) = in_project("render", &[], project.path());
+        assert_eq!(code, EXIT_OK, "{err}");
+        assert_eq!(
+            std::fs::read_to_string(&policy).expect("the policy is there"),
+            "ours\n"
         );
     }
 

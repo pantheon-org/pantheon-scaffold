@@ -359,7 +359,7 @@ function prAgent(opts: Config.Options): Workflows.Workflow = prAgentBuiltin.work
 function auditSkill(opts: Config.Options): Workflows.Workflow = auditSkillBuiltin.workflow(opts)
 
 /// The files of the parameterised group: `.coderabbit.yaml` always (the skill line only with `skills`), `SECURITY.md` seeded once (the binary
-/// text with the crate and skill names, or the library text), and with `binary` the release tagging script.
+/// text with the crate and skill names, or a generic text), and with `binary` the release tagging script.
 function parameterisedFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
   let (p = Presence.forOptions(opts))
   new {

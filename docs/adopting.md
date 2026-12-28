@@ -11,7 +11,7 @@ A scaffold config, `.scaffold/config.pkl` in your repository, says which options
 | Kind | Meaning | Examples |
 |---|---|---|
 | **Owned** | The runner writes it, and refuses to overwrite a hand edit | the standard workflows, `.mise.toml`, `.rumdl.toml`, the nine shared scripts, `.github/hk.shared.pkl` |
-| **Seeded** | Written once if it does not exist, then yours | `mise.toml`, `hk.pkl`, `SECURITY.md` |
+| **Seeded** | Written once if it does not exist, then yours (one exception: [ADR-0094](adr/0094-replace-an-unedited-seed-that-was-seeded-with-a-wrong-text-on-render.md)) | `mise.toml`, `hk.pkl`, `SECURITY.md` |
 | **External** | Listed so it is known, never written by the runner | `mise.lock`, and `release.yml` written by `cargo-dist` |
 
 To change what the package renders without giving up the rest of a Builtin, use a Preset: [presets.md](presets.md).
@@ -209,7 +209,7 @@ What it does:
 In a repository that already uses the scaffold, leaving a builtin out is a render like any other:
 
 - Its owned files are deleted on the next `render` when they are tracked, unedited and the tree is clean. A file you edited by hand makes the render refuse (exit 3, "it is not deleted"), and `--force` deletes it together with your edit.
-- A seeded file is never deleted or re-rendered. Leaving out `hk` removes `.github/hk.shared.pkl`, and also the `hk` pin, `HK_MISE` and the hooks from `.mise.toml`. The `setup` and `check` tasks are in the seeded `mise.toml`, so they stay; delete them yourself if you want them gone. It keeps `hk.pkl`, which still imports the file that is gone: delete `hk.pkl` yourself, or, to keep your own `hk.pkl`, add `hk = { version = "latest", lazy = true }` to `mise.toml`. Leaving out `rust-ci` or `rumdl` removes their steps from `.github/hk.shared.pkl` but keeps a `hk.pkl` of yours that calls them by name, and that breaks: edit your `hk.pkl`. The same goes for `SECURITY.md`.
+- A seeded file is never deleted, and never re-rendered once its Builtin is left out. Leaving out `hk` removes `.github/hk.shared.pkl`, and also the `hk` pin, `HK_MISE` and the hooks from `.mise.toml`. The `setup` and `check` tasks are in the seeded `mise.toml`, so they stay; delete them yourself if you want them gone. It keeps `hk.pkl`, which still imports the file that is gone: delete `hk.pkl` yourself, or, to keep your own `hk.pkl`, add `hk = { version = "latest", lazy = true }` to `mise.toml`. Leaving out `rust-ci` or `rumdl` removes their steps from `.github/hk.shared.pkl` but keeps a `hk.pkl` of yours that calls them by name, and that breaks: edit your `hk.pkl`. The same goes for `SECURITY.md`.
 - `mise.lock` belongs to mise and is not touched: run `mise lock` after you change `.mise.toml` or `mise.toml`, and so after you change `options.without`, because dropping or adding a tool changes the file. A `.mise.toml` you edited by hand is refused on the next render (exit 3), as any owned file is.
 - Putting a builtin back writes its files again.
 
@@ -297,6 +297,13 @@ mise x -- pantheon-scaffold upgrade NEWVERSION
 ```
 
 It verifies the new release's attestation first, then rewrites the `amends` line, **every import of the package**, and the runner pin in one step, runs `mise install` and `mise lock`, and renders with the new runner. Success is the second command exiting 0, with the pins, the lock file and the rendered files updated; run `mise x -- pantheon-scaffold check scaffold.pkl` and expect exit 0, then commit. If `mise` fails, everything is put back. If the final render is refused, the pins stay updated: fix what it reports and run `render` again.
+
+**A Rust library's `SECURITY.md` no longer names another repository's crates ([ADR-0094](adr/0094-replace-an-unedited-seed-that-was-seeded-with-a-wrong-text-on-render.md), [#997](https://github.com/pantheon-org/pantheon-scaffold/issues/997)).** Up to 0.12 a repository with `ecosystem = "rust"` and `binary = false` was given the text of `pantheon-agentic-harness-dev-kit`, whose scope is the crates `pahdk-core` and `pahdk-install`. The text is now true of any repository.
+
+- **You never edited the file:** `upgrade` replaces it, and lists it as `update    SECURITY.md`. Commit it. `upgrade NEWVERSION --dry-run` shows it first.
+- **You edited it, or it has CRLF line endings:** it is kept. If it still names the crates, `check` and `render` print a warning with the line numbers, and fail under `--strict` (exit 4 and exit 3). Correct those lines, or commit your changes, delete the file and run `mise x -- pantheon-scaffold render` to get the current text.
+- **Your repository has the crates:** nothing changes and nothing is printed.
+- **You leave the `security` Builtin out with `options.without`:** nothing is printed. Read the "Scope" section of your `SECURITY.md` yourself.
 
 **You can pause, resume or force a release from the release pull request (#986).** `upgrade` adds `release-command.yml`, `release-hold.yml` and `.github/scripts/release-command.sh`, and a `release-paused` line in `.github/labels.txt`; `check` exits 4 until they are committed. Commenting `/pause` on the release pull request holds it, `/resume` lifts the hold and `/release` releases it at once, with the same checks as the Monday merge ([release-process.md](release-process.md)). Only a person with write access whom GitHub reports as owner, member or collaborator is obeyed. A release nobody pauses is merged as before. **One step is yours:** to block the merge button of a paused release, add `Release hold` to the required status checks of `main`. Start on the repository's page, with the Admin role: **Settings**, **Rules**, **Rulesets**, the ruleset that targets `main`, **Require status checks to pass**, **Add checks**, type `Release hold`, pick it, **Save changes**. If `Release hold` is not offered, open a pull request first so the check runs once. A repository with no ruleset can skip this: the automation still honours the hold. With `rulesets = true`, add the check to your ruleset file too, or the rulesets run warns that no file requires it. An open pull request without the check waits for it until its branch is updated from `main`.
 
@@ -617,7 +624,7 @@ Leave out the `.github/renovate.json5` part if the repository uses Dependabot. S
 
 The `draft` shape renders `.github/scripts/publish-release.sh` and nothing that calls it, because how a repository builds its assets is its own. The contract for your release workflow: it runs on the tag push `v[0-9]*` that release-please's App token makes, builds and attests the assets into one folder (`DIST_DIR`, default `dist`), and then runs `bash .github/scripts/publish-release.sh` with `GH_TOKEN` (`contents: write`), `GH_REPO` and `TAG` in its environment and optionally `RELEASE_NOTES` for the text above the changelog. The script uploads the assets to the draft and publishes it as a pre-release; with no draft it creates the pre-release; with a published release it stops. The config needs `draft`, `force-tag-creation` and `include-component-in-tag: false`, which the seeded file has. `options.versionFile` adds `release-bump.yml`, which waits for a workflow whose `name:` is `release`; it needs the version in exactly one line `version = "x.y.z"` and the comment `x-release-please-version` on that line for release-please.
 
-Seeded files are starters. Change them freely; the runner never rewrites a seed.
+Seeded files are starters. Change them freely; the runner never rewrites a seed you edited, and replaces an unedited one only in the case of [ADR-0094](adr/0094-replace-an-unedited-seed-that-was-seeded-with-a-wrong-text-on-render.md).
 
 ## Rolling back
 

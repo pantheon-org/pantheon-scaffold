@@ -208,10 +208,17 @@ security!(
     pantheon_journal_security_md_is_byte_for_byte_the_repositorys_file,
     "pantheon-journal"
 );
-security!(
-    pantheon_agentic_harness_dev_kit_security_md_is_byte_for_byte_the_repositorys_file,
-    "pantheon-agentic-harness-dev-kit"
-);
+
+/// The dev-kit's own file names its two crates. The package used to give that text to every Rust library, so it no longer renders
+/// it (#997): the dev-kit keeps its copy because the file is a seed, and a new library gets a text that is true of any repository.
+#[test]
+fn a_rust_library_gets_a_security_md_that_names_no_crate_of_another_repository() {
+    let mine = content(rendered("pantheon-agentic-harness-dev-kit"), "SECURITY.md");
+    assert!(!mine.contains("pahdk"), "{mine}");
+    assert!(!mine.contains("consumed by the other pantheon tools"));
+    assert!(mine.contains("- The source code of this repository.\n"));
+    assert!(upstream("pantheon-agentic-harness-dev-kit", "SECURITY.md").contains("`pahdk-core`"));
+}
 
 #[test]
 fn pantheon_skill_auditor_security_md_differs_only_in_the_three_scope_lines_that_name_its_crates_skill_and_composite_action()

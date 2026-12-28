@@ -2,9 +2,11 @@
 //! The rules of the move itself are the tests of `scaffold_core::path_moves`.
 
 use std::io::{Read, Write};
-use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use std::process::Command;
+
+mod common;
+use common::program;
 
 const FAKE_PKL: &str = r#"#!/bin/sh
 echo "$*" >> "$0.calls"
@@ -34,8 +36,7 @@ fn git(root: &Path, args: &[&str]) {
 fn setup() -> Setup {
     let bin = tempfile::tempdir().unwrap();
     let pkl = bin.path().join("pkl");
-    std::fs::write(&pkl, FAKE_PKL).unwrap();
-    std::fs::set_permissions(&pkl, std::fs::Permissions::from_mode(0o755)).unwrap();
+    program(&pkl, FAKE_PKL);
     let repo = tempfile::tempdir().unwrap();
     let root = repo.path();
     // releaseAutomerge is answered, so `--strict` has only the move to say something about.
@@ -129,15 +130,13 @@ fn render_moves_the_file_and_check_then_passes() {
 /// A `mise` that renders with the binary under test, as the new runner would.
 fn fake_new_runner(s: &Setup) {
     let mise = s.bin.path().join("mise");
-    std::fs::write(
+    program(
         &mise,
-        format!(
+        &format!(
             "#!/bin/sh\nif [ \"$1\" = x ]; then shift 3; echo \"$MISE_TRUSTED_CONFIG_PATHS\" \"$*\" >> \"$0.calls\"; exec \"{}\" \"$@\"; fi\nexit 0\n",
             env!("CARGO_BIN_EXE_pantheon-scaffold")
         ),
-    )
-    .unwrap();
-    std::fs::set_permissions(&mise, std::fs::Permissions::from_mode(0o755)).unwrap();
+    );
 }
 
 /// A committed repository pinned to 0.1.0 with a release 0.2.0 to move to.
@@ -152,8 +151,7 @@ fn upgradable() -> (Setup, String) {
     )
     .unwrap();
     let gh = s.bin.path().join("gh");
-    std::fs::write(&gh, "#!/bin/sh\nexit 0\n").unwrap();
-    std::fs::set_permissions(&gh, std::fs::Permissions::from_mode(0o755)).unwrap();
+    program(&gh, "#!/bin/sh\nexit 0\n");
     let release = format!("{}  pantheon-scaffold@0.2.0\n", "c".repeat(64));
     git(root, &["add", "-A"]);
     git(root, &["commit", "-q", "-m", "pinned"]);
@@ -238,8 +236,7 @@ fn fake_gh(s: &Setup, exit: i32) {
 
 fn fake(s: &Setup, name: &str, script: &str) {
     let path = s.bin.path().join(name);
-    std::fs::write(&path, script).unwrap();
-    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+    program(&path, script);
 }
 
 /// A committed repository pinned to 0.11.0, which has moved `deny.toml`, with a release 0.10.0 to go back to.

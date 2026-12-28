@@ -2,8 +2,10 @@
 //! PATH that record what they were asked. Ported from `runner/test/cli-upgrade.test.ts`.
 
 use std::io::{Read, Write};
-use std::os::unix::fs::PermissionsExt;
 use std::process::Command;
+
+mod common;
+use common::program;
 
 /// The warning for a root `scaffold.pkl`, which a real render would have moved (#624).
 const RETIRED_CONFIG_WARNING: &str = "scaffold.pkl is retired (ADR-0062): it belongs at .scaffold/config.pkl, and check fails while it is here. Run `pantheon-scaffold render` from a clean git tree to move it, then commit the move";
@@ -52,16 +54,14 @@ fn setup(checksums: Option<String>) -> Setup {
         calls = bin.path().join("calls").display()
     );
     let pkl_path = bin.path().join("pkl");
-    std::fs::write(&pkl_path, pkl).unwrap();
-    std::fs::set_permissions(&pkl_path, std::fs::Permissions::from_mode(0o755)).unwrap();
+    program(&pkl_path, &pkl);
     for name in ["mise", "gh"] {
         let script = format!(
             "#!/bin/sh\necho \"{name} $*\" >> \"{calls}\"\nif [ \"{name}\" = gh ] && [ -n \"$GH_FAIL\" ]; then echo \"no valid attestation\" >&2; exit 1; fi\nif [ \"{name}\" = mise ] && [ \"$1\" = x ] && [ -n \"$MISE_RENDER_EXIT\" ]; then exit \"$MISE_RENDER_EXIT\"; fi\nexit 0\n",
             calls = bin.path().join("calls").display()
         );
         let path = bin.path().join(name);
-        std::fs::write(&path, script).unwrap();
-        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+        program(&path, &script);
     }
     let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
     let base = format!("http://{}", listener.local_addr().unwrap());

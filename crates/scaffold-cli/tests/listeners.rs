@@ -3,9 +3,11 @@
 
 use scaffold_core::paths::WORKFLOWS_DIR;
 use scaffold_core::workflow_path;
-use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use std::process::Command;
+
+mod common;
+use common::program;
 
 const FAKE_PKL: &str = r#"#!/bin/sh
 cat <<'JSON'
@@ -19,8 +21,7 @@ const LISTENER: &str = "name: Mine\non:\n  workflow_run:\n    workflows: [\"Rust
 fn setup() -> (tempfile::TempDir, tempfile::TempDir) {
     let bin = tempfile::tempdir().unwrap();
     let pkl = bin.path().join("pkl");
-    std::fs::write(&pkl, FAKE_PKL).unwrap();
-    std::fs::set_permissions(&pkl, std::fs::Permissions::from_mode(0o755)).unwrap();
+    program(&pkl, FAKE_PKL);
     let repo = tempfile::tempdir().unwrap();
     std::fs::create_dir_all(repo.path().join(".scaffold")).unwrap();
     std::fs::create_dir_all(repo.path().join(WORKFLOWS_DIR)).unwrap();

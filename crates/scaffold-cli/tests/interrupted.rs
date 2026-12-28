@@ -1,9 +1,11 @@
 //! A render that fails part-way, then the next one (ADR-0082), through the real binary with a fake `pkl` on the PATH that prints
 //! `contract.json`. Every point a render can stop at is a test of `scaffold_core::apply`.
 
-use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use std::process::Command;
+
+mod common;
+use common::program;
 
 fn command(program: &str, root: &Path) -> Command {
     let mut command = Command::new(program);
@@ -69,8 +71,7 @@ fn contract(bin: &Path, files: &[(&str, &str)], moves: &[(&str, &str)]) {
 fn a_render_that_failed_after_a_move_and_a_write_is_finished_by_the_next_without_force() {
     let bin = tempfile::tempdir().unwrap();
     let pkl = bin.path().join("pkl");
-    std::fs::write(&pkl, "#!/bin/sh\ncat \"$(dirname \"$0\")/contract.json\"\n").unwrap();
-    std::fs::set_permissions(&pkl, std::fs::Permissions::from_mode(0o755)).unwrap();
+    program(&pkl, "#!/bin/sh\ncat \"$(dirname \"$0\")/contract.json\"\n");
     let repo = tempfile::tempdir().unwrap();
     let root = repo.path();
     std::fs::create_dir(root.join(".scaffold")).unwrap();

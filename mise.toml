@@ -40,7 +40,9 @@ lychee = "0.24.2"
 # build, so it is lazy for the same reason as hk: `mise install --include-lazy` installs it. A tool from GitHub releases has no
 # registry entry naming its binaries, so lazy_bins names the one mise puts on the PATH.
 "github:alex09x/mitts" = { version = "0.6.3", lazy = true, lazy_bins = ["mitts"] }
-pkl = "0.32.2"
+# pkl has had no Intel macOS build since 0.33.0 (#1017). `os` leaves it out of mise on that machine, where mise would
+# otherwise fail every tool; install it there with `brew install pkl`. The other tools still install.
+pkl = { version = "0.33.2", os = ["linux", "macos/arm64", "windows"] }
 # Markdown linter: `rumdl check .` is the Markdown step of .agents/rules/validation.md and the seed's lint task. Pinned exactly, like
 # actionlint and shellcheck, so a new release cannot change a verdict; the version matches pkl/Tools.pkl, which pins it for a consumer.
 rumdl = "v0.4.3"

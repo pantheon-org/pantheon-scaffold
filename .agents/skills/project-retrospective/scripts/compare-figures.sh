@@ -5,7 +5,7 @@
 # Prints a Markdown table of every figure of two valid retrospectives: before, now and the change. A figure that either report
 # could not read has an unknown change. The periods are printed first: totals of periods of different length do not compare.
 #
-# Exit codes: 0 compared, 1 a report is not valid, 2 usage or a missing tool.
+# Exit codes: 0 compared, 1 a report is not valid or is a release review, which has no figures, 2 usage or a missing tool.
 
 set -euo pipefail
 
@@ -19,6 +19,10 @@ for report in "$@"; do
 		echo "$problems" >&2
 		exit "$code"
 	}
+	if [ "$(yq '.kind' "$report")" = release-review ]; then
+		echo "$report is a release review, which has no figures" >&2
+		exit 1
+	fi
 done
 
 # shellcheck disable=SC2016 # the $names are jq variables

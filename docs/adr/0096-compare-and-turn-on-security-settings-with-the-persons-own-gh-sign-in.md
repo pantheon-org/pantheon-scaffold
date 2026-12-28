@@ -1,4 +1,4 @@
-# ADR-0095: Compare and turn on security settings with the person's own gh sign-in
+# ADR-0096: Compare and turn on security settings with the person's own gh sign-in
 
 - **Status:** Accepted
 - **Date:** 2026-12-28

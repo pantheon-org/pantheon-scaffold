@@ -22,7 +22,7 @@ Dropped for now: the rest of repository governance (merge settings), pklr, Windo
 |---|---|
 | Adopt, upgrade or leave the scaffold | [docs/adopting.md](docs/adopting.md) |
 | Apply the repository rulesets (branch and tag protection) | [.github/rulesets/README.md](.github/rulesets/README.md) |
-| Compare a repository's GitHub security settings with the ones it asks for, and turn on what is missing (`settings`) | [docs/adopting.md](docs/adopting.md#the-github-security-settings), the decision in [ADR-0095](docs/adr/0095-compare-and-turn-on-security-settings-with-the-persons-own-gh-sign-in.md) |
+| Compare a repository's GitHub security settings with the ones it asks for, and turn on what is missing (`settings`) | [docs/adopting.md](docs/adopting.md#the-github-security-settings), the decision in [ADR-0096](docs/adr/0096-compare-and-turn-on-security-settings-with-the-persons-own-gh-sign-in.md) |
 | Start a new project under the scaffold (`init`) | [docs/init.md](docs/init.md) |
 | See what an existing project would change (`migrate`, in release 0.1.8 and later) | [docs/migrate.md](docs/migrate.md) |
 | Have an agent sort the drifted files of a migration (`pantheon-scaffold skill --install`) | [docs/migrate.md](docs/migrate.md#the-migrate-repository-skill), the decision in [ADR-0040](docs/adr/0040-ship-the-migrate-skill-inside-the-runner.md) |

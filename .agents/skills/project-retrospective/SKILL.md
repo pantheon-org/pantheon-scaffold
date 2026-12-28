@@ -1,6 +1,6 @@
 ---
 name: project-retrospective
-description: Look back at this project over a period and write a validated report on what went right, what was missed, what to improve, and the shape, health and quality of the code, with measured figures, recommended actions and what changed since the last report. Use when asked for a retrospective, a project health report, a project review, "what have we missed", "how healthy is the project" or "run the retrospective again". Not for judging one Spike (use spike-review), one pull request (use pr-findings-review), one red CI job (use pipeline-failures) or another repository (use onboarding-report).
+description: Look back at this project over a period and write a validated report on what went right, what was missed, what to improve, and the shape, health and quality of the code, with measured figures, recommended actions and what changed since the last report; or review one minor release on a page and propose the next round of issues. Use when asked for a retrospective, a project health report, a project review, a release review, "what have we missed", "how healthy is the project", "run the retrospective again", "review the release" or "what should we work on next after this release". Not for judging one Spike (use spike-review), one pull request (use pr-findings-review), one red CI job (use pipeline-failures) or another repository (use onboarding-report).
 ---
 
 # Project retrospective
@@ -14,16 +14,26 @@ The report answers "is this project doing what it is for, and what should change
 - A checkout of the project, on a fetched default branch, and `GH_REPO` set to it as `owner/name`.
 - `gh` signed in, `git`, `jq` and mikefarah `yq` v4.
 - The shape of the report: copy [assets/templates/retrospective.yaml](assets/templates/retrospective.yaml); [assets/schemas/retrospective.schema.json](assets/schemas/retrospective.schema.json) is the source of truth.
+- The shape of a release review: [assets/templates/release-review.yaml](assets/templates/release-review.yaml) and [assets/schemas/release-review.schema.json](assets/schemas/release-review.schema.json).
 
 ## When to Use
 
 - The owner asks how the project went over a period, or how healthy it is now.
 - An earlier report exists and the owner wants to know what changed.
+- A minor release is out and the owner asks what it achieved and what comes next.
 
 ## When Not to Use
 
 - The question is about one change, one failure or one decision: use the skill for that.
 - The owner wants a finding fixed. The report ends with proposals; each fix is work of its own.
+
+## Which report to write
+
+| What happened | What to write |
+|---|---|
+| A minor release, such as 0.13.0 | A release review: follow [references/release-review.md](references/release-review.md) instead of the procedure below |
+| About a month since the last full report, or the owner asks for one | The full report: the procedure below |
+| A patch release, such as 0.12.1 | Neither, unless the owner asks |
 
 ## The report is private
 
@@ -31,7 +41,7 @@ The project can be public, and the report names its open security gaps. Keep the
 
 ## Procedure
 
-Everything here reads. Change no file outside the working folder, no issue and no setting.
+This is the full report. Everything here reads. Change no file outside the working folder, no issue and no setting. File an issue or change its fields only after the owner has approved the list.
 
 ### 1. Fix the period and find the last report
 
@@ -39,12 +49,12 @@ Everything here reads. Change no file outside the working folder, no issue and n
 export GH_REPO=pantheon-org/pantheon-scaffold
 git fetch origin main && git rev-list --left-right --count origin/main...HEAD
 reports="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/.context/findings"
-ls "$reports"/*-retrospective.yaml
+ls "$reports" | grep -E -- '-(retrospective|release-review-.*)\.yaml$'
 ```
 
 That folder is the main checkout's ignored one. A report kept in a worktree goes when the worktree is removed, and the next run then has nothing to compare with.
 
-Start the period the day after the last report's `to`, unless the owner names one. With no earlier report, ask for the start date or use the first commit's. Set `since_last` to `null` then.
+Start the period the day after the `to` of the last full report, unless the owner names one. `since_last.report` is the newest file of either kind. With no earlier report, ask for the start date or use the first commit's. Set `since_last` to `null` then.
 
 Verify: the left count is 0, and you can say both dates.
 
@@ -86,15 +96,15 @@ scripts/validate-retrospective.sh "$report"
 
 The template's example values are valid, so `valid` does not prove that you replaced them: read the report once from top to bottom.
 
-Order `missed` and `actions` by what the owner should do first. Give each action a `why`. Verify: `valid`.
+Order `missed` and `actions` by what the owner should do first. Give each action a `why`, and a `dropped` one the owner's `reason`. When the last report is a release review, add each action that `scripts/open-actions.sh` prints for it, with its text unchanged: the validator asks for them. Verify: `valid`.
 
-### 6. Compare with the last report
+### 6. Compare with the last full report
 
 ```bash
 scripts/compare-figures.sh "$reports/<last date>-retrospective.yaml" "$report"
 ```
 
-Under `since_last.changes`, say which of the last report's actions are done, which are not, and which figures moved enough to matter. Compare totals only between periods of similar length. Verify: every open action of the last report is accounted for.
+Under `since_last.changes`, say which of the last report's actions are done, dropped or still open, and which figures moved enough to matter. Compare totals only between periods of similar length. Verify: every open action of the last report is accounted for.
 
 ### 7. Recheck, render and deliver
 
@@ -116,7 +126,8 @@ Paths are relative to this skill's folder; `collect-figures.sh` measures the che
 ```bash
 scripts/collect-figures.sh <from> <to>            # JSON; a figure it cannot read is null and named
 scripts/consumer-versions.sh <owner/repo>...      # JSON; adopted, not-adopted or unknown
-scripts/validate-retrospective.sh report.yaml     # Expected result: report.yaml: valid
+scripts/validate-retrospective.sh report.yaml     # Expected result: report.yaml: valid; also for a review
+scripts/open-actions.sh last.yaml                 # JSON; what a report or a review left open
 scripts/compare-figures.sh last.yaml report.yaml  # before, now and the change of each figure
 scripts/recheck-issues.sh report.yaml             # Expected result: exit 0
 scripts/render-retrospective.sh report.yaml       # prints Markdown, posts nothing
@@ -174,7 +185,18 @@ GOOD: "76 runs failed; the six opened failed on issue metadata", and a line unde
 
 Consequence: the owner funds a fix for a cause nobody confirmed.
 
+### NEVER file the next round before the owner approves it
+
+WHY: the Backlog page takes its order from the issue fields, so filing an issue or changing a `Priority` decides what is worked on next.
+
+BAD: three new issues filed, then "here is what I propose".
+
+GOOD: the list with each item `proposed`; after the answer, file and change only the `approved` ones.
+
+Consequence: the owner's order is replaced by yours, and nobody sees when it happened.
+
 ## References
 
+- [references/release-review.md](references/release-review.md): the review of one release, step by step.
 - [references/where-to-look.md](references/where-to-look.md): the questions for each section, and the traps in the numbers.
 - [assets/templates/retrospective.yaml](assets/templates/retrospective.yaml) and [assets/schemas/retrospective.schema.json](assets/schemas/retrospective.schema.json): the shape of the report.

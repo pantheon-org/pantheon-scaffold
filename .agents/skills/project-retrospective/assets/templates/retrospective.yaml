@@ -94,10 +94,10 @@ checks: # every check considered, including those not run
 actions: # in recommended order
   - action: Upgrade one consumer to the latest release.
     why: It proves the product and shows what the migrations miss.
-    status: open # open | done
+    status: open # open | done | dropped; dropped only when the owner said so, and then with a reason: line
     issue: null
 since_last: # null for the first report
-  report: 2026-12-27-retrospective.yaml
+  report: 2026-12-27-retrospective.yaml # the newest report or release review before this one, in the same folder
   changes:
     - Two of fourteen actions are done.
 limits: # at least one line; say what was sampled, estimated or not looked at

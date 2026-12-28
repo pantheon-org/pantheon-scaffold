@@ -588,10 +588,7 @@ fn command_inner(
     if cmd == "check" {
         run_check(&contract, flags, &presets, io)
     } else {
-        // Before anything is written: a tracked cache folder fails the no-cache-files check this render may be about to add.
-        for warning in scaffold_core::cache_folders::warnings(&contract, &flags.root) {
-            io.complain(&format!("warning: {warning}"));
-        }
+        warn_before_render(&contract, &flags.root, io);
         let turned_on =
             !flags.dry_run && !flags.root.join(scaffold_core::telemetry::WORKFLOW).exists();
         let code = run_render(
@@ -606,6 +603,17 @@ fn command_inner(
             show_first_report(&resolve(cwd, config), flags, env, &contract, io);
         }
         Ok(code)
+    }
+}
+
+/// What `render`, and so `upgrade`, says before anything is written and never refuses for: a tracked cache folder fails the no-cache-files
+/// check this render may be about to add, and an agent policy that does not flag the config is the repository's to edit (ADR-0098).
+fn warn_before_render(contract: &scaffold_core::contract::Contract, root: &Path, io: &mut Io) {
+    for warning in scaffold_core::cache_folders::warnings(contract, root)
+        .into_iter()
+        .chain(scaffold_core::agent_policy::warnings(contract, root))
+    {
+        io.complain(&format!("warning: {warning}"));
     }
 }
 
@@ -751,6 +759,7 @@ fn strict_check_error(
     unrecorded: &[String],
     duplicates: &[String],
     wrong_policy: Option<&str>,
+    unflagged: &[String],
 ) -> Option<String> {
     if scaffold_core::attribution::fails_strict(strict, unrecorded) {
         return Some(
@@ -758,9 +767,11 @@ fn strict_check_error(
                 .to_owned(),
         );
     }
-    scaffold_core::duplicates::strict_error(strict, duplicates).or_else(|| {
-        scaffold_core::security_text::strict_error(strict, wrong_policy).map(str::to_owned)
-    })
+    scaffold_core::duplicates::strict_error(strict, duplicates)
+        .or_else(|| {
+            scaffold_core::security_text::strict_error(strict, wrong_policy).map(str::to_owned)
+        })
+        .or_else(|| scaffold_core::agent_policy::strict_error(strict, unflagged))
 }
 
 fn run_check(
@@ -813,6 +824,11 @@ fn run_check(
     if let Some(text) = &wrong_policy {
         io.complain(&format!("warning: {text}"));
     }
+    // An agent policy that does not flag the config (ADR-0098): a warning, and under --strict a failure.
+    let unflagged = scaffold_core::agent_policy::warnings(contract, &flags.root);
+    for text in &unflagged {
+        io.complain(&format!("warning: {text}"));
+    }
     // A workflow a recipe moved and the render left behind (#579): a warning, and a failure under --strict or while the manifest records it.
     let moved = scaffold_core::moved::warnings(contract, &flags.root, &[]);
     for text in &moved {
@@ -834,6 +850,7 @@ fn run_check(
             &unrecorded,
             &duplicates,
             wrong_policy.as_deref(),
+            &unflagged,
         ) {
             io.complain(&error);
             return Ok(EXIT_DRIFT);
@@ -1515,6 +1532,30 @@ mod tests {
             .expect("the test setup works");
         }
         dir
+    }
+
+    #[test]
+    fn render_warns_about_a_policy_that_does_not_flag_the_config_and_does_not_refuse() {
+        let dir = tempfile::tempdir().expect("the test setup works");
+        let package = package();
+        std::fs::create_dir_all(dir.path().join(".scaffold")).expect("the test setup works");
+        std::fs::write(
+            dir.path().join(".scaffold/config.pkl"),
+            format!(
+                "amends \"{package}/Config.pkl\"\noptions {{ ecosystem = \"rust\"; toolchain = \"1.96.1\"; releaseAutomerge = \"always\" }}\nfiles {{ [\".scaffold/agent-policy.conf\"] = new {{ `class` = \"seed\"; content = \"path .github/*\\n\" }} }}\n"
+            ),
+        )
+        .expect("the test setup works");
+        let (code, _, err) = in_project("render", &[], dir.path());
+        assert_eq!((code, err.as_str()), (EXIT_OK, ""), "no policy on disk yet");
+        let (code, _, err) = in_project("render", &["--strict"], dir.path());
+        assert_eq!(code, EXIT_OK, "{err}");
+        assert!(
+            err.starts_with(
+                "warning: .scaffold/agent-policy.conf does not flag .scaffold/config.pkl,"
+            ),
+            "{err}"
+        );
     }
 
     #[test]

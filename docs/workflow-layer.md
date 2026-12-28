@@ -480,7 +480,9 @@ Checked by `crates/scaffold-package-tests/tests/scorecard.rs` (every ecosystem r
 
 **What it does not do.** The label does not prove that a person looked: anyone who can label can add it, an agent acting with a person's token included. Nor does the status prove that the gate posted it: a workflow with `statuses: write` can post one with the same name, so it informs a reviewer and is no barrier against someone who can push. It runs once both workflows are on the default branch: confirm that a pull request has the status before you require it. It warns, in the job log, when no `path` of the policy matches any file of the default branch.
 
-Checked by `crates/scaffold-package-tests/tests/agent_policy.rs` (the files, the trigger, the permissions, the option's error and `actionlint`) and the bats tests in `pkl/Builtins/agent-policy/tests/`.
+**The scaffold config stays flagged.** The seeded policy flags every place the config may live: `scaffold.pkl`, `.scaffold.pkl` and `.scaffold/*`. `check`, `doctor` and `render` warn when no `path` line of the policy on disk matches the repository's own config, and name the line to add; `check --strict` exits 4. The file is never written again. The runner reads `*`, `?`, `[...]` and `\` in a pattern as bash does, but not an extended glob such as `@(a|b)` or a named class such as `[[:alpha:]]` ([ADR-0098](adr/0098-warn-about-an-agent-policy-that-does-not-flag-the-scaffold-config.md)).
+
+Checked by `crates/scaffold-package-tests/tests/agent_policy.rs` (the files, the trigger, the permissions, a change to the config in each place, the option's error and `actionlint`), the bats tests and `agent-policy.feature` in `pkl/Builtins/agent-policy/tests/` and the tests in `crates/scaffold-core/src/agent_policy.rs`.
 
 ## The codeql Builtin
 

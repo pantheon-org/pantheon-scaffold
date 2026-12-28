@@ -116,3 +116,4 @@ Where the other kinds of record live:
 | [0095](0095-build-the-documentation-site-with-astro-and-the-pages-builtin.md) | Build the documentation site with Astro and deploy it with the pages Builtin | Superseded | 2026-12-28 |
 | [0096](0096-compare-and-turn-on-security-settings-with-the-persons-own-gh-sign-in.md) | Compare and turn on security settings with the person's own gh sign-in | Accepted | 2026-12-28 |
 | [0097](0097-offer-the-astro-documentation-site-as-an-opt-in-builtin.md) | Offer the Astro documentation site as an opt-in Builtin | Accepted | 2026-12-28 |
+| [0098](0098-warn-about-an-agent-policy-that-does-not-flag-the-scaffold-config.md) | Warn about an agent policy that does not flag the scaffold config | Accepted | 2026-12-28 |

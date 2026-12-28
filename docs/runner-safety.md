@@ -75,6 +75,8 @@ Add `.pkl-gen/lock` and `.pkl-gen/stage/` to the consumer's `.gitignore` if the 
 
 0 ok, 1 error (including a held lock), 2 usage, 3 refused (hand edit, existing file or delete guard), 4 drift. `--dry-run` exits 3 when the real run would be refused, otherwise 0.
 
+`settings apply --write` is the one command that changes something outside the checkout: it turns on the GitHub security settings the config asks for, never one off, and `settings check` exits 4 when one is not on and 1 when it cannot tell ([adopting.md](adopting.md#the-github-security-settings)).
+
 ## Not in this wave
 
 The manifest migration test waits for a manifest v2. The version-mismatch and downgrade rules are in [runner-lifecycle.md](runner-lifecycle.md).

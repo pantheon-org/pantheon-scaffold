@@ -29,7 +29,7 @@ fn quoted(word: &str) -> String {
 }
 
 /// `owner/name` of the `origin` remote.
-fn origin(root: &Path) -> Option<String> {
+pub(super) fn origin(root: &Path) -> Option<String> {
     let output = Command::new("git")
         .args(["remote", "get-url", "origin"])
         .current_dir(root)

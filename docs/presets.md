@@ -69,6 +69,17 @@ Paths in `presets { }` are relative to the directory of the config, and must be 
 
 A step is found by its `name`. A step without one cannot be targeted.
 
+The GitHub security settings (`options.securitySettings`, [adopting.md](adopting.md#the-github-security-settings)) are a plain object, so a Preset changes them with a function of its own. In `presets/security.pkl`, with the same `package://` address as your config's `amends` line:
+
+```pkl
+import "package://…#/Config.pkl"
+
+function apply(base: Config.SecuritySettings): Config.SecuritySettings =
+  (base) { privateVulnerabilityReporting = false }
+```
+
+and in the config, `options { securitySettings = security.apply(new Config.SecuritySettings {}) }`, with both `presets/security.pkl` and `Config.pkl` imported.
+
 Only a template file has a context. A config the Builtin generates as `content` in Pkl
 (for example `rust-toolchain.toml`, `.rumdl.toml`, `dist-workspace.toml`, `.github/betterleaks.toml`,
 `.github/actionlint.yaml`, `.coderabbit.yaml`, `.github/ctxharness.yml`, `.github/plumber.yaml`,

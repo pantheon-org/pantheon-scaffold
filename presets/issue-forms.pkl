@@ -1,10 +1,9 @@
 // This repository's own question on the enhancement form (#1032): how the repository and its consumers will each use a feature.
 // It is added here, not in the issue-forms Builtin, so the form consumers receive does not carry this repository's rule. The
-// render fails when the Builtin's wording moves, because a replacement that matches nothing would drop the question silently.
+// form is found by the description the question extends, so its path is not repeated here. The render fails unless exactly one
+// file holds that description, because a replacement that matches nothing would drop the question silently.
 import "../pkl/GenFiles.pkl"
 import "../pkl/Presets.pkl"
-
-local path = ".github/ISSUE_TEMPLATE/enhancement.yml"
 
 local description =
   "description: What to build, in enough detail to estimate. Then the cost, and what it deliberately does not do.\n"
@@ -19,8 +18,8 @@ local withQuestion =
   """
 
 function apply(files: Mapping<String, GenFiles.GenFile>): Mapping<String, GenFiles.GenFile> =
-  Presets.amendFile(files, path, (f) -> (f) {
-    content =
-      if (f.content.contains(description)) f.content.replaceFirst(description, withQuestion)
-      else throw("preset: \(path) no longer has the Proposed change description that presets/issue-forms.pkl extends")
-  })
+  let (forms = files.toMap().filter((_, f) -> f.content?.contains(description) ?? false).keys.toList())
+    if (forms.length != 1)
+      throw("preset: presets/issue-forms.pkl extends the Proposed change description of one form, and \(forms.length) files hold it: \(forms.join(", "))")
+    else
+      Presets.amendFile(files, forms.first, (f) -> (f) { content = f.content.replaceFirst(description, withQuestion) })

@@ -3,7 +3,6 @@
 //! tests are about which repository is asked, which config is read, and what the command line does with both.
 
 use std::fs;
-use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -20,9 +19,17 @@ struct Setup {
     repo: tempfile::TempDir,
 }
 
+/// Writes an executable script. `install` makes the file, so this process never holds it open for writing: a fork from another test
+/// thread would keep a copy of that descriptor, and starting the script would fail with ETXTBSY ("text file busy").
 fn program(path: &Path, text: &str) {
-    fs::write(path, text).unwrap();
-    fs::set_permissions(path, fs::Permissions::from_mode(0o755)).unwrap();
+    let source = path.with_extension("txt");
+    fs::write(&source, text).unwrap();
+    let status = Command::new("install")
+        .args(["-m", "755"])
+        .args([&source, path])
+        .status()
+        .unwrap();
+    assert!(status.success(), "install {}", path.display());
 }
 
 fn git(root: &Path, args: &[&str]) {

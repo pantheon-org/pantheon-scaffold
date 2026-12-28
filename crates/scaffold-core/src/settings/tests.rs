@@ -1,6 +1,5 @@
 use super::*;
 use std::fs;
-use std::os::unix::fs::PermissionsExt;
 
 const SLUG: &str = "someone/something";
 const ALL: SecuritySettings = SecuritySettings {
@@ -30,7 +29,7 @@ impl Fake {
         fs::create_dir(dir.path().join("state")).unwrap();
         let gh = dir.path().join("gh");
         fs::write(&gh, include_str!("../../tests/data/fake-gh-settings.sh")).unwrap();
-        fs::set_permissions(&gh, fs::Permissions::from_mode(0o755)).unwrap();
+        crate::testutil::settle(&gh);
         let fake = Self { dir };
         for (name, value) in [
             ("slug", SLUG),

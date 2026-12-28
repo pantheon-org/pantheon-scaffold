@@ -60,7 +60,7 @@
 # Runs on every pull request with its job gated on code changes (a documentation-only
 # diff skips it) at the job level, so the required check still reports.
 #
-# mise installs Node, aislop and its dependencies from .github/mise/ (mise.lock and the
+# mise installs Node, aislop and its dependencies from .scaffold/mise/ (mise.lock and the
 # dependency graph under .mise/locks/), checked against the hashes there, with
 # install scripts off, from a copy outside the checkout, so the repository's own
 # settings do not apply and aislop does not scan its own packages.
@@ -109,7 +109,7 @@
 # opens missing issues, refreshes the log when it changed and closes an issue once
 # that kind passes. A fork or Dependabot pull request files nothing.
 #
-# mise installs Node, ctxharness and its dependencies from .github/mise/ (mise.lock
+# mise installs Node, ctxharness and its dependencies from .scaffold/mise/ (mise.lock
 # and the dependency graph under .mise/locks/), checked against the hashes there,
 # with install scripts off, from a copy outside the checkout. The job that runs them can only read. The steps that write
 # with a token run in a second job, on a fresh checkout, so no installed package can
@@ -225,7 +225,7 @@ jobs:
         cache: false
     - name: Install aislop from the mise lock
       run: |-
-        cp -R .github/mise "$RUNNER_TEMP/ci-mise"
+        cp -R .scaffold/mise "$RUNNER_TEMP/ci-mise"
         mise -C "$RUNNER_TEMP/ci-mise" install --locked node npm:aislop
         node="$(mise -C "$RUNNER_TEMP/ci-mise" which node)"
         dirname "$node" >> "$GITHUB_PATH"
@@ -316,7 +316,7 @@ jobs:
         cache: false
     - name: Install ctxharness from the mise lock
       run: |-
-        cp -R .github/mise "$RUNNER_TEMP/ci-mise"
+        cp -R .scaffold/mise "$RUNNER_TEMP/ci-mise"
         mise -C "$RUNNER_TEMP/ci-mise" install --locked node npm:ctxharness
         node="$(mise -C "$RUNNER_TEMP/ci-mise" which node)"
         dirname "$node" >> "$GITHUB_PATH"

@@ -157,50 +157,6 @@
         "sync-labels"
       ]
     },
-    ".github/mise/.mise/locks/npm-aislop/0.25.1~47cfe087/aube-lock.yaml": {
-      "class": "owned",
-      "hash": "90e7a18e3ade11343df490b581048c914a9709211253cfa86f6d89ea16ff7714",
-      "builtins": [
-        "aislop"
-      ]
-    },
-    ".github/mise/.mise/locks/npm-aislop/0.25.1~47cfe087/package.json": {
-      "class": "owned",
-      "hash": "987bb409e3bc7434bbb7617a6a3fad115c55a1d4888ee2191c3e76b2e799fdc9",
-      "builtins": [
-        "aislop"
-      ]
-    },
-    ".github/mise/.mise/locks/npm-ctxharness/0.6.0/aube-lock.yaml": {
-      "class": "owned",
-      "hash": "9675b75663801eac3573b2460c4e261f6067c0fb0c77b6f0eb42e0c3895176f6",
-      "builtins": [
-        "ctxharness"
-      ]
-    },
-    ".github/mise/.mise/locks/npm-ctxharness/0.6.0/package.json": {
-      "class": "owned",
-      "hash": "8e8e1b77cb2309f19feb0c42ed5809b767bab57e206e850e857e4ca166ff65b6",
-      "builtins": [
-        "ctxharness"
-      ]
-    },
-    ".github/mise/mise.lock": {
-      "class": "owned",
-      "hash": "3ba97a90df2225974f521907f97a547df7b461856c3cd59de3fa238faefc9a72",
-      "builtins": [
-        "aislop",
-        "ctxharness"
-      ]
-    },
-    ".github/mise/mise.toml": {
-      "class": "owned",
-      "hash": "07c20c9ff28f6e35d2c08d914f746c29f2153f1f8bb308c8102e6308e6875f2a",
-      "builtins": [
-        "aislop",
-        "ctxharness"
-      ]
-    },
     ".github/pull_request_template.md": {
       "class": "owned",
       "hash": "4db19c029dd44117b930ee619afdeb3e6c5167ef808396fe3fa1084d16549bbc",
@@ -210,7 +166,7 @@
     },
     ".github/renovate.json5": {
       "class": "owned",
-      "hash": "ae1d64f8b04c8c25cd1f69449864677c5b61014089f5e96a5e0bb2dba3f8e2e1",
+      "hash": "8d6e83683f95ac0fc1028eb9c1e2490c21ef4f3d5decf4315a9f176c580ff570",
       "builtins": [
         "renovate"
       ]
@@ -637,7 +593,7 @@
     },
     ".github/workflows/scan-analysis.yml": {
       "class": "owned",
-      "hash": "038b1e2785f91bcbea335eb4a86802221fb9d4c23130fb8d7164552fe9dc4337",
+      "hash": "6aab51aa9fab7e9e9fc89ffc5e6a66ea7fbaeebbd859dba422d36e16ec2da66d",
       "builtins": [
         "zizmor",
         "agnix",
@@ -707,6 +663,50 @@
       "hash": "84abf4aecdb0d4a6451837b9508bc1635a578f41e82e34b7c9791758fc6df7a7",
       "builtins": [
         "agent-policy"
+      ]
+    },
+    ".scaffold/mise/.mise/locks/npm-aislop/0.25.1~47cfe087/aube-lock.yaml": {
+      "class": "owned",
+      "hash": "90e7a18e3ade11343df490b581048c914a9709211253cfa86f6d89ea16ff7714",
+      "builtins": [
+        "aislop"
+      ]
+    },
+    ".scaffold/mise/.mise/locks/npm-aislop/0.25.1~47cfe087/package.json": {
+      "class": "owned",
+      "hash": "987bb409e3bc7434bbb7617a6a3fad115c55a1d4888ee2191c3e76b2e799fdc9",
+      "builtins": [
+        "aislop"
+      ]
+    },
+    ".scaffold/mise/.mise/locks/npm-ctxharness/0.6.0/aube-lock.yaml": {
+      "class": "owned",
+      "hash": "9675b75663801eac3573b2460c4e261f6067c0fb0c77b6f0eb42e0c3895176f6",
+      "builtins": [
+        "ctxharness"
+      ]
+    },
+    ".scaffold/mise/.mise/locks/npm-ctxharness/0.6.0/package.json": {
+      "class": "owned",
+      "hash": "8e8e1b77cb2309f19feb0c42ed5809b767bab57e206e850e857e4ca166ff65b6",
+      "builtins": [
+        "ctxharness"
+      ]
+    },
+    ".scaffold/mise/mise.lock": {
+      "class": "owned",
+      "hash": "3ba97a90df2225974f521907f97a547df7b461856c3cd59de3fa238faefc9a72",
+      "builtins": [
+        "aislop",
+        "ctxharness"
+      ]
+    },
+    ".scaffold/mise/mise.toml": {
+      "class": "owned",
+      "hash": "07c20c9ff28f6e35d2c08d914f746c29f2153f1f8bb308c8102e6308e6875f2a",
+      "builtins": [
+        "aislop",
+        "ctxharness"
       ]
     },
     "SECURITY.md": {

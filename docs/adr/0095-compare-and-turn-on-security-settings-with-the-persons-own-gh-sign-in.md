@@ -1,8 +1,8 @@
 # ADR-0095: Compare and turn on security settings with the person's own gh sign-in
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-28
-- **Provenance:** Proposed in the change that adds this file (#1000)
+- **Provenance:** Proposed in the change that adds this file (#1000), and accepted by the owner on 2026-12-28 before it was opened as a pull request
 
 ## Context
 

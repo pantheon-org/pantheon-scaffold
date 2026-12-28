@@ -66,7 +66,7 @@
     },
     ".github/ISSUE_TEMPLATE/enhancement.yml": {
       "class": "owned",
-      "hash": "06e73968ada6ea8dcb175063b8d297de1332956c41cb0b2929ff2f0b66611d00",
+      "hash": "b2c305c55e20a84dfc4966ef3e547949bfd074f4be347a62944556374591a714",
       "builtins": [
         "issue-forms"
       ]
@@ -744,6 +744,7 @@
     "presets/checks-summary.pkl": "a5477f843e214e5d14a6703b4b05f86a439257c2ed03b6f15bb39a197564f846",
     "presets/claude-hooks.pkl": "7984f34000984087dcff5571b21d207db5b97c9c0283683886f07ac39b7bbdd0",
     "presets/gitignore.pkl": "ffb50b562890054e63aca8a3b39000df086e8ed34fae52dcd1c897626e0ac03b",
+    "presets/issue-forms.pkl": "caa8cf0e5d2dc09e7cabce14add07d8a6906022c6069a6471b21ae694a093d5e",
     "presets/labels.pkl": "308c3729d9335fadb96ddb2a10334faa3c7dbadd765589020cfa76c3108174ad",
     "presets/own-actions.pkl": "52192e40331837f8b471d89238f809249ac3ab2e449224403ee3f6ec9e1d083f",
     "presets/own-deny.pkl": "308cd13791ea982a8fd559fd36b2587a6577b47ed2bf9b6d0c26406a3e51adfa",

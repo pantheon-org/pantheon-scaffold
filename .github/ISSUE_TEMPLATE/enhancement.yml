@@ -28,7 +28,10 @@ body:
     id: proposed
     attributes:
       label: Proposed change
-      description: What to build, in enough detail to estimate. Then the cost, and what it deliberately does not do.
+      description: >-
+        What to build, in enough detail to estimate. Then the cost, and what it deliberately does not do.
+        Say how this repository will use it and how a consumer will: see "Design a feature for this
+        repository and for consumers" in .agents/rules/consumer-impact.md.
     validations:
       required: true
   - type: textarea

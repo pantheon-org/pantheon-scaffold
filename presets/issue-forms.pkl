@@ -1,0 +1,26 @@
+// This repository's own question on the enhancement form (#1032): how the repository and its consumers will each use a feature.
+// It is added here, not in the issue-forms Builtin, so the form consumers receive does not carry this repository's rule. The
+// render fails when the Builtin's wording moves, because a replacement that matches nothing would drop the question silently.
+import "../pkl/GenFiles.pkl"
+import "../pkl/Presets.pkl"
+
+local path = ".github/ISSUE_TEMPLATE/enhancement.yml"
+
+local description =
+  "description: What to build, in enough detail to estimate. Then the cost, and what it deliberately does not do.\n"
+
+local withQuestion =
+  """
+  description: >-
+          What to build, in enough detail to estimate. Then the cost, and what it deliberately does not do.
+          Say how this repository will use it and how a consumer will: see "Design a feature for this
+          repository and for consumers" in .agents/rules/consumer-impact.md.
+
+  """
+
+function apply(files: Mapping<String, GenFiles.GenFile>): Mapping<String, GenFiles.GenFile> =
+  Presets.amendFile(files, path, (f) -> (f) {
+    content =
+      if (f.content.contains(description)) f.content.replaceFirst(description, withQuestion)
+      else throw("preset: \(path) no longer has the Proposed change description that presets/issue-forms.pkl extends")
+  })

@@ -54,7 +54,9 @@ The enhancement form is the house shape, and the other forms keep its discipline
 - **Evidence**: the paths, line numbers, quoted lines and commits that prove it, and what
   is here instead. A quote survives a refactor; a paraphrase does not.
 - **Proposed change**: what to build, in enough detail to estimate. Then the cost, and what
-  it deliberately does not do.
+  it deliberately does not do. In this repository the field also asks how the repository and its
+  consumers will each use the feature
+  ([consumer-impact.md](../.agents/rules/consumer-impact.md#design-a-feature-for-this-repository-and-for-consumers)).
 - **Consumer impact**: whether the change reaches anyone outside the repository, and if it
   does, how it is enforced, how someone on the old behaviour is warned, and how they migrate.
   `None` and the reason is an answer. In this repository `backlog check` fails an open `Bug`,
@@ -246,8 +248,11 @@ Renovate's title/body match remain as fallbacks for older payloads. So the page 
 
 ## Changing a form
 
-The forms are owned files: the runner refuses a hand edit. Change the form in the
-Builtin and render:
+The forms are owned files: the runner refuses a hand edit. A change to the Builtin reaches every
+consumer. Wording that is only for this repository goes in `presets/issue-forms.pkl` instead,
+which adds a sentence to the enhancement form's **Proposed change** field; then follow steps 4 to 6.
+
+To change the form for everyone, change it in the Builtin and render:
 
 1. Edit the form's function in `pkl/Builtins/issue-forms/Builtin.pkl`. The six files are
    generated as `content` in Pkl, with no `.yml.j2` asset: `config.yml` from `options.blankIssues`,
@@ -297,5 +302,6 @@ it; `type` is the issue type the new issue starts with; `body` is the list of fi
   form to `Task`.
 - **A required answer is not enforced.** The field has no `validations.required: true`.
 - **The render refuses `.github/ISSUE_TEMPLATE/`.** The file is owned: change the form
-  in `pkl/Builtins/issue-forms/Builtin.pkl` and render. A Preset that changed one with
+  in `pkl/Builtins/issue-forms/Builtin.pkl`, or in `presets/issue-forms.pkl` when the change is
+  only for this repository, and render. A Preset that changed one with
   `Presets.amendContext` must use `Presets.amendFile` instead.

@@ -1,4 +1,4 @@
-# ADR-0092: Install the CI tools from one mise config
+# ADR-0093: Install the CI tools from one mise config
 
 - **Status:** Accepted
 - **Date:** 2026-12-27

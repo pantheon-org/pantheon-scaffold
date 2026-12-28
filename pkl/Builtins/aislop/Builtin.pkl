@@ -12,7 +12,7 @@ import "../Shared.pkl"
 import "../../WorkflowNames.pkl"
 
 /// The code-quality gate (aislop), scored out of 100. mise installs aislop and everything aislop depends on from the lock of
-/// `CiTools.pkl`, with install scripts off, so a run cannot pick a version nobody has seen (ADR-0092, #995). The project's own action is not used:
+/// `CiTools.pkl`, with install scripts off, so a run cannot pick a version nobody has seen (ADR-0093, #995). The project's own action is not used:
 /// it resolves the dependencies at run time, which a commit pin of the action does not fix.
 function workflow(opts: Config.Options): Workflows.Workflow = new {
   header = #"""

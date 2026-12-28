@@ -54,7 +54,7 @@ local function comment(opts: Config.Options): Shared.StickyComment = new Shared.
 
 /// Checks that the agent docs (AGENTS.md, CLAUDE.md) still describe the repository, with ctxharness scan (every path they name exists) and the
 /// assertions in .github/ctxharness.yml, and reports the result in the job summary and in one pull request comment. Advisory: it never fails the build. ctxharness and its dependencies
-/// are installed by mise from the lock of `CiTools.pkl`, and the steps that need a write token run in a job of their own (ADR-0092, #964).
+/// are installed by mise from the lock of `CiTools.pkl`, and the steps that need a write token run in a job of their own (ADR-0093, #964).
 function workflow(opts: Config.Options): Workflows.Workflow = new {
   header = """
     Agent-doc drift report (ctxharness, https://ctxharness.bruniaux.com).

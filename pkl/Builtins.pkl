@@ -270,7 +270,7 @@ function zizmor(opts: Config.Options): Workflows.Workflow = zizmorBuiltin.workfl
 /// A pull request fails only on an error it introduces.
 function agnix(opts: Config.Options): Workflows.Workflow = agnixBuiltin.workflow(opts)
 
-/// The code-quality gate (aislop), scored out of 100, installed by mise from the lock the Builtin renders (ADR-0092).
+/// The code-quality gate (aislop), scored out of 100, installed by mise from the lock the Builtin renders (ADR-0093).
 function aislop(opts: Config.Options): Workflows.Workflow = aislopBuiltin.workflow(opts)
 
 /// How many workflows the repository would have as separate files: the keys of `standardWorkflows`, with a merged recipe's key counted as the builtins

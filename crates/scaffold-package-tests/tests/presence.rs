@@ -488,7 +488,7 @@ fn leaving_a_builtin_out_removes_what_it_owns_changes_only_dependabot_yml_and_th
         if entry.name == "pr-conflict-label" || entry.name == "release-automerge" {
             want.push(".github/labels.txt".into());
         }
-        // The two share one mise config and lock, which lose the tool of the one left out (ADR-0092).
+        // The two share one mise config and lock, which lose the tool of the one left out (ADR-0093).
         if entry.name == "aislop" || entry.name == "ctxharness" {
             want.extend([
                 ".github/mise/mise.lock".into(),

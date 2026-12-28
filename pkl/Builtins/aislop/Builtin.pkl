@@ -7,12 +7,13 @@ import "../../PathPolicy.pkl"
 import "../../Workflows.pkl"
 import "../../GenFiles.pkl"
 import "../../Pins.pkl"
-import "../../Tools.pkl"
+import "../mise/Ci.pkl"
+import "CiTool.pkl"
 import "../Shared.pkl"
 import "../../WorkflowNames.pkl"
 
-/// The code-quality gate (aislop), scored out of 100. mise installs aislop and everything aislop depends on from the lock `toolingFiles`
-/// renders, with install scripts off, so a run cannot pick a version nobody has seen (ADR-0091, #976). The project's own action is not used:
+/// The code-quality gate (aislop), scored out of 100. mise installs aislop and everything aislop depends on from the lock of
+/// `.scaffold/mise/`, with install scripts off, so a run cannot pick a version nobody has seen (ADR-0093, #995). The project's own action is not used:
 /// it resolves the dependencies at run time, which a commit pin of the action does not fix.
 function workflow(opts: Config.Options): Workflows.Workflow = new {
   header = #"""
@@ -24,7 +25,7 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
     Runs on every pull request with its job gated on code changes (a documentation-only
     diff skips it) at the job level, so the required check still reports.
 
-    mise installs aislop and its dependencies from .github/aislop/ (mise.lock and the
+    mise installs Node, aislop and its dependencies from .scaffold/mise/ (mise.lock and the
     dependency graph under .mise/locks/), checked against the hashes there, with
     install scripts off, from a copy outside the checkout, so the repository's own
     settings do not apply and aislop does not scan its own packages.
@@ -41,43 +42,10 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
       `timeout-minutes` = 10
       steps {
         Shared.checkout
-        new {
-          uses = Pins.setupNode
-          `with` = new Mapping { ["node-version"] = 24 }
-        }
-        new {
-          uses = Pins.miseAction
-          `with` = new Mapping {
-            ["version"] = Tools.mise
-            ["install"] = false
-            ["cache"] = false
-          }
-        }
-        new {
-          name = "Install aislop from the mise lock"
-          env = new Mapping { ["MISE_TRUSTED_CONFIG_PATHS"] = "${{ runner.temp }}/aislop" }
-          run = #"""
-            cp -R .github/aislop "$RUNNER_TEMP/aislop"
-            mise -C "$RUNNER_TEMP/aislop" install --locked
-            bin="$(mise -C "$RUNNER_TEMP/aislop" which aislop)"
-            echo "AISLOP_BIN=$bin" >> "$GITHUB_ENV"
-            """#
-        }
+        ...Ci.installSteps(CiTool.tool, "AISLOP_BIN")
         // The default output is JSON, which is hard to read in the log of a failed gate.
         new { name = "aislop ci"; run = #""$AISLOP_BIN" ci . --human"# }
       }
     }
-  }
-}
-
-/// The job's own mise config, lock and dependency graph. The graph's folder carries a hash of the tool's options.
-local graph: String = ".mise/locks/npm-aislop/\(Tools.aislop)~47cfe087"
-local lockFiles: List<String> = List("mise.toml", "mise.lock", "\(graph)/aube-lock.yaml", "\(graph)/package.json")
-
-/// The mise config the job installs from, apart from the repository's own. To move aislop, or to refresh its dependencies, see
-/// docs/workflow-layer.md#the-aislop-lock. `mise` checks each file of the graph against the digest in mise.lock.
-function toolingFiles(): Mapping<String, GenFiles.GenFile> = new {
-  for (file in lockFiles) {
-    [".github/aislop/\(file)"] = new GenFiles.GenFile { content = read("assets/\(file)").text }
   }
 }

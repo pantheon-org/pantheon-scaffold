@@ -7,9 +7,9 @@ use serde_json::{Value, json};
 
 const COMPOSITION: &str = "workflows { ...Builtins.standardWorkflows(options) }\nfiles {\n  ...Builtins.standardFiles(options)\n  ...Builtins.baseFiles(options)\n  ...Builtins.toolingFiles(options)\n}";
 
-const CONFIG: &str = ".github/ctxharness/mise.toml";
-const LOCK: &str = ".github/ctxharness/mise.lock";
-const GRAPH: &str = ".github/ctxharness/.mise/locks/npm-ctxharness";
+const CONFIG: &str = ".scaffold/mise/mise.toml";
+const LOCK: &str = ".scaffold/mise/mise.lock";
+const GRAPH: &str = ".scaffold/mise/.mise/locks/npm-ctxharness";
 
 fn render(options: &str) -> Value {
     let dir = temp_dir();
@@ -70,9 +70,9 @@ fn the_job_installs_with_mise_from_the_lock_outside_the_checkout_and_runs_that_c
         let text = content(&contract, workflow);
         for wanted in [
             "jdx/mise-action@",
-            "cp -R .github/ctxharness \"$RUNNER_TEMP/ctxharness\"",
-            "mise -C \"$RUNNER_TEMP/ctxharness\" install --locked",
-            "mise -C \"$RUNNER_TEMP/ctxharness\" which ctxharness",
+            "cp -R .scaffold/mise \"$RUNNER_TEMP/ci-mise\"",
+            "mise -C \"$RUNNER_TEMP/ci-mise\" install --locked node npm:ctxharness",
+            "mise -C \"$RUNNER_TEMP/ci-mise\" which ctxharness",
         ] {
             assert!(text.contains(wanted), "{workflow}: no {wanted}\n{text}");
         }
@@ -138,18 +138,29 @@ fn graph(contract: &Value) -> [String; 2] {
 }
 
 #[test]
-fn the_config_the_lock_and_the_graph_are_owned_by_the_ctxharness_builtin() {
+fn the_config_and_lock_are_shared_and_the_graph_is_the_builtins_own() {
     let contract = render("");
     let [graph_lock, package] = graph(&contract);
-    let paths = [CONFIG, LOCK, &graph_lock, &package];
-    for path in paths {
+    for (path, builtins) in [
+        (CONFIG, serde_json::json!(["aislop", "ctxharness"])),
+        (LOCK, serde_json::json!(["aislop", "ctxharness"])),
+        (graph_lock.as_str(), serde_json::json!(["ctxharness"])),
+        (package.as_str(), serde_json::json!(["ctxharness"])),
+    ] {
         let found = file(&contract, path).unwrap_or_else(|| panic!("{path} is not rendered"));
         assert_eq!(found["class"], "owned", "{path}");
-        assert_eq!(found["builtins"], json!(["ctxharness"]), "{path}");
+        assert_eq!(found["builtins"], builtins, "{path}");
     }
     let without = render("without { \"ctxharness\" }");
-    for path in paths {
+    for path in [&graph_lock, &package] {
         assert!(file(&without, path).is_none(), "{path}");
+    }
+    for path in [CONFIG, LOCK] {
+        assert!(!content(&without, path).contains("ctxharness"), "{path}");
+    }
+    let neither = render("without { \"aislop\"; \"ctxharness\" }");
+    for path in [CONFIG, LOCK] {
+        assert!(file(&neither, path).is_none(), "{path}");
     }
 }
 

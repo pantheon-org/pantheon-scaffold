@@ -7,7 +7,7 @@ import "Pins.pkl"
 
 typealias FileClass = "owned"|"seed"|"external"
 
-class GenFile {
+open class GenFile {
   /// owned: rewritten by the runner and refused if hand-edited. seed: written once.
   /// external: listed but never written, hashed or deleted (for example mise.lock).
   `class`: FileClass = "owned"

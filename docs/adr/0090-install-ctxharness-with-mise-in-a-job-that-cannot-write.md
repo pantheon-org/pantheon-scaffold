@@ -1,6 +1,6 @@
 # ADR-0090: Install ctxharness with mise from a locked config, in a job that cannot write
 
-- **Status:** Accepted
+- **Status:** Superseded by [ADR-0093](0093-install-the-ci-tools-from-one-mise-config.md)
 - **Date:** 2026-12-27
 - **Provenance:** thoroc asked on 2026-12-27 for [#964](https://github.com/pantheon-org/pantheon-scaffold/issues/964) in 0.13.0, then asked why mise was not used and decided: "Switch both aislop and ctxharness to mise before 0.13". The second job was picked by the coordinating agent session on the agent's recommendation, not by thoroc, who sees it at review.
 

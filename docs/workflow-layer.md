@@ -522,7 +522,7 @@ The `ctxharness` job is in `scan-analysis.yml` ([Merged workflows](#merged-workf
 | `ctxharness scan` | Every path that each agent doc that exists names between backticks exists. The doc is scanned as a copy, in a folder of the checkout that is removed at the end, with each name listed in `.github/ctxharness-ignore` un-backticked first, because scan reads globs, file extensions and gitignored folders as paths and has no ignore option of its own |
 | `ctxharness run` | The assertions in `.github/ctxharness.yml`, when it exists. The seed has one, a token budget per agent doc; add one for a claim scan cannot check, such as a version |
 
-The script writes the report, `PASS`, `DRIFT` or `SKIPPED` with both outputs in collapsed blocks, to the job summary, and, only with `checksSummary = false`, on a pull request from the same repository, not from Dependabot, to one comment found by its hidden `<!-- ctxharness-report -->` marker and updated in place by the pinned `find-comment` and `create-or-update-comment` actions, as the secret scan comment is. Both comment steps continue on error, so a failed API call loses only the comment. A pull request from a fork or from Dependabot has a read-only token, so it gets a notice instead. The `ctxharness` job reads contents only. The comment and the drift issues are written by a second job, `ctxharness-report`, which holds `pull-requests: write` (only with `checksSummary = false`) and, with `options.ctxharnessIssues`, `issues: write` ([The ctxharness lockfile](#the-ctxharness-lock)). With neither to write, there is no second job.
+The script writes the report, `PASS`, `DRIFT` or `SKIPPED` with both outputs in collapsed blocks, to the job summary, and, only with `checksSummary = false`, on a pull request from the same repository, not from Dependabot, to one comment found by its hidden `<!-- ctxharness-report -->` marker and updated in place by the pinned `find-comment` and `create-or-update-comment` actions, as the secret scan comment is. Both comment steps continue on error, so a failed API call loses only the comment. A pull request from a fork or from Dependabot has a read-only token, so it gets a notice instead. The `ctxharness` job reads contents only. The comment and the drift issues are written by a second job, `ctxharness-report`, which holds `pull-requests: write` (only with `checksSummary = false`) and, with `options.ctxharnessIssues`, `issues: write` ([The ctxharness lockfile](#the-ci-tool-lock)). With neither to write, there is no second job.
 
 ### The drift issues
 
@@ -536,23 +536,11 @@ The comment goes when the pull request merges, so with `options.ctxharnessIssues
 
 A kind that was not checked (no agent doc, no `.github/ctxharness.yml`) is `unchecked` and closes nothing, so a broken run cannot close an issue. The body is deterministic, with no run link or pull request in it, so an unchanged log is not rewritten. The step is `continue-on-error`: an API failure, or a stored body that is not what was sent, fails the step and never the build, so ctxharness stays advisory. `ctxharnessIssues = false` renders the workflow and files as they were before: no `issues: write`, no step and no second script. The shared comment-and-issue recipe for all four reporting tools is [#530](https://github.com/pantheon-org/pantheon-scaffold/issues/530).
 
-### The ctxharness lock
-
-The `ctxharness` job installs ctxharness with mise from `.github/ctxharness/`: `mise.toml`, `mise.lock` and the npm dependency graph under `.mise/locks/`, apart from the repository's own mise config ([ADR-0090](adr/0090-install-ctxharness-with-mise-in-a-job-that-cannot-write.md), [#964](https://github.com/pantheon-org/pantheon-scaffold/issues/964)). It copies the folder to the runner's temporary folder, runs `mise install --locked` there, and the script runs that copy (`CTXHARNESS_BIN`). That job can only read. It hands `comment.md` and `ctxharness-state/` to `ctxharness-report` as an artifact, kept one day and unpacked outside that job's checkout, so no installed package can change a script that runs with a write token.
-
-The files are owned, rendered from `pkl/Builtins/ctxharness/assets/`, and Renovate is turned off for the rendered copy. Renovate updates the package's own `assets/mise.toml` with its lock and graph; its pull request then needs a render committed to it. To move ctxharness by hand, change the version in `assets/mise.toml`, in `pkl/Tools.pkl` (`ctxharness`, with its verified date) and in the graph paths, then run, from the repository root:
-
-```sh
-cd pkl/Builtins/ctxharness/assets
-rm -rf mise.lock .mise
-mise trust mise.toml && mise lock
-```
-
-Use the mise version of `Tools.mise`. The config's `minimum_release_age` keeps a release younger than seven days out. A test fails when the two versions differ.
+### The ctxharness files
 
 `Builtins.toolingFiles(options)` renders the scripts; `Builtins.standardFiles(options)` seeds `.github/ctxharness.yml` and `.github/ctxharness-ignore`, which belong to the repository. With the `separate` layout the workflow key is `agent-docs`, and `without { "ctxharness" }` leaves the builtin out. The aislop gate stays as it is, blocking and with no comment: thoroc chose to keep aislop out of this report.
 
-Checked by `crates/scaffold-package-tests/tests/ctxharness.rs` (the files, triggers, permissions, the pin, the comment guards, that nothing can fail the job, and `actionlint`), `ctxharness_lockfile.rs` (the mise install from the lock and the job that may not write) and `pkl/Builtins/ctxharness/tests/ctxharness-report.bats` (the script, with ctxharness stubbed) and `ctxharness-file-issues.bats` (the issue script against a fake `gh`: one issue per kind, a pull request never edits or closes, `main` refreshes and closes, the read-back and the duplicate rule).
+Checked by `crates/scaffold-package-tests/tests/ctxharness.rs` (the files, triggers, permissions, the pin, the comment guards, that nothing can fail the job, and `actionlint`), `ctxharness_lockfile.rs` (the mise install from the shared lock and the job that may not write) and `pkl/Builtins/ctxharness/tests/ctxharness-report.bats` (the script, with ctxharness stubbed) and `ctxharness-file-issues.bats` (the issue script against a fake `gh`: one issue per kind, a pull request never edits or closes, `main` refreshes and closes, the read-back and the duplicate rule).
 
 Each workflow is compared with the pinned `pantheon-adr` copy under the P.1 rule, job ids and job names are compared (the required status checks depend on them), and `actionlint` runs over the render.
 
@@ -698,19 +686,33 @@ Decision 74 settled how the four repositories differ, so these builtins take opt
 
 `scan-agnix.yml` pins agnix's version and SHA-256 and `scan-zizmor.yml` pins zizmor's version, and `.mise.toml` pins agnix and zizmor too, while their builtins are present. They now all come from `pkl/Tools.pkl`. aislop's version is in the lockfile below, not in `Tools.pkl` or `Pins.pkl`. `Tools.pkl` ends the "keep in sync with the workflow" comments the repositories carried. The SHA-256 belongs to the agnix version, so they change together.
 
-### The aislop lock
+### The CI tool lock
 
-The aislop job installs aislop with mise from `.github/aislop/`: `mise.toml`, `mise.lock` and the npm dependency graph under `.mise/locks/`, apart from the repository's own mise config ([ADR-0091](adr/0091-install-aislop-with-mise-from-a-locked-config.md), [#976](https://github.com/pantheon-org/pantheon-scaffold/issues/976)). It copies the folder to the runner's temporary folder, runs `mise install --locked` there and runs that copy (`AISLOP_BIN`). `mise.toml` excepts one release, `expo-doctor@1.20.6`, from mise's publisher trust policy; the ADR says what was checked.
+The `aislop` and `ctxharness` jobs install their tool and Node with mise from `.scaffold/mise/`: `mise.toml`, `mise.lock` and the npm dependency graphs under `.mise/locks/`, apart from the repository's own mise config ([ADR-0093](adr/0093-install-the-ci-tools-from-one-mise-config.md), [#995](https://github.com/pantheon-org/pantheon-scaffold/issues/995)). Each job copies the folder to the runner's temporary folder, runs `mise install --locked node npm:<tool>` there, puts that Node on the `PATH` and runs that copy of the tool (`AISLOP_BIN`, `CTXHARNESS_BIN`). Both jobs can only read. `ctxharness` hands `comment.md` and `ctxharness-state/` to `ctxharness-report` as an artifact, kept one day and unpacked outside that job's checkout, so no installed package can change a script that runs with a write token. `mise.toml` excepts one release, `expo-doctor@1.20.6`, from mise's publisher trust policy; the ADR says what was checked.
 
-The files are owned, rendered from `pkl/Builtins/aislop/assets/`, and Renovate is turned off for the rendered copy. Renovate updates the package's own `assets/mise.toml` with its lock and graph; its pull request then needs a render committed to it. To move aislop by hand, change the version in `assets/mise.toml` and in `pkl/Tools.pkl` (`aislop`, with its verified date), then run, from the repository root:
+The files are owned. Each Builtin declares its tool in `pkl/Builtins/<name>/CiTool.pkl`, with the tool's part of `mise.lock` and its dependency graph in `ci-tool/` beside it, and `pkl/Builtins/mise/Ci.pkl` composes `.scaffold/mise/` from the declarations of the Builtins that are present. It declares Node itself, for all of them. Renovate is turned off for the rendered copy. They render whether or not the `mise` Builtin is present, because the jobs that need them belong to other Builtins.
+
+A Preset can add a tool, or replace one with its lock and graph, and then install it in a job of its own with `Ci.installSteps(tool, "VARIABLE")`:
+
+```pkl
+import "package://…#/Builtins/mise/Ci.pkl"
+
+files = Ci.withTool(Builtins.toolingFiles(options), "my-tool", myTool)
+```
+
+`myTool` is a `Ci.Tool`: `key` (`npm:<package>`), `bin`, `version`, `lock` (the `[[tools.…]]` blocks `mise lock` wrote) and `graph` (the graph's files, by name).
+
+To add a tool to the package, add a `CiTool.pkl` and its `ci-tool/` files to the Builtin; nothing else lists it. To move a tool, change its version in `pkl/Tools.pkl` (with its verified date), render, then lock a copy of the folder outside the checkout, from the repository root:
 
 ```sh
-cd pkl/Builtins/aislop/assets
+cp -r .scaffold/mise /tmp/relock && cd /tmp/relock
 rm -rf mise.lock .mise
 mise trust mise.toml && mise lock
 ```
 
-Use the mise version of `Tools.mise`. The graph's folder name carries a hash of the tool's options, so copy the new name from `mise.lock` into `graph` in `pkl/Builtins/aislop/Builtin.pkl`. If `mise lock` reports a trust downgrade, review that release before changing the exception. Then render, refresh the frozen baseline and commit. A test fails when the two versions differ.
+Use the mise version of `Tools.mise`. Copy the tool's blocks of `/tmp/relock/mise.lock` into its `ci-tool/mise.lock` (Node's into `pkl/Builtins/mise/ci/node.lock`) and the files of its graph folder into `ci-tool/`. The config's `minimum_release_age` keeps a release younger than seven days out. If `mise lock` reports a trust downgrade, review that release before changing the exception. Then render again, refresh the frozen baseline and commit. A test fails when the versions differ.
+
+Renovate does not move these tools: the lock it would have to regenerate is split between the Builtins.
 
 ### How it is checked
 

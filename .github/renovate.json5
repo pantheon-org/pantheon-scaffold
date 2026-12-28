@@ -145,8 +145,7 @@
         ".github/actions/download-tool/action.yml",
         ".mise.toml",
         "rust-toolchain.toml",
-        ".github/aislop/mise.toml",
-        ".github/ctxharness/mise.toml"
+        ".scaffold/mise/mise.toml"
       ],
       "enabled": false
     },

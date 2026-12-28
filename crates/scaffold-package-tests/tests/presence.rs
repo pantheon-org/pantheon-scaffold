@@ -106,10 +106,8 @@ fn expected_a() -> Vec<Expected> {
             &[],
             vec![
                 wf("aislop.yml"),
-                ".github/aislop/.mise/locks/npm-aislop/0.25.1~47cfe087/aube-lock.yaml".into(),
-                ".github/aislop/.mise/locks/npm-aislop/0.25.1~47cfe087/package.json".into(),
-                ".github/aislop/mise.lock".into(),
-                ".github/aislop/mise.toml".into(),
+                ".scaffold/mise/.mise/locks/npm-aislop/0.25.1~47cfe087/aube-lock.yaml".into(),
+                ".scaffold/mise/.mise/locks/npm-aislop/0.25.1~47cfe087/package.json".into(),
             ],
             true,
         ),
@@ -177,10 +175,8 @@ fn expected_a() -> Vec<Expected> {
             vec![
                 ".github/ctxharness-ignore".into(),
                 ".github/ctxharness.yml".into(),
-                ".github/ctxharness/.mise/locks/npm-ctxharness/0.6.0/aube-lock.yaml".into(),
-                ".github/ctxharness/.mise/locks/npm-ctxharness/0.6.0/package.json".into(),
-                ".github/ctxharness/mise.lock".into(),
-                ".github/ctxharness/mise.toml".into(),
+                ".scaffold/mise/.mise/locks/npm-ctxharness/0.6.0/aube-lock.yaml".into(),
+                ".scaffold/mise/.mise/locks/npm-ctxharness/0.6.0/package.json".into(),
                 sc("ctxharness-file-issues.sh"),
                 sc("ctxharness-report.sh"),
                 wf("agent-docs.yml"),
@@ -447,7 +443,7 @@ const READ_PRESENCE: [&str; 7] = [
 fn leaving_a_builtin_out_removes_what_it_owns_changes_only_dependabot_yml_and_the_files_that_read_presence_and_adds_nothing()
  {
     let full = render(&[], "");
-    assert_eq!(full.len(), 95);
+    assert_eq!(full.len(), 93);
     for entry in expected() {
         let mut without = vec![entry.name];
         without.extend(entry.also);
@@ -491,6 +487,13 @@ fn leaving_a_builtin_out_removes_what_it_owns_changes_only_dependabot_yml_and_th
         // It appends the `release-paused` line for `release-automerge` too.
         if entry.name == "pr-conflict-label" || entry.name == "release-automerge" {
             want.push(".github/labels.txt".into());
+        }
+        // The two share one mise config and lock, which lose the tool of the one left out (ADR-0093).
+        if entry.name == "aislop" || entry.name == "ctxharness" {
+            want.extend([
+                ".scaffold/mise/mise.lock".into(),
+                ".scaffold/mise/mise.toml".into(),
+            ]);
         }
         want.sort();
         assert_eq!(changed, want, "{}", entry.name);

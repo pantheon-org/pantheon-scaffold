@@ -137,7 +137,9 @@ then remove yourself.
 
 Use this only when a pull request cannot get a green `Agent Policy` status, for example one that renames the workflow the gate on `main`
 listens for, so the status never arrives. When the gate failed because of what the diff touches, approve it instead with
-`mise run pr:approve <number>`. It is for a person: an agent never runs it.
+`mise run pr:approve <number>`. It prints what is flagged and asks before it adds the label; `mise run pr:approve <number> --apply` adds it
+without asking, so read the diff first: it approves the newest commit, not the one you last looked at. It is for a person: an agent never
+runs it.
 
 You need admin access to the repository, `gh` signed in as that account (`gh auth status`), `jq`, `mise`, and a clone of this repository on
 an up-to-date `main`.

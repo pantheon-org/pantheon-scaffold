@@ -80,7 +80,7 @@ description = "Preview the changes the files in .github/rulesets/ make to the li
 run = "bash .github/scripts/update-rulesets.sh"
 
 [tasks."pr:approve"]
-description = "Show what the Agent Policy gate flags on a pull request and add the approval label: `mise run pr:approve <number>`. For a person, never an agent"
+description = "Show what the Agent Policy gate flags on a pull request and add the approval label: `mise run pr:approve <number>`; add `--apply` to skip the question. For a person, never an agent"
 run = "bash .github/scripts/approve-pr.sh"
 
 [tasks."pr:merge-without-agent-policy"]

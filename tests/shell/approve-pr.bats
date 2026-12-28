@@ -79,3 +79,50 @@ approve() { run bash "$SCRIPTS/approve-pr.sh" "$@"; }
   approve abc
   [ "$status" -eq 2 ]
 }
+
+@test "approve-pr: --apply prints what is flagged, then adds the label without asking" {
+  approve 5 --apply < /dev/null
+  [ "$status" -eq 0 ]
+  assert_output_has "flag path .github/x"
+  [ "${output#*'[y/N]'}" = "$output" ]
+  assert_called "-X POST repos/{owner}/{repo}/issues/5/labels -f labels[]=ok-label"
+}
+
+@test "approve-pr: takes --apply before the number too" {
+  approve --apply 5 < /dev/null
+  [ "$status" -eq 0 ]
+  assert_called "-X POST"
+}
+
+@test "approve-pr: --apply still refuses inside an agent session" {
+  CLAUDECODE=1 approve 5 --apply < /dev/null
+  [ "$status" -eq 1 ]
+  refute_called "-X POST"
+}
+
+@test "approve-pr: --apply still refuses a head other than the one it read" {
+  pull 0000000000000000000000000000000000000000
+  approve 5 --apply < /dev/null
+  [ "$status" -eq 1 ]
+  refute_called "-X POST"
+}
+
+@test "approve-pr: --apply adds nothing where nothing is flagged" {
+  cd "$BATS_TEST_TMPDIR/origin" || return 1
+  printf 'label ok-label\npath nothing/*\n' > .scaffold/agent-policy.conf
+  git commit -qam policy
+  cd "$BATS_TEST_TMPDIR/work" || return 1
+  approve 5 --apply < /dev/null
+  [ "$status" -eq 0 ]
+  refute_called "-X POST"
+}
+
+@test "approve-pr: refuses --apply without a number, twice, and any other flag" {
+  local args
+  for args in "--apply" "5 --apply --apply" "5 --yes" "5 6"; do
+    # shellcheck disable=SC2086 # one argument per word
+    approve $args < /dev/null
+    [ "$status" -eq 2 ]
+  done
+  refute_called "-X POST"
+}

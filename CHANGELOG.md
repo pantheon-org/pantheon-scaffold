@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.13.2](https://github.com/pantheon-org/pantheon-scaffold/compare/v0.13.1...v0.13.2) (2026-12-28)
+
+
+### Bug Fixes
+
+* **issues:** move the issues workflows file to the first planned status ([#1059](https://github.com/pantheon-org/pantheon-scaffold/issues/1059)) ([c2277cb](https://github.com/pantheon-org/pantheon-scaffold/commit/c2277cb6b4835de4d92eb76919016b714892c41f))
+* **release-automerge:** gate on the rendered CI workflows and the rebased head's checks ([#1068](https://github.com/pantheon-org/pantheon-scaffold/issues/1068)) ([fe17e4f](https://github.com/pantheon-org/pantheon-scaffold/commit/fe17e4fedf0c5097c553fe9ed94d1414ff002bcb))
+
 ## [0.13.1](https://github.com/pantheon-org/pantheon-scaffold/compare/v0.13.0...v0.13.1) (2026-12-28)
 
 

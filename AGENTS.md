@@ -104,6 +104,7 @@ These files are part of these instructions. Read the ones your change touches.
 - Filing an issue: use the [issue skill](.agents/skills/issue/SKILL.md), loaded on demand rather than every session.
 - [Triage](.agents/rules/triage.md)
 - [Session notices](.agents/rules/notices.md)
+- [Onboarding and dry run reports](.agents/rules/dry-runs.md)
 - [Idiomatic Rust](.agents/rules/rust.md)
 - [TypeScript standards](.agents/rules/typescript.md)
 - [Step-by-step instructions](.agents/rules/instructions.md)

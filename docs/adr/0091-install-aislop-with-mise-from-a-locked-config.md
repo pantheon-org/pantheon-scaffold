@@ -1,6 +1,6 @@
 # ADR-0091: Install aislop with mise from a locked config
 
-- **Status:** Accepted
+- **Status:** Superseded by [ADR-0092](0092-install-the-ci-tools-from-one-mise-config.md)
 - **Date:** 2026-12-27
 - **Provenance:** thoroc decided on 2026-12-27, asking why mise was not used: "Switch both aislop and ctxharness to mise before 0.13". The exception for `expo-doctor@1.20.6` was added by the agent after the check below, not by thoroc, who sees it at review.
 

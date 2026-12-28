@@ -195,7 +195,7 @@
     },
     ".github/mise/mise.toml": {
       "class": "owned",
-      "hash": "f724285cfc926ff79072c883d0d1b65a5df0d8b9eff6dbdde6648cb2ea0ea81c",
+      "hash": "5709310a1ca393434fc50abe4e7b547252ff487b1b25519b951f1c78383f207d",
       "builtins": [
         "aislop",
         "ctxharness"

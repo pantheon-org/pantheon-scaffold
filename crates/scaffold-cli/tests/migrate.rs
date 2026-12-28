@@ -6,8 +6,10 @@
 use scaffold_core::workflow_path;
 use std::collections::HashMap;
 use std::io::{Read, Write};
-use std::os::unix::fs::PermissionsExt;
 use std::process::Command;
+
+mod common;
+use common::program;
 
 struct Setup {
     bin: tempfile::TempDir,
@@ -19,11 +21,6 @@ struct Run {
     code: i32,
     out: String,
     err: String,
-}
-
-fn script(path: &std::path::Path, body: &str) {
-    std::fs::write(path, body).unwrap();
-    std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o755)).unwrap();
 }
 
 /// The contract the fake pkl prints. `files` is `(path, class, content)`; an external file has no content.
@@ -54,14 +51,14 @@ fn setup(files: &[(&str, &str, &str)]) -> Setup {
 /// package would once the Presets keep the files that drifted.
 fn setup_with_presets(files: &[(&str, &str, &str)], with_presets: &[(&str, &str, &str)]) -> Setup {
     let bin = tempfile::tempdir().unwrap();
-    script(&bin.path().join("gh"), "#!/bin/sh\nexit 0\n");
+    program(&bin.path().join("gh"), "#!/bin/sh\nexit 0\n");
     std::fs::write(bin.path().join("contract.json"), contract_json(files)).unwrap();
     std::fs::write(
         bin.path().join("contract-presets.json"),
         contract_json(with_presets),
     )
     .unwrap();
-    script(
+    program(
         &bin.path().join("pkl"),
         &format!(
             "#!/bin/sh\nfor last; do :; done\ncase \"$*\" in *scaffold.renovateConfig=renovate.json5*) echo \"the repository has the Renovate configuration renovate.json5\" >&2; exit 1;; esac\nuri=$(grep -o 'package://[^\"#]*' \"$last\" | head -1)\ncontract=\"{dir}/contract.json\"\nif grep -q '^presets {{' \"$last\"; then contract=\"{dir}/contract-presets.json\"; fi\nsed \"s|@URI@|$uri|\" \"$contract\"\n",

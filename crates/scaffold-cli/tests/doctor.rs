@@ -2,8 +2,10 @@
 //! builtins and the contract). These tests are about how the command finds the config, what exit code it gives and what it prints;
 //! what the real package says is the scenarios of features/doctor.feature.
 
-use std::os::unix::fs::PermissionsExt;
 use std::process::Command;
+
+mod common;
+use common::program;
 
 const FAKE_PKL: &str = r#"#!/bin/sh
 case "$*" in
@@ -33,8 +35,7 @@ struct Setup {
 fn setup() -> Setup {
     let bin = tempfile::tempdir().unwrap();
     let pkl = bin.path().join("pkl");
-    std::fs::write(&pkl, FAKE_PKL).unwrap();
-    std::fs::set_permissions(&pkl, std::fs::Permissions::from_mode(0o755)).unwrap();
+    program(&pkl, FAKE_PKL);
     Setup {
         bin,
         repo: tempfile::tempdir().unwrap(),

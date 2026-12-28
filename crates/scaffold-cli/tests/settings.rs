@@ -6,6 +6,9 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+mod common;
+use common::program;
+
 const WANTED: &str = r#","securitySettings":{"privateVulnerabilityReporting":true,"secretScanning":true,"secretScanningPushProtection":true,"dependabotAlerts":true}"#;
 
 struct Run {
@@ -17,19 +20,6 @@ struct Run {
 struct Setup {
     bin: tempfile::TempDir,
     repo: tempfile::TempDir,
-}
-
-/// Writes an executable script. `install` makes the file, so this process never holds it open for writing: a fork from another test
-/// thread would keep a copy of that descriptor, and starting the script would fail with ETXTBSY ("text file busy").
-fn program(path: &Path, text: &str) {
-    let source = path.with_extension("txt");
-    fs::write(&source, text).unwrap();
-    let status = Command::new("install")
-        .args(["-m", "755"])
-        .args([&source, path])
-        .status()
-        .unwrap();
-    assert!(status.success(), "install {}", path.display());
 }
 
 fn git(root: &Path, args: &[&str]) {

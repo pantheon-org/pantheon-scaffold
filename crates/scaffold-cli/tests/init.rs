@@ -5,8 +5,10 @@
 
 use std::collections::HashMap;
 use std::io::{Read, Write};
-use std::os::unix::fs::PermissionsExt;
 use std::process::Command;
+
+mod common;
+use common::program;
 
 fn h(c: char) -> String {
     c.to_string().repeat(64)
@@ -40,8 +42,7 @@ fn setup(routes: HashMap<String, String>) -> Setup {
     let pkl = "#!/bin/sh\nfor last; do :; done\nuri=$(grep -o 'package://[^\"#]*' \"$last\" | head -1)\necho \"{\\\"schemaVersion\\\":4,\\\"files\\\":[],\\\"pins\\\":[],\\\"escapeHatch\\\":{\\\"uses\\\":0,\\\"constructs\\\":0},\\\"packageUri\\\":\\\"$uri#/Config.pkl\\\"}\"\n";
     for (name, body) in [("gh", gh.as_str()), ("pkl", pkl)] {
         let path = bin.path().join(name);
-        std::fs::write(&path, body).unwrap();
-        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+        program(&path, body);
     }
     let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
     let base = format!("http://{}", listener.local_addr().unwrap());

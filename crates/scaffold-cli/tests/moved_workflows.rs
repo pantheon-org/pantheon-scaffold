@@ -1,9 +1,11 @@
 //! The warnings of a dry run about workflows a recipe merged (#1038), through the real binary with a fake `pkl` on the PATH that
 //! prints `contract.json`.
 
-use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use std::process::Command;
+
+mod common;
+use common::program;
 
 const ZIZMOR: &str = ".github/workflows/scan-zizmor.yml";
 const AGNIX: &str = ".github/workflows/scan-agnix.yml";
@@ -62,8 +64,7 @@ fn contract(bin: &Path, paths: &[&str]) {
 fn a_dry_run_warns_about_the_workflow_it_keeps_and_not_the_one_it_deletes() {
     let bin = tempfile::tempdir().unwrap();
     let pkl = bin.path().join("pkl");
-    std::fs::write(&pkl, "#!/bin/sh\ncat \"$(dirname \"$0\")/contract.json\"\n").unwrap();
-    std::fs::set_permissions(&pkl, std::fs::Permissions::from_mode(0o755)).unwrap();
+    program(&pkl, "#!/bin/sh\ncat \"$(dirname \"$0\")/contract.json\"\n");
     let repo = tempfile::tempdir().unwrap();
     let root = repo.path();
     std::fs::create_dir(root.join(".scaffold")).unwrap();

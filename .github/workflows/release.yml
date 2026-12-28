@@ -376,13 +376,17 @@ jobs:
           printf '[tools]\n"github:%s" = "0.0.0"\n' "$REPO" > "$RUNNER_TEMP/old/.mise.toml"
           cd "$RUNNER_TEMP/consumer"
           mise x -- pantheon-scaffold upgrade "$VERSION" --dry-run --root "$RUNNER_TEMP/old"
-      # The macOS binary is cross-built on Linux, so this is where it first runs on a Mac (ADR-0080). A failure leaves the release a
-      # pre-release: release-promote.yml refuses a release run that did not succeed.
-      - name: Check out the tagged commit for the smoke suite
-        if: runner.os == 'macOS'
+      - name: Check out the tagged commit for the upgrade script and the smoke suite
+        if: matrix.os == 'ubuntu-latest' || runner.os == 'macOS'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # One machine is enough: this tests the migrations of the package, not the binaries. A failure leaves the release a pre-release:
+      # release-promote.yml refuses a release run that did not succeed.
+      - name: Upgrade from the previous release and the oldest version in use
+        if: matrix.os == 'ubuntu-latest'
+        run: bash .github/scripts/verify-upgrade.sh
+      # The macOS binary is cross-built on Linux, so this is where it first runs on a Mac (ADR-0080).
       - name: Install the pinned tools from the lock file
         if: runner.os == 'macOS'
         run: mise install --locked

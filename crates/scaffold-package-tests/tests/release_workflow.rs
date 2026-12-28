@@ -745,6 +745,28 @@ fn verify_release_imports_builtins_from_the_same_package_uri_with_the_same_check
     assert!(run_of(step).contains("#/Builtins.pkl"));
 }
 
+// Issue #1025: the dry run starts from a version that was never published, with the new runner. One machine also upgrades for real, through a
+// script that has its own tests (tests/shell/verify-upgrade.bats) and needs a checkout.
+#[test]
+fn verify_release_upgrades_for_real_on_one_linux_machine_after_checking_out_the_script() {
+    let steps = WF.steps("verify-release");
+    let upgrade = index_of(steps, |s| run_of(s).contains("verify-upgrade.sh"))
+        .expect("the step that upgrades for real");
+    assert_eq!(
+        run_of(&steps[upgrade]).trim(),
+        "bash .github/scripts/verify-upgrade.sh"
+    );
+    assert_eq!(steps[upgrade]["if"], "matrix.os == 'ubuntu-latest'");
+    assert!(steps[upgrade]["continue-on-error"].is_null());
+    let checkout =
+        index_of(steps, |s| uses_of(s).starts_with("actions/checkout@")).expect("a checkout step");
+    assert!(checkout < upgrade);
+    assert_eq!(
+        steps[checkout]["if"],
+        "matrix.os == 'ubuntu-latest' || runner.os == 'macOS'"
+    );
+}
+
 // The notes of a release are the only text a consumer sees on the release page, so they link the Upgrading section, and promote must keep that
 // sentence: it rewrites only the leading "Pre-release of" (`stable_wording` in crates/scaffold-release/src/promote.rs, which its own tests
 // cover).

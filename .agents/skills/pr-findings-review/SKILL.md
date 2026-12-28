@@ -50,7 +50,7 @@ A finding has a premise and a consequence. Check both: the code at the cited lin
 - **Valid**: the premise holds at the head and the consequence follows. Cite `path:line` and the command that showed it.
 - **Invalid**: the premise is false, and say why in the repository's terms — the platform is excluded, the crate already requires the API, the option does not exist, the claim describes code that is not there.
 - **Unverifiable**: you cannot run what would decide it here (another OS, a live service, a key). Say so. An unverifiable finding is not a valid one and not a shrug; it is a named gap a maintainer can decide about.
-- A fourth outcome is worth stating separately: **valid but out of scope**. The finding is real, the pull request is not where it belongs. Under an hour of work, fix it in this pull request in its own commit. Larger, it becomes a follow-up issue only for a consumer bug or a misleading check; otherwise a line in the Notes.
+- A fourth outcome is worth stating separately: **valid but out of scope**. The finding is real but not what the pull request set out to do. Under an hour of work, it is still fixed here, in its own commit. Larger, it does not belong here: it becomes a follow-up issue only for a consumer bug or a misleading check; otherwise a line in the Notes.
 
 Run the command the finding implies before you trust it:
 

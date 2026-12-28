@@ -5,7 +5,7 @@
 # - gather reads a failed run of a watched workflow (failure, timed_out or startup_failure) and its error lines. It holds read-only
 #   scopes, because log text is untrusted input. A cancelled run is a superseded one and is not red here.
 # - file reads only gather's report and files the issue, or comments on (and reopens) the pull request's issue. It sets Priority High,
-#   Effort Medium and Readiness Ready; the three ids are the organisation's issue fields.
+#   Effort Medium, Readiness Ready and the first planned Status; the three ids are the organisation's issue fields.
 # - close-on-green closes the issue when every pull request run on the pull request's current commit has passed; close-on-closed
 #   closes it when the pull request merges or is closed.
 # - dry-run replays a past run by hand (Actions > bot-pr-failures > Run workflow, with its run id) and writes the issue it would file

@@ -14,7 +14,7 @@
 #                 (base64) to GITHUB_OUTPUT.
 #   file          reads only the report (REPORT, for PR_NUMBER). An open issue whose first line is the pull request's marker gets
 #                 the run as a comment, once per run; a closed one is reopened and gets it; otherwise a Bug is filed with Priority
-#                 High, Effort Medium and Readiness Ready (set-issue-fields.sh). When a run that just filed finds an older open issue
+#                 High, Effort Medium, Readiness Ready and the first planned Status (set-issue-fields.sh). When a run that just filed finds an older open issue
 #                 for the same pull request, its own issue is closed as superseded by the older one. DRY_RUN=1 writes the issue it
 #                 would file to the job summary instead.
 #   close-green   for a run (RUN_ID) of a bot pull request that did not fail: when the run is on the pull request's current commit
@@ -281,7 +281,7 @@ file() {
   url="$(gh issue create --repo "$GH_REPO" --type Bug --title "$title" --body-file "$body" < /dev/null)"
   number="${url##*/}"
   echo "Filed $url."
-  bash "$here/set-issue-fields.sh" "$number" Priority=High Effort=Medium Readiness=Ready
+  bash "$here/set-issue-fields.sh" "$number" Priority=High Effort=Medium Readiness=Ready Status=planned
   settle "$number" "$body"
   rm -f "$body"
 }

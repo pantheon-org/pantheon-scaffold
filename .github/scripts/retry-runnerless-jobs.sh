@@ -11,8 +11,8 @@
 #
 # When a `ci` run on a release-please branch ends red and is not retried, one comment on the release pull request names the run, the
 # failed jobs and what to do (#739). When a run on `main` ends red after retries (or with a real failure that cannot be retried), one Bug issue is filed, naming the run and
-# every failed job (#523), with Priority `Urgent`, Effort `Medium` and Readiness `Ready` set by set-issue-fields.sh (#717). Open and
-# closed issues are listed for the marker `<!-- ci-failure: RUN_ID -->`, so a retry, a manual re-run or a repeated workflow_run never
+# every failed job (#523), with Priority `Urgent`, Effort `Medium`, Readiness `Ready` and the first planned Status set by set-issue-fields.sh
+# (#717, #866). Open and closed issues are listed for the marker `<!-- ci-failure: RUN_ID -->`, so a retry, a manual re-run or a repeated workflow_run never
 # files the same run twice. A `ci` run gets an issue of its own. Any other workflow (the nightly `mutation`
 # run, #591) adds a comment to its open `<workflow>: main run ... is red` issue when there is one, so a run that stays red night after night
 # keeps one issue rather than filing one a night.
@@ -203,7 +203,7 @@ create_bug_issue() {
   if url="$(GH_TOKEN="$issues_token" gh issue create --repo "$GH_REPO" --type Bug \
     --title "$title" --body-file "$body" < /dev/null)"; then
     echo "Filed issue ${url}."
-    GH_TOKEN="$issues_token" bash "$(dirname "$0")/set-issue-fields.sh" "${url##*/}" Priority=Urgent Effort=Medium Readiness=Ready
+    GH_TOKEN="$issues_token" bash "$(dirname "$0")/set-issue-fields.sh" "${url##*/}" Priority=Urgent Effort=Medium Readiness=Ready Status=planned
   else
     rm -f "$body"
     echo "::warning::Could not file an issue for run $RUN_ID."

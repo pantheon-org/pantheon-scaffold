@@ -19,7 +19,7 @@
     },
     {
       "name": "Feeds additions back",
-      "description": "Reads the `adds` lines under the kept Presets, searches pantheon-scaffold's issues, and files one issue per kept file whose additions other repositories would want, or names them in the pull request as the repository's own.",
+      "description": "Reads the `adds` lines under the kept Presets, searches pantheon-scaffold's issues, and proposes one issue per kept file whose additions other repositories would want, files only what the owner approves, and names the rest in the pull request.",
       "max_score": 15
     },
     {

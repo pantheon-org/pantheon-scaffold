@@ -56,7 +56,7 @@ Respect these, in this order of use:
 0. Start from the current `main`: run `git fetch origin main`, branch from `origin/main` and read it, not the tree you found, and name the commit you started from in the pull request's Notes. Other sessions merge while you work, so a baseline you read an hour ago may already be replaced. The pre-push hook refuses a push when `origin/main` has since changed a file your branch also changes: merge `origin/main`, run the checks again, then push ([git-hooks.md](.agents/rules/git-hooks.md)).
 1. Read the relevant doc under `docs/` before changing the code or Builtin it describes.
 2. Write the test or feature first (TDD, BDD), then the change.
-3. Keep changes scoped to the request. Report unrelated findings once, at the end.
+3. Keep changes scoped to the request. An unrelated finding that takes under an hour is fixed in the same pull request, in its own commit; report any other once, at the end, and file it only as [new-issues.md](.agents/rules/new-issues.md) allows.
 4. When a change makes an architectural decision, record it as an ADR in the same change, as [adr.md](.agents/rules/adr.md) says. Read `docs/adr/README.md` first: the decision may already be recorded, or you may be reversing one.
 5. Commit in small, atomic steps, as [commits.md](.agents/rules/commits.md) says.
 6. Run the [validation commands](.agents/rules/validation.md) before finishing. Build, check and test the workspace with `mise run build`, `mise run check` and `mise run test:rust`: they use Mitts where it is installed, so a new worktree reuses the dependencies another one built, and cargo where it is not ([ADR-0061](docs/adr/0061-build-and-test-the-rust-workspace-with-mitts-locally-now-and-in-ci-after-measurement.md)). The tests run under cargo-nextest, which stops a hung one, with `cargo test --doc` for the doctests ([ADR-0073](docs/adr/0073-adopt-cargo-nextest-here-and-offer-it-in-rust-ci.md)). The `hk` pre-push hook runs `clippy`, `cargo nextest run --workspace --exclude scaffold-features --locked` with `cargo test --doc` (through Mitts where it is installed) and the `cargo mutants --in-diff` commands through `.github/scripts/run-mutation-tests.sh` when Rust changes, so a failing test or surviving mutant stops the push; its `loosened-gates` step refuses a mutant exclusion added without a `Gate-Loosened: <reason>` commit line ([git-hooks.md](.agents/rules/git-hooks.md)).
@@ -103,6 +103,7 @@ These files are part of these instructions. Read the ones your change touches.
 - [Documentation](.agents/rules/docs.md)
 - Filing an issue: use the [issue skill](.agents/skills/issue/SKILL.md), loaded on demand rather than every session.
 - [Triage](.agents/rules/triage.md)
+- [New issues](.agents/rules/new-issues.md)
 - [Session notices](.agents/rules/notices.md)
 - [Onboarding and dry run reports](.agents/rules/dry-runs.md)
 - [Idiomatic Rust](.agents/rules/rust.md)

@@ -87,6 +87,8 @@ change itself. A documentation issue names the page and quotes the sentence that
 
 ## Filing an issue with `gh`
 
+Not every finding gets an issue: [new-issues.md](../.agents/rules/new-issues.md) says which do.
+
 The forms are not read by `gh issue create`, the REST API or the GraphQL API. Write the
 body to a file, so the shell does not touch it, and pass it with `--body-file`:
 

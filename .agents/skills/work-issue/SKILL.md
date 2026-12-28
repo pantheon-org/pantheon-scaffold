@@ -291,8 +291,9 @@ Each of these looks like progress and costs the next reader. WHY is the reason b
   GOOD: add `Superseded-by: #456` or `Not-doing: <id>` first, then close. WHY: `backlog check`
   fails an unrecorded refusal, and the next reader cannot tell it from an accidental close.
 - **Fixing unrelated findings in the same change.** BAD: include a drive-by fix because the
-  issue is nearby. GOOD: report it once at the end, and file an issue only when asked. WHY:
-  the pull request stops matching the issue it claims to close.
+  issue is nearby. GOOD: fix a finding that takes under an hour in its own commit and name it in the Notes;
+  report a larger one once at the end, and file it only as the new-issues rule allows. WHY:
+  a large drive-by change stops the pull request matching the issue it claims to close.
 
 ## References
 

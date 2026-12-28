@@ -197,7 +197,7 @@ preset     presets/gitignore.pkl  keeps .gitignore
 - **Another file** lists each line only yours has, leaving out blank lines and `#` comments.
 - What only the scaffold's file sets is not listed here; the `drifted` explanation above names it. Every addition is listed, with no cap.
 
-A kept file that adds nothing prints `adds nothing beyond the scaffold's file: --overwrite <path> would lose nothing of yours`. The [skill](#the-migrate-repository-skill) turns the additions other repositories would want into issues in this repository.
+A kept file that adds nothing prints `adds nothing beyond the scaffold's file: --overwrite <path> would lose nothing of yours`. The [skill](#the-migrate-repository-skill) proposes the additions other repositories would want as issues in this repository, and files those the owner approves.
 
 ## Replacing drifted files: `--accept-builtins`
 

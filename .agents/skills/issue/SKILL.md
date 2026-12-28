@@ -37,6 +37,9 @@ from a terminal writes its own body.
 
 ## Steps
 
+First check that an issue is due: the new-issues rule in the agent rules folder files a finding only for a bug that reaches
+consumers or a check that misleads, and pauses new Features and onboarding Spikes. What the owner asks for is still filed.
+
 1. **Search before writing.** Search open issues, closed issues and merged pull requests, and
    look at the pinned Backlog. A closed issue is the answer more often than it is the duplicate:
 

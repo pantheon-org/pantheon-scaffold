@@ -151,7 +151,7 @@ function workflow(opts: Config.Options): Workflows.Workflow =
             "File issues for findings",
             null,
             "\(runScript(opts, "agnix-file-issues.sh")) agnix.json",
-            Map("ISSUE_LABEL", "bug", "WARNING_ISSUE_LABEL", "enhancement"),
+            Map("ISSUE_TYPE", "Bug", "WARNING_ISSUE_TYPE", "Task"),
             Map(
               "MODE", "${{ github.event_name == 'push' && 'main' || 'pr' }}",
               "PR_NUMBER", "${{ github.event.pull_request.number }}",
@@ -222,7 +222,7 @@ local function agnixToml(skills: Boolean, target: String, exclude: List<Values.E
     first,
     "# frontmatter fields and values, allowed-tools names, broken links, leaked",
     "# tool-call markup. Run: agnix -c .agnix.toml .",
-    "# CI (.github/workflows/scan-agnix.yml) fails a pull request only on an error it",
+    "# CI (the agnix job) fails a pull request only on an error it",
     "# introduces. Never run agnix with --fix: its autofixes have changed instruction",
     "# meaning and corrupted files in testing.",
     "# Ported from pantheon-org/tekhne.",

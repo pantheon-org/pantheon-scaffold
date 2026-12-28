@@ -211,9 +211,9 @@ function commentSteps(comment: StickyComment): List<Steps.Step> = if (comment.in
   }
 ))
 
-/// The step that keeps a tool's tracked issues. It never fails the job (`continue-on-error`). `labels` are the label variables the tool's
+/// The step that keeps a tool's tracked issues. It never fails the job (`continue-on-error`). `types` are the issue type variables the tool's
 /// script reads, and `env` the rest of what it needs.
-function issueStep(stepName: String, condition: String?, script: String, labels: Map<String, String>, extra: Map<String, String>): Steps.Step = new {
+function issueStep(stepName: String, condition: String?, script: String, types: Map<String, String>, extra: Map<String, String>): Steps.Step = new {
   name = stepName
   `if` = condition
   `continue-on-error` = true
@@ -221,7 +221,7 @@ function issueStep(stepName: String, condition: String?, script: String, labels:
     ["GH_TOKEN"] = "${{ github.token }}"
     ["GITHUB_REPOSITORY"] = "${{ github.repository }}"
     for (key, value in extra) { [key] = value }
-    for (key, value in labels) { [key] = value }
+    for (key, value in types) { [key] = value }
     ["RUN_URL"] = runUrl
   }
   run = script

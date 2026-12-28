@@ -167,11 +167,20 @@ verify_body() {
     fi
 }
 
+# set_type <number> <type>: the kind of an issue is its native type, not a label. An
+# account that does not define the type keeps the issue, untyped.
+set_type() {
+    [ -n "$2" ] || return 0
+    gh api -X PATCH "repos/$REPO/issues/$1" -f type="$2" </dev/null >/dev/null 2>&1 \
+        || echo "::notice::Could not set the type $2 on #$1; the account may not define it."
+}
+
 # create_issue <title> <marker>: creates an issue from $BODY_FILE. The lowest
 # number wins when another run filed the same finding at the same moment.
 create_issue() {
-    local title="$1" mark="$2" url number first
-    if ! url="$(gh issue create --repo "$REPO" --title "$title" --body-file "$BODY_FILE" --label "${ISSUE_LABEL:-bug}" </dev/null)"; then
+    local title="$1" mark="$2" url number first labels=()
+    [ -z "${ISSUE_LABEL:-}" ] || labels=(--label "$ISSUE_LABEL")
+    if ! url="$(gh issue create --repo "$REPO" --title "$title" --body-file "$BODY_FILE" ${labels[@]+"${labels[@]}"} </dev/null)"; then
         echo "::warning::Could not file an issue: ${title}."
         status=1
         return
@@ -183,6 +192,7 @@ create_issue() {
         return
     fi
     echo "Filed ${url}."
+    set_type "$number" "${ISSUE_TYPE-Bug}"
     first="$(gh issue list --repo "$REPO" --state open --limit 500 \
         --json number,title,body </dev/null 2>/dev/null \
         | jq -r --arg m "$mark" '

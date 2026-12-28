@@ -4,8 +4,9 @@
     "upstreamMode": "100755"
   },
   ".github/scripts/agnix-file-issues.sh": {
-    "blob": "76389339e7e5bac6f606babcaf1fd108f096c940",
-    "upstreamMode": "100755"
+    "blob": "bff375690dce125ae72aa1fcff7b4f855074771d",
+    "upstreamMode": "100755",
+    "note": "No longer pantheon-adr's file byte for byte: the package types the issues it files and labels none of them, because sync-labels deletes `bug` and `enhancement` (#1034)."
   },
   ".github/scripts/agnix-introduced-errors.sh": {
     "blob": "58a7957ec163a57120a42b6902f2cdf8d15c831c",

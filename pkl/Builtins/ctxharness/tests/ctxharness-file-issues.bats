@@ -12,7 +12,8 @@ setup() {
   #   created-body, created-args     the body file and the arguments of the last `issue create`
   #   view-body                      what `issue view` returns instead of the stored body
   #   edited-body                    the body file of the last `issue edit`
-  #   LIST_FAILS / CREATE_FAILS      set in the environment to make that call fail
+  #   api-args                       the arguments of each `api` call, which sets the issue type
+  #   LIST_FAILS / CREATE_FAILS / TYPE_FAILS  set in the environment to make that call fail
   stub gh '
 n=0; [ ! -f "$STUB_DIR/list-count" ] || n="$(cat "$STUB_DIR/list-count")"
 case "$1 $2" in
@@ -34,6 +35,9 @@ case "$1 $2" in
     while [ $# -gt 0 ]; do [ "$1" != --body-file ] || cp "$2" "$STUB_DIR/edited-body"; shift; done
     cp "$STUB_DIR/edited-body" "$STUB_DIR/created-body" ;;
   "issue close") ;;
+  "api -X")
+    echo "$*" >> "$STUB_DIR/api-args"
+    [ -z "$TYPE_FAILS" ] || exit 1 ;;
 esac'
 }
 
@@ -53,13 +57,14 @@ open_issues() {
   printf '[%s]\n' "$(IFS=,; echo "${items[*]}")" > "$STUB_DIR/issues.json"
 }
 
-@test "ctxharness-file-issues: files one issue for scan drift, labelled bug, with a marker and the log, and no run link in it" {
+@test "ctxharness-file-issues: files one issue for scan drift, typed Bug and with no label, with a marker and the log, and no run link in it" {
   state scan drift $'AGENTS.md: `docs/gone.md` does not exist\n\x1b[31mred\x1b[0m'
   state run pass
   RUN_URL=https://example.test/run/1 run bash "$SCRIPTS/ctxharness-file-issues.sh" "$STATE"
   [ "$status" -eq 0 ]
   grep -qF -- "--title ctxharness scan: paths the agent docs name" "$STUB_DIR/created-args"
-  grep -qF -- "--label bug" "$STUB_DIR/created-args"
+  refute_file_has "$STUB_DIR/created-args" "--label"
+  grep -qF -- "api -X PATCH repos/owner/name/issues/11 -f type=Bug" "$STUB_DIR/api-args"
   [ "$(wc -l < "$STUB_DIR/created-args")" -eq 1 ]
   assert_file_has "$STUB_DIR/created-body" "<!-- ctxharness-drift: scan -->"
   assert_file_has "$STUB_DIR/created-body" 'AGENTS.md: `docs/gone.md` does not exist'
@@ -209,4 +214,20 @@ open_issues() {
 @test "ctxharness-file-issues: MODE must be pr or main" {
   MODE=other run bash "$SCRIPTS/ctxharness-file-issues.sh" "$STATE"
   [ "$status" -eq 2 ]
+}
+
+@test "ctxharness-file-issues: keeps the issue when the account refuses the type" {
+  state scan drift "scan says no"
+  state run pass
+  TYPE_FAILS=1 run bash "$SCRIPTS/ctxharness-file-issues.sh" "$STATE"
+  [ "$status" -eq 0 ]
+  assert_output_has "Could not set the type Bug on #11"
+}
+
+@test "ctxharness-file-issues: applies a label when one is asked for" {
+  state scan drift "scan says no"
+  state run pass
+  ISSUE_LABEL=agent-docs run bash "$SCRIPTS/ctxharness-file-issues.sh" "$STATE"
+  [ "$status" -eq 0 ]
+  grep -qF -- "--label agent-docs" "$STUB_DIR/created-args"
 }

@@ -2,12 +2,13 @@
 
 ## Supported versions
 
-This repository publishes library crates consumed by the other pantheon tools as git dependencies pinned by tag. Security fixes land on `main` and ship in the next tag; consumers should move to the latest tag.
+This repository releases the pkl package and the `pantheon-scaffold` runner together, under one version. Security fixes land on `main` and ship in the next release; move to the latest stable release with `pantheon-scaffold upgrade` before reporting an issue. A release starts as a pre-release and becomes stable once its checks have passed ([release process](docs/release-process.md)).
 
 | Version | Supported |
 | ------- | --------- |
-| Latest tag / `main` | Yes |
-| Older tags | No |
+| Latest stable release | Yes |
+| Pre-releases | No |
+| Older releases | No |
 
 ## Reporting a vulnerability
 
@@ -34,8 +35,12 @@ repository's stated contact channel rather than a public issue.
 
 In scope:
 
-- The `pahdk-core` and `pahdk-install` crates under `crates/`, notably path
-  handling and file writes when installing a skill into an agent's directory.
+- The pkl package under `pkl/`, including the workflows, hooks, scripts and
+  configuration it renders into other repositories.
+- The `pantheon-scaffold` runner under `crates/`, notably path handling, file
+  writes and deletes, and the checks `upgrade` makes on a release.
+- The released runner binaries, package and checksums, and the release workflow
+  that builds and attests them.
 - CI/CD workflows under `.github/workflows/`.
 
 Out of scope:

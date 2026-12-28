@@ -66,6 +66,10 @@ from a terminal writes its own body.
    (`--parent <feature>`), each one a single concern that one pull request finishes. Work that is
    one concern on its own is a `Task`, not a `Feature`.
 
+   **Ask who will use a `Feature`, before drafting its design.** Ask how this repository will use it and how a
+   consumer will, and write the answer under `## Proposed change`. The rule that decides the answer is "Design a
+   feature for this repository and for consumers" in `.agents/rules/consumer-impact.md`.
+
 3. **Name the blocking fact.** Every issue states, in one line, what would make it not worth
    doing: a decision, a release, a consumer, or "nothing, it is only waiting on capacity".
    Without that line the tracker cannot tell deferred from abandoned, and no triage can order it.

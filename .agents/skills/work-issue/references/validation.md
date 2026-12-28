@@ -62,6 +62,9 @@ serves it, do not duplicate the branch or pull request.
   breaking change needs its alternatives weighed or the user's decision before code exists.
 - Confirm `## Consumer impact` answers enforcement, warning and migration when the change
   reaches consumers. `None: <reason>` is a valid answer; an omission is not.
+- When the issue adds a feature, confirm it says how this repository and its consumers will each
+  use it, and check that answer against "Design a feature for this repository and for consumers"
+  in `.agents/rules/consumer-impact.md`. `None` under `## Consumer impact` does not answer it.
 
 ### Spike
 

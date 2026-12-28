@@ -55,6 +55,9 @@ What to build, in enough detail to estimate, then the cost and what it deliberat
 The last part is not filler: it stops the next reader from widening the scope, and it is the
 sentence a reviewer quotes when the issue is done.
 
+A `Feature` also says here how this repository and its consumers will each use it. The rule is "Design a feature for this
+repository and for consumers" in `.agents/rules/consumer-impact.md`.
+
 ## Consumer impact
 
 Whether the change reaches consumer repositories, and if it does, how it is enforced, how a consumer on the old shape

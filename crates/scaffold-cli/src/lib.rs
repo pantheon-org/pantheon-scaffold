@@ -787,7 +787,7 @@ fn run_check(
         io.complain(&format!("warning: {text}"));
     }
     // A workflow a recipe moved and the render left behind (#579): a warning, and a failure under --strict or while the manifest records it.
-    let moved = scaffold_core::moved::warnings(contract, &flags.root);
+    let moved = scaffold_core::moved::warnings(contract, &flags.root, &[]);
     for text in &moved {
         io.complain(&format!("warning: {text}"));
     }
@@ -909,7 +909,13 @@ fn run_render(
         ));
         return Ok(if flags.repair { EXIT_OK } else { EXIT_REFUSED });
     }
-    for warning in scaffold_core::moved::warnings(contract, &flags.root) {
+    let deleting: Vec<&str> = report
+        .actions
+        .iter()
+        .filter(|a| a.kind == Kind::Delete)
+        .map(|a| a.path.as_str())
+        .collect();
+    for warning in scaffold_core::moved::warnings(contract, &flags.root, &deleting) {
         io.complain(&format!("warning: {warning}"));
     }
     let count = |kinds: &[Kind]| {

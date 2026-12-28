@@ -1,6 +1,6 @@
 # ADR-0095: Build the documentation site with Astro and deploy it with the pages Builtin
 
-- **Status:** Accepted
+- **Status:** Superseded by [ADR-0097](0097-offer-the-astro-documentation-site-as-an-opt-in-builtin.md)
 - **Date:** 2026-12-28
 - **Provenance:** The owner chose Astro on 2026-12-28 in the Spike #1010, after comparing trial sites built with Astro and mdBook, and accepted the rest of the setup the same day. The agent that ran the trials had recommended mdBook for its lower upkeep.
 

@@ -434,6 +434,31 @@ fn every_comment_says_which_model_and_provider_answered() {
 }
 
 #[test]
+fn the_report_step_is_told_how_the_review_step_ended_and_whether_a_review_was_asked_for() {
+    let w = render(&[], "");
+    let text = content(&w, WORKFLOW);
+    assert!(
+        text.contains("id: review\n"),
+        "the outcome of a step is read by its id: {text}"
+    );
+    assert!(
+        text.contains("PR_AGENT_OUTCOME: ${{ steps.review.outcome }}"),
+        "the outcome, because the conclusion of a continue-on-error step is always success: {text}"
+    );
+    assert!(
+        text.contains(
+            "PR_AGENT_REVIEW_REQUESTED: ${{ github.event_name == 'pull_request' || startsWith(github.event.comment.body, '/review') }}"
+        ),
+        "a comment that asks for no review must not raise the warning: {text}"
+    );
+    assert_eq!(
+        text.matches("continue-on-error: true").count(),
+        2,
+        "the review and the report stay advisory: {text}"
+    );
+}
+
+#[test]
 fn the_report_script_is_left_out_with_the_workflow() {
     let w = render(&["pr-agent"], "");
     assert!(!has(&w, ".github/scripts/pr-agent-served-by.sh"));

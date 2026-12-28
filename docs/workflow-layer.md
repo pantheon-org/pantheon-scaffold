@@ -690,15 +690,29 @@ Decision 74 settled how the four repositories differ, so these builtins take opt
 
 The `aislop` and `ctxharness` jobs install their tool and Node with mise from `.scaffold/mise/`: `mise.toml`, `mise.lock` and the npm dependency graphs under `.mise/locks/`, apart from the repository's own mise config ([ADR-0093](adr/0093-install-the-ci-tools-from-one-mise-config.md), [#995](https://github.com/pantheon-org/pantheon-scaffold/issues/995)). Each job copies the folder to the runner's temporary folder, runs `mise install --locked node npm:<tool>` there, puts that Node on the `PATH` and runs that copy of the tool (`AISLOP_BIN`, `CTXHARNESS_BIN`). Both jobs can only read. `ctxharness` hands `comment.md` and `ctxharness-state/` to `ctxharness-report` as an artifact, kept one day and unpacked outside that job's checkout, so no installed package can change a script that runs with a write token. `mise.toml` excepts one release, `expo-doctor@1.20.6`, from mise's publisher trust policy; the ADR says what was checked.
 
-The files are owned, rendered by `pkl/CiTools.pkl` from `pkl/ci-tools/`, with only the tools of the Builtins that are present. Renovate is turned off for the rendered copy. Renovate updates the package's own `pkl/ci-tools/mise.toml` with its lock and graphs; its pull request then needs a render committed to it. To move a tool by hand, change the version in `pkl/ci-tools/mise.toml` and in `pkl/Tools.pkl` (`node`, `aislop` or `ctxharness`, with its verified date), then run, from the repository root:
+The files are owned. Each Builtin declares its tool in `pkl/Builtins/<name>/CiTool.pkl`, with the tool's part of `mise.lock` and its dependency graph in `ci-tool/` beside it, and `pkl/Builtins/mise/Ci.pkl` composes `.scaffold/mise/` from the declarations of the Builtins that are present. It declares Node itself, for all of them. Renovate is turned off for the rendered copy. They render whether or not the `mise` Builtin is present, because the jobs that need them belong to other Builtins.
+
+A Preset can add a tool, or replace one with its lock and graph, and then install it in a job of its own with `Ci.installSteps(tool, "VARIABLE")`:
+
+```pkl
+import "package://…#/Builtins/mise/Ci.pkl"
+
+files = Ci.withTool(Builtins.toolingFiles(options), "my-tool", myTool)
+```
+
+`myTool` is a `Ci.Tool`: `key` (`npm:<package>`), `bin`, `version`, `lock` (the `[[tools.…]]` blocks `mise lock` wrote) and `graph` (the graph's files, by name).
+
+To add a tool to the package, add a `CiTool.pkl` and its `ci-tool/` files to the Builtin; nothing else lists it. To move a tool, change its version in `pkl/Tools.pkl` (with its verified date), render, then lock a copy of the folder outside the checkout, from the repository root:
 
 ```sh
-cd pkl/ci-tools
+cp -r .scaffold/mise /tmp/relock && cd /tmp/relock
 rm -rf mise.lock .mise
 mise trust mise.toml && mise lock
 ```
 
-Use the mise version of `Tools.mise`. The config's `minimum_release_age` keeps a release younger than seven days out. The aislop graph's folder name carries a hash of the tool's options, so copy the new name from `mise.lock` into `graphs` in `pkl/CiTools.pkl`. If `mise lock` reports a trust downgrade, review that release before changing the exception. Then render, refresh the frozen baseline and commit. A test fails when the versions differ.
+Use the mise version of `Tools.mise`. Copy the tool's blocks of `/tmp/relock/mise.lock` into its `ci-tool/mise.lock` (Node's into `pkl/Builtins/mise/ci/node.lock`) and the files of its graph folder into `ci-tool/`. The config's `minimum_release_age` keeps a release younger than seven days out. If `mise lock` reports a trust downgrade, review that release before changing the exception. Then render again, refresh the frozen baseline and commit. A test fails when the versions differ.
+
+Renovate does not move these tools: the lock it would have to regenerate is split between the Builtins.
 
 ### How it is checked
 

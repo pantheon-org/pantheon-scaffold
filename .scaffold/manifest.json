@@ -201,7 +201,7 @@
     },
     ".github/scripts/cargo-deny-report.sh": {
       "class": "owned",
-      "hash": "76022804fccb076b8b38ed98300617a9dd4fe192264af58cad9ca9e13a70706f",
+      "hash": "606abb1384d3b3e122a58d92dc0a46b1730c5e9a47990a53ecd76882fa6fe274",
       "builtins": [
         "cargo-deny"
       ]
@@ -422,7 +422,7 @@
     },
     ".github/scripts/set-issue-fields.sh": {
       "class": "owned",
-      "hash": "68f18dc858d669b584765c6923e278915627c19db75dc7b697712a04ed156b8f",
+      "hash": "a3f871dbd1a461e6b0ec00df3b1790c32661e821b2b032620b14c785f5c494b2",
       "builtins": [
         "cargo-deny"
       ]

@@ -50,6 +50,8 @@ case "$*" in
     [ -z "$ISSUE_FAILS" ] || exit 1
     echo "https://github.com/owner/name/issues/42" ;;
   "api -X POST repos/owner/name/issues/42/issue-field-values --input -") echo "field token: $GH_TOKEN" >> "$CALLS_LOG"; cat >> "$STUB_DIR/field-payloads"; echo >> "$STUB_DIR/field-payloads" ;;
+  "api graphql "*setIssueStatus*) echo "status token: $GH_TOKEN" >> "$CALLS_LOG"; [ -z "${STATUS_FAILS:-}" ] || { echo "status write refused" >&2; exit 1; } ;;
+  "api graphql "*planningStatuses*) printf "%s\n" "{\"data\":{\"repository\":{\"issue\":{\"id\":\"I_NEW\",\"status\":null},\"planningStatuses\":{\"nodes\":[{\"id\":\"IS_T\",\"name\":\"Todo\",\"category\":{\"key\":\"planned\"}}]}}}}" ;;
   *) echo "unexpected gh call: $*" >&2; exit 99 ;;
 esac'
 }
@@ -120,7 +122,7 @@ runnerless_mac='Rust binary darwin-arm64\x1f\x1fmacos-latest\x1f0\n'
   assert_file_has "$STUBS/issue-body.md" "## Consumer impact"
 }
 
-@test "retry-runnerless-jobs: gives the red-main issue Priority Urgent, Effort Medium and Readiness Ready" {
+@test "retry-runnerless-jobs: gives the red-main issue Priority Urgent, Effort Medium, Readiness Ready and the planned Status" {
   export PRIORITY_FIELD_ID=101 EFFORT_FIELD_ID=102 READINESS_FIELD_ID=103
   HEAD_BRANCH=main ISSUES_TOKEN=issues-token JOBS=$'Docs drift\x1fGitHub Actions 12\x1fubuntu-latest\x1f5\n' \
     run bash "$SCRIPTS/retry-runnerless-jobs.sh"
@@ -129,6 +131,17 @@ runnerless_mac='Rust binary darwin-arm64\x1f\x1fmacos-latest\x1f0\n'
   assert_file_has "$STUBS/field-payloads" '{"issue_field_values":[{"field_id":102,"value":"Medium"}]}'
   assert_file_has "$STUBS/field-payloads" '{"issue_field_values":[{"field_id":103,"value":"Ready"}]}'
   assert_called "field token: issues-token"
+  assert_called "-f issue=I_NEW -f status=IS_T"
+  assert_called "status token: issues-token"
+}
+
+@test "retry-runnerless-jobs: a refused Status is a warning, and the red-main issue is still filed with its fields" {
+  export PRIORITY_FIELD_ID=101 EFFORT_FIELD_ID=102 READINESS_FIELD_ID=103 STATUS_FAILS=1
+  HEAD_BRANCH=main JOBS=$'Docs drift\x1fGitHub Actions 12\x1fubuntu-latest\x1f5\n' run bash "$SCRIPTS/retry-runnerless-jobs.sh"
+  [ "$status" -eq 0 ]
+  assert_output_has "Filed issue https://github.com/owner/name/issues/42."
+  assert_output_has "::warning::Could not set the Status of #42 to Todo: status write refused"
+  assert_file_has "$STUBS/field-payloads" '{"issue_field_values":[{"field_id":101,"value":"Urgent"}]}'
 }
 
 @test "retry-runnerless-jobs: does not file another issue for a run that already has one" {

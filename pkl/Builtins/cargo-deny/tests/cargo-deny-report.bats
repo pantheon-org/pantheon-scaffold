@@ -32,6 +32,7 @@ setup() {
   stub gh 'case "$1 $2" in
     "issue list") echo "[]" ;;
     "issue create") cp "${@: -1}" "$BATS_TEST_TMPDIR/body"; echo "https://github.com/org/repo/issues/9" ;;
+    "api graphql") case "$*" in *setIssueStatus*) [ -z "${STATUS_FAILS:-}" ] || { echo "status write refused" >&2; exit 1; } ;; *) printf "%s\n" "{\"data\":{\"repository\":{\"issue\":{\"id\":\"I_NEW\",\"status\":null},\"planningStatuses\":{\"nodes\":[{\"id\":\"IS_T\",\"name\":\"Todo\",\"category\":{\"key\":\"planned\"}}]}}}}" ;; esac ;;
     api\ *) cat >> "$BATS_TEST_TMPDIR/fields" ;;
   esac'
   run bash "$SCRIPTS/cargo-deny-report.sh"
@@ -45,6 +46,23 @@ setup() {
   grep -q '"value":"Urgent"' "$BATS_TEST_TMPDIR/fields"
   grep -q '"value":"Medium"' "$BATS_TEST_TMPDIR/fields"
   grep -q '"value":"Ready"' "$BATS_TEST_TMPDIR/fields"
+  assert_called "-f issue=I_NEW -f status=IS_T"
+}
+
+@test "cargo-deny report: a refused Status leaves the issue filed and the exit status that of the check" {
+  export PRIORITY_FIELD_ID=1 EFFORT_FIELD_ID=2 READINESS_FIELD_ID=3
+  stub cargo 'exit 3'
+  stub gh 'case "$1 $2" in
+    "issue list") echo "[]" ;;
+    "issue create") echo "https://github.com/org/repo/issues/9" ;;
+    "api graphql") echo "status refused" >&2; exit 1 ;;
+    api\ *) cat >> "$BATS_TEST_TMPDIR/fields" ;;
+  esac'
+  run bash "$SCRIPTS/cargo-deny-report.sh"
+  [ "$status" -eq 3 ]
+  assert_output_has "Filed issue https://github.com/org/repo/issues/9."
+  assert_output_has "::warning::Could not read the Status of #9: status refused"
+  grep -q '"value":"Urgent"' "$BATS_TEST_TMPDIR/fields"
 }
 
 @test "cargo-deny report: files the issue without a type where the repository has none" {

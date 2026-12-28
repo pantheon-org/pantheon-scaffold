@@ -37,6 +37,8 @@ case "$*" in
   "issue edit "*) NAME="edit-$3.md" record_body "$@" ;;
   "issue reopen "* | "issue close "*) : ;;
   "api -X POST repos/owner/name/issues/"*"/issue-field-values --input -") cat >> "$STUB_DIR/field-payloads"; echo >> "$STUB_DIR/field-payloads" ;;
+  "api graphql "*setIssueStatus*) [ -z "${STATUS_FAILS:-}" ] || { echo "status write refused" >&2; exit 1; } ;;
+  "api graphql "*planningStatuses*) printf "%s\n" "{\"data\":{\"repository\":{\"issue\":{\"id\":\"I_NEW\",\"status\":null},\"planningStatuses\":{\"nodes\":[{\"id\":\"IS_T\",\"name\":\"Todo\",\"category\":{\"key\":\"planned\"}}]}}}}" ;;
   *) echo "unexpected gh call: $*" >&2; exit 99 ;;
 esac'
 }
@@ -170,7 +172,7 @@ gathered() { run bash "$SCRIPTS/bot-pr-failure-issue.sh" gather; }
   assert_file_has "$REPORT" '##[error]line 40 é'
 }
 
-@test "file: files one Bug with the marker, the report, the Bug sections and the three fields" {
+@test "file: files one Bug with the marker, the report, the Bug sections, the three fields and the planned Status" {
   echo "the report" > "$REPORT"
   PR_NUMBER=5 run bash "$SCRIPTS/bot-pr-failure-issue.sh" file
   [ "$status" -eq 0 ]
@@ -187,6 +189,16 @@ gathered() { run bash "$SCRIPTS/bot-pr-failure-issue.sh" gather; }
   assert_file_has "$STUBS/field-payloads" '{"issue_field_values":[{"field_id":101,"value":"High"}]}'
   assert_file_has "$STUBS/field-payloads" '{"issue_field_values":[{"field_id":102,"value":"Medium"}]}'
   assert_file_has "$STUBS/field-payloads" '{"issue_field_values":[{"field_id":103,"value":"Ready"}]}'
+  assert_called "-f issue=I_NEW -f status=IS_T"
+}
+
+@test "file: a refused Status is a warning, and the Bug is still filed with its fields" {
+  echo "the report" > "$REPORT"
+  STATUS_FAILS=1 PR_NUMBER=5 run bash "$SCRIPTS/bot-pr-failure-issue.sh" file
+  [ "$status" -eq 0 ]
+  assert_output_has "Filed https://github.com/owner/name/issues/42."
+  assert_output_has "::warning::Could not set the Status of #42 to Todo: status write refused"
+  assert_file_has "$STUBS/field-payloads" '{"issue_field_values":[{"field_id":101,"value":"High"}]}'
 }
 
 @test "file: a second red run comments on the open issue and files no second one" {

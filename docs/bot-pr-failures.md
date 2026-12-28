@@ -24,7 +24,7 @@ The issue's first line is a hidden marker naming the pull request, `<!-- bot-pr-
 - the job's error lines (`##[error]`) and the 5 lines before each, without timestamps. Each job gets at most 40 lines, and all jobs together at most 8 KB, cut on line boundaries; When a log cannot be read, the issue says so and the run logs a warning.
 - the Consumer impact, Acceptance criteria and Conditions of satisfaction sections that `backlog check` asks of a Bug.
 
-The issue gets Priority `High`, Effort `Medium` and Readiness `Ready`, so it is ranked on the backlog page. `issue-review` never reviews it, because it skips issues a bot opened.
+The issue gets Priority `High`, Effort `Medium` and Readiness `Ready`, and its native Status moves to the first planned status (`Todo`), so it is ranked on the backlog page. `issue-review` never reviews it, because it skips issues a bot opened.
 
 Log text is untrusted input, so it is handled with care:
 
@@ -62,7 +62,7 @@ Each job holds the workflow token with only the scopes its part needs:
 
 Every job checks out only `.github/scripts` from `main`, without credentials. No job runs code from the pull request.
 
-The three issue field ids are the organisation's: Priority `35707026`, Effort `35707029` and Readiness `51745934`. The workflow passes them to `.github/scripts/set-issue-fields.sh`. A refused write is a warning: the issue stays filed, and `backlog check` would then name it.
+The three issue field ids are the organisation's: Priority `35707026`, Effort `35707029` and Readiness `51745934`. The workflow passes them to `.github/scripts/set-issue-fields.sh`. A refused write is a warning: the issue stays filed, and `backlog check` would then name it. The same script sets the Status over GraphQL and needs no id for it. A Status that cannot be read or set is a warning too: the issue then waits under "Needs review" on the backlog page until a person moves it.
 
 The workflow spends one short job on every completed pull request run of a watched workflow, including runs of pull requests a person opened. The author is only known once the script reads the pull request.
 

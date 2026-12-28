@@ -277,7 +277,7 @@ pub fn without_cargo_deny_advisory_report(text: &str) -> String {
 
 /// What `release-automerge` renders that the frozen pantheon-adr copy does not have: the checks gate of issue #232, the main `ci` gate of
 /// issue #523 (the job's read permissions, including `actions: read`, its 30-minute timeout and `CHECKS_TOKEN`), and the release type
-/// files of the file guard of issue #348 (`RELEASE_TYPE_FILES`). A comparison with the pinned copy takes them out first;
+/// files of the file guard of issue #348 (`RELEASE_TYPE_FILES`), and the workflow names of #1062 (`EXTRA_CI_WORKFLOWS`). A comparison with the pinned copy takes them out first;
 /// `release_automerge_reads_the_checks_with_the_workflow_token_and_has_time_to_wait_for_them` and
 /// `release_automerge_passes_the_files_of_the_rust_release_type_to_the_file_guard` (tests/release_builtins.rs) pin what they are. A text without them
 /// is returned unchanged.
@@ -294,9 +294,9 @@ pub fn without_release_checks_gate(text: &str) -> String {
     let text = Regex::new(r"(?m)^[ ]*CHECKS_TOKEN: \$\{\{ github\.token \}\}\n?")
         .expect("valid")
         .replace(&text, "");
-    Regex::new(r"(?m)^[ ]*RELEASE_TYPE_FILES: .*\n?")
+    Regex::new(r"(?m)^[ ]*(?:RELEASE_TYPE_FILES|EXTRA_CI_WORKFLOWS): .*\n?")
         .expect("valid")
-        .replace(&text, "")
+        .replace_all(&text, "")
         .into_owned()
 }
 

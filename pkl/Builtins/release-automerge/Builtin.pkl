@@ -11,6 +11,10 @@ import "../../Workflows.pkl"
 import "../Shared.pkl"
 import "../../WorkflowNames.pkl"
 
+/// The split layout's CI workflow of the Rust ecosystem, which the main CI gate reads too (#1062). Passed in, so the script of a repository
+/// in another language names no Rust file.
+local rustCiWorkflow: String = "\(WorkflowNames.fileOf("rust-ci")).yml"
+
 /// Squash-merges the open release-please pull request, under the App token so the push to main starts release-please. By default
 /// (`options.releaseAutomerge = "always"`) the Monday schedule always runs; with `"variable"` the schedule only runs when the repository
 /// variable RELEASE_AUTOMERGE_SCHEDULE is `true`, and otherwise the pull request is merged by hand.
@@ -26,14 +30,14 @@ function workflow(opts: Config.Options): Workflows.Workflow =
         the repository variable \#(Values.releaseAutomergeVariable) is set to true: then the
         Monday schedule merges the release PR when there is one, which is only when there are
         releasable commits. A scheduled run with the variable off ends with a notice in the
-        run summary and merges nothing. It refuses to merge while the latest ci run on main
-        is not green. Needs the secret \#(opts.appPrivateKeySecret).
+        run summary and merges nothing. It refuses to merge while a CI workflow's latest run on
+        main is not green. Needs the secret \#(opts.appPrivateKeySecret).
         """#
       else #"""
         Mondays: squash-merges the open release-please PR so a release lands without a
         human clicking merge. The merge runs under the \#(opts.appName) App token so the
         push to main fires \#(opts.releaseWorkflowName).yml, which then tags the version. It refuses to
-        merge while the latest ci run on main is not green.
+        merge while a CI workflow's latest run on main is not green.
         Ported from pantheon-org/tekhne. Needs the secret \#(opts.appPrivateKeySecret).
         """#
     name = WorkflowNames.nameOf("release-automerge")
@@ -50,8 +54,8 @@ function workflow(opts: Config.Options): Workflows.Workflow =
     jobs {
       ["automerge"] = Shared.guardApp(opts, new Jobs.Job {
         name = "Merge open release PR"
-        // The script waits for the release PR's checks to be reported and to finish before it merges (#232), and refuses while the latest
-        // ci run on main is not green (#523).
+        // The script waits for the release PR's checks to be reported and to finish before it merges (#232), and refuses while a CI
+        // workflow's latest run on main is not green (#523, #1062).
         `timeout-minutes` = 30
         // For the workflow token only, which reads the checks, Actions runs and commits: the App token keeps the permissions it is minted with.
         permissions = new Mapping {
@@ -94,6 +98,9 @@ function workflow(opts: Config.Options): Workflows.Workflow =
               // ecosystem (#348), node when the seeded release type is node (#657). A repository with neither renders no line, as before.
               when (!releaseTypeFiles(opts).isEmpty) {
                 ["RELEASE_TYPE_FILES"] = "{" + releaseTypeFiles(opts).join(",") + "}"
+              }
+              when (opts.ecosystem == "rust") {
+                ["EXTRA_CI_WORKFLOWS"] = rustCiWorkflow
               }
             }
             run = "bash .github/scripts/release-automerge.sh"
@@ -165,6 +172,9 @@ local function commandJob(opts: Config.Options, title: String, commands: String,
             ["CHECKS_TOKEN"] = "${{ github.token }}"
             when (!releaseTypeFiles(opts).isEmpty) {
               ["RELEASE_TYPE_FILES"] = "{" + releaseTypeFiles(opts).join(",") + "}"
+            }
+            when (opts.ecosystem == "rust") {
+              ["EXTRA_CI_WORKFLOWS"] = rustCiWorkflow
             }
           }
         }

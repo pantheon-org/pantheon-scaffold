@@ -1,8 +1,8 @@
 # ADR-0097: Offer the Astro documentation site as an opt-in Builtin
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-28
-- **Provenance:** The owner chose Astro in the Spike #1010 and asked for an opt-in Builtin in place of a setup for this repository alone. On 2026-12-28 they answered the seven questions of the Spike #1030 one at a time. They took the agent's recommendation in five. In the other two, they put the files in `site/`, where the agent had recommended `.scaffold/site/`, and added Bun as an option beside Node. Supersedes [ADR-0095](0095-build-the-documentation-site-with-astro-and-the-pages-builtin.md) once accepted.
+- **Provenance:** The owner chose Astro in the Spike #1010 and asked for an opt-in Builtin in place of a setup for this repository alone. On 2026-12-28 they answered the seven questions of the Spike #1030 one at a time. They took the agent's recommendation in five. In the other two, they put the files in `site/`, where the agent had recommended `.scaffold/site/`, and added Bun as an option beside Node. They accepted this ADR the same day. Supersedes [ADR-0095](0095-build-the-documentation-site-with-astro-and-the-pages-builtin.md).
 
 ## Context
 

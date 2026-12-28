@@ -23,9 +23,9 @@
     "note": "No longer pantheon-adr's file byte for byte: the package exits 2 with a reason when the type list is empty (#252)."
   },
   ".github/scripts/release-automerge.sh": {
-    "blob": "ebaca1dd21e756da130d1762ef6d170b84bce7e8",
+    "blob": "ad7da9b042bbf4e958cee3c1112694261f0dfe87",
     "upstreamMode": "100755",
-    "note": "No longer pantheon-adr's file byte for byte: the package waits for the release PR's checks before it merges (#232), refuses while the latest ci run on main is not green (#523), merges a branch it rebased in the same run rather than deferring the merge to the next one (#341), and refuses a release PR that changes a file release-please does not write (#348), reads the release-please config and manifest from .github/ (#389), and leaves a release PR labelled release-paused and a fork's branch alone (#987)."
+    "note": "No longer pantheon-adr's file byte for byte: the package waits for the release PR's checks before it merges (#232), refuses while the latest run of a CI workflow on main is not green (#523, #1062), waits for the checks of a rebased head (#1061), merges a branch it rebased in the same run rather than deferring the merge to the next one (#341), and refuses a release PR that changes a file release-please does not write (#348), reads the release-please config and manifest from .github/ (#389), and leaves a release PR labelled release-paused and a fork's branch alone (#987)."
   },
   ".github/scripts/sync-labels.sh": {
     "blob": "566d66f5217df60972fb4295999e7b24a75fd905",

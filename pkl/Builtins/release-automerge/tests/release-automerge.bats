@@ -13,21 +13,39 @@ setup() {
   # MAIN_SHA: the latest commit on main. MAIN_RUN: the fields of the latest ci run on main (status, conclusion, url, id, head_sha)
   # joined by the unit separator, empty when ci has no run on main. MAIN_RUN_ERROR: when set, the ci runs call fails with this text.
   export MAIN_SHA=abc123 MAIN_RUN=$'completed\x1fsuccess\x1fhttps://example.test/run/9\x1f9\x1fabc123' MAIN_RUN_ERROR=""
+  # WORKFLOWS: the workflow files on the main commit. RUN_OF_<name> (dashes as underscores, no .yml) overrides MAIN_RUN for one of them.
+  # HEAD_OID_STALE: how many reads of the head after a rebase still give the old commit. WATCH_EARLY: how many watches find no check yet.
+  export WORKFLOWS=ci.yml WORKFLOWS_ERROR="" HEAD_OID_STALE=0 WATCH_EARLY=0
   release_config '{"release-type":"simple","packages":{".":{"extra-files":[{"type":"generic","path":"pkl/PklProject"}]}}}'
   stub gh '
 case "$*" in
   "pr list"*) printf "%s" "$RELEASE_PR" ;;
   "pr view"*"--json labels"*) printf "%s\n" "${LABELS_NOW:-}" ;;
+  "pr view"*"--json headRefOid"*)
+    n="$(cat "$STUB_DIR/oid-calls" 2> /dev/null || echo 0)"
+    echo $((n + 1)) > "$STUB_DIR/oid-calls"
+    if [ "$n" -le "$HEAD_OID_STALE" ]; then echo old-head; else echo new-head; fi ;;
   "pr view"*) [ -z "$PR_FILES" ] || printf "%s\n" "$PR_FILES" ;;
   "api repos/owner/name/commits/main --jq .sha") printf "%s\n" "$MAIN_SHA" ;;
-  "api repos/owner/name/actions/workflows/ci.yml/runs?branch=main&event=push&per_page=1 --jq "*)
+  "api repos/owner/name/contents/.github/workflows?ref=$MAIN_SHA --jq "*)
+    if [ -n "$WORKFLOWS_ERROR" ]; then echo "$WORKFLOWS_ERROR" >&2; exit 1; fi
+    printf "%s\n" $WORKFLOWS ;;
+  "api repos/owner/name/actions/workflows/"*"/runs?branch=main&event=push&per_page=1 --jq "*)
     if [ -n "$MAIN_RUN_ERROR" ]; then echo "$MAIN_RUN_ERROR" >&2; exit 1; fi
-    [ -z "$MAIN_RUN" ] || printf "%s\n" "$MAIN_RUN" ;;
+    file="${2#*actions/workflows/}"; file="${file%%.yml/*}"
+    name="RUN_OF_${file//-/_}"
+    run="${!name-$MAIN_RUN}"
+    [ -z "$run" ] || printf "%s\n" "$run" ;;
   "pr checks "*)
     n="$(cat "$STUB_DIR/checks-calls" 2> /dev/null || echo 0)"
     echo $((n + 1)) > "$STUB_DIR/checks-calls"
     if [ "$n" -lt "$NO_CHECKS" ]; then echo "no checks reported on the release branch" >&2; exit 1; fi
-    case " $* " in *" --watch "*) exit "$CHECKS_EXIT" ;; esac ;;
+    case " $* " in *" --watch "*)
+      w="$(cat "$STUB_DIR/watch-calls" 2> /dev/null || echo 0)"
+      echo $((w + 1)) > "$STUB_DIR/watch-calls"
+      if [ "$w" -lt "$WATCH_EARLY" ]; then echo "no checks reported on the release branch" >&2; exit 1; fi
+      exit "$CHECKS_EXIT" ;;
+    esac ;;
   "pr update-branch"*) exit "$UPDATE_EXIT" ;;
   "pr merge"*) exit "$MERGE_EXIT" ;;
 esac'
@@ -69,8 +87,8 @@ release_pr() { printf '{"number":7,"title":"chore: release","mergeStateStatus":"
   RELEASE_PR="$(release_pr BEHIND)" MAIN_RUN=$'completed\x1ffailure\x1fhttps://example.test/run/9\x1f9\x1fabc123' \
     run bash "$SCRIPTS/release-automerge.sh"
   [ "$status" -ne 0 ]
-  assert_output_has "::error::Latest ci run on main commit abc123 is failure (https://example.test/run/9); not merging PR #7 until main is green."
-  assert_file_has "$GITHUB_STEP_SUMMARY" "PR #7: main ci is failure ([run](https://example.test/run/9)); not merged."
+  assert_output_has "::error::Latest ci.yml run on main commit abc123 is failure (https://example.test/run/9); not merging PR #7 until main is green."
+  assert_file_has "$GITHUB_STEP_SUMMARY" "PR #7: main ci.yml is failure ([run](https://example.test/run/9)); not merged."
   refute_called "gh pr update-branch"
   refute_called "gh pr merge"
 }
@@ -79,15 +97,15 @@ release_pr() { printf '{"number":7,"title":"chore: release","mergeStateStatus":"
   RELEASE_PR="$(release_pr CLEAN)" MAIN_RUN=$'in_progress\x1f\x1fhttps://example.test/run/9\x1f9\x1fabc123' \
     run bash "$SCRIPTS/release-automerge.sh"
   [ "$status" -ne 0 ]
-  assert_output_has "::error::Latest ci run on main commit abc123 is in_progress (https://example.test/run/9); not merging PR #7 until main is green."
+  assert_output_has "::error::Latest ci.yml run on main commit abc123 is in_progress (https://example.test/run/9); not merging PR #7 until main is green."
   refute_called "gh pr merge"
 }
 
 @test "release-automerge: fails without merging when latest main commit has no ci run" {
   RELEASE_PR="$(release_pr CLEAN)" MAIN_RUN="" run bash "$SCRIPTS/release-automerge.sh"
   [ "$status" -ne 0 ]
-  assert_output_has "::error::No ci run found for main commit abc123; not merging PR #7."
-  assert_file_has "$GITHUB_STEP_SUMMARY" "PR #7: no ci run found on main (abc123); not merged."
+  assert_output_has "::error::No ci.yml run found for main commit abc123; not merging PR #7."
+  assert_file_has "$GITHUB_STEP_SUMMARY" "PR #7: no ci.yml run found on main (abc123); not merged."
   refute_called "gh pr merge"
 }
 
@@ -95,7 +113,7 @@ release_pr() { printf '{"number":7,"title":"chore: release","mergeStateStatus":"
   RELEASE_PR="$(release_pr CLEAN)" MAIN_RUN=$'completed\x1fsuccess\x1fhttps://example.test/run/9\x1f9\x1fdef456' \
     run bash "$SCRIPTS/release-automerge.sh"
   [ "$status" -ne 0 ]
-  assert_output_has "::error::No ci run found for main commit abc123 (the latest is for def456); not merging PR #7."
+  assert_output_has "::error::No ci.yml run found for main commit abc123 (the latest is for def456); not merging PR #7."
   refute_called "gh pr merge"
 }
 
@@ -103,18 +121,94 @@ release_pr() { printf '{"number":7,"title":"chore: release","mergeStateStatus":"
   RELEASE_PR="$(release_pr CLEAN)" MAIN_RUN_ERROR="HTTP 500: Internal Server Error" \
     run bash "$SCRIPTS/release-automerge.sh"
   [ "$status" -ne 0 ]
-  assert_output_has "::error::Could not read ci runs on main: HTTP 500: Internal Server Error"
-  assert_file_has "$GITHUB_STEP_SUMMARY" "PR #7: could not read ci runs on main; not merged."
+  assert_output_has "::error::Could not read ci.yml runs on main: HTTP 500: Internal Server Error"
+  assert_file_has "$GITHUB_STEP_SUMMARY" "PR #7: could not read ci.yml runs on main; not merged."
   refute_called "gh pr merge"
 }
 
-@test "release-automerge: skips the main ci gate when the repository has no ci workflow" {
-  RELEASE_PR="$(release_pr CLEAN)" MAIN_RUN_ERROR="HTTP 404: Not Found (https://api.github.com/repos/owner/name/actions/workflows/ci.yml)" \
+@test "release-automerge: gates a consumer with no ci.yml on its rendered workflow" {
+  export EXTRA_CI_WORKFLOWS=ci-rust.yml
+  for workflow in ci-testing.yml ci-rust.yml ci-inline-scripts.yml ci-mise.yml ci-bdd.yml; do
+    RELEASE_PR="$(release_pr CLEAN)" WORKFLOWS="$workflow" MAIN_RUN=$'completed\x1ffailure\x1fhttps://example.test/run/9\x1f9\x1fabc123' \
+      run bash "$SCRIPTS/release-automerge.sh"
+    [ "$status" -ne 0 ]
+    assert_output_has "::error::Latest $workflow run on main commit abc123 is failure"
+    refute_called "gh pr merge"
+  done
+}
+
+@test "release-automerge: every CI workflow on main has to be green" {
+  RELEASE_PR="$(release_pr CLEAN)" WORKFLOWS="ci-rust.yml ci-inline-scripts.yml" EXTRA_CI_WORKFLOWS=ci-rust.yml \
+    RUN_OF_ci_rust=$'completed\x1ffailure\x1fhttps://example.test/run/10\x1f10\x1fabc123' \
+    run bash "$SCRIPTS/release-automerge.sh"
+  [ "$status" -ne 0 ]
+  assert_output_has "Main ci-inline-scripts.yml is green"
+  assert_output_has "::error::Latest ci-rust.yml run on main commit abc123 is failure"
+  refute_called "gh pr merge"
+}
+
+@test "release-automerge: a workflow that is not on the main commit is not asked about" {
+  RELEASE_PR="$(release_pr CLEAN)" WORKFLOWS="ci-testing.yml release.yml" run bash "$SCRIPTS/release-automerge.sh"
+  [ "$status" -eq 0 ]
+  refute_called "actions/workflows/ci.yml/"
+  refute_called "actions/workflows/ci-rust.yml/"
+  refute_called "actions/workflows/release.yml/"
+}
+
+@test "release-automerge: a run in which no job ran does not gate" {
+  RELEASE_PR="$(release_pr CLEAN)" WORKFLOWS=ci-mise.yml MAIN_RUN=$'completed\x1fskipped\x1fhttps://example.test/run/9\x1f9\x1fabc123' \
     run bash "$SCRIPTS/release-automerge.sh"
   [ "$status" -eq 0 ]
-  assert_output_has "::notice::No ci workflow (ci.yml); skipping the main ci gate for PR #7."
-  assert_file_has "$GITHUB_STEP_SUMMARY" "No ci workflow (ci.yml); skipping the main ci gate for PR #7."
+  assert_file_has "$GITHUB_STEP_SUMMARY" "No CI workflow ran a job on main"
   assert_called "gh pr merge 7"
+}
+
+@test "release-automerge: says which workflows it looked for when the repository has none of them" {
+  RELEASE_PR="$(release_pr CLEAN)" WORKFLOWS=release.yml run bash "$SCRIPTS/release-automerge.sh"
+  [ "$status" -eq 0 ]
+  assert_file_has "$GITHUB_STEP_SUMMARY" "No CI workflow ran a job on main (looked for ci.yml, ci-testing.yml, ci-inline-scripts.yml, ci-mise.yml, ci-bdd.yml); skipping the main ci gate for PR #7."
+  assert_called "gh pr merge 7"
+}
+
+@test "release-automerge: a repository with no workflows folder skips the gate" {
+  RELEASE_PR="$(release_pr CLEAN)" WORKFLOWS_ERROR="HTTP 404: Not Found" run bash "$SCRIPTS/release-automerge.sh"
+  [ "$status" -eq 0 ]
+  assert_called "gh pr merge 7"
+}
+
+@test "release-automerge: fails without merging when the workflows cannot be listed" {
+  RELEASE_PR="$(release_pr CLEAN)" WORKFLOWS_ERROR="HTTP 500: Internal Server Error" run bash "$SCRIPTS/release-automerge.sh"
+  [ "$status" -ne 0 ]
+  assert_output_has "::error::Could not list the workflows on main: HTTP 500: Internal Server Error"
+  refute_called "gh pr merge"
+}
+
+@test "release-automerge: waits for the head to move after a rebase before it reads checks" {
+  RELEASE_PR="$(release_pr BEHIND)" HEAD_OID_STALE=2 run bash "$SCRIPTS/release-automerge.sh"
+  [ "$status" -eq 0 ]
+  [ "$(cat "$STUBS/oid-calls")" -eq 4 ]
+  [ "$(grep -n "json headRefOid" "$CALLS_LOG" | tail -1 | cut -d: -f1)" -lt "$(grep -n "pr checks" "$CALLS_LOG" | head -1 | cut -d: -f1)" ]
+}
+
+@test "release-automerge: fails without merging when the head never moves after a rebase" {
+  RELEASE_PR="$(release_pr BEHIND)" HEAD_OID_STALE=99 run bash "$SCRIPTS/release-automerge.sh"
+  [ "$status" -ne 0 ]
+  assert_output_has "::error::PR #7 still has its old head after 3 tries"
+  refute_called "gh pr merge"
+}
+
+@test "release-automerge: a watch that finds no check yet is waited out, not a failed check" {
+  RELEASE_PR="$(release_pr BEHIND)" WATCH_EARLY=2 run bash "$SCRIPTS/release-automerge.sh"
+  [ "$status" -eq 0 ]
+  refute_file_has "$GITHUB_STEP_SUMMARY" "a check failed"
+  assert_called "gh pr merge 7"
+}
+
+@test "release-automerge: gives up when the watch never finds a check" {
+  RELEASE_PR="$(release_pr CLEAN)" WATCH_EARLY=99 run bash "$SCRIPTS/release-automerge.sh"
+  [ "$status" -ne 0 ]
+  assert_output_has "::error::PR #7 has no checks after 3 tries"
+  refute_called "gh pr merge"
 }
 
 @test "release-automerge: checks main ci before it rebases or merges" {
@@ -211,6 +305,7 @@ release_pr() { printf '{"number":7,"title":"chore: release","mergeStateStatus":"
 case "$*" in
   "pr list"*) printf "%s" "$RELEASE_PR" ;;
   "api repos/owner/name/commits/main --jq .sha") echo "$MAIN_SHA" ;;
+  "api repos/owner/name/contents/"*) echo ci.yml ;;
   "api repos/owner/name/actions/workflows/ci.yml/runs?branch=main&event=push&per_page=1 --jq "*)
     echo "main token: $GH_TOKEN" >> "$CALLS_LOG"; printf "%s\n" "$MAIN_RUN" ;;
   "pr checks"*) echo "checks token: $GH_TOKEN" >> "$CALLS_LOG" ;;

@@ -259,7 +259,7 @@ fn release_automerge_rejects_a_cron_that_is_not_five_fields() {
     assert!(err.contains("releaseAutomergeCron"), "{err}");
 }
 
-/// #232 and #523: the script waits for the release PR's checks, has time for them, reads the main `ci` run and the checks with the
+/// #232, #523 and #1062: the script waits for the release PR's checks, has time for them, reads the main CI runs and the checks with the
 /// workflow token, which the job lets read checks, statuses, pull requests, Actions runs and commits. The App token is not asked for a
 /// permission the App may not have.
 #[test]
@@ -283,10 +283,11 @@ fn release_automerge_reads_the_checks_with_the_workflow_token_and_has_time_to_wa
         assert!(!wf.contains("permission-checks"), "{extra}");
         let script = text(&m, ".github/scripts/release-automerge.sh");
         assert!(
-            script.contains("actions/workflows/ci.yml/runs?branch=main"),
+            script.contains(
+                "CI_WORKFLOWS=(ci.yml ci-testing.yml ci-inline-scripts.yml ci-mise.yml ci-bdd.yml)"
+            ),
             "{extra}"
         );
-        assert!(script.contains("No ci workflow (ci.yml)"), "{extra}");
     }
 }
 
@@ -494,4 +495,19 @@ fn release_automerge_brings_the_release_commands_and_the_hold_check() {
     let hold = text(&files, workflow_path!("release-hold.yml"));
     assert!(hold.contains("name: Release hold"), "{hold}");
     assert!(hold.contains("- unlabeled"), "{hold}");
+}
+
+/// #1062: the split layout's `ci-rust.yml` reaches the main CI gate through both workflows that run the script.
+#[test]
+fn a_rust_repository_passes_its_split_layout_ci_workflow_to_the_release_scripts() {
+    let m = render("binary = false");
+    for path in [
+        workflow_path!("release-automerge.yml"),
+        workflow_path!("release-command.yml"),
+    ] {
+        assert!(
+            text(&m, path).contains("EXTRA_CI_WORKFLOWS: ci-rust.yml"),
+            "{path}"
+        );
+    }
 }

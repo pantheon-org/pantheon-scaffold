@@ -43,6 +43,8 @@ mise reads both config files, and `.mise.toml` wins a conflict: it is the dotfil
 
 `hk` is declared `lazy = true`. It publishes no Intel macOS build — its releases carry `hk-aarch64-apple-darwin`, the Linux and the Windows files, not `darwin-x86_64` — and mise resolves every tool in the config before it runs anything, so a hard pinned `hk` would fail `mise install` on such a machine and take the rest of the toolset with it. Lazy keeps it out of `mise install`: `mise install --include-lazy` installs it for someone who runs the hooks, and the `postinstall` hook skips `hk install` where it is not installed. On an Intel Mac `brew install hk`, which builds from source, is the other way in.
 
+This repository's own `mise.toml` also pins `pkl`, which has had no Intel macOS build since 0.33.0. Lazy would not fit, because CI and every render need it, so the pin carries `os = ["linux", "macos/arm64", "windows"]`: mise leaves it out on an Intel Mac and installs the other tools. Install pkl there with `brew install pkl`. `mise.lock` has no `macos-x64` entry for it.
+
 The tasks in the seed are a starting point (setup, lint, lint-fix, fmt, check). They are seeded once and then belong to the repository, so they are not updated when a builtin is left out later; a repository that already had a `mise.toml` keeps it, and so may have none of them.
 
 ### Pins (decision q14, option A)

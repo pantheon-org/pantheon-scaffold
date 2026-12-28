@@ -116,6 +116,20 @@ fn the_pinned_upstream_copies_are_the_repositories_files_at_the_surveyed_commits
     }
 }
 
+/// The lines of the surveyed `tag-release.sh` that the package replaces: the repositories' own script stopped once the tag existed, and
+/// this one goes on to move the release pull request to `autorelease: tagged` (#1069).
+const REPLACED_LINES: [&str; 1] = ["echo \"Tag $tag already exists. Nothing to do.\""];
+
+/// The lines of `theirs`, without their indentation, that `mine` does not have.
+fn lines_missing_from<'a>(mine: &str, theirs: &'a str) -> Vec<&'a str> {
+    let mine: Vec<&str> = mine.lines().map(str::trim).collect();
+    theirs
+        .lines()
+        .map(str::trim)
+        .filter(|line| !mine.contains(line))
+        .collect()
+}
+
 /// The two tests the TypeScript generated for each repository with a skill.
 macro_rules! with_skill {
     ($module:ident, $repo:expr) => {
@@ -133,9 +147,10 @@ macro_rules! with_skill {
             }
 
             #[test]
-            fn tag_release_sh_is_byte_for_byte_the_repositorys_file_and_executable() {
+            fn tag_release_sh_is_the_repositorys_file_plus_the_relabelling_and_executable() {
                 let path = ".github/scripts/tag-release.sh";
-                assert_eq!(content(rendered($repo), path), upstream($repo, path));
+                let mine = content(rendered($repo), path);
+                assert_eq!(lines_missing_from(mine, &upstream($repo, path)), REPLACED_LINES);
                 assert_eq!(mode(rendered($repo), path), "0755");
                 assert_eq!(file(rendered($repo), path)["class"], "owned");
             }

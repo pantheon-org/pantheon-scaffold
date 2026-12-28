@@ -259,7 +259,8 @@ function workflowFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> 
   }
 
 /// Keeps one rolling release pull request up to date and tags releases, under the App token so the tag starts the release workflow. With a
-/// binary (`options.binary`) it also tags the crate version itself when it has no tag yet (the script tag-release.sh).
+/// binary (`options.binary`) it also tags the crate version itself when it has no tag yet, and labels the merged release pull request as tagged
+/// (the script tag-release.sh).
 function releasePlease(opts: Config.Options): Workflows.Workflow = releasePleaseBuiltin.workflow(opts)
 
 /// The zizmor security scan of the workflows. It reads .github/zizmor.yml when the repository has a binary (the config silences findings in the

@@ -121,3 +121,5 @@ A script that is also a Builtin asset is rendered into `.github/scripts/` by thi
 beside the Builtin in `pkl/Builtins/<name>/tests/`. Change its asset under `pkl/Builtins/<name>/assets/`, then render it with
 `cargo run -p scaffold-cli -- render .scaffold.pkl --allow-local-package pkl`; `check` fails when the rendered copy drifts from the asset.
 Templated scripts are tested through their rendered copy under `.github/scripts/`.
+`pkl/Builtins/release-please/tests/tag-release.bats` is the exception: this repository has no `binary`, so it renders no `tag-release.sh`, and the test
+fills in the template's two parameters itself.

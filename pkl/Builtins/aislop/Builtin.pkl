@@ -7,12 +7,13 @@ import "../../PathPolicy.pkl"
 import "../../Workflows.pkl"
 import "../../GenFiles.pkl"
 import "../../Pins.pkl"
-import "../../CiTools.pkl"
+import "../mise/Ci.pkl"
+import "CiTool.pkl"
 import "../Shared.pkl"
 import "../../WorkflowNames.pkl"
 
 /// The code-quality gate (aislop), scored out of 100. mise installs aislop and everything aislop depends on from the lock of
-/// `CiTools.pkl`, with install scripts off, so a run cannot pick a version nobody has seen (ADR-0093, #995). The project's own action is not used:
+/// `.scaffold/mise/`, with install scripts off, so a run cannot pick a version nobody has seen (ADR-0093, #995). The project's own action is not used:
 /// it resolves the dependencies at run time, which a commit pin of the action does not fix.
 function workflow(opts: Config.Options): Workflows.Workflow = new {
   header = #"""
@@ -24,7 +25,7 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
     Runs on every pull request with its job gated on code changes (a documentation-only
     diff skips it) at the job level, so the required check still reports.
 
-    mise installs Node, aislop and its dependencies from .github/mise/ (mise.lock and the
+    mise installs Node, aislop and its dependencies from .scaffold/mise/ (mise.lock and the
     dependency graph under .mise/locks/), checked against the hashes there, with
     install scripts off, from a copy outside the checkout, so the repository's own
     settings do not apply and aislop does not scan its own packages.
@@ -41,7 +42,7 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
       `timeout-minutes` = 10
       steps {
         Shared.checkout
-        ...CiTools.installSteps("aislop", "AISLOP_BIN")
+        ...Ci.installSteps(CiTool.tool, "AISLOP_BIN")
         // The default output is JSON, which is hard to read in the log of a failed gate.
         new { name = "aislop ci"; run = #""$AISLOP_BIN" ci . --human"# }
       }

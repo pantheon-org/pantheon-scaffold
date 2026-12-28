@@ -10,7 +10,7 @@ aislop and ctxharness each had a mise config, lock and graph of their own, and t
 
 ## Decision
 
-The package ships one mise config for the CI gates in `.github/mise/`: `mise.toml`, `mise.lock` and the npm dependency graphs under `.mise/locks/`. It holds Node, aislop and ctxharness. Each job copies it outside the checkout, runs `mise install --locked` for Node and its own tool only, and uses `Tools.mise` as its mise version, as every rendered job does, the upgrade job included. A Builtin that is left out takes its tool out of the rendered config and lock.
+The package ships one mise config for the CI gates in `.scaffold/mise/`: `mise.toml`, `mise.lock` and the npm dependency graphs under `.mise/locks/`. It holds Node, aislop and ctxharness. Each job copies it outside the checkout, runs `mise install --locked` for Node and its own tool only, and uses `Tools.mise` as its mise version, as every rendered job does, the upgrade job included. A Builtin that is left out takes its tool out of the rendered config and lock.
 
 What the two superseded records decided otherwise stands:
 

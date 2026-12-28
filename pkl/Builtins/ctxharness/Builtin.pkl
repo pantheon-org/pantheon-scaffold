@@ -6,7 +6,8 @@ import "../../Config.pkl"
 import "../../GenFiles.pkl"
 import "../../Workflows.pkl"
 import "../../Pins.pkl"
-import "../../CiTools.pkl"
+import "../mise/Ci.pkl"
+import "CiTool.pkl"
 import "../../Tools.pkl"
 import "../Shared.pkl"
 import "../../WorkflowNames.pkl"
@@ -54,7 +55,7 @@ local function comment(opts: Config.Options): Shared.StickyComment = new Shared.
 
 /// Checks that the agent docs (AGENTS.md, CLAUDE.md) still describe the repository, with ctxharness scan (every path they name exists) and the
 /// assertions in .github/ctxharness.yml, and reports the result in the job summary and in one pull request comment. Advisory: it never fails the build. ctxharness and its dependencies
-/// are installed by mise from the lock of `CiTools.pkl`, and the steps that need a write token run in a job of their own (ADR-0093, #964).
+/// are installed by mise from the lock of `.scaffold/mise/`, and the steps that need a write token run in a job of their own (ADR-0093, #964).
 function workflow(opts: Config.Options): Workflows.Workflow = new {
   header = """
     Agent-doc drift report (ctxharness, https://ctxharness.bruniaux.com).
@@ -69,7 +70,7 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
     repository's own.
     \(issuesHeader(opts))
 
-    mise installs Node, ctxharness and its dependencies from .github/mise/ (mise.lock
+    mise installs Node, ctxharness and its dependencies from .scaffold/mise/ (mise.lock
     and the dependency graph under .mise/locks/), checked against the hashes there,
     with install scripts off, from a copy outside the checkout. The job that runs them can only read. The steps that write
     with a token run in a second job, on a fresh checkout, so no installed package can
@@ -94,7 +95,7 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
       permissions = new Mapping { ["contents"] = "read" }
       steps {
         Shared.checkout
-        ...CiTools.installSteps("ctxharness", "CTXHARNESS_BIN")
+        ...Ci.installSteps(CiTool.tool, "CTXHARNESS_BIN")
         new {
           name = "Check the agent docs"
           env = new Mapping {

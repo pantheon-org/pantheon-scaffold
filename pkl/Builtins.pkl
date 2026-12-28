@@ -13,8 +13,8 @@ import "Config.pkl"
 import "GenFiles.pkl"
 import "Workflows.pkl"
 import "Presence.pkl"
-import "CiTools.pkl"
 import "Builtins/Shared.pkl"
+import "Builtins/mise/Ci.pkl"
 import "Builtins/Recipes.pkl"
 import "Builtins/rust-toolchain/Builtin.pkl" as rustToolchainBuiltin
 import "Builtins/actionlint/Builtin.pkl" as actionlintBuiltin
@@ -137,7 +137,7 @@ function toolingFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
     when (p.has("plumber") && opts.plumberComments) { ...ownedBy("plumber", plumberBuiltin.toolingFiles()) }
     when (p.has("secrets")) { ...ownedBy("secrets", secretsBuiltin.toolingFiles(opts)) }
     when (p.has("ctxharness")) { ...ownedBy("ctxharness", ctxharnessBuiltin.toolingFiles(opts)) }
-    ...CiTools.files(CiTools.builtins.filter((n) -> p.has(n)))
+    ...Ci.files((n) -> p.has(n))
     when (p.has("scaffold-check")) { ...ownedBy("scaffold-check", scaffoldCheckBuiltin.toolingFiles()) }
     when (p.has("checks-summary") && opts.checksSummary) { ...ownedBy("checks-summary", checksSummaryBuiltin.toolingFiles()) }
     when (p.has("pr-agent") && opts.resolvedReviewBot() == "pr-agent") { ...ownedBy("pr-agent", prAgentBuiltin.toolingFiles()) }
@@ -303,7 +303,7 @@ function renovate(opts: Config.Options): GenFiles.GenFile =
   let (p = Presence.forOptions(opts))
   let (workflows = standardWorkflows(opts).keys.toList() + (if (p.has("upgrade")) List("upgrade-scaffold") else List()))
   let (others = (if (p.has("mise")) List(".mise.toml") else List()) + (if (p.has("rust-toolchain")) List("rust-toolchain.toml") else List())
-    + (if (CiTools.builtins.any((n) -> p.has(n))) List(".github/mise/mise.toml") else List()))
+    + (if (Ci.tools.keys.toList().any((n) -> p.has(n))) List(".scaffold/mise/mise.toml") else List()))
   let (actions = opts.localActions.toList().map((n) -> ".github/actions/\(n)/action.yml"))
   renovateBuiltin.file(
     opts,

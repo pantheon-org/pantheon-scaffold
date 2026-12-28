@@ -64,11 +64,11 @@ const kingfisher: String = "2.20.0"
 /// verified: 2026-12-16
 const kingfisherSha256: String = "825a5e89cdf6c0d52e85bf029061f76ad6ba7cc6e55406c6eb9f68572ee6b774"
 
-/// ctxharness is installed by the agent-docs workflow with mise, from the lock in pkl/ci-tools/, and is bumped by hand, here and there.
+/// ctxharness is installed by the agent-docs workflow with mise, from the lock in pkl/Builtins/ctxharness/ci-tool/, and is bumped by hand, here and there.
 /// verified: 2026-12-16
 const ctxharness: String = "0.6.0"
 
-/// aislop is installed by the aislop job with mise, from the lock in pkl/ci-tools/, and is bumped by hand, here and there.
+/// aislop is installed by the aislop job with mise, from the lock in pkl/Builtins/aislop/ci-tool/, and is bumped by hand, here and there.
 /// verified: 2026-12-27
 const aislop: String = "0.25.1"
 

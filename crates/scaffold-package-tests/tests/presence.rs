@@ -106,8 +106,8 @@ fn expected_a() -> Vec<Expected> {
             &[],
             vec![
                 wf("aislop.yml"),
-                ".github/mise/.mise/locks/npm-aislop/0.25.1~47cfe087/aube-lock.yaml".into(),
-                ".github/mise/.mise/locks/npm-aislop/0.25.1~47cfe087/package.json".into(),
+                ".scaffold/mise/.mise/locks/npm-aislop/0.25.1~47cfe087/aube-lock.yaml".into(),
+                ".scaffold/mise/.mise/locks/npm-aislop/0.25.1~47cfe087/package.json".into(),
             ],
             true,
         ),
@@ -175,8 +175,8 @@ fn expected_a() -> Vec<Expected> {
             vec![
                 ".github/ctxharness-ignore".into(),
                 ".github/ctxharness.yml".into(),
-                ".github/mise/.mise/locks/npm-ctxharness/0.6.0/aube-lock.yaml".into(),
-                ".github/mise/.mise/locks/npm-ctxharness/0.6.0/package.json".into(),
+                ".scaffold/mise/.mise/locks/npm-ctxharness/0.6.0/aube-lock.yaml".into(),
+                ".scaffold/mise/.mise/locks/npm-ctxharness/0.6.0/package.json".into(),
                 sc("ctxharness-file-issues.sh"),
                 sc("ctxharness-report.sh"),
                 wf("agent-docs.yml"),
@@ -491,8 +491,8 @@ fn leaving_a_builtin_out_removes_what_it_owns_changes_only_dependabot_yml_and_th
         // The two share one mise config and lock, which lose the tool of the one left out (ADR-0093).
         if entry.name == "aislop" || entry.name == "ctxharness" {
             want.extend([
-                ".github/mise/mise.lock".into(),
-                ".github/mise/mise.toml".into(),
+                ".scaffold/mise/mise.lock".into(),
+                ".scaffold/mise/mise.toml".into(),
             ]);
         }
         want.sort();

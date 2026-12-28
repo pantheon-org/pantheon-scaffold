@@ -7,9 +7,9 @@ use serde_json::{Value, json};
 
 const COMPOSITION: &str = "workflows { ...Builtins.standardWorkflows(options) }\nfiles {\n  ...Builtins.standardFiles(options)\n  ...Builtins.baseFiles(options)\n  ...Builtins.toolingFiles(options)\n}";
 
-const CONFIG: &str = ".github/mise/mise.toml";
-const LOCK: &str = ".github/mise/mise.lock";
-const GRAPH: &str = ".github/mise/.mise/locks/npm-ctxharness";
+const CONFIG: &str = ".scaffold/mise/mise.toml";
+const LOCK: &str = ".scaffold/mise/mise.lock";
+const GRAPH: &str = ".scaffold/mise/.mise/locks/npm-ctxharness";
 
 fn render(options: &str) -> Value {
     let dir = temp_dir();
@@ -70,7 +70,7 @@ fn the_job_installs_with_mise_from_the_lock_outside_the_checkout_and_runs_that_c
         let text = content(&contract, workflow);
         for wanted in [
             "jdx/mise-action@",
-            "cp -R .github/mise \"$RUNNER_TEMP/ci-mise\"",
+            "cp -R .scaffold/mise \"$RUNNER_TEMP/ci-mise\"",
             "mise -C \"$RUNNER_TEMP/ci-mise\" install --locked node npm:ctxharness",
             "mise -C \"$RUNNER_TEMP/ci-mise\" which ctxharness",
         ] {

@@ -165,7 +165,7 @@ fn with_the_locked_install(text: &str) -> String {
         "      - name: Install aislop from the mise lock\n",
         "        env:\n          MISE_TRUSTED_CONFIG_PATHS: ${{ runner.temp }}/ci-mise\n",
         "        run: |-\n",
-        "          cp -R .github/mise \"$RUNNER_TEMP/ci-mise\"\n",
+        "          cp -R .scaffold/mise \"$RUNNER_TEMP/ci-mise\"\n",
         "          mise -C \"$RUNNER_TEMP/ci-mise\" install --locked node npm:aislop\n",
         "          node=\"$(mise -C \"$RUNNER_TEMP/ci-mise\" which node)\"\n",
         "          dirname \"$node\" >> \"$GITHUB_PATH\"\n",

@@ -190,7 +190,7 @@ pub fn package_version_in(text: &str) -> Option<String> {
 pub fn read_pins(root: &Path, config: &str) -> Result<Pins, PinError> {
     let pkl = read_text(root, config)?;
     let amends = only_amends(&pkl, config)?;
-    let mise = read_text(root, MISE_CONFIG)?;
+    let mise = read_text(root, MISE_CONFIG).map_err(|e| old_layout(root).unwrap_or(e))?;
     let tool = tool_match(&mise)?;
     Ok(Pins {
         package_version: amends[4].to_owned(),
@@ -198,6 +198,20 @@ pub fn read_pins(root: &Path, config: &str) -> Result<Pins, PinError> {
         runner_version: mise[tool.version.clone()].to_owned(),
     })
 }
+
+/// What to say instead of "`.mise.toml` not found" where `mise.toml` holds the runner pin: the layout of 0.4 and earlier, which
+/// only the runner pinned there can upgrade.
+fn old_layout(root: &Path) -> Option<PinError> {
+    let mise = read_text(root, "mise.toml").ok()?;
+    (!root.join(MISE_CONFIG).exists() && mise.contains(RUNNER_TOOL)).then(|| {
+        PinError(format!(
+            "the runner pin is in mise.toml, the layout of 0.4 and earlier, so upgrade with the runner pinned there: \
+             `mise x -- pantheon-scaffold upgrade <version>`, following {OLD_LAYOUT_NOTES}"
+        ))
+    })
+}
+
+const OLD_LAYOUT_NOTES: &str = "https://github.com/pantheon-org/pantheon-scaffold/blob/main/docs/adopting.md#upgrading-from-04x";
 
 /// How many imports of the package the config has, which move with the amends line.
 ///
@@ -456,6 +470,30 @@ mod tests {
         assert_eq!(
             error(read_pins(only_pkl.path(), "scaffold.pkl")),
             format!("{MISE_CONFIG} not found in {}", only_pkl.path().display())
+        );
+    }
+
+    #[test]
+    fn a_runner_pin_in_mise_toml_says_how_to_upgrade_from_that_layout() {
+        let dir = tempfile::tempdir().unwrap();
+        put(dir.path(), "scaffold.pkl", &pkl("0.4.2", None));
+        put(
+            dir.path(),
+            "mise.toml",
+            &format!("[tools]\n\"{RUNNER_TOOL}\" = \"0.4.2\"\n"),
+        );
+        let message = error(read_pins(dir.path(), "scaffold.pkl"));
+        assert!(
+            message.starts_with("the runner pin is in mise.toml"),
+            "{message}"
+        );
+        assert!(message.contains("mise x -- pantheon-scaffold upgrade <version>"));
+        assert!(message.ends_with("docs/adopting.md#upgrading-from-04x"));
+        // A mise.toml without the pin is not that layout.
+        put(dir.path(), "mise.toml", "[tools]\nbun = \"1.4.2\"\n");
+        assert_eq!(
+            error(read_pins(dir.path(), "scaffold.pkl")),
+            format!("{MISE_CONFIG} not found in {}", dir.path().display())
         );
     }
 

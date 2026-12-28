@@ -23,7 +23,7 @@ bun = "1.5.0"
 # --include-lazy` installs it. CI's cargo-deny job does not use this pin: .github/scripts/cargo-deny.sh installs the version
 # in pkl/Tools.pkl with `cargo install`.
 cargo-deny = { version = "0.22.3", lazy = true }
-fnox = "1.53.0"
+fnox = "1.54.0"
 # arbitre (formerly jactionlint), the advisory workflow linter of ADR-0065: .github/workflows/scan-arbitre.yml runs it and reports
 # without blocking. Pinned exactly, like actionlint. It is not in the registry of the mise the workflows use, so it comes from its
 # GitHub releases, and it is lazy so that only the job and someone who runs it locally install it.

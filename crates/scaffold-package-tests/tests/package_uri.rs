@@ -106,6 +106,22 @@ fn a_package_loaded_from_a_package_uri_reports_that_uri_and_the_runner_reads_its
 }
 
 #[test]
+fn the_ci_tools_the_builtins_declare_are_found_inside_the_package_zip() {
+    let json = render_through_package(
+        "import \"@@BUILTINS@@\"\noptions { ecosystem = \"typescript\"; reviewBot = \"pr-agent\" }\nfiles = Builtins.toolingFiles(options)",
+        false,
+    );
+    let config = json["files"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|f| f["path"] == ".scaffold/mise/mise.toml")
+        .expect("the CI mise config is rendered");
+    let content = config["content"].as_str().unwrap();
+    assert!(content.contains("\"npm:aislop\"") && content.contains("\"npm:ctxharness\""));
+}
+
+#[test]
 fn a_package_loaded_from_a_local_folder_has_no_package_uri() {
     let json = eval(&fixture("minimal")).unwrap();
     assert!(json.get("packageUri").is_none());

@@ -278,6 +278,13 @@ fn a_private_repository_without_the_paid_feature_is_not_offered_it() {
         fake.remove("scanning");
         let ran = fake.run(CHECK, &ALL);
         assert_eq!(ran.code, 4, "{}{}", ran.out, ran.err);
+        // `apply` cannot turn on what GitHub does not offer, so it is named only when something else is off.
+        assert_eq!(
+            ran.err.contains("settings apply"),
+            alerts == "off",
+            "{}",
+            ran.err
+        );
         let scanning = line(&ran.out, "secretScanning");
         assert!(
             scanning.starts_with("not offered ")
@@ -320,6 +327,62 @@ fn a_private_repository_is_asked_for_proof_of_access_when_the_alerts_are_not_wan
     );
     let ran = fake.run(CHECK, &wanted);
     assert_eq!(ran.code, 1, "{}{}", ran.out, ran.err);
+}
+
+#[test]
+fn one_scanning_setting_is_enough_to_ask_a_private_repository_for_proof_of_access() {
+    let none = SecuritySettings {
+        private_vulnerability_reporting: false,
+        secret_scanning: false,
+        secret_scanning_push_protection: false,
+        dependabot_alerts: false,
+    };
+    for wanted in [
+        SecuritySettings {
+            secret_scanning: true,
+            ..none.clone()
+        },
+        SecuritySettings {
+            secret_scanning_push_protection: true,
+            ..none.clone()
+        },
+    ] {
+        let fake = Fake::new();
+        fake.set("private", "true");
+        fake.remove("scanning");
+        let ran = fake.run(CHECK, &wanted);
+        assert_eq!(ran.code, 4, "{}{}", ran.out, ran.err);
+    }
+}
+
+#[test]
+fn a_private_repository_that_shows_its_scanning_is_not_asked_for_proof() {
+    let fake = Fake::new();
+    fake.set("private", "true");
+    let wanted = SecuritySettings {
+        private_vulnerability_reporting: false,
+        dependabot_alerts: false,
+        ..ALL
+    };
+    assert_eq!(fake.run(CHECK, &wanted).code, 0);
+    let calls = fake.calls().join("\n");
+    assert!(!calls.contains("vulnerability-alerts"), "{calls}");
+}
+
+/// The body of an answer that is not a success proves nothing, whatever it holds.
+#[test]
+fn a_failed_answer_that_names_a_state_is_cannot_tell() {
+    for body in [r#"{"enabled":true}"#, r#"{"enabled":false}"#] {
+        let fake = Fake::new();
+        fake.answer(
+            "GET-private-vulnerability-reporting",
+            "500 Internal Server Error",
+            body,
+        );
+        let ran = fake.run(CHECK, &ALL);
+        assert_eq!(ran.code, 1, "{body}: {}{}", ran.out, ran.err);
+        assert!(line(&ran.out, "privateVulnerabilityReporting").starts_with("cannot tell "));
+    }
 }
 
 #[test]

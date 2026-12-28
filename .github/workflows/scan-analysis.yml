@@ -377,7 +377,7 @@ jobs:
         GH_TOKEN: ${{ github.token }}
         GITHUB_REPOSITORY: ${{ github.repository }}
         MODE: ${{ github.event_name == 'push' && 'main' || 'pr' }}
-        ISSUE_LABEL: bug
+        ISSUE_TYPE: Bug
         RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
   zizmor-cancel-run:
     name: Cancel the run (zizmor failed)

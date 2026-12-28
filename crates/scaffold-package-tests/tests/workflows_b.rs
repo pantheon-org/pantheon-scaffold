@@ -112,7 +112,8 @@ fn without_agnix_shared_recipe(text: &str) -> String {
     if !text.contains("## agnix") {
         return text.to_owned();
     }
-    let labels = regex::Regex::new(r"(?m)^ *(?:WARNING_)?ISSUE_LABEL: .*\n").expect("valid");
+    let labels =
+        regex::Regex::new(r"(?m)^ *(?:WARNING_)?ISSUE_(?:LABEL|TYPE): .*\n").expect("valid");
     let notice =
         regex::Regex::new(r"(?m)^    - name: Say why there is no comment\n(?:      .*\n)+")
             .expect("valid");

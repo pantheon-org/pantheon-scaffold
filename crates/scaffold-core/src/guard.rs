@@ -276,6 +276,7 @@ fn tree_reasons(
     let lines: Vec<String> = status
         .lines()
         .filter(|line| !own.is_some_and(|allowed| is_own(line, allowed)))
+        .filter(|line| own.is_none() || !is_old_runner_pin(root, line))
         .filter(|line| !unfinished.made(line))
         .map(|line| format!("    {line}"))
         .collect();
@@ -295,6 +296,27 @@ fn is_own(line: &str, allowed: &dyn Fn(&str) -> bool) -> bool {
             .split(" -> ")
             .all(|path| is_scaffold_input(path) && allowed(path))
     })
+}
+
+/// Whether a porcelain status line is `mise.toml` with nothing changed but the runner pin. A runner before 0.5.0 keeps its
+/// pin there, so its `upgrade` leaves that one edit for the render of the new runner. Any other edit of the file is the
+/// person's own.
+fn is_old_runner_pin(root: &Path, line: &str) -> bool {
+    let pin = format!("\"{}\"", crate::pins::RUNNER_TOOL);
+    let without_pin = |text: &str| -> Vec<String> {
+        text.lines()
+            .filter(|line| !line.trim_start().starts_with(&pin))
+            .map(str::to_owned)
+            .collect()
+    };
+    line == " M mise.toml"
+        && matches!(
+            (
+                git(root, &["show", "HEAD:./mise.toml"]),
+                std::fs::read_to_string(root.join("mise.toml")),
+            ),
+            (Some(committed), Ok(disk)) if without_pin(&committed) == without_pin(&disk)
+        )
 }
 
 /// One reason per path git does not track, ending "so `because`".
@@ -601,6 +623,64 @@ mod tests {
         assert!(
             !render_delete_guard(&repo.root, &[".mise.toml"], Unfinished::default()).is_empty()
         );
+    }
+
+    fn on_042() -> crate::testutil::Repo {
+        git_repo(&[
+            ("scaffold.pkl", &pinned("0.4.2")),
+            ("mise.toml", OLD_MISE),
+            ("old.yml", "o\n"),
+        ])
+    }
+
+    const OLD_MISE: &str =
+        "[tools]\npkl = \"latest\"\n\"github:pantheon-org/pantheon-scaffold\" = \"0.4.2\"\n";
+
+    #[test]
+    fn a_render_after_a_0_4_upgrade_passes_the_runner_pin_in_mise_toml() {
+        let repo = on_042();
+        put(&repo.root, "scaffold.pkl", &pinned("0.13.0"));
+        put(
+            &repo.root,
+            "mise.toml",
+            &OLD_MISE.replace("0.4.2", "0.13.0"),
+        );
+        assert_eq!(
+            render_delete_guard(&repo.root, &["old.yml"], Unfinished::default()),
+            Vec::<String>::new()
+        );
+        assert_eq!(
+            render_move_guard(&repo.root, &["scaffold.pkl"]),
+            Vec::<String>::new()
+        );
+    }
+
+    #[test]
+    fn a_mise_toml_with_the_persons_own_edit_is_still_refused() {
+        let repo = on_042();
+        put(&repo.root, "scaffold.pkl", &pinned("0.13.0"));
+        put(
+            &repo.root,
+            "mise.toml",
+            &OLD_MISE
+                .replace("0.4.2", "0.13.0")
+                .replace("latest", "0.32.0"),
+        );
+        assert_eq!(
+            render_delete_guard(&repo.root, &["old.yml"], Unfinished::default()),
+            ["the tracked tree is not clean, commit or stash first:\n     M mise.toml"]
+        );
+    }
+
+    #[test]
+    fn a_runner_pin_edit_without_an_upgrade_is_still_refused() {
+        let repo = on_042();
+        put(
+            &repo.root,
+            "mise.toml",
+            &OLD_MISE.replace("0.4.2", "0.13.0"),
+        );
+        assert!(!render_move_guard(&repo.root, &["scaffold.pkl"]).is_empty());
     }
 
     #[test]

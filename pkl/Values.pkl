@@ -54,14 +54,14 @@ const plumberTrustedOwners: List<String> = List("actions", "github")
 const plumberTrustedActions: List<String> = List(
   "getplumber/plumber",
   "googleapis/release-please-action # Release automation (release-please.yml)",
-  "peter-evans/find-comment # PR comment lookup (agnix.yml)",
-  "peter-evans/create-or-update-comment # PR comment upsert (agnix.yml)",
+  "peter-evans/find-comment # PR comment lookup (the agnix job)",
+  "peter-evans/create-or-update-comment # PR comment upsert (the agnix job)",
   "ossf/scorecard-action # OpenSSF Scorecard (scan-scorecard.yml); published by the OpenSSF, pinned by SHA in Pins.pkl",
-  "zizmorcore/zizmor-action # Workflow security scan (zizmor.yml); published by the zizmor project's own org, pinned by SHA",
+  "zizmorcore/zizmor-action # Workflow security scan (the zizmor job); published by the zizmor project's own org, pinned by SHA",
   "jdx/mise-action # mise setup (the workflows that install the pinned tools); published by the mise project, pinned by SHA in Pins.pkl")
 /// Trusted only in a Rust repository, which is the one that renders rust-ci. ADR-007: a new action is blocked by Plumber until it is allowed here.
 const plumberRustTrustedActions: List<String> = List(
-  "Swatinem/rust-cache # Cargo registry and target cache (rust-ci.yml); published by its maintainer, pinned by SHA in Pins.pkl")
+  "Swatinem/rust-cache # Cargo registry and target cache (the Rust CI cargo cache); published by its maintainer, pinned by SHA in Pins.pkl")
 const plumberTrustedUrls: List<String> = List("https://github.com/axodotdev/cargo-dist/releases/download/*", "https://sh.rustup.rs")
 /// The forbidden container tags and the security-job name patterns, as in Plumber's own reference `.plumber.yaml` (GitHub section) at the pinned
 /// version (`Pins.plumber`, v0.7.37). Reread them when the pin moves.

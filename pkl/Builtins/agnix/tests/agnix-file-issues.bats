@@ -13,7 +13,8 @@ setup() {
   #   created-body, created-args     the body file and the arguments of the last `issue create`
   #   view-body                      what `issue view` returns instead of the created body
   #   edited-body                    the body file of the last `issue edit`
-  #   LIST_FAILS / CREATE_FAILS      set in the environment to make that call fail
+  #   api-args                       the arguments of each `api` call, which sets the issue type
+  #   LIST_FAILS / CREATE_FAILS / TYPE_FAILS  set in the environment to make that call fail
   stub gh '
 n=0; [ ! -f "$STUB_DIR/list-count" ] || n="$(cat "$STUB_DIR/list-count")"
 case "$1 $2" in
@@ -35,6 +36,9 @@ case "$1 $2" in
     while [ $# -gt 0 ]; do [ "$1" != --body-file ] || cp "$2" "$STUB_DIR/edited-body"; shift; done
     cp "$STUB_DIR/edited-body" "$STUB_DIR/created-body" ;;
   "issue close") ;;
+  "api -X")
+    echo "$*" >> "$STUB_DIR/api-args"
+    [ -z "$TYPE_FAILS" ] || exit 1 ;;
 esac'
 }
 
@@ -60,12 +64,13 @@ open_issues() {
   printf '[%s]\n' "$(IFS=,; echo "${items[*]}")" > "$STUB_DIR/issues.json"
 }
 
-@test "agnix-file-issues: files one issue per error, labelled bug, with a marker and the lines, and tracks it" {
+@test "agnix-file-issues: files one issue per error, typed Bug and with no label, with a marker and the lines, and tracks it" {
   findings a.json "error|AS-001|./docs/a.md|3|bad <b> thing @user" "error|AS-001|docs/a.md|9|again"
   run bash "$SCRIPTS/agnix-file-issues.sh" a.json
   [ "$status" -eq 0 ]
   grep -qF -- "--title agnix AS-001: docs/a.md" "$STUB_DIR/created-args"
-  grep -qF -- "--label bug" "$STUB_DIR/created-args"
+  refute_file_has "$STUB_DIR/created-args" "--label"
+  grep -qF -- "api -X PATCH repos/owner/name/issues/11 -f type=Bug" "$STUB_DIR/api-args"
   assert_file_has "$STUB_DIR/created-body" "<!-- agnix-finding: AS-001 docs/a.md -->"
   assert_file_has "$STUB_DIR/created-body" "- line 3: bad &lt;b&gt; thing &#64;user"
   assert_file_has "$STUB_DIR/created-body" "- line 9: again"
@@ -150,12 +155,13 @@ open_issues() {
   refute_called "gh issue create"
 }
 
-@test "agnix-file-issues: files one issue per warning rule, labelled enhancement, listing every file" {
+@test "agnix-file-issues: files one issue per warning rule, typed Task and with no label, listing every file" {
   findings a.json "warning|AS-002|docs/a.md|1|first" "warning|AS-002|docs/b.md|2|second" "warning|AS-002|docs/a.md|1|first"
   run bash "$SCRIPTS/agnix-file-issues.sh" a.json
   [ "$status" -eq 0 ]
   grep -qF -- "--title agnix warnings: AS-002" "$STUB_DIR/created-args"
-  grep -qF -- "--label enhancement" "$STUB_DIR/created-args"
+  refute_file_has "$STUB_DIR/created-args" "--label"
+  grep -qF -- "api -X PATCH repos/owner/name/issues/11 -f type=Task" "$STUB_DIR/api-args"
   assert_file_has "$STUB_DIR/created-body" "reports warnings for \`AS-002\` in 2 files:"
   assert_file_has "$STUB_DIR/created-body" "- \`docs/a.md\`"
   assert_file_has "$STUB_DIR/created-body" "- \`docs/b.md\`"
@@ -242,4 +248,19 @@ open_issues() {
   assert_output_has "MODE=pr needs a numeric PR_NUMBER."
   MODE=pr PR_NUMBER=abc run bash "$SCRIPTS/agnix-file-issues.sh" a.json
   [ "$status" -eq 2 ]
+}
+
+@test "agnix-file-issues: keeps the issue when the account refuses the type" {
+  findings a.json "error|AS-001|docs/a.md|3|bad"
+  TYPE_FAILS=1 run bash "$SCRIPTS/agnix-file-issues.sh" a.json
+  [ "$status" -eq 0 ]
+  assert_output_has "Could not set the type Bug on #11"
+  assert_output_has "Checked #11: the stored body matches what was sent."
+}
+
+@test "agnix-file-issues: applies a label when one is asked for" {
+  findings a.json "error|AS-001|docs/a.md|3|bad"
+  ISSUE_LABEL=agent-docs run bash "$SCRIPTS/agnix-file-issues.sh" a.json
+  [ "$status" -eq 0 ]
+  grep -qF -- "--label agent-docs" "$STUB_DIR/created-args"
 }

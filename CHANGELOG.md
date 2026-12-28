@@ -1,5 +1,42 @@
 # Changelog
 
+## [0.13.0](https://github.com/pantheon-org/pantheon-scaffold/compare/v0.12.0...v0.13.0) (2026-12-28)
+
+
+### ⚠ BREAKING CHANGES
+
+* **ci:** the aislop and ctxharness jobs install Node and their tool with mise from .scaffold/mise/. After `upgrade`, commit the new files there, with `git add --force` if a .gitignore rule ignores mise.lock or .mise/. A Preset that changes the setup-node step of either job, or sets `uses` or `with` on the `aislop ci` step, no longer fits (docs/adopting.md).
+* **aislop:** install aislop with mise from a locked config ([#982](https://github.com/pantheon-org/pantheon-scaffold/issues/982))
+* **ctxharness:** install ctxharness with mise and write from a second job ([#973](https://github.com/pantheon-org/pantheon-scaffold/issues/973))
+
+### Features
+
+* **agnix:** an option to render the agnix job's steps as a local action ([#920](https://github.com/pantheon-org/pantheon-scaffold/issues/920)) ([098ffe8](https://github.com/pantheon-org/pantheon-scaffold/commit/098ffe8089add40616402ac41877a12dafa6ec24))
+* **agnix:** check, pin and run a rendered local action like a workflow ([#961](https://github.com/pantheon-org/pantheon-scaffold/issues/961)) ([55a6322](https://github.com/pantheon-org/pantheon-scaffold/commit/55a6322c14e9a89d596dd90c308b7190826ebd67))
+* **ci:** retry an outage once and offer a re-run on the pull request ([#948](https://github.com/pantheon-org/pantheon-scaffold/issues/948)) ([40d82a2](https://github.com/pantheon-org/pantheon-scaffold/commit/40d82a2ff4a774a5856e2b8d18d93dbf0864b5af))
+* **migrate:** print the dry-run report as JSON ([#972](https://github.com/pantheon-org/pantheon-scaffold/issues/972)) ([041d39c](https://github.com/pantheon-org/pantheon-scaffold/commit/041d39c72702586516b65ad436c03814359918c2))
+* **release-automerge:** pause, resume and force a release from the release pull request ([#992](https://github.com/pantheon-org/pantheon-scaffold/issues/992)) ([1300aec](https://github.com/pantheon-org/pantheon-scaffold/commit/1300aecbef4f48779f2a7db78be6d8f3802abe37))
+* **skills:** add the onboarding-report skill ([#975](https://github.com/pantheon-org/pantheon-scaffold/issues/975)) ([902f1a5](https://github.com/pantheon-org/pantheon-scaffold/commit/902f1a522b77776d4ca8c6d007f42d0eaf28773e))
+* **skills:** add the project-retrospective skill ([#991](https://github.com/pantheon-org/pantheon-scaffold/issues/991)) ([a1e0fbe](https://github.com/pantheon-org/pantheon-scaffold/commit/a1e0fbe8b72a616bdb60467e68ea6c238a790ec2))
+* **skills:** define and validate the onboarding report ([#974](https://github.com/pantheon-org/pantheon-scaffold/issues/974)) ([486dab1](https://github.com/pantheon-org/pantheon-scaffold/commit/486dab186c3938ec4917d158fda68f39767aad60))
+* **skills:** review one release and propose the next round of issues ([#1022](https://github.com/pantheon-org/pantheon-scaffold/issues/1022)) ([1e9b585](https://github.com/pantheon-org/pantheon-scaffold/commit/1e9b5850543992cbee0e6567210ecffa065ce88e))
+
+
+### Bug Fixes
+
+* **adr:** renumber ADR 0096 to 0095 to close the numbering gap ([#1027](https://github.com/pantheon-org/pantheon-scaffold/issues/1027)) ([0c359b1](https://github.com/pantheon-org/pantheon-scaffold/commit/0c359b1dd1929279cd07182006e67317305b3526))
+* **aislop:** install aislop from a committed lockfile ([af89ab3](https://github.com/pantheon-org/pantheon-scaffold/commit/af89ab3d9d4f1df174a60d355a49be0e279cfd30))
+* **aislop:** install aislop with mise from a locked config ([#982](https://github.com/pantheon-org/pantheon-scaffold/issues/982)) ([6436782](https://github.com/pantheon-org/pantheon-scaffold/commit/64367828486ebc8e3eeb93a51be31dcccc3c04d1))
+* **ci:** read job logs with a gh that refuses escape sequences ([#956](https://github.com/pantheon-org/pantheon-scaffold/issues/956)) ([080f2de](https://github.com/pantheon-org/pantheon-scaffold/commit/080f2de7fea7525d4a7398fe3b8a15f7469005e2))
+* **ci:** stop a failed skill download from failing the tool install ([#937](https://github.com/pantheon-org/pantheon-scaffold/issues/937)) ([70ff89b](https://github.com/pantheon-org/pantheon-scaffold/commit/70ff89bb6ad6373db5b083b134281f29feee1b4b))
+* **ctxharness:** install ctxharness with mise and write from a second job ([#973](https://github.com/pantheon-org/pantheon-scaffold/issues/973)) ([f3997cc](https://github.com/pantheon-org/pantheon-scaffold/commit/f3997ccf937645471228c25f8a9d7097868b6fb1))
+* **security:** give rust libraries a policy that names no other repository's crates ([#1009](https://github.com/pantheon-org/pantheon-scaffold/issues/1009)) ([18c6310](https://github.com/pantheon-org/pantheon-scaffold/commit/18c6310caa4689ea1b00e684fa21179b3b00af1c))
+
+
+### Code Refactoring
+
+* **ci:** install the CI tools from one mise config ([dbec0af](https://github.com/pantheon-org/pantheon-scaffold/commit/dbec0af5b8cd561ab11eaf482015481d4e9d005d))
+
 ## [0.12.0](https://github.com/pantheon-org/pantheon-scaffold/compare/v0.11.0...v0.12.0) (2026-12-26)
 
 

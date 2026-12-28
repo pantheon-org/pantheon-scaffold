@@ -1,11 +1,13 @@
 //! The `agent-policy` builtin (#506): the two workflows that hold a pull request whose diff touches what the policy flags, their two scripts
 //! and the seeded policy. Off by default. The scripts' own behaviour is covered by the bats tests beside the Builtin.
 
+use scaffold_core::layout::CONFIG_PATHS;
 use scaffold_core::workflow_path;
 use scaffold_package_tests::parse_yaml;
 use scaffold_package_tests::pkg::{actionlint, content, eval, mode, read, root};
-use scaffold_package_tests::repo::temp_dir;
+use scaffold_package_tests::repo::{commit_all, git, git_init, isolate_git, put, temp_dir};
 use serde_json::{Value, json};
+use std::process::Command;
 
 const WORKFLOW: &str = workflow_path!("pr-agent-policy.yml");
 const NOTICE: &str = workflow_path!("pr-checks-summary.yml");
@@ -92,6 +94,35 @@ fn the_seeded_policy_lists_the_dependency_files_of_its_ecosystem() {
     assert!(rust.contains("\npath Cargo.toml\n"), "{rust}");
     for path in [".github/*", ".scaffold/*", "AGENTS.md"] {
         assert!(rust.contains(&format!("\npath {path}\n")), "{path}: {rust}");
+    }
+}
+
+/// The rendered script judges the rendered policy, so the test cannot agree with a wrong reading of either.
+#[test]
+fn the_seeded_policy_flags_a_change_to_the_config_wherever_the_config_is() {
+    let contract = render("typescript", "agentPolicy = true");
+    let script = ".github/scripts/check-agent-policy.sh";
+    for config in CONFIG_PATHS {
+        let repo = git_init();
+        let root = repo.path();
+        put(root, script, content(&contract, script));
+        put(root, POLICY, content(&contract, POLICY));
+        commit_all(root, "base");
+        put(root, config, "options {}\n");
+        commit_all(root, "change the config");
+        let base = git(root, &["rev-parse", "HEAD~1"]);
+        let mut command = Command::new("bash");
+        command
+            .current_dir(root)
+            .args([script, base.trim(), "HEAD", POLICY]);
+        let output = isolate_git(&mut command).output().expect("bash runs");
+        assert_eq!(
+            String::from_utf8_lossy(&output.stdout),
+            format!("flag path {config}\n"),
+            "{config}: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        assert_eq!(output.status.code(), Some(1), "{config}");
     }
 }
 

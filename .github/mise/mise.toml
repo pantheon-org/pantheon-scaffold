@@ -9,6 +9,6 @@ skills.fetch = false
 
 [tools]
 node = "24.24.0"
-# expo-doctor@1.20.6, which aislop depends on, has no trusted-publisher evidence where earlier published releases have it (ADR-0092).
+# expo-doctor@1.20.6, which aislop depends on, has no trusted-publisher evidence where earlier published releases have it (ADR-0093).
 "npm:aislop" = { version = "0.25.1", trust_policy_excludes = ["expo-doctor@1.20.6"] }
 "npm:ctxharness" = "0.6.0"

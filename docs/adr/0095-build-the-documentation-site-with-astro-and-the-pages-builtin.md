@@ -1,4 +1,4 @@
-# ADR-0096: Build the documentation site with Astro and deploy it with the pages Builtin
+# ADR-0095: Build the documentation site with Astro and deploy it with the pages Builtin
 
 - **Status:** Accepted
 - **Date:** 2026-12-28

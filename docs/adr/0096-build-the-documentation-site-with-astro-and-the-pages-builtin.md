@@ -1,8 +1,8 @@
 # ADR-0096: Build the documentation site with Astro and deploy it with the pages Builtin
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-28
-- **Provenance:** The owner chose Astro on 2026-12-28 in the Spike #1010, after comparing trial sites built with Astro and mdBook. The agent that ran the trials had recommended mdBook for its lower upkeep. The rest of the setup is the agent's proposal and waits for the owner's acceptance.
+- **Provenance:** The owner chose Astro on 2026-12-28 in the Spike #1010, after comparing trial sites built with Astro and mdBook, and accepted the rest of the setup the same day. The agent that ran the trials had recommended mdBook for its lower upkeep.
 
 ## Context
 

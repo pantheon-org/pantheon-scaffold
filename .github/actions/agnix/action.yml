@@ -77,8 +77,8 @@ runs:
       MODE: ${{ github.event_name == 'push' && 'main' || 'pr' }}
       PR_NUMBER: ${{ github.event.pull_request.number }}
       TRACKED_FILE: tracked-issues.md
-      ISSUE_LABEL: bug
-      WARNING_ISSUE_LABEL: enhancement
+      ISSUE_TYPE: Bug
+      WARNING_ISSUE_TYPE: Task
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     shell: bash -e {0}
   - name: Find errors this pull request introduces

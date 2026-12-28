@@ -4,7 +4,7 @@ use scaffold_core::relocate::NEW_CONFIG;
 
 use super::adopt::{Prepared, prepare, write_new};
 use super::telemetry::show_first_report;
-use super::{EXIT_OK, EXIT_REFUSED, Env, Flags, Io};
+use super::{EXIT_OK, EXIT_REFUSED, Env, Flags, Io, say_settings_hint};
 
 pub(super) fn run_init(flags: &Flags, env: &Env, io: &mut Io) -> Result<i32, String> {
     use scaffold_core::apply::{Kind, Options, apply};
@@ -76,6 +76,7 @@ pub(super) fn run_init(flags: &Flags, env: &Env, io: &mut Io) -> Result<i32, Str
     if telemetry {
         show_first_report(&config_path, flags, env, &contract, io);
     }
+    say_settings_hint(&contract, io);
     Ok(EXIT_OK)
 }
 
@@ -149,6 +150,7 @@ mod tests {
             out.contains("dry run: init would write .scaffold/config.pkl and "),
             "{out}"
         );
+        assert!(!out.contains("settings check"), "a dry run: {out}");
         assert_eq!(
             std::fs::read_dir(dir.path()).expect("a listing").count(),
             0,
@@ -164,8 +166,14 @@ mod tests {
         assert!(out.contains("create    .mise.toml\n"), "{out}");
         assert!(out.contains("seed      mise.toml\n"), "{out}");
         assert!(
-            out.trim_end()
-                .ends_with("Next: run mise lock, then commit."),
+            out.contains("Next: run mise lock, then commit.\nSecurity settings: run `pantheon-scaffold settings check`"),
+            "{out}"
+        );
+        assert!(
+            out.lines()
+                .last()
+                .unwrap()
+                .starts_with("Security settings: "),
             "{out}"
         );
         assert!(

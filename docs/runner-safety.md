@@ -27,7 +27,7 @@ Before anything is written, the delete guard runs once. It refuses all deletion,
 
 A shallow checkout is allowed. `--force` overrides a hand-edit refusal only, never the guard. The guard removes every `GIT_*` environment variable before it runs git, so a hook or a linked worktree cannot point it at another repository. A render with no orphans does not need git. `--check` has no guard because it writes nothing.
 
-One exception applies to a `render` ([ADR-0076](adr/0076-let-a-render-through-on-the-scaffolds-own-uncommitted-changes.md)). While the scaffold is part-way through its own change (the package version in the config differs from the committed one, as after `upgrade`, or the move to `.scaffold/` is staged), uncommitted changes to the config, the Presets, `.mise.toml`, `mise.lock` and the manifest do not count, for the orphan deletion or for the layout move. A file that is to be deleted must still be unchanged, and any other uncommitted change still refuses. `migrate` and `detach` make no exception.
+One exception applies to a `render` ([ADR-0076](adr/0076-let-a-render-through-on-the-scaffolds-own-uncommitted-changes.md)). While the scaffold is part-way through its own change (the package version in the config differs from the committed one, as after `upgrade`, or the move to `.scaffold/` is staged), uncommitted changes to the config, the Presets, `.mise.toml`, `mise.lock` and the manifest do not count, for the orphan deletion or for the layout move. A repository on 0.4 keeps its runner pin in `mise.toml`, so a `mise.toml` whose only change is that pin line does not count either ([#1036](https://github.com/pantheon-org/pantheon-scaffold/issues/1036)). A file that is to be deleted must still be unchanged, and any other uncommitted change still refuses. `migrate` and `detach` make no exception.
 
 A second exception lets a `render` finish one that was interrupted: see [Hand edits and an interrupted render](#hand-edits-and-an-interrupted-render).
 
@@ -74,6 +74,8 @@ Add `.pkl-gen/lock` and `.pkl-gen/stage/` to the consumer's `.gitignore` if the 
 ## Exit codes
 
 0 ok, 1 error (including a held lock), 2 usage, 3 refused (hand edit, existing file or delete guard), 4 drift. `--dry-run` exits 3 when the real run would be refused, otherwise 0.
+
+`settings apply --write` is the one command that changes the repository's settings on GitHub: it turns on the GitHub security settings the config asks for, never one off, and `settings check` exits 4 when one is not on and 1 when it cannot tell ([adopting.md](adopting.md#the-github-security-settings)).
 
 ## Not in this wave
 

@@ -137,8 +137,31 @@ pub fn ungrouped(text: &str) -> String {
             .into_owned();
         text = text.replace(&format!("{file}.yml"), &format!("{key}.yml"));
     }
+    for (now, pinned) in REWORDED {
+        text = text.replace(now, pinned);
+    }
     text
 }
+
+/// Comments that named a workflow file the merged layout does not render, and now name the job (#1037). A longer wording comes
+/// before a shorter one it contains.
+const REWORDED: [(&str, &str); 6] = [
+    ("(the zizmor job)", "(zizmor.yml)"),
+    ("(the Rust CI cargo cache)", "(rust-ci.yml)"),
+    (
+        "for the zizmor job.",
+        "for the zizmor workflow (.github/workflows/zizmor.yml).",
+    ),
+    (
+        "# CI (the agnix job) fails",
+        "# CI (.github/workflows/agnix.yml) fails",
+    ),
+    (
+        "# Run by the agnix job from the workspace root.",
+        "# Run by .github/workflows/agnix.yml from the workspace root.",
+    ),
+    ("(the agnix job)", "(agnix.yml)"),
+];
 
 /// The files of a contract, by path, in the order the contract has them.
 ///

@@ -146,7 +146,7 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
               "File issues for agent-doc drift",
               "!cancelled() && (github.event_name == 'push' || \(Shared.commentGuard))",
               "bash .github/scripts/ctxharness-file-issues.sh \"$RUNNER_TEMP/\(artifact)/\(stateDir)\"",
-              Map("ISSUE_LABEL", "bug"),
+              Map("ISSUE_TYPE", "Bug"),
               Map("MODE", "${{ github.event_name == 'push' && 'main' || 'pr' }}")
             )
           }

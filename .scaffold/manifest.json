@@ -10,7 +10,7 @@
     },
     ".agnix.toml": {
       "class": "owned",
-      "hash": "86a1095a1419d15063686dc21baf236ed05170fa3081fba3fec8a268c7ae2f7c",
+      "hash": "5f912c994510f95949d76ead4f8deedecb108905ce9d5996f6f9ff621b2ddb02",
       "builtins": [
         "agnix"
       ]
@@ -87,21 +87,21 @@
     },
     ".github/actions/agnix/action.yml": {
       "class": "owned",
-      "hash": "340a5d0b4722843685b62c59cf171f3c789df60b71bdc8a90e291f90d553abff",
+      "hash": "81bc3926f89fcee7cff884fc5a5f46987e78b405d4cde6e0de16e94324c7cbf2",
       "builtins": [
         "agnix"
       ]
     },
     ".github/actions/agnix/agnix-assemble-comment.sh": {
       "class": "owned",
-      "hash": "795d21c6027395b57c2e1a2dc5cce6d8f4a439fd4ee572efe4495a8d576c4d56",
+      "hash": "9c468c5559f486df87a5bea28748dffa6f04b895393b508b70965a39fb4f7132",
       "builtins": [
         "agnix"
       ]
     },
     ".github/actions/agnix/agnix-file-issues.sh": {
       "class": "owned",
-      "hash": "8fd0fa86e472a9bbec6ced9c88485a7553761ec28896d0cdd2d93c20a66e98e3",
+      "hash": "2937d9e5ce9ebf43e2fbcb482db627b480a446740000efb01e7ecfa4d0f125a4",
       "builtins": [
         "agnix"
       ]
@@ -324,7 +324,7 @@
     },
     ".github/scripts/ctxharness-file-issues.sh": {
       "class": "owned",
-      "hash": "93cae28c5f10e0417238e931349efe4e4e1e4c4a8542095fb6275e63b71726cc",
+      "hash": "c66a3027ea458ce30fb52c5b54a5b6273ffc036ce4d28bb525fb555ec7e609ff",
       "builtins": [
         "ctxharness"
       ]
@@ -498,7 +498,7 @@
     },
     ".github/workflows/pr-checks-summary.yml": {
       "class": "owned",
-      "hash": "f773ced0aa66024d6818d3e54232e7e90ca38b3b2209b27ec874ab715b5a00a9",
+      "hash": "e6b4d0cb7429b73624721b95a189304fba87f51452979107f809d6b8deccd8fe",
       "builtins": [
         "checks-summary"
       ]
@@ -593,7 +593,7 @@
     },
     ".github/workflows/scan-analysis.yml": {
       "class": "owned",
-      "hash": "6aab51aa9fab7e9e9fc89ffc5e6a66ea7fbaeebbd859dba422d36e16ec2da66d",
+      "hash": "c58da95347e887dcddb8708503c1b8e6d8ba376d33b56528bb4f11999b5da9f4",
       "builtins": [
         "zizmor",
         "agnix",
@@ -632,7 +632,7 @@
     },
     ".plumber.yaml": {
       "class": "owned",
-      "hash": "0a69675dbb911f94733c605ebe1f7f903868fcde004357c5603563a148d688c5",
+      "hash": "44b837197d06ae02c47bdaa689f74eb44559d0c301305766462b624da4605cc1",
       "builtins": [
         "plumber"
       ]

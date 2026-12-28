@@ -129,6 +129,7 @@ Commit the result, including `.scaffold/manifest.json` (what the runner knows it
 |---|---|---|
 | `ecosystem` | `"typescript"` | The language of the repository. `"rust"` renders the Rust Builtins (`rust-ci`, `rust-toolchain`, `cargo-deny`) and needs `toolchain`; `"typescript"`, `"python"` and `"go"` leave them out, so a repository that is not Rust needs no toolchain and writes no Rust file, no cargo entry in `dependabot.yml` and no Rust in `.mise.toml` and no `fmt` task in `mise.toml`. `"python"` and `"go"` reserve the value and render the same set as `"typescript"` for now. It also defaults `skills` and `binary` |
 | `toolchain` | unset | the Rust toolchain every file that names one uses. Required while a Rust Builtin is present, and refused with an ecosystem that is not `"rust"` |
+| `securitySettings` | all four `true` | the GitHub security settings the repository asks for: `privateVulnerabilityReporting`, `secretScanning`, `secretScanningPushProtection` and `dependabotAlerts`. It renders no file: `pantheon-scaffold settings` compares it with GitHub. Leave one out with `securitySettings { dependabotAlerts = false }`: `false` means the repository does not ask for it, so it is not compared and never turned off. `secretScanningPushProtection` needs `secretScanning`, so leaving out secret scanning leaves out both. A Preset can change it too |
 | `skills` | on for `"rust"`, off otherwise; needs `skillName` | adds `ci-audit-skill.yml`, and the skill lines of `.coderabbit.yaml` or `.pr_agent.toml`, `SECURITY.md` and the `agnix` files |
 | `skillGate` | `"regression"` | when `ci-audit-skill.yml` fails on the skill's grade. `"regression"` also grades the skill on the base commit (a pull request's base, or the commit a push moved from) and fails only when the grade is below B and lower than the base grade, or below B with no base grade (a new skill); a skill already below B that the change did not lower passes with a warning, and a drop that stays at B or above is a warning. `"floor"` fails on any grade below B, the bar before 0.5.3 |
 | `binary` | on for `"rust"`, off otherwise; needs `crateName` | adds `dist-workspace.toml`, `release-dist-check.yml`, `tag-release.sh`, the dist lint config, and the artifact-action ignore in `dependabot.yml` |
@@ -259,8 +260,62 @@ Work on a branch cut from an up-to-date main, with nothing uncommitted. The runn
 | `render` | writes what changed, refuses a hand edit | 3 refused |
 | `upgrade VERSION` | moves the pins, installs and locks the new runner, renders | see below |
 | `detach` | ends management, keeps every file | 0 |
+| `settings check`, `settings apply` | compares the repository's [GitHub security settings](#the-github-security-settings) with the ones the config asks for, or turns on what is missing | 0 match, 4 not on, 1 cannot tell |
 
 `ci-scaffold-check.yml` runs `check` on every pull request, so drift shows up in CI. A repository that never runs it, or edits the workflow, is not checked.
+
+### The GitHub security settings
+
+Four protections are settings of the repository on GitHub, not files, so `render` cannot write them. The config says which ones the repository asks for (`options.securitySettings`, all four unless you change it), and `settings` compares them with GitHub and can turn on what is missing.
+
+| Setting | What it does once it is on | Where GitHub has it |
+|---|---|---|
+| `privateVulnerabilityReporting` | anyone can report a vulnerability to you in private, which is what the rendered `SECURITY.md` asks them to do | public repositories |
+| `secretScanning` | GitHub looks for secrets, such as access tokens, in the files and the history, and opens an alert for each one | public repositories; a private one needs GitHub Secret Protection, a paid feature |
+| `secretScanningPushProtection` | GitHub refuses a push that contains a secret it recognises. It needs `secretScanning` | the same as `secretScanning` |
+| `dependabotAlerts` | GitHub opens an alert for each dependency with a known vulnerability. Renovate, where it may read the alerts, opens a pull request for each one at once: it does not wait for its `schedule` or count its hourly limit ([Renovate's documentation](https://docs.renovatebot.com/configuration-options/#vulnerabilityalerts)) | every repository |
+
+**Who can run it.** A person with the Admin role on the repository, on their own machine. Without that role GitHub hides three of the four settings, and the command says "cannot tell". If you do not have the role, ask the owner of the repository to run it.
+
+**Before you start** you need the GitHub CLI, `gh` ([cli.github.com](https://cli.github.com)), signed in to your own account: run `gh auth status`, and `gh auth login` if it says you are not signed in. If `GH_TOKEN` or `GITHUB_TOKEN` is set in your terminal, `gh` uses that token in place of your sign-in; a fine-grained token then needs the repository permission "Administration": read to compare, read and write to apply.
+
+1. In a terminal, go to the root of the repository's checkout. Its `origin` remote must be the repository on github.com: `git remote get-url origin` prints it. In a fork, `origin` is the fork, so the fork is what is compared.
+
+2. Compare. This changes nothing:
+
+   ```sh
+   mise x -- pantheon-scaffold settings check
+   ```
+
+   The first line names the repository. Then there is one line for each setting. If the last line starts with `settings ok`, you are done.
+
+3. List what would be turned on, and its effect. This changes nothing either:
+
+   ```sh
+   mise x -- pantheon-scaffold settings apply
+   ```
+
+4. Turn it on:
+
+   ```sh
+   mise x -- pantheon-scaffold settings apply --write
+   ```
+
+   Success is a last line that starts with `settings ok`. Running it again changes nothing.
+
+| The line says | It means | What to do |
+|---|---|---|
+| `on` | the setting is on | nothing |
+| `off` | it is off, and the config asks for it | `settings apply --write` |
+| `not asked` | the config sets it to `false`: it is not compared, and never turned off | nothing |
+| `not offered` | GitHub does not have it for this repository: private reporting on a private repository, or secret scanning without GitHub Secret Protection | get the feature, or set the options the line names to `false` in `.scaffold/config.pkl` |
+| `cannot tell` | GitHub did not say, and its answer follows. Usually you do not have the Admin role, or a token is used in place of your sign-in | run it as an administrator, without `GH_TOKEN` and `GITHUB_TOKEN` |
+| `refused`, after `--write` | GitHub did not accept the change, and its answer follows. The other settings still went ahead | an organisation policy can decide a setting: ask an owner of the organisation |
+| `accepted`, after `--write` | GitHub makes the change a little later | run `settings check` in a minute |
+
+`check` exits 0 when every wanted setting is on, 4 when one is off or not offered, and 1 when one cannot be told, which is never reported as a match. `apply` without `--write` exits 0, or 1 when a setting cannot be told; with `--write` it exits as `check` does, and 1 when GitHub refused a change. An archived repository is not changed.
+
+**No workflow does this for you.** Nothing notices a setting that somebody turns off later, so run `settings check` again when you want to know. The command refuses to run in a GitHub Actions job (exit 3) unless it is a private repository's own job, because anyone can read the log of a public one and would see which protection is missing ([ADR-0096](adr/0096-compare-and-turn-on-security-settings-with-the-persons-own-gh-sign-in.md)).
 
 ### Locking the actions
 
@@ -296,7 +351,45 @@ mise x -- pantheon-scaffold upgrade NEWVERSION --dry-run   # verifies and prints
 mise x -- pantheon-scaffold upgrade NEWVERSION
 ```
 
-It verifies the new release's attestation first, then rewrites the `amends` line, **every import of the package**, and the runner pin in one step, runs `mise install` and `mise lock`, and renders with the new runner. Success is the second command exiting 0, with the pins, the lock file and the rendered files updated; run `mise x -- pantheon-scaffold check scaffold.pkl` and expect exit 0, then commit. If `mise` fails, everything is put back. If the final render is refused, the pins stay updated: fix what it reports and run `render` again.
+It verifies the new release's attestation first, then rewrites the `amends` line, **every import of the package**, and the runner pin in one step, runs `mise install` and `mise lock`, and renders with the new runner. Success is the second command exiting 0, with the pins, the lock file and the rendered files updated; run `mise x -- pantheon-scaffold check` and expect exit 0, then commit. If `mise` fails, everything is put back. If the final render is refused, the pins stay updated: fix what it reports and run `render` again.
+
+**The first `Sync Labels` run deletes labels, and the deletion cannot be undone ([ADR-0028](adr/0028-record-the-kind-priority-and-effort-in-native-issue-types-and-fields.md), [#1034](https://github.com/pantheon-org/pantheon-scaffold/issues/1034)).** A repository that upgrades from a release without `.github/labels.retired.txt` gets that file, and the first `Sync Labels` run on `main` deletes every label it lists: `bug`, `enhancement`, `documentation`, `question`, `priority: now`, `priority: next`, `priority: later`, `effort: small`, `effort: half-day` and `effort: days`. GitHub removes a deleted label from every issue and pull request that carried it, and creating a label with the same name later does not put it back. The kind, priority and effort now live in the issue type and the Priority and Effort issue fields.
+
+To keep some of them, add a Preset **in the same pull request as the upgrade**, before that run. This one keeps `bug` and `enhancement`. Save it as `.scaffold/presets/keep-labels.pkl`, where `PKG` is the address your config amends, without `#/Config.pkl`:
+
+```pkl
+import "PKG#/GenFiles.pkl"
+import "PKG#/Presets.pkl"
+
+function apply(files: Mapping<String, GenFiles.GenFile>): Mapping<String, GenFiles.GenFile> =
+  Presets.amendFile(files, ".github/labels.retired.txt", (f) -> (f) {
+    content = f.content.replaceFirst("\nbug\n", "\n").replaceFirst("\nenhancement\n", "\n")
+  })
+```
+
+Then in `.scaffold/config.pkl` import it, list it in `presets { }` and pass your files through it ([presets.md](presets.md) has a worked example):
+
+```pkl
+import "presets/keep-labels.pkl" as keepLabels
+
+presets { "presets/keep-labels.pkl" }
+
+local allFiles = new Mapping {
+  ...Builtins.standardFiles(options)
+  ...Builtins.baseFiles(options)
+  ...Builtins.toolingFiles(options)
+  ...Builtins.miseFiles(options)
+  ...Builtins.hkFiles(options)
+}
+
+files = keepLabels.apply(allFiles)
+```
+
+Render, and check that `.github/labels.retired.txt` no longer lists the labels you keep. If your labels are already gone, a re-run cannot restore which issues carried them.
+
+**The agnix and ctxharness jobs file their issues with an issue type, not a retired label ([#1034](https://github.com/pantheon-org/pantheon-scaffold/issues/1034)).** Up to 0.13.0 they asked for the labels `bug` and `enhancement`, which `Sync Labels` deletes. They now set the type `Bug`, or `Task` for an agnix warning; an account that does not define the type gets the issue without one and a notice in the run log. `upgrade` re-renders the two scripts, `scan-analysis.yml` (or `scan-aislop.yml` and `ci-agent-docs.yml`) and the agnix action, and `check` exits 4 until they are committed. A Preset that sets `ISSUE_LABEL` or `WARNING_ISSUE_LABEL` still gets its label.
+
+**The config now says which GitHub security settings the repository asks for ([ADR-0096](adr/0096-compare-and-turn-on-security-settings-with-the-persons-own-gh-sign-in.md), [#1000](https://github.com/pantheon-org/pantheon-scaffold/issues/1000)).** Private vulnerability reporting, secret scanning, push protection and Dependabot alerts are asked for unless you say otherwise. `upgrade` changes no file and no setting for this, and the render it runs names the command. When it suits you, an administrator runs `mise x -- pantheon-scaffold settings check`, then `settings apply --write` if something is off: see [the GitHub security settings](#the-github-security-settings). To leave one out, set it to `false`, for example `securitySettings { dependabotAlerts = false }` in `options`. An older package does not know the option, so take `securitySettings` out of your config before you roll back.
 
 **A Rust library's `SECURITY.md` no longer names another repository's crates ([ADR-0094](adr/0094-replace-an-unedited-seed-that-was-seeded-with-a-wrong-text-on-render.md), [#997](https://github.com/pantheon-org/pantheon-scaffold/issues/997)).** Up to 0.12 a repository with `ecosystem = "rust"` and `binary = false` was given the text of `pantheon-agentic-harness-dev-kit`, whose scope is the crates `pahdk-core` and `pahdk-install`. The text is now true of any repository.
 
@@ -515,15 +608,7 @@ A later release does this in one run, also from 0.9.0, so you can go straight to
 
 **From 0.4.2 `.plumber.yaml` trusts one more action.** Plumber reported ISSUE-713, "action comes from an unauthorized source", for `jdx/mise-action` (used by `scaffold-check.yml`, `dist-check.yml` and `upgrade.yml`) on every repository that renders the `plumber` Builtin. The `trustedGithubActions` list gains one line, `jdx/mise-action`, trusted by name; the SHA pin stays enforced by `actionsMustBePinnedByCommitSha` and `Pins.pkl`. `upgrade` re-renders the file with that one-line diff, and `check` exits 4 until the repository commits it (a repository that has not upgraded sees no drift). A Preset that replaces the list keeps the alerts and gets no diff.
 
-**Going from 0.4.x to 0.5.2, in order.** 0.5.0 is on the known-bad list (its release verification failed) and 0.5.1 stayed a pre-release, so go to 0.5.2, the first stable 0.5 release, which carries the same package changes. 0.5.0 has three breaking changes (`ecosystem`, the mise file split and `Builtins.plumber(options)`), and every Rust repository meets the first one. This sequence was run on scratch copies of the four `pantheon-org` consumers; each paragraph below says more about one change.
-
-1. Run `mise x -- pantheon-scaffold upgrade 0.5.2`. It moves the pins, then the final render fails with `options.toolchain is set but options.ecosystem is "typescript"`. The pins stay updated.
-2. Add `ecosystem = "rust"` beside `toolchain` in `scaffold.pkl`. If it calls `Builtins.plumber()` or `Builtins.conventionalCommits()` itself, pass `options` to them.
-3. Run `mise x -- pantheon-scaffold render scaffold.pkl`. It creates `.mise.toml`, re-renders the changed workflows and reports `seed-kept mise.toml`.
-4. Remove from `mise.toml` what `.mise.toml` now owns: the scaffold's `[tools]` pins (the runner pin included), `[settings]`, `[env]` `HK_MISE` and `[hooks]`. Keep the tools and tasks that are your own. Delete `.mise/conf.d/repo.toml`: the render no longer lists it.
-5. Run `mise lock`, then `mise x -- pantheon-scaffold check scaffold.pkl` (exit 0), and commit everything in one pull request.
-
-A repository with a `.coderabbit.yaml` keeps CodeRabbit (see below), and `conventional-commits.yml` moves to `pull_request`. The weekly `upgrade-scaffold.yml` cannot do this upgrade alone: the render in step 1 fails, so its run goes red and opens no pull request.
+**Going from 0.4.x.** A repository on 0.4.x needs three settings before `upgrade`, and a few edits after it: follow [Upgrading from 0.4.x](#upgrading-from-04x).
 
 **From 0.5.0 `rust-ci.yml` gains a step and `.plumber.yaml` trusts one more action.** `rust-ci` had no cache, so every run compiled every dependency from cold. It now has a `Cache cargo` step after the toolchain install, `Swatinem/rust-cache` pinned by commit in `Pins.pkl`, so `update-pins` keeps it current; nothing else in the job changes and the step needs no option. Plumber blocks an action that is not on its list, so the `trustedGithubActions` list of a Rust repository gains one line, `Swatinem/rust-cache` (a repository that is not Rust renders no `rust-ci` and gets no new line). `upgrade` re-renders both files, and `check` exits 4 until the repository commits them. A repository that leaves `rust-ci` out with `without` still gets the one `.plumber.yaml` line, and no workflow change. A Preset that replaces the trusted list keeps its own list and must add the action, or Plumber reports ISSUE-713 on the first run that uses it. The cache key holds the runner OS, so a repository that builds on several platforms needs no change.
 
@@ -611,6 +696,40 @@ function apply(files: Mapping<String, GenFiles.GenFile>): Mapping<String, GenFil
 ```
 
 Leave out the `.github/renovate.json5` part if the repository uses Dependabot. Success is `check` exiting 0 with `archive/**` back in both files.
+
+### Upgrading from 0.4.x
+
+Use this when your runner pin is `0.4.something` and sits in `mise.toml`. You can go straight to the newest release; the steps in between are not needed. The commands below write it as `NEWVERSION`.
+
+These steps were run on a copy of `pantheon-agentic-harness-dev-kit` at 0.4.2, going to 0.13.0, with the release served from a local mirror and the attestation check replaced by a stub. So the download and the attestation were not exercised, and no GitHub Actions run was made.
+
+Start in a clean checkout, on a new branch, with the old runner still installed (`mise x -- pantheon-scaffold --version` prints `0.4.` something).
+
+1. **Add three settings** to `options` in `scaffold.pkl`, then commit. The 0.4 runner reads the new release before it moves a pin, and it cannot evaluate the parts that work these out by themselves.
+
+   ```pkl
+   ecosystem = "rust"          // or "typescript"; a repository with a `toolchain` is "rust"
+   reviewBot = "coderabbit"    // keeps an existing .coderabbit.yaml; without that file use "pr-agent"
+   updater = "dependabot"      // or "renovate"
+   ```
+
+   If a setting is missing, `upgrade` changes nothing and fails: `options.toolchain is set but options.ecosystem is "typescript"` means `ecosystem`, `Refusing to read resource prop:scaffold.coderabbitYaml` means `reviewBot`, and `prop:scaffold.renovateConfig` means `updater`.
+
+2. **Run `mise x -- pantheon-scaffold upgrade NEWVERSION`.** It moves the pins and runs the new runner to render. With 0.13.0 the render refuses with exit 3 because the pin it just moved leaves `mise.toml` modified ([#1036](https://github.com/pantheon-org/pantheon-scaffold/issues/1036)); the pins stay moved. A release with that fix renders in one go.
+
+3. **If the render was refused,** commit what `upgrade` changed (`git commit -am "chore: move the scaffold pins"`), then run `mise x -- pantheon-scaffold render scaffold.pkl`. Success is exit 0 with a `written` count. The config moves to `.scaffold/config.pkl`, and `deny.toml`, the release-please files and other tool configs move under `.github/`.
+
+4. **Commit everything,** new files included (`git add -A`).
+
+5. **Trim `mise.toml`.** Delete the `[tools]`, `[settings]`, `[env]` and `[hooks]` tables, which `.mise.toml` now owns. First copy any tool or setting of your own into `.mise/conf.d/`. Keep your `[tasks.*]`.
+
+6. **Delete `.mise/conf.d/repo.toml`** if it lists no tool of your own: `git rm .mise/conf.d/repo.toml`.
+
+7. **Replace `hk.pkl`** with the seeded one, as [One-off: `hk.pkl`](#one-off-hkpkl) says.
+
+8. **Run `mise lock`,** then `mise x -- pantheon-scaffold check`, with no file name, because the config has moved. Success is exit 0. Commit, and open one pull request.
+
+Also update your own documentation where it names `mise.toml` for tool versions, or the old workflow files (`rust-ci.yml` is now `ci-testing.yml`, `cargo-deny.yml` is `scan-cargo-deny.yml`). The weekly upgrade workflow cannot do this upgrade: its run fails and opens no pull request.
 
 ## Releasing with release-please
 
@@ -795,6 +914,7 @@ common causes:
 
 ## What the package does not do
 
+- It does not watch the repository's security settings. `settings check` compares them when a person runs it, `settings apply` turns on only the four it knows, and neither turns one off. Dependabot security updates and code scanning are not among them.
 - It does not write `release.yml` (it checks it, with `binary`).
 - It does not manage your source, your `Cargo.toml` or your branch rules. `options.rulesets` compares the files you keep under
   `.github/rulesets/` with the live rulesets and only warns: applying a ruleset stays a change in the repository's settings.
@@ -826,6 +946,7 @@ A claim in this guide, and the test or the proof line that shows it. A path is a
 | `upgrade` verifies the attestation, moves the amends line, every import and the pin, and puts everything back if mise fails | `crates/scaffold-core/src/upgrade.rs`, `crates/scaffold-cli/tests/upgrade.rs`; Report, wave B and wave D |
 | `upgrade` of a repository that renders `mise.toml` succeeds without `--force` | `crates/scaffold-core/src/upgrade.rs` (its `mise.toml` and manifest cases); Report, wave D (0.1.3 to 0.1.5, exit 0, both clones) |
 | Rolling back is two steps and ends byte for byte at the old render | Report, wave B ("pin-back"), [runner-upgrade.md](runner-upgrade.md) |
+| `settings check` never reports a match it could not verify, and `settings apply` changes nothing without `--write` and turns nothing off | `crates/scaffold-core/src/settings/tests.rs`, `crates/scaffold-cli/tests/settings.rs` (against a fake `gh`; not run against GitHub in CI) |
 | `detach` keeps every file, and a `git revert` restores the management | `crates/scaffold-core/src/detach.rs`; Report, wave B ("detach, then a git revert") |
 | A known-bad version produces a warning, and a refusal with `--strict` | `crates/scaffold-core/src/knownbad.rs` and `crates/scaffold-core/src/preflight.rs` (their tests), [runner-lifecycle.md](runner-lifecycle.md) |
 | Releases 0.1.0 to 0.1.4, and 0.5.0, are on the known-bad list | `known-bad.json`, which `crates/scaffold-core/src/knownbad.rs` compiles in as the bundled list |

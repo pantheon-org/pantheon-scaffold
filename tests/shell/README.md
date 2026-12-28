@@ -31,6 +31,8 @@ The suite needs `git`, `jq`, `tar` and mikefarah `yq` v4 on the `PATH`; GitHub-h
 
 `tests/shell/bot-pr-failures-workflow.bats` tests no script file either: it reads `.github/workflows/repo-bot-pr-failures.yml` with `yq` and fails when its `workflow_run` list misses a workflow with a `pull_request` trigger, or when a job holds more scopes than its part needs ([docs/bot-pr-failures.md](../../docs/bot-pr-failures.md)). Like `tool-download.bats`, it skips when `yq` is not installed.
 
+`pkl/Builtins/sync-labels/tests/retired-labels.bats` tests no script file either: it reads the Builtins' Pkl modules and assets and fails when one of them still uses a label that `labels.retired.txt` deletes.
+
 ## A script that lives in a guide
 
 `tests/shell/retry-runnerless-workflow.bats` reads `repo-retry-runnerless.yml` and `repo-rerun-checkbox.yml` with `yq`: the token scopes, the workflows offered an outage comment, and the condition that starts the checkbox workflow ([docs/ci-outage-retry.md](../../docs/ci-outage-retry.md)).

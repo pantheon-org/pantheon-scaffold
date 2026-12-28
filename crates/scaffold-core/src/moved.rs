@@ -85,11 +85,13 @@ fn present(contract: &Contract, root: &Path) -> Vec<(String, &'static str, Strin
         .collect()
 }
 
-/// One warning for each separate file that is still there beside the merged file that runs the same tool.
+/// One warning for each separate file that is still there beside the merged file that runs the same tool. `deleting` names the
+/// files the render at hand deletes, which a dry run still finds on disk.
 #[must_use]
-pub fn warnings(contract: &Contract, root: &Path) -> Vec<String> {
+pub fn warnings(contract: &Contract, root: &Path, deleting: &[&str]) -> Vec<String> {
     present(contract, root)
         .into_iter()
+        .filter(|(path, ..)| !deleting.contains(&path.as_str()))
         .map(|(path, builtin, merged)| {
             format!(
                 "{path} is still there, and {merged} now runs {builtin}, so it runs twice. Move what you changed into a Preset, then `git rm {path}`, or add it to duplicateIgnore in the options of the scaffold config (docs/adopting.md#upgrading)"
@@ -141,32 +143,48 @@ mod tests {
     fn a_moved_file_beside_the_merged_one_is_warned_about() {
         let dir = tempfile::tempdir().unwrap();
         put(dir.path(), ZIZMOR, "x");
-        let found = warnings(&contract(json!({})), dir.path());
+        let found = warnings(&contract(json!({})), dir.path(), &[]);
         assert_eq!(found.len(), 1);
         assert!(found[0].starts_with(&format!("{ZIZMOR} is still there, and .github/workflows/scan-analysis.yml now runs zizmor, so it runs twice.")), "{found:?}");
     }
 
     #[test]
+    fn a_file_the_render_is_about_to_delete_is_not_warned_about() {
+        let dir = tempfile::tempdir().unwrap();
+        put(dir.path(), ZIZMOR, "x");
+        assert!(warnings(&contract(json!({})), dir.path(), &[ZIZMOR]).is_empty());
+        assert_eq!(
+            warnings(&contract(json!({})), dir.path(), &["other.yml"]).len(),
+            1
+        );
+    }
+
+    #[test]
     fn nothing_is_said_when_the_file_is_gone_ignored_or_still_rendered() {
         let dir = tempfile::tempdir().unwrap();
-        assert!(warnings(&contract(json!({})), dir.path()).is_empty());
+        assert!(warnings(&contract(json!({})), dir.path(), &[]).is_empty());
         put(dir.path(), ZIZMOR, "x");
         for ignore in [ZIZMOR, "*"] {
             assert!(
-                warnings(&contract(json!({"duplicateIgnore": [ignore]})), dir.path()).is_empty()
+                warnings(
+                    &contract(json!({"duplicateIgnore": [ignore]})),
+                    dir.path(),
+                    &[]
+                )
+                .is_empty()
             );
         }
         let rendered = contract(
             json!({"files": [{"path": ZIZMOR, "class": "owned", "mode": "0644", "content": "x", "builtins": ["zizmor"]}]}),
         );
-        assert!(warnings(&rendered, dir.path()).is_empty());
+        assert!(warnings(&rendered, dir.path(), &[]).is_empty());
     }
 
     #[test]
     fn a_file_whose_tool_the_merged_workflow_does_not_run_is_not_moved() {
         let dir = tempfile::tempdir().unwrap();
         put(dir.path(), workflow_path!("scan-agnix.yml"), "x");
-        assert!(warnings(&contract(json!({})), dir.path()).is_empty());
+        assert!(warnings(&contract(json!({})), dir.path(), &[]).is_empty());
         assert!(replacement(&contract(json!({})), workflow_path!("ci.yml")).is_none());
     }
 

@@ -18,7 +18,7 @@ local const tools: Dynamic = new {
   `Plumber Score` { report = true }
   ctxharness { hint = "the agent docs name something that no longer holds"; report = true }
   betterleaks { report = true }
-  `Scaffold check` { hint = "run `pantheon-scaffold render scaffold.pkl` and commit the result"; report = true }
+  `Scaffold check` { hint = "run `pantheon-scaffold render` and commit the result"; report = true }
 }
 
 /// The agent-policy gate. It runs on `workflow_run`, so its verdict is read as the commit status of the same name, and its run has no

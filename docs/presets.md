@@ -251,7 +251,7 @@ Editing a Preset is how you change what is rendered: edit it and run `render`. I
 
 ## This repository's own Presets
 
-`pantheon-scaffold` is rendered by its own scaffold: `.scaffold.pkl` at the root, with ten Presets in `presets/`. They import the package in this checkout by a relative path, so `upgrade` has nothing to move in them.
+`pantheon-scaffold` is rendered by its own scaffold: `.scaffold.pkl` at the root, with fifteen Presets in `presets/`. They import the package in this checkout by a relative path, so `upgrade` has nothing to move in them.
 
 | Preset | What it does |
 |---|---|
@@ -262,7 +262,9 @@ Editing a Preset is how you change what is rendered: edit it and run `render`. I
 | `presets/checks-summary.pkl` | Adds `arbitre`, this repository's own advisory workflow, to the workflows the checks notice reads (`amendJob`, `amendStep`), so a finding on a line a pull request adds or changes is listed. |
 | `presets/claude-hooks.pkl` | Adds the issue-session plugin's Claude Code hooks to the rendered `.claude/settings.json`: it parses the Builtin's JSON with `pkl:json` and renders it again with a `hooks` key (`amendFile`, [ADR-0067](adr/0067-hold-each-agent-session-to-one-issue-with-a-typescript-plugin.md)). |
 | `presets/gitignore.pkl` | Adds this repository's own entries to the rendered `.gitignore`, among them `!.opencode/`, so the plugins stay tracked where a global ignore file leaves `.opencode/` out (`amendFile`). |
+| `presets/issue-forms.pkl` | Adds a question to the **Proposed change** field of the rendered enhancement form: how this repository and its consumers will each use the feature. The render fails when the Builtin's wording moves and the question no longer has a place (`amendFile`). |
 | `presets/labels.pkl` | Adds this repository's own `tech-debt` label to the rendered `.github/labels.txt`, leaving the Builtin unchanged for consumers (`amendFile`). |
+| `presets/own-actions.pkl` | Adds the composite actions this repository's hand-written workflows share, under `.github/actions/`, and turns Renovate off for them (`amendFile`). |
 | `presets/own-deny.pkl` | Drops the Builtin's `.github/deny.toml`, because this repository keeps its own licence list (a filter). |
 | `presets/own-layout.pkl` | Writes the files a consumer gets under `.github/` at the root, because this repository keeps its root layout ([ADR-0064](adr/0064-leave-the-packages-own-repository-out-of-the-scaffold-layout.md)). |
 | `presets/renovate.pkl` | Turns Renovate off for this repository's test-only crates (`crates/scaffold-features/**`, `crates/scaffold-package-tests/**`), its Cucumber fixture projects (`features/projects/**`) and Cargo `dev-dependencies`, which the Builtin's fixture exclusions do not name. It also adds a custom manager for each of `fnox` and `age` in the `#MISE tools=` header of the script in `docs/guides/fnox-github-app-token.md`, groups each tool's `mise.toml` and header updates into one pull request, and strips the `v` from fnox's release tags, so a bump keeps the two pins equal. It turns on Renovate-based automerge as well: Renovate merges each of its pull requests itself once the required checks pass, with `platformAutomerge` off because the repository does not allow GitHub's auto-merge (`amendFile`). |

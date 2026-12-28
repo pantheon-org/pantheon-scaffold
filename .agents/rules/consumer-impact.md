@@ -23,6 +23,13 @@ A change that reaches consumers ships with all three of these, in the same relea
 A change that is purely additive and off by default (it renders nothing until a consumer opts in) needs none of
 the three. It still answers the question.
 
+## Design a feature for this repository and for consumers
+
+A new feature is designed as a Builtin that this repository switches on in its own scaffold config and a consumer can
+switch on too. What is specific to one repository goes in a Preset there. The Builtin is off by default, unless its
+issue says why not. A feature that cannot be a Builtin, such as a runner command, or that serves only one repository,
+such as release tooling, says why in its issue.
+
 ## Where the answer is written
 
 - **Every `Bug`, `Feature` and `Task` issue** has a `## Consumer impact` section. It either says how the three are

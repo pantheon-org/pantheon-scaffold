@@ -95,6 +95,9 @@ issue's own wording. The full checklist is in
 - **Consumer impact.** A `Bug`, `Feature` or `Task` that reaches `pkl/`, the runner or the
   package answers whether consumers are affected, and how enforcement, warning and migration
   work. `None: <reason>` is an answer; a missing section is not.
+- **Use here and by consumers.** An issue that adds a feature says how this repository and its
+  consumers will each use it, as "Design a feature for this repository and for consumers" in
+  `.agents/rules/consumer-impact.md` asks. No answer is a gap: ask before any design is settled.
 - **Access and decisions.** Nothing needed to do the work (a credential, environment, owner
   decision or external answer) is missing.
 

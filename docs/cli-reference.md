@@ -386,3 +386,58 @@ Move issues whose readiness field reads Ready to the first planned native Status
 - **`--from <FIELD>`** — The readiness field whose Ready issues move
 - **`--apply`** — Move them, rather than list what would move
 - **`-h --help`** — Print help
+
+## `pantheon-scaffold settings`
+
+- **Usage:** `pantheon-scaffold settings <SUBCOMMAND>`
+
+Compare or turn on the GitHub security settings the config asks for
+
+### Flags
+- **`-h --help`** — Print help
+
+## `pantheon-scaffold settings check`
+
+- **Usage:** `pantheon-scaffold settings check [FLAGS] [SCAFFOLD_PKL]`
+
+Compare the settings with GitHub, changing nothing
+
+### Arguments
+- **`[SCAFFOLD_PKL]`** — The scaffold config to read; default the one in --root
+
+### Flags
+- **`--root <DIR>`** — Repository root to work in
+
+- **`--cache-dir <DIR>`** — Package evaluation cache folder
+
+- **`--allow-local-package <DIR>`** — Let pkl read files under this local package folder
+
+- **`--attempts <N>`** — How many times a network fetch is tried
+
+  **Default:** `3`
+
+- **`-h --help`** — Print help
+
+## `pantheon-scaffold settings apply`
+
+- **Usage:** `pantheon-scaffold settings apply [FLAGS] [SCAFFOLD_PKL]`
+
+List the missing settings, or turn them on with --write
+
+### Arguments
+- **`[SCAFFOLD_PKL]`** — The scaffold config to read; default the one in --root
+
+### Flags
+- **`--write`** — Turn the missing settings on, rather than list them
+
+- **`--root <DIR>`** — Repository root to work in
+
+- **`--cache-dir <DIR>`** — Package evaluation cache folder
+
+- **`--allow-local-package <DIR>`** — Let pkl read files under this local package folder
+
+- **`--attempts <N>`** — How many times a network fetch is tried
+
+  **Default:** `3`
+
+- **`-h --help`** — Print help

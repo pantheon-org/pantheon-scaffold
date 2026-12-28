@@ -7,7 +7,7 @@ use scaffold_core::relocate::NEW_CONFIG;
 use super::adopt::{Prepared, evaluate_text, prepare, write_new};
 use super::migrate_json;
 use super::telemetry::show_first_report;
-use super::{EXIT_OK, EXIT_REFUSED, EXIT_USAGE, Env, Flags, Io};
+use super::{EXIT_OK, EXIT_REFUSED, EXIT_USAGE, Env, Flags, Io, say_settings_hint};
 
 struct Migration {
     flags: Flags,
@@ -629,6 +629,9 @@ impl Migration {
                 io,
             );
         }
+        if code == EXIT_OK && self.flags.write {
+            say_settings_hint(&self.contract, io);
+        }
         Ok(code)
     }
 }
@@ -673,6 +676,38 @@ fn accept_drifted(flags: &Flags, paths: &[&str], io: &mut Io) -> Result<Vec<Stri
 mod tests {
     use super::*;
     use crate::testutil::{go, here, package};
+
+    #[test]
+    fn a_written_migrate_ends_by_naming_the_settings_check_and_a_dry_run_does_not() {
+        for (extra, named) in [
+            (&["--write"][..], true),
+            (&["--write", "--telemetry"], true),
+            (&[], false),
+            (&["--json"], false),
+        ] {
+            let dir = tempfile::tempdir().expect("a folder");
+            let (package, root) = (package(), dir.path().display().to_string());
+            let mut items = vec![
+                "migrate",
+                "--root",
+                &root,
+                "--allow-local-package",
+                &package,
+            ];
+            items.extend_from_slice(extra);
+            let (code, out, err) = go(&items, &here());
+            assert_eq!(code, EXIT_OK, "{err}");
+            assert_eq!(
+                out.lines()
+                    .last()
+                    .unwrap()
+                    .starts_with("Security settings: "),
+                named,
+                "{extra:?}: {out}"
+            );
+            assert_eq!(out.contains("settings check"), named, "{extra:?}: {out}");
+        }
+    }
 
     #[test]
     fn migrate_shows_the_report_only_after_a_write_that_turned_telemetry_on() {

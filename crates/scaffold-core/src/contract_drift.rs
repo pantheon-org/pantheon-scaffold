@@ -15,7 +15,8 @@ use serde_json::{Map, Value, json};
 
 use crate::contract::{
     BuiltinTools, Contract, ContractFile, Deprecation, EscapeHatch, FileClass, FileMove, Mode, Pin,
-    Requires, SCHEMA, SUPPORTED_SCHEMA_VERSION, SecurityBuiltin, WorkflowRename, parse_contract,
+    Requires, SCHEMA, SUPPORTED_SCHEMA_VERSION, SecurityBuiltin, SecuritySettings, WorkflowRename,
+    parse_contract,
 };
 
 fn schema() -> Value {
@@ -158,6 +159,15 @@ fn builtin_tools() -> BuiltinTools {
     }
 }
 
+fn security_settings() -> SecuritySettings {
+    SecuritySettings {
+        private_vulnerability_reporting: true,
+        secret_scanning: true,
+        secret_scanning_push_protection: false,
+        dependabot_alerts: true,
+    }
+}
+
 fn bare_builtin_tools() -> BuiltinTools {
     BuiltinTools {
         name: "aislop".to_owned(),
@@ -199,6 +209,7 @@ fn maximal() -> Contract {
             from: "Cargo Deny".to_owned(),
             to: "Scan: cargo-deny".to_owned(),
         }]),
+        security_settings: Some(security_settings()),
     }
 }
 
@@ -221,6 +232,7 @@ fn minimal() -> Contract {
         deprecations: None,
         moves: None,
         renamed_workflows: None,
+        security_settings: None,
     }
 }
 
@@ -268,6 +280,13 @@ fn every_nested_object_is_the_rust_type_that_serializes_it() {
         tools,
         &to_value(&builtin_tools()),
         &to_value(&bare_builtin_tools()),
+    );
+    let settings = &s["properties"]["securitySettings"];
+    assert_object(
+        "securitySettings",
+        settings,
+        &to_value(&security_settings()),
+        &to_value(&security_settings()),
     );
 }
 
@@ -333,7 +352,8 @@ fn the_schema_accepts_the_document_the_rust_types_write_and_the_rust_types_read_
 #[test]
 fn every_object_level_refuses_an_unknown_key() {
     let s = schema();
-    let nodes: [(&str, &Value); 7] = [
+    let nodes: [(&str, &Value); 8] = [
+        ("securitySettings", &s["properties"]["securitySettings"]),
         ("moves[]", &s["properties"]["moves"]["items"]),
         ("#", &s),
         ("files[]", &s["properties"]["files"]["items"]),

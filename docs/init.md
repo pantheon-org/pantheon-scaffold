@@ -40,7 +40,7 @@ Both toggles are written out in `.scaffold/config.pkl` (`skills = false`, `binar
 1. Picks the release and verifies it, as above. Any failure stops here with exit 1 and nothing is written.
 2. Builds the text of `.scaffold/config.pkl` and evaluates it against the package, in a scratch folder, so the package itself says what it would render.
 3. Dry run: prints the config and the list of files the render would write, then `dry run: init would write .scaffold/config.pkl and N file(s). Run again with --write to write them.`
-4. With `--write`: writes `.scaffold/config.pkl` (never over an existing one), then renders. A failure after that removes `.scaffold/config.pkl` again.
+4. With `--write`: writes `.scaffold/config.pkl` (never over an existing one), then renders. A failure after that removes `.scaffold/config.pkl` again. Its last line names `pantheon-scaffold settings check`, which compares the repository's GitHub security settings with the ones the config asks for ([adopting.md](adopting.md#the-github-security-settings)); no call to GitHub is made for it.
 
 Before it builds the config, it looks at the root for a linter or formatter the project already uses. A tool the scaffold has a Builtin for (markdownlint, Biome) turns that option on in the generated `scaffold.pkl` (`markdownlint = true`, which leaves `rumdl` out, and `biome = true`), and each tool found is listed as a `tool` line; see [migrate.md](migrate.md#tools-the-repository-already-uses). It also looks for an agent skill: one `skills/<name>/SKILL.md` sets `skills = true` and `skillName = "<name>"`, several are a usage error until `--skills --skill-name` names one, and a skill under `.agents/skills/` is only reported ([migrate.md](migrate.md#skills-the-repository-ships)).
 

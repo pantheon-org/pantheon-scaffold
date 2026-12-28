@@ -53,7 +53,7 @@ It is not part of the pre-commit hook: it takes longer than a hook should.
 
 `post-onboarding-report.bats` runs the other scripts of that skill (the precondition, the rendering and the posting of a report) with a stubbed `gh`.
 
-`project-retrospective.bats` runs the scripts of the `project-retrospective` skill (`.agents/skills/project-retrospective/scripts/`) against the skill's own template and schema, with a stubbed `gh` and a throwaway repository, and needs mikefarah `yq`. One test compares its schema checker with the one of `onboarding-report`: each skill carries its own copy, so a fix to one has to reach the other.
+`project-retrospective.bats` runs the scripts of the `project-retrospective` skill (`.agents/skills/project-retrospective/scripts/`) against the skill's own templates and schemas, for the full report and the release review, with a stubbed `gh` and a throwaway repository, and needs mikefarah `yq`. One test compares its schema checker with the one of `onboarding-report`: each skill carries its own copy, so a fix to one has to reach the other. The rules that only this skill has sit between the two parts that are compared.
 
 ## What a test may use
 

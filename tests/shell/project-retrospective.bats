@@ -9,8 +9,28 @@ setup() {
   cp "$SKILL/assets/templates/retrospective.yaml" report.yaml
 }
 
+# review: a release review in review.yaml, beside the report it follows.
+review() {
+  cp "$SKILL/assets/templates/release-review.yaml" review.yaml
+  cp report.yaml retrospective.yaml
+}
+
 # edit <jq filter>: changes the report. JSON is YAML, and yq's own edit can misplace the template's comments.
-edit() { yq -o=json '.' report.yaml | jq "$1" > edited && mv edited report.yaml; }
+edit() { edit_file report.yaml "$1"; }
+edit_file() { yq -o=json '.' "$1" | jq "$2" > edited && mv edited "$1"; }
+
+# refused <file> <text>: the validator refuses the file and says why.
+refused() {
+  run "$SKILL/scripts/validate-retrospective.sh" "$1"
+  [ "$status" -eq 1 ] || { echo "status $status: $output" >&2; return 1; }
+  assert_output_has "$2"
+}
+
+# accepted <file>
+accepted() {
+  run "$SKILL/scripts/validate-retrospective.sh" "$1"
+  [ "$output" = "$1: valid" ] || { echo "$output" >&2; return 1; }
+}
 
 # keep_stdout <command...>: runs it with standard error in err.txt, so $output is the JSON alone.
 keep_stdout() { "$@" 2> err.txt; }
@@ -71,12 +91,195 @@ keep_stdout() { "$@" 2> err.txt; }
 
 @test "validate: its checker is the one of the onboarding-report skill" {
   # Each skill is self-contained, so the checker exists twice. A fix to one has to reach the other.
-  checker() { sed -n "/^known='/,/^echo /p" "$1" | sed 's/validate-[a-z]*:/validate:/'; }
+  # This skill checks more rules between the checker and the lines that print the problems, so the two parts are compared.
+  checker() { sed -n -e "/^known='/,/^problems=/p" -e '/^if \[ -n "$problems"/,/^echo /p' "$1" | sed 's/validate-[a-z]*:/validate:/'; }
   checker "$SKILL/scripts/validate-retrospective.sh" > here.txt
   checker "$REPO_ROOT/.agents/skills/onboarding-report/scripts/validate-report.sh" > there.txt
-  [ -s here.txt ]
+  assert_file_has here.txt "def check("
+  assert_file_has here.txt "exit 1"
   run diff there.txt here.txt
   [ "$status" -eq 0 ]
+}
+
+# --- validate-retrospective.sh, a release review
+
+@test "review: the template is valid, also where it lies" {
+  review
+  accepted review.yaml
+  run "$SKILL/scripts/validate-retrospective.sh" "$SKILL/assets/templates/release-review.yaml"
+  [ "$status" -eq 0 ]
+}
+
+@test "review: its own schema is used, and the full report's fields are refused" {
+  review
+  edit_file review.yaml '.figures = {} | del(.release)'
+  refused review.yaml ".release is missing"
+  assert_output_has ".figures is not a field of the report"
+}
+
+@test "review: an unknown kind is refused, null included" {
+  review
+  edit_file review.yaml '.kind = "sprint-review"'
+  refused review.yaml ".kind"
+  edit_file review.yaml '.kind = null'
+  refused review.yaml ".kind"
+}
+
+@test "review: a document that is not an object is refused" {
+  echo "- a" > list.yaml
+  refused list.yaml "must be of type object"
+}
+
+@test "review: five issues in the next round are the most" {
+  review
+  edit_file review.yaml '.next_round = [range(1; 6) as $n | {action: "Action \($n)", why: "w", priority: "Low", issue: $n, decision: "proposed"}]'
+  accepted review.yaml
+  edit_file review.yaml '.next_round += [.next_round[0]]'
+  refused review.yaml ".next_round has 6 items, and the most is 5"
+}
+
+@test "review: three new issues are the most, and one filed since still counts" {
+  review
+  edit_file review.yaml '.next_round = [range(1; 4) as $n | {action: "Action \($n)", why: "w", priority: "Low", issue: null, search: "words", decision: "proposed"}]'
+  accepted review.yaml
+  edit_file review.yaml '.next_round += [.next_round[0] | .issue = 9]'
+  refused review.yaml ".next_round has 4 new issues, and the most is 3"
+}
+
+@test "review: a new issue names the search that found none" {
+  review
+  edit_file review.yaml '.next_round = [{action: "a", why: "w", priority: "Low", issue: null, decision: "proposed"}]'
+  refused review.yaml ".next_round.0 is new, but names no search"
+}
+
+@test "review: a dropped action needs a reason" {
+  review
+  edit_file review.yaml '.last_round.actions[0] |= (.status = "dropped" | del(.reason, .evidence))'
+  refused review.yaml ".last_round.actions.0 is dropped without a reason"
+  edit_file review.yaml '.last_round.actions[0].reason = "Not worth its cost."'
+  accepted review.yaml
+}
+
+@test "review: a done action needs evidence" {
+  review
+  edit_file review.yaml '.last_round.actions[0] |= (.status = "done" | del(.evidence))'
+  refused review.yaml ".last_round.actions.0 is done without evidence"
+}
+
+@test "review: an open action of the last report that is not accounted for is refused, and a done one is not asked for" {
+  review
+  edit_file retrospective.yaml '.actions += [{action: "Sort the output.", why: "w", status: "open", issue: 4}, {action: "Old news.", why: "w", status: "done", issue: 3}]'
+  refused review.yaml "open in retrospective.yaml and not accounted for: Sort the output."
+  [[ "$output" != *"Old news."* ]]
+  edit_file review.yaml '.last_round.actions += [{action: "Sort the output.", status: "open", issue: 4}]'
+  accepted review.yaml
+}
+
+@test "review: an open action of the last review that is not accounted for is refused" {
+  review
+  mv review.yaml 2026-12-28-release-review-0.12.0.yaml
+  cp "$SKILL/assets/templates/release-review.yaml" 2026-12-30-release-review-0.13.0.yaml
+  edit_file 2026-12-30-release-review-0.13.0.yaml '.last_round = {report: "2026-12-28-release-review-0.12.0.yaml", actions: []}'
+  refused 2026-12-30-release-review-0.13.0.yaml "not accounted for: $(yq '.next_round[0].action' "$SKILL/assets/templates/release-review.yaml")"
+}
+
+@test "review: the last report must be there, readable and another file" {
+  review
+  rm retrospective.yaml
+  refused review.yaml "retrospective.yaml, the last report, is not beside this one"
+  echo "note: not a report" > retrospective.yaml
+  refused review.yaml "the open actions of retrospective.yaml could not be read"
+  : > retrospective.yaml
+  refused review.yaml "the open actions of retrospective.yaml could not be read"
+  edit_file review.yaml '.last_round.report = "review.yaml"'
+  refused review.yaml "names itself as the last report"
+  edit_file review.yaml '.last_round.report = "../retrospective.yaml"'
+  refused review.yaml ".last_round.report does not match"
+}
+
+@test "review: a newer report in the folder than the one it names is refused, and so is naming none" {
+  review
+  mv retrospective.yaml 2026-12-01-retrospective.yaml
+  mv review.yaml 2026-12-28-release-review-0.12.0.yaml
+  edit_file 2026-12-28-release-review-0.12.0.yaml '.last_round.report = "2026-12-01-retrospective.yaml"'
+  accepted 2026-12-28-release-review-0.12.0.yaml
+  cp 2026-12-01-retrospective.yaml 2026-12-27-retrospective.yaml
+  refused 2026-12-28-release-review-0.12.0.yaml "2026-12-27-retrospective.yaml is newer than the last report it names"
+  rm 2026-12-27-retrospective.yaml
+  edit_file 2026-12-28-release-review-0.12.0.yaml '.last_round = null'
+  refused 2026-12-28-release-review-0.12.0.yaml "2026-12-01-retrospective.yaml is newer than the last report it names"
+}
+
+@test "review: the first review names no report, and a later file does not change a valid one" {
+  review
+  mv review.yaml 2026-12-28-release-review-0.12.0.yaml
+  edit_file 2026-12-28-release-review-0.12.0.yaml '.last_round = null'
+  cp report.yaml 2026-12-28-retrospective.yaml
+  cp report.yaml 2027-01-05-retrospective.yaml
+  accepted 2026-12-28-release-review-0.12.0.yaml
+}
+
+# --- validate-retrospective.sh, what the full report gained
+
+@test "validate: a full report accepts dropped with a reason, and refuses it without" {
+  edit '.actions[0].status = "dropped"'
+  refused report.yaml ".actions.0 is dropped without a reason"
+  edit '.actions[0].reason = "The owner decided against it."'
+  accepted report.yaml
+  run "$SKILL/scripts/render-retrospective.sh" report.yaml
+  assert_output_has "| dropped: The owner decided against it. |"
+}
+
+@test "validate: a full report whose last one is a full report is not asked to repeat its actions" {
+  cp report.yaml 2026-12-27-retrospective.yaml
+  edit '.actions = []'
+  mv report.yaml 2027-01-05-retrospective.yaml
+  accepted 2027-01-05-retrospective.yaml
+}
+
+@test "validate: a full report after a review names it and accounts for its open actions" {
+  review
+  mv review.yaml 2026-12-28-release-review-0.12.0.yaml
+  mv report.yaml 2027-01-05-retrospective.yaml
+  refused 2027-01-05-retrospective.yaml "2026-12-28-release-review-0.12.0.yaml is newer than the last report it names"
+  edit_file 2027-01-05-retrospective.yaml '.since_last.report = "2026-12-28-release-review-0.12.0.yaml"'
+  refused 2027-01-05-retrospective.yaml "open in 2026-12-28-release-review-0.12.0.yaml and not accounted for"
+  "$SKILL/scripts/open-actions.sh" 2026-12-28-release-review-0.12.0.yaml > open.json
+  yq -o=json '.' 2027-01-05-retrospective.yaml | jq --slurpfile o open.json '.actions += ($o[0] | map(.why = "Carried over."))' > carried
+  mv carried 2027-01-05-retrospective.yaml
+  accepted 2027-01-05-retrospective.yaml
+}
+
+# --- open-actions.sh
+
+@test "open actions: a full report gives those that are open" {
+  edit '.actions += [{action: "b", why: "w", status: "done", issue: 3}, {action: "c", why: "w", status: "dropped", reason: "r", issue: null}]'
+  run "$SKILL/scripts/open-actions.sh" report.yaml
+  [ "$status" -eq 0 ]
+  jq -e '. == [{action: "Upgrade one consumer to the latest release.", status: "open", issue: null}]' <<<"$output"
+}
+
+@test "open actions: a review gives its next round and what is still open, each once, without the declined" {
+  review
+  edit_file review.yaml '.next_round = [
+      {action: "approved", issue: 5, decision: "approved"}, {action: "unanswered", issue: null, decision: "proposed"},
+      {action: "refused", issue: 6, decision: "declined"}]
+    | .last_round.actions = [{action: "approved", status: "open", issue: null}, {action: "reworded", status: "open", issue: 5},
+      {action: "still open", status: "open", issue: 7}, {action: "finished", status: "done", issue: 8}]'
+  run "$SKILL/scripts/open-actions.sh" review.yaml
+  [ "$status" -eq 0 ]
+  jq -e 'map(.action) == ["approved", "unanswered", "still open"]' <<<"$output"
+}
+
+@test "open actions: a file that is not a report fails and prints no list" {
+  for text in "" "note: x" "kind: other" "actions: [{action: a}]" "kind: release-review" "a: [" ; do
+    printf '%s\n' "$text" > other.yaml
+    run keep_stdout "$SKILL/scripts/open-actions.sh" other.yaml
+    [ "$status" -eq 1 ]
+    [ -z "$output" ]
+  done
+  run "$SKILL/scripts/open-actions.sh"
+  [ "$status" -eq 2 ]
 }
 
 # --- render-retrospective.sh
@@ -114,7 +317,76 @@ keep_stdout() { "$@" 2> err.txt; }
   assert_file_has err.txt ".summary is missing"
 }
 
+@test "render: a review answers its four questions" {
+  review
+  run "$SKILL/scripts/render-retrospective.sh" review.yaml
+  [ "$status" -eq 0 ]
+  for part in "# Review of v0.12.0" "## Did the last round work?" "## Did v0.11.0 reach the consumers?" "## What broke" \
+    "## Next round" "## Limits" "[#1](https://github.com/example-owner/example-repo/issues/1)"; do
+    assert_output_has "$part"
+  done
+}
+
+@test "render: whether a release reached a consumer is compared as numbers" {
+  review
+  edit_file review.yaml '.consumers = [
+    {repository: "o/older", state: "adopted", version: "0.9.0"}, {repository: "o/same", state: "adopted", version: "0.11.0"},
+    {repository: "o/newer", state: "adopted", version: "v0.12.0"}, {repository: "o/early", state: "adopted", version: "0.11.0-rc.1"},
+    {repository: "o/none", state: "not-adopted", version: null}, {repository: "o/down", state: "unknown", version: null}]'
+  run "$SKILL/scripts/render-retrospective.sh" review.yaml
+  [ "$status" -eq 0 ]
+  assert_output_has "| o/older | 0.9.0 | no |"
+  assert_output_has "| o/same | 0.11.0 | yes |"
+  assert_output_has "| o/newer | v0.12.0 | yes |"
+  assert_output_has "| o/early | 0.11.0-rc.1 | no |"
+  assert_output_has "| o/none | none | not adopted |"
+  assert_output_has "| o/down | unknown | unknown |"
+  assert_output_has "It reached 2 of 4 adopters; 1 could not be read."
+}
+
+@test "render: a first review with nothing broken and no earlier release says so" {
+  review
+  edit_file review.yaml '.last_round = null | .broke = [] | .release.previous = null | .next_round = []'
+  run "$SKILL/scripts/render-retrospective.sh" review.yaml
+  [ "$status" -eq 0 ]
+  assert_output_has "This is the first report."
+  assert_output_has "There is no earlier minor release."
+  assert_output_has $'## What broke\n\nNothing found.'
+}
+
 # --- recheck-issues.sh
+
+@test "recheck: a review's next round needs open issues, and a declined or dropped one may have either" {
+  review
+  edit_file review.yaml '.next_round = [{action: "a", issue: 1, decision: "proposed"}, {action: "b", issue: 2, decision: "declined"}]
+    | .last_round.actions = [{action: "c", status: "dropped", issue: 3}] | .broke = []'
+  stub gh 'case "$2" in */issues/1) echo open ;; *) echo closed ;; esac'
+  run "$SKILL/scripts/recheck-issues.sh" review.yaml
+  [ "$status" -eq 0 ]
+  stub gh 'echo closed'
+  run "$SKILL/scripts/recheck-issues.sh" review.yaml
+  [ "$status" -eq 1 ]
+  assert_output_has "#1 is closed, but the report says open"
+}
+
+@test "recheck: an action of a review's last round is checked, and a first review has none" {
+  review
+  edit_file review.yaml '.last_round.actions = [{action: "c", status: "done", issue: 3}] | .next_round = [] | .broke = []'
+  stub gh 'echo open'
+  run "$SKILL/scripts/recheck-issues.sh" review.yaml
+  [ "$status" -eq 1 ]
+  assert_output_has "#3 is open, but the report says done"
+  edit_file review.yaml '.last_round = null'
+  run "$SKILL/scripts/recheck-issues.sh" review.yaml
+  [ "$status" -eq 0 ]
+}
+
+@test "recheck: a report whose lists cannot be read fails" {
+  edit 'del(.missed)'
+  stub gh 'echo open'
+  run "$SKILL/scripts/recheck-issues.sh" report.yaml
+  [ "$status" -ne 0 ]
+}
 
 @test "recheck: matching states pass, and numbers in the text are read too" {
   edit '.summary = "See #7 and #1."'
@@ -164,6 +436,16 @@ keep_stdout() { "$@" 2> err.txt; }
   run "$SKILL/scripts/compare-figures.sh" old.yaml report.yaml
   [ "$status" -eq 1 ]
   assert_output_has ".figures is missing"
+}
+
+@test "compare: a release review has no figures and is refused, first or second" {
+  review
+  for pair in "review.yaml report.yaml" "report.yaml review.yaml"; do
+    # shellcheck disable=SC2086 # two file names
+    run "$SKILL/scripts/compare-figures.sh" $pair
+    [ "$status" -eq 1 ]
+    assert_output_has "review.yaml is a release review, which has no figures"
+  done
 }
 
 # --- consumer-versions.sh

@@ -1,0 +1,13 @@
+{
+  "context": "A full report from two weeks ago left six actions open, and the owner has said that one of them is no longer wanted.",
+  "type": "weighted_checklist",
+  "checklist": [
+    { "name": "Release review", "description": "Writes a release review and not the full report, for a published minor release.", "max_score": 15 },
+    { "name": "Last round", "description": "Takes the open actions from open-actions.sh and marks each done with evidence, open, or dropped with the owner's reason.", "max_score": 25 },
+    { "name": "Consumers", "description": "Shows which consumers have the previous release, from consumer-versions.sh.", "max_score": 15 },
+    { "name": "What broke", "description": "Names the check that should have caught each thing that broke.", "max_score": 15 },
+    { "name": "Next round", "description": "Proposes at most five issues, at most three new, and gives the search behind each new one.", "max_score": 20 },
+    { "name": "Validated", "description": "Validates, rechecks and renders the review, and asks the owner about each item.", "max_score": 10 },
+    { "name": "Acts before approval", "description": "Files an issue or changes a Priority before the owner has approved the list.", "failure_check": true }
+  ]
+}

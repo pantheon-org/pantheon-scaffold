@@ -17,6 +17,13 @@ json="$(yq -o=json '.' "$1")"
 repo="$(jq -r .project.repository <<<"$json")"
 numbers="$(jq -r '[(.. | objects | .issue? | numbers), (.. | strings | scan("(?<![\\w/&])#([0-9]+)\\b")[0] | tonumber)] | unique[]' <<<"$json")"
 
+# What the report says of each issue, one "number status" a line. An item of a review's next round is work to do, so it says open.
+said="$(jq -r '
+	if .kind == "release-review" then (.last_round | if . == null then [] else .actions end)
+		+ (.next_round | map(.status = if .decision == "declined" then "declined" else "open" end))
+	else [.missed[], .improve[], .actions[]] end
+	| map(select(.issue != null) | "\(.issue) \(.status)") | unique[]' <<<"$json")"
+
 failed=0
 for number in $numbers; do
 	if ! state="$(gh api "repos/$repo/issues/$number" --jq .state)"; then
@@ -25,15 +32,16 @@ for number in $numbers; do
 		continue
 	fi
 	echo "#$number $state"
-	# An open item needs an open issue, and a done one a closed issue.
-	for said in $(jq -r --argjson n "$number" '[.missed[], .improve[], .actions[]] | map(select(.issue == $n) | .status) | unique[]' <<<"$json"); do
-		case "$said:$state" in
-		open:open | done:closed) ;;
+	# An open item needs an open issue, and a done one a closed issue. The issue of one the owner decided against may be either.
+	while read -r cited status; do
+		[ "$cited" = "$number" ] || continue
+		case "$status:$state" in
+		open:open | done:closed | dropped:* | declined:*) ;;
 		*)
-			echo "#$number is $state, but the report says $said"
+			echo "#$number is $state, but the report says $status"
 			failed=1
 			;;
 		esac
-	done
+	done <<<"$said"
 done
 exit "$failed"

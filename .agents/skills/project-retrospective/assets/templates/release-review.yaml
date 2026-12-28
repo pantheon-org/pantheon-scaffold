@@ -1,0 +1,44 @@
+# The review of one minor release. Copy this file beside the last report, name it <date>-release-review-<version>.yaml, replace every
+# value, then run scripts/validate-retrospective.sh on it. assets/schemas/release-review.schema.json is the source of truth.
+kind: release-review
+schema_version: 1
+project:
+  repository: example-owner/example-repo
+  commit: "0123456789abcdef0123456789abcdef01234567" # the full commit the release was made from
+release:
+  version: v0.12.0
+  published_at: "2026-12-26T19:47:05Z"
+  previous: v0.11.0 # the minor release before it; null when there is none
+rechecked_at: "2026-12-28T09:30:00Z" # when scripts/recheck-issues.sh last passed
+summary: One or two sentences the owner can decide from, the main finding first.
+last_round: # null only when there is no earlier report or review
+  report: retrospective.yaml # the newest report or review before this one, in the same folder
+  actions: # every action that was open in it, from scripts/open-actions.sh, with its text unchanged
+    - action: Upgrade one consumer to the latest release.
+      status: open # open | done | dropped; dropped only when the owner said so
+      issue: null
+      # evidence: what shows that it is done and had its effect; needed when done
+      # reason: why the owner decided against it; needed when dropped
+consumers: # from scripts/consumer-versions.sh
+  - repository: example-owner/example-consumer
+    state: adopted # adopted | not-adopted | unknown
+    version: 0.4.2 # null unless adopted
+broke: # what this release broke, or what broke while it was made; empty when nothing was found
+  - point: The help text named a flag that no longer exists.
+    evidence: A user copied the example from the help and got an unknown flag error.
+    should_have_caught: A test that runs each example of the help text.
+    issue: null # the number of the issue that tracks it, or null
+next_round: # at most five, at most three of them new, in the order to do them
+  - action: Print the config path in every error.
+    why: Two users could not tell which file was refused.
+    priority: High # the Priority proposed: Urgent | High | Medium | Low
+    issue: 1
+    decision: proposed # proposed | approved | declined, by the owner
+  - action: Run the examples of the help text in a test.
+    why: It would have caught what broke in this one.
+    priority: High
+    issue: null # null until a new issue is filed; write its number here then, and keep the search
+    search: help text example, in open and closed issues # only on a new one: the search that found no issue
+    decision: proposed
+limits: # at least one line; say what was sampled or not looked at
+  - Only the workflow runs on the main branch were read.

@@ -364,6 +364,7 @@ mod tests {
             deprecations: None,
             moves: None,
             renamed_workflows: None,
+            security_settings: None,
         }
     }
 

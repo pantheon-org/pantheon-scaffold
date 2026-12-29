@@ -166,9 +166,16 @@
     },
     ".github/renovate.json5": {
       "class": "owned",
-      "hash": "8d6e83683f95ac0fc1028eb9c1e2490c21ef4f3d5decf4315a9f176c580ff570",
+      "hash": "ce6535ea0231e5d98a5a070d6c2e777dd281c828556754d7c0d2a99c1b2a6034",
       "builtins": [
         "renovate"
+      ]
+    },
+    ".github/scripts/agent-policy-approve.sh": {
+      "class": "owned",
+      "hash": "aad1a8326d79ba22d7fa35ac6b52c633f1a18b692f537e4dc28d5894496ab913",
+      "builtins": [
+        "agent-policy"
       ]
     },
     ".github/scripts/agent-policy-gate.sh": {
@@ -466,6 +473,13 @@
         "rust-ci",
         "inline-scripts",
         "scaffold-check"
+      ]
+    },
+    ".github/workflows/pr-agent-policy-command.yml": {
+      "class": "owned",
+      "hash": "7b74c505a2866af616f667921fb7aee38ecf4b816b6ce5a3570f9fa5ce90d8a1",
+      "builtins": [
+        "agent-policy"
       ]
     },
     ".github/workflows/pr-agent-policy-trigger.yml": {

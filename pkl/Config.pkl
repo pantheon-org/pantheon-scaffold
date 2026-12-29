@@ -255,6 +255,10 @@ class Options {
   /// `.scaffold/agent-policy.conf`, the policy, written once. Every pull request is checked except one an app opened and wrote every commit
   /// of. Off by default: what needs a person's eyes is the repository's choice.
   agentPolicy: Boolean = false
+  /// Whether a `/approve` comment on a pull request adds the Agent Policy approval label (#1083), for a code owner named on the `*` line
+  /// of CODEOWNERS. Renders the `agent-policy-command` workflow and `.github/scripts/agent-policy-approve.sh`; it needs the App of
+  /// `appName`, so the label starts the check. A comment posted through a GitHub App is refused. Needs `agentPolicy`. Off by default.
+  agentPolicyCommand: Boolean = false
   /// Whether the `hk` pre-push test step runs through Mitts, a build tool that restores dependencies another worktree already built from
   /// one store on the machine (#736, ADR-0061). Renders `.github/scripts/mitts-or-cargo.sh`, which runs cargo where Mitts is not installed;
   /// the option adds a lazy Mitts pin to `.mise.toml`. Needs the `hk` and `rust-ci` builtins of a Rust repository. Clippy and fmt stay on cargo.

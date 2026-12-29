@@ -8,9 +8,11 @@ module pantheon.scaffold.builtins.AgentPolicy
 
 import "../../Config.pkl"
 import "../../GenFiles.pkl"
+import "../../Jobs.pkl"
 import "../../Workflows.pkl"
 import "../../Pins.pkl"
 import "../../WorkflowNames.pkl"
+import "../Shared.pkl"
 
 /// The label that approves a flagged pull request, unless the policy file names another.
 const approvalLabel: String = "agent-policy-approved"
@@ -121,6 +123,71 @@ function workflow(): Workflows.Workflow = new {
   }
 }
 
+/// The `/approve` comment (#1083). `issue_comment` reads the workflow from the default branch, and the job checks out that branch, so a
+/// pull request cannot change the script, the CODEOWNERS or the policy that answer it. The label is added with the App's token, because
+/// one added with the workflow's own token starts no workflow, and the gate has to run again.
+function commandWorkflow(opts: Config.Options): Workflows.Workflow = new {
+  header = #"""
+    Answers /approve on a pull request: a code owner (the `*` line of CODEOWNERS) approves a flagged pull request without
+    adding the label by hand. A comment posted through a GitHub App is refused, and so is a head that arrived after the
+    comment. It cannot tell a person from a program that holds the person's own token. Needs the secret \#(opts.appPrivateKeySecret).
+
+    Turned on with options.agentPolicyCommand = true in the scaffold config.
+    """#
+  name = WorkflowNames.nameOf("agent-policy-command")
+  packageKey = "agent-policy-command"
+  onComment = "zizmor: ignore[dangerous-triggers] runs the default branch's script only, for a code owner; comment text is passed by env and only matched"
+  on = new Mapping<String, Any?> { ["issue_comment"] = new Mapping { ["types"] = new Listing { "created" } } }
+  permissions = new Mapping {}
+  jobs {
+    ["approve"] = commandJob(opts)
+  }
+}
+
+local function commandJob(opts: Config.Options): Jobs.Job =
+  Shared.guardApp(opts, new Jobs.Job {
+    name = "Approve the pull request"
+    // Only a team member's comment on a pull request starts a job; the script then requires a code owner.
+    `if` = "github.event.issue.pull_request && github.event.sender.type != 'Bot' && contains(fromJSON('[\"OWNER\", \"MEMBER\", \"COLLABORATOR\"]'), github.event.comment.author_association) && startsWith(github.event.comment.body, '/approve')"
+    `timeout-minutes` = 5
+    permissions = new Mapping {
+      ["actions"] = "read"
+      ["contents"] = "read"
+      ["pull-requests"] = "write"
+    }
+    steps {
+      (Shared.mintToken(opts)) {
+        `with` = new Mapping {
+          ["client-id"] = opts.appClientIdValue()
+          ["private-key"] = "${{ secrets.\(opts.appPrivateKeySecret) }}"
+          ["permission-pull-requests"] = "write"
+        }
+      }
+      new {
+        name = "Check out the default branch's scripts, owners and policy"
+        uses = Pins.checkout
+        `with` = new Mapping {
+          ["persist-credentials"] = false
+          ["sparse-checkout"] = ".github\n.scaffold\ndocs\n"
+        }
+      }
+      new {
+        name = "Answer the command"
+        env = new Mapping {
+          ["GH_TOKEN"] = "${{ steps.app-token.outputs.token }}"
+          ["REPLY_TOKEN"] = "${{ github.token }}"
+          ["GH_REPO"] = "${{ github.repository }}"
+          ["PR_NUMBER"] = "${{ github.event.issue.number }}"
+          ["SENDER"] = "${{ github.event.sender.login }}"
+          ["APP_SLUG"] = "${{ github.event.comment.performed_via_github_app.slug }}"
+          ["COMMENT_AT"] = "${{ github.event.comment.created_at }}"
+          ["COMMENT_BODY"] = "${{ github.event.comment.body }}"
+        }
+        run = "bash .github/scripts/agent-policy-approve.sh\n"
+      }
+    }
+  })
+
 /// The paths of the seeded policy that belong to an ecosystem: what adds or changes a dependency or runs at build time.
 local function ecosystemPaths(ecosystem: String): List<String> =
   if (ecosystem == "rust") List("Cargo.toml", "*/Cargo.toml", "Cargo.lock", "*/Cargo.lock", "build.rs", "*/build.rs", ".cargo/*", "deny.toml", "rust-toolchain.toml")
@@ -167,4 +234,7 @@ function toolingFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
   [".github/scripts/agent-policy-gate.sh"] = new GenFiles.GenFile { content = read("assets/agent-policy-gate.sh").text; executable = true }
   [".github/scripts/check-agent-policy.sh"] = new GenFiles.GenFile { content = read("assets/check-agent-policy.sh").text; executable = true }
   [".scaffold/agent-policy.conf"] = new GenFiles.GenFile { `class` = "seed"; content = policy(opts) }
+  when (opts.agentPolicyCommand) {
+    [".github/scripts/agent-policy-approve.sh"] = new GenFiles.GenFile { content = read("assets/agent-policy-approve.sh").text; executable = true }
+  }
 }

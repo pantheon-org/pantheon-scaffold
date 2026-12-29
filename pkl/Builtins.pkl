@@ -100,6 +100,9 @@ function conflictMarkers(): Workflows.Workflow = conflictMarkersBuiltin.workflow
 /// (`options.agentPolicy`, #506). Runs from the default branch.
 function agentPolicy(): Workflows.Workflow = agentPolicyBuiltin.workflow()
 
+/// The workflow that answers `/approve` on a pull request (`options.agentPolicyCommand`, #1083).
+function agentPolicyCommand(opts: Config.Options): Workflows.Workflow = agentPolicyBuiltin.commandWorkflow(opts)
+
 /// The workflow on the pull request that starts `agentPolicy()`.
 function agentPolicyTrigger(): Workflows.Workflow = agentPolicyBuiltin.triggerWorkflow()
 
@@ -417,6 +420,7 @@ local function checkedWorkflows(opts: Config.Options): Mapping<String, Workflows
     when (p.has("conflict-markers")) { ["conflict-markers"] = workflowOf(List("conflict-markers"), conflictMarkers()) }
     when (p.has("agent-policy") && opts.agentPolicy) { ["agent-policy"] = workflowOf(List("agent-policy"), agentPolicy()) }
     when (p.has("agent-policy") && opts.agentPolicy) { ["agent-policy-trigger"] = workflowOf(List("agent-policy"), agentPolicyTrigger()) }
+    when (p.has("agent-policy") && opts.agentPolicy && opts.agentPolicyCommand) { ["agent-policy-command"] = workflowOf(List("agent-policy"), agentPolicyCommand(opts)) }
     when (opts.skills && p.has("audit-skill")) { ["audit-skill"] = workflowOf(List("audit-skill"), auditSkill(opts)) }
     when (!testingMerged && p.has("scaffold-check")) { ["scaffold-check"] = workflowOf(List("scaffold-check"), scaffoldCheck(opts)) }
     when (opts.binary && p.has("release")) { ["dist-check"] = workflowOf(List("release"), distCheck(opts)) }

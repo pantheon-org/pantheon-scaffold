@@ -577,14 +577,7 @@ fn command_inner(
             io.complain(&format!("warning: {notice}"));
         }
     }
-    for warning in scaffold_core::tools::warnings(&contract, &flags.root)
-        .into_iter()
-        .chain(scaffold_core::skills::warnings(&contract, &flags.root))
-        .chain(scaffold_core::hk_shared::warnings(&contract, &flags.root))
-        .chain(scaffold_core::telemetry::warnings(&contract))
-    {
-        io.complain(&format!("warning: {warning}"));
-    }
+    warn_repository(&contract, &flags.root, io);
     if cmd == "check" {
         run_check(&contract, flags, &presets, io)
     } else {
@@ -606,6 +599,19 @@ fn command_inner(
             show_first_report(&resolve(cwd, config), flags, env, &contract, io);
         }
         Ok(code)
+    }
+}
+
+/// The warnings `check` and `render` both give about what the repository itself holds.
+fn warn_repository(contract: &scaffold_core::contract::Contract, root: &Path, io: &mut Io) {
+    for warning in scaffold_core::tools::warnings(contract, root)
+        .into_iter()
+        .chain(scaffold_core::skills::warnings(contract, root))
+        .chain(scaffold_core::hk_shared::warnings(contract, root))
+        .chain(scaffold_core::telemetry::warnings(contract))
+        .chain(scaffold_core::agent_policy::warnings(contract, root))
+    {
+        io.complain(&format!("warning: {warning}"));
     }
 }
 
@@ -810,19 +816,18 @@ fn run_check(
         ));
         return Ok(EXIT_DRIFT);
     }
+    // A scaffold config the agent policy does not flag (#959): warned about with the others, and under --strict a failure.
+    let unflagged = scaffold_core::agent_policy::warnings(contract, &flags.root);
     if result.drift.is_empty() {
-        if scaffold_core::attribution::fails_strict(flags.strict, &unrecorded) {
-            io.complain("error: --strict: the manifest is missing the Builtin behind some files, so `check` fails");
-            return Ok(EXIT_DRIFT);
-        }
-        if let Some(error) = scaffold_core::duplicates::strict_error(flags.strict, &duplicates) {
+        let strict = strict_failure(
+            flags.strict,
+            &unrecorded,
+            &duplicates,
+            wrong_policy.as_deref(),
+            &unflagged,
+        );
+        if let Some(error) = strict {
             io.complain(&error);
-            return Ok(EXIT_DRIFT);
-        }
-        if let Some(error) =
-            scaffold_core::security_text::strict_error(flags.strict, wrong_policy.as_deref())
-        {
-            io.complain(error);
             return Ok(EXIT_DRIFT);
         }
         io.say(&format!(
@@ -855,6 +860,27 @@ fn run_check(
         lines.join("\n")
     ));
     Ok(EXIT_DRIFT)
+}
+
+/// The error `check --strict` ends with when the files match the render and a warning still stands.
+fn strict_failure(
+    strict: bool,
+    unrecorded: &[String],
+    duplicates: &[String],
+    wrong_policy: Option<&str>,
+    unflagged: &[String],
+) -> Option<String> {
+    if scaffold_core::attribution::fails_strict(strict, unrecorded) {
+        return Some(
+            "error: --strict: the manifest is missing the Builtin behind some files, so `check` fails"
+                .to_owned(),
+        );
+    }
+    scaffold_core::duplicates::strict_error(strict, duplicates)
+        .or_else(|| {
+            scaffold_core::security_text::strict_error(strict, wrong_policy).map(str::to_owned)
+        })
+        .or_else(|| scaffold_core::agent_policy::strict_error(strict, unflagged).map(str::to_owned))
 }
 
 fn run_render(

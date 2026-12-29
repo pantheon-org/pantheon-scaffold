@@ -13,6 +13,7 @@ serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 schemars = { version = "1.2.3", optional = true, features = ["derive", "preserve_order"] }
 regex = "1"
+pulldown-cmark = { version = "0.13", default-features = false }
 ureq = "3"
 time = { version = "0.3", features = ["formatting", "parsing", "macros"] }
 sha2 = "0.11"

@@ -56,6 +56,8 @@ The release options are not toggles, and they remove nothing: `releaseShape` (`c
 
 `options.shellScripts` (`false` by default) is the same shape: `true` renders `ci-shell-scripts.yml`, `check-shell-scripts.sh` and `tests/shell/test_helper.bash`, which lint and test the repository's own shell scripts, and adds the `bats` pin and the `lint:shell` and `test:shell` tasks to `.mise.toml`. `options.shellScriptsExclude` names paths the lint leaves out ([workflow-layer.md](workflow-layer.md#the-shell-scripts-builtin)).
 
+`options.evaluatedProjects` (`false` by default) is the same shape: `true` renders `repo-evaluated-projects.yml` and `evaluated-projects.sh`, which list the evaluated outside projects that changed since ([workflow-layer.md](workflow-layer.md#the-evaluated-projects-builtin)).
+
 `options.agentPolicy` (`false` by default) is the same shape: `true` renders `pr-agent-policy.yml`, `pr-agent-policy-trigger.yml`, its two scripts and the policy `.scaffold/agent-policy.conf`, and fails a pull request whose diff touches what the policy flags until it is labelled ([workflow-layer.md](workflow-layer.md#the-agent-policy-builtin)). `options.agentPolicyCommand` (`false` by default) adds a `/approve` comment with which a code owner labels it.
 
 `options.secretScanners` belongs to the `secrets` builtin: `betterleaks` (the gate: its job, scripts, seed, `hk` pre-commit step and `.mise.toml` pin) and `kingfisher` (the audit job) are both on by default, and naming one leaves the other's parts out ([workflow-layer.md](workflow-layer.md#the-secrets-builtin)).
@@ -179,7 +181,7 @@ script names a tool outside its comments whose builtin is not an owner.
 | `hk` | `hk` | the hooks and the `setup` and `check` tasks |
 | `yq` | `hk`, `inline-scripts` | the `yamllint` hook step, and `check-inline-scripts.sh` |
 | `shellcheck` | `actionlint`, `hk`, `inline-scripts` with `options.localActions`, `shell-scripts` | actionlint shells out to it, the `shellcheck` hook step, `check-action-shell.sh` and `check-shell-scripts.sh` |
-| `jq` | `agnix`, `ctxharness`, `inline-scripts`, `issue-review`, `plumber`, `release-automerge`, `release-bump`, `release-please`, `rulesets`, `secrets`, `shell-scripts` | the scripts that call it |
+| `jq` | `agnix`, `ctxharness`, `evaluated-projects`, `inline-scripts`, `issue-review`, `plumber`, `release-automerge`, `release-bump`, `release-please`, `rulesets`, `secrets`, `shell-scripts` | the scripts that call it |
 | `pkl`, the runner | always | the runner starts pkl, and `scaffold-check` and `upgrade` run the runner |
 
 ### Which text is conditional, and which is kept

@@ -162,6 +162,7 @@ fn a_tool_is_present_while_any_of_its_owners_is_and_gone_when_all_are_left_out()
             "cargo-deny",
             "rust-ci",
             "ctxharness",
+            "evaluated-projects",
             "inline-scripts",
             "issue-review",
             "plumber",

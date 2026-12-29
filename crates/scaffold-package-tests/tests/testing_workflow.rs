@@ -282,11 +282,13 @@ fn this_repository_runs_its_tests_on_a_documentation_change() {
         testing["jobs"]["changes"]["outputs"]["docs"],
         "${{ steps.diff.outputs.docs }}"
     );
-    let job = &testing["jobs"]["build-test"];
-    assert_eq!(job["name"], "Build, test, lint");
-    for category in ["docs", "code"] {
-        let part = format!("needs.changes.outputs.{category} == 'true'");
-        assert!(job["if"].as_str().unwrap().contains(&part), "{job}");
+    assert_eq!(testing["jobs"]["build-test"]["name"], "Build, test, lint");
+    for id in ["build-test", "inline-scripts", "check"] {
+        let job = &testing["jobs"][id];
+        for category in ["docs", "code"] {
+            let part = format!("needs.changes.outputs.{category} == 'true'");
+            assert!(job["if"].as_str().unwrap().contains(&part), "{id}: {job}");
+        }
     }
     let consumer = workflow(&merged(""), "ci-testing");
     let condition = consumer["jobs"]["build-test"]["if"].as_str().unwrap();

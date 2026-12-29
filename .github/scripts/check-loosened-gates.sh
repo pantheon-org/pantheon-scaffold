@@ -18,7 +18,8 @@
 #
 # Usage: check-loosened-gates.sh <base>   the base commit of the pull request, or the merge base with origin/main
 #
-# Exit: 0 nothing added, or added with a reason; 1 added without one; 2 usage error or a base that is not a commit.
+# Exit: 0 nothing added, or added with a reason; 1 added without one; 2 usage error, or nothing was compared: the base is
+# not a commit, or the two lists could not be read, written or compared.
 
 set -uo pipefail
 
@@ -37,8 +38,10 @@ fi
 
 # entries <rev>: the string entries of exclude_globs and exclude_re in the config at <rev>, one per line, as written.
 entries() {
-  local text
-  text="$(git show "$1:$config" 2> /dev/null)" || return 0
+  local found text
+  found="$(git ls-tree --full-tree --name-only "$1" -- "$config")" || return 1
+  [ -n "$found" ] || return 0
+  text="$(git show "$1:$config")" || return 1
   printf '%s\n' "$text" | awk '
     function scan(s,    i, c, q, j) {
       i = 1
@@ -71,11 +74,17 @@ entries() {
   '
 }
 
-work="$(mktemp -d)"
+# A step that fails leaves `added` empty, which would read as "nothing was added", so each one stops the check.
+nothing_compared() {
+  echo "check-loosened-gates.sh: $1, so nothing was compared" >&2
+  exit 2
+}
+
+work="$(mktemp -d)" || nothing_compared "no working folder could be made"
 trap 'rm -rf "$work"' EXIT
-entries "$base" | sort -u > "$work/base"
-entries HEAD | sort -u > "$work/head"
-added="$(comm -13 "$work/base" "$work/head")"
+entries "$base" | sort -u > "$work/base" || nothing_compared "the entries at $base could not be listed"
+entries HEAD | sort -u > "$work/head" || nothing_compared "the entries at HEAD could not be listed"
+added="$(comm -13 "$work/base" "$work/head")" || nothing_compared "the two lists could not be compared"
 
 if [ -z "$added" ]; then
   exit 0

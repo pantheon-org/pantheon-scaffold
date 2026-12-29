@@ -150,3 +150,45 @@ add_re() {
   [ "$status" -eq 2 ]
   assert_output_has "usage"
 }
+
+# A tool that fails must not read as "nothing was added": each of these branches adds an entry with no reason (#943).
+
+# loosen: a branch the check must fail when it can compare.
+loosen() {
+  add_re '"four\\.rs: replace d"'
+  commit_all "test: exclude a survivor"
+}
+
+@test "check-loosened-gates: fails when the working folder cannot be made" {
+  loosen
+  stub mktemp 'exit 1'
+  run bash "$SCRIPTS/check-loosened-gates.sh" "$BASE"
+  [ "$status" -eq 2 ]
+  assert_output_has "nothing was compared"
+}
+
+@test "check-loosened-gates: fails when the lists cannot be written" {
+  loosen
+  stub mktemp 'echo "$STUB_DIR/no-such-folder"'
+  run bash "$SCRIPTS/check-loosened-gates.sh" "$BASE"
+  [ "$status" -eq 2 ]
+  assert_output_has "nothing was compared"
+}
+
+@test "check-loosened-gates: fails when the comparison fails" {
+  loosen
+  stub comm 'exit 1'
+  run bash "$SCRIPTS/check-loosened-gates.sh" "$BASE"
+  [ "$status" -eq 2 ]
+  assert_output_has "nothing was compared"
+}
+
+@test "check-loosened-gates: fails when the config of a commit cannot be read" {
+  local blob
+  blob="$(git rev-parse "$BASE:.cargo/mutants.toml")"
+  loosen
+  rm -f ".git/objects/${blob:0:2}/${blob:2}"
+  run bash "$SCRIPTS/check-loosened-gates.sh" "$BASE"
+  [ "$status" -eq 2 ]
+  assert_output_has "nothing was compared"
+}

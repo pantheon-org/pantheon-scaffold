@@ -441,3 +441,22 @@ List the missing settings, or turn them on with --write
   **Default:** `3`
 
 - **`-h --help`** — Print help
+
+## `pantheon-scaffold site`
+
+- **Usage:** `pantheon-scaffold site <SUBCOMMAND>`
+
+Prepare the documentation site from the repository's Markdown
+
+### Flags
+- **`-h --help`** — Print help
+
+## `pantheon-scaffold site prepare`
+
+- **Usage:** `pantheon-scaffold site prepare [--root <DIR>]`
+
+Write the pages the site is built from, or list what is wrong with them
+
+### Flags
+- **`--root <DIR>`** — Repository root to work in
+- **`-h --help`** — Print help

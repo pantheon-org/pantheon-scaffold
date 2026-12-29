@@ -59,6 +59,10 @@ shfmt = "3.14.1"
 # committed CLI reference pages. Pinned exactly, like rumdl, so a new release cannot change the generated Markdown.
 usage = "7.6.0"
 
+[tasks."lint:shell"]
+description = "Run shellcheck on the shell files and check that each hand-written script has a test"
+run = "bash .github/scripts/check-shell-scripts.sh"
+
 [tasks."test:shell"]
 description = "Run the bats tests of .github/scripts/ (tests/shell/ and pkl/Builtins/*/tests/, docs: tests/shell/README.md)"
 run = "bats --print-output-on-failure tests/shell pkl/Builtins/*/tests"

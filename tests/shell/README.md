@@ -2,7 +2,8 @@
 
 [bats-core](https://github.com/bats-core/bats-core) tests for the Shell scripts under `.github/scripts/`: one `<script>.bats` file per
 script. A script that is a Builtin asset has its test beside the Builtin, in `pkl/Builtins/<name>/tests/`; a script that belongs to no
-Builtin keeps its test in `tests/shell/`. `tests/shell/test_helper.bash` is shared by both trees.
+Builtin keeps its test in `tests/shell/`. `tests/shell/test_helper.bash` is shared by both trees. It is rendered from the `shell-scripts` Builtin, so change it in
+`pkl/Builtins/shell-scripts/assets/` and render.
 [ADR-0042](../../docs/adr/0042-colocate-each-builtins-tests-with-the-builtin.md) says why the tests live beside the Builtin, and [ADR-0023](../../docs/adr/0023-test-the-ci-shell-scripts-with-bats.md) why they run with bats.
 
 ## Run them
@@ -63,9 +64,10 @@ It is not part of the pre-commit hook: it takes longer than a hook should.
 
 No test reaches the network or the GitHub API. `common_setup` (from `test_helper.bash`) gives each test:
 
-- a private working directory (`$WORK`, the current directory) and `$HOME`, and `GIT_CONFIG_*` pointing at nothing;
-- a directory of stand-in commands (`$STUBS`) in front of the `PATH`, with `gh` already stubbed to **fail** with exit 99, so a call the test
-  did not expect cannot reach GitHub;
+- a private working directory (`$WORK`, the current directory) and `$HOME`, `GIT_CONFIG_*` pointing at nothing, and the other
+  `GIT_*` variables of a git hook cleared, so a test cannot write to the repository it was started from;
+- a directory of stand-in commands (`$STUBS`) in front of the `PATH`, with `gh` and `curl` already stubbed to **fail** with exit 99, so a call
+  the test did not expect cannot reach the network;
 - `$CALLS_LOG`, one line per stubbed call (`gh pr merge 7 --squash`), for `assert_called` and `refute_called`;
 - `GH_TOKEN`, `GH_REPO`, `GITHUB_STEP_SUMMARY` and `GITHUB_OUTPUT` as the workflows set them (the last two are empty files).
 
@@ -110,7 +112,7 @@ use `refute_*`.
 3. Give the stand-in `gh` an answer for every call the script makes, and no more. If the script needs state between calls, keep it in
    `$STUB_DIR` (see `pkl/Builtins/agnix/tests/agnix-file-issues.bats`).
 
-4. Run `shellcheck -s bats tests/shell/*.bats pkl/Builtins/*/tests/*.bats`, then the suite. To see whether a test can fail, break the script on purpose (drop a flag, flip
+4. Run `mise run lint:shell`, which the `Shell scripts` job runs in CI ([workflow-layer.md](../../docs/workflow-layer.md#the-shell-scripts-builtin)), then the suite. To see whether a test can fail, break the script on purpose (drop a flag, flip
    an exit code) and watch the test go red before you restore it.
 
 A script that cannot be tested without changing it (a hard-coded path, a command that cannot be replaced on the `PATH`) may get the smallest

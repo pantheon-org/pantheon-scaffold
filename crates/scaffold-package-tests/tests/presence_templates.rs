@@ -121,7 +121,7 @@ fn every_owner_in_the_table_is_a_builtin() {
 fn inline_scripts_needs_shellcheck_only_while_an_action_is_rendered() {
     for (renders, wanted) in [(false, false), (true, true)] {
         let json = shared(&format!(
-            "local p = new Presence.Present {{ without = List(\"actionlint\", \"hk\"); rendersActions = {renders} }}\ntools = p.toolFlags"
+            "local p = new Presence.Present {{ without = List(\"actionlint\", \"hk\", \"shell-scripts\"); rendersActions = {renders} }}\ntools = p.toolFlags"
         ));
         assert_eq!(
             json["tools"]["shellcheck"], wanted,
@@ -151,7 +151,10 @@ fn a_tool_is_present_while_any_of_its_owners_is_and_gone_when_all_are_left_out()
         (no_yq["yq"].clone(), no_yq["jq"].clone()),
         (false.into(), true.into())
     );
-    assert_eq!(flags(&["hk", "actionlint"]).tools["shellcheck"], false);
+    assert_eq!(
+        flags(&["hk", "actionlint", "shell-scripts"]).tools["shellcheck"],
+        false
+    );
     assert_eq!(
         flags(&[
             "agnix",
@@ -167,6 +170,7 @@ fn a_tool_is_present_while_any_of_its_owners_is_and_gone_when_all_are_left_out()
             "release-please",
             "rulesets",
             "secrets",
+            "shell-scripts",
             "telemetry"
         ])
         .tools["jq"],

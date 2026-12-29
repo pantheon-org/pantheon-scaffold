@@ -1,0 +1,97 @@
+/// The shell-scripts builtin. `Builtins.pkl` re-exports it; import `Builtins.pkl`, not this file.
+///
+/// Lints a repository's own shell scripts with ShellCheck and tests them with bats (#1100). Off by default: `options.shellScripts = true`
+/// renders the workflow, the lint script and the shared bats helper, and the mise builtin pins bats and adds the `lint:shell` and
+/// `test:shell` tasks to `.mise.toml`, which the workflow runs (docs/workflow-layer.md#the-shell-scripts-builtin).
+@ModuleInfo { minPklVersion = "0.32.0" }
+module pantheon.scaffold.builtins.ShellScripts
+
+import "../../GenFiles.pkl"
+import "../../Workflows.pkl"
+import "../Shared.pkl"
+import "../../WorkflowNames.pkl"
+
+/// The path of the script the `lint:shell` task runs.
+const scriptPath: String = ".github/scripts/check-shell-scripts.sh"
+
+/// The bats helper that a test loads with `load test_helper`.
+const helperPath: String = "tests/shell/test_helper.bash"
+
+/// The two task tables the mise builtin appends to `.mise.toml`. `exclude` is `options.shellScriptsExclude`, whose entries hold no quote
+/// (`Presence.pkl` refuses one). bats refuses a folder with no test, which is right only for a repository with no script of its own, and
+/// the lint fails a script that has none.
+function miseTasks(exclude: List<String>): List<String> = List(
+  "",
+  "[tasks.\"lint:shell\"]",
+  "# The shell-scripts builtin: the CI: Shell scripts workflow runs both tasks on every pull request.",
+  "description = \"Run shellcheck on the shell files and check that each local script has a test\"",
+  "run = \"bash \(scriptPath)\(exclude.map((path) -> " --exclude '\(path)'").join(""))\"",
+  "",
+  "[tasks.\"test:shell\"]",
+  "description = \"Run the bats tests of the local scripts in tests/shell/\"",
+  "run = \"bats --print-output-on-failure --allow-empty-suite tests/shell\""
+)
+
+/// The lint and the tests in one job. No path filter, so the check always reports a conclusion and can be required.
+function workflow(): Workflows.Workflow = new {
+  header = """
+    Lints and tests the repository's own shell scripts. The lint runs shellcheck on
+    every tracked .sh, .bash and .bats file, and fails when a script in
+    .github/scripts/ that the scaffold does not own has no tests/shell/<name>.bats.
+    The tests are the bats files in tests/shell/. Run both locally with
+    `mise run lint:shell` and `mise run test:shell`.
+
+    Runs on every change: a shell script can sit anywhere in the repository, and the
+    check must always report a conclusion for the ruleset to require it. Also runs on
+    push to main as a post-merge safety net. Turned on with
+    options.shellScripts = true in the scaffold config.
+    """
+  name = WorkflowNames.nameOf("shell-scripts")
+  packageKey = "shell-scripts"
+  on = Shared.mainTriggers()
+  permissions = Shared.readOnly
+  concurrency = Shared.concurrencyPerRef
+  jobs {
+    ["shell-scripts"] {
+      name = "Shell scripts"
+      `timeout-minutes` = 10
+      env = new Mapping<String, Any> {
+        // Only what this job uses: `mise run` would otherwise install every tool of the repository.
+        ["MISE_ENABLE_TOOLS"] = "bats,jq,shellcheck"
+      }
+      steps {
+        ...Shared.miseSetup()
+        new {
+          name = "Install the pinned tools from the lock file"
+          id = "install"
+          // The runner image has its own jq and shellcheck. `mise which` fails when the locked one is missing, so the steps below cannot
+          // fall back to those.
+          run = """
+            mise install --locked
+            for tool in bats jq shellcheck; do
+              mise which "$tool"
+            done
+
+            """
+          env = new Mapping { ["GITHUB_TOKEN"] = "${{ github.token }}" }
+        }
+        new { name = "Lint the scripts and check that each has a test"; run = "mise run lint:shell" }
+        new {
+          name = "Run the tests"
+          // Also after a lint failure, so one run reports both.
+          `if` = "!cancelled() && steps.install.outcome == 'success'"
+          run = "mise run test:shell"
+        }
+      }
+    }
+  }
+}
+
+/// The lint script and the bats helper, verbatim: no option changes them.
+function toolingFiles(): Mapping<String, GenFiles.GenFile> = new {
+  [scriptPath] = new GenFiles.GenFile {
+    content = read("assets/check-shell-scripts.sh").text
+    executable = true
+  }
+  [helperPath] = new GenFiles.GenFile { content = read("assets/test_helper.bash").text }
+}

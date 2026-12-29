@@ -20,6 +20,9 @@ const biome: String = "2.5.8"
 const markdownlintCli2: String = "0.24.2"
 /// verified: 2026-12-16
 const agnix: String = "0.56.6"
+/// The test runner of the `shell-scripts` builtin.
+/// verified: 2026-12-29
+const bats: String = "1.14.0"
 /// The node that runs cucumber-js for the `bdd` builtin (typescript). Pinned because mise's npm backend needs it, and a clean runner has none.
 /// verified: 2026-12-21
 const node: String = "24.24.0"

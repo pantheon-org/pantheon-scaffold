@@ -9,6 +9,7 @@ import "../../Tools.pkl"
 import "../../Presence.pkl"
 import "../Shared.pkl"
 import "../bdd/Builtin.pkl" as bdd
+import "../shell-scripts/Builtin.pkl" as shellScripts
 
 /// mise.toml, seeded once and owned by the repository, and the files around it: `.mise.toml`, owned by the runner, with the scaffold's
 /// tools, settings, env and hooks; and mise.lock (written by mise, so external). mise reads both config files, and for a tool or setting
@@ -26,7 +27,7 @@ function files(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
       content = miseSeed(present, tools)
     }
     [".mise.toml"] = new GenFiles.GenFile {
-      content = misePins(present, tools, toolchain, runner, opts.windows, opts.mittsHook || opts.mittsCi)
+      content = misePins(present, tools, toolchain, runner, opts.windows, opts.mittsHook || opts.mittsCi, opts.shellScriptsExclude.toList())
     }
     ["mise.lock"] = new GenFiles.GenFile { `class` = "external" }
   }
@@ -81,7 +82,7 @@ local function miseSeed(present: Mapping<String, Boolean>, tools: Mapping<String
   ) + setup + rumdl + markdownlint + fmt + check).join("\n") + "\n"
 
 /// `.mise.toml`, the owned pins, lockfile policy, env and hooks, from Tools.pkl and the package version.
-local function misePins(present: Mapping<String, Boolean>, tools: Mapping<String, Boolean>, toolchain: String, runner: String, windows: Boolean, mitts: Boolean): String =
+local function misePins(present: Mapping<String, Boolean>, tools: Mapping<String, Boolean>, toolchain: String, runner: String, windows: Boolean, mitts: Boolean, shellExclude: List<String>): String =
   let (mittsPin = if (mitts) List(
     "# Mitts, the build tool of options.mittsHook and options.mittsCi. Lazy: it has no Intel macOS build, so only",
     "# `mise install --include-lazy` and the CI job that asks for it install it.",
@@ -121,6 +122,11 @@ local function misePins(present: Mapping<String, Boolean>, tools: Mapping<String
   let (yq = if (tools["yq"]) List("yq = \"latest\"") else List())
   let (jq = if (tools["jq"]) List("jq = \"latest\"") else List())
   let (shellcheck = if (tools["shellcheck"]) List("shellcheck = \"latest\"") else List())
+  let (bats = if (tools["bats"]) List(
+    "# Runs the tests of the shell scripts in tests/shell/ (the test:shell task). Pinned in the scaffold package (Tools.pkl).",
+    "bats = \"\(Tools.bats)\""
+  ) else List())
+  let (shellTasks = if (present["shell-scripts"]) shellScripts.miseTasks(shellExclude) else List())
   let (rumdl = if (tools["rumdl"]) List(
     "# rumdl is pre-1.0, so a minor bump can add rules and change what the lint gate",
     "# reports. Pinned exactly (unlike the other linters), bumped on purpose.",
@@ -173,7 +179,7 @@ local function misePins(present: Mapping<String, Boolean>, tools: Mapping<String
     "[tools]"
   ) + rust + actionlint + zizmor + hk + mittsPin + List(
     "pkl = \"latest\""
-  ) + yq + jq + shellcheck + betterleaks + rumdl + markdownlint + biome + agnix + bddTools + List(
+  ) + yq + jq + shellcheck + bats + betterleaks + rumdl + markdownlint + biome + agnix + bddTools + List(
     "# The scaffold runner, released together with the package that rendered this file.",
     "\"github:pantheon-org/pantheon-scaffold\" = \"\(runner)\"",
     "",
@@ -191,7 +197,7 @@ local function misePins(present: Mapping<String, Boolean>, tools: Mapping<String
     "[hooks]"
   ) + hooks + List(
     "enter = \"mise install -q\""
-  ) + bddTask).join("\n") + "\n"
+  ) + bddTask + shellTasks).join("\n") + "\n"
 
 /// The platforms mise locks: the ones the runner is built for, and `windows-x64` for a repository that opts in with `options.windows`.
 local function platforms(windows: Boolean): List<String> =

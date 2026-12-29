@@ -29,7 +29,7 @@ Every rendered workflow either has a changed-path policy or says in its header w
 |---|---|---|
 | Job-level classifier | `rust-ci` (`rust`, `deps`), `cargo-deny` (`rust`, `deps`), `zizmor` (`workflows`), `agnix` (`skills`), `aislop` (`code`), `plumber` (`workflows`), `scaffold-check` (`code`), `inline-scripts` (`workflows`) | The workflow keeps its pull-request trigger. Its `changes` job runs `.github/scripts/changed-paths.sh` on the diff, and each tool job has `needs: changes` and an `if:` over its categories; an existing `if:` is kept in brackets. The job still reports when skipped, so it can be a required check |
 | Workflow `paths` filter | `commit-types`, `audit-skill`, `dist-check`, `sync-labels` | The workflow itself runs only for its paths; none of these is meant to be a required check |
-| Every change, stated in the header | `conventional-commits`, `pr-issue`, `no-cache-files`, `conflict-markers`, `agent-policy`, `actions-lock`, `agent-docs`, `secret-scan`, `pr-agent`, `mise-ci`, `pages` | The header says why the check must see every change (the diff does not narrow it, any file can carry a secret, a cache folder or a conflict marker, the description is the check, or the package cannot know the inputs) |
+| Every change, stated in the header | `conventional-commits`, `pr-issue`, `no-cache-files`, `conflict-markers`, `shell-scripts`, `agent-policy`, `actions-lock`, `agent-docs`, `secret-scan`, `pr-agent`, `mise-ci`, `pages` | The header says why the check must see every change (the diff does not narrow it, any file can carry a secret, a cache folder or a conflict marker, the description is the check, or the package cannot know the inputs) |
 
 The classifier writes the categories `docs`, `code`, `rust`, `pkl`, `workflows`, `skills`, `deps`, `release` and `scripts` to `$GITHUB_OUTPUT`, plus this repository's own outputs (`package`, `features`, `baseline`, `binary`, `consumer`, `not_doing`, `cli_reference`, `mutation`). A documentation-only diff (`**/*.md`, `docs/**` and the files that only describe the project) sets `docs` and leaves `code` and every area category false, so it runs the title check and documentation checks and nothing that compiles, scans or renders. A change to `.github/workflows/`, `.github/scripts/` or `.github/actions/` turns every category on, so the pipeline proves itself. `docs`, `code` and the area categories are computed from the files git reports against the pull request base or push `before`; an empty or all-zero base reads every tracked file.
 
@@ -642,6 +642,57 @@ It is off by default because of what the expression cannot tell apart:
 Turning it on reaches nothing else. Setting the option while `options.without` names `conflict-markers` stops the render with an error that names both. Leaving `hk` out keeps the workflow, which a hook bypass (`git commit --no-verify`, a web-editor commit) cannot skip; make `Conflict Markers` a required check of the repository's ruleset for it to refuse a merge. The workflow key is `conflict-markers`. Keeping it on by default is recorded as not doing (`conflict-markers-on-by-default` in [not-doing.yaml](not-doing.yaml)).
 
 Checked by `crates/scaffold-package-tests/tests/conflict_markers.rs` (nothing without the option, the three files with it, the verbatim script, the option error, the job and its triggers, `actionlint`), `pkl/Builtins/conflict-markers/tests/check-conflict-markers.bats` (the script, including `git` failing with 2 and 128) and `pkl/Builtins/conflict-markers/tests/conflict-markers.feature` (`render` with the option on, off and left out).
+
+## The shell-scripts Builtin
+
+A repository that adds a shell script of its own has nothing in CI that checks it: ShellCheck runs only in the `hk` pre-commit hook, which can be missing or skipped ([issue #1100](https://github.com/pantheon-org/pantheon-scaffold/issues/1100)). `options.shellScripts = true` renders:
+
+| File | What it does |
+|---|---|
+| `.github/workflows/ci-shell-scripts.yml`, job `Shell scripts` | installs the locked `bats`, `jq` and `shellcheck`, then runs both tasks below on every pull request to `main` and every push to `main`. No path filter, so it always reports a conclusion and can be required |
+| `.github/scripts/check-shell-scripts.sh` | runs ShellCheck on every tracked `.sh`, `.bash` and `.bats` file. It also fails when a file in `.github/scripts/` that the scaffold does not own is not a `<name>.sh` directly in that folder with a `tests/shell/<name>.bats` that holds a test |
+| `tests/shell/test_helper.bash` | the shared setup for a bats test: a private folder and `$HOME`, stand-in commands, assertions and a throwaway git repository. `gh` and `curl` fail until the test stubs them, and the `GIT_*` variables of a git hook are cleared, so a test cannot reach the network by accident or write to your repository |
+| `bats` and the tasks `lint:shell` and `test:shell` in `.mise.toml` | the same two steps, to run locally |
+
+To turn it on:
+
+1. Set `shellScripts = true` in `.scaffold/config.pkl`, then run `pantheon-scaffold render`. If you already have a `tests/shell/test_helper.bash`, the render refuses to replace it: move your own helpers to another file first.
+
+2. Run `mise lock`, so `mise.lock` names `bats`. Without it the job fails at `mise install --locked`.
+
+3. Stage the new files (`git add -A`) and run `mise run lint:shell`. It names each script that needs a test and each ShellCheck finding. Leave out fixtures that are bad on purpose with `shellScriptsExclude { "crates/*/tests/fixtures/**" }`.
+
+4. Add the tests it asks for, and run `mise run test:shell`:
+
+   ```bash
+   #!/usr/bin/env bats
+
+   setup() {
+     load test_helper
+     common_setup
+   }
+
+   @test "my-script: labels the pull request" {
+     stub gh ':'
+     run bash "$SCRIPTS/my-script.sh" 7
+     [ "$status" -eq 0 ]
+     assert_called "gh pr edit 7"
+   }
+   ```
+
+5. Make `Shell scripts` a required check of the repository's ruleset for it to refuse a merge.
+
+What it does and does not check:
+
+- A script the scaffold owns is linted but needs no test, because it is tested here. One the scaffold only seeded is yours, so it needs one. The script reads which is which from `.scaffold/manifest.json`.
+- `shellScriptsExclude` applies to the lint only: a script in `.github/scripts/` still needs its test.
+- A shell file outside `.github/scripts/` is linted and needs no test.
+- ShellCheck's SC2030 and SC2031 are off for `.bats` files, because bats runs each test in its own subshell and they report every variable two tests set.
+- The lint exits 0 when clean, 1 on a finding or a missing test, and 2 when it could not check (a missing tool, an unreadable manifest, no shell file), so a check that did not run never passes.
+
+It is off by default, because it can fail on scripts a repository already has. Setting the option while `options.without` names `shell-scripts` or `mise` stops the render with an error, and so does `shellScriptsExclude` without it. The workflow key is `shell-scripts`. This repository turns it on for the lint and drops the test step in `presets/own-shell-scripts.pkl`, because its tests need more tools and run in `ci-shell-tests.yml`.
+
+Checked by `crates/scaffold-package-tests/tests/shell_scripts.rs` (nothing without the option, the files, the pin and the tasks with it, the option errors, the job and its triggers, `actionlint`), `pkl/Builtins/shell-scripts/tests/check-shell-scripts.bats` and `test-helper.bats` (the script and the helper) and `pkl/Builtins/shell-scripts/tests/shell-scripts.feature` (`render` with the option on, off and left out).
 
 ## The telemetry Builtin
 

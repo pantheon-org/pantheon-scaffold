@@ -166,7 +166,7 @@
     },
     ".github/renovate.json5": {
       "class": "owned",
-      "hash": "ce6535ea0231e5d98a5a070d6c2e777dd281c828556754d7c0d2a99c1b2a6034",
+      "hash": "1996f97e500ed79283582d5bc1fb9a2383a0f222dbd0932918d7621e2dd86e07",
       "builtins": [
         "renovate"
       ]
@@ -313,6 +313,13 @@
       "hash": "52ff3ae5fb851d59e213f2c954d3a1f57fc9de4481a4e22391f5adb1bea5eb2b",
       "builtins": [
         "rulesets"
+      ]
+    },
+    ".github/scripts/check-shell-scripts.sh": {
+      "class": "owned",
+      "hash": "9f5e0917ba57ff01c6fb83d31dcf08cca54953a52e5a3869e5269e08f5da1689",
+      "builtins": [
+        "shell-scripts"
       ]
     },
     ".github/scripts/check-toolchain-version.sh": {
@@ -473,6 +480,13 @@
       "class": "owned",
       "hash": "192fec072b2b762955f7a8f030bd6720ad83cc80358382b927e1eb23f38f8809"
     },
+    ".github/workflows/ci-shell-scripts.yml": {
+      "class": "owned",
+      "hash": "d66527e86b9d162099cd61611067f9a316d73a4f176309d82d1c95e46c9387aa",
+      "builtins": [
+        "shell-scripts"
+      ]
+    },
     ".github/workflows/ci-testing.yml": {
       "class": "owned",
       "hash": "0c8f0db0bfc7fbbb4efe40abd7c7e100a4464a5c770e23f0cd050808e760c717",
@@ -519,7 +533,7 @@
     },
     ".github/workflows/pr-checks-summary.yml": {
       "class": "owned",
-      "hash": "e6b4d0cb7429b73624721b95a189304fba87f51452979107f809d6b8deccd8fe",
+      "hash": "68b33f96e9957d10d335e0b13ae44b7abbd9e318898a0d805fff2b5add83d765",
       "builtins": [
         "checks-summary"
       ]
@@ -757,6 +771,13 @@
       "builtins": [
         "rust-toolchain"
       ]
+    },
+    "tests/shell/test_helper.bash": {
+      "class": "owned",
+      "hash": "af95ae690867649a835f2761674e17a9986298a5a3a3f25a62af5e79380f33a6",
+      "builtins": [
+        "shell-scripts"
+      ]
     }
   },
   "presets": {
@@ -770,6 +791,7 @@
     "presets/own-actions.pkl": "52192e40331837f8b471d89238f809249ac3ab2e449224403ee3f6ec9e1d083f",
     "presets/own-deny.pkl": "308cd13791ea982a8fd559fd36b2587a6577b47ed2bf9b6d0c26406a3e51adfa",
     "presets/own-layout.pkl": "b4ba0eead0da472cc7673fa0b374550895575af1b915bb87341f784e705859cd",
+    "presets/own-shell-scripts.pkl": "3c0ce76122ca0a2ef31acfde2cebe0da78f6f66e9aa310609148428af784fade",
     "presets/renovate.pkl": "4a16de92ed8785dcf195d993e9ad7d8fc3015ef1d043cc5e5961f7b77c0b7ddc",
     "presets/reporter-worker-deny.pkl": "1b958fdc8e183dfda9911ef03e7737314e1a50d4343275c86fc617272d1635ec",
     "presets/reporter-worker.pkl": "27f633f3408330e77eb4c3de949ac20a8b46ff3a6ee9072d33287f673d3013a9",

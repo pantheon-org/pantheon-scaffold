@@ -1,0 +1,12 @@
+// The bats tests of this repository run in ci-shell-tests.yml (`Shell tests`, a required check): they also live beside each Builtin, and some
+// need fnox, age and other tools the Builtin does not install. So the rendered `Shell scripts` job keeps its lint and drops its test step.
+// This repository renders no .mise.toml: its mise.toml holds both tasks and pins shellcheck but not jq, which is the runner's here.
+import "../pkl/Workflows.pkl"
+import "../pkl/Presets.pkl"
+
+function apply(workflows: Mapping<String, Workflows.Workflow>): Mapping<String, Workflows.Workflow> =
+  Presets.amendWorkflow(workflows, "shell-scripts", (w) -> w.amendJob("shell-scripts", (j) ->
+    ((j) {
+      env { ["MISE_ENABLE_TOOLS"] = "shellcheck" }
+      steps = j.steps.toList().filter((s) -> s.name != "Run the tests").toListing()
+    }).amendStep("Install the pinned tools from the lock file", (s) -> (s) { run = "mise install --locked\nmise which shellcheck" })))

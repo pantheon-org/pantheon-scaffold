@@ -54,6 +54,8 @@ The release options are not toggles, and they remove nothing: `releaseShape` (`c
 
 `options.conflictMarkers` (`false` by default) is the same shape: `true` renders `ci-conflict-markers.yml` and `check-conflict-markers.sh`, which fail on a committed merge-conflict marker, and a `conflict-markers` step in the `hk` pre-commit hook ([workflow-layer.md](workflow-layer.md#the-conflict-markers-builtin)).
 
+`options.shellScripts` (`false` by default) is the same shape: `true` renders `ci-shell-scripts.yml`, `check-shell-scripts.sh` and `tests/shell/test_helper.bash`, which lint and test the repository's own shell scripts, and adds the `bats` pin and the `lint:shell` and `test:shell` tasks to `.mise.toml`. `options.shellScriptsExclude` names paths the lint leaves out ([workflow-layer.md](workflow-layer.md#the-shell-scripts-builtin)).
+
 `options.agentPolicy` (`false` by default) is the same shape: `true` renders `pr-agent-policy.yml`, `pr-agent-policy-trigger.yml`, its two scripts and the policy `.scaffold/agent-policy.conf`, and fails a pull request whose diff touches what the policy flags until it is labelled ([workflow-layer.md](workflow-layer.md#the-agent-policy-builtin)). `options.agentPolicyCommand` (`false` by default) adds a `/approve` comment with which a code owner labels it.
 
 `options.secretScanners` belongs to the `secrets` builtin: `betterleaks` (the gate: its job, scripts, seed, `hk` pre-commit step and `.mise.toml` pin) and `kingfisher` (the audit job) are both on by default, and naming one leaves the other's parts out ([workflow-layer.md](workflow-layer.md#the-secrets-builtin)).
@@ -171,12 +173,13 @@ script names a tool outside its comments whose builtin is not an owner.
 | `rumdl` | `rumdl` | the `rumdl` hook step and the `lint` tasks |
 | `markdownlint` | `markdownlint` | the `markdownlint` hook step and the `lint` tasks, instead of rumdl's (`options.markdownlint`) |
 | `biome` | `biome` | the `biome` hook step (`options.biome`) |
+| `bats` | `shell-scripts` | the `test:shell` task (`options.shellScripts`) |
 | `cucumber-js` | `bdd` | the `test:bdd` task of a TypeScript repository, pinned with the `node` it runs on (`options.bdd`) |
 | `agnix` | `agnix` | the local run of the agnix scripts |
 | `hk` | `hk` | the hooks and the `setup` and `check` tasks |
 | `yq` | `hk`, `inline-scripts` | the `yamllint` hook step, and `check-inline-scripts.sh` |
-| `shellcheck` | `actionlint`, `hk`, `inline-scripts` with `options.localActions` | actionlint shells out to it, the `shellcheck` hook step, and `check-action-shell.sh` |
-| `jq` | `agnix`, `ctxharness`, `inline-scripts`, `issue-review`, `plumber`, `release-automerge`, `release-bump`, `release-please`, `rulesets`, `secrets` | the scripts that call it |
+| `shellcheck` | `actionlint`, `hk`, `inline-scripts` with `options.localActions`, `shell-scripts` | actionlint shells out to it, the `shellcheck` hook step, `check-action-shell.sh` and `check-shell-scripts.sh` |
+| `jq` | `agnix`, `ctxharness`, `inline-scripts`, `issue-review`, `plumber`, `release-automerge`, `release-bump`, `release-please`, `rulesets`, `secrets`, `shell-scripts` | the scripts that call it |
 | `pkl`, the runner | always | the runner starts pkl, and `scaffold-check` and `upgrade` run the runner |
 
 ### Which text is conditional, and which is kept

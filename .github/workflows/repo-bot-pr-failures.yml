@@ -44,6 +44,7 @@ name: "Repo: Bot PR failures"
     - "PR: Issue link"
     - "CI: Reporter Worker"
     - "Scan: Secrets"
+    - "CI: Shell scripts"
     - "CI: Shell tests"
     - "CI: Testing"
     types:

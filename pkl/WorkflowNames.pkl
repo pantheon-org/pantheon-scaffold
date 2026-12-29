@@ -54,6 +54,7 @@ entries: Map<String, Entry> = Map(
   "scaffold-check", new Entry { file = "ci-scaffold-check"; name = "CI: Scaffold check"; formerName = "scaffold-check" },
   "scorecard", new Entry { file = "scan-scorecard"; name = "Scan: Scorecard"; formerName = "Scorecard" },
   "secret-scan", new Entry { file = "scan-secrets"; name = "Scan: Secrets"; formerName = "Secret scan" },
+  "shell-scripts", new Entry { file = "ci-shell-scripts"; name = "CI: Shell scripts"; formerName = "CI: Shell scripts" },
   "sync-labels", new Entry { file = "repo-sync-labels"; name = "Repo: Sync labels"; formerName = "Sync Labels" },
   "telemetry", new Entry { file = "repo-telemetry"; name = "Repo: Adoption report"; formerName = "Adoption report" },
   "testing", new Entry { file = "ci-testing"; name = "CI: Testing"; formerName = "testing" },

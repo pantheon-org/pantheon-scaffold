@@ -123,7 +123,7 @@
     },
     ".github/actions/setup-mise/action.yml": {
       "class": "owned",
-      "hash": "f94fee8da96f783f5b40ea272ad69b502e843cdebb1133e6960ca43865c87da3"
+      "hash": "377eed55492a15ac75256839be00620794cfa895f9158caeceb639a4948ad059"
     },
     ".github/actions/setup-rust/action.yml": {
       "class": "owned",
@@ -461,7 +461,7 @@
     },
     ".github/workflows/ci-testing.yml": {
       "class": "owned",
-      "hash": "6bffe6dbf867bb95bb4475c0e8cf46d242f858d7aaaf453b8f8abcbe5a00dda3",
+      "hash": "0c8f0db0bfc7fbbb4efe40abd7c7e100a4464a5c770e23f0cd050808e760c717",
       "builtins": [
         "rust-ci",
         "inline-scripts",
@@ -491,7 +491,7 @@
     },
     ".github/workflows/pr-auto-rebase.yml": {
       "class": "owned",
-      "hash": "15dc766c41981e885018afbcf60b86e2d488f2f5619afb7da988ce9eccdc8c6e",
+      "hash": "7f0b12709e3615a466d5665b3e07af2dea615db6c155387f3b5298e6df194235",
       "builtins": [
         "pr-auto-rebase"
       ]
@@ -526,21 +526,21 @@
     },
     ".github/workflows/release-automerge.yml": {
       "class": "owned",
-      "hash": "31350280dc64da8a054e86fbdedafad46e1cfe319d82f198d39265d8404b1414",
+      "hash": "75ed719e93e43a64bb8c2faf2742502e34a25aadde7bb3ef6072b46f9883b3e0",
       "builtins": [
         "release-automerge"
       ]
     },
     ".github/workflows/release-bump.yml": {
       "class": "owned",
-      "hash": "90f6e8ff49c9f8248a6f68e7347effdd06ebef91f67bfed9af0bd02fa758db56",
+      "hash": "f9c85acd4acda49dca957aa950e236594614e9bb4ac9a78684997b8ccb623a66",
       "builtins": [
         "release-bump"
       ]
     },
     ".github/workflows/release-command.yml": {
       "class": "owned",
-      "hash": "5da5955bfa5b9737af31d735de3a7fd30f385041af3cae0a70f944dd05fef273",
+      "hash": "da674654903f9c43aa17cd5c553da4ac08da6af520c1655399c96d40ecd55d8f",
       "builtins": [
         "release-automerge"
       ]
@@ -554,7 +554,7 @@
     },
     ".github/workflows/release-please.yml": {
       "class": "owned",
-      "hash": "836f8adff436674ea36bff9de233e7a64e2537a87eb0b8fd51a4ba4d93acad31",
+      "hash": "cf01cc6b122f196f4f562250a1a10da07e761f5e9f13fa996bf29bd9b7a983aa",
       "builtins": [
         "release-please"
       ]
@@ -565,7 +565,7 @@
     },
     ".github/workflows/repo-backlog-issue.yml": {
       "class": "owned",
-      "hash": "badf0917dddfbf7f6759469955db09c7a027da5f84a7ec802c100e665f756b67",
+      "hash": "e83994d6b88cf47b220c9d44458ec347bf5e273b1d7e4ac790d2777772478de1",
       "builtins": [
         "backlog-issue"
       ]
@@ -593,7 +593,7 @@
     },
     ".github/workflows/scan-analysis.yml": {
       "class": "owned",
-      "hash": "c58da95347e887dcddb8708503c1b8e6d8ba376d33b56528bb4f11999b5da9f4",
+      "hash": "2ff03ac254078dae140ba207710a2530e5134eca0288d3829afa3800d58b4b51",
       "builtins": [
         "zizmor",
         "agnix",

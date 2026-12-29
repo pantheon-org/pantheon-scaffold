@@ -254,6 +254,37 @@ fn a_binary_repository_leaves_the_artifact_actions_to_dist() {
     assert!(packages.contains(&"actions/download-artifact".to_owned()));
 }
 
+/// The rules that turn the runner updates off, as `dist generate` owns the runners of release.yml (#1076).
+fn disabled_runner_rules(c: &Value) -> Vec<Value> {
+    disabled(c)
+        .into_iter()
+        .filter(|r| r["matchDatasources"] == serde_json::json!(["github-runners"]))
+        .collect()
+}
+
+#[test]
+fn a_cargo_dist_release_leaves_the_runners_of_release_yml_to_dist() {
+    let c = render(&[], "updater = \"renovate\"; binary = true");
+    let rules = disabled_runner_rules(&c);
+    assert_eq!(rules.len(), 1, "{rules:?}");
+    // Only that file: the repository's own workflows keep their runner updates.
+    assert_eq!(
+        rules[0]["matchFileNames"],
+        serde_json::json!([".github/workflows/release.yml"])
+    );
+}
+
+#[test]
+fn a_release_yml_the_repository_writes_keeps_its_runner_updates() {
+    for extra in [
+        "updater = \"renovate\"; binary = false",
+        "updater = \"renovate\"; binary = false; releaseShape = \"draft\"",
+    ] {
+        let c = render(&[], extra);
+        assert!(disabled_runner_rules(&c).is_empty(), "{extra}");
+    }
+}
+
 #[test]
 fn the_git_dependencies_dependabot_ignores_are_ignored_too() {
     let c = render(

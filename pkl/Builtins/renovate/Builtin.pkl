@@ -55,6 +55,14 @@ function file(opts: Config.Options, ownedPins: List<String>, cargo: Boolean, git
               enabled = false
             }
           }
+          when (opts.resolvedReleaseShape() == "cargo-dist") {
+            new Dynamic {
+              description = "release.yml is written by dist generate: its runners are set in dist-workspace.toml."
+              matchFileNames = new Listing { ".github/workflows/release.yml" }
+              matchDatasources = new Listing { "github-runners" }
+              enabled = false
+            }
+          }
           when (cargo) {
             new Dynamic {
               description = "The Rust toolchain moves by hand, in rust-toolchain.toml, mise and the workflows together (check-toolchain-version.sh)."

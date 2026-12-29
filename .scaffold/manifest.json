@@ -596,7 +596,7 @@
     },
     ".github/workflows/repo-adoption-receiver.yml": {
       "class": "owned",
-      "hash": "9d9643410f9e5e92b8453f2452efc07a08394b08409183775b9266a20f7b1be8"
+      "hash": "c63759a16387d0aec862cacf33071bf87b070295be85bd7a9eedadd89b534bcc"
     },
     ".github/workflows/repo-backlog-issue.yml": {
       "class": "owned",
@@ -781,7 +781,7 @@
     }
   },
   "presets": {
-    "presets/adoption-receiver.pkl": "3ca440f5d5e0b0948865c9020a1a98e0058d3ba280f4f80e9278a3b983f4c1f2",
+    "presets/adoption-receiver.pkl": "6f7f9c5c1ecec93fc2aaecab820556758b9dc23cb4457daa3aa5429e2aebda34",
     "presets/backlog-issue.pkl": "699f9f97416dbf9ce82fca6a4afcf9e2938f631267c70d698da149a09ba3c853",
     "presets/checks-summary.pkl": "a5477f843e214e5d14a6703b4b05f86a439257c2ed03b6f15bb39a197564f846",
     "presets/claude-hooks.pkl": "7984f34000984087dcff5571b21d207db5b97c9c0283683886f07ac39b7bbdd0",

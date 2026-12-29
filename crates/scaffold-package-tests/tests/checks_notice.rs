@@ -60,10 +60,35 @@ fn with_the_notice_no_tool_comments_or_may_write_to_pull_requests() {
 #[test]
 fn a_tool_that_passes_with_findings_runs_the_step_the_notice_looks_for() {
     let contract = render("");
-    for (workflow, id) in [("agent-docs", "ctxharness"), ("plumber", "plumber")] {
+    for (workflow, id) in [
+        ("agent-docs", "ctxharness"),
+        ("plumber", "plumber"),
+        ("scaffold-check", "check"),
+    ] {
         let job = job(&contract, workflow, id);
         assert!(names(&job).contains(&"Needs a look"), "{workflow}");
     }
+}
+
+#[test]
+fn a_scaffold_check_that_passes_with_warnings_is_posted_without_the_notice_too() {
+    let job = job(&render("checksSummary = false;"), "scaffold-check", "check");
+    let step = |name: &str| {
+        let steps = job["steps"].as_array().unwrap();
+        steps.iter().find(|s| s["name"] == name).unwrap().clone()
+    };
+    assert_eq!(
+        step("Assemble the scaffold check comment")["id"],
+        "assemble"
+    );
+    let posted = step("Post or update the scaffold check comment")["if"].clone();
+    assert!(
+        posted
+            .as_str()
+            .unwrap()
+            .contains("|| steps.assemble.outputs.warnings == 'true' ||"),
+        "{posted}"
+    );
 }
 
 #[test]

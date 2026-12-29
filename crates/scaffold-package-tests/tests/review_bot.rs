@@ -238,11 +238,12 @@ fn limit_and_longest_run(contract: &Value) -> (u64, u64) {
 
 #[test]
 fn the_job_limit_is_longer_than_every_model_can_take() {
-    for (models, extra) in [
-        (5, String::new()),
-        (1, providers(&[("only/one", "ONE_KEY", "ONE_KEY")])),
+    for (models, minutes, extra) in [
+        (5, 45, String::new()),
+        (1, 13, providers(&[("only/one", "ONE_KEY", "ONE_KEY")])),
     ] {
         let (limit, longest) = limit_and_longest_run(&render(&[], &extra));
+        assert_eq!(limit, minutes * 60, "the limit follows {models} models");
         assert!(
             limit > longest,
             "{models} models can take {longest} s and the job stops after {limit} s"

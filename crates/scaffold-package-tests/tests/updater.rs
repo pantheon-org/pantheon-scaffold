@@ -263,15 +263,20 @@ fn disabled_runner_rules(c: &Value) -> Vec<Value> {
 }
 
 #[test]
-fn a_cargo_dist_release_leaves_the_runners_of_release_yml_to_dist() {
-    let c = render(&[], "updater = \"renovate\"; binary = true");
-    let rules = disabled_runner_rules(&c);
-    assert_eq!(rules.len(), 1, "{rules:?}");
-    // Only that file: the repository's own workflows keep their runner updates.
-    assert_eq!(
-        rules[0]["matchFileNames"],
-        serde_json::json!([".github/workflows/release.yml"])
-    );
+fn a_binary_repository_leaves_the_runners_of_release_yml_to_dist() {
+    // dist writes release.yml for every binary repository, whatever `releaseShape` says about who publishes.
+    for extra in [
+        "updater = \"renovate\"; binary = true",
+        "updater = \"renovate\"; binary = true; releaseShape = \"published\"",
+    ] {
+        let rules = disabled_runner_rules(&render(&[], extra));
+        assert_eq!(rules.len(), 1, "{extra}: {rules:?}");
+        // Only that file: the repository's own workflows keep their runner updates.
+        assert_eq!(
+            rules[0]["matchFileNames"],
+            serde_json::json!([".github/workflows/release.yml"])
+        );
+    }
 }
 
 #[test]

@@ -8,9 +8,9 @@ setup() {
   export PRIORITY_FIELD_ID=101 EFFORT_FIELD_ID=102 READINESS_FIELD_ID=103
   # RUN: the run gh returns. PR: the pull request. JOBS: the attempt's jobs. LOOKUP: the pull request number found by head branch.
   # ISSUES: every issue (number, state, stateReason, body); OPEN: the open ones (number, body). COMMENTS: the bodies of an issue's
-  # comments. SHA_RUNS: the pull request runs on a commit. Each job's log is the file $STUB_DIR/log-<job id>.
+  # comments. SHA_RUNS: the pull request runs on a commit; SHA_JOBS: the jobs of a cancelled one. Each job's log is the file $STUB_DIR/log-<job id>.
   export GH_KNOWS_FLAG=1 LOG_FAILS=""
-  export RUN PR JOBS LOOKUP="" ISSUES="[]" OPEN="[]" COMMENTS="" SHA_RUNS='{"workflow_runs":[]}' CREATE_NUMBER=42
+  export RUN PR JOBS LOOKUP="" ISSUES="[]" OPEN="[]" COMMENTS="" SHA_RUNS='{"workflow_runs":[]}' SHA_JOBS='{"jobs":[]}' SHA_JOBS_FAIL="" CREATE_NUMBER=42
   RUN="$(run_json ci 1 '[{"number":5,"base":{"ref":"main"}}]')"
   PR="$(pr_json Bot open abc1234def)"
   JOBS="$(jobs_json '[{"id":11,"name":"Shell tests","conclusion":"failure","runner_name":"GitHub Actions 3","labels":["ubuntu-latest"],"steps":[{"name":"Set up job","conclusion":"success"},{"name":"Run bats","conclusion":"failure"}]}]')"
@@ -22,6 +22,7 @@ case "$*" in
   "api repos/owner/name/actions/runs/7") printf "%s\n" "$RUN" ;;
   "api repos/owner/name/pulls?head="*"&state=open&per_page=1") if [ -n "$LOOKUP" ]; then echo "[{\"number\":$LOOKUP}]"; else echo "[]"; fi ;;
   "api repos/owner/name/pulls?head="*"&state=all&per_page=1") echo "[{\"number\":5}]" ;;
+  "api repos/owner/name/commits/abc1234def/pulls") printf "%s\n" "${COMMIT_PRS:-[]}" ;;
   "api repos/owner/name/pulls/"*) printf "%s\n" "$PR" ;;
   "api repos/owner/name/actions/runs/7/attempts/"*"/jobs?per_page=100") printf "%s\n" "$JOBS" ;;
   "api --help") if [ -n "$GH_KNOWS_FLAG" ]; then echo "  --allow-escape-sequences  Print a response that holds terminal escape sequences"; else echo "  --jq string"; fi ;;
@@ -29,6 +30,7 @@ case "$*" in
     [ -z "$LOG_FAILS" ] || { echo "the response contains terminal escape sequences" >&2; exit 1; }
     for a in "$@"; do case "$a" in repos/*) id="${a#repos/owner/name/actions/jobs/}" ;; esac; done; cat "$STUB_DIR/log-${id%/logs}" ;;
   "api repos/owner/name/actions/runs?head_sha="*"&event=pull_request&per_page=100") printf "%s\n" "$SHA_RUNS" ;;
+  "api repos/owner/name/actions/runs/"*"/jobs?filter=latest&per_page=100") [ -z "${SHA_JOBS_FAIL:-}" ] || exit 1; printf "%s\n" "$SHA_JOBS" ;;
   "issue list --repo owner/name --state all --limit 500 --json number,state,stateReason,body") printf "%s\n" "$ISSUES" ;;
   "issue list --repo owner/name --state open --limit 500 --json number,body") printf "%s\n" "$OPEN" ;;
   "api repos/owner/name/issues/"*"/comments?per_page=100") printf "%s\n" "${COMMENTS:-[]}" ;;
@@ -58,9 +60,38 @@ pr_json() {
 
 jobs_json() { jq -cn --argjson jobs "$1" '{jobs: $jobs}'; }
 
+# cancelled_jobs <conclusion of the first job>: the jobs of a cancelled run: one that ran to <conclusion> and one the cancel stopped.
+cancelled_jobs() {
+  jobs_json '[{"id":11,"name":"Features (Rust) linux-arm64","conclusion":"'"$1"'","runner_name":"GitHub Actions 3","labels":["ubuntu-latest"],"steps":[{"name":"Run ./.github/actions/setup-mise","conclusion":"'"$1"'"}]},{"id":12,"name":"Baseline render","conclusion":"cancelled","runner_name":"GitHub Actions 4","labels":["ubuntu-latest"],"steps":[]}]'
+}
+
 marker='<!-- bot-pr-failure: 5 -->'
 
 gathered() { run bash "$SCRIPTS/bot-pr-failure-issue.sh" gather; }
+
+@test "gather: a run that fail-fast cancelled reports its failed job, not the jobs the cancel stopped" {
+  RUN="$(run_json ci 1 '[{"number":5,"base":{"ref":"main"}}]' | jq -c '.conclusion = "cancelled"')"
+  JOBS="$(cancelled_jobs failure)" gathered
+  [ "$status" -eq 0 ]
+  assert_file_has "$REPORT" '### `Features (Rust) linux-arm64`'
+  run ! grep -qF 'Baseline render' "$REPORT"
+}
+
+@test "gather: a cancelled run with no failed job writes nothing" {
+  RUN="$(run_json ci 1 '[{"number":5,"base":{"ref":"main"}}]' | jq -c '.conclusion = "cancelled"')"
+  JOBS="$(cancelled_jobs success)" gathered
+  [ "$status" -eq 0 ]
+  [ ! -e "$REPORT" ]
+  assert_output_has "No job failed"
+}
+
+@test "gather: a cancelled run that a newer commit replaced writes nothing, even with a failed job" {
+  RUN="$(run_json ci 1 '[{"number":5,"base":{"ref":"main"}}]' | jq -c '.conclusion = "cancelled"')"
+  PR="$(pr_json Bot open 999newhead)" JOBS="$(cancelled_jobs failure)" gathered
+  [ "$status" -eq 0 ]
+  [ ! -e "$REPORT" ]
+  assert_output_has "stale"
+}
 
 @test "gather: writes a report naming the run, the pull request, the failed job and step, and the error lines" {
   gathered
@@ -272,6 +303,14 @@ gathered() { run bash "$SCRIPTS/bot-pr-failure-issue.sh" gather; }
   refute_called "issue "
 }
 
+@test "dry-run: names the pull request that held the run's commit, not the newest one on a reused branch" {
+  RUN="$(run_json ci 1 '[]' release-please--branches--main)"
+  COMMIT_PRS='[{"number":3}]' run bash "$SCRIPTS/bot-pr-failure-issue.sh" dry-run
+  [ "$status" -eq 0 ]
+  assert_called "api repos/owner/name/pulls/3"
+  refute_called "pulls?head="
+}
+
 @test "close-green: closes the issue when every pull request run on the head commit has passed" {
   RUN="$(run_json testing 1 '[{"number":5,"base":{"ref":"main"}}]')"
   OPEN="$(jq -cn --arg m "$marker" '[{number: 30, body: $m}]')" \
@@ -304,6 +343,33 @@ gathered() { run bash "$SCRIPTS/bot-pr-failure-issue.sh" gather; }
   PR="$(pr_json Bot open 999newhead)" OPEN="$(jq -cn --arg m "$marker" '[{number: 30, body: $m}]')" \
     run bash "$SCRIPTS/bot-pr-failure-issue.sh" close-green
   [ "$status" -eq 0 ]
+  refute_called "issue close"
+}
+
+@test "close-green: leaves the issue open while a cancelled run on the head commit has a failed job" {
+  RUN="$(run_json testing 1 '[{"number":5,"base":{"ref":"main"}}]')"
+  OPEN="$(jq -cn --arg m "$marker" '[{number: 30, body: $m}]')" \
+    SHA_RUNS='{"workflow_runs":[{"id":8,"name":"ci","run_number":5,"status":"completed","conclusion":"cancelled"},{"id":9,"name":"testing","run_number":9,"status":"completed","conclusion":"success"}]}' \
+    SHA_JOBS="$(cancelled_jobs failure)" run bash "$SCRIPTS/bot-pr-failure-issue.sh" close-green
+  [ "$status" -eq 0 ]
+  refute_called "issue close"
+  assert_output_has "ci still red"
+  assert_called "api repos/owner/name/actions/runs/8/jobs?filter=latest&per_page=100"
+}
+
+@test "close-green: a cancelled run with no failed job does not keep the issue open" {
+  OPEN="$(jq -cn --arg m "$marker" '[{number: 30, body: $m}]')" \
+    SHA_RUNS='{"workflow_runs":[{"id":8,"name":"ci","run_number":5,"status":"completed","conclusion":"cancelled"}]}' \
+    SHA_JOBS="$(cancelled_jobs success)" run bash "$SCRIPTS/bot-pr-failure-issue.sh" close-green
+  [ "$status" -eq 0 ]
+  assert_called "issue close 30 --repo owner/name --reason completed"
+}
+
+@test "close-green: closes nothing when the jobs of a cancelled run cannot be read" {
+  OPEN="$(jq -cn --arg m "$marker" '[{number: 30, body: $m}]')" \
+    SHA_RUNS='{"workflow_runs":[{"id":8,"name":"ci","run_number":5,"status":"completed","conclusion":"cancelled"}]}' \
+    SHA_JOBS_FAIL=1 run bash "$SCRIPTS/bot-pr-failure-issue.sh" close-green
+  [ "$status" -ne 0 ]
   refute_called "issue close"
 }
 

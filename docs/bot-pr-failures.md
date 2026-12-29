@@ -6,9 +6,10 @@ When a pull request that a bot opened goes red, `.github/workflows/repo-bot-pr-f
 
 A pull request counts when its author's type on GitHub is `Bot`. Today that means Renovate, the release App (the release-please and release-bump pull requests) and `update-pins`. A pull request a person opened never files one, even if a bot later pushes to it.
 
-A run counts as red when it is a `pull_request` run of a watched workflow and ends `failure`, `timed_out` or `startup_failure`:
+A run counts as red when it is a `pull_request` run of a watched workflow and ends `failure`, `timed_out` or `startup_failure`, or ends `cancelled` with a job that ended `failure` or `timed_out`:
 
-- **A `cancelled` run is not red.** `ci`, `testing` and `shell-tests` cancel a run when a newer push replaces it, so a cancel is usually a superseded run.
+- **A run that fail-fast cancelled is red.** `ci` cancels its own run as soon as a job fails (#413), so that run ends `cancelled`, not `failure`. The issue lists the jobs that failed or timed out, not the ones the cancel stopped.
+- **A run cancelled with no failed job is not red.** `ci`, `testing` and `shell-tests` cancel a run when a newer push replaces it. A replaced run is also stale, so it files nothing even if one of its jobs had failed.
 - **The watched workflows** are every workflow with a `pull_request` trigger, listed by name under `workflow_run`. `tests/shell/bot-pr-failures-workflow.bats` fails when one is missing from the list, for example after a workflow is added or renamed.
 - **A stale run files nothing.** When the run's commit is no longer the pull request's head, because Renovate rebased it, the newer run decides.
 - **A macOS job with no runner files nothing yet.** When every failed job of a `ci`, `mutation` or `features-macos` run is a macOS job that got no runner, and the run is below attempt 3, `repo-retry-runnerless.yml` re-runs it. Nothing is filed until the retries are used up, and both scripts default to the same limit (`MAX_ATTEMPTS`, 3).
@@ -45,7 +46,7 @@ There is no concurrency group. GitHub would cancel a pending job in the group, a
 
 Every close is as completed, with a comment that says why:
 
-- **Green.** A watched run of the pull request ends without being red, on the pull request's current commit. The workflow then reads the newest run of every workflow on that commit. When all have completed and none is red, every open issue of the pull request is closed.
+- **Green.** A watched run of the pull request ends without being red, on the pull request's current commit. The workflow then reads the newest run of every workflow on that commit. When all have completed and none is red, counting a cancelled run with a failed job as red, every open issue of the pull request is closed.
 - **Merged or closed.** The pull request closes (`pull_request_target`, `closed`). Every open issue of the pull request is closed, and the comment says whether it merged.
 
 ## Tokens
@@ -73,12 +74,12 @@ The workflow spends one short job on every completed pull request run of a watch
   2. Choose **Run workflow** and enter the id of a finished run of a bot pull request. The id is the number at the end of the run's URL.
   3. Open the **Show the issue a past run would file** job. Its summary holds the issue the workflow would file, and nothing is written.
 
-  The pull request may be closed, or on a newer commit. A closed pull request's old runs no longer name it, so the dry run finds it through the run's branch, taking the newest pull request on that branch.
+  The pull request may be closed, or on a newer commit. A closed pull request's old runs no longer name it, so the dry run finds it through the run's commit, and failing that takes the newest pull request on the run's branch.
 
 - **Turn it off.** Set the repository variable `BOT_PR_ISSUES` to `off`: **Settings**, then **Secrets and variables**, **Actions**, the **Variables** tab. Every job is then skipped. Delete the variable, or set any other value, to turn it back on.
 
 ## What it does not cover
 
 - **Checks from apps outside the workflows,** such as a status from an external service. Renovate still counts them red.
-- **A run that ends `cancelled`,** including a macOS job that never got a runner after the last retry.
+- **A run that ends `cancelled` with no failed or timed out job,** including a macOS job that never got a runner after the last retry.
 - **Release pull requests also get the [#739 comment](release-process.md)** when `ci` is red. The issue and the comment both stay: the comment only covers `ci`.

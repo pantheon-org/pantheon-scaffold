@@ -288,6 +288,7 @@ Work on a branch cut from an up-to-date main, with nothing uncommitted. The runn
 | `upgrade VERSION` | moves the pins, installs and locks the new runner, renders | see below |
 | `detach` | ends management, keeps every file | 0 |
 | `settings check`, `settings apply` | compares the repository's [GitHub security settings](#the-github-security-settings) with the ones the config asks for, or turns on what is missing | 0 match, 4 not on, 1 cannot tell |
+| `site prepare` | writes the pages of a [documentation site](site.md) from the Markdown, or lists what is wrong with them | 0 written, 1 a problem |
 
 `ci-scaffold-check.yml` runs `check` on every pull request, so drift shows up in CI. A repository that never runs it, or edits the workflow, is not checked.
 

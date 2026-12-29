@@ -95,6 +95,12 @@ function file(opts: Config.Options, ownedPins: List<String>, cargo: Boolean, git
               matchPackageNames = new Listing { "actions/upload-artifact"; "actions/download-artifact" }
               enabled = false
             }
+            new Dynamic {
+              description = "release.yml is written by dist generate: its runners are set in dist-workspace.toml."
+              matchFileNames = new Listing { ".github/workflows/release.yml" }
+              matchDatasources = new Listing { "github-runners" }
+              enabled = false
+            }
           }
         }
       }) + "\n"

@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.13.5](https://github.com/pantheon-org/pantheon-scaffold/compare/v0.13.4...v0.13.5) (2026-12-29)
+
+
+### Features
+
+* **check:** require a reason for each local workflow and script ([#1113](https://github.com/pantheon-org/pantheon-scaffold/issues/1113)) ([77ff4be](https://github.com/pantheon-org/pantheon-scaffold/commit/77ff4bebcf1a8f0cfe0f6ddbed1af35ad2e61c7a))
+* **shell-scripts:** add an opt-in builtin that lints and tests shell scripts ([#1109](https://github.com/pantheon-org/pantheon-scaffold/issues/1109)) ([b8595b5](https://github.com/pantheon-org/pantheon-scaffold/commit/b8595b5ac7e446a2ddbc5acddb0eb3a0534ee7c6))
+
+
+### Bug Fixes
+
+* **ci:** run the tests on a documentation-only change ([#1108](https://github.com/pantheon-org/pantheon-scaffold/issues/1108)) ([2ae1ff3](https://github.com/pantheon-org/pantheon-scaffold/commit/2ae1ff357736b87a773f446d75d428417a41f445))
+* **pr-agent:** give the fallback models enough time to finish the review ([#1114](https://github.com/pantheon-org/pantheon-scaffold/issues/1114)) ([77ff964](https://github.com/pantheon-org/pantheon-scaffold/commit/77ff964e6f8c0ab69fd6dc211ca7511954ca7d48)), refs [#1099](https://github.com/pantheon-org/pantheon-scaffold/issues/1099)
+* **render:** rewrite a moved import in hk.pkl without risking the file ([#1115](https://github.com/pantheon-org/pantheon-scaffold/issues/1115)) ([22527c0](https://github.com/pantheon-org/pantheon-scaffold/commit/22527c03297a9016af530e294e00830704ffdeeb))
+
 ## [0.13.4](https://github.com/pantheon-org/pantheon-scaffold/compare/v0.13.3...v0.13.4) (2026-12-29)
 
 

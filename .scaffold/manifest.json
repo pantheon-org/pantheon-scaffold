@@ -477,7 +477,7 @@
     },
     ".github/workflows/pr-agent-policy-command.yml": {
       "class": "owned",
-      "hash": "7b74c505a2866af616f667921fb7aee38ecf4b816b6ce5a3570f9fa5ce90d8a1",
+      "hash": "a23a3c7e29eb1eca71d0110fcdb3d33269d076e2e3397b265da33497cb8349ab",
       "builtins": [
         "agent-policy"
       ]

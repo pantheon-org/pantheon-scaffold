@@ -475,7 +475,7 @@
     },
     ".github/workflows/ci-testing.yml": {
       "class": "owned",
-      "hash": "0c8f0db0bfc7fbbb4efe40abd7c7e100a4464a5c770e23f0cd050808e760c717",
+      "hash": "1bb67e0cfb0fe7f2191c207ce13595b708922d8f6f898326321e4dd9223c9a7b",
       "builtins": [
         "rust-ci",
         "inline-scripts",
@@ -773,7 +773,7 @@
     "presets/renovate.pkl": "4a16de92ed8785dcf195d993e9ad7d8fc3015ef1d043cc5e5961f7b77c0b7ddc",
     "presets/reporter-worker-deny.pkl": "1b958fdc8e183dfda9911ef03e7737314e1a50d4343275c86fc617272d1635ec",
     "presets/reporter-worker.pkl": "27f633f3408330e77eb4c3de949ac20a8b46ff3a6ee9072d33287f673d3013a9",
-    "presets/rust-ci.pkl": "8cf0cb5bc3fd1757fc65769d3c02fac5054519be09c81e147369271b838bcfb4",
+    "presets/rust-ci.pkl": "fa9ee6d11b7e36960fadec59c4eb4e99f31a5828f3db6d781f373af015fd3812",
     "presets/scaffold-check.pkl": "9342a7d470509abdbfd20cdd013bbc8f43bd885e8e2265126157662c16eb9737"
   }
 }

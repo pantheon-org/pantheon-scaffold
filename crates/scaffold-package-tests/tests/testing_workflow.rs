@@ -272,3 +272,23 @@ fn dependabot_counts_the_checks_left_out_of_a_merged_workflow() {
     assert!(excluded.contains(&json!(workflow_path!("ci-testing.yml"))));
     assert!(!excluded.contains(&json!(workflow_path!("ci-rust.yml"))));
 }
+
+#[test]
+fn this_repository_runs_its_tests_on_a_documentation_change() {
+    // Its tests read documentation, so a documentation-only change can break them (#1023). A consumer's workflow skips it.
+    let contract = eval(&root().join(".scaffold.pkl")).unwrap_or_else(|e| panic!("{e}"));
+    let testing = workflow(&contract, "ci-testing");
+    assert_eq!(
+        testing["jobs"]["changes"]["outputs"]["docs"],
+        "${{ steps.diff.outputs.docs }}"
+    );
+    let job = &testing["jobs"]["build-test"];
+    assert_eq!(job["name"], "Build, test, lint");
+    for category in ["docs", "code"] {
+        let part = format!("needs.changes.outputs.{category} == 'true'");
+        assert!(job["if"].as_str().unwrap().contains(&part), "{job}");
+    }
+    let consumer = workflow(&merged(""), "ci-testing");
+    let condition = consumer["jobs"]["build-test"]["if"].as_str().unwrap();
+    assert!(!condition.contains("outputs.docs"), "{condition}");
+}

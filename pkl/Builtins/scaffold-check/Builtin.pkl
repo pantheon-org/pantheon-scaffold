@@ -24,8 +24,8 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
     required check still reports.
 
     A failed job on a pull request from this repository leaves one comment, updated in place, that names the failing step and the command
-    that fixes it; the next passing run says so in the same comment. A pull request from a fork or from Dependabot has a read-only token,
-    so the log is all there is.
+    that fixes it; the next passing run says so in the same comment. A passing check that printed a warning lists it the same way. A pull
+    request from a fork or from Dependabot has a read-only token, so the log is all there is.
     """
   name = WorkflowNames.nameOf("scaffold-check")
   packageKey = "scaffold-check"
@@ -73,6 +73,7 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
         }
         new {
           name = "Assemble the scaffold check comment"
+          id = "assemble"
           `if` = "!cancelled() && \(Shared.commentGuard)"
           `continue-on-error` = true
           env = new Mapping {
@@ -98,10 +99,11 @@ local function commentSteps(opts: Config.Options): List<Steps.Step> =
     marker = module.marker
     notice = "No scaffold check comment: a pull request from a fork or from Dependabot has a read-only token. The cause is in this log."
     inSummary = Shared.summaryOn(opts)
+    needsLook = #"^\*\*PASS, with warnings\*\*"#
   }))
   if (Shared.summaryOn(opts)) steps else List(
     steps[0],
-    (steps[1]) { `if` = "!cancelled() && \(Shared.commentGuard) && (failure() || steps.find-comment.outputs.comment-id != '')" },
+    (steps[1]) { `if` = "!cancelled() && \(Shared.commentGuard) && (failure() || steps.assemble.outputs.warnings == 'true' || steps.find-comment.outputs.comment-id != '')" },
     steps[2]
   )
 

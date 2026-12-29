@@ -338,7 +338,7 @@
     },
     ".github/scripts/checks-summary.sh": {
       "class": "owned",
-      "hash": "5e3c12b9e183f6807a0754d5e36f0c45f5ce91725d4974646fba8fe4b5356b9e",
+      "hash": "182d2d3abc7feefd913c2cbe54100d62f99cd75790e93867cc10233a785ea9f9",
       "builtins": [
         "checks-summary"
       ]
@@ -443,7 +443,7 @@
     },
     ".github/scripts/scaffold-check-comment.sh": {
       "class": "owned",
-      "hash": "719c7afb73d6d8c22218c7017260e4f6d7c9140d4e8437d4bd691a83b0ea078a",
+      "hash": "2fe9e7b01ec14318225436d98601100ede838d0477118d38bacdd16f03e5fad4",
       "builtins": [
         "scaffold-check"
       ]
@@ -496,7 +496,7 @@
     },
     ".github/workflows/ci-testing.yml": {
       "class": "owned",
-      "hash": "1bb67e0cfb0fe7f2191c207ce13595b708922d8f6f898326321e4dd9223c9a7b",
+      "hash": "d92292d02820116b283c83f4998e2e818cfae2e5cc7867bb299af6e0874043a3",
       "builtins": [
         "rust-ci",
         "inline-scripts",
@@ -540,7 +540,7 @@
     },
     ".github/workflows/pr-checks-summary.yml": {
       "class": "owned",
-      "hash": "68b33f96e9957d10d335e0b13ae44b7abbd9e318898a0d805fff2b5add83d765",
+      "hash": "d0cc725aa9ddb8b1fa5e1fa099a64fb5abb57da1fd8558a1ca82afb9929dee72",
       "builtins": [
         "checks-summary"
       ]
@@ -803,6 +803,6 @@
     "presets/reporter-worker-deny.pkl": "1b958fdc8e183dfda9911ef03e7737314e1a50d4343275c86fc617272d1635ec",
     "presets/reporter-worker.pkl": "27f633f3408330e77eb4c3de949ac20a8b46ff3a6ee9072d33287f673d3013a9",
     "presets/rust-ci.pkl": "fa9ee6d11b7e36960fadec59c4eb4e99f31a5828f3db6d781f373af015fd3812",
-    "presets/scaffold-check.pkl": "9342a7d470509abdbfd20cdd013bbc8f43bd885e8e2265126157662c16eb9737"
+    "presets/scaffold-check.pkl": "2140b5d18256cf29ae8159e255423393949404c7f27f8a9fbcc53d3dd4d7cdc7"
   }
 }

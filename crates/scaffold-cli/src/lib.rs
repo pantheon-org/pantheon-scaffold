@@ -560,25 +560,8 @@ fn command_inner(
         Gate::Stop(code) => return Ok(code),
         Gate::Go(version) => version,
     };
-    if cmd == "check" {
-        warn_action_updates(&contract, &resolve(cwd, config), &flags.root, io);
-    }
-    if cmd == "render" {
-        let notices = changed_default_notices(&contract, &resolve(cwd, config), &flags.root)?;
-        if flags.strict && !notices.is_empty() {
-            let lines: Vec<String> = notices
-                .iter()
-                .map(|notice| format!("  {notice} (--strict)"))
-                .collect();
-            io.complain(&format!(
-                "refused, nothing was written:\n{}",
-                lines.join("\n")
-            ));
-            return Ok(EXIT_REFUSED);
-        }
-        for notice in notices {
-            io.complain(&format!("warning: {notice}"));
-        }
+    if let Some(code) = report_notices(cmd, &contract, &resolve(cwd, config), flags, io)? {
+        return Ok(code);
     }
     for warning in scaffold_core::tools::warnings(&contract, &flags.root)
         .into_iter()
@@ -612,17 +595,40 @@ fn command_inner(
     }
 }
 
-/// `check` warns too while the updater on disk leaves GitHub Actions alone and the package's render would not (#979).
-fn warn_action_updates(
+/// Prints the notices for defaults that changed. `render` refuses them under `--strict` before anything is written; `check` only
+/// warns while the updater on disk leaves GitHub Actions alone and the package's render would not (#979).
+fn report_notices(
+    cmd: &str,
     contract: &scaffold_core::contract::Contract,
     config: &Path,
-    root: &Path,
+    flags: &Flags,
     io: &mut Io,
-) {
-    let text = std::fs::read_to_string(config).unwrap_or_default();
-    if let Some(notice) = scaffold_core::action_updates::notice(contract, root, &text) {
+) -> Result<Option<i32>, String> {
+    let notices: Vec<String> = match cmd {
+        "render" => changed_default_notices(contract, config, &flags.root)?,
+        "check" => {
+            let text = std::fs::read_to_string(config).unwrap_or_default();
+            scaffold_core::action_updates::notice(contract, &flags.root, &text)
+                .into_iter()
+                .collect()
+        }
+        _ => Vec::new(),
+    };
+    if cmd == "render" && flags.strict && !notices.is_empty() {
+        let lines: Vec<String> = notices
+            .iter()
+            .map(|notice| format!("  {notice} (--strict)"))
+            .collect();
+        io.complain(&format!(
+            "refused, nothing was written:\n{}",
+            lines.join("\n")
+        ));
+        return Ok(Some(EXIT_REFUSED));
+    }
+    for notice in notices {
         io.complain(&format!("warning: {notice}"));
     }
+    Ok(None)
 }
 
 /// `check` writes nothing, so an older package only warns there; `render` refuses it.

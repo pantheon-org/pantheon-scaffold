@@ -14,9 +14,9 @@ use std::collections::BTreeSet;
 use serde_json::{Map, Value, json};
 
 use crate::contract::{
-    BuiltinTools, Contract, ContractFile, Deprecation, EscapeHatch, FileClass, FileMove, Mode, Pin,
-    Requires, SCHEMA, SUPPORTED_SCHEMA_VERSION, SecurityBuiltin, SecuritySettings, WorkflowRename,
-    parse_contract,
+    BuiltinTools, Contract, ContractFile, Deprecation, EscapeHatch, FileClass, FileMove, LocalFile,
+    Mode, Pin, Requires, SCHEMA, SUPPORTED_SCHEMA_VERSION, SecurityBuiltin, SecuritySettings,
+    WorkflowRename, parse_contract,
 };
 
 fn schema() -> Value {
@@ -159,6 +159,13 @@ fn builtin_tools() -> BuiltinTools {
     }
 }
 
+fn local_file() -> LocalFile {
+    LocalFile {
+        path: ".github/scripts/own.sh".to_owned(),
+        reason: "only this repository needs it".to_owned(),
+    }
+}
+
 fn security_settings() -> SecuritySettings {
     SecuritySettings {
         private_vulnerability_reporting: true,
@@ -193,6 +200,7 @@ fn maximal() -> Contract {
         security_builtins: Some(vec![security_builtin()]),
         builtin_tools: Some(vec![builtin_tools()]),
         duplicate_ignore: Some(vec![workflow_path!("ai-hygiene.yml").to_owned()]),
+        local_files: Some(vec![local_file()]),
         presets: Some(vec!["presets/ci.pkl".to_owned()]),
         deprecations: Some(vec![Deprecation {
             option: "backlogReadiness".to_owned(),
@@ -228,6 +236,7 @@ fn minimal() -> Contract {
         security_builtins: None,
         builtin_tools: None,
         duplicate_ignore: None,
+        local_files: None,
         presets: None,
         deprecations: None,
         moves: None,
@@ -280,6 +289,12 @@ fn every_nested_object_is_the_rust_type_that_serializes_it() {
         tools,
         &to_value(&builtin_tools()),
         &to_value(&bare_builtin_tools()),
+    );
+    assert_object(
+        "localFiles[]",
+        &s["properties"]["localFiles"]["items"],
+        &to_value(&local_file()),
+        &to_value(&local_file()),
     );
     let settings = &s["properties"]["securitySettings"];
     assert_object(

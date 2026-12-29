@@ -21,6 +21,8 @@ A release can also move a file the package renders ([ADR-0074](adr/0074-declare-
 
 A seeded file is not compared, with one exception: `check` warns about a `SECURITY.md` that still names the crates of another repository, which an earlier package seeded, and exits 4 under `--strict` ([ADR-0094](adr/0094-replace-an-unedited-seed-that-was-seeded-with-a-wrong-text-on-render.md)). The sample job does not pass `--strict`, so there it stays a warning.
 
+A repository that sets `options.localFiles` also has `check` exit 4 on a workflow, script or action of its own that the option gives no reason for, and on an entry that covers no file ([adopting.md](adopting.md#local-files)).
+
 When the package or a pin cannot be fetched, `check` retries (3 attempts by default, `--attempts`) and then fails closed with exit 1. It never reports a pass it could not verify. A newly created release can answer 404 for several minutes, which is why a fetch failure is retried.
 
 The sample job keeps `.pkl-gen/cache` with `actions/cache` (pinned by SHA), so a warm cache lets `check` render when GitHub is unreachable. The `.gitignore` that the scaffold renders already ignores `.pkl-gen/cache/`; a repository that does not use it adds that line itself. The runner also warns when the package version is on the known-bad list, and `--strict` turns that warning into exit 3. See [runner-lifecycle.md](runner-lifecycle.md).

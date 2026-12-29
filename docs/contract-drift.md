@@ -64,6 +64,8 @@ the runner's `parse_contract`, then compares the rendered contract with the sche
 | `duplicateIgnore` | `Config.pkl` renders it only when `options.duplicateIgnore` lists a file, and this repository ignores none | The `builtin_tools` package test renders it from a config that sets the option |
 | `deprecations` | `Config.pkl` renders it only when the options set a deprecated option, and this repository sets none | The `issue_review` package test renders it from a config that sets `backlogReadiness` and `issueReview.fieldId` |
 
+`localFiles` is also rendered only when a config sets its option (`options.localFiles`, [ADR-0099](adr/0099-require-a-reason-for-each-local-file-in-a-repository-that-opts-in.md)), but this repository sets it, so it needs no entry.
+
 `securityBuiltins` is the field for the security tools the scaffold plans to import, such as code quality (SonarCloud, Snyk) and
 secret detection (Kingfisher, Betterleaks). The schema and the runner already accept it; the package does not produce it. The
 `RUNNER_ONLY` entry is the honest record of that gap: implementing it in the package must delete the entry, and adding another gap

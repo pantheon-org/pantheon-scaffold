@@ -111,6 +111,7 @@ pub fn contract_of(files: Vec<ContractFile>) -> Contract {
         security_builtins: None,
         builtin_tools: None,
         duplicate_ignore: None,
+        local_files: None,
         presets: None,
         deprecations: None,
         moves: None,

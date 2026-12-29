@@ -109,6 +109,17 @@ pub struct BuiltinTools {
     pub recipe: Option<String>,
 }
 
+/// A workflow, script or action of the repository's own, and why it is not the scaffold's (`options.localFiles`, ADR-0099).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct LocalFile {
+    /// The path from the repository root, or the folder of one action with its trailing slash.
+    pub path: String,
+    /// Why the file stays in the repository, or the link to the issue that proposes it to the scaffold.
+    pub reason: String,
+}
+
 /// An option the config sets that is deprecated, and what to do instead (#757). The runner warns about each one; `--strict` does not yet
 /// refuse it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -186,6 +197,10 @@ pub struct Contract {
     /// `options.duplicateIgnore`: workflows of the repository's own that the duplicate check leaves alone, by path, or `*` for all.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub duplicate_ignore: Option<Vec<String>>,
+    /// `options.localFiles`: the workflows, scripts and actions of the repository's own, each with its reason (ADR-0099). Absent when the
+    /// option is not set, and then `check` asks for no reason; an empty list asks for one for every such file.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub local_files: Option<Vec<LocalFile>>,
     /// The Preset files the config applies, by path under `presets/` or `.scaffold/presets/`, relative to the config. Absent when
     /// it applies none.
     #[serde(skip_serializing_if = "Option::is_none")]

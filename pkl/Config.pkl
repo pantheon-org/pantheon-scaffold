@@ -440,6 +440,12 @@ class Options {
   /// also runs, such as a hand-kept aislop job beside the rendered `aislop.yml` (docs/migrate.md#a-workflow-that-duplicates-a-builtin,
   /// ADR-0049). List a file here once you have decided to keep it.
   duplicateIgnore: Listing<String(!isEmpty)> = new {}
+  /// The workflows, scripts and actions of the repository's own, each with the reason it is not the scaffold's: why only this repository
+  /// needs it, or a link to the scaffold issue that proposes it (docs/adopting.md#local-files, ADR-0099). Unset (the default), nothing is
+  /// asked. Once set, even to an empty `localFiles {}`, `check` fails on a file git tracks under `.github/workflows/`, `.github/scripts/` or
+  /// `.github/actions/` that the package does not render and this list does not name, and on an entry that covers no such file. An action can
+  /// be named by its folder, `.github/actions/<name>/`. Markdown files need no entry.
+  localFiles: Mapping<String(!isEmpty), String(!isBlank)>? = Null(new Mapping<String(!isEmpty), String(!isBlank)> {})
   /// The event that starts the "Conventional Commit Title" workflow. `pull_request` (the default) needs no token and no checkout, because the workflow only reads
   /// the pull request title. `pull_request_target` is the trigger the workflow was first written with; GitHub blocks it on public repositories by default
   /// (brownouts from November 2026, enforced from 2 December 2026) unless an Actions event policy allows it. With `pull_request_target` the workflow is
@@ -638,6 +644,11 @@ contract: Dynamic = new Dynamic {
   requires = new Dynamic { runner = requiresRunner }
   when (!renderedTools.isEmpty) { builtinTools = renderedTools.toListing() }
   when (!options.duplicateIgnore.isEmpty) { duplicateIgnore = options.duplicateIgnore }
+  when (options.localFiles != null) {
+    localFiles = options.localFiles.toMap().entries
+      .map((e) -> new Dynamic { path = e.key; reason = e.value })
+      .toListing()
+  }
   when (!deprecatedOptions.isEmpty) { deprecations = deprecatedOptions.toListing() }
   when (!movedFiles.isEmpty) { moves = movedFiles.toListing() }
   securitySettings = options.checkedSecuritySettings()

@@ -117,3 +117,4 @@ Where the other kinds of record live:
 | [0096](0096-compare-and-turn-on-security-settings-with-the-persons-own-gh-sign-in.md) | Compare and turn on security settings with the person's own gh sign-in | Accepted | 2026-12-28 |
 | [0097](0097-offer-the-astro-documentation-site-as-an-opt-in-builtin.md) | Offer the Astro documentation site as an opt-in Builtin | Accepted | 2026-12-28 |
 | [0098](0098-approve-a-flagged-pull-request-from-a-code-owners-comment.md) | Approve a flagged pull request from a code owner's comment | Accepted | 2026-12-29 |
+| [0099](0099-require-a-reason-for-each-local-file-in-a-repository-that-opts-in.md) | Require a reason for each local file in a repository that opts in | Proposed | 2026-12-29 |

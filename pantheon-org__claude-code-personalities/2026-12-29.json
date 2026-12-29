@@ -1,0 +1,144 @@
+{
+  "received": "2026-12-29",
+  "verified": true,
+  "report": {
+    "schema_version": 1,
+    "repository": "pantheon-org/claude-code-personalities",
+    "package_version": "0.13.5",
+    "runner_version": "0.13.5",
+    "ecosystem": "typescript",
+    "options": {
+      "binary": false,
+      "ecosystem": "typescript",
+      "features": "default",
+      "releaseShape": "published",
+      "reviewBot": "auto",
+      "skills": false
+    },
+    "builtins_present": [
+      "actionlint",
+      "actions-lock",
+      "agent-policy",
+      "agnix",
+      "aislop",
+      "audit-skill",
+      "backlog-issue",
+      "biome",
+      "branch-skew",
+      "checks-summary",
+      "claude-settings",
+      "codeql",
+      "coderabbit",
+      "commit-types",
+      "conventional-commits",
+      "ctxharness",
+      "dependabot",
+      "gitignore",
+      "hk",
+      "inline-scripts",
+      "issue-forms",
+      "markdownlint",
+      "mise",
+      "mise-ci",
+      "no-cache-files",
+      "pages",
+      "plumber",
+      "pr-agent",
+      "pr-auto-rebase",
+      "pr-conflict-label",
+      "pr-issue",
+      "pull-request-template",
+      "release",
+      "release-automerge",
+      "release-bump",
+      "release-please",
+      "renovate",
+      "rulesets",
+      "rust-complexity",
+      "rust-idioms",
+      "scaffold-check",
+      "scorecard",
+      "secrets",
+      "security",
+      "sync-labels",
+      "telemetry",
+      "upgrade",
+      "zizmor"
+    ],
+    "builtins_rendered": [
+      "agnix",
+      "aislop",
+      "audit-skill",
+      "branch-skew",
+      "checks-summary",
+      "claude-settings",
+      "commit-types",
+      "conventional-commits",
+      "ctxharness",
+      "hk",
+      "inline-scripts",
+      "issue-forms",
+      "mise",
+      "no-cache-files",
+      "plumber",
+      "pr-agent",
+      "pr-auto-rebase",
+      "pr-conflict-label",
+      "pull-request-template",
+      "release",
+      "release-automerge",
+      "release-please",
+      "renovate",
+      "scaffold-check",
+      "scorecard",
+      "secrets",
+      "security",
+      "sync-labels",
+      "telemetry",
+      "zizmor"
+    ],
+    "builtins_left_out": [
+      {
+        "name": "bdd",
+        "reason": "ecosystem"
+      },
+      {
+        "name": "cargo-deny",
+        "reason": "ecosystem"
+      },
+      {
+        "name": "conflict-markers",
+        "reason": "ecosystem"
+      },
+      {
+        "name": "issue-review",
+        "reason": "ecosystem"
+      },
+      {
+        "name": "rumdl",
+        "reason": "option"
+      },
+      {
+        "name": "rust-ci",
+        "reason": "ecosystem"
+      },
+      {
+        "name": "rust-toolchain",
+        "reason": "ecosystem"
+      },
+      {
+        "name": "shell-scripts",
+        "reason": "ecosystem"
+      }
+    ],
+    "presets": [
+      "presets/cache-dirs.pkl",
+      "presets/gitignore.pkl",
+      "presets/plumber.pkl",
+      "presets/renovate.pkl"
+    ],
+    "drifted_files": 0,
+    "tools": [],
+    "check_passes": true
+  }
+}

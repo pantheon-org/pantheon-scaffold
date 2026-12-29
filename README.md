@@ -8,7 +8,7 @@ Rendered for 2026-12-29.
 
 | Repository | Last report | Age (days) | Package | Runner | Ecosystem | Drifted files | `check` |
 |---|---|---|---|---|---|---|---|
-| pantheon-org/claude-code-personalities | 2026-12-28 | 1 | 0.6.1 | 0.6.1 | typescript | 0 | passes |
+| pantheon-org/claude-code-personalities | 2026-12-29 | 0 | 0.13.5 | 0.13.5 | typescript | 0 | passes |
 | pantheon-org/pantheon-adr | 2026-12-29 | 0 | 0.13.3 | 0.13.3 | rust | 0 | passes |
 | pantheon-org/pantheon-agentic-harness-dev-kit | 2026-12-29 | 0 | 0.13.3 | 0.13.3 | rust | 0 | passes |
 | pantheon-org/pantheon-journal | 2026-12-29 | 0 | 0.13.3 | 0.13.3 | rust | 0 | passes |
@@ -21,7 +21,7 @@ Rendered for 2026-12-29.
 | 2026-12-21 | 0.6.1 ×1 |
 | 2026-12-23 | 0.6.1 ×1 |
 | 2026-12-28 | 0.6.1 ×1 |
-| 2026-12-29 | 0.13.3 ×4, 0.6.1 ×1 |
+| 2026-12-29 | 0.13.3 ×4, 0.13.5 ×1 |
 
 ## Options and Builtins in use
 
@@ -57,64 +57,65 @@ Builtins counted below are the ones that render at least one file (`builtins_ren
 
 | Value | Consumers |
 |---|---|
-| agnix | 4 of 4 |
-| aislop | 4 of 4 |
-| audit-skill | 4 of 4 |
-| branch-skew | 4 of 4 |
-| cargo-deny | 4 of 4 |
-| checks-summary | 4 of 4 |
-| claude-settings | 4 of 4 |
-| commit-types | 4 of 4 |
-| conventional-commits | 4 of 4 |
-| ctxharness | 4 of 4 |
-| gitignore | 4 of 4 |
-| hk | 4 of 4 |
-| inline-scripts | 4 of 4 |
-| issue-forms | 4 of 4 |
-| mise | 4 of 4 |
-| no-cache-files | 4 of 4 |
-| plumber | 4 of 4 |
-| pr-agent | 4 of 4 |
-| pr-auto-rebase | 4 of 4 |
-| pr-conflict-label | 4 of 4 |
-| pull-request-template | 4 of 4 |
-| release | 4 of 4 |
-| release-automerge | 4 of 4 |
-| release-please | 4 of 4 |
-| renovate | 4 of 4 |
-| rumdl | 4 of 4 |
-| rust-ci | 4 of 4 |
-| rust-toolchain | 4 of 4 |
-| scaffold-check | 4 of 4 |
-| scorecard | 4 of 4 |
-| secrets | 4 of 4 |
-| security | 4 of 4 |
-| sync-labels | 4 of 4 |
-| telemetry | 4 of 4 |
-| zizmor | 4 of 4 |
-| actionlint | 3 of 4 |
-| backlog-issue | 1 of 4 |
+| agnix | 5 of 5 |
+| aislop | 5 of 5 |
+| audit-skill | 5 of 5 |
+| branch-skew | 5 of 5 |
+| checks-summary | 5 of 5 |
+| claude-settings | 5 of 5 |
+| commit-types | 5 of 5 |
+| conventional-commits | 5 of 5 |
+| ctxharness | 5 of 5 |
+| hk | 5 of 5 |
+| inline-scripts | 5 of 5 |
+| issue-forms | 5 of 5 |
+| mise | 5 of 5 |
+| no-cache-files | 5 of 5 |
+| plumber | 5 of 5 |
+| pr-agent | 5 of 5 |
+| pr-auto-rebase | 5 of 5 |
+| pr-conflict-label | 5 of 5 |
+| pull-request-template | 5 of 5 |
+| release | 5 of 5 |
+| release-automerge | 5 of 5 |
+| release-please | 5 of 5 |
+| renovate | 5 of 5 |
+| scaffold-check | 5 of 5 |
+| scorecard | 5 of 5 |
+| secrets | 5 of 5 |
+| security | 5 of 5 |
+| sync-labels | 5 of 5 |
+| telemetry | 5 of 5 |
+| zizmor | 5 of 5 |
+| cargo-deny | 4 of 5 |
+| gitignore | 4 of 5 |
+| rumdl | 4 of 5 |
+| rust-ci | 4 of 5 |
+| rust-toolchain | 4 of 5 |
+| actionlint | 3 of 5 |
+| backlog-issue | 1 of 5 |
 
 ### Builtins left out
 
 | Value | Consumers |
 |---|---|
-| bdd | 4 of 5 |
+| bdd | 5 of 5 |
+| conflict-markers | 5 of 5 |
+| issue-review | 5 of 5 |
 | biome | 4 of 5 |
-| conflict-markers | 4 of 5 |
-| issue-review | 4 of 5 |
 | markdownlint | 4 of 5 |
 | cargo-deny | 1 of 5 |
 | rumdl | 1 of 5 |
 | rust-ci | 1 of 5 |
 | rust-toolchain | 1 of 5 |
+| shell-scripts | 1 of 5 |
 
 
 ## Drifted files over time
 
 | Repository | Reports (date: drifted files) |
 |---|---|
-| pantheon-org/claude-code-personalities | 2026-12-21: 0, 2026-12-23: 0, 2026-12-28: 0 |
+| pantheon-org/claude-code-personalities | 2026-12-21: 0, 2026-12-23: 0, 2026-12-28: 0, 2026-12-29: 0 |
 | pantheon-org/pantheon-adr | 2026-12-29: 0 |
 | pantheon-org/pantheon-agentic-harness-dev-kit | 2026-12-29: 0 |
 | pantheon-org/pantheon-journal | 2026-12-29: 0 |

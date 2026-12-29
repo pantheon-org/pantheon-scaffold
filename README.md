@@ -11,6 +11,7 @@ Rendered for 2026-12-29.
 | pantheon-org/claude-code-personalities | 2026-12-28 | 1 | 0.6.1 | 0.6.1 | typescript | 0 | passes |
 | pantheon-org/pantheon-adr | 2026-12-29 | 0 | 0.13.3 | 0.13.3 | rust | 0 | passes |
 | pantheon-org/pantheon-agentic-harness-dev-kit | 2026-12-29 | 0 | 0.13.3 | 0.13.3 | rust | 0 | passes |
+| pantheon-org/pantheon-journal | 2026-12-29 | 0 | 0.13.3 | 0.13.3 | rust | 0 | passes |
 
 ## Package versions over time
 
@@ -19,7 +20,7 @@ Rendered for 2026-12-29.
 | 2026-12-21 | 0.6.1 ×1 |
 | 2026-12-23 | 0.6.1 ×1 |
 | 2026-12-28 | 0.6.1 ×1 |
-| 2026-12-29 | 0.13.3 ×2, 0.6.1 ×1 |
+| 2026-12-29 | 0.13.3 ×3, 0.6.1 ×1 |
 
 ## Options and Builtins in use
 
@@ -29,21 +30,23 @@ From each consumer's latest report. A difference several consumers share is dema
 
 | Value | Consumers |
 |---|---|
-| binary = false | 2 of 3 |
-| ecosystem = rust | 2 of 3 |
-| features = default | 2 of 3 |
-| releaseShape = published | 2 of 3 |
-| reviewBot = pr-agent | 2 of 3 |
-| skills = false | 2 of 3 |
-| toolchain = 1.96.1 | 2 of 3 |
-| binary = true | 1 of 3 |
-| crateName = adr | 1 of 3 |
-| ecosystem = typescript | 1 of 3 |
-| features = all | 1 of 3 |
-| releaseShape = cargo-dist | 1 of 3 |
-| reviewBot = auto | 1 of 3 |
-| skillName = adr-creator | 1 of 3 |
-| skills = true | 1 of 3 |
+| ecosystem = rust | 3 of 4 |
+| features = default | 3 of 4 |
+| reviewBot = pr-agent | 3 of 4 |
+| toolchain = 1.96.1 | 3 of 4 |
+| binary = false | 2 of 4 |
+| binary = true | 2 of 4 |
+| releaseShape = cargo-dist | 2 of 4 |
+| releaseShape = published | 2 of 4 |
+| skills = false | 2 of 4 |
+| skills = true | 2 of 4 |
+| crateName = adr | 1 of 4 |
+| crateName = journal | 1 of 4 |
+| ecosystem = typescript | 1 of 4 |
+| features = all | 1 of 4 |
+| reviewBot = auto | 1 of 4 |
+| skillName = adr-creator | 1 of 4 |
+| skillName = journal-entry-creator | 1 of 4 |
 
 Builtins counted below are the ones that render at least one file (`builtins_rendered`), not every one a configuration loads (`builtins_present`). A consumer whose report predates the field is left out of the count.
 
@@ -51,56 +54,56 @@ Builtins counted below are the ones that render at least one file (`builtins_ren
 
 | Value | Consumers |
 |---|---|
-| agnix | 2 of 2 |
-| aislop | 2 of 2 |
-| audit-skill | 2 of 2 |
-| branch-skew | 2 of 2 |
-| cargo-deny | 2 of 2 |
-| checks-summary | 2 of 2 |
-| claude-settings | 2 of 2 |
-| commit-types | 2 of 2 |
-| conventional-commits | 2 of 2 |
-| ctxharness | 2 of 2 |
-| gitignore | 2 of 2 |
-| hk | 2 of 2 |
-| inline-scripts | 2 of 2 |
-| issue-forms | 2 of 2 |
-| mise | 2 of 2 |
-| no-cache-files | 2 of 2 |
-| plumber | 2 of 2 |
-| pr-agent | 2 of 2 |
-| pr-auto-rebase | 2 of 2 |
-| pr-conflict-label | 2 of 2 |
-| pull-request-template | 2 of 2 |
-| release | 2 of 2 |
-| release-automerge | 2 of 2 |
-| release-please | 2 of 2 |
-| renovate | 2 of 2 |
-| rumdl | 2 of 2 |
-| rust-ci | 2 of 2 |
-| rust-toolchain | 2 of 2 |
-| scaffold-check | 2 of 2 |
-| scorecard | 2 of 2 |
-| secrets | 2 of 2 |
-| security | 2 of 2 |
-| sync-labels | 2 of 2 |
-| telemetry | 2 of 2 |
-| zizmor | 2 of 2 |
-| actionlint | 1 of 2 |
+| agnix | 3 of 3 |
+| aislop | 3 of 3 |
+| audit-skill | 3 of 3 |
+| branch-skew | 3 of 3 |
+| cargo-deny | 3 of 3 |
+| checks-summary | 3 of 3 |
+| claude-settings | 3 of 3 |
+| commit-types | 3 of 3 |
+| conventional-commits | 3 of 3 |
+| ctxharness | 3 of 3 |
+| gitignore | 3 of 3 |
+| hk | 3 of 3 |
+| inline-scripts | 3 of 3 |
+| issue-forms | 3 of 3 |
+| mise | 3 of 3 |
+| no-cache-files | 3 of 3 |
+| plumber | 3 of 3 |
+| pr-agent | 3 of 3 |
+| pr-auto-rebase | 3 of 3 |
+| pr-conflict-label | 3 of 3 |
+| pull-request-template | 3 of 3 |
+| release | 3 of 3 |
+| release-automerge | 3 of 3 |
+| release-please | 3 of 3 |
+| renovate | 3 of 3 |
+| rumdl | 3 of 3 |
+| rust-ci | 3 of 3 |
+| rust-toolchain | 3 of 3 |
+| scaffold-check | 3 of 3 |
+| scorecard | 3 of 3 |
+| secrets | 3 of 3 |
+| security | 3 of 3 |
+| sync-labels | 3 of 3 |
+| telemetry | 3 of 3 |
+| zizmor | 3 of 3 |
+| actionlint | 2 of 3 |
 
 ### Builtins left out
 
 | Value | Consumers |
 |---|---|
-| bdd | 2 of 3 |
-| biome | 2 of 3 |
-| conflict-markers | 2 of 3 |
-| issue-review | 2 of 3 |
-| markdownlint | 2 of 3 |
-| cargo-deny | 1 of 3 |
-| rumdl | 1 of 3 |
-| rust-ci | 1 of 3 |
-| rust-toolchain | 1 of 3 |
+| bdd | 3 of 4 |
+| biome | 3 of 4 |
+| conflict-markers | 3 of 4 |
+| issue-review | 3 of 4 |
+| markdownlint | 3 of 4 |
+| cargo-deny | 1 of 4 |
+| rumdl | 1 of 4 |
+| rust-ci | 1 of 4 |
+| rust-toolchain | 1 of 4 |
 
 
 ## Drifted files over time
@@ -110,3 +113,4 @@ Builtins counted below are the ones that render at least one file (`builtins_ren
 | pantheon-org/claude-code-personalities | 2026-12-21: 0, 2026-12-23: 0, 2026-12-28: 0 |
 | pantheon-org/pantheon-adr | 2026-12-29: 0 |
 | pantheon-org/pantheon-agentic-harness-dev-kit | 2026-12-29: 0 |
+| pantheon-org/pantheon-journal | 2026-12-29: 0 |

@@ -20,6 +20,7 @@ pub mod paths;
 pub mod pkl;
 pub mod schema;
 
+pub mod agent_policy;
 pub mod apply;
 pub mod attestation;
 pub mod attribution;

@@ -106,6 +106,7 @@ jq -e '.types | type == "array"' "$file" > /dev/null 2>&1 ||
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
+# shellcheck disable=SC2016 # GraphQL variables, not shell ones
 if [ "$kind" = org ]; then
   owner_query='query($login: String!) { organization(login: $login) { id } }'
   types_query='query($login: String!) { organization(login: $login) { issueTypes(first: 50) { nodes { name description color isEnabled } } } }'
@@ -137,6 +138,7 @@ created=0
 differing=0
 jq -r '.types[] | [.name, (.description // ""), (.color // ""), (.isEnabled | tostring)] | @tsv' "$file" > "$tmp/declared.tsv"
 
+# shellcheck disable=SC2016 # GraphQL variables, not shell ones
 while IFS=$'\t' read -r name description color is_enabled; do
   [ -n "$name" ] || continue
   live="$(jq -c --arg name "$name" '.[] | select(.name == $name)' "$tmp/live.json")"

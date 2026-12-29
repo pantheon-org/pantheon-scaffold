@@ -1,11 +1,11 @@
 # shellcheck shell=bash disable=SC2034,SC2154,SC2016
-# Shared setup for the bats suite (tests/shell/ and pkl/Builtins/<name>/tests/; see tests/shell/README.md).
+# Shared setup for the bats tests of the shell scripts. Rendered by pantheon-scaffold (options.shellScripts): do not edit it here.
 #
-# Every test file loads it (`load test_helper` in tests/shell/, `load ../../../../tests/shell/test_helper` in a Builtin's tests/) and
-# calls `common_setup` from its own `setup`. That gives each test:
+# Every test file loads it (`load test_helper` in tests/shell/, a relative path elsewhere) and calls `common_setup` from its own
+# `setup`. That gives each test:
 #   - a private working directory ($WORK) it runs in, and a private $HOME, so nothing leaks from the machine or into it;
-#   - a directory of stand-in commands ($STUBS) in front of $PATH, with `gh` already stubbed to fail loudly, so a test that forgets to
-#     stub a GitHub call fails instead of reaching the network;
+#   - a directory of stand-in commands ($STUBS) in front of $PATH, with `gh` and `curl` already stubbed to fail loudly, so a test that
+#     forgets to stub a call fails instead of reaching the network;
 #   - a log of every stubbed call ($CALLS_LOG), one line per call: the command name, then its arguments joined with spaces;
 #   - the variables the workflows set: GH_TOKEN, GH_REPO, GITHUB_STEP_SUMMARY and GITHUB_OUTPUT (both files, empty).
 #
@@ -15,6 +15,10 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 SCRIPTS="$REPO_ROOT/.github/scripts"
 
 common_setup() {
+  # Set in a git hook and in `git rebase -x`; they would point every git command below at the caller's repository.
+  # shellcheck disable=SC2046 # a list of names, split on purpose
+  unset $(git rev-parse --local-env-vars) SHELLCHECK_OPTS
+
   WORK="$BATS_TEST_TMPDIR/work"
   STUBS="$BATS_TEST_TMPDIR/stubs"
   CALLS_LOG="$BATS_TEST_TMPDIR/calls.log"
@@ -34,6 +38,7 @@ common_setup() {
 
   PATH="$STUBS:$PATH"
   stub gh 'echo "unstubbed gh call: $*" >&2; exit 99'
+  stub curl 'echo "unstubbed curl call: $*" >&2; exit 99'
   cd "$WORK" || return 1
 }
 

@@ -123,7 +123,7 @@ fn a_builtin_whose_option_is_off_owns_no_file() {
 #[test]
 fn switching_the_option_on_makes_the_builtin_own_files() {
     let owners = owners(
-        "rulesets = true; prIssue = true; actionsLock = true; backlogIssue = true; bdd = true; conflictMarkers = true",
+        "rulesets = true; prIssue = true; actionsLock = true; backlogIssue = true; bdd = true; conflictMarkers = true; shellScripts = true",
     );
     for name in [
         "rulesets",
@@ -132,6 +132,7 @@ fn switching_the_option_on_makes_the_builtin_own_files() {
         "backlog-issue",
         "bdd",
         "conflict-markers",
+        "shell-scripts",
     ] {
         assert!(owners.contains(&name.to_owned()), "{name}: {owners:?}");
     }
@@ -141,7 +142,7 @@ fn switching_the_option_on_makes_the_builtin_own_files() {
 /// A file with no owner is a bug in `Builtins.pkl`: tag it there with `ownedBy` or `workflowOf`.
 #[test]
 fn every_rendered_file_names_the_builtin_that_renders_it() {
-    let contract = render("telemetry = true; rulesets = true; prIssue = true; actionsLock = true; backlogIssue = true; bdd = true; conflictMarkers = true").unwrap();
+    let contract = render("telemetry = true; rulesets = true; prIssue = true; actionsLock = true; backlogIssue = true; bdd = true; conflictMarkers = true; shellScripts = true").unwrap();
     let unowned: Vec<&str> = contract["files"]
         .as_array()
         .unwrap()

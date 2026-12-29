@@ -287,7 +287,7 @@ ran_and_failed=$'Mutation shard 3/8\x1fGitHub Actions 12\x1fubuntu-latest\x1f9\n
 }
 
 @test "retry-runnerless-jobs: fails when the release pull request cannot be found" {
-  HEAD_BRANCH=release-please--branches--main PR_NUMBER= JOBS=$'Docs drift\x1fGitHub Actions 12\x1fubuntu-latest\x1f5\n' run bash "$SCRIPTS/retry-runnerless-jobs.sh"
+  HEAD_BRANCH=release-please--branches--main PR_NUMBER='' JOBS=$'Docs drift\x1fGitHub Actions 12\x1fubuntu-latest\x1f5\n' run bash "$SCRIPTS/retry-runnerless-jobs.sh"
   [ "$status" -ne 0 ]
   assert_output_has "Could not find the open release pull request"
 }

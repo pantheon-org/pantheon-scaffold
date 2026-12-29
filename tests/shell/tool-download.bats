@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# shellcheck disable=SC2016 # text for a file, a stub or a query, not to be expanded here
 # The "Install ... (pinned digest)" steps of scan-secrets.yml and of the agnix action (#514): a transient download failure is retried, the archive is
 # still checked against its digest, and a lasting failure names the HTTP status and the URL. The steps' run blocks are read from the
 # rendered workflows and action and run with the real curl against a local server.
@@ -54,7 +55,8 @@ server.serve_forever()
 PY
   SERVER_PID=$!
   for _ in $(seq 100); do [ -f "$WORK/port" ] && break; sleep 0.1; done
-  export URL="http://127.0.0.1:$(cat "$WORK/port")/archive.tar.gz"
+  URL="http://127.0.0.1:$(cat "$WORK/port")/archive.tar.gz"
+  export URL
   # agnix builds its github.com URL inside the step, so this curl sends that one request to the local server too.
   stub curl 'args=(); for a in "$@"; do case "$a" in https://github.com/*) a="$URL" ;; esac; args+=("$a"); done
     exec '"$(PATH="${PATH#"$STUBS":}" command -v curl)"' --noproxy "*" "${args[@]}"'

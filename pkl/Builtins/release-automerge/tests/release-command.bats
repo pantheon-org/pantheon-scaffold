@@ -43,7 +43,7 @@ paused_pull() { printf 'open\x1frelease-please--branches--main\x1fowner/name\x1f
 }
 
 @test "release-command: a person without write access changes nothing" {
-  PERMISSION=read command_is "/pause"
+  PERMISSION="read" command_is "/pause"
   [ "$status" -eq 0 ]
   assert_output_has "does not have write access"
   refute_called "labels"

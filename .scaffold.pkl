@@ -16,6 +16,7 @@ import "presets/labels.pkl" as labels
 import "presets/own-actions.pkl" as ownActions
 import "presets/own-deny.pkl" as ownDeny
 import "presets/own-layout.pkl" as ownLayout
+import "presets/own-shell-scripts.pkl" as ownShellScripts
 import "presets/renovate.pkl" as renovate
 import "presets/rust-ci.pkl" as rustCi
 import "presets/scaffold-check.pkl" as scaffoldCheck
@@ -56,6 +57,9 @@ options {
   rustComplexity = true
   // A committed merge-conflict marker fails the pre-commit hook and the `Conflict Markers` job, a required check of the ruleset (#675).
   conflictMarkers = true
+  // ShellCheck in CI on every shell file here, and a test for each hand-written script (#1100). The tests keep their own workflow, which
+  // presets/own-shell-scripts.pkl explains.
+  shellScripts = true
   // A pull request whose diff touches what .scaffold/agent-policy.conf flags waits for the `agent-policy-approved` label (#506).
   agentPolicy = true
   agentPolicyCommand = true
@@ -98,7 +102,7 @@ options {
     [".github/workflows/ci-features-rust.yml"] = packageOnly
     [".github/workflows/ci-mutation.yml"] = "it runs cargo-mutants on the crates of this repository (ADR-0052)"
     [".github/workflows/ci-opencode-plugin.yml"] = "it tests the two TypeScript plugins of this repository"
-    [".github/workflows/ci-shell-tests.yml"] = "https://github.com/pantheon-org/pantheon-scaffold/issues/1100"
+    [".github/workflows/ci-shell-tests.yml"] = "it also runs the tests beside each Builtin, which only this repository has; the shell-scripts Builtin does the lint"
     [".github/workflows/ci.yml"] = packageOnly
     [".github/workflows/release-promote.yml"] = packageOnly
     [".github/workflows/release.yml"] = packageOnly
@@ -146,6 +150,7 @@ presets {
   "presets/own-actions.pkl"
   "presets/own-deny.pkl"
   "presets/own-layout.pkl"
+  "presets/own-shell-scripts.pkl"
   "presets/renovate.pkl"
   "presets/reporter-worker.pkl"
   "presets/reporter-worker-deny.pkl"
@@ -154,7 +159,7 @@ presets {
 }
 
 // The receiver of the adoption reports is this repository's own workflow (docs/adoption.md), added beside the Builtins' ones.
-workflows = (checksSummary.apply(reporterWorkerDeny.apply(backlogIssue.apply(scaffoldCheck.apply(rustCi.apply(ownLayout.applyWorkflows(Builtins.standardWorkflows(options)))))))) { ["repo-adoption-receiver"] = adoptionReceiver.workflow; ["ci-reporter-worker"] = reporterWorker.workflow }
+workflows = (checksSummary.apply(ownShellScripts.apply(reporterWorkerDeny.apply(backlogIssue.apply(scaffoldCheck.apply(rustCi.apply(ownLayout.applyWorkflows(Builtins.standardWorkflows(options))))))))) { ["repo-adoption-receiver"] = adoptionReceiver.workflow; ["ci-reporter-worker"] = reporterWorker.workflow }
 
 // standardFiles does not render the scripts that the workflows run: baseFiles has those of rust-ci, cargo-deny and inline-scripts (and
 // deny.toml and rust-toolchain.toml), toolingFiles the others (and .rumdl.toml and the Claude Code settings).

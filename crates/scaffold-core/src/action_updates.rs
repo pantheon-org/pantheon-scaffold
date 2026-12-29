@@ -9,7 +9,7 @@ use serde_json::Value;
 use crate::contract::{Contract, FileClass};
 use crate::duplicates::own_workflows;
 use crate::equality::parse_yaml;
-use crate::manifest::{find_manifest, read_manifest};
+use crate::manifest::{find_manifest, read_manifest, sha256};
 use crate::release_automerge::sets_option;
 use crate::renovate_move::RENDERED as RENOVATE;
 
@@ -19,11 +19,12 @@ const RENOVATE_OFF: &str = "options.dependabotGithubActions leaves the GitHub Ac
 /// The option, as written in the scaffold config.
 pub const OPTION: &str = "dependabotGithubActions";
 
-/// The workflow files under `root` that the scaffold did not write: every `.yml` and `.yaml` in `.github/workflows/` except the
-/// ones the manifest records as owned, so a file this render is about to delete does not count. A manifest that cannot be read
-/// counts nothing out; `render` and `check` report it themselves.
+/// The workflow files under `root` that are the repository's own once it has rendered: every `.yml` and `.yaml` in
+/// `.github/workflows/` except the ones the manifest records as owned and nobody has edited since, which the render writes again or
+/// deletes. An edited one is kept when the package drops it, so it counts. With `force` the render deletes that one too, so no
+/// owned file counts. A manifest that cannot be read counts nothing out; `render` and `check` report it themselves.
 #[must_use]
-pub fn workflow_files(root: &Path) -> Vec<String> {
+pub fn workflow_files(root: &Path, force: bool) -> Vec<String> {
     let manifest = read_manifest(root).ok();
     own_workflows(root)
         .into_iter()
@@ -31,9 +32,15 @@ pub fn workflow_files(root: &Path) -> Vec<String> {
             manifest
                 .as_ref()
                 .and_then(|m| m.files.get(path))
-                .is_none_or(|entry| entry.class != FileClass::Owned)
+                .filter(|entry| entry.class == FileClass::Owned)
+                .is_none_or(|entry| !force && edited(&root.join(path), entry.hash.as_deref()))
         })
         .collect()
+}
+
+fn edited(path: &Path, rendered: Option<&str>) -> bool {
+    rendered
+        .is_some_and(|hash| std::fs::read_to_string(path).is_ok_and(|text| sha256(&text) != hash))
 }
 
 fn updates_actions(path: &str, text: &str) -> bool {
@@ -66,7 +73,7 @@ pub fn notice(contract: &Contract, root: &Path, config_text: &str) -> Option<Str
     })?;
     let on_disk = |path: &str| std::fs::read_to_string(root.join(path)).ok();
     let was_on = on_disk(&updater.path).is_some_and(|text| updates_actions(&updater.path, &text));
-    let own: Vec<String> = workflow_files(root)
+    let own: Vec<String> = workflow_files(root, false)
         .into_iter()
         .filter(|path| !contract.files.iter().any(|f| &f.path == path))
         .collect();
@@ -98,12 +105,15 @@ mod tests {
         std::fs::write(full, text).unwrap();
     }
 
+    /// A manifest that records these files as owned, with the hash of what each holds now.
     fn manifest(root: &Path, owned: &[&str]) {
         let mut m = Manifest::empty();
         for path in owned {
             let entry = ManifestEntry {
                 class: FileClass::Owned,
-                hash: None,
+                hash: std::fs::read_to_string(root.join(path))
+                    .ok()
+                    .map(|text| sha256(&text)),
                 remove_on_detach: false,
                 builtins: Vec::new(),
             };
@@ -139,7 +149,19 @@ mod tests {
             );
         }
         manifest(dir.path(), &[".github/workflows/ci.yml"]);
-        assert_eq!(workflow_files(dir.path()), [".github/workflows/mine.yaml"]);
+        assert_eq!(
+            workflow_files(dir.path(), false),
+            [".github/workflows/mine.yaml"]
+        );
+        put(dir.path(), ".github/workflows/ci.yml", "edited\n");
+        assert_eq!(
+            workflow_files(dir.path(), false),
+            [".github/workflows/ci.yml", ".github/workflows/mine.yaml"]
+        );
+        assert_eq!(
+            workflow_files(dir.path(), true),
+            [".github/workflows/mine.yaml"]
+        );
     }
 
     #[test]

@@ -128,6 +128,8 @@ Feature: the merged analysis workflow
     And the file ".github/workflows/scan-zizmor.yml" has the content "mine\n"
     And the file ".github/workflows/scan-agnix.yml" does not exist
     And the error contains ".github/workflows/scan-zizmor.yml is still there, and .github/workflows/scan-analysis.yml now runs zizmor, so it runs twice"
+    # The kept file is the repository's own now, so the render and the check after it agree on watching its action pins.
+    And the file ".github/dependabot.yml" contains "package-ecosystem: github-actions"
     When I run "check <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
     And the error contains "so it runs twice"

@@ -201,7 +201,7 @@ fn once(
             "scaffold.workflowFiles={}",
             opts.workflow_files
                 .clone()
-                .unwrap_or_else(|| workflow_files(cwd))
+                .unwrap_or_else(|| workflow_files(cwd, false))
                 .join("\n")
         ))
         .args(expression.map(|x| ["-x", x]).into_iter().flatten())

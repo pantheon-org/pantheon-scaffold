@@ -42,6 +42,10 @@ pub(super) fn eval_options(flags: &Flags) -> scaffold_core::pkl::EvalOptions {
         renovate_config: flags
             .renovate_as_rendered
             .then(|| scaffold_core::renovate_move::RENDERED.to_owned()),
+        // `--force` deletes an edited file the package dropped, so it is not the repository's own after this render.
+        workflow_files: flags
+            .force
+            .then(|| scaffold_core::action_updates::workflow_files(&flags.root, true)),
         ..scaffold_core::pkl::EvalOptions::default()
     }
 }
@@ -64,6 +68,14 @@ mod tests {
     use super::*;
     use crate::EXIT_ERROR;
     use crate::testutil::{flags, go, here};
+
+    #[test]
+    fn only_a_forced_run_lists_the_workflow_files_itself() {
+        let plain = eval_options(&flags(&["render", "x.pkl", "--root", "/r"]));
+        assert_eq!(plain.workflow_files, None);
+        let forced = eval_options(&flags(&["render", "x.pkl", "--root", "/r", "--force"]));
+        assert_eq!(forced.workflow_files, Some(Vec::new()));
+    }
 
     #[test]
     fn without_a_config_argument_a_root_with_no_config_is_an_error_naming_the_three_places() {

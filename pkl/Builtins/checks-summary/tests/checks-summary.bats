@@ -53,6 +53,16 @@ old_notice=$'Body text.\n\n<!-- checks-notice:start -->\n## Checks: 1 failed\n<!
   [[ "$(written)" == *"## Checks: 1 needs a look"*"- ⚠️ [ctxharness](u/runs/1): the agent docs name something that no longer holds"* ]]
 }
 
+@test "checks summary: a job that needs a look says so in its own words, and in the usual ones when it failed" {
+  local tools='{"Scaffold check":{"hint":"run render","look":"it passed with warnings","report":true}}'
+  jobs 1 '{"name":"Scaffold check","status":"completed","conclusion":"success","html_url":"u/runs/1/job/11","steps":[{"name":"Needs a look","conclusion":"success"}]}'
+  TOOLS="$tools" run bash "$SCRIPTS/checks-summary.sh"
+  [[ "$(written)" == *"- ⚠️ [Scaffold check](u/runs/1): it passed with warnings"* ]]
+  jobs 1 '{"name":"Scaffold check","status":"completed","conclusion":"failure","html_url":"u/runs/1/job/11"}'
+  TOOLS="$tools" run bash "$SCRIPTS/checks-summary.sh"
+  [[ "$(written)" == *"- ❌ [Scaffold check](u/runs/1): run render"* ]]
+}
+
 @test "checks summary: replaces its earlier notice and keeps what a person wrote around it" {
   pull "$old_notice"$'\n\nAdded later.'
   failing

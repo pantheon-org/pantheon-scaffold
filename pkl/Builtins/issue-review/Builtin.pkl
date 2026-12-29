@@ -2,7 +2,8 @@
 ///
 /// Reviews an issue when it is opened or reopened, or by hand, and moves a passing one to the planned native Status (#684, ADR-0060, #757).
 /// The model runs in a job with read permissions only, no checkout credentials, no GitHub token in its environment and no tool:
-/// `issue-review-prompt.sh` gathers the evidence and passes it as text. A second job, without the provider key, applies the verdict with `issue-review-apply.sh`. Off by default
+/// `issue-review-prompt.sh` gathers the evidence and passes it as text, and
+/// `issue-review-model.sh` runs the model. A second job, without the provider key, applies the verdict with `issue-review-apply.sh`. Off by default
 /// (`options.issueReview`), because it sends issue text to a model provider and writes to the tracker.
 @ModuleInfo { minPklVersion = "0.32.0" }
 module pantheon.scaffold.builtins.IssueReview
@@ -22,6 +23,7 @@ const workflowName: String = WorkflowNames.nameOf("issue-review")
 const marker: String = "<!-- pantheon-scaffold:issue-review -->"
 /// Where the scripts and the checklist are rendered.
 const promptScript: String = ".github/scripts/issue-review-prompt.sh"
+const modelScript: String = ".github/scripts/issue-review-model.sh"
 const applyScript: String = ".github/scripts/issue-review-apply.sh"
 const checklist: String = ".github/issue-review-checklist.md"
 
@@ -30,37 +32,6 @@ const opencodeConfig: String = #"{"$schema":"https://opencode.ai/config.json","p
 
 /// The issue number of the event, or the one given by hand.
 local const issueNumber: String = "${{ github.event.issue.number || inputs.issue }}"
-
-/// The model step's script. With a fallback, a failed run of `MODEL` is followed by one run of `FALLBACK_MODEL`, which overwrites
-/// the verdict, so nothing the failed run printed is applied.
-local function modelScript(withFallback: Boolean): String =
-  #"""
-    set -euo pipefail
-    work="$RUNNER_TEMP/review"
-    mkdir -p "$work/home"
-    printf '%s' "$CONFIG" > "$work/opencode.json"
-    cd "$work"
-
-    """#
-  + (if (withFallback)
-      #"""
-        review() {
-          HOME="$work/home" opencode run --model "$1" --file "$RUNNER_TEMP/prompt.md" \
-            "Review the issue in the attached file and return only the JSON object it asks for." > verdict.txt
-        }
-        if ! review "$MODEL"; then
-          echo "::warning::The run of $MODEL failed; running the fallback $FALLBACK_MODEL."
-          review "$FALLBACK_MODEL"
-        fi
-
-        """#
-    else
-      #"""
-        HOME="$work/home" opencode run --model "$MODEL" --file "$RUNNER_TEMP/prompt.md" \
-          "Review the issue in the attached file and return only the JSON object it asks for." > verdict.txt
-
-        """#)
-  + #"echo "verdict=$(head -c 60000 verdict.txt | base64 -w0)" >> "$GITHUB_OUTPUT""#
 
 function workflow(opts: Config.Options): Workflows.Workflow =
   let (review = opts.issueReview!!)
@@ -75,8 +46,8 @@ function workflow(opts: Config.Options): Workflows.Workflow =
       The model runs with no token, no checkout credentials and no tool: a script
       gathers the issue, the project's comments, the lines it cites, its links and
       its branches, and passes them as text. A second job, without the provider
-      key, posts one marked comment and sets the Status. With no key set it posts
-      a notice and stops.
+      key, posts one marked comment and sets the Status. With no key set, or when
+      every model refuses with a usage limit, it posts a notice and stops.
       """#
     name = workflowName
     packageKey = "issue-review"
@@ -168,7 +139,7 @@ function workflow(opts: Config.Options): Workflows.Workflow =
               when (review.fallbackModel != null) { ["FALLBACK_MODEL"] = review.fallbackModel }
               ["CONFIG"] = opencodeConfig
             }
-            run = modelScript(review.fallbackModel != null)
+            run = "bash \(modelScript)"
           }
         }
       }
@@ -202,9 +173,10 @@ function workflow(opts: Config.Options): Workflows.Workflow =
     }
   }
 
-/// The two scripts and the checklist, verbatim.
+/// The three scripts and the checklist, verbatim.
 function toolingFiles(): Mapping<String, GenFiles.GenFile> = new {
   [promptScript] = new GenFiles.GenFile { content = read("assets/issue-review-prompt.sh").text; executable = true }
+  [modelScript] = new GenFiles.GenFile { content = read("assets/issue-review-model.sh").text; executable = true }
   [applyScript] = new GenFiles.GenFile { content = read("assets/issue-review-apply.sh").text; executable = true }
   [checklist] = new GenFiles.GenFile { content = read("assets/issue-review-checklist.md").text }
 }

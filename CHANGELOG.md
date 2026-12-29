@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.13.3](https://github.com/pantheon-org/pantheon-scaffold/compare/v0.13.2...v0.13.3) (2026-12-29)
+
+
+### Bug Fixes
+
+* **agent-policy:** flag a config at .scaffold.pkl and warn when the policy does not ([#1080](https://github.com/pantheon-org/pantheon-scaffold/issues/1080)) ([a90820c](https://github.com/pantheon-org/pantheon-scaffold/commit/a90820c3e5ac4d453610b1c323df3a8b16a41ba1))
+* **pr-agent:** cancel a running review only for a newer review request ([#1079](https://github.com/pantheon-org/pantheon-scaffold/issues/1079)) ([678d406](https://github.com/pantheon-org/pantheon-scaffold/commit/678d40608d9039fcdc12d29b84a9c79ebf887d65))
+* **pr-agent:** say that no review was made when the review step failed ([#1075](https://github.com/pantheon-org/pantheon-scaffold/issues/1075)) ([43c5a2a](https://github.com/pantheon-org/pantheon-scaffold/commit/43c5a2a9ac7480605c42697277319aa1746a0a9e))
+* **release-please:** label the merged release pull request as tagged in a cargo-dist repository ([#1074](https://github.com/pantheon-org/pantheon-scaffold/issues/1074)) ([a3bbe1c](https://github.com/pantheon-org/pantheon-scaffold/commit/a3bbe1c7c17cedf2838aa3f3c5a8541f95a4be7d))
+* **renovate:** keep github-actions updates when the repository has its own workflows ([#1081](https://github.com/pantheon-org/pantheon-scaffold/issues/1081)) ([ba4f410](https://github.com/pantheon-org/pantheon-scaffold/commit/ba4f41024458134be4e337fc0f6cbb0862266cd4))
+* **renovate:** keep renovate off the runners in the generated release.yml ([#1078](https://github.com/pantheon-org/pantheon-scaffold/issues/1078)) ([6d4925f](https://github.com/pantheon-org/pantheon-scaffold/commit/6d4925f478b79e93c17424747c8d1ca3666614f6))
+
 ## [0.13.2](https://github.com/pantheon-org/pantheon-scaffold/compare/v0.13.1...v0.13.2) (2026-12-28)
 
 

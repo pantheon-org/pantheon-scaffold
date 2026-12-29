@@ -34,6 +34,7 @@ The step definitions are in `crates/scaffold-features/tests/features.rs`. They s
 | `analysis.feature`, `testing.feature` | The two recipes: merged by default, the `separate` layout, moving from one to the other, a hand-edited separate file that is kept and warned about (and, as the repository's own file, keeps the updater on GitHub Actions), and a Preset that names a moved workflow. |
 | `builtins.feature` | `builtins`: what is on, how to switch on the rest, `--json`, nothing written, and the error without a config. |
 | `doctor.feature` | `doctor`: a valid config with its options, what it leaves out and its counts, nothing written, a path or the root, a problem in the package's own words, drift not counted, and `--json`. |
+| `site-prepare.feature` | `site prepare`: the pages, the menu and the address of a repository with only Markdown, links to pages and to GitHub, the sections, every problem listed at once with nothing written, and a tracked folder left alone. |
 | `safety.feature` | The lock (held, a process that has gone, older than ten minutes, and on CI), an existing file that is not adopted, `--dry-run` and its exit code, a manifest that is not JSON or from a newer format, case collisions and a case-only rename, deleting an orphan (clean git tree, dirty tree, no git), a path that escapes the repository, an absolute path, a symlink that points outside. |
 | `lifecycle.feature` | Seeds (written once, kept, dropped from the config, turned into an owned file), an orphan edited by hand with and without `--force`, `--repair`, and `detach` (dry run, an edited file, `--force`, no manifest). |
 | `releases.feature` | `latest` (newest stable, pre-releases, known-bad, a tag that is not a version, nothing qualifies, a failed or malformed list), `freshness` (fresh, stale, `--max-age-days`, a malformed record, a record from the future, a failed fetch), and the checks `upgrade` makes before it reaches the network. |
@@ -81,6 +82,7 @@ What the runner does, and where it is specified. (It was first written as a Type
 | Version, usage, `contract` | `cli.feature` |
 | `builtins`, what it lists and its exit codes | `builtins.feature` |
 | `doctor`, the options and builtins it reports, the problems it names | `doctor.feature` |
+| `site prepare`, what it writes and what it refuses | `site-prepare.feature` |
 | Lock held, stale (dead process, older than ten minutes, on CI only the age), an existing file not adopted, dry run, bad manifest, case rules, orphan deletion and its guard, unsafe paths | `safety.feature` |
 | Seeds, a hand-edited orphan and `--force`, `--repair`, `detach` and its options | `lifecycle.feature` |
 | Package version rules: an older package is refused, `--strict`, a known-bad version | Rust unit tests in Phase 2 (`preflight`). A black-box run needs a `package://` download, and a local package has no version, so no scenario can reach it without a real release |

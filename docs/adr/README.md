@@ -117,3 +117,4 @@ Where the other kinds of record live:
 | [0096](0096-compare-and-turn-on-security-settings-with-the-persons-own-gh-sign-in.md) | Compare and turn on security settings with the person's own gh sign-in | Accepted | 2026-12-28 |
 | [0097](0097-offer-the-astro-documentation-site-as-an-opt-in-builtin.md) | Offer the Astro documentation site as an opt-in Builtin | Accepted | 2026-12-28 |
 | [0098](0098-approve-a-flagged-pull-request-from-a-code-owners-comment.md) | Approve a flagged pull request from a code owner's comment | Accepted | 2026-12-29 |
+| [0099](0099-close-bot-failure-issues-by-sweeping-from-the-default-branch.md) | Close bot failure issues by sweeping from the default branch | Accepted | 2026-12-29 |

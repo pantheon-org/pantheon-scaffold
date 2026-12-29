@@ -29,7 +29,7 @@ The suite needs `git`, `jq`, `tar` and mikefarah `yq` v4 on the `PATH`; GitHub-h
 
 `tests/shell/tool-download.bats` tests no script file: it runs the `run:` blocks of the tool install steps of `scan-secrets.yml` and of the `agnix` action (`.github/actions/agnix/action.yml`), read from the rendered files with `yq`, with the real `curl` against a local server. It also needs `python3` for that server.
 
-`tests/shell/bot-pr-failures-workflow.bats` tests no script file either: it reads `.github/workflows/repo-bot-pr-failures.yml` with `yq` and fails when its `workflow_run` list misses a workflow with a `pull_request` trigger, when a job holds more scopes than its part needs, or when `gather` skips a cancelled run ([docs/bot-pr-failures.md](../../docs/bot-pr-failures.md)). Like `tool-download.bats`, it skips when `yq` is not installed.
+`tests/shell/bot-pr-failures-workflow.bats` tests no script file either: it reads `.github/workflows/repo-bot-pr-failures.yml` with `yq` and fails when its `workflow_run` list misses a workflow with a `pull_request` trigger, when a job holds more scopes than its part needs, when `gather` skips a cancelled run, or when the workflow or its closed trigger (`pr-bot-closed-trigger.yml`) uses `pull_request_target` ([docs/bot-pr-failures.md](../../docs/bot-pr-failures.md)). Like `tool-download.bats`, it skips when `yq` is not installed.
 
 `pkl/Builtins/sync-labels/tests/retired-labels.bats` tests no script file either: it reads the Builtins' Pkl modules and assets and fails when one of them still uses a label that `labels.retired.txt` deletes.
 

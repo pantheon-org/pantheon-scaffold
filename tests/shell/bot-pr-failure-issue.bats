@@ -10,7 +10,7 @@ setup() {
   # ISSUES: every issue (number, state, stateReason, body); OPEN: the open ones (number, body). COMMENTS: the bodies of an issue's
   # comments. SHA_RUNS: the pull request runs on a commit; SHA_JOBS: the jobs of a cancelled one. Each job's log is the file $STUB_DIR/log-<job id>.
   export GH_KNOWS_FLAG=1 LOG_FAILS=""
-  export RUN PR JOBS LOOKUP="" ISSUES="[]" OPEN="[]" COMMENTS="" SHA_RUNS='{"workflow_runs":[]}' SHA_JOBS='{"jobs":[]}' SHA_JOBS_FAIL="" CREATE_NUMBER=42
+  export RUN PR JOBS LOOKUP="" ISSUES="[]" OPEN="[]" COMMENTS="" SHA_RUNS='{"workflow_runs":[]}' SHA_JOBS='{"jobs":[]}' SHA_JOBS_FAIL="" PR_UNREADABLE="" CREATE_NUMBER=42
   RUN="$(run_json ci 1 '[{"number":5,"base":{"ref":"main"}}]')"
   PR="$(pr_json Bot open abc1234def)"
   JOBS="$(jobs_json '[{"id":11,"name":"Shell tests","conclusion":"failure","runner_name":"GitHub Actions 3","labels":["ubuntu-latest"],"steps":[{"name":"Set up job","conclusion":"success"},{"name":"Run bats","conclusion":"failure"}]}]')"
@@ -23,6 +23,7 @@ case "$*" in
   "api repos/owner/name/pulls?head="*"&state=open&per_page=1") if [ -n "$LOOKUP" ]; then echo "[{\"number\":$LOOKUP}]"; else echo "[]"; fi ;;
   "api repos/owner/name/pulls?head="*"&state=all&per_page=1") echo "[{\"number\":5}]" ;;
   "api repos/owner/name/commits/abc1234def/pulls") printf "%s\n" "${COMMIT_PRS:-[]}" ;;
+  "api repos/owner/name/pulls/${PR_UNREADABLE:-none}") echo "HTTP 502" >&2; exit 1 ;;
   "api repos/owner/name/pulls/"*) printf "%s\n" "$PR" ;;
   "api repos/owner/name/actions/runs/7/attempts/"*"/jobs?per_page=100") printf "%s\n" "$JOBS" ;;
   "api --help") if [ -n "$GH_KNOWS_FLAG" ]; then echo "  --allow-escape-sequences  Print a response that holds terminal escape sequences"; else echo "  --jq string"; fi ;;
@@ -373,17 +374,21 @@ gathered() { run bash "$SCRIPTS/bot-pr-failure-issue.sh" gather; }
   refute_called "issue close"
 }
 
+# closed_pr <merged_at JSON>: pull request #5 once it is closed. A null merged_at is a close without a merge.
+closed_pr() { pr_json Bot closed abc1234def | jq -c --argjson merged "$1" '.merged_at = $merged'; }
+
+close_closed() { run bash "$SCRIPTS/bot-pr-failure-issue.sh" close-closed; }
+
 @test "close-closed: closes the open issue as completed and says the pull request merged" {
-  OPEN="$(jq -cn --arg m "$marker" '[{number: 30, body: $m}]')" PR_NUMBER=5 MERGED=true \
-    run bash "$SCRIPTS/bot-pr-failure-issue.sh" close-closed
+  OPEN="$(jq -cn --arg m "$marker" '[{number: 30, body: $m}]')" PR="$(closed_pr '"2026-12-29T15:00:00Z"')" close_closed
   [ "$status" -eq 0 ]
   assert_file_has "$STUBS/comment-30.md" "#5 was merged."
   assert_called "issue close 30 --repo owner/name --reason completed"
 }
 
 @test "close-closed: closes every open issue of the pull request, so a duplicate filed at the same moment does not stay open" {
-  OPEN="$(jq -cn --arg m "$marker" '[{number: 31, body: $m}, {number: 30, body: $m}, {number: 29, body: "other"}]')" PR_NUMBER=5 MERGED=true \
-    run bash "$SCRIPTS/bot-pr-failure-issue.sh" close-closed
+  OPEN="$(jq -cn --arg m "$marker" '[{number: 31, body: $m}, {number: 30, body: $m}, {number: 29, body: "other"}]')" \
+    PR="$(closed_pr '"2026-12-29T15:00:00Z"')" close_closed
   [ "$status" -eq 0 ]
   assert_called "issue close 30 --repo owner/name --reason completed"
   assert_called "issue close 31 --repo owner/name --reason completed"
@@ -391,16 +396,31 @@ gathered() { run bash "$SCRIPTS/bot-pr-failure-issue.sh" gather; }
 }
 
 @test "close-closed: says when the pull request was closed without merging" {
-  OPEN="$(jq -cn --arg m "$marker" '[{number: 30, body: $m}]')" PR_NUMBER=5 MERGED=false \
-    run bash "$SCRIPTS/bot-pr-failure-issue.sh" close-closed
+  OPEN="$(jq -cn --arg m "$marker" '[{number: 30, body: $m}]')" PR="$(closed_pr null)" close_closed
   [ "$status" -eq 0 ]
   assert_file_has "$STUBS/comment-30.md" "#5 was closed without merging."
 }
 
-@test "close-closed: does nothing when no issue is open for the pull request" {
-  PR_NUMBER=5 MERGED=true run bash "$SCRIPTS/bot-pr-failure-issue.sh" close-closed
+@test "close-closed: leaves the issue of a pull request that is still open" {
+  OPEN="$(jq -cn --arg m "$marker" '[{number: 30, body: $m}]')" close_closed
   [ "$status" -eq 0 ]
   refute_called "issue close"
+}
+
+@test "close-closed: reads no pull request when no open issue has a marker on its first line" {
+  OPEN="$(jq -cn --arg m "$marker" '[{number: 29, body: ("quoted\n" + $m)}, {number: 28, body: null}]')" close_closed
+  [ "$status" -eq 0 ]
+  refute_called "api repos/owner/name/pulls/"
+  refute_called "issue close"
+}
+
+@test "close-closed: a pull request it cannot read does not stop the others, and fails the run" {
+  OPEN="$(jq -cn '[{number: 40, body: "<!-- bot-pr-failure: 4 -->"}, {number: 30, body: "<!-- bot-pr-failure: 5 -->"}]')" \
+    PR="$(closed_pr null)" PR_UNREADABLE=4 close_closed
+  [ "$status" -eq 1 ]
+  assert_output_has "Could not read pull request #4"
+  assert_called "issue close 30 --repo owner/name --reason completed"
+  refute_called "issue close 40"
 }
 
 @test "bot-pr-failure-issue: an unknown mode is a usage error" {

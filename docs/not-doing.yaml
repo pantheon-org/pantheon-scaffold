@@ -414,3 +414,21 @@ entries:
       text: "#865"
       url: https://github.com/pantheon-org/pantheon-scaffold/issues/865
     review_by: "2027-06-24"
+  - id: no-code-owner-review-for-agent-policy
+    what: Replacing the Agent Policy approval (label, /approve and required status) with required code owner review
+    why: >-
+      GitHub does not let an author approve their own pull request, and agent
+      sessions act as the owner. Native review needs a second GitHub account for
+      agents, which the owner chose not to set up yet. The findings are on #1110
+      and the setup steps in docs/agent-machine-account.md. Agent Policy stays,
+      knowing that an agent with the owner's identity can add its label.
+    decided: "2026-12-29"
+    status: active
+    reopen_if: >-
+      An agent approves a flagged pull request that the owner did not, agents get
+      their own GitHub account for any reason, or a second person becomes a code
+      owner.
+    decided_in:
+      text: "#1110"
+      url: https://github.com/pantheon-org/pantheon-scaffold/issues/1110
+    review_by: "2027-06-29"

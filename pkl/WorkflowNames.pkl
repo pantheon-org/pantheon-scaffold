@@ -18,6 +18,7 @@ entries: Map<String, Entry> = Map(
   "actions-lock", new Entry { file = "ci-actions-lock"; name = "CI: Actions lock"; formerName = "Actions lock" },
   "agent-docs", new Entry { file = "ci-agent-docs"; name = "CI: Agent docs"; formerName = "Agent docs" },
   "agent-policy", new Entry { file = "pr-agent-policy"; name = "PR: Agent policy"; formerName = "Agent Policy" },
+  "agent-policy-command", new Entry { file = "pr-agent-policy-command"; name = "PR: Agent policy command"; formerName = "PR: Agent policy command" },
   "agent-policy-trigger", new Entry { file = "pr-agent-policy-trigger"; name = "PR: Agent policy trigger"; formerName = "Agent Policy trigger" },
   "agnix", new Entry { file = "scan-agnix"; name = "Scan: agnix"; formerName = "agnix" },
   "aislop", new Entry { file = "scan-aislop"; name = "Scan: aislop"; formerName = "aislop" },

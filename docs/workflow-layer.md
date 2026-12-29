@@ -470,6 +470,8 @@ Checked by `crates/scaffold-package-tests/tests/scorecard.rs` (every ecosystem r
 | `.github/scripts/check-agent-policy.sh` | reads the diff against the policy: exit 0 clean, 1 flagged, 3 could not judge |
 | `.scaffold/agent-policy.conf` | the policy, written once and yours to edit; its comments list every key |
 
+`options.agentPolicyCommand` adds two more files, described under **Approving from a comment** below.
+
 **Which pull requests.** All of them, whatever the branch is called, except one that an app opened and wrote every commit of (Renovate, the release App). A person's or an agent's commit on an app's pull request brings it back under the check.
 
 **What is flagged.** A changed file that matches a `path` of the policy (workflows, agent instructions, dependency and build files); an added line with a URL, a process spawn, a network call, `unsafe`, a long encoded string or a secret read; a zero-width or bidirectional character in a line or a file name; a symlink, a new executable bit, a binary file or a submodule; and a diff over `max-lines` or `max-files`. `skip` globs (Markdown and lock files) are not read for the added-line rules, except the invisible characters. `off <rule>` turns a rule off. The line rules are patterns, not a parser: they point a person at a line and do not prove anything about it.
@@ -477,6 +479,23 @@ Checked by `crates/scaffold-package-tests/tests/scorecard.rs` (every ecosystem r
 **The scaffold config ([#959](https://github.com/pantheon-org/pantheon-scaffold/issues/959)).** The seeded policy flags all three places a config may live: `scaffold.pkl`, `.scaffold.pkl` and `.scaffold/config.pkl`. A policy written before `.scaffold.pkl` was added to it does not list that one, and the render never writes over it. While the repository's config is one the policy does not flag, `check`, `render` and `doctor` warn and name the line to add, and `check --strict` fails.
 
 **Approving.** Read the summary page of the run the status links to (the gate writes no pull request comment), then add the `agent-policy-approved` label (`sync-labels` creates it; the policy can name another). The label stays when it was added after GitHub first saw the head, or when the pull request changes what it changed when the label was last accepted (a rebase that leaves every changed file as it was). Otherwise the gate removes it: after a push that changes the diff, or a change of base branch.
+
+**Approving from a comment (`options.agentPolicyCommand`, [#1083](https://github.com/pantheon-org/pantheon-scaffold/issues/1083), [ADR-0098](adr/0098-approve-a-flagged-pull-request-from-a-code-owners-comment.md)).** The GitHub mobile app makes adding a label awkward, so a code owner can comment `/approve` instead. It is off by default and needs `agentPolicy`. It renders `.github/workflows/pr-agent-policy-command.yml` and `.github/scripts/agent-policy-approve.sh`, and needs the App of `options.appName`: a label added with the workflow's own token would not start the check. To use it:
+
+1. Read what was flagged: on the pull request, open the `Agent Policy` status's **Details** link.
+2. Write a new comment on the pull request whose first line is exactly `/approve`. Editing an old comment does nothing.
+3. A reply says `Approved by @you`, and the `Agent Policy` status turns green shortly after.
+
+A reply starting `Not approved:` names the cause:
+
+| It says | What to do |
+|---|---|
+| `is not a code owner` | The login must be on the last `*` line of `CODEOWNERS` on the default branch. A team named there is not expanded |
+| `posted through the <name> app` | The comment came from a GitHub App, such as an agent's. Write it yourself on github.com or in the GitHub mobile app |
+| `the branch changed after your comment` | Read the new diff and comment again |
+| `cannot tell when ... arrived` | Comment again in a minute |
+
+No reply at all means the workflow did not run it: the option is not yet on the default branch, or the commenter is not an owner, member or collaborator. A program that holds a person's own token writes comments that look like the person's, as it can already add the label.
 
 **Why a pull request cannot weaken it.** `workflow_run` reads the gate from the default branch, and the gate checks that branch out, so the scripts and the policy are its own. The pull request's commits are fetched and diffed, never checked out or run. The trigger is read from the pull request, so the gate takes nothing from it but the head it was requested for; a pull request that stops it from running gets no status. It does not start on `pull_request_target`, which GitHub blocks on public repositories by default.
 

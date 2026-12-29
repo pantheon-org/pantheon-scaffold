@@ -348,6 +348,8 @@ local function bddProblem(opts: Config.Options, without: List<String>): String? 
     "options.bdd is true but options.without leaves out \"rust-toolchain\", which pins the cargo that runs the scenarios. Remove one of the two."
   else if (opts.agentPolicy && opts.without.toList().contains("agent-policy"))
     "options.agentPolicy is true but options.without leaves out \"agent-policy\", which is the builtin that uses it. Remove one of the two."
+  else if (opts.agentPolicyCommand && !opts.agentPolicy)
+    "options.agentPolicyCommand is true but options.agentPolicy is not: the /approve command approves what that gate flags. Turn agentPolicy on or remove agentPolicyCommand."
   else if (opts.conflictMarkers && without.contains("conflict-markers"))
     "options.conflictMarkers is true but options.without leaves out \"conflict-markers\", which is the builtin that uses it. Remove one of the two."
   else

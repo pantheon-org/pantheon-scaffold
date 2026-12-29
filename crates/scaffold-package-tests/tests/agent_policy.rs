@@ -10,6 +10,8 @@ use serde_json::{Value, json};
 const WORKFLOW: &str = workflow_path!("pr-agent-policy.yml");
 const NOTICE: &str = workflow_path!("pr-checks-summary.yml");
 const TRIGGER: &str = workflow_path!("pr-agent-policy-trigger.yml");
+const COMMAND: &str = workflow_path!("pr-agent-policy-command.yml");
+const APPROVE: &str = ".github/scripts/agent-policy-approve.sh";
 const POLICY: &str = ".scaffold/agent-policy.conf";
 const SCRIPTS: [&str; 2] = ["agent-policy-gate.sh", "check-agent-policy.sh"];
 
@@ -208,4 +210,55 @@ fn actionlint_passes_the_workflow() {
         (NOTICE, content(&contract, NOTICE)),
     ]);
     assert!(out.trim().is_empty(), "{out}");
+}
+
+#[test]
+fn the_approve_command_is_off_until_it_is_asked_for() {
+    let contract = render("typescript", "agentPolicy = true");
+    for path in [COMMAND, APPROVE] {
+        assert!(file(&contract, path).is_none(), "{path} without the option");
+    }
+}
+
+#[test]
+fn the_approve_command_runs_the_default_branchs_script_with_the_apps_token() {
+    let contract = render(
+        "typescript",
+        "agentPolicy = true; agentPolicyCommand = true",
+    );
+    assert_eq!(mode(&contract, APPROVE), "0755");
+    assert_eq!(
+        content(&contract, APPROVE),
+        read("pkl/Builtins/agent-policy/assets/agent-policy-approve.sh")
+    );
+    let workflow = parse_yaml(content(&contract, COMMAND)).expect("the workflow parses");
+    assert_eq!(
+        workflow["on"],
+        json!({ "issue_comment": { "types": ["created"] } })
+    );
+    assert_eq!(workflow["permissions"], json!({}));
+    let job = &workflow["jobs"]["approve"];
+    assert_eq!(
+        job["permissions"],
+        json!({ "actions": "read", "contents": "read", "pull-requests": "write" })
+    );
+    assert!(job["if"].as_str().unwrap().contains("'/approve'"));
+    let steps = job["steps"].as_array().unwrap();
+    assert!(steps[0]["with"].get("permission-contents").is_none());
+    assert!(steps[1]["with"].get("ref").is_none(), "the default branch");
+    assert_eq!(
+        steps[2]["env"]["APP_SLUG"],
+        "${{ github.event.comment.performed_via_github_app.slug }}"
+    );
+    let out = actionlint(&[(COMMAND, content(&contract, COMMAND))]);
+    assert!(out.trim().is_empty(), "{out}");
+}
+
+#[test]
+fn the_approve_command_without_the_gate_is_an_error() {
+    let err = try_render("typescript", "agentPolicyCommand = true").unwrap_err();
+    assert!(
+        err.contains("options.agentPolicyCommand is true but options.agentPolicy is not"),
+        "{err}"
+    );
 }

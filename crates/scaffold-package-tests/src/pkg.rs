@@ -75,6 +75,25 @@ pub fn eval_with(
         allow_files_under: vec![root().join("pkl")],
         coderabbit_yaml: Some(coderabbit_yaml),
         renovate_config: Some(renovate_config.to_owned()),
+        workflow_files: Some(Vec::new()),
+        ..EvalOptions::default()
+    };
+    let json = eval_contract_json(config, &root(), &opts).map_err(|e| e.to_string())?;
+    let contract = parse_contract(&json).map_err(|e| e.to_string())?;
+    serde_json::to_value(&contract).map_err(|e| e.to_string())
+}
+
+/// `eval`, with the runner reporting these workflow files in the repository, which `dependabotGithubActions = "auto"` reads.
+///
+/// # Errors
+///
+/// Returns the runner's error when the config cannot be evaluated, or when its contract cannot be parsed or serialized.
+pub fn eval_with_workflows(config: &Path, workflows: &[&str]) -> Result<Value, String> {
+    let opts = EvalOptions {
+        allow_files_under: vec![root().join("pkl")],
+        coderabbit_yaml: Some(false),
+        renovate_config: Some(String::new()),
+        workflow_files: Some(workflows.iter().map(|w| (*w).to_owned()).collect()),
         ..EvalOptions::default()
     };
     let json = eval_contract_json(config, &root(), &opts).map_err(|e| e.to_string())?;
@@ -92,6 +111,7 @@ pub fn raw_eval(config: &Path) -> Result<Value, String> {
         allow_files_under: vec![root().join("pkl")],
         coderabbit_yaml: Some(false),
         renovate_config: Some(String::new()),
+        workflow_files: Some(Vec::new()),
         ..EvalOptions::default()
     };
     eval_contract_json(config, &root(), &opts).map_err(|e| e.to_string())

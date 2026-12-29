@@ -294,7 +294,7 @@ local function workflowUnits(opts: Config.Options): Int =
 function dependabot(opts: Config.Options): GenFiles.GenFile? =
   let (p = Presence.forOptions(opts))
   let (cargo = p.hasRust() || opts.binary)
-  let (actions = opts.githubActionsUpdates(workflowLeftOut(opts)))
+  let (actions = actionUpdates(opts))
   if (cargo || actions) dependabotBuiltin.file(opts, standardWorkflows(opts).keys.toList().map((k) -> WorkflowNames.fileOf(k)), cargo, actions) else null
 
 /// `.github/renovate.json5`, when `options.updater` resolves to `renovate`: Renovate is off for every owned file that carries a pin (the workflows the
@@ -310,8 +310,20 @@ function renovate(opts: Config.Options): GenFiles.GenFile =
     opts,
     workflows.map((k) -> WorkflowNames.pathOf(k)) + actions + others,
     p.hasRust() || opts.binary,
-    opts.githubActionsUpdates(workflowLeftOut(opts))
+    actionUpdates(opts)
   )
+
+/// Whether the updater watches GitHub Actions (`Options.githubActionsUpdates`).
+local function actionUpdates(opts: Config.Options): Boolean =
+  opts.githubActionsUpdates(workflowLeftOut(opts), hasOwnWorkflow(opts))
+
+/// Whether the runner found a workflow file that is not one of the package's.
+local function hasOwnWorkflow(opts: Config.Options): Boolean =
+  let (found = opts.foundWorkflowFiles())
+  if (found.isEmpty) false
+  else
+    let (rendered = (standardWorkflows(opts).keys.toList() + List("upgrade-scaffold")).map((k) -> WorkflowNames.pathOf(k)))
+    found.any((path) -> !rendered.contains(path))
 
 /// Whether `without` leaves out a workflow the repository would otherwise get. Units, not keys, are counted: a merged workflow is one key
 /// for several builtins, and leaving one of them out lowers only the count of units. The default is counted with a placeholder toolchain when

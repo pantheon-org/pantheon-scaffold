@@ -15,6 +15,7 @@ Feature: migrate
 
   They were written ahead of the command (plan task 5.2) and pass since task 5.3. The TypeScript runner has no migrate.
 
+  # The project has a workflow of its own (ci.yml), so dependabot.yml is new: it keeps that file's action pins moving (#979).
   Scenario: migrate with no ecosystem defaults to typescript and renders no Rust files
     Given the project "migrate-mixed"
     When I run "migrate --root <repo> --allow-local-package <package>"
@@ -23,7 +24,7 @@ Feature: migrate
     And the output contains "new        mise.toml"
     And the output does not contain "new        .github/workflows/ci-rust.yml"
     And the output does not contain "new        .github/workflows/scan-cargo-deny.yml"
-    And the output does not contain "new        .github/dependabot.yml"
+    And the output contains "new        .github/dependabot.yml"
     And the file ".scaffold/config.pkl" does not exist
 
   Scenario: the dry run classifies every file and writes nothing

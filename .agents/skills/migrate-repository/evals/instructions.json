@@ -37,7 +37,7 @@
       "why_given": "new knowledge"
     },
     {
-      "instruction": "Read the `adds beyond the scaffold's file:` lines under each kept Preset and, after searching for an existing issue, file one issue per kept file in `pantheon-org/pantheon-scaffold` for the additions other repositories would want, because a shared policy left in one Preset never reaches the rest.",
+      "instruction": "Read the `adds beyond the scaffold's file:` lines under each kept Preset and, after searching for an existing issue, propose one issue per kept file for `pantheon-org/pantheon-scaffold` for the additions other repositories would want, filing only what the owner approves, because a shared policy left in one Preset never reaches the rest.",
       "why_given": "new knowledge"
     },
     {

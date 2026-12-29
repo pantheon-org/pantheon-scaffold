@@ -60,7 +60,7 @@ Both flags take one path and repeat. A path must be a file the report lists as `
 
 ## The `migrate-repository` skill
 
-A list of differences does not say whether a difference matters. The runner carries a skill that does the sorting with an agent: it runs the dry run, reads each drifted file against the scaffold's, calls each difference cosmetic, a pin or timeout, or a change of behaviour, recommends `--keep` or `--overwrite` per file, asks you only about the behaviour changes, then writes, files an issue here for each kept addition other repositories would want, checks and opens one pull request.
+A list of differences does not say whether a difference matters. The runner carries a skill that does the sorting with an agent: it runs the dry run, reads each drifted file against the scaffold's, calls each difference cosmetic, a pin or timeout, or a change of behaviour, recommends `--keep` or `--overwrite` per file, asks you only about the behaviour changes, then writes, proposes an issue here for each kept addition other repositories would want, checks and opens one pull request.
 
 ```sh
 pantheon-scaffold skill --install              # copy it into the skills folder of each agent found on this machine, for this project
@@ -197,7 +197,7 @@ preset     presets/gitignore.pkl  keeps .gitignore
 - **Another file** lists each line only yours has, leaving out blank lines and `#` comments.
 - What only the scaffold's file sets is not listed here; the `drifted` explanation above names it. Every addition is listed, with no cap.
 
-A kept file that adds nothing prints `adds nothing beyond the scaffold's file: --overwrite <path> would lose nothing of yours`. The [skill](#the-migrate-repository-skill) turns the additions other repositories would want into issues in this repository.
+A kept file that adds nothing prints `adds nothing beyond the scaffold's file: --overwrite <path> would lose nothing of yours`. The [skill](#the-migrate-repository-skill) proposes the additions other repositories would want as issues in this repository, and files those the owner approves.
 
 ## Replacing drifted files: `--accept-builtins`
 

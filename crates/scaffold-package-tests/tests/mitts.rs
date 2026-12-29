@@ -122,7 +122,7 @@ fn an_option_that_could_change_nothing_is_an_error() {
 }
 
 const PIN: &str =
-    r#""github:alex09x/mitts" = { version = "0.6.3", lazy = true, lazy_bins = ["mitts"] }"#;
+    r#""github:alex09x/mitts" = { version = "0.6.15", lazy = true, lazy_bins = ["mitts"] }"#;
 
 #[test]
 fn a_consumer_that_does_not_opt_in_gets_no_mitts_pin_and_a_cargo_job() {

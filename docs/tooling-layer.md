@@ -108,7 +108,7 @@ The script uses Mitts only when `mise which mitts` names an executable, and carg
 Either option adds this lazy pin to `.mise.toml`:
 
 ```toml
-"github:alex09x/mitts" = { version = "0.6.3", lazy = true, lazy_bins = ["mitts"] }
+"github:alex09x/mitts" = { version = "0.6.15", lazy = true, lazy_bins = ["mitts"] }
 ```
 
 After the render, run these from the repository root and commit `mise.lock`:

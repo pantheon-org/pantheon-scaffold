@@ -380,7 +380,7 @@
     },
     ".github/scripts/mitts-or-cargo.sh": {
       "class": "owned",
-      "hash": "b41a5431b4250b6115115277837cdd0e78b9d16068857479ea443c86077fa95a",
+      "hash": "03068b5ed0ed8a9ea3c414089c9793bc4fbe2990b2d02ba551f83e0055259560",
       "builtins": [
         "hk"
       ]

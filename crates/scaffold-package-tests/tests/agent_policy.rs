@@ -101,7 +101,7 @@ fn the_seeded_policy_flags_every_place_a_scaffold_config_may_live() {
     let policy = content(&contract, POLICY);
     for path in scaffold_core::layout::CONFIG_PATHS {
         assert!(
-            scaffold_core::agent_policy::flags(&policy, path),
+            scaffold_core::agent_policy::flags(policy, path),
             "{path}: {policy}"
         );
     }

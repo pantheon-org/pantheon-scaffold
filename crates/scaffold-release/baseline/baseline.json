@@ -2347,7 +2347,7 @@
   "codes": [
    0,
    0,
-   0
+   4
   ],
   "files": [
    ".agents/rules/rust.md 644 7c89d15b65cab8220b17b96ae8441653a3031a2f858b06637dc6d4f762645c8c",

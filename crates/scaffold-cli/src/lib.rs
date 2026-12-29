@@ -788,14 +788,13 @@ fn run_check(
     for path in &presets.listed {
         io.say(&format!("preset {path}"));
     }
-    for line in scaffold_core::presets::replaced_jobs(contract) {
-        io.say(&line);
-    }
-    for line in scaffold_core::presets::added_jobs(contract) {
-        io.say(&line);
-    }
-    for line in scaffold_core::presets::removed_jobs(contract) {
-        io.say(&line);
+    let jobs = [
+        scaffold_core::presets::replaced_jobs(contract),
+        scaffold_core::presets::added_jobs(contract),
+        scaffold_core::presets::removed_jobs(contract),
+    ];
+    for line in jobs.iter().flatten() {
+        io.say(line);
     }
     // A broken manifest is the gate's to report; here it only means there is nothing recorded to compare with.
     let recorded = scaffold_core::manifest::read_manifest(&flags.root)
@@ -842,6 +841,8 @@ fn run_check(
         ));
         return Ok(EXIT_DRIFT);
     }
+    // A workflow or script of the repository's own with no reason in localFiles, once the option is set (ADR-0100): a failure.
+    let declared = local_files_declared(contract, flags, io);
     // A scaffold config the agent policy does not flag (#959): warned about with the others, and under --strict a failure.
     let unflagged = scaffold_core::agent_policy::warnings(contract, &flags.root);
     if result.drift.is_empty() {
@@ -854,6 +855,9 @@ fn run_check(
         );
         if let Some(error) = strict {
             io.complain(&error);
+            return Ok(EXIT_DRIFT);
+        }
+        if !declared {
             return Ok(EXIT_DRIFT);
         }
         io.say(&format!(
@@ -886,6 +890,19 @@ fn run_check(
         lines.join("\n")
     ));
     Ok(EXIT_DRIFT)
+}
+
+/// Whether every workflow and script of the repository's own has the reason `options.localFiles` asks for; says what is missing.
+fn local_files_declared(
+    contract: &scaffold_core::contract::Contract,
+    flags: &Flags,
+    io: &mut Io,
+) -> bool {
+    let problems = scaffold_core::local_files::problems(contract, &flags.root);
+    for text in &problems {
+        io.complain(&format!("error: {text}"));
+    }
+    problems.is_empty()
 }
 
 /// The error `check --strict` ends with when the files match the render and a warning still stands.

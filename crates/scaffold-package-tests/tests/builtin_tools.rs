@@ -119,3 +119,33 @@ fn the_duplicate_ignore_option_reaches_the_contract_only_when_set() {
         json!([workflow_path!("ai-hygiene.yml")])
     );
 }
+
+#[test]
+fn the_local_files_option_reaches_the_contract_only_when_set_even_when_empty() {
+    assert!(render("").get("localFiles").is_none());
+    assert_eq!(render("localFiles {}")["localFiles"], json!([]));
+    let contract =
+        render("localFiles { [\".github/scripts/own.sh\"] = \"only this repository needs it\" }");
+    assert_eq!(
+        contract["localFiles"],
+        json!([{ "path": ".github/scripts/own.sh", "reason": "only this repository needs it" }])
+    );
+}
+
+#[test]
+fn a_local_file_with_a_blank_reason_stops_the_render() {
+    let dir = temp_dir();
+    let config = dir.path().join("blank.pkl");
+    std::fs::write(
+        &config,
+        format!(
+            "amends \"file://{root}/pkl/Config.pkl\"\noptions {{\n  localFiles {{ [\".github/scripts/own.sh\"] = \"  \" }}\n}}\n",
+            root = root().display()
+        ),
+    )
+    .unwrap();
+    let error = eval(&config)
+        .expect_err("a blank reason is refused")
+        .to_string();
+    assert!(error.contains("isBlank"), "{error}");
+}

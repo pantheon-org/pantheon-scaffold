@@ -1,10 +1,21 @@
 // The tests of this repository run pkl and hk, so the Rust CI job (build-test, in the merged testing workflow) installs the pinned tools through mise (`--include-lazy`, because `hk` is
 // lazy), and they leave out the features crate, which drives a built binary and has its own jobs in ci.yml.
+//
+// The workflow also runs on a documentation-only change here, where a consumer's skips it: this repository's tests read AGENTS.md,
+// the agent rules and skills, and pages and data under docs/, and one scans every tracked file, so such a change can break them
+// (#1023). `docs` joins the path categories, and every change is `docs` or `code`, so all three jobs run on every change.
 import "../pkl/Workflows.pkl"
 import "../pkl/Presets.pkl"
 
+local const note = """
+
+
+  In this repository a documentation-only change runs these jobs too: the tests read documentation, so it can break them (#1023).
+  This replaces what the notes above say about skipping one.
+  """
+
 function apply(workflows: Mapping<String, Workflows.Workflow>): Mapping<String, Workflows.Workflow> =
-  Presets.amendWorkflow(workflows, "testing", (w) -> w.amendJob("build-test", (j) ->
+  Presets.amendWorkflow(workflows, "testing", (w) -> (w.amendJob("build-test", (j) ->
     ((j) { env { ["GITHUB_TOKEN"] = "${{ github.token }}"; ["MISE_DISABLE_TOOLS"] = "rust" } })
       // The Builtin installs Mitts alone (options.mittsCi). This repository's tests also run `hk`, a lazy pin, so install every tool:
       // `--include-lazy` because hk has no Intel macOS build and `mise install` skips it unless asked; a consumer needs neither.
@@ -13,4 +24,4 @@ function apply(workflows: Mapping<String, Workflows.Workflow>): Mapping<String, 
         run = "mise install --locked --include-lazy && mise which mitts"
       })
       // cargo-nextest (ADR-0073) stops a hung test and names it; it runs no doctests, so `test --doc` follows it.
-      .amendStep("Test", (s) -> (s) { run = "mise x -- bash .github/scripts/mitts-or-cargo.sh nextest run --workspace --exclude scaffold-features --locked\nmise x -- bash .github/scripts/mitts-or-cargo.sh test --doc --workspace --exclude scaffold-features --locked" })))
+      .amendStep("Test", (s) -> (s) { run = "mise x -- bash .github/scripts/mitts-or-cargo.sh nextest run --workspace --exclude scaffold-features --locked\nmise x -- bash .github/scripts/mitts-or-cargo.sh test --doc --workspace --exclude scaffold-features --locked" }))) { pathCategories { "docs" }; header = w.header + note })

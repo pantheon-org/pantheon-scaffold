@@ -126,6 +126,20 @@ fn the_pre_push_hook_runs_the_workspace_tests_without_scaffold_features() {
 }
 
 #[test]
+fn the_pre_push_hook_runs_the_tests_for_a_documentation_change() {
+    // Tests read AGENTS.md, the agent rules and skills, and pages and data under docs/ (#1023).
+    let push = mapping(&own(), "prePush");
+    let test = &push[push.find(r#"["test"]"#).expect("a test step")..];
+    let glob = test
+        .lines()
+        .find(|line| line.trim_start().starts_with("glob = "))
+        .expect("the test step has a glob");
+    for pattern in [r#""*.md""#, r#""docs/**""#] {
+        assert!(glob.contains(pattern), "no {pattern} in {glob}");
+    }
+}
+
+#[test]
 fn the_pre_push_hook_serialises_the_cargo_stages() {
     assert!(
         own().contains("\njobs = 1\n"),

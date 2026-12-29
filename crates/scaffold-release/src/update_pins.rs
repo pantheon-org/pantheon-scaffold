@@ -77,7 +77,7 @@ pub fn repo_of(action: &str) -> String {
     action.split('/').take(2).collect::<Vec<_>>().join("/")
 }
 
-/// The four answers the update needs from GitHub. The error is the message to show.
+/// The five answers the update needs from GitHub. The error is the message to show.
 pub trait PinApi {
     /// The tag of the latest published release (not a draft or a pre-release), or `None` when the repository has none.
     ///
@@ -85,6 +85,12 @@ pub trait PinApi {
     ///
     /// Returns a message when the request fails or the answer has no `tag_name`.
     fn latest_release(&self, repo: &str) -> Result<Option<String>, String>;
+    /// The tags of the most recent published releases, drafts and pre-releases left out.
+    ///
+    /// # Errors
+    ///
+    /// Returns a message when the request fails or the answer is not a list.
+    fn releases(&self, repo: &str) -> Result<Vec<String>, String>;
     /// The commit a tag points to, with an annotated tag followed to its commit.
     ///
     /// # Errors
@@ -132,6 +138,13 @@ fn split_prefix(version: &str) -> (&str, &str) {
     }
 }
 
+/// The highest of the tags that are versions.
+fn highest_version(tags: Vec<String>) -> Option<String> {
+    tags.into_iter()
+        .filter(|tag| parse_semver(tag).is_some())
+        .max_by(|a, b| compare_semver(a, b).unwrap_or(std::cmp::Ordering::Equal))
+}
+
 /// One pin: a change to make, nothing to do, or the reason it cannot be moved. A GitHub error is prefixed with the action, as the
 /// TypeScript did when it caught it.
 fn check_pin(pin: &PinLine, api: &dyn PinApi) -> Result<Option<PinChange>, String> {
@@ -142,6 +155,13 @@ fn check_pin(pin: &PinLine, api: &dyn PinApi) -> Result<Option<PinChange>, Strin
     let current = parse_semver(release);
     let Some(latest) = api.latest_release(&repo).map_err(asked)? else {
         return Err(format!("no release found on {repo}"));
+    };
+    // The release marked latest can be another product of the repository (github/codeql-action marks its CodeQL bundle), so a tag that
+    // is not a version sends the question to the list of releases.
+    let latest = if current.is_some() && parse_semver(&latest).is_none() {
+        highest_version(api.releases(&repo).map_err(asked)?).unwrap_or(latest)
+    } else {
+        latest
     };
     let next = parse_semver(&latest);
     let (Some(current), Some(next)) = (current, next) else {
@@ -322,6 +342,21 @@ impl PinApi for GithubApi {
             .and_then(Value::as_str)
             .map(|tag| Some(tag.to_owned()))
             .ok_or_else(|| format!("GET {path} answered no tag_name"))
+    }
+
+    fn releases(&self, repo: &str) -> Result<Vec<String>, String> {
+        let path = format!("/repos/{repo}/releases?per_page=100");
+        let json = self.must(&path)?;
+        let Some(list) = json.as_array() else {
+            return Err(format!("GET {path} answered no list"));
+        };
+        Ok(list
+            .iter()
+            .filter(|r| r.get("draft").and_then(Value::as_bool) == Some(false))
+            .filter(|r| r.get("prerelease").and_then(Value::as_bool) == Some(false))
+            .filter_map(|r| r.get("tag_name").and_then(Value::as_str))
+            .map(str::to_owned)
+            .collect())
     }
 
     fn tag_commit(&self, repo: &str, tag: &str) -> Result<String, String> {

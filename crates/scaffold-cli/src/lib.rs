@@ -2006,7 +2006,7 @@ mod tests {
     #[test]
     fn render_names_the_workflows_that_turn_action_updates_on_and_strict_refuses() {
         let package = package();
-        let run = |strict: bool| {
+        let run = |command: &str, strict: bool| {
             let repo = tempfile::tempdir().unwrap();
             let config = repo.path().join(".scaffold.pkl");
             std::fs::write(
@@ -2032,28 +2032,33 @@ mod tests {
             let config = config.display().to_string();
             let root = repo.path().display().to_string();
             let mut args = vec![
-                "render",
+                command,
                 &config,
                 "--root",
                 &root,
-                "--force",
                 "--allow-local-package",
                 &package,
             ];
+            if command == "render" {
+                args.push("--force");
+            }
             if strict {
                 args.push("--strict");
             }
             let (code, _, err) = go(&args, &here());
             (code, err)
         };
-        let (code, err) = run(false);
+        let (code, err) = run("check", false);
+        assert_eq!(code, crate::EXIT_DRIFT, "{err}");
+        assert!(err.contains("now updates GitHub Actions"), "{err}");
+        let (code, err) = run("render", false);
         assert_eq!(code, EXIT_OK, "{err}");
         assert!(
             err.contains("warning: .github/renovate.json5 now updates GitHub Actions")
                 && err.contains(".github/workflows/mine.yml"),
             "{err}"
         );
-        let (code, err) = run(true);
+        let (code, err) = run("render", true);
         assert_eq!(code, EXIT_REFUSED, "{err}");
         assert!(err.contains("now updates GitHub Actions"), "{err}");
     }

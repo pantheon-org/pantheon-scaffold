@@ -90,12 +90,16 @@ load_run() {
 }
 
 # find_pr: the run's pull request, preferring the one into the default branch, else the open one whose head is the run's branch.
-# A dry run also looks among closed pull requests, newest first: once a pull request closes, its old runs list none (#717).
+# A dry run also looks among closed pull requests: once a pull request closes, its old runs list none (#717). It asks for the pull
+# request of the run's commit first, because a branch such as release-please's is used again and its newest one is another.
 find_pr() {
   local number owner branch state=open
   [ -z "$dry" ] || state=all
   number="$(jq -r --arg base "${DEFAULT_BRANCH:-main}" \
     '([.pull_requests[]? | select(.base.ref == $base)][0].number) // (.pull_requests[0].number) // empty' <<< "$run_json")"
+  if [ -z "$number" ] && [ -n "$dry" ]; then
+    number="$(gh api "repos/$GH_REPO/commits/$run_sha/pulls" | jq -r '.[0].number // empty')"
+  fi
   if [ -z "$number" ]; then
     owner="$(jq -r '.head_repository.owner.login // empty' <<< "$run_json")"
     branch="$(jq -r '.head_branch // empty' <<< "$run_json")"

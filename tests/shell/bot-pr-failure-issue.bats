@@ -22,6 +22,7 @@ case "$*" in
   "api repos/owner/name/actions/runs/7") printf "%s\n" "$RUN" ;;
   "api repos/owner/name/pulls?head="*"&state=open&per_page=1") if [ -n "$LOOKUP" ]; then echo "[{\"number\":$LOOKUP}]"; else echo "[]"; fi ;;
   "api repos/owner/name/pulls?head="*"&state=all&per_page=1") echo "[{\"number\":5}]" ;;
+  "api repos/owner/name/commits/abc1234def/pulls") printf "%s\n" "${COMMIT_PRS:-[]}" ;;
   "api repos/owner/name/pulls/"*) printf "%s\n" "$PR" ;;
   "api repos/owner/name/actions/runs/7/attempts/"*"/jobs?per_page=100") printf "%s\n" "$JOBS" ;;
   "api --help") if [ -n "$GH_KNOWS_FLAG" ]; then echo "  --allow-escape-sequences  Print a response that holds terminal escape sequences"; else echo "  --jq string"; fi ;;
@@ -300,6 +301,14 @@ gathered() { run bash "$SCRIPTS/bot-pr-failure-issue.sh" gather; }
   assert_called "api repos/owner/name/pulls?head=owner:renovate/age-1.x&state=all&per_page=1"
   assert_file_has "$GITHUB_STEP_SUMMARY" "ci: bot pull request #5 is red"
   refute_called "issue "
+}
+
+@test "dry-run: names the pull request that held the run's commit, not the newest one on a reused branch" {
+  RUN="$(run_json ci 1 '[]' release-please--branches--main)"
+  COMMIT_PRS='[{"number":3}]' run bash "$SCRIPTS/bot-pr-failure-issue.sh" dry-run
+  [ "$status" -eq 0 ]
+  assert_called "api repos/owner/name/pulls/3"
+  refute_called "pulls?head="
 }
 
 @test "close-green: closes the issue when every pull request run on the head commit has passed" {

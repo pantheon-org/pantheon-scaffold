@@ -121,6 +121,8 @@ mod tests {
             ("?scaffold.pkl", ".scaffold.pkl"),
             ("[.]scaffold.pkl", ".scaffold.pkl"),
             ("[!x]scaffold.pkl", ".scaffold.pkl"),
+            ("[xy.]scaffold.pkl", ".scaffold.pkl"),
+            (".scaffold.[a-z]kl", ".scaffold.pkl"),
             ("\\.scaffold.pkl", ".scaffold.pkl"),
             (".scaffold.pkl\r", ".scaffold.pkl"),
         ] {

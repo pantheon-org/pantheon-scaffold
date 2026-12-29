@@ -27,6 +27,8 @@ struct Fake {
     releases: Option<Vec<String>>,
     missing: Vec<String>,
     throws: Vec<String>,
+    /// Repo to the tags of its published releases, newest first.
+    listed: BTreeMap<String, Vec<String>>,
 }
 
 impl PinApi for Fake {
@@ -35,6 +37,9 @@ impl PinApi for Fake {
             return Err("HTTP 504".to_owned());
         }
         Ok(self.latest.get(repo).cloned().flatten())
+    }
+    fn releases(&self, repo: &str) -> Result<Vec<String>, String> {
+        Ok(self.listed.get(repo).cloned().unwrap_or_default())
     }
     fn tag_commit(&self, repo: &str, tag: &str) -> Result<String, String> {
         self.commits
@@ -325,6 +330,30 @@ fn a_version_that_is_not_a_version_is_a_problem_and_the_update_does_not_guess() 
     assert_eq!(
         problems[0].message,
         "actions/checkout: nightly is not a version, the update will not guess"
+    );
+}
+
+/// `github/codeql-action` marks its CodeQL bundle as the latest release, beside the `vX.Y.Z` releases of the action itself.
+#[test]
+fn a_latest_release_that_is_not_a_version_falls_back_to_the_highest_version_released() {
+    let mut api = current();
+    api.latest.insert(
+        "actions/checkout".to_owned(),
+        Some("codeql-bundle-v2.27.7".to_owned()),
+    );
+    api.listed.insert(
+        "actions/checkout".to_owned(),
+        ["codeql-bundle-v2.27.7", "v0.9.9", "v1.2.0", "v1.1.0"]
+            .map(str::to_owned)
+            .to_vec(),
+    );
+    api.commits
+        .insert("actions/checkout@v1.2.0".to_owned(), sha('d'));
+    let (changes, problems) = update_pins(&parse_pins(&pins_text()).unwrap(), &api);
+    assert_eq!(problems, []);
+    assert_eq!(
+        (changes[0].to.as_str(), changes[0].to_sha.clone()),
+        ("v1.2.0", sha('d'))
     );
 }
 
@@ -947,6 +976,19 @@ fn a_commit_exists_when_the_repository_answers_200_for_it() {
     let api = client(&base);
     assert_eq!(api.commit_exists("o/r", &sha), Ok(true));
     assert_eq!(api.commit_exists("o/r", &"b".repeat(40)), Ok(false));
+}
+
+#[test]
+fn the_releases_of_a_repository_leave_out_drafts_and_pre_releases() {
+    let (base, _seen) = github(vec![(
+        "/repos/o/r/releases?per_page=100",
+        vec![(
+            200,
+            r#"[{"tag_name":"v3.0.0","draft":true,"prerelease":false},{"tag_name":"v2.0.0","draft":false,"prerelease":true},{"tag_name":"v1.0.0","draft":false,"prerelease":false}]"#,
+        )],
+    )]);
+    assert_eq!(client(&base).releases("o/r").unwrap(), ["v1.0.0"]);
+    assert!(client(&base).releases("o/missing").is_err());
 }
 
 #[test]

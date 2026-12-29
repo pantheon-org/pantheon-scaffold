@@ -2,6 +2,7 @@
 //! the providers. `auto` is pr-agent unless the runner reports a `.coderabbit.yaml` in the repository.
 
 use scaffold_core::workflow_path;
+use scaffold_package_tests::parse_yaml;
 use scaffold_package_tests::pkg::{content, paths};
 use scaffold_package_tests::presence::{eval_config, eval_config_detecting};
 use serde_json::Value;
@@ -200,6 +201,65 @@ fn two_models_of_one_provider_share_one_key() {
     );
 }
 
+/// The job limit of a rendered workflow and the longest its models can take, both in seconds. A pull request runs `/describe` and then
+/// `/review`, and each tries every model. A setting the workflow does not render counts at the default of pr-agent 0.51.0.
+fn limit_and_longest_run(contract: &Value) -> (u64, u64) {
+    const COMMANDS: u64 = 2;
+    /// pr-agent waits at most this long before it retries a rejected request (`MAX_RETRY_AFTER_SECONDS`).
+    const LONGEST_WAIT: u64 = 30;
+    let workflow = parse_yaml(content(contract, WORKFLOW)).expect("the workflow is YAML");
+    let job = &workflow["jobs"]["pr-agent"];
+    let env = &job["steps"]
+        .as_array()
+        .and_then(|steps| steps.iter().find(|step| step["id"] == "review"))
+        .expect("the review step")["env"];
+    let setting = |name: &str, default: u64| {
+        env[name].as_str().map_or(default, |value| {
+            value.parse().expect("the setting is a number")
+        })
+    };
+    let fallbacks: Vec<String> = serde_json::from_str(
+        env["config.fallback_models"]
+            .as_str()
+            .expect("the fallback models"),
+    )
+    .expect("the fallback models are a JSON list");
+    let models = 1 + fallbacks.len() as u64;
+    let timed_out_calls = if env["config.retry_same_model_on_timeout"] == "false" {
+        1
+    } else {
+        2
+    };
+    let one_model = timed_out_calls * setting("config.ai_timeout", 120)
+        + setting("config.num_retries", 4) * LONGEST_WAIT;
+    let limit = job["timeout-minutes"].as_u64().expect("the job limit") * 60;
+    (limit, COMMANDS * models * one_model)
+}
+
+#[test]
+fn the_job_limit_is_longer_than_every_model_can_take() {
+    for (models, extra) in [
+        (5, String::new()),
+        (1, providers(&[("only/one", "ONE_KEY", "ONE_KEY")])),
+    ] {
+        let (limit, longest) = limit_and_longest_run(&render(&[], &extra));
+        assert!(
+            limit > longest,
+            "{models} models can take {longest} s and the job stops after {limit} s"
+        );
+    }
+}
+
+#[test]
+fn a_model_that_times_out_is_not_tried_again() {
+    let w = render(&[], "");
+    let text = content(&w, WORKFLOW);
+    assert!(
+        text.contains("config.retry_same_model_on_timeout: 'false'"),
+        "{text}"
+    );
+}
+
 #[test]
 fn the_workflow_is_advisory_and_runs_for_pull_requests_not_for_their_target() {
     let w = render(&[], "");
@@ -212,7 +272,6 @@ fn the_workflow_is_advisory_and_runs_for_pull_requests_not_for_their_target() {
             || text.contains("github_action_config.auto_improve: \"false\""),
         "{text}"
     );
-    assert!(text.contains("timeout-minutes: 10"), "{text}");
     assert!(text.contains("cancel-in-progress: true"), "{text}");
     assert!(text.contains("github.event.sender.type != 'Bot'"), "{text}");
     assert!(

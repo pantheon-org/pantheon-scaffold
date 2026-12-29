@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.13.4](https://github.com/pantheon-org/pantheon-scaffold/compare/v0.13.3...v0.13.4) (2026-12-29)
+
+
+### Features
+
+* **agent-policy:** approve a flagged pull request with a /approve comment ([#1084](https://github.com/pantheon-org/pantheon-scaffold/issues/1084)) ([63f6710](https://github.com/pantheon-org/pantheon-scaffold/commit/63f6710a9865c6035f8619570a06df1f18a94ba4))
+
+
+### Bug Fixes
+
+* **ci:** close a closed bot pull request's failure issue without pull_request_target ([#1101](https://github.com/pantheon-org/pantheon-scaffold/issues/1101)) ([cca758e](https://github.com/pantheon-org/pantheon-scaffold/commit/cca758e472eef6b069376d9ed78bb72b2cac67f8)), refs [#951](https://github.com/pantheon-org/pantheon-scaffold/issues/951)
+* **ci:** fail the loosened-gates check when it could not compare ([#1091](https://github.com/pantheon-org/pantheon-scaffold/issues/1091)) ([6d5808e](https://github.com/pantheon-org/pantheon-scaffold/commit/6d5808e5107312c78f070c0b854418497d436fe7))
+* **ci:** file an issue for a bot pull request run that fail-fast cancelled ([#1097](https://github.com/pantheon-org/pantheon-scaffold/issues/1097)) ([a617c68](https://github.com/pantheon-org/pantheon-scaffold/commit/a617c689f95564300ab24d3f2dc20dbb52f34742))
+* **issue-review:** end with a notice when every model is at its usage limit ([#1098](https://github.com/pantheon-org/pantheon-scaffold/issues/1098)) ([d571da9](https://github.com/pantheon-org/pantheon-scaffold/commit/d571da948d2db5b85f750b2d9053c4e40281ab15)), refs [#874](https://github.com/pantheon-org/pantheon-scaffold/issues/874)
+* **update-pins:** read the releases when the latest one is not a version ([#1087](https://github.com/pantheon-org/pantheon-scaffold/issues/1087)) ([f07859d](https://github.com/pantheon-org/pantheon-scaffold/commit/f07859d97f4537724beaa1f659f9177590e2abef))
+
 ## [0.13.3](https://github.com/pantheon-org/pantheon-scaffold/compare/v0.13.2...v0.13.3) (2026-12-29)
 
 

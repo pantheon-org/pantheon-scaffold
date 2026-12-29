@@ -296,9 +296,9 @@ pub fn write_pins(root: &Path, config: &str, next: &NewPins) -> Result<(), PinEr
         &mise[..tool.version.start],
         &mise[tool.version.end..]
     );
-    std::fs::write(root.join(config), new_pkl.as_bytes())
+    crate::atomic::write(&root.join(config), new_pkl)
         .map_err(|e| PinError(format!("{config}: {e}")))?;
-    std::fs::write(root.join(MISE_CONFIG), new_mise)
+    crate::atomic::write(&root.join(MISE_CONFIG), new_mise)
         .map_err(|e| PinError(format!("{MISE_CONFIG}: {e}")))
 }
 

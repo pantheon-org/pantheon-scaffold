@@ -23,6 +23,7 @@ pub mod schema;
 
 pub mod agent_policy;
 pub mod apply;
+pub mod atomic;
 pub mod attestation;
 pub mod attribution;
 pub mod backlog;

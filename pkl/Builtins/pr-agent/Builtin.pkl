@@ -44,9 +44,10 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
   header = """
     Advisory LLM review of pull requests (/describe and /review). It sends the pull request diff and
     metadata to the LLM providers named below, and posts a description and a review. Advisory only
-    (continue-on-error): a provider outage or rate limit never turns this into a failing check, and a
-    person makes every decision. The review step runs only when a provider key is set as a repository
-    secret; with none it posts a notice and stops. Remove the secrets to turn it off.
+    (continue-on-error): a provider outage or rate limit never turns this into a failing check, a run
+    that made no review ends with a warning, and a person makes every decision. The review step runs
+    only when a provider key is set as a repository secret; with none it posts a notice and stops.
+    Remove the secrets to turn it off.
 
     Runs on every change: every pull request gets the advisory review, and the bot sees
     the documentation and config changes too.
@@ -101,6 +102,7 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
         // The image is pinned by digest, and the pull request description and review are advisory: a provider outage must not fail the check.
         new {
           name = "PR Agent action step"
+          id = "review"
           `if` = "steps.key.outputs.present == 'true'"
           `continue-on-error` = true
           uses = Tools.prAgentImage
@@ -129,7 +131,7 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
             ["github_action_config.auto_improve"] = "false"
           }
         }
-        // Runs after the review, whether it succeeded or not: with no comment to read it only says so. Advisory, it always exits 0.
+        // Runs after the review, whether it succeeded or not: with no comment to read it says so, and warns when the review step failed. Advisory.
         (Shared.checkoutScripts) { `if` = "always() && steps.key.outputs.present == 'true'" }
         new {
           name = "Report the model and provider that answered"
@@ -141,6 +143,10 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
             ["PR_NUMBER"] = "${{ github.event.pull_request.number || github.event.issue.number }}"
             ["PR_AGENT_PRIMARY"] = "${{ vars.PR_AGENT_MODEL || '\(providers.first.model)' }}"
             ["PR_AGENT_PROVIDERS"] = providerPairs(providers)
+            // The outcome and not the conclusion, which `continue-on-error` makes success.
+            ["PR_AGENT_OUTCOME"] = "${{ steps.review.outcome }}"
+            // pr-agent also fails on a comment with a command it does not know, such as one of another workflow: no review is missing then.
+            ["PR_AGENT_REVIEW_REQUESTED"] = "${{ github.event_name == 'pull_request' || startsWith(github.event.comment.body, '/review') }}"
           }
           run = "bash \(scriptPath)"
         }

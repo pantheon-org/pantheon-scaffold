@@ -137,3 +137,80 @@ serve() { run bash "$REPO_ROOT/pkl/Builtins/pr-agent/assets/pr-agent-served-by.s
   serve
   [ "$status" -ne 0 ]
 }
+
+# failed_review: the environment of a run whose review step failed, on an event that asks for a review.
+failed_review() {
+  export PR_AGENT_OUTCOME=failure
+  export PR_AGENT_REVIEW_REQUESTED=true
+}
+
+NO_REVIEW="::warning::PR Agent: no review was made"
+
+@test "pr-agent-served-by: a failed review step with no comment warns that no review was made, and exits 0" {
+  failed_review
+  serve
+  [ "$status" -eq 0 ]
+  assert_output_has "$NO_REVIEW"
+  assert_file_has "$GITHUB_STEP_SUMMARY" "No review was made"
+  [[ "$output" != *"::notice::"* ]]
+}
+
+@test "pr-agent-served-by: a failed review step that only wrote the description still warns that no review was made" {
+  failed_review
+  jq -n --arg b "$(details '- Model: openai/deepseek-v4.1-flash')" '{body: $b}' > "$WORK/pr.json"
+  serve
+  [ "$status" -eq 0 ]
+  assert_output_has "the description was written by"
+  assert_output_has "$NO_REVIEW"
+  assert_file_has "$GITHUB_STEP_SUMMARY" "No review was made"
+}
+
+@test "pr-agent-served-by: a failed review step does not count the comment of an earlier run as its review" {
+  failed_review
+  comment "$(details '- Model: openai/deepseek-v4.1-flash
+- Provider: opencode.ai (primary)')"
+  serve
+  [ "$status" -eq 0 ]
+  assert_output_has "$NO_REVIEW"
+}
+
+@test "pr-agent-served-by: a posted review raises no such warning, whether the step passed or failed after it" {
+  export PR_AGENT_REVIEW_REQUESTED=true
+  for outcome in success failure; do
+    export PR_AGENT_OUTCOME="$outcome"
+    comment "$(details '- Model: openai/deepseek-v4.1-flash')"
+    serve
+    [ "$status" -eq 0 ]
+    assert_output_has "the comment was written by"
+    [[ "$output" != *"no review was made"* ]] || return 1
+    refute_file_has "$GITHUB_STEP_SUMMARY" "No review was made"
+  done
+}
+
+@test "pr-agent-served-by: a step that passed or was cancelled with no new comment gets the notice, not the warning" {
+  export PR_AGENT_REVIEW_REQUESTED=true
+  for outcome in success cancelled skipped; do
+    export PR_AGENT_OUTCOME="$outcome"
+    serve
+    [ "$status" -eq 0 ]
+    assert_output_has "::notice::PR Agent: no new comment with run details"
+    [[ "$output" != *"::warning::"* ]] || return 1
+  done
+}
+
+@test "pr-agent-served-by: a failed step on a comment that asked for no review does not warn" {
+  failed_review
+  export PR_AGENT_REVIEW_REQUESTED=false
+  serve
+  [ "$status" -eq 0 ]
+  assert_output_has "::notice::PR Agent: no new comment with run details"
+  [[ "$output" != *"::warning::"* ]]
+}
+
+@test "pr-agent-served-by: a failed review still warns when GitHub cannot be read" {
+  failed_review
+  stub gh 'exit 1'
+  serve
+  assert_output_has "$NO_REVIEW"
+  assert_file_has "$GITHUB_STEP_SUMMARY" "No review was made"
+}

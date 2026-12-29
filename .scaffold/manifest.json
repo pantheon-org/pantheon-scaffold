@@ -380,7 +380,7 @@
     },
     ".github/scripts/pr-agent-served-by.sh": {
       "class": "owned",
-      "hash": "8d1d68f34254637735e66c66f275d2c86661f1ddf4597dab7b9d7cbee1117fa6",
+      "hash": "ead42b480b79e50636f9c319d7dc460f4fb0b3a6db0199048519edf9af5203f7",
       "builtins": [
         "pr-agent"
       ]
@@ -484,7 +484,7 @@
     },
     ".github/workflows/pr-agent.yml": {
       "class": "owned",
-      "hash": "a38d734934cb7ea3348d823184092932028395423e13b5438e916cb3dec5b4f8",
+      "hash": "0ed48f9f07b2cdb2ce19b273778b9624fb3c0f2218644df294260c2f686e7129",
       "builtins": [
         "pr-agent"
       ]

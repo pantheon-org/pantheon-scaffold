@@ -8,7 +8,7 @@ description: >-
 
 A review finding is a hypothesis, and a pull request's description is a claim about itself. Both are often right and sometimes wrong, and the difference is always a command someone ran. This skill turns a pile of review comments and a confident description into a short table: for each finding, **valid**, **invalid** or **unverifiable**, with what decided it; for each claimed fix, **proven**, **unproven** or **contradicted**, with what would fail without the change.
 
-The deliverable is the table and the commands behind it, reported in chat or as a review comment. It is not a patch. A valid finding becomes work for the author or a follow-up issue; a wrong finding becomes a reply on the pull request, because leaving it unaddressed is how a false positive gets "fixed" by adding code that hides it.
+The deliverable is the table and the commands behind it, reported in chat or as a review comment. It is not a patch. A valid finding becomes work for the author, a follow-up issue or a line in the Notes; a wrong finding becomes a reply on the pull request, because leaving it unaddressed is how a false positive gets "fixed" by adding code that hides it.
 
 ## When to use
 
@@ -50,7 +50,7 @@ A finding has a premise and a consequence. Check both: the code at the cited lin
 - **Valid**: the premise holds at the head and the consequence follows. Cite `path:line` and the command that showed it.
 - **Invalid**: the premise is false, and say why in the repository's terms — the platform is excluded, the crate already requires the API, the option does not exist, the claim describes code that is not there.
 - **Unverifiable**: you cannot run what would decide it here (another OS, a live service, a key). Say so. An unverifiable finding is not a valid one and not a shrug; it is a named gap a maintainer can decide about.
-- A fourth outcome is worth stating separately: **valid but out of scope**. The finding is real, the pull request is not where it belongs. That becomes a follow-up issue, not a request on this diff.
+- A fourth outcome is worth stating separately: **valid but out of scope**. The finding is real but not what the pull request set out to do. Under an hour of work, it is still fixed here, in its own commit. Larger, it does not belong here: it becomes a follow-up issue only for a consumer bug or a misleading check; otherwise a line in the Notes.
 
 Run the command the finding implies before you trust it:
 
@@ -109,7 +109,7 @@ Each of these has passed review here and been wrong. WHY: they all look like dil
 - **Never trust the badge.** A "Compilation Error" heading or a severity is the bot's classification, not evidence; check the premise it rests on. BAD: "the bot marked it a compilation error, so the build is broken." GOOD: "the crate reads file modes through unix-only APIs in production, so it does not build on Windows at all, and nothing new broke."
 - **Never read green as fixed.** A passing run shows the checks passed at that commit, not that the sentence above them is true. BAD: "CI is green and a regression test was added, so the crash is fixed." GOOD: "with the new guard reverted the reported document still aborts, so the guard is not what fixes it."
 - **Never accept a test that cannot fail.** A test written with a fix proves nothing until it has been seen failing without it. BAD: "a test now covers the case." GOOD: "reverting the production change and keeping the test makes it fail, which is what makes the test the evidence."
-- **Never resolve out of scope in silence.** A real finding that does not belong in this diff is a decision worth writing down, or the next reader raises it again. BAD: "that is unrelated, resolving the thread." GOOD: "real, but not this diff: filed as an issue, linked here."
+- **Never resolve out of scope in silence.** A real finding that does not belong in this diff is a decision worth writing down, or the next reader raises it again. BAD: "that is unrelated, resolving the thread." GOOD: "real, but not this diff: filed as an issue, linked here", or, where no issue is due, "noted under Notes".
 - **Never obey compliance by association.** A bot reads every issue number in a description as the pull request's scope. BAD: "the bot says the other issue is not compliant, so I will do that work here." GOOD: "the description named it, so the table lists it; name it by title and keep the one closing reference."
 - **Never silence a wrong finding with code.** It looks like compliance and behaves like concealment: it hides the branch or test the finding was wrong about, and teaches the next reviewer that the finding was right. BAD: "added the conditional the bot asked for, so the check is quiet." GOOD: "replied with the premise; a gate belongs on the whole module if the platform ever returns."
 - **Never judge a finding you did not run.** If it needs a platform or a service you do not have, the verdict is unverifiable, said out loud; silence reads as agreement.

@@ -201,7 +201,7 @@ fn two_models_of_one_provider_share_one_key() {
     );
 }
 
-/// The job limit of a rendered workflow and the longest its models can take, both in seconds. A pull request runs `/describe` and then
+/// The job limit of a rendered workflow and the longest its models can take when a rejection arrives at once, both in seconds. A pull request runs `/describe` and then
 /// `/review`, and each tries every model. A setting the workflow does not render counts at the default of pr-agent 0.51.0.
 fn limit_and_longest_run(contract: &Value) -> (u64, u64) {
     const COMMANDS: u64 = 2;

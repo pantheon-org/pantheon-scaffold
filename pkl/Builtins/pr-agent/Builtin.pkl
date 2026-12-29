@@ -45,7 +45,8 @@ local const rejectedRetries: Int = 4
 local const longestRetryWait: Int = 30
 
 /// The minutes the job may run: a pull request runs `/describe` and then `/review`, and each can wait for every model in turn. The last five minutes are
-/// for the start of the image and the steps after it. A lower limit cancels the job while a fallback writes the review (#1099).
+/// for the start of the image and the steps after it. A rejection counts as immediate: one that takes long to arrive, on every try of several models, can
+/// still outlast the limit. A lower limit cancels the job while a fallback writes the review (#1099).
 local function jobMinutes(models: Int): Int =
   let (perModel = callTimeout + rejectedRetries * longestRetryWait)
     (2 * models * perModel / 60).ceil.toInt() + 5

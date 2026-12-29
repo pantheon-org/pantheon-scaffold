@@ -560,22 +560,8 @@ fn command_inner(
         Gate::Stop(code) => return Ok(code),
         Gate::Go(version) => version,
     };
-    if cmd == "render" {
-        let notices = changed_default_notices(&contract, &resolve(cwd, config))?;
-        if flags.strict && !notices.is_empty() {
-            let lines: Vec<String> = notices
-                .iter()
-                .map(|notice| format!("  {notice} (--strict)"))
-                .collect();
-            io.complain(&format!(
-                "refused, nothing was written:\n{}",
-                lines.join("\n")
-            ));
-            return Ok(EXIT_REFUSED);
-        }
-        for notice in notices {
-            io.complain(&format!("warning: {notice}"));
-        }
+    if let Some(code) = report_notices(cmd, &contract, &resolve(cwd, config), flags, io)? {
+        return Ok(code);
     }
     warn_repository(&contract, &flags.root, io);
     if cmd == "check" {
@@ -600,6 +586,42 @@ fn command_inner(
         }
         Ok(code)
     }
+}
+
+/// Prints the notices for defaults that changed. `render` refuses them under `--strict` before anything is written; `check` only
+/// warns while the updater on disk leaves GitHub Actions alone and the package's render would not (#979).
+fn report_notices(
+    cmd: &str,
+    contract: &scaffold_core::contract::Contract,
+    config: &Path,
+    flags: &Flags,
+    io: &mut Io,
+) -> Result<Option<i32>, String> {
+    let notices: Vec<String> = match cmd {
+        "render" => changed_default_notices(contract, config, &flags.root)?,
+        "check" => {
+            let text = std::fs::read_to_string(config).unwrap_or_default();
+            scaffold_core::action_updates::notice(contract, &flags.root, &text)
+                .into_iter()
+                .collect()
+        }
+        _ => Vec::new(),
+    };
+    if cmd == "render" && flags.strict && !notices.is_empty() {
+        let lines: Vec<String> = notices
+            .iter()
+            .map(|notice| format!("  {notice} (--strict)"))
+            .collect();
+        io.complain(&format!(
+            "refused, nothing was written:\n{}",
+            lines.join("\n")
+        ));
+        return Ok(Some(EXIT_REFUSED));
+    }
+    for notice in notices {
+        io.complain(&format!("warning: {notice}"));
+    }
+    Ok(None)
 }
 
 /// The warnings `check` and `render` both give about what the repository itself holds.
@@ -679,11 +701,13 @@ fn read_presets(
 }
 
 /// The notices for options whose default changed and that the config leaves unset: `releaseAutomerge` always, and
-/// `dependencyDashboard` when the render includes Renovate's file.
+/// `dependencyDashboard` when the render includes Renovate's file. And the one for `dependabotGithubActions` while the updater is
+/// about to start watching the repository's own workflows.
 fn changed_default_notices(
     contract: &scaffold_core::contract::Contract,
     config: &Path,
-) -> Result<Vec<&'static str>, String> {
+    root: &Path,
+) -> Result<Vec<String>, String> {
     let text = std::fs::read_to_string(config).map_err(|e| format!("{}: {e}", config.display()))?;
     let renovate = contract
         .files
@@ -695,6 +719,8 @@ fn changed_default_notices(
     ]
     .into_iter()
     .flatten()
+    .map(str::to_owned)
+    .chain(scaffold_core::action_updates::notice(contract, root, &text))
     .collect())
 }
 
@@ -2001,6 +2027,66 @@ mod tests {
             render("; dependencyDashboard = false", true),
             (EXIT_OK, String::new(), true)
         );
+    }
+
+    #[test]
+    fn render_names_the_workflows_that_turn_action_updates_on_and_strict_refuses() {
+        let package = package();
+        let run = |command: &str, strict: bool| {
+            let repo = tempfile::tempdir().unwrap();
+            let config = repo.path().join(".scaffold.pkl");
+            std::fs::write(
+                &config,
+                format!(
+                    "amends \"{package}/Config.pkl\"\n\noptions {{ ecosystem = \"rust\"; toolchain = \"1.96.1\"; releaseAutomerge = \"variable\"; dependencyDashboard = false }}\n\nfiles {{ [\".github/renovate.json5\"] = new {{ content = \"{{}}\\n\" }} }}\n"
+                ),
+            )
+            .unwrap();
+            let off = "{ \"description\": \"options.dependabotGithubActions leaves the GitHub Actions updates out.\" }\n";
+            for (path, text) in [
+                (".github/renovate.json5", off),
+                (".github/workflows/mine.yml", "on: push\n"),
+                (
+                    ".scaffold/manifest.json",
+                    "{ \"manifestVersion\": 1, \"files\": {} }\n",
+                ),
+            ] {
+                let full = repo.path().join(path);
+                std::fs::create_dir_all(full.parent().unwrap()).unwrap();
+                std::fs::write(full, text).unwrap();
+            }
+            let config = config.display().to_string();
+            let root = repo.path().display().to_string();
+            let mut args = vec![
+                command,
+                &config,
+                "--root",
+                &root,
+                "--allow-local-package",
+                &package,
+            ];
+            if command == "render" {
+                args.push("--force");
+            }
+            if strict {
+                args.push("--strict");
+            }
+            let (code, _, err) = go(&args, &here());
+            (code, err)
+        };
+        let (code, err) = run("check", false);
+        assert_eq!(code, crate::EXIT_DRIFT, "{err}");
+        assert!(err.contains("now updates GitHub Actions"), "{err}");
+        let (code, err) = run("render", false);
+        assert_eq!(code, EXIT_OK, "{err}");
+        assert!(
+            err.contains("warning: .github/renovate.json5 now updates GitHub Actions")
+                && err.contains(".github/workflows/mine.yml"),
+            "{err}"
+        );
+        let (code, err) = run("render", true);
+        assert_eq!(code, EXIT_REFUSED, "{err}");
+        assert!(err.contains("now updates GitHub Actions"), "{err}");
     }
 
     #[test]

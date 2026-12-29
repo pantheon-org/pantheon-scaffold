@@ -1,0 +1,10 @@
+{
+  "name": "docs-site",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@astrojs/starlight": "0.43.2",
+    "astro": "7.4.13",
+    "starlight-links-validator": "0.27.1"
+  }
+}

@@ -35,6 +35,9 @@ fn assets() -> Vec<Asset> {
     found
 }
 
+/// The npm files of the documentation site (#1031) are real ones, because Renovate updates them in this repository.
+const NPM_FILES: [&str; 2] = ["astro-site/package-lock.json", "astro-site/package.json"];
+
 #[test]
 fn every_toml_yaml_and_json_asset_a_builtin_ships_is_a_jinja_template() {
     let structured = Regex::new(r"\.(toml|ya?ml|json)$").unwrap();
@@ -43,7 +46,7 @@ fn every_toml_yaml_and_json_asset_a_builtin_ships_is_a_jinja_template() {
         .filter(|a| structured.is_match(&a.file))
         .map(|a| format!("{}/{}", a.builtin, a.file))
         .collect();
-    assert_eq!(plain, Vec::<String>::new());
+    assert_eq!(plain, NPM_FILES);
     assert!(!assets().is_empty(), "the builtins ship assets");
 }
 

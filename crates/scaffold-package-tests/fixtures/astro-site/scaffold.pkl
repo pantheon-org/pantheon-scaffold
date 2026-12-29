@@ -1,0 +1,19 @@
+amends "../../../../pkl/Config.pkl"
+
+import "../../../../pkl/Builtins.pkl"
+
+options {
+  ecosystem = "typescript"
+  runnerVersion = "0.1.9"
+  astroSite = new {
+    title = "Example"
+    sections { new { label = "Start"; pages { new { path = "docs/*.md" } } } }
+  }
+}
+
+workflows { ["pages"] = Builtins.pages(options) }
+
+files {
+  ...Builtins.toolingFiles(options)
+  ...Builtins.miseFiles(options)
+}

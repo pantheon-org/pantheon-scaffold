@@ -110,6 +110,24 @@
       "extractVersion": "^v(?<version>.+)$"
     },
     {
+      "description": "The npm packages the astro-site builtin ships reach every repository with a site, and the frozen baseline is refreshed with them: a person merges each update.",
+      "matchFileNames": [
+        "pkl/Builtins/astro-site/assets/package.json"
+      ],
+      "automerge": false
+    },
+    {
+      "description": "Minor and patch versions of the packages the astro-site builtin ships move together; a major version gets its own pull request.",
+      "matchFileNames": [
+        "pkl/Builtins/astro-site/assets/package.json"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
+      ],
+      "groupName": "documentation site packages"
+    },
+    {
       "description": "The files the scaffold renders: their pins move with the scaffold (upgrade), and an edit here is drift.",
       "matchFileNames": [
         ".github/workflows/repo-sync-labels.yml",

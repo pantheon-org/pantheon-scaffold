@@ -5,7 +5,8 @@
 //! unchanged for consumers.
 //!
 //! It also turns on Renovate-based automerge (#716): every Renovate pull request is merged by Renovate itself once its
-//! required checks pass, with `platformAutomerge` off because the repository does not allow GitHub's auto-merge.
+//! required checks pass, with `platformAutomerge` off because the repository does not allow GitHub's auto-merge. The npm
+//! packages the `astro-site` builtin ships are the exception: a person merges those (#1031).
 
 use std::sync::LazyLock;
 
@@ -17,6 +18,7 @@ use serde_json::Value;
 const RENOVATE: &str = ".github/renovate.json5";
 const GUIDE: &str = "docs/guides/fnox-github-app-token.md";
 const TOOLS: [&str; 2] = ["fnox", "age"];
+const SITE_PACKAGES: &str = "pkl/Builtins/astro-site/assets/package.json";
 
 static ROOT_CONTRACT: LazyLock<Value> =
     LazyLock::new(|| eval(&root().join(".scaffold.pkl")).unwrap_or_else(|e| panic!("{e}")));
@@ -129,16 +131,55 @@ fn the_renovate_builtin_does_not_give_consumers_the_guide_rules() {
     );
 }
 
+/// The package rules for the npm files the `astro-site` builtin ships (#1031).
+fn site_rules(config: &Value) -> Vec<Value> {
+    package_rules(config)
+        .into_iter()
+        .filter(|r| r["matchFileNames"] == serde_json::json!([SITE_PACKAGES]))
+        .collect()
+}
+
+#[test]
+fn a_person_merges_every_update_of_the_site_packages() {
+    assert!(root().join(SITE_PACKAGES).is_file(), "{SITE_PACKAGES}");
+    let rules = site_rules(&config(&ROOT_CONTRACT));
+    let everything: Vec<&Value> = rules
+        .iter()
+        .filter(|r| r.get("matchUpdateTypes").is_none())
+        .collect();
+    assert_eq!(everything.len(), 1, "{rules:?}");
+    assert_eq!(everything[0]["automerge"], Value::Bool(false), "{rules:?}");
+}
+
+#[test]
+fn the_site_packages_move_together_except_for_a_major_version() {
+    let rules = site_rules(&config(&ROOT_CONTRACT));
+    let grouped: Vec<&Value> = rules
+        .iter()
+        .filter(|r| r.get("groupName").is_some())
+        .collect();
+    assert_eq!(grouped.len(), 1, "{rules:?}");
+    assert_eq!(
+        grouped[0]["matchUpdateTypes"],
+        serde_json::json!(["minor", "patch"]),
+        "a major version is on its own: {rules:?}"
+    );
+}
+
 #[test]
 fn renovate_merges_its_own_pull_requests_once_the_checks_pass() {
     let config = config(&ROOT_CONTRACT);
     assert_eq!(config["automerge"], Value::Bool(true), "{config}");
     assert_eq!(config["platformAutomerge"], Value::Bool(false), "{config}");
-    assert!(
-        package_rules(&config)
-            .iter()
-            .all(|r| r.get("automerge") != Some(&Value::Bool(false))),
-        "a package rule turns automerge off: {config}"
+    let held: Vec<Value> = package_rules(&config)
+        .into_iter()
+        .filter(|r| r.get("automerge") == Some(&Value::Bool(false)))
+        .map(|r| r["matchFileNames"].clone())
+        .collect();
+    assert_eq!(
+        held,
+        [serde_json::json!([SITE_PACKAGES])],
+        "only the site's packages wait for a person"
     );
 }
 

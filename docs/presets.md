@@ -202,6 +202,12 @@ Presets.amendFile(files, ".github/renovate.json5", (f) -> (f) { content = f.cont
 
 Workflows you write by hand, outside the scaffold config, are not owned and Dependabot or Renovate still updates them.
 
+**Add a Starlight setting to the documentation site** of `options.astroSite`. `site/site.json` keeps its settings as values, so nothing is replaced in text ([site.md](site.md#change-more-than-the-options-do)):
+
+```pkl
+Presets.amendFile(files, "site/site.json", (f) -> (f) { starlight { ["customCss"] = new Listing { "./brand.css" } } })
+```
+
 **Keep your own version of a rendered file, or drop a Builtin.** Filter it out of the mapping, and the runner renders nothing for it:
 
 ```pkl

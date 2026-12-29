@@ -35,18 +35,53 @@ class MiseTask {
 /// The GitHub Pages site of the `pages` builtin: the mise tasks that install and build it, the folder the build writes, when it deploys, and
 /// the jobs of the same workflow that the build waits for. Null (the default) renders no `pages.yml`.
 class Pages {
-  /// The mise task that builds the site, passed to `mise run` exactly as written.
-  buildTask: String = "build"
-  /// The mise task that installs what the build uses, run before it (`mise run <install>`). Null runs no install step.
+  /// The mise task that builds the site, passed to `mise run` exactly as written. Unset it is `site:build` with `astroSite`, and `build` without.
+  buildTask: String?
+  /// The mise task that installs what the build uses, run before it (`mise run <install>`). Unset it is `site:install` when `buildTask` is unset
+  /// too and `astroSite` is set; otherwise no install step runs.
   installTask: String?
-  /// The folder the build writes, handed to `upload-pages-artifact` as `path`.
-  artifactPath: String = "public"
+  /// The folder the build writes, handed to `upload-pages-artifact` as `path`. Unset it is `site/dist` when `buildTask` is unset too and
+  /// `astroSite` is set, and `public` otherwise.
+  artifactPath: String?
   /// `dispatch`: deploy only when the workflow is started by hand on `main`; `push`: deploy on every push to `main`. The build runs on every
   /// pull request and every push to `main` either way, so a broken build shows before a deploy would.
   deploy: ("dispatch"|"push") = "dispatch"
   /// The job ids of the same workflow that the build waits for, for jobs a Preset adds (a gate for the site, for example). Empty waits for
   /// nothing.
   needs: Listing<String> = new {}
+}
+
+/// One entry of a site's section: a page of the repository, or a glob of them.
+class SitePage {
+  /// The path of a Markdown file from the repository's root, or a glob in which `*` stays inside one folder and `**` crosses folders.
+  path: String(!isBlank)
+  /// The text of the menu entry, in place of the page's title. Not with a glob that matches several pages.
+  label: String?
+}
+
+/// One group of the site's menu.
+class SiteSection {
+  label: String(!isBlank)
+  pages: Listing<SitePage>
+}
+
+/// The documentation site of the `astro-site` builtin (#1031, ADR-0097). Every setting has a default, so `new {}` is a site of the pages in
+/// `docs/`. The defaults that depend on the repository are worked out by `pantheon-scaffold site prepare` when the site is built
+/// (docs/site.md).
+class AstroSite {
+  /// The title of the site. Unset it is the repository's name.
+  title: String?
+  /// The description search engines show.
+  description: String?
+  /// The site's address. Unset it is `https://<owner>.github.io/<repository>/`. Set it for a domain of your own or a private Pages address.
+  url: String?
+  /// The first page. Unset it is the first that exists of `docs/index.md`, `docs/README.md` and `README.md`.
+  home: String?
+  /// The published pages and the menu, in order. Empty publishes every Markdown file in `docs/`, with one group for each folder.
+  sections: Listing<SiteSection> = new {}
+  /// What installs the site's packages and builds it: `node` with npm, or `bun`. Both read the same lock file, and the version is declared on
+  /// the site's mise tasks only, so the repository keeps the one it uses for everything else.
+  runtime: ("node"|"bun") = "node"
 }
 
 /// One LLM provider of the pr-agent review: a model, the repository secret that holds its key, and the variable pr-agent or litellm reads the key from.
@@ -136,6 +171,10 @@ class Options {
   /// The static site the `pages` builtin builds and deploys to GitHub Pages. Null (the default) renders no `pages.yml`. Set it to a `Pages`
   /// value: `pages = new { buildTask = "build"; artifactPath = "public" }`.
   pages: Pages?
+  /// A documentation site built with Astro and Starlight from the repository's own Markdown (the `astro-site` builtin, #1031, ADR-0097). Null
+  /// (the default) renders nothing. `astroSite = new {}` renders six files in `site/`, the `site:install`, `site:build` and `site:preview`
+  /// tasks in `.mise.toml`, and the `pages` workflow set up to build it, which `pages` can still change.
+  astroSite: AstroSite?
   /// Whether the repository keeps its rulesets as importable files under `.github/rulesets/` and checks them against the live rulesets
   /// (the `rulesets` toggle). Renders `.github/workflows/repo-rulesets.yml` and `.github/scripts/check-rulesets.sh`; the check compares each
   /// `*.json` with the live ruleset of the same name by target, enforcement, rule types and required status check contexts, on a push to
@@ -509,6 +548,19 @@ class Options {
   function resolvedReviewBot(): "pr-agent"|"coderabbit" =
     if (reviewBot == "auto") (if (read?("prop:scaffold.coderabbitYaml") == "true") "coderabbit" else "pr-agent")
     else reviewBot as "pr-agent"|"coderabbit"
+
+  /// The site the `pages` builtin builds, with its unset fields filled in, or null when there is none. `astroSite` sets the tasks and the folder,
+  /// unless `pages` names a build task: that is the repository's own site, with the defaults `pages` has without `astroSite`.
+  function resolvedPages(): Pages? =
+    if (pages == null && astroSite == null) null
+    else
+      let (set = pages ?? new Pages {})
+      let (own = astroSite == null || set.buildTask != null)
+        (set) {
+          buildTask = set.buildTask ?? (if (own) "build" else "site:build")
+          installTask = set.installTask ?? (if (own) null else "site:install")
+          artifactPath = set.artifactPath ?? (if (own) "public" else "site/dist")
+        }
 
   /// The scanners of the `secrets` builtin that are on: `options.secretScanners`, or both when it is unset.
   function resolvedSecretScanners(): List<String> =

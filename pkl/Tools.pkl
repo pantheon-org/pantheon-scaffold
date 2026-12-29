@@ -29,6 +29,9 @@ const node: String = "24.24.0"
 /// cucumber-js, the Gherkin runner of the `bdd` builtin (typescript), installed by mise's npm backend.
 /// verified: 2026-12-21
 const cucumberJs: String = "13.2.1"
+/// Bun, which installs and builds the site of the `astro-site` builtin with `runtime = "bun"`; its mise tasks declare it.
+/// verified: 2026-12-29
+const bun: String = "1.5.0"
 /// The `cucumber` crate of the `bdd` builtin's seeded `features/Cargo.toml` (rust), pinned exactly there.
 /// verified: 2026-12-21
 const cucumberRs: String = "0.23.0"

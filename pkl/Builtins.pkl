@@ -25,6 +25,7 @@ import "Builtins/hk/Builtin.pkl" as hkBuiltin
 import "Builtins/mise/Builtin.pkl" as miseBuiltin
 import "Builtins/mise-ci/Builtin.pkl" as miseCiBuiltin
 import "Builtins/pages/Builtin.pkl" as pagesBuiltin
+import "Builtins/astro-site/Builtin.pkl" as astroSiteBuiltin
 import "Builtins/gitignore/Builtin.pkl" as gitignoreBuiltin
 import "Builtins/pull-request-template/Builtin.pkl" as pullRequestTemplateBuiltin
 import "Builtins/issue-forms/Builtin.pkl" as issueFormsBuiltin
@@ -82,7 +83,7 @@ function rustCi(opts: Config.Options): Workflows.Workflow = rustCiBuiltin.workfl
 /// rust-ci rather than replacing it.
 function miseCi(opts: Config.Options): Workflows.Workflow = miseCiBuiltin.workflow(opts)
 
-/// Builds a static site with a mise task and deploys it to GitHub Pages, when `options.pages` is set. The build runs on every pull request and
+/// Builds a static site with a mise task and deploys it to GitHub Pages, when `options.pages` or `options.astroSite` is set. The build runs on every pull request and
 /// push to main; the deploy is by hand on main (`deploy = "dispatch"`) or on every push to main (`deploy = "push"`).
 function pages(opts: Config.Options): Workflows.Workflow = pagesBuiltin.workflow(opts)
 
@@ -162,6 +163,7 @@ function toolingFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
     when (p.has("rust-complexity") && opts.rustComplexity) { ...ownedBy("rust-complexity", rustComplexityBuiltin.toolingFiles()) }
     when (p.has("telemetry") && opts.telemetry) { ...ownedBy("telemetry", telemetryBuiltin.toolingFiles()) }
     when (p.has("rust-idioms") && opts.rustIdioms) { ...ownedBy("rust-idioms", rustIdiomsBuiltin.toolingFiles()) }
+    when (p.has("astro-site")) { ...ownedBy("astro-site", astroSiteBuiltin.toolingFiles(opts)) }
     when (p.has("bdd")) { ...ownedBy("bdd", bddBuiltin.toolingFiles(opts)) }
     when (p.has("release-automerge")) { ...ownedBy("release-automerge", releaseAutomergeBuiltin.toolingFiles()) }
     when (p.has("sync-labels")) { ...ownedBy("sync-labels", syncLabelsBuiltin.toolingFiles()) }
@@ -313,7 +315,8 @@ function renovate(opts: Config.Options): GenFiles.GenFile =
   let (p = Presence.forOptions(opts))
   let (workflows = standardWorkflows(opts).keys.toList() + (if (p.has("upgrade")) List("upgrade-scaffold") else List()))
   let (others = (if (p.has("mise")) List(".mise.toml") else List()) + (if (p.has("rust-toolchain")) List("rust-toolchain.toml") else List())
-    + (if (Ci.tools.keys.toList().any((n) -> p.has(n))) List(".scaffold/mise/mise.toml") else List()))
+    + (if (Ci.tools.keys.toList().any((n) -> p.has(n))) List(".scaffold/mise/mise.toml") else List())
+    + (if (p.has("astro-site")) astroSiteBuiltin.packageFiles else List()))
   let (actions = opts.localActions.toList().map((n) -> ".github/actions/\(n)/action.yml"))
   renovateBuiltin.file(
     opts,
@@ -431,7 +434,7 @@ local function checkedWorkflows(opts: Config.Options): Mapping<String, Workflows
     when (testingMerged && Recipes.testingTools.any((t) -> p.has(t))) { ["testing"] = workflowOf(Recipes.testingTools.filter((t) -> p.has(t)), Recipes.testing(opts, p)) }
     when (!testingMerged && p.has("rust-ci")) { ["rust-ci"] = workflowOf(List("rust-ci"), rustCi(opts)) }
     when (p.has("mise-ci") && !opts.miseTasks.isEmpty) { ["mise-ci"] = workflowOf(List("mise-ci"), miseCi(opts)) }
-    when (p.has("pages") && opts.pages != null) { ["pages"] = workflowOf(List("pages"), pages(opts)) }
+    when (p.has("pages") && opts.resolvedPages() != null) { ["pages"] = workflowOf(List("pages"), pages(opts)) }
     when (p.has("cargo-deny")) { ["cargo-deny"] = workflowOf(List("cargo-deny"), cargoDeny(opts)) }
     when (!testingMerged && p.has("inline-scripts")) { ["inline-scripts"] = workflowOf(List("inline-scripts"), inlineScripts(opts)) }
     when (p.has("no-cache-files")) { ["no-cache-files"] = workflowOf(List("no-cache-files"), noCacheFiles()) }

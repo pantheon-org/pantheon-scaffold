@@ -455,6 +455,18 @@ fn release_workflow_name_is_named_by_the_tagging_script_of_a_binary() {
 }
 
 #[test]
+fn a_binary_gets_the_same_tagging_script_with_the_published_shape() {
+    let path = ".github/scripts/tag-release.sh";
+    let published = render("binary = true; releaseShape = \"published\"");
+    let dist = render("binary = true");
+    assert_eq!(text(&published, path), text(&dist, path));
+    assert!(text(&dist, path).contains("labels[]=autorelease: tagged"));
+    for without_binary in ["binary = false", DRAFT] {
+        assert!(!render(without_binary).contains_key(path));
+    }
+}
+
+#[test]
 fn release_workflow_name_is_refused_where_it_cannot_be_used() {
     let taken = "options\\.releaseWorkflowName = \"release\" is taken";
     refused(

@@ -353,6 +353,12 @@ mise x -- pantheon-scaffold upgrade NEWVERSION
 
 It verifies the new release's attestation first, then rewrites the `amends` line, **every import of the package**, and the runner pin in one step, runs `mise install` and `mise lock`, and renders with the new runner. Success is the second command exiting 0, with the pins, the lock file and the rendered files updated; run `mise x -- pantheon-scaffold check` and expect exit 0, then commit. If `mise` fails, everything is put back. If the final render is refused, the pins stay updated: fix what it reports and run `render` again.
 
+**In a repository with a binary, a release no longer blocks the next one ([#1069](https://github.com/pantheon-org/pantheon-scaffold/issues/1069)).** This reaches a repository with `binary = true` and the `cargo-dist` release shape. Up to 0.13.2 the merged release pull request kept the label `autorelease: pending`, and release-please opens no new release pull request while a merged one carries it: its run log says `There are untagged, merged release PRs outstanding - aborting`, and the run is still green. `tag-release.sh` now moves the label to `autorelease: tagged` once the version has its tag. `upgrade` re-renders the script, and `check` exits 4 until you commit it; there is nothing to edit.
+
+- **Your releases have already stopped:** merging the upgrade into `main` moves the label, and the next release pull request opens on the run after that one, if there is something to release. If you do not want to wait for another push, start the workflow by hand: on the repository's page, **Actions**, **Release: Pull request** in the list on the left, **Run workflow**.
+- **You have a workflow of your own that moves the label:** delete it in the same pull request as the upgrade. Left in, it does the same job at the same moment, and the run that comes second can fail.
+- **The run fails with `Could not move release pull request #N`:** GitHub refused the change of label. Run the job again; if it fails again, check that the App may write pull requests, or change the label by hand on the pull request.
+
 **The first `Sync Labels` run deletes labels, and the deletion cannot be undone ([ADR-0028](adr/0028-record-the-kind-priority-and-effort-in-native-issue-types-and-fields.md), [#1034](https://github.com/pantheon-org/pantheon-scaffold/issues/1034)).** A repository that upgrades from a release without `.github/labels.retired.txt` gets that file, and the first `Sync Labels` run on `main` deletes every label it lists: `bug`, `enhancement`, `documentation`, `question`, `priority: now`, `priority: next`, `priority: later`, `effort: small`, `effort: half-day` and `effort: days`. GitHub removes a deleted label from every issue and pull request that carried it, and creating a label with the same name later does not put it back. The kind, priority and effort now live in the issue type and the Priority and Effort issue fields.
 
 To keep some of them, add a Preset **in the same pull request as the upgrade**, before that run. This one keeps `bug` and `enhancement`. Save it as `.scaffold/presets/keep-labels.pkl`, where `PKG` is the address your config amends, without `#/Config.pkl`:
@@ -743,7 +749,7 @@ Also update your own documentation where it names `mise.toml` for tool versions,
 
 | Shape | Who makes the GitHub Release | What the repository provides |
 |---|---|---|
-| `cargo-dist` (the default with `binary`) | cargo-dist, from its generated `release.yml`; release-please only tags (`tag-release.sh`) | `release-please-config.json` with `skip-github-release` |
+| `cargo-dist` (the default with `binary`) | cargo-dist, from its generated `release.yml`; release-please only opens the release pull request, and `tag-release.sh` tags the merged version and labels that pull request `autorelease: tagged` | `release-please-config.json` with `skip-github-release` |
 | `published` (the default without `binary`) | release-please, as a published release | nothing more |
 | `draft` | release-please makes the tag and a **draft** release; your own release workflow publishes the draft | a release workflow, named as below |
 

@@ -433,7 +433,7 @@ jobs:
         run: bash .github/scripts/mitts-or-cargo.sh build -p scaffold-cli --locked
       - name: Build the Rust release tool
         run: bash .github/scripts/mitts-or-cargo.sh build -p scaffold-release --locked
-      - name: Render the 61 configurations and compare them with the frozen snapshot
+      - name: Render the 62 configurations and compare them with the frozen snapshot
         run: |
           mise x -- target/debug/scaffold-release baseline snapshot . target/debug/pantheon-scaffold "$RUNNER_TEMP/candidate"
           mise x -- target/debug/scaffold-release baseline compare crates/scaffold-release/baseline/baseline.json "$RUNNER_TEMP/candidate"
@@ -463,6 +463,34 @@ jobs:
         run: bash .github/scripts/mitts-or-cargo.sh build -p scaffold-cli --locked
       - name: Render a typescript and a rust consumer with options.bdd and run their seeded examples
         run: mise x -- bash .github/scripts/run-bdd-examples.sh "$PWD/target/debug/pantheon-scaffold" pkl
+
+  # The astro-site builtin owns the npm versions a consumer's documentation site is built with (#1031, ADR-0097), so the site is built for real
+  # before a version reaches one. crates/scaffold-package-tests/tests/site_builds.rs renders a repository, installs the packages from npm and builds.
+  # It is not a unit test of the workspace because it needs npm and takes minutes. It runs when the package, the runner or a crate they build with
+  # changes, because `site prepare` is in the runner.
+  site-builds:
+    name: Site builds
+    needs: changes
+    if: needs.changes.outputs.features == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-mise
+      - uses: ./.github/actions/setup-rust
+      - uses: ./.github/actions/mitts
+      - name: Build the Rust runner
+        run: bash .github/scripts/mitts-or-cargo.sh build -p scaffold-cli --locked
+      - name: Build a documentation site on Node and on Bun, with the linters, and across an upgrade
+        run: mise x -- bash .github/scripts/mitts-or-cargo.sh test -p scaffold-package-tests --test site_builds --locked -- --ignored --test-threads 2
+        env:
+          SCAFFOLD_BIN: ${{ github.workspace }}/target/debug/pantheon-scaffold
 
   # The release binary, built the way a release builds it (scaffold-release build-rust: static musl on Linux with zig cc, macOS with
   # cargo zigbuild on Linux),
@@ -733,6 +761,22 @@ jobs:
     name: Cancel the run (bdd-examples failed)
     runs-on: ubuntu-latest
     needs: [bdd-examples]
+    if: failure()
+    permissions:
+      actions: write
+    timeout-minutes: 5
+    steps:
+      - name: Cancel the other jobs of this run
+        run: |
+          gh run cancel "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" \
+            || echo "::warning title=Run not cancelled::the token cannot cancel this run (a fork's pull request has a read-only token), so the other jobs run to the end"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  site-builds-cancel-run:
+    name: Cancel the run (site-builds failed)
+    runs-on: ubuntu-latest
+    needs: [site-builds]
     if: failure()
     permissions:
       actions: write

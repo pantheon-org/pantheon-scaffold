@@ -54,8 +54,11 @@ struct Reader<'a> {
 
 /// Reads the body of a page and writes its copy.
 pub(super) fn convert(source: &str, resolve: &Resolve<'_>) -> Body {
-    let options =
-        Options::ENABLE_TABLES | Options::ENABLE_FOOTNOTES | Options::ENABLE_STRIKETHROUGH;
+    let options = Options::from_iter([
+        Options::ENABLE_TABLES,
+        Options::ENABLE_FOOTNOTES,
+        Options::ENABLE_STRIKETHROUGH,
+    ]);
     let events = Parser::new_ext(source, options).into_offset_iter();
     // Every link that uses a definition is written out in full, so the definitions, which still hold the old paths, are left out.
     let definitions: Vec<Edit> = events
@@ -137,7 +140,7 @@ impl Reader<'_> {
         };
         self.open.push(Open {
             kind,
-            text_end: range.start + 1,
+            text_end: range.start,
             destination: destination.into_string(),
             title: title.into_string(),
             form,
@@ -460,6 +463,9 @@ mod tests {
         let found = body("# A [x](none)\n\n![y](none) z\n<p>\n<img src=q>\n");
         let lines: Vec<usize> = found.problems.iter().map(|(line, _)| *line).collect();
         assert_eq!(lines, [1, 3, 5]);
+        let inline = body("a\nb <img src=q> c\n");
+        assert_eq!(inline.problems.len(), 1);
+        assert_eq!(inline.problems[0].0, 2);
         let block = body("a\n\n<p>\n<img\n src='q'>\n</p>\n");
         assert_eq!(block.problems.len(), 1);
         assert_eq!(block.problems[0].0, 4);

@@ -67,7 +67,7 @@ Agents that run on your computer (OpenCode, Claude Code in a terminal) do not us
 1. Start a new cloud session and ask it to open a pull request with a one-line change.
 2. The pull request's author must be the machine account. If it shows your name, the session still uses your connection.
 3. Open the pull request as yourself. **Files changed**, **Review changes** must offer **Approve**.
-4. Ask the session to run `gh api repos/OWNER/REPO --jq .permissions.admin`. It must print `false`.
+4. Ask the session to run `gh api repos/OWNER/REPO --jq '.permissions.admin or .permissions.maintain'`. It must print `false`.
 
 Then test the review rule itself on a throwaway repository, as listed under "Not verified" in the
 [findings](https://github.com/pantheon-org/pantheon-scaffold/issues/1110#issuecomment-8192134555).

@@ -21,6 +21,9 @@ import "presets/renovate.pkl" as renovate
 import "presets/rust-ci.pkl" as rustCi
 import "presets/scaffold-check.pkl" as scaffoldCheck
 
+/// The reason most of `localFiles` shares.
+local packageOnly: String = "it builds, checks or releases the package and the runner, which only this repository does"
+
 options {
   ecosystem = "rust"
   toolchain = "1.96.1"
@@ -67,6 +70,52 @@ options {
   // Plumber also fails a pull request on a security job allowed to fail (securityJobsMustNotBeWeakened, ISSUE-410, Critical). No workflow here has a
   // job-level `continue-on-error`, so the control finds nothing today and blocks one added later (#704).
   plumberSecurityJobs = true
+  // Every workflow and script of this repository's own, with the reason it is not a Builtin: `check` fails on one that is not listed (ADR-0100).
+  localFiles {
+    [".github/scripts/apply-issue-types.sh"] = "it creates the issue types of the account this repository belongs to, by hand"
+    [".github/scripts/apply-pin-update.sh"] = packageOnly
+    [".github/scripts/approve-pr.sh"] = "a maintainer's mise task here; consumers have the /approve comment (options.agentPolicyCommand)"
+    [".github/scripts/arbitre-needs-look.sh"] = "part of the arbitre trial of this repository (ADR-0065)"
+    [".github/scripts/audit-skills.sh"] = "it grades the skills under .agents/skills/; the audit-skill Builtin covers a skill a repository ships"
+    [".github/scripts/bot-pr-failure-issue.sh"] = "the script of repo-bot-pr-failures.yml"
+    [".github/scripts/check-cli-reference.sh"] = packageOnly
+    [".github/scripts/check-consumer-impact.sh"] = packageOnly
+    [".github/scripts/check-deny-due.sh"] = "it runs scaffold-release, which consumers do not receive"
+    [".github/scripts/check-docs-drift.sh"] = "it reads this repository's map of pages to source (docs/docs-drift.md)"
+    [".github/scripts/check-layout-move.sh"] = packageOnly
+    [".github/scripts/check-links.sh"] = "it checks this repository's documentation pages with lychee"
+    [".github/scripts/check-loosened-gates.sh"] = "it guards the mutant exclusions of this repository"
+    [".github/scripts/check-not-doing.sh"] = "it runs scaffold-release, which consumers do not receive"
+    [".github/scripts/check-readme-adoption.sh"] = "it checks what this repository's README says about its consumers"
+    [".github/scripts/check-tools-freshness.sh"] = packageOnly
+    [".github/scripts/ci-outage.sh"] = "the outage retry of this repository's own jobs (ADR-0086)"
+    [".github/scripts/collect-pin-update.sh"] = packageOnly
+    [".github/scripts/merge-without-agent-policy.sh"] = "a maintainer's escape hatch for this repository's ruleset"
+    [".github/scripts/open-pin-pull-request.sh"] = packageOnly
+    [".github/scripts/retry-runnerless-jobs.sh"] = "the outage retry of this repository's own jobs (ADR-0086)"
+    [".github/scripts/run-bdd-examples.sh"] = packageOnly
+    [".github/scripts/run-mutation-tests.sh"] = "it runs cargo-mutants on the crates of this repository"
+    [".github/scripts/update-rulesets.sh"] = "a maintainer's mise task that writes this repository's live rulesets"
+    [".github/scripts/verify-upgrade.sh"] = packageOnly
+    [".github/workflows/ci-contract-schema.yml"] = packageOnly
+    [".github/workflows/ci-features-macos.yml"] = packageOnly
+    [".github/workflows/ci-features-rust.yml"] = packageOnly
+    [".github/workflows/ci-mutation.yml"] = "it runs cargo-mutants on the crates of this repository (ADR-0052)"
+    [".github/workflows/ci-opencode-plugin.yml"] = "it tests the two TypeScript plugins of this repository"
+    [".github/workflows/ci-shell-tests.yml"] = "it also runs the tests beside each Builtin, which only this repository has; the shell-scripts Builtin does the lint"
+    [".github/workflows/ci.yml"] = packageOnly
+    [".github/workflows/release-promote.yml"] = packageOnly
+    [".github/workflows/release.yml"] = packageOnly
+    [".github/workflows/pr-bot-closed-trigger.yml"] = "it starts repo-bot-pr-failures.yml, which watches the bots of this repository"
+    [".github/workflows/repo-backlog.yml"] = "it runs scaffold-release, which consumers do not receive"
+    [".github/workflows/repo-bot-pr-failures.yml"] = "it watches the bots of this repository (docs/bot-pr-failures.md)"
+    [".github/workflows/repo-links.yml"] = "it checks this repository's documentation pages with lychee"
+    [".github/workflows/repo-readme-adoption.yml"] = "it checks what this repository's README says about its consumers"
+    [".github/workflows/repo-rerun-checkbox.yml"] = "the outage retry of this repository's own jobs (ADR-0086)"
+    [".github/workflows/repo-retry-runnerless.yml"] = "the outage retry of this repository's own jobs (ADR-0086)"
+    [".github/workflows/repo-update-pins.yml"] = packageOnly
+    [".github/workflows/scan-arbitre.yml"] = "the arbitre trial of this repository, advisory (ADR-0065)"
+  }
   // The issue forms list these parts in their "Affected part" dropdown. A repository that names none renders no dropdown.
   issueComponents {
     "crates/scaffold-cli"

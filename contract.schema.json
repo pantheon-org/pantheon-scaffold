@@ -216,6 +216,29 @@
         "type": "string"
       }
     },
+    "localFiles": {
+      "description": "`options.localFiles`: the workflows, scripts and actions of the repository's own, each with its reason (ADR-0100). Absent when the\noption is not set, and then `check` asks for no reason; an empty list asks for one for every such file.",
+      "type": "array",
+      "items": {
+        "description": "A workflow, script or action of the repository's own, and why it is not the scaffold's (`options.localFiles`, ADR-0100).",
+        "type": "object",
+        "properties": {
+          "path": {
+            "description": "The path from the repository root, or the folder of one action with its trailing slash.",
+            "type": "string"
+          },
+          "reason": {
+            "description": "Why the file stays in the repository, or the link to the issue that proposes it to the scaffold.",
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "reason"
+        ]
+      }
+    },
     "presets": {
       "description": "The Preset files the config applies, by path under `presets/` or `.scaffold/presets/`, relative to the config. Absent when\nit applies none.",
       "type": "array",

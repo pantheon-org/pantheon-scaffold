@@ -145,6 +145,7 @@ Commit the result, including `.scaffold/manifest.json` (what the runner knows it
 | `seedReleaseConfig` | `true` | seeds `.github/release-please-config.json` and `.github/release-please-manifest.json` once; `false` when your release-please configuration is elsewhere |
 | `seedReleaseVersion`, `seedReleaseType` | unset (`0.0.0`, and `simple` or `rust` by shape) | the version the seeded manifest starts at (`x.y.z`, no `v`) and the `release-type` of the seeded config. `migrate` writes them from the repository's latest release tag or version file and from an existing release-please `release-type`, so the version line continues ([migrate.md](migrate.md#the-release-history)). Like the seeds, they matter only the first time the files are written, with one exception: `seedReleaseType = "node"` also lets the Monday merge of `release-automerge` accept `package.json`, `package-lock.json`, `npm-shrinkwrap.json`, `samples/package.json` and a root `changelog.json` in the release pull request ([workflow-layer.md](workflow-layer.md)) |
 | `duplicateIgnore` | none | workflows of your own, by path (`".github/workflows/ai-hygiene.yml"`), that the duplicate check of `migrate` and `check` leaves alone; `"*"` leaves out every one. `migrate --ignore-duplicate <path>` writes it ([migrate.md](migrate.md#a-workflow-that-duplicates-a-builtin)) |
+| `localFiles` | unset | the workflows, scripts and actions of your own, by path, each with the reason it is not the scaffold's. Once it is set, `check` fails on one that is not listed. See [Local files](#local-files) |
 | `conventionalCommitsEvent` | `"pull_request"` | the event that starts `pr-conventional-commits.yml`. `"pull_request"` needs no token and no checkout, because the workflow only reads the pull request title. `"pull_request_target"` is the trigger of the pantheon-adr copy: GitHub blocks it on public repositories by default (brownouts from November 2026, enforced from 2 December 2026) unless an Actions event policy allows it. A `pull_request` run uses the workflow file of the pull request branch, a `pull_request_target` run the one on the base branch |
 | `reviewBot` | `"auto"` | the review bot: `"pr-agent"`, `"coderabbit"`, or `"auto"` (pr-agent, unless the repository already has a `.coderabbit.yaml`). See [feature-toggles.md](feature-toggles.md#the-review-bot) |
 | `prAgentProviders` | OpenCode Go, Gemini, Mistral, Cerebras | the LLM providers of the pr-agent workflow, in order: the first is the primary model, the rest are fallbacks. One is valid. An entry can set `apiBase` for an OpenAI-compatible endpoint |
@@ -187,6 +188,29 @@ Commit the result, including `.scaffold/manifest.json` (what the runner knows it
 | `alwaysRun` | empty | workflow keys (file name without `.yml`) whose changed-path policy is turned off, so the workflow runs on every change. The job-level gated workflows (`rust-ci`, `cargo-deny`, `zizmor`, `agnix`, `aislop`, `plumber`, `scaffold-check`, `inline-scripts`, and the merged recipes `analysis` and `testing`) lose their `changes` job and gating; the path-filtered ones (`commit-types`, `audit-skill`, `dist-check`, `sync-labels`) lose their `paths`. For a merged recipe name `analysis` or `testing`, not a tool inside it. See [workflow-layer.md](workflow-layer.md#changed-path-policy) |
 
 A toggle that needs a name and has none stops the render with an error that names the option. Details and what each toggle removes: [feature-toggles.md](feature-toggles.md).
+
+### Local files
+
+Set `localFiles` to have `check` ask, before a workflow or a script of your own is merged, why it is not the scaffold's ([ADR-0100](adr/0100-require-a-reason-for-each-local-file-in-a-repository-that-opts-in.md)). It is off until you set it.
+
+```pkl
+options {
+  localFiles {
+    [".github/workflows/deploy.yml"] = "deploys to our own hosting"
+    [".github/scripts/seed-data.sh"] = "https://github.com/pantheon-org/pantheon-scaffold/issues/123"
+    [".github/actions/setup/"] = "installs a tool only this repository uses"
+  }
+}
+```
+
+To turn it on, set `localFiles {}`, commit, and run `pantheon-scaffold check`: it exits 4 and names each file to list. From then on:
+
+- **A file with no entry fails `check`, with exit 4.** That covers every file git tracks under `.github/workflows/`, `.github/scripts/` and `.github/actions/` that the scaffold does not render, except Markdown. A file you have not added to git yet is not seen.
+- **An entry that covers nothing fails too**, so the list stays true: a file you deleted, or one the scaffold renders now.
+- **An action can be named by its folder**, `.github/actions/<name>/`. Any other folder is refused: name its files one by one.
+- **An empty reason stops the render.** Whether a reason is a good one is for the reviewer.
+
+Before you add a file, look for the feature in [the options](#the-options) and in [workflow-layer.md](workflow-layer.md). When the scaffold has it, switch it on. When it does not, and another repository would want it, [open an issue](https://github.com/pantheon-org/pantheon-scaffold/issues/new/choose) and give its link as the reason: you can merge your own version meanwhile. When only your repository needs it, say so in the reason.
 
 ## Leaving builtins out: `options.without`
 

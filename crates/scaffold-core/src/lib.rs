@@ -41,6 +41,7 @@ pub mod http;
 pub mod init;
 pub mod knownbad;
 pub mod latest;
+pub mod local_files;
 pub mod lockcheck;
 pub mod migrate;
 pub mod moved;

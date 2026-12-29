@@ -158,6 +158,8 @@ fn require_tools(tools: &[&str]) {
 fn lowered_main(real: &[Pin]) -> tempfile::TempDir {
     let lowered = copy_of_this_repository();
     git(lowered.path(), &["init", "-q", "-b", "main"]);
+    // `check` compares `options.localFiles` with the files git tracks, and a real `main` has them tracked.
+    git(lowered.path(), &["add", "-A"]);
     let mut text = std::fs::read_to_string(lowered.path().join("pkl/Pins.pkl")).unwrap();
     for pin in real {
         let was = format!(

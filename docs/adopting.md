@@ -189,7 +189,7 @@ A toggle that needs a name and has none stops the render with an error that name
 
 ### Local files
 
-Set `localFiles` to have `check` ask, before a workflow or a script of your own is merged, why it is not the scaffold's ([ADR-0099](adr/0099-require-a-reason-for-each-local-file-in-a-repository-that-opts-in.md)). It is off until you set it.
+Set `localFiles` to have `check` ask, before a workflow or a script of your own is merged, why it is not the scaffold's ([ADR-0100](adr/0100-require-a-reason-for-each-local-file-in-a-repository-that-opts-in.md)). It is off until you set it.
 
 ```pkl
 options {

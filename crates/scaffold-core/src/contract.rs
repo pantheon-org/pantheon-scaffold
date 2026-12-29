@@ -109,7 +109,7 @@ pub struct BuiltinTools {
     pub recipe: Option<String>,
 }
 
-/// A workflow, script or action of the repository's own, and why it is not the scaffold's (`options.localFiles`, ADR-0099).
+/// A workflow, script or action of the repository's own, and why it is not the scaffold's (`options.localFiles`, ADR-0100).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
@@ -197,7 +197,7 @@ pub struct Contract {
     /// `options.duplicateIgnore`: workflows of the repository's own that the duplicate check leaves alone, by path, or `*` for all.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub duplicate_ignore: Option<Vec<String>>,
-    /// `options.localFiles`: the workflows, scripts and actions of the repository's own, each with its reason (ADR-0099). Absent when the
+    /// `options.localFiles`: the workflows, scripts and actions of the repository's own, each with its reason (ADR-0100). Absent when the
     /// option is not set, and then `check` asks for no reason; an empty list asks for one for every such file.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub local_files: Option<Vec<LocalFile>>,

@@ -47,7 +47,17 @@ There is no concurrency group. GitHub would cancel a pending job in the group, a
 Every close is as completed, with a comment that says why:
 
 - **Green.** A watched run of the pull request ends without being red, on the pull request's current commit. The workflow then reads the newest run of every workflow on that commit. When all have completed and none is red, counting a cancelled run with a failed job as red, every open issue of the pull request is closed.
-- **Merged or closed.** The pull request closes (`pull_request_target`, `closed`). Every open issue of the pull request is closed, and the comment says whether it merged.
+- **Merged or closed.** Every open issue of the pull request is closed, and the comment says whether it merged. [How that starts](#how-closing-starts) is below.
+
+## How closing starts
+
+GitHub refuses `pull_request_target` on this public repository, so the workflow cannot listen for the close itself (#951). Instead:
+
+1. `.github/workflows/pr-bot-closed-trigger.yml` (**PR: Bot closed trigger**) runs on `pull_request` `closed` for a pull request a bot opened. It has no token scopes and does nothing else.
+2. When it completes successfully, `repo-bot-pr-failures.yml` starts on `workflow_run`, from the default branch, and runs `close-on-closed`. A pull request a person opened skips the trigger's job, so no sweep follows it.
+3. The same job also runs once a day, on a schedule. GitHub starts no `pull_request` run for some closes, such as a pull request with a merge conflict, so the schedule picks those up.
+
+The job takes nothing from the event. It reads the open issues that carry a marker, asks GitHub about each one's pull request, and closes the issues of the closed ones. A pull request it cannot read keeps its issue and fails the run, after the others are done.
 
 ## Tokens
 
@@ -58,7 +68,7 @@ Each job holds the workflow token with only the scopes its part needs:
 | `gather` | `contents`, `actions` and `pull-requests`, all read | the run, the pull request, the job logs |
 | `file` | `contents` read, `issues` write | gather's report, never a log |
 | `close-on-green` | `contents`, `actions` and `pull-requests` read, `issues` write | the runs on the commit, never a log |
-| `close-on-closed` | `contents` read, `issues` write | the event |
+| `close-on-closed` | `contents` and `pull-requests` read, `issues` write | the open issues and their pull requests, never a log |
 | `dry-run` | `contents`, `actions` and `pull-requests`, all read | the run, the pull request, the job logs |
 
 Every job checks out only `.github/scripts` from `main`, without credentials. No job runs code from the pull request.

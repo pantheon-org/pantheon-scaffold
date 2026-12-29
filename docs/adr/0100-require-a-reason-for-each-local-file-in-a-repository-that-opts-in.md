@@ -1,4 +1,4 @@
-# ADR-0099: Require a reason for each local file in a repository that opts in
+# ADR-0100: Require a reason for each local file in a repository that opts in
 
 - **Status:** Proposed
 - **Date:** 2026-12-29

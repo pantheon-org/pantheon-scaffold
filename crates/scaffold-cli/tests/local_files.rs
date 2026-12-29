@@ -1,4 +1,4 @@
-//! `options.localFiles` (ADR-0099) through the real binary, with a fake `pkl` on the PATH that answers with a contract listing one local
+//! `options.localFiles` (ADR-0100) through the real binary, with a fake `pkl` on the PATH that answers with a contract listing one local
 //! file. The rules of the comparison are the tests of `scaffold_core::local_files`.
 
 use std::path::Path;

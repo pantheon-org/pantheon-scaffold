@@ -66,7 +66,7 @@ options {
   // Plumber also fails a pull request on a security job allowed to fail (securityJobsMustNotBeWeakened, ISSUE-410, Critical). No workflow here has a
   // job-level `continue-on-error`, so the control finds nothing today and blocks one added later (#704).
   plumberSecurityJobs = true
-  // Every workflow and script of this repository's own, with the reason it is not a Builtin: `check` fails on one that is not listed (ADR-0099).
+  // Every workflow and script of this repository's own, with the reason it is not a Builtin: `check` fails on one that is not listed (ADR-0100).
   localFiles {
     [".github/scripts/apply-issue-types.sh"] = "it creates the issue types of the account this repository belongs to, by hand"
     [".github/scripts/apply-pin-update.sh"] = packageOnly
@@ -102,6 +102,7 @@ options {
     [".github/workflows/ci.yml"] = packageOnly
     [".github/workflows/release-promote.yml"] = packageOnly
     [".github/workflows/release.yml"] = packageOnly
+    [".github/workflows/pr-bot-closed-trigger.yml"] = "it starts repo-bot-pr-failures.yml, which watches the bots of this repository"
     [".github/workflows/repo-backlog.yml"] = "it runs scaffold-release, which consumers do not receive"
     [".github/workflows/repo-bot-pr-failures.yml"] = "it watches the bots of this repository (docs/bot-pr-failures.md)"
     [".github/workflows/repo-links.yml"] = "it checks this repository's documentation pages with lychee"

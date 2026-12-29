@@ -841,7 +841,7 @@ fn run_check(
         ));
         return Ok(EXIT_DRIFT);
     }
-    // A workflow or script of the repository's own with no reason in localFiles, once the option is set (ADR-0099): a failure.
+    // A workflow or script of the repository's own with no reason in localFiles, once the option is set (ADR-0100): a failure.
     let declared = local_files_declared(contract, flags, io);
     // A scaffold config the agent policy does not flag (#959): warned about with the others, and under --strict a failure.
     let unflagged = scaffold_core::agent_policy::warnings(contract, &flags.root);

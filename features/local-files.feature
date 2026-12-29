@@ -1,5 +1,5 @@
 @rust-only
-Feature: a repository gives a reason for each workflow and script of its own (options.localFiles, ADR-0099)
+Feature: a repository gives a reason for each workflow and script of its own (options.localFiles, ADR-0100)
 
   Background:
     Given a new git repository

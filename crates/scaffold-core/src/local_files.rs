@@ -1,5 +1,5 @@
 //! The workflows, scripts and actions of the repository's own, and the reason the scaffold config gives for each (`options.localFiles`,
-//! ADR-0099). `check` compares the list with the files git tracks: a file the package does not render and the list does not name fails it, and
+//! ADR-0100). `check` compares the list with the files git tracks: a file the package does not render and the list does not name fails it, and
 //! so does an entry that no longer covers a file. A repository that does not set the option is not checked. Nothing is changed.
 
 use std::collections::BTreeSet;

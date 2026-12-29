@@ -217,10 +217,10 @@
       }
     },
     "localFiles": {
-      "description": "`options.localFiles`: the workflows, scripts and actions of the repository's own, each with its reason (ADR-0099). Absent when the\noption is not set, and then `check` asks for no reason; an empty list asks for one for every such file.",
+      "description": "`options.localFiles`: the workflows, scripts and actions of the repository's own, each with its reason (ADR-0100). Absent when the\noption is not set, and then `check` asks for no reason; an empty list asks for one for every such file.",
       "type": "array",
       "items": {
-        "description": "A workflow, script or action of the repository's own, and why it is not the scaffold's (`options.localFiles`, ADR-0099).",
+        "description": "A workflow, script or action of the repository's own, and why it is not the scaffold's (`options.localFiles`, ADR-0100).",
         "type": "object",
         "properties": {
           "path": {

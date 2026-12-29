@@ -1,0 +1,19 @@
+# Starts the sweep that closes the failure issues of closed bot pull requests, which runs from the default branch
+# (repo-bot-pr-failures.yml, docs/bot-pr-failures.md). This file does nothing itself: GitHub refuses pull_request_target on this
+# public repository (#951). Hand-written: this repository's own, not a Builtin.
+name: "PR: Bot closed trigger"
+'on':
+  pull_request:
+    types:
+    - closed
+permissions: {}
+jobs:
+  start:
+    name: Bot closed trigger
+    runs-on: ubuntu-latest
+    if: github.event.pull_request.user.type == 'Bot'
+    timeout-minutes: 5
+    steps:
+    - name: Start the sweep
+      run: |
+        echo 'The failure issues of closed pull requests are closed from the default branch.'

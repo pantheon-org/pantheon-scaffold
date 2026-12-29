@@ -63,6 +63,7 @@ Dropped for now: the rest of repository governance (merge settings), pklr, Windo
 | Deploy the adoption verifier (Cloudflare Worker) | [docs/guides/deploy-the-adoption-verifier.md](docs/guides/deploy-the-adoption-verifier.md) |
 | Require a reason for each workflow and script of a repository's own (`options.localFiles`) | [docs/adopting.md](docs/adopting.md#local-files), the decision in [ADR-0100](docs/adr/0100-require-a-reason-for-each-local-file-in-a-repository-that-opts-in.md) |
 | Find out whether a scaffold config is valid, without rendering it (`doctor`) | [docs/doctor.md](docs/doctor.md) |
+| Prepare the pages of a documentation site from the Markdown (`site prepare`; the Builtin that renders the site is still to come) | [docs/site.md](docs/site.md), the decision in [ADR-0097](docs/adr/0097-offer-the-astro-documentation-site-as-an-opt-in-builtin.md) |
 | Run the repository's mise tasks as CI checks (`mise-ci`) | [docs/workflow-layer.md](docs/workflow-layer.md#the-mise-ci-builtin) |
 | Choose Dependabot or Renovate to keep dependencies current (`options.updater`) | [docs/feature-toggles.md](docs/feature-toggles.md#the-dependency-updater), the decision in [ADR-0030](docs/adr/0030-offer-renovate-as-the-dependency-updater-beside-dependabot.md) |
 | Pin and verify the actions a repository's workflows use (`options.actionsLock`) | [docs/workflow-layer.md](docs/workflow-layer.md#the-actions-lock-builtin) |

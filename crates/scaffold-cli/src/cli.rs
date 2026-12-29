@@ -470,6 +470,25 @@ pub(crate) struct SettingsArgs {
     pub(crate) action: SettingsAction,
 }
 
+#[derive(Debug, Args)]
+pub(crate) struct SitePrepareArgs {
+    /// Repository root to work in
+    #[usage(long, value_name = "DIR")]
+    pub(crate) root: Option<PathBuf>,
+}
+
+#[derive(Debug, Subcommands)]
+pub(crate) enum SiteAction {
+    /// Write the pages the site is built from, or list what is wrong with them
+    Prepare(SitePrepareArgs),
+}
+
+#[derive(Debug, Args)]
+pub(crate) struct SiteArgs {
+    #[usage(subcommand)]
+    pub(crate) action: SiteAction,
+}
+
 /// The runner: render and check a repository's scaffold.
 #[derive(Debug, Cli)]
 #[usage(
@@ -515,6 +534,8 @@ pub(crate) enum RunnerCommand {
     Backlog(BacklogArgs),
     /// Compare or turn on the GitHub security settings the config asks for
     Settings(SettingsArgs),
+    /// Prepare the documentation site from the repository's Markdown
+    Site(SiteArgs),
 }
 
 /// The parsed runner command, with the `Flags` the existing command implementations read.
@@ -575,6 +596,9 @@ pub(crate) enum Invocation {
         action: scaffold_core::settings::Action,
         config: Option<String>,
         flags: Flags,
+    },
+    SitePrepare {
+        root: PathBuf,
     },
 }
 
@@ -751,6 +775,7 @@ pub(crate) fn invoke(cli: RunnerCli, cwd: &Path) -> Invocation {
         RunnerCommand::Skill(c) => Invocation::Skill(c),
         RunnerCommand::Backlog(c) => backlog_invocation(c),
         RunnerCommand::Settings(c) => settings_invocation(c, cwd),
+        RunnerCommand::Site(c) => site_invocation(c, cwd),
     }
 }
 
@@ -765,6 +790,15 @@ fn settings_invocation(c: SettingsArgs, cwd: &Path) -> Invocation {
         action,
         config,
         flags: rooted_flags(cwd, rooted),
+    }
+}
+
+/// The `site` subcommand as an invocation.
+fn site_invocation(c: SiteArgs, cwd: &Path) -> Invocation {
+    match c.action {
+        SiteAction::Prepare(p) => Invocation::SitePrepare {
+            root: resolve_path(cwd, &p.root.unwrap_or_default()),
+        },
     }
 }
 

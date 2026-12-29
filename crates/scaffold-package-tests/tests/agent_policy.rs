@@ -96,6 +96,18 @@ fn the_seeded_policy_lists_the_dependency_files_of_its_ecosystem() {
 }
 
 #[test]
+fn the_seeded_policy_flags_every_place_a_scaffold_config_may_live() {
+    let contract = render("typescript", "agentPolicy = true");
+    let policy = content(&contract, POLICY);
+    for path in scaffold_core::layout::CONFIG_PATHS {
+        assert!(
+            scaffold_core::agent_policy::flags(&policy, path),
+            "{path}: {policy}"
+        );
+    }
+}
+
+#[test]
 fn the_check_is_read_from_the_default_branch_and_runs_nothing_from_the_pull_request() {
     let contract = render("typescript", "agentPolicy = true");
     let workflow = parse_yaml(content(&contract, WORKFLOW)).expect("the workflow parses");

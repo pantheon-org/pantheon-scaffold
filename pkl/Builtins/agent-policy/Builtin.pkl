@@ -131,7 +131,7 @@ local function ecosystemPaths(ecosystem: String): List<String> =
 
 /// What runs on a runner or a developer's machine, and what instructs an agent.
 local commonPaths: List<String> = List(
-  ".github/*", ".scaffold/*", "scaffold.pkl", "hk.pkl", "hk.*.pkl", "mise.toml", ".mise.toml", ".mise/*", "Dockerfile*", "*/Dockerfile*", "*.nix",
+  ".github/*", ".scaffold/*", "scaffold.pkl", ".scaffold.pkl", "hk.pkl", "hk.*.pkl", "mise.toml", ".mise.toml", ".mise/*", "Dockerfile*", "*/Dockerfile*", "*.nix",
   ".claude/*", ".agents/*", ".opencode/*", "opencode.json*", "AGENTS.md", "*/AGENTS.md", "CLAUDE.md", "*/CLAUDE.md"
 )
 

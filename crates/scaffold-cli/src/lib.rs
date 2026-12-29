@@ -589,7 +589,13 @@ fn command_inner(
         run_check(&contract, flags, &presets, io)
     } else {
         // Before anything is written: a tracked cache folder fails the no-cache-files check this render may be about to add.
-        for warning in scaffold_core::cache_folders::warnings(&contract, &flags.root) {
+        for warning in scaffold_core::cache_folders::warnings(&contract, &flags.root)
+            .into_iter()
+            .chain(scaffold_core::agent_policy::warnings(
+                &contract,
+                &flags.root,
+            ))
+        {
             io.complain(&format!("warning: {warning}"));
         }
         let turned_on =
@@ -810,7 +816,16 @@ fn run_check(
         ));
         return Ok(EXIT_DRIFT);
     }
+    // A scaffold config the agent policy does not flag (#959): a warning, and under --strict a failure.
+    let unflagged = scaffold_core::agent_policy::warnings(contract, &flags.root);
+    for text in &unflagged {
+        io.complain(&format!("warning: {text}"));
+    }
     if result.drift.is_empty() {
+        if let Some(error) = scaffold_core::agent_policy::strict_error(flags.strict, &unflagged) {
+            io.complain(error);
+            return Ok(EXIT_DRIFT);
+        }
         if scaffold_core::attribution::fails_strict(flags.strict, &unrecorded) {
             io.complain("error: --strict: the manifest is missing the Builtin behind some files, so `check` fails");
             return Ok(EXIT_DRIFT);

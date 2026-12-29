@@ -213,7 +213,10 @@ pub(super) fn prepare(
         let tool = found.tool;
         let note = match (tool.option, tool.replaces) {
             (Some(option), Some(builtin)) => {
-                format!("{option} = true: the scaffold runs it and leaves its {builtin} out")
+                format!(
+                    "{option} = true: the scaffold runs it and leaves its {builtin} out. To move to {builtin}, the scaffold's default, set {option} = false, remove {} and fix what {builtin} reports",
+                    found.config
+                )
             }
             (Some(option), None) => format!("{option} = true: the scaffold runs it"),
             (None, _) => "kept as it is, the scaffold has no Builtin for it".to_owned(),

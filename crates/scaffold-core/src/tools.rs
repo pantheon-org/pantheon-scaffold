@@ -2,7 +2,8 @@
 //!
 //! The scaffold ships `rumdl` for Markdown, and opt-in Builtins for the two tools below (`options.markdownlint`, `options.biome`). A repository
 //! that already runs one of them keeps it: `init` and `migrate` turn the option on, which makes the scaffold run that tool and, for
-//! markdownlint, leaves `rumdl` out, instead of adding a second tool beside it. The table is the matrix of recognised tools; a row with no
+//! markdownlint, leaves `rumdl` out, instead of adding a second tool beside it. They offer the move to `rumdl`, the scaffold's default, and
+//! never make it (ADR-0101). The table is the matrix of recognised tools; a row with no
 //! option is recognised and reported, and renders nothing.
 
 use std::path::Path;
@@ -139,10 +140,10 @@ pub fn warnings(contract: &Contract, root: &Path) -> Vec<String> {
             );
             contract.files.iter().any(|f| f.path == file).then(|| {
                 format!(
-                    "{} ({}) and the scaffold's {builtin} both do {}. Fix: add `{option} = true` to options in scaffold.pkl, which leaves {builtin} out, then render (docs/migrate.md#tools-the-repository-already-uses)",
-                    found.tool.name,
-                    found.config,
-                    found.tool.kind
+                    "{name} ({config}) and the scaffold's {builtin} both do {}. Fix: move to {builtin}, the scaffold's default: fix what it reports, then remove {config} and what runs {name}. Or keep {name}: add `{option} = true` to options in the scaffold config, which leaves {builtin} out, then render (docs/migrate.md#tools-the-repository-already-uses)",
+                    found.tool.kind,
+                    name = found.tool.name,
+                    config = found.config,
                 )
             })
         })
@@ -178,7 +179,15 @@ mod tests {
             both[0].contains("markdownlint (.markdownlint.yaml) and the scaffold's rumdl"),
             "{both:?}"
         );
-        assert!(both[0].contains("`markdownlint = true`"), "{both:?}");
+        let at = |part: &str| {
+            both[0]
+                .find(part)
+                .unwrap_or_else(|| panic!("{part}: {both:?}"))
+        };
+        assert!(
+            at("move to rumdl, the scaffold's default") < at("`markdownlint = true`"),
+            "{both:?}"
+        );
         assert!(warnings(&contract(&["mise.toml"]), dir.path()).is_empty());
         let bare = tempfile::tempdir().unwrap();
         assert!(warnings(&contract(&[".rumdl.toml"]), bare.path()).is_empty());

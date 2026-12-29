@@ -70,6 +70,8 @@ options {
   // Plumber also fails a pull request on a security job allowed to fail (securityJobsMustNotBeWeakened, ISSUE-410, Critical). No workflow here has a
   // job-level `continue-on-error`, so the control finds nothing today and blocks one added later (#704).
   plumberSecurityJobs = true
+  // arbitre calls ShellCheck on the `run:` blocks it reads, so its job names the tool beside the shell-scripts Builtin and repeats nothing (#1104).
+  duplicateIgnore { ".github/workflows/scan-arbitre.yml" }
   // Every workflow and script of this repository's own, with the reason it is not a Builtin: `check` fails on one that is not listed (ADR-0100).
   localFiles {
     [".github/scripts/apply-issue-types.sh"] = "it creates the issue types of the account this repository belongs to, by hand"

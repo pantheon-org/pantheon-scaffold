@@ -107,7 +107,7 @@ make_pull_request() {
   assert_file_has "$WORK/comment.md" "<!-- skill-audit-report -->"
   assert_file_has "$WORK/comment.md" '| `alpha` | pass | A |'
   assert_file_has "$WORK/comment.md" "| 2 | 87% |"
-  ! grep -qF 'beta' "$WORK/comment.md"
+  refute_file_has "$WORK/comment.md" beta
 }
 
 @test "audit-skills: the report names a skill below B and the job still fails" {

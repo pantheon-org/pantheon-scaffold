@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# shellcheck disable=SC2016 # text for a file, a stub or a query, not to be expanded here
 # Tests for .github/scripts/verify-upgrade.sh, with `mise` and `gh` as stand-ins and the real `git`.
 
 load test_helper

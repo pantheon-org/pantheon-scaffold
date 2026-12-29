@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# shellcheck disable=SC2016 # text for a file, a stub or a query, not to be expanded here
 # The precondition, the rendering and the posting of the onboarding report (.agents/skills/onboarding-report/scripts).
 
 load test_helper

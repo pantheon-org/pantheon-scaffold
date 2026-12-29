@@ -46,7 +46,7 @@ esac'
 }
 
 @test "check-readme-adoption: warns when a repository the README names has no scaffold.pkl" {
-  PINNED_pantheon_adr= run bash "$SCRIPTS/check-readme-adoption.sh" README.md
+  PINNED_pantheon_adr='' run bash "$SCRIPTS/check-readme-adoption.sh" README.md
   [ "$status" -eq 0 ]
   assert_output_has "::warning::pantheon-adr is named in README.md but its scaffold.pkl could not be read"
 }

@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# shellcheck disable=SC2016 # text for a file, a stub or a query, not to be expanded here
 # The scripts of the project-retrospective skill (.agents/skills/project-retrospective/scripts), against its template and schema.
 
 load test_helper

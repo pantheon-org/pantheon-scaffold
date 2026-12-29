@@ -21,7 +21,9 @@ setup() {
   "presets.txt":{"class":"owned","hash":"5"}}}
 JSON
   export PANTHEON_SCAFFOLD="$STUBS/runner"
+  # shellcheck disable=SC2089 # JSON, whose quotes are meant literally
   DOCTOR='{"valid":true,"config":"scaffold.pkl","runner":"0.6.0","packageVersion":"0.6.0","options":{"ecosystem":"rust","toolchain":"1.96.1","skills":false,"jobs":2,"without":["renovate"],"skillName":null,"empty":"","long":"'"$(printf 'x%.0s' $(seq 1 201))"'"},"leftOut":[{"name":"renovate","reason":"without"}],"files":[],"presets":["presets/rust-ci.pkl"],"problems":[],"warnings":[]}'
+  # shellcheck disable=SC2090
   export DOCTOR
   runner_ok
 }

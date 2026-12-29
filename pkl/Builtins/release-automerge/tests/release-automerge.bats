@@ -404,7 +404,7 @@ esac'
 }
 
 @test "release-automerge: refuses a file list that may be cut off at 100 files" {
-  RELEASE_PR="$(release_pr CLEAN)" PR_FILES="$(for i in $(seq 1 100); do echo "CHANGELOG.md"; done)" run bash "$SCRIPTS/release-automerge.sh"
+  RELEASE_PR="$(release_pr CLEAN)" PR_FILES="$(for _ in $(seq 1 100); do echo "CHANGELOG.md"; done)" run bash "$SCRIPTS/release-automerge.sh"
   [ "$status" -ne 0 ]
   assert_output_has "::error::PR #7: GitHub listed 100 changed files"
   refute_called "gh pr merge"

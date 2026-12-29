@@ -63,6 +63,8 @@ workflow: Workflows.Workflow = new {
   concurrency = new Mapping {
     ["group"] = "adoption-data"
     ["cancel-in-progress"] = false
+    // Every consumer reports on the same Monday cron. Without this GitHub keeps one waiting run and cancels it for the next (#1119).
+    ["queue"] = "max"
   }
   jobs {
     ["receive"] = new Jobs.Job {

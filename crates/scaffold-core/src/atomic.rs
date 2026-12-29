@@ -88,6 +88,20 @@ mod tests {
         assert_eq!(names(dir.path()), ["hk.pkl"]);
     }
 
+    #[test]
+    fn the_new_content_is_staged_beside_the_file() {
+        let dir = tempfile::tempdir().unwrap();
+        put(dir.path(), "hk.pkl", "mine\n");
+        let mut beside = 0;
+        write_with(&dir.path().join("hk.pkl"), |_| {
+            beside = names(dir.path()).len();
+            Ok(())
+        })
+        .unwrap();
+        // Anywhere else could be another filesystem, where the rename over the file fails.
+        assert_eq!(beside, 2);
+    }
+
     #[cfg(unix)]
     #[test]
     fn a_file_that_was_not_there_gets_the_mode_of_any_new_file() {

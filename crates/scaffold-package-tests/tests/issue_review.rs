@@ -1,4 +1,4 @@
-//! The `issue-review` builtin (#684, ADR-0060): the workflow that reviews a new issue and sets its Readiness field, its two scripts and the
+//! The `issue-review` builtin (#684, ADR-0060): the workflow that reviews a new issue and sets its Readiness field, its three scripts and the
 //! review checklist. Off by default (`options.issueReview`), because it sends issue text to a model provider and writes to the tracker. The model
 //! job holds no GitHub token in its model step and no write permission; the apply job holds `issues: write` and no provider key.
 
@@ -70,6 +70,7 @@ fn the_default_renders_nothing() {
     for path in [
         WORKFLOW,
         ".github/scripts/issue-review-prompt.sh",
+        ".github/scripts/issue-review-model.sh",
         ".github/scripts/issue-review-apply.sh",
         ".github/issue-review-checklist.md",
     ] {
@@ -85,6 +86,10 @@ fn the_option_renders_the_scripts_and_the_checklist_verbatim_and_the_label() {
         (
             ".github/scripts/issue-review-prompt.sh",
             "issue-review-prompt.sh",
+        ),
+        (
+            ".github/scripts/issue-review-model.sh",
+            "issue-review-model.sh",
         ),
         (
             ".github/scripts/issue-review-apply.sh",
@@ -166,16 +171,33 @@ fn the_apply_job_writes_issues_and_never_sees_the_provider_key() {
 
 const FALLBACK: &str = r#"issueReview = new IssueReview { model = "opencode-go/deepseek-v4.1-flash"; fallbackModel = "opencode/deepseek-v4.1-flash-free" }"#;
 
-/// Runs the model step with an `opencode` that fails for every model named in `failing`, and returns whether the step passed, the models
-/// it called and the verdict it output.
-fn run_model_step(options: &str, failing: &str) -> (bool, Vec<String>, String) {
-    let workflow = workflow(&render(options));
+const PRIMARY: &str = "opencode-go/deepseek-v4.1-flash";
+const FREE: &str = "opencode/deepseek-v4.1-flash-free";
+const MODEL_SCRIPT: &str = ".github/scripts/issue-review-model.sh";
+
+/// What one run of the model step did: whether it passed, the models it called, the step output it wrote and what it printed.
+struct ModelRun {
+    passed: bool,
+    calls: Vec<String>,
+    output: String,
+    log: String,
+    /// The verdict file of the last run.
+    verdict: String,
+}
+
+/// Runs the rendered model step, with the rendered script, and an `opencode` that refuses with a usage limit for every model named in
+/// `limited` and fails for another reason for every model named in `broken`.
+fn run_model_step(options: &str, limited: &str, broken: &str) -> ModelRun {
+    let contract = render(options);
+    let workflow = workflow(&contract);
     let model = step(&workflow["jobs"]["review"], "Run the model");
     let dir = temp_dir();
     let at = |name: &str| dir.path().join(name);
+    std::fs::create_dir_all(at(".github/scripts")).unwrap();
+    std::fs::write(at(MODEL_SCRIPT), content(&contract, MODEL_SCRIPT)).unwrap();
     std::fs::write(
         at("opencode"),
-        "#!/bin/sh\necho \"$3\" >> \"$CALLS\"\necho \"from $3\"\ncase \" $FAILING \" in *\" $3 \"*) exit 1 ;; esac\n",
+        "#!/bin/sh\necho \"$3\" >> \"$CALLS\"\necho \"from $3\"\ncase \" $LIMITED \" in *\" $3 \"*) echo 'Error: Free usage limit reached.' >&2; exit 1 ;; esac\ncase \" $BROKEN \" in *\" $3 \"*) echo 'Error: no such model' >&2; exit 1 ;; esac\n",
     )
     .unwrap();
     std::fs::set_permissions(at("opencode"), Permissions::from_mode(0o755)).unwrap();
@@ -188,57 +210,82 @@ fn run_model_step(options: &str, failing: &str) -> (bool, Vec<String>, String) {
         dir.path().display(),
         std::env::var("PATH").unwrap()
     );
-    let status = command
+    let done = command
         .args(["-e", "-c", model["run"].as_str().unwrap()])
+        .current_dir(dir.path())
         .env("PATH", path)
         .env("RUNNER_TEMP", dir.path())
         .env("GITHUB_OUTPUT", at("output"))
+        .env("GITHUB_STEP_SUMMARY", at("summary"))
         .env("CALLS", at("calls"))
-        .env("FAILING", failing)
-        .status()
+        .env("LIMITED", limited)
+        .env("BROKEN", broken)
+        .output()
         .unwrap();
     let read = |name: &str| std::fs::read_to_string(at(name)).unwrap_or_default();
-    let calls = read("calls").lines().map(str::to_owned).collect();
-    let verdict = std::fs::read_to_string(at("review/verdict.txt")).unwrap_or_default();
-    assert_eq!(
-        read("output").starts_with("verdict="),
-        status.success(),
-        "a verdict is output only by a step that passes"
-    );
-    (status.success(), calls, verdict.trim().to_owned())
+    ModelRun {
+        passed: done.status.success(),
+        calls: read("calls").lines().map(str::to_owned).collect(),
+        output: read("output"),
+        log: String::from_utf8_lossy(&done.stdout).into_owned(),
+        verdict: read("review/verdict.txt").trim().to_owned(),
+    }
 }
-
-const PRIMARY: &str = "opencode-go/deepseek-v4.1-flash";
-const FREE: &str = "opencode/deepseek-v4.1-flash-free";
 
 #[test]
 fn a_primary_model_that_answers_is_the_only_one_called() {
-    let (passed, calls, verdict) = run_model_step(FALLBACK, "");
-    assert!(passed);
-    assert_eq!(calls, [PRIMARY]);
-    assert_eq!(verdict, format!("from {PRIMARY}"));
+    let run = run_model_step(FALLBACK, "", "");
+    assert!(run.passed);
+    assert_eq!(run.calls, [PRIMARY]);
+    assert!(run.output.starts_with("verdict="), "{}", run.output);
+    assert_eq!(run.verdict, format!("from {PRIMARY}"));
 }
 
 #[test]
 fn the_fallback_model_answers_when_the_primary_fails() {
-    let (passed, calls, verdict) = run_model_step(FALLBACK, PRIMARY);
-    assert!(passed);
-    assert_eq!(calls, [PRIMARY, FREE]);
-    assert_eq!(verdict, format!("from {FREE}"));
+    let run = run_model_step(FALLBACK, "", PRIMARY);
+    assert!(run.passed);
+    assert_eq!(run.calls, [PRIMARY, FREE]);
+    assert!(run.output.starts_with("verdict="), "{}", run.output);
+    assert_eq!(run.verdict, format!("from {FREE}"));
 }
 
 #[test]
-fn the_step_fails_when_both_models_fail() {
-    let (passed, calls, _) = run_model_step(FALLBACK, &format!("{PRIMARY} {FREE}"));
-    assert!(!passed);
-    assert_eq!(calls, [PRIMARY, FREE]);
+fn every_model_at_its_usage_limit_passes_with_a_notice_and_no_verdict() {
+    let run = run_model_step(FALLBACK, &format!("{PRIMARY} {FREE}"), "");
+    assert!(run.passed);
+    assert_eq!(run.calls, [PRIMARY, FREE]);
+    assert_eq!(run.output, "", "no verdict, so the apply job is skipped");
+    assert!(
+        run.log.contains("::notice::Issue review skipped"),
+        "{}",
+        run.log
+    );
+}
+
+#[test]
+fn the_step_fails_when_a_model_fails_for_another_reason() {
+    for (limited, broken) in [
+        (PRIMARY.to_owned(), FREE),
+        (FREE.to_owned(), PRIMARY),
+        (
+            String::new(),
+            "opencode-go/deepseek-v4.1-flash opencode/deepseek-v4.1-flash-free",
+        ),
+    ] {
+        let run = run_model_step(FALLBACK, &limited, broken);
+        assert!(!run.passed, "{limited} / {broken}");
+        assert_eq!(run.calls, [PRIMARY, FREE]);
+        assert_eq!(run.output, "");
+        assert!(!run.log.contains("::notice::"), "{}", run.log);
+    }
 }
 
 #[test]
 fn without_a_fallback_model_the_step_calls_one_model_and_names_no_other() {
-    let (passed, calls, _) = run_model_step(ON, PRIMARY);
-    assert!(!passed);
-    assert_eq!(calls, [PRIMARY]);
+    let run = run_model_step(ON, "", PRIMARY);
+    assert!(!run.passed);
+    assert_eq!(run.calls, [PRIMARY]);
     let workflow = workflow(&render(ON));
     let model = step(&workflow["jobs"]["review"], "Run the model");
     assert!(model["env"].get("FALLBACK_MODEL").is_none());

@@ -1,6 +1,6 @@
 Feature: the issue-review builtin
   A repository that opts in reviews each new issue and sets its Readiness field (#684, ADR-0060). The builtin renders the
-  workflow, its two scripts and the review checklist, and adds the `needs-human` label to the labels file. With
+  workflow, its three scripts and the review checklist, and adds the `needs-human` label to the labels file. With
   `backlogReadiness`, the backlog page ranks only Ready issues. The option is off by default, because it sends issue text to a
   model provider and writes to the tracker (docs/workflow-layer.md).
 
@@ -11,6 +11,7 @@ Feature: the issue-review builtin
     Then the exit code is 0
     And the file ".github/workflows/repo-issue-review.yml" exists
     And the file ".github/scripts/issue-review-prompt.sh" exists
+    And the file ".github/scripts/issue-review-model.sh" exists
     And the file ".github/scripts/issue-review-apply.sh" exists
     And the file ".github/issue-review-checklist.md" exists
     And the file ".github/workflows/repo-issue-review.yml" contains "FIELD_ID: '51745934'\n"

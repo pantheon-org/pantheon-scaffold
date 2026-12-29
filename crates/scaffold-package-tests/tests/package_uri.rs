@@ -2,6 +2,7 @@
 //! from it. The real package is built, served locally in place of GitHub (as spike S.1 did) and a consumer file is rendered through it.
 
 use scaffold_core::preflight::package_version_of;
+use scaffold_package_tests::package::build_package;
 use scaffold_package_tests::pkg::{eval, fixture, pkl_project_version, root};
 use scaffold_package_tests::repo::temp_dir;
 use scaffold_package_tests::serve::{Server, serve_folder};
@@ -22,18 +23,7 @@ fn package() -> &'static Package {
     PACKAGE.get_or_init(|| {
         let out = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("package-uri");
         let _ = std::fs::remove_dir_all(&out);
-        let built = Command::new("pkl")
-            .args(["project", "package"])
-            .arg(root().join("pkl"))
-            .arg("--output-path")
-            .arg(&out)
-            .output()
-            .expect("pkl runs");
-        assert!(
-            built.status.success(),
-            "{}",
-            String::from_utf8_lossy(&built.stderr)
-        );
+        build_package(&root().join("pkl"), &out);
         let server = serve_folder(&out);
         Package { out, server }
     })

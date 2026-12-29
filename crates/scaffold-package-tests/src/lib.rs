@@ -2,6 +2,7 @@
 //! `tests/`. They read the package in `pkl/` and the fixtures in `fixtures/` and the pinned upstream copies in `upstream/`, both in this crate. Nothing here is shipped, and it holds no product code, so it is left out of mutation testing.
 
 pub mod cli;
+pub mod package;
 pub mod pinupdate;
 pub mod pkg;
 pub mod repo;

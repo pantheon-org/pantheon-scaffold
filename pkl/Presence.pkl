@@ -58,6 +58,7 @@ const builtinNames: List<String> = List(
   "rust-idioms",
   "rust-toolchain",
   "scaffold-check",
+  "scaffold-first",
   "scorecard",
   "secrets",
   "security",
@@ -390,6 +391,14 @@ local function rustComplexityProblem(opts: Config.Options, without: List<String>
     "options.rustComplexity is true but options.ecosystem is \"\(opts.ecosystem)\": the function complexity limits are for a Rust repository. Remove rustComplexity."
   else if (opts.rustComplexity && without.contains("rust-complexity"))
     "options.rustComplexity is true but options.without leaves out \"rust-complexity\", which is the builtin that uses it. Remove one of the two."
+  else
+    scaffoldFirstProblem(opts, without)
+
+/// What is wrong with the `scaffoldFirst` option, or null. The toggle with its builtin left out is an error rather than a rule that silently
+/// never renders, as it is for `rustIdioms`.
+local function scaffoldFirstProblem(opts: Config.Options, without: List<String>): String? =
+  if (opts.scaffoldFirst && without.contains("scaffold-first"))
+    "options.scaffoldFirst is true but options.without leaves out \"scaffold-first\", which is the builtin that uses it. Remove one of the two."
   else
     mittsCiProblem(opts, without)
 

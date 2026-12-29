@@ -1,6 +1,6 @@
 # Feature toggles and the files they own
 
-Phase 5. The toggles are the options `skills`, `binary`, `features` and `compositeAction` (decision 74). `options.ecosystem` is not a toggle: it decides which Builtins a repository starts with, and it sets the `binary` and `skills` defaults. This page lists what each one owns, wave by wave as it is built.
+Phase 5. The toggles are the options `skills`, `binary`, `features` and `compositeAction` (decision 74). `options.ecosystem` is not a toggle: it decides which Builtins a repository starts with, and it sets the `binary` and `skills` defaults. This page lists what each one owns, wave by wave as it is built. For the Builtins of the version a repository uses, and which are on, run [`pantheon-scaffold builtins`](builtins.md).
 
 ## Wave A: the verbatim files
 
@@ -55,6 +55,8 @@ The release options are not toggles, and they remove nothing: `releaseShape` (`c
 `options.conflictMarkers` (`false` by default) is the same shape: `true` renders `ci-conflict-markers.yml` and `check-conflict-markers.sh`, which fail on a committed merge-conflict marker, and a `conflict-markers` step in the `hk` pre-commit hook ([workflow-layer.md](workflow-layer.md#the-conflict-markers-builtin)).
 
 `options.shellScripts` (`false` by default) is the same shape: `true` renders `ci-shell-scripts.yml`, `check-shell-scripts.sh` and `tests/shell/test_helper.bash`, which lint and test the repository's own shell scripts, and adds the `bats` pin and the `lint:shell` and `test:shell` tasks to `.mise.toml`. `options.shellScriptsExclude` names paths the lint leaves out ([workflow-layer.md](workflow-layer.md#the-shell-scripts-builtin)).
+
+`options.scaffoldFirst` (`false` by default) is the same shape: `true` renders `.agents/rules/scaffold-first.md`, an agent rule that says to look at what the scaffold offers before adding CI, tooling or scripts ([workflow-layer.md](workflow-layer.md#the-scaffold-first-builtin)).
 
 `options.agentPolicy` (`false` by default) is the same shape: `true` renders `pr-agent-policy.yml`, `pr-agent-policy-trigger.yml`, its two scripts and the policy `.scaffold/agent-policy.conf`, and fails a pull request whose diff touches what the policy flags until it is labelled ([workflow-layer.md](workflow-layer.md#the-agent-policy-builtin)). `options.agentPolicyCommand` (`false` by default) adds a `/approve` comment with which a code owner labels it.
 

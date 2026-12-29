@@ -43,6 +43,7 @@ import "Builtins/zizmor/Builtin.pkl" as zizmorBuiltin
 import "Builtins/release-please/Builtin.pkl" as releasePleaseBuiltin
 import "Builtins/commit-types/Builtin.pkl" as commitTypesBuiltin
 import "Builtins/conflict-markers/Builtin.pkl" as conflictMarkersBuiltin
+import "Builtins/scaffold-first/Builtin.pkl" as scaffoldFirstBuiltin
 import "Builtins/shell-scripts/Builtin.pkl" as shellScriptsBuiltin
 import "Builtins/agent-policy/Builtin.pkl" as agentPolicyBuiltin
 import "Builtins/conventional-commits/Builtin.pkl" as conventionalCommitsBuiltin
@@ -162,6 +163,7 @@ function toolingFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
     when (p.has("rust-complexity") && opts.rustComplexity) { ...ownedBy("rust-complexity", rustComplexityBuiltin.toolingFiles()) }
     when (p.has("telemetry") && opts.telemetry) { ...ownedBy("telemetry", telemetryBuiltin.toolingFiles()) }
     when (p.has("rust-idioms") && opts.rustIdioms) { ...ownedBy("rust-idioms", rustIdiomsBuiltin.toolingFiles()) }
+    when (p.has("scaffold-first") && opts.scaffoldFirst) { ...ownedBy("scaffold-first", scaffoldFirstBuiltin.toolingFiles()) }
     when (p.has("bdd")) { ...ownedBy("bdd", bddBuiltin.toolingFiles(opts)) }
     when (p.has("release-automerge")) { ...ownedBy("release-automerge", releaseAutomergeBuiltin.toolingFiles()) }
     when (p.has("sync-labels")) { ...ownedBy("sync-labels", syncLabelsBuiltin.toolingFiles()) }

@@ -53,6 +53,8 @@ options {
   issueReview = new IssueReview { model = "opencode-go/deepseek-v4.1-flash"; fallbackModel = "opencode/deepseek-v4.1-flash-free" }
   // The idiomatic Rust rule (.agents/rules/rust.md) and its lints on the Clippy step: this repository dogfoods the rust-idioms Builtin (ADR-0038).
   rustIdioms = true
+  // An agent looks at what the package offers before it adds CI, tooling or a script: this repository dogfoods the scaffold-first Builtin (#1106).
+  scaffoldFirst = true
   // Function size and nesting limits: this repository dogfoods the rust-complexity Builtin (#291).
   rustComplexity = true
   // A committed merge-conflict marker fails the pre-commit hook and the `Conflict Markers` job, a required check of the ruleset (#675).

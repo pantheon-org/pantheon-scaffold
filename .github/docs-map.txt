@@ -8,6 +8,7 @@ docs/migrate.md crates/scaffold-core/src/tools.rs crates/scaffold-core/src/dupli
 docs/runner-upgrade.md crates/scaffold-core/src/upgrade.rs crates/scaffold-core/src/release_automerge.rs
 docs/contract-drift.md crates/scaffold-core/src/contract*.rs contract.schema.json
 docs/release-process.md .github/workflows/release*.yml release-please-config.json
+docs/builtins.md pkl/Catalog.pkl crates/scaffold-core/src/catalog.rs crates/scaffold-cli/src/builtins.rs
 docs/check-in-ci.md crates/scaffold-core/src/check.rs
 docs/adopting.md crates/scaffold-core/src/settings.rs crates/scaffold-cli/src/settings.rs
 docs/init.md crates/scaffold-core/src/init.rs
@@ -19,7 +20,7 @@ AGENTS.md hk.pkl mise.toml
 docs/session-notices.md crates/scaffold-release/src/notify.rs
 docs/worktrees.md crates/scaffold-release/src/worktrees.rs crates/scaffold-release/src/worktrees/*.rs
 .agents/rules/validation.md .github/scripts/check-cli-reference.sh .github/scripts/check-links.sh .github/scripts/check-loosened-gates.sh .github/workflows/repo-links.yml
-docs/workflow-layer.md crates/scaffold-core/src/backlog.rs crates/scaffold-core/src/backlog/** crates/scaffold-core/assets/backlog.md.j2 pkl/Builtins/backlog-issue/** pkl/Builtins/issue-review/** pkl/Builtins/bdd/** pkl/Builtins/agent-policy/** pkl/Builtins/codeql/** pkl/Builtins/conflict-markers/** pkl/Builtins/shell-scripts/** pkl/Builtins/pr-conflict-label/** pkl/Builtins/release/** pkl/Builtins/pr-agent/** pkl/Builtins/rust-complexity/** pkl/Builtins/rust-idioms/** pkl/Builtins/telemetry/** presets/adoption-receiver.pkl pkl/Builtins/checks-summary/** pkl/Builtins/scaffold-check/** pkl/Builtins/cargo-deny/** pkl/Builtins/Shared.pkl pkl/WorkflowNames.pkl
+docs/workflow-layer.md crates/scaffold-core/src/backlog.rs crates/scaffold-core/src/backlog/** crates/scaffold-core/assets/backlog.md.j2 pkl/Builtins/backlog-issue/** pkl/Builtins/issue-review/** pkl/Builtins/bdd/** pkl/Builtins/agent-policy/** pkl/Builtins/codeql/** pkl/Builtins/conflict-markers/** pkl/Builtins/shell-scripts/** pkl/Builtins/pr-conflict-label/** pkl/Builtins/release/** pkl/Builtins/pr-agent/** pkl/Builtins/rust-complexity/** pkl/Builtins/rust-idioms/** pkl/Builtins/scaffold-first/** pkl/Builtins/telemetry/** presets/adoption-receiver.pkl pkl/Builtins/checks-summary/** pkl/Builtins/scaffold-check/** pkl/Builtins/cargo-deny/** pkl/Builtins/Shared.pkl pkl/WorkflowNames.pkl
 docs/cli-reference.md crates/scaffold-cli/src/cli.rs crates/scaffold-cli/src/skill.rs
 docs/release-reference.md crates/scaffold-release/src/cli.rs
 tests/shell/README.md mise.toml .github/workflows/ci-shell-tests.yml tests/shell/*.bats pkl/Builtins/*/tests/*.bats

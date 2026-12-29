@@ -19,6 +19,7 @@ pub fn flags(items: &[&str]) -> Flags {
         | cli::Invocation::Render { flags, .. }
         | cli::Invocation::Check { flags, .. }
         | cli::Invocation::Doctor { flags, .. }
+        | cli::Invocation::Builtins { flags, .. }
         | cli::Invocation::Telemetry { flags, .. }
         | cli::Invocation::Detach { flags }
         | cli::Invocation::Latest { flags }

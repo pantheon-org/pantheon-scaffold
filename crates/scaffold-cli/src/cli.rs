@@ -279,6 +279,20 @@ pub(crate) struct DoctorArgs {
 }
 
 #[derive(Debug, Args)]
+pub(crate) struct BuiltinsArgs {
+    /// The scaffold config to read; default the one in --root
+    #[usage(value_name = "SCAFFOLD_PKL")]
+    pub(crate) scaffold: Option<String>,
+
+    /// Print JSON
+    #[usage(long)]
+    pub(crate) json: bool,
+
+    #[usage(flatten)]
+    pub(crate) rooted: RootedSourceArgs,
+}
+
+#[derive(Debug, Args)]
 pub(crate) struct TelemetryArgs {
     /// The scaffold config to report on; default the one in --root
     #[usage(value_name = "SCAFFOLD_PKL")]
@@ -495,6 +509,8 @@ pub(crate) enum RunnerCommand {
     Check(CheckArgs),
     /// Report whether a config is valid and consistent
     Doctor(DoctorArgs),
+    /// List what the package offers, what is on and how to switch on the rest
+    Builtins(BuiltinsArgs),
     /// Remove the rendered files, keeping them as plain files
     Detach(DetachArgs),
     /// Print the latest qualifying release
@@ -533,6 +549,10 @@ pub(crate) enum Invocation {
         flags: Flags,
     },
     Doctor {
+        config: Option<String>,
+        flags: Flags,
+    },
+    Builtins {
         config: Option<String>,
         flags: Flags,
     },
@@ -657,10 +677,7 @@ pub(crate) fn invoke(cli: RunnerCli, cwd: &Path) -> Invocation {
     match cli.command {
         RunnerCommand::Contract(c) => Invocation::Contract {
             config: c.scaffold,
-            flags: Flags {
-                json: c.json,
-                ..rooted_flags(cwd, c.rooted)
-            },
+            flags: json_flags(cwd, c.json, c.rooted),
         },
         RunnerCommand::Render(c) => Invocation::Render {
             config: c.scaffold,
@@ -686,12 +703,13 @@ pub(crate) fn invoke(cli: RunnerCli, cwd: &Path) -> Invocation {
                 ..rooted_flags(cwd, c.rooted)
             },
         },
+        RunnerCommand::Builtins(c) => Invocation::Builtins {
+            config: c.scaffold,
+            flags: json_flags(cwd, c.json, c.rooted),
+        },
         RunnerCommand::Doctor(c) => Invocation::Doctor {
             config: c.scaffold,
-            flags: Flags {
-                json: c.json,
-                ..rooted_flags(cwd, c.rooted)
-            },
+            flags: json_flags(cwd, c.json, c.rooted),
         },
         RunnerCommand::Detach(c) => Invocation::Detach {
             flags: Flags {
@@ -751,6 +769,14 @@ pub(crate) fn invoke(cli: RunnerCli, cwd: &Path) -> Invocation {
         RunnerCommand::Skill(c) => Invocation::Skill(c),
         RunnerCommand::Backlog(c) => backlog_invocation(c),
         RunnerCommand::Settings(c) => settings_invocation(c, cwd),
+    }
+}
+
+/// The flags of a command that reads a config and can print JSON.
+fn json_flags(cwd: &Path, json: bool, rooted: RootedSourceArgs) -> Flags {
+    Flags {
+        json,
+        ..rooted_flags(cwd, rooted)
     }
 }
 

@@ -38,7 +38,7 @@ fn the_registry_of_builtin_names_in_shared_pkl_is_the_list_of_folders_under_pkl_
         .collect();
     names.sort();
     assert_eq!(names, folders());
-    assert_eq!(folders().len(), 56);
+    assert_eq!(folders().len(), 57);
 }
 
 // What leaving each builtin out removes from the full render (skills and binary on), read from the render and checked against what the builtin
@@ -375,6 +375,8 @@ fn expected_d() -> Vec<Expected> {
             vec![sc("scaffold-check-comment.sh"), wf("scaffold-check.yml")],
             true,
         ),
+        // Rendered only when `options.scaffoldFirst` is on, like `rust-idioms`; scaffold_first.rs covers the option on and its error.
+        e("scaffold-first", &[], vec![], false),
         e("scorecard", &[], vec![wf("scorecard.yml")], true),
         e(
             "secrets",

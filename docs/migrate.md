@@ -15,6 +15,8 @@ The dry run is the success check before writing: it prints one line per file and
 
 It takes the same options as [`init`](init.md) (`--ecosystem` defaults to `typescript`, or `rust` when `--toolchain` is given; with a Rust repository set `--composite-action`, `--git-dependency-ignore` and `--features all` too when the repository does, or `dependabot.yml`, `ci-audit-skill.yml`, `scan-zizmor.yml` and `ci-rust.yml` will show as drifted for that reason) and needs `mise` and the `gh` CLI for the same reason: it pins a verified release. Like `init`, it writes `ecosystem` into `options`, so it needs release 0.5.2 or later, the first release that `latest` offers with that option.
 
+A repository that has a workflow of its own also gets the updater's GitHub Actions updates, so `dependabot.yml` can be listed even where no other reason renders it (`dependabotGithubActions`, [adopting.md](adopting.md#upgrading)).
+
 ## What the report says
 
 One line per file, the class padded to ten columns, then the path. A drifted file is followed by what differs, in words, and by the two commands that choose what happens to it.

@@ -41,6 +41,9 @@ const scriptPath: String = ".github/scripts/pr-agent-served-by.sh"
 /// The advisory review. Skipped for bots, forks, drafts and comments from outside the team, and with no key set it posts a notice and stops.
 function workflow(opts: Config.Options): Workflows.Workflow = new {
   local providers = opts.prAgentProviders.toList()
+  // `sender.type != 'Bot'` covers every bot (dependabot, renovate, github-actions). A fork pull request never sees secrets. `!= true` and not
+  // `== false` because an issue_comment event has no pull_request.head.repo.fork. A comment only counts on a pull request, from the team.
+  local reviews = "github.event.sender.type != 'Bot' && github.event.pull_request.head.repo.fork != true && github.event.pull_request.draft != true && (github.event_name != 'issue_comment' || (github.event.issue.pull_request && contains(fromJSON('[\"OWNER\", \"MEMBER\", \"COLLABORATOR\"]'), github.event.comment.author_association)))"
   header = """
     Advisory LLM review of pull requests (/describe and /review). It sends the pull request diff and
     metadata to the LLM providers named below, and posts a description and a review. Advisory only
@@ -66,16 +69,16 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
     ["issues"] = "write"
     ["pull-requests"] = "write"
   }
+  // A comment is an `issue_comment` run of this workflow too, and a group cancels before any job condition is read. So only a run that passes
+  // the job's condition and asks for a review shares the pull request's group; every other run gets a group of its own (#955).
   concurrency = new Mapping {
-    ["group"] = "${{ github.workflow }}-${{ github.event.pull_request.number || github.event.issue.number }}"
+    ["group"] = "${{ github.workflow }}-${{ github.event.pull_request.number || github.event.issue.number }}-${{ \(reviews) && (github.event_name == 'pull_request' || startsWith(github.event.comment.body, '/review')) && 'review' || github.run_id }}"
     ["cancel-in-progress"] = true
   }
   jobs {
     ["pr-agent"] {
       name = "PR Agent"
-      // `sender.type != 'Bot'` covers every bot (dependabot, renovate, github-actions). A fork pull request never sees secrets. `!= true` and not
-      // `== false` because an issue_comment event has no pull_request.head.repo.fork. A comment only counts on a pull request, from the team.
-      `if` = "github.event.sender.type != 'Bot' && github.event.pull_request.head.repo.fork != true && github.event.pull_request.draft != true && (github.event_name != 'issue_comment' || (github.event.issue.pull_request && contains(fromJSON('[\"OWNER\", \"MEMBER\", \"COLLABORATOR\"]'), github.event.comment.author_association)))"
+      `if` = reviews
       `timeout-minutes` = 10
       steps {
         new {

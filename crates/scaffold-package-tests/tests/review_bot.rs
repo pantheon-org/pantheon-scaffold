@@ -459,6 +459,32 @@ fn the_report_step_is_told_how_the_review_step_ended_and_whether_a_review_was_as
 }
 
 #[test]
+fn only_a_newer_review_request_cancels_a_running_review() {
+    // A comment that asks for no review, and a bot's comment, get a group of their own (#955): the group of a pull
+    // request's review is shared only by a run that passes the job's own condition and asks for a review.
+    let c = render(&[], "");
+    let w = content(&c, WORKFLOW);
+    let job = w
+        .lines()
+        .find_map(|l| l.strip_prefix("    if: "))
+        .expect("the job has a condition");
+    let group = w
+        .lines()
+        .find_map(|l| l.strip_prefix("  group: "))
+        .expect("the workflow has a concurrency group");
+    let review =
+        "(github.event_name == 'pull_request' || startsWith(github.event.comment.body, '/review'))";
+    assert_eq!(
+        group,
+        format!(
+            "${{{{ github.workflow }}}}-${{{{ github.event.pull_request.number || github.event.issue.number }}}}-${{{{ {job} && {review} && 'review' || github.run_id }}}}"
+        )
+    );
+    assert!(job.contains("github.event.sender.type != 'Bot'"), "{job}");
+    assert!(w.contains("  cancel-in-progress: true"), "{w}");
+}
+
+#[test]
 fn the_report_script_is_left_out_with_the_workflow() {
     let w = render(&["pr-agent"], "");
     assert!(!has(&w, ".github/scripts/pr-agent-served-by.sh"));

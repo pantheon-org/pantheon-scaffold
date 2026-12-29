@@ -24,7 +24,7 @@ permissions:
   issues: write
   pull-requests: write
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.event.issue.number }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.event.issue.number }}-${{ github.event.sender.type != 'Bot' && github.event.pull_request.head.repo.fork != true && github.event.pull_request.draft != true && (github.event_name != 'issue_comment' || (github.event.issue.pull_request && contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association))) && (github.event_name == 'pull_request' || startsWith(github.event.comment.body, '/review')) && 'review' || github.run_id }}
   cancel-in-progress: true
 jobs:
   pr-agent:

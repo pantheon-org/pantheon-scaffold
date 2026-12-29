@@ -202,7 +202,7 @@ fn rewrite(path: &Path, change: impl Fn(&str) -> Option<String>) -> Result<(), R
         .map_err(|e| RelocateError::Failed(format!("{shown}: {e}")))?;
     let rewritten = rewrite_text(&text, change);
     if rewritten != text {
-        std::fs::write(path, rewritten)
+        crate::atomic::write(path, rewritten)
             .map_err(|e| RelocateError::Failed(format!("{shown}: {e}")))?;
     }
     Ok(())
@@ -256,7 +256,8 @@ fn replace_in(path: &Path, from: &str, to: &str) -> Result<(), RelocateError> {
     if rewritten == text {
         return Ok(());
     }
-    std::fs::write(path, rewritten).map_err(|e| RelocateError::Failed(format!("{shown}: {e}")))
+    crate::atomic::write(path, rewritten)
+        .map_err(|e| RelocateError::Failed(format!("{shown}: {e}")))
 }
 
 #[cfg(test)]

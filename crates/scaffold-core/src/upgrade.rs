@@ -278,7 +278,7 @@ fn restore(saved: &[Backup]) -> Vec<String> {
     let mut failed = Vec::new();
     for b in saved {
         let result = match &b.bytes {
-            Some(bytes) => std::fs::write(&b.path, bytes),
+            Some(bytes) => crate::atomic::write(&b.path, bytes),
             None => match std::fs::remove_file(&b.path) {
                 Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e),
                 _ => Ok(()),
@@ -349,7 +349,7 @@ fn record_seal(root: &Path, seal: Seal) -> Result<(), UpgradeError> {
     );
     // A seal exists only where a manifest does, so this is the file it was read from.
     let path = find_manifest(root)?.unwrap_or(MANIFEST_PATH);
-    std::fs::write(root.join(path), serialise_manifest(&manifest))
+    crate::atomic::write(&root.join(path), serialise_manifest(&manifest))
         .map_err(|e| UpgradeError(format!("{path}: {e}")))
 }
 
@@ -606,10 +606,11 @@ fn move_pins_and_refresh_mise(
                 text = pinned;
             }
         }
-        std::fs::write(&path, text).map_err(|e| UpgradeError(format!("{config}: {e}")))?;
+        crate::atomic::write(&path, text).map_err(|e| UpgradeError(format!("{config}: {e}")))?;
     }
     for m in presets {
-        std::fs::write(&m.path, &m.text).map_err(|e| UpgradeError(format!("{}: {e}", m.shown)))?;
+        crate::atomic::write(&m.path, &m.text)
+            .map_err(|e| UpgradeError(format!("{}: {e}", m.shown)))?;
     }
     // The config and its Presets are evaluated as they now read, before mise does anything. A Preset that the new package no longer
     // fits (a workflow or job it names is gone) fails here with the message of its helper, and the caller puts every file back.

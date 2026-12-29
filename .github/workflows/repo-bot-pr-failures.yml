@@ -8,7 +8,9 @@
 # - file reads only gather's report and files the issue, or comments on (and reopens) the pull request's issue. It sets Priority High,
 #   Effort Medium, Readiness Ready and the first planned Status; the three ids are the organisation's issue fields.
 # - close-on-green closes the issue when every pull request run on the pull request's current commit has passed; close-on-closed
-#   closes it when the pull request merges or is closed.
+#   closes it when the pull request merges or is closed. It sweeps every open issue: after "PR: Bot closed trigger"
+#   (pr-bot-closed-trigger.yml), and daily for a close that started nothing. GitHub refuses pull_request_target on this public
+#   repository (#951).
 # - dry-run replays a past run by hand (Actions > bot-pr-failures > Run workflow, with its run id) and writes the issue it would file
 #   to the job summary, writing nothing.
 #
@@ -33,6 +35,7 @@ name: "Repo: Bot PR failures"
     - "CI: Contract schema"
     - "PR: Title"
     - "PR: Label conflicts"
+    - "PR: Bot closed trigger"
     - "Release: Hold"
     - "CI: Mutation tests"
     - "CI: No cache files"
@@ -45,9 +48,8 @@ name: "Repo: Bot PR failures"
     - "CI: Testing"
     types:
     - completed
-  pull_request_target:
-    types:
-    - closed
+  schedule:
+  - cron: '17 6 * * *'
   workflow_dispatch:
     inputs:
       run_id:
@@ -61,7 +63,7 @@ jobs:
     runs-on: ubuntu-latest
     if: >-
       vars.BOT_PR_ISSUES != 'off' && github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request'
-      && contains(fromJSON('["failure","timed_out","startup_failure","cancelled"]'), github.event.workflow_run.conclusion)
+      && github.event.workflow_run.name != 'PR: Bot closed trigger' && contains(fromJSON('["failure","timed_out","startup_failure","cancelled"]'), github.event.workflow_run.conclusion)
     permissions:
       contents: read
       actions: read
@@ -122,7 +124,7 @@ jobs:
     runs-on: ubuntu-latest
     if: >-
       vars.BOT_PR_ISSUES != 'off' && github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request'
-      && !contains(fromJSON('["failure","timed_out","startup_failure"]'), github.event.workflow_run.conclusion)
+      && github.event.workflow_run.name != 'PR: Bot closed trigger' && !contains(fromJSON('["failure","timed_out","startup_failure"]'), github.event.workflow_run.conclusion)
     permissions:
       contents: read
       actions: read
@@ -144,14 +146,15 @@ jobs:
         RUN_ID: ${{ github.event.workflow_run.id }}
         DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
   close-on-closed:
-    name: Close the issue when the pull request closes
+    name: Close the issues of closed pull requests
     runs-on: ubuntu-latest
     if: >-
-      vars.BOT_PR_ISSUES != 'off' && github.event_name == 'pull_request_target' && github.event.pull_request.user.type == 'Bot'
-      && github.event.pull_request.head.repo.full_name == github.repository
+      vars.BOT_PR_ISSUES != 'off' && (github.event_name == 'schedule'
+      || (github.event.workflow_run.name == 'PR: Bot closed trigger' && github.event.workflow_run.conclusion == 'success'))
     permissions:
       contents: read
       issues: write
+      pull-requests: read
     timeout-minutes: 5
     steps:
     - name: Checkout scripts
@@ -160,13 +163,11 @@ jobs:
         ref: main
         persist-credentials: false
         sparse-checkout: .github/scripts
-    - name: Close the issue of the closed pull request
+    - name: Close the issues of closed pull requests
       run: bash .github/scripts/bot-pr-failure-issue.sh close-closed
       env:
         GH_TOKEN: ${{ github.token }}
         GH_REPO: ${{ github.repository }}
-        PR_NUMBER: ${{ github.event.pull_request.number }}
-        MERGED: ${{ github.event.pull_request.merged }}
   dry-run:
     name: Show the issue a past run would file
     runs-on: ubuntu-latest

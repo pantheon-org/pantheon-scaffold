@@ -12,7 +12,7 @@ Renovate pull requests #677, #671 and #678 went red for three different reasons.
 
 `.github/workflows/bot-pr-failures.yml` keeps one Bug issue per red pull request that a bot opened.
 
-- **When it runs:** on `workflow_run` `completed` of every workflow with a `pull_request` trigger, and on `pull_request_target` `closed`.
+- **When it runs:** on `workflow_run` `completed` of every workflow with a `pull_request` trigger, and on `pull_request_target` `closed` (replaced for #951 by [ADR-0099](0099-close-bot-failure-issues-by-sweeping-from-the-default-branch.md), because GitHub refuses that trigger here).
 - **How the work is split:** a read-only `gather` job reads the logs. A `file` job holding only `issues: write` reads gather's report. Two close jobs hold no log text.
 - **What the issue gets:** Priority `High`, Effort `Medium` and Readiness `Ready`.
 - **When it closes:** when the pull request is green on its current commit, merges, or is closed.
@@ -32,7 +32,7 @@ The field ids are passed as workflow `env`, as the issue-review Builtin passes R
 ## Consequences
 
 - A red bot pull request leaves one ranked issue that names the failed jobs, steps and error lines.
-- `pull_request_target` runs with a write token on a pull request's event. No job checks out or runs pull request code, and zizmor's `dangerous-triggers` finding is ignored with that reason.
+- `pull_request_target` runs with a write token on a pull request's event. No job checks out or runs pull request code, and zizmor's `dangerous-triggers` finding is ignored with that reason (the trigger is gone since ADR-0099; the same ignore now covers `workflow_run`).
 - Every completed pull request run costs one short job, because the author is only known once the pull request is read.
 - Two issues can exist for a moment. The later one closes itself, and every close closes them all.
 - Checks from apps outside the workflows, and cancelled runs with no failed job, are not covered. A run that fail-fast cancelled counts as red (corrected for #935).

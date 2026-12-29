@@ -20,7 +20,8 @@
 #   close-green   for a run (RUN_ID) of a bot pull request that did not fail: when the run is on the pull request's current commit
 #                 and the newest pull request run of every workflow on that commit has completed without failing, closes the
 #                 pull request's open issue as completed. A cancelled run with a failed or timed out job has failed (#935).
-#   close-closed  closes the open issue of PR_NUMBER as completed, saying whether it merged (MERGED=true) or not.
+#   close-closed  closes the open issues of every closed pull request as completed, saying whether it merged or not. It reads the pull
+#                 requests named by the open issues' markers, so it needs nothing from the event that started it (#951).
 #   dry-run       gather and file for a past run (RUN_ID) with DRY_RUN=1: the pull request may be closed or on another commit.
 #
 # Env: GH_TOKEN, GH_REPO (owner/name), DEFAULT_BRANCH (default main), and per mode the variables above. Log text is untrusted: each
@@ -356,19 +357,25 @@ close_green() {
   close_all "$issues" "Every pull request check of #$pr passed on commit $(code "${run_sha:0:7}") ([last run]($run_url)), so this issue is closed."
 }
 
+# close_closed: sweeps every open issue with a marker and closes those of a pull request that is closed. It takes no pull request from
+# the event, so one run also picks up a close that started nothing, and no input from a pull request reaches it (#951).
 close_closed() {
-  local issues
-  : "${PR_NUMBER:?PR_NUMBER is needed}"
-  issues="$(open_issues_for "$PR_NUMBER")"
-  if [ -z "$issues" ]; then
-    echo "No open issue for #$PR_NUMBER; nothing to do."
-    return 0
-  fi
-  if [ "${MERGED:-}" = "true" ]; then
-    close_all "$issues" "#$PR_NUMBER was merged."
-  else
-    close_all "$issues" "#$PR_NUMBER was closed without merging."
-  fi
+  local open prs pr pr_json how status=0
+  open="$(gh issue list --repo "$GH_REPO" --state open --limit 500 --json number,body)"
+  prs="$(jq -r '[.[] | (.body // "" | split("\n") | .[0] // "") | capture("^<!-- bot-pr-failure: (?<pr>[0-9]+) -->$") | .pr] | unique | .[]' <<< "$open")"
+  while IFS= read -r pr; do
+    [ -n "$pr" ] || continue
+    if ! pr_json="$(gh api "repos/$GH_REPO/pulls/$pr" < /dev/null)"; then
+      echo "::warning::Could not read pull request #$pr: its issue stays open."
+      status=1
+      continue
+    fi
+    [ "$(jq -r '.state' <<< "$pr_json")" = "closed" ] || continue
+    how="was closed without merging"
+    [ "$(jq -r '.merged_at // empty' <<< "$pr_json")" = "" ] || how="was merged"
+    close_all "$(open_issues_for "$pr")" "#$pr $how."
+  done <<< "$prs"
+  return "$status"
 }
 
 case "${1:-}" in

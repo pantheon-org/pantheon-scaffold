@@ -9,7 +9,7 @@
 #   gather        reads the run (RUN_ID), its pull request and the failed jobs of its attempt, and writes a report to REPORT: the run,
 #                 the pull request, each failed job and its failing step, and the error lines of its log. It writes nothing when the
 #                 run belongs to no open pull request, the author is not a bot, the pull request has moved to a newer commit, no job
-#                 failed, or every failed job of a `ci` or `mutation` run is a macOS job that got no runner and retry-runnerless will
+#                 failed (in a cancelled run, only a failed or timed out job counts: the rest were stopped by the cancel), or every failed job of a `ci` or `mutation` run is a macOS job that got no runner and retry-runnerless will
 #                 re-run it (below MAX_ATTEMPTS, default 3, the same default as retry-runnerless-jobs.sh). Prints pr= and report=
 #                 (base64) to GITHUB_OUTPUT.
 #   file          reads only the report (REPORT, for PR_NUMBER). An open issue whose first line is the pull request's marker gets
@@ -19,7 +19,7 @@
 #                 would file to the job summary instead.
 #   close-green   for a run (RUN_ID) of a bot pull request that did not fail: when the run is on the pull request's current commit
 #                 and the newest pull request run of every workflow on that commit has completed without failing, closes the
-#                 pull request's open issue as completed.
+#                 pull request's open issue as completed. A cancelled run with a failed or timed out job has failed (#935).
 #   close-closed  closes the open issue of PR_NUMBER as completed, saying whether it merged (MERGED=true) or not.
 #   dry-run       gather and file for a past run (RUN_ID) with DRY_RUN=1: the pull request may be closed or on another commit.
 #
@@ -169,7 +169,10 @@ gather() {
   load_run
   load_bot_pr || return 0
   jobs="$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/attempts/$run_attempt/jobs?per_page=100")"
-  failed="$(jq -c '[.jobs[] | select(.conclusion == "failure" or .conclusion == "timed_out" or .conclusion == "cancelled")][:20]' <<< "$jobs")"
+  # In a cancelled run the cancelled jobs are the ones the cancel stopped, not failures: fail-fast left the red one as failed.
+  failed="$(jq -c --arg run "$(jq -r '.conclusion // ""' <<< "$run_json")" \
+    '[.jobs[] | select(.conclusion == "failure" or .conclusion == "timed_out" or (.conclusion == "cancelled" and $run != "cancelled"))][:20]' \
+    <<< "$jobs")"
   count="$(jq 'length' <<< "$failed")"
   if [ "$count" -eq 0 ]; then
     echo "No job failed in attempt $run_attempt of run $RUN_ID; nothing to do."
@@ -309,8 +312,22 @@ close_issue() {
   echo "Closed #$1."
 }
 
+# cancelled_but_red <latest runs JSON>: the names of the cancelled runs that have a failed or timed out job, comma separated. A run
+# that fail-fast cancelled ends cancelled, not failure (#935). A read that fails ends the script, so no issue is closed unchecked.
+cancelled_but_red() {
+  local id name jobs names=""
+  while IFS=$'\t' read -r id name; do
+    [ -n "$id" ] || continue
+    jobs="$(gh api "repos/$GH_REPO/actions/runs/$id/jobs?filter=latest&per_page=100")" || return 1
+    if jq -e 'any(.jobs[]; .conclusion == "failure" or .conclusion == "timed_out")' <<< "$jobs" > /dev/null; then
+      names="${names:+$names, }$name"
+    fi
+  done <<< "$(jq -r '.[] | select(.conclusion == "cancelled") | [.id, .name] | @tsv' <<< "$1")"
+  printf '%s' "$names"
+}
+
 close_green() {
-  local issues runs latest running red
+  local issues runs latest running red cancelled
   load_run
   load_bot_pr || return 0
   issues="$(open_issues_for "$pr")"
@@ -326,6 +343,8 @@ close_green() {
     echo "#$pr stays tracked: $running still running on ${run_sha:0:7}."
     return 0
   fi
+  cancelled="$(cancelled_but_red "$latest")"
+  red="$red${red:+${cancelled:+, }}$cancelled"
   if [ -n "$red" ]; then
     echo "#$pr stays tracked: $red still red on ${run_sha:0:7}."
     return 0

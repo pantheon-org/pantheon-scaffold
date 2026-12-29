@@ -63,3 +63,8 @@ permissions() {
 @test "bot-pr-failures workflow: the kill switch skips every job" {
   [ "$(yq '[.jobs[] | select((.if // "") | contains("vars.BOT_PR_ISSUES != '\''off'\''") | not)] | length' "$WORKFLOW")" -eq 0 ]
 }
+
+@test "bot-pr-failures workflow: reads a cancelled run, because fail-fast cancels a red one (#935)" {
+  run yq '.jobs.gather.if' "$WORKFLOW"
+  [[ "$output" == *'["failure","timed_out","startup_failure","cancelled"]'* ]]
+}

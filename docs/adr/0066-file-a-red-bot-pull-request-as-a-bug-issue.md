@@ -35,7 +35,7 @@ The field ids are passed as workflow `env`, as the issue-review Builtin passes R
 - `pull_request_target` runs with a write token on a pull request's event. No job checks out or runs pull request code, and zizmor's `dangerous-triggers` finding is ignored with that reason.
 - Every completed pull request run costs one short job, because the author is only known once the pull request is read.
 - Two issues can exist for a moment. The later one closes itself, and every close closes them all.
-- Checks from apps outside the workflows, and cancelled runs, are not covered.
+- Checks from apps outside the workflows, and cancelled runs with no failed job, are not covered. A run that fail-fast cancelled counts as red (corrected for #935).
 - `tests/shell/bot-pr-failures-workflow.bats` guards the watched list and each job's scopes. `tests/shell/bot-pr-failure-issue.bats` covers the script.
 
 ## Evidence

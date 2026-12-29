@@ -3,7 +3,8 @@
 # not a Builtin. Red runs on `main` are filed by repo-retry-runnerless.yml instead.
 #
 # - gather reads a failed run of a watched workflow (failure, timed_out or startup_failure) and its error lines. It holds read-only
-#   scopes, because log text is untrusted input. A cancelled run is a superseded one and is not red here.
+#   scopes, because log text is untrusted input. It reads a cancelled run too, because fail-fast cancels a red one (#935): the run is
+#   red when one of its jobs failed or timed out.
 # - file reads only gather's report and files the issue, or comments on (and reopens) the pull request's issue. It sets Priority High,
 #   Effort Medium, Readiness Ready and the first planned Status; the three ids are the organisation's issue fields.
 # - close-on-green closes the issue when every pull request run on the pull request's current commit has passed; close-on-closed
@@ -60,7 +61,7 @@ jobs:
     runs-on: ubuntu-latest
     if: >-
       vars.BOT_PR_ISSUES != 'off' && github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request'
-      && contains(fromJSON('["failure","timed_out","startup_failure"]'), github.event.workflow_run.conclusion)
+      && contains(fromJSON('["failure","timed_out","startup_failure","cancelled"]'), github.event.workflow_run.conclusion)
     permissions:
       contents: read
       actions: read

@@ -173,5 +173,9 @@ mod tests {
         assert_eq!(notice(&new, dir.path(), ""), None);
         put(dir.path(), ".github/workflows/mine.yml", "on: push\n");
         assert_eq!(notice(&new, dir.path(), ""), None, "no manifest yet");
+        manifest(dir.path(), &[RENOVATE]);
+        let still_off = contract(&[(RENOVATE, &renovate_off())]);
+        assert_eq!(notice(&still_off, dir.path(), ""), None, "stays off");
+        assert!(notice(&new, dir.path(), "").is_some());
     }
 }

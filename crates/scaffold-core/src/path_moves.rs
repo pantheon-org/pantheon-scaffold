@@ -206,7 +206,7 @@ impl<'a> Undo<'a> {
             }
         }
         if root.join(MANIFEST_PATH).is_file() {
-            std::fs::write(root.join(MANIFEST_PATH), serialise_manifest(&manifest))
+            crate::atomic::write(&root.join(MANIFEST_PATH), serialise_manifest(&manifest))
                 .map_err(|e| format!("{MANIFEST_PATH}: {e}"))?;
         }
         Ok(())
@@ -498,6 +498,32 @@ mod tests {
         )
         .unwrap();
         assert_eq!(get(&repo.root, "hk.pkl"), hooks);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_rewritten_importer_replaces_the_file_whole_and_keeps_its_permissions() {
+        use std::os::unix::fs::PermissionsExt;
+        let hooks = "import \"hk.shared.pkl\" as shared\nlocal mine = 1\n";
+        let repo = git_repo(&[("hk.pkl", hooks)]);
+        let hk = repo.root.join("hk.pkl");
+        std::fs::set_permissions(&hk, std::fs::Permissions::from_mode(0o750)).unwrap();
+        // A second name for the old file: a write in place would change what it holds.
+        std::fs::hard_link(&hk, repo.root.join("before")).unwrap();
+        let contract = contract_of(vec![seed("hk.pkl", "x\n")]);
+
+        repoint(
+            &contract,
+            &repo.root,
+            "hk.shared.pkl",
+            ".github/hk.shared.pkl",
+        )
+        .unwrap();
+
+        assert_eq!(get(&repo.root, "before"), hooks);
+        assert!(get(&repo.root, "hk.pkl").contains(".github/hk.shared.pkl"));
+        let mode = std::fs::metadata(&hk).unwrap().permissions().mode();
+        assert_eq!(mode & 0o777, 0o750);
     }
 
     #[test]

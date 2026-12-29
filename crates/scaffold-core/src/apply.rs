@@ -612,7 +612,7 @@ fn write_manifest(
     let unchanged =
         only_if_changed && std::fs::read_to_string(&path).is_ok_and(|existing| existing == text);
     if !unchanged {
-        std::fs::write(&path, text).map_err(|e| io_error(name, &e))?;
+        crate::atomic::write(&path, text).map_err(|e| io_error(name, &e))?;
     }
     let old = root.join(OLD_MANIFEST_PATH);
     if old.exists() {

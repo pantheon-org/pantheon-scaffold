@@ -6,13 +6,18 @@
 
 use regex::Regex;
 use scaffold_package_tests::parse_yaml;
-use scaffold_package_tests::pkg::{eval, file, read, root};
+use scaffold_package_tests::pkg::{eval, eval_with_workflows, file, read, root};
 use scaffold_package_tests::repo::temp_dir;
 use serde_json::Value;
 
 const TEMPLATE: &str = "amends \"file://@ROOT@/pkl/Config.pkl\"\nimport \"file://@ROOT@/pkl/Builtins.pkl\"\noptions {\n  ecosystem = \"rust\"; toolchain = \"1.96.1\"\n  runnerVersion = \"0.4.0\"\n  skills = false\n  @CRATE@\n  @EXTRA@\n  without { @LIST@ }\n}\nworkflows { ...Builtins.standardWorkflows(options) }\nfiles { ...Builtins.standardFiles(options) }\n";
 
 fn render(extra: &str, without: &[&str]) -> Result<Value, String> {
+    render_in(extra, without, None)
+}
+
+/// `render`, in a repository that has these workflow files.
+fn render_in(extra: &str, without: &[&str], workflows: Option<&[&str]>) -> Result<Value, String> {
     let list = without
         .iter()
         .map(|w| format!("\"{w}\""))
@@ -31,7 +36,10 @@ fn render(extra: &str, without: &[&str]) -> Result<Value, String> {
     let dir = temp_dir();
     let config = dir.path().join("dependabot.pkl");
     std::fs::write(&config, text).unwrap();
-    eval(&config)
+    match workflows {
+        Some(found) => eval_with_workflows(&config, found),
+        None => eval(&config),
+    }
 }
 
 struct Dependabot {
@@ -222,4 +230,53 @@ fn a_misspelt_value_is_refused_by_the_render() {
         error.contains("dependabotGithubActions") || error.contains("yes"),
         "{error}"
     );
+}
+
+/// #979: a workflow the package does not render keeps the updates on.
+#[test]
+fn auto_keeps_the_entry_for_a_workflow_of_the_repositorys_own() {
+    let own = [".github/workflows/mutants.yml"];
+    let contract = render_in("binary = false", &[], Some(&own)).unwrap();
+    assert!(dependabot(&contract).entry("github-actions").is_some());
+    let off = render_in(
+        "binary = false; dependabotGithubActions = \"off\"",
+        &[],
+        Some(&own),
+    )
+    .unwrap();
+    assert!(dependabot(&off).entry("github-actions").is_none());
+}
+
+#[test]
+fn the_renovate_file_keeps_action_updates_for_a_workflow_of_the_repositorys_own() {
+    let rule = "leaves the GitHub Actions updates out";
+    let renovate = |found: &[&str]| {
+        let contract =
+            render_in("binary = false; updater = \"renovate\"", &[], Some(found)).unwrap();
+        file(&contract, ".github/renovate.json5")["content"]
+            .as_str()
+            .expect("content")
+            .to_owned()
+    };
+    assert!(renovate(&[]).contains(rule));
+    assert!(!renovate(&[".github/workflows/mutants.yaml"]).contains(rule));
+}
+
+/// The runner lists every workflow file it did not record as owned, which before the first render includes the ones the package
+/// renders.
+#[test]
+fn a_repository_whose_workflows_are_all_rendered_renders_as_before() {
+    let plain = render_in("binary = false", &[], Some(&[])).unwrap();
+    let rendered: Vec<String> = plain["files"]
+        .as_array()
+        .expect("files")
+        .iter()
+        .filter_map(|f| f["path"].as_str())
+        .filter(|p| p.starts_with(".github/workflows/"))
+        .map(str::to_owned)
+        .collect();
+    assert!(!rendered.is_empty());
+    let found: Vec<&str> = rendered.iter().map(String::as_str).collect();
+    let again = render_in("binary = false", &[], Some(&found)).unwrap();
+    assert_eq!(again["files"], plain["files"]);
 }

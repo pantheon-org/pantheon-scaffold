@@ -560,8 +560,11 @@ fn command_inner(
         Gate::Stop(code) => return Ok(code),
         Gate::Go(version) => version,
     };
+    if cmd == "check" {
+        warn_action_updates(&contract, &resolve(cwd, config), &flags.root, io);
+    }
     if cmd == "render" {
-        let notices = changed_default_notices(&contract, &resolve(cwd, config))?;
+        let notices = changed_default_notices(&contract, &resolve(cwd, config), &flags.root)?;
         if flags.strict && !notices.is_empty() {
             let lines: Vec<String> = notices
                 .iter()
@@ -606,6 +609,19 @@ fn command_inner(
             show_first_report(&resolve(cwd, config), flags, env, &contract, io);
         }
         Ok(code)
+    }
+}
+
+/// `check` warns too while the updater on disk leaves GitHub Actions alone and the package's render would not (#979).
+fn warn_action_updates(
+    contract: &scaffold_core::contract::Contract,
+    config: &Path,
+    root: &Path,
+    io: &mut Io,
+) {
+    let text = std::fs::read_to_string(config).unwrap_or_default();
+    if let Some(notice) = scaffold_core::action_updates::notice(contract, root, &text) {
+        io.complain(&format!("warning: {notice}"));
     }
 }
 
@@ -673,11 +689,13 @@ fn read_presets(
 }
 
 /// The notices for options whose default changed and that the config leaves unset: `releaseAutomerge` always, and
-/// `dependencyDashboard` when the render includes Renovate's file.
+/// `dependencyDashboard` when the render includes Renovate's file. And the one for `dependabotGithubActions` while the updater is
+/// about to start watching the repository's own workflows.
 fn changed_default_notices(
     contract: &scaffold_core::contract::Contract,
     config: &Path,
-) -> Result<Vec<&'static str>, String> {
+    root: &Path,
+) -> Result<Vec<String>, String> {
     let text = std::fs::read_to_string(config).map_err(|e| format!("{}: {e}", config.display()))?;
     let renovate = contract
         .files
@@ -689,6 +707,8 @@ fn changed_default_notices(
     ]
     .into_iter()
     .flatten()
+    .map(str::to_owned)
+    .chain(scaffold_core::action_updates::notice(contract, root, &text))
     .collect())
 }
 
@@ -1975,6 +1995,61 @@ mod tests {
             render("; dependencyDashboard = false", true),
             (EXIT_OK, String::new(), true)
         );
+    }
+
+    #[test]
+    fn render_names_the_workflows_that_turn_action_updates_on_and_strict_refuses() {
+        let package = package();
+        let run = |strict: bool| {
+            let repo = tempfile::tempdir().unwrap();
+            let config = repo.path().join(".scaffold.pkl");
+            std::fs::write(
+                &config,
+                format!(
+                    "amends \"{package}/Config.pkl\"\n\noptions {{ ecosystem = \"rust\"; toolchain = \"1.96.1\"; releaseAutomerge = \"variable\"; dependencyDashboard = false }}\n\nfiles {{ [\".github/renovate.json5\"] = new {{ content = \"{{}}\\n\" }} }}\n"
+                ),
+            )
+            .unwrap();
+            let off = "{ \"description\": \"options.dependabotGithubActions leaves the GitHub Actions updates out.\" }\n";
+            for (path, text) in [
+                (".github/renovate.json5", off),
+                (".github/workflows/mine.yml", "on: push\n"),
+                (
+                    ".scaffold/manifest.json",
+                    "{ \"manifestVersion\": 1, \"files\": {} }\n",
+                ),
+            ] {
+                let full = repo.path().join(path);
+                std::fs::create_dir_all(full.parent().unwrap()).unwrap();
+                std::fs::write(full, text).unwrap();
+            }
+            let config = config.display().to_string();
+            let root = repo.path().display().to_string();
+            let mut args = vec![
+                "render",
+                &config,
+                "--root",
+                &root,
+                "--force",
+                "--allow-local-package",
+                &package,
+            ];
+            if strict {
+                args.push("--strict");
+            }
+            let (code, _, err) = go(&args, &here());
+            (code, err)
+        };
+        let (code, err) = run(false);
+        assert_eq!(code, EXIT_OK, "{err}");
+        assert!(
+            err.contains("warning: .github/renovate.json5 now updates GitHub Actions")
+                && err.contains(".github/workflows/mine.yml"),
+            "{err}"
+        );
+        let (code, err) = run(true);
+        assert_eq!(code, EXIT_REFUSED, "{err}");
+        assert!(err.contains("now updates GitHub Actions"), "{err}");
     }
 
     #[test]

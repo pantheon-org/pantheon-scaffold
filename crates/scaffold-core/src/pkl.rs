@@ -1,5 +1,6 @@
 //! Evaluates the consumer's `scaffold.pkl` through the pinned `pkl` binary, ported from `runner/src/pkl.ts`.
 
+use crate::action_updates::workflow_files;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -35,6 +36,9 @@ pub struct EvalOptions {
     /// The Renovate configuration file the repository has, relative to the working folder, which the `auto` value of `updater` reads.
     /// `None` looks for the files Renovate reads (`RENOVATE_CONFIG_FILES`), in Renovate's order; `Some("")` says there is none.
     pub renovate_config: Option<String>,
+    /// The repository's own workflow files, which the `auto` value of `dependabotGithubActions` reads. `None` lists them in the
+    /// working folder (`action_updates::workflow_files`); a test sets it so the answer does not depend on the checkout it runs in.
+    pub workflow_files: Option<Vec<String>>,
     /// This runner's version. When an evaluation fails, the package's `requires.runner` is read on its own and a runner older
     /// than it is told to upgrade first, since pkl stops before the contract can be checked. `None` skips that read.
     pub runner_version: Option<String>,
@@ -52,6 +56,7 @@ impl Default for EvalOptions {
             binary: OsString::from("pkl"),
             coderabbit_yaml: None,
             renovate_config: None,
+            workflow_files: None,
             runner_version: None,
         }
     }
@@ -190,6 +195,14 @@ fn once(
             opts.renovate_config
                 .clone()
                 .unwrap_or_else(|| renovate_config_in(cwd))
+        ))
+        .arg("-p")
+        .arg(format!(
+            "scaffold.workflowFiles={}",
+            opts.workflow_files
+                .clone()
+                .unwrap_or_else(|| workflow_files(cwd))
+                .join("\n")
         ))
         .args(expression.map(|x| ["-x", x]).into_iter().flatten())
         .arg(config)
@@ -934,7 +947,7 @@ mod tests {
         eval_contract_json(Path::new("conf.pkl"), dir.path(), &opts).unwrap();
         assert_eq!(
             std::fs::read_to_string(log).unwrap().trim(),
-            "eval -f json --cache-dir /cache --allowed-modules pkl:,file:,package:,projectpackage: --allowed-resources package:,projectpackage:,https:,^prop:(scaffold|pkl)\\. -p scaffold.coderabbitYaml=false -p scaffold.renovateConfig= conf.pkl"
+            "eval -f json --cache-dir /cache --allowed-modules pkl:,file:,package:,projectpackage: --allowed-resources package:,projectpackage:,https:,^prop:(scaffold|pkl)\\. -p scaffold.coderabbitYaml=false -p scaffold.renovateConfig= -p scaffold.workflowFiles= conf.pkl"
         );
     }
 }

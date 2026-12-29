@@ -1,0 +1,6 @@
+# actionlint 1.7.12 does not know `queue`, which GitHub added to concurrency groups on 07-05-2026. The adoption receiver needs
+# `queue: max` so a report is not dropped when several arrive together (#1119). Remove this when the pinned actionlint accepts it.
+paths:
+  .github/workflows/repo-adoption-receiver.yml:
+    ignore:
+      - 'unexpected key "queue" for "concurrency" section'

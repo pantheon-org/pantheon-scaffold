@@ -194,6 +194,31 @@ fn the_job_installs_mitts_from_the_pin_caches_its_store_and_builds_and_tests_thr
 }
 
 #[test]
+fn the_store_cache_is_named_after_the_mitts_version() {
+    let job = build_test(&render("mittsCi = true"));
+    let cache = job["steps"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|s| s["with"]["path"] == "~/.cache/mitts")
+        .expect("a step that caches the store");
+    let version = PIN
+        .split("version = \"")
+        .nth(1)
+        .and_then(|rest| rest.split('"').next())
+        .expect("a version in the pin");
+    // A store from another version is not reused, and an exact hit on it is never saved again, so every run would start cold.
+    for key in ["key", "restore-keys"] {
+        assert!(
+            cache["with"][key]
+                .as_str()
+                .is_some_and(|k| k.contains(&format!("-{version}-"))),
+            "{key}: {cache}"
+        );
+    }
+}
+
+#[test]
 fn the_job_keeps_all_features() {
     let job = build_test(&render("mittsCi = true; features = \"all\""));
     let runs = runs(&job);

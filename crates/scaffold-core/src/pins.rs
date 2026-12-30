@@ -335,6 +335,18 @@ mod tests {
         )
     }
 
+    #[test]
+    fn the_amended_package_is_the_whole_address_with_its_checksum() {
+        let sum = h('a');
+        assert_eq!(
+            amended_package(&pkl("0.13.5", Some(&sum))),
+            Some(format!(
+                "package://github.com/pantheon-org/pantheon-scaffold/releases/download/v0.13.5/pantheon-scaffold@0.13.5::sha256:{sum}#/Config.pkl"
+            ))
+        );
+        assert_eq!(amended_package("amends \"pkl/Config.pkl\"\n"), None);
+    }
+
     fn mise(v: &str) -> String {
         format!("[tools]\nbun = \"1.4.2\"\n\"{RUNNER_TOOL}\" = \"{v}\"\npkl = \"0.32.2\"\n")
     }

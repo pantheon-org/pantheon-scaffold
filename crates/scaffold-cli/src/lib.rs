@@ -9,6 +9,7 @@ use std::io::{BufRead, IsTerminal, Write};
 use std::path::{Path, PathBuf};
 
 mod adopt;
+mod builtins;
 pub mod cli;
 mod config;
 mod detach;
@@ -27,6 +28,7 @@ mod telemetry;
 mod testutil;
 
 use adopt::scratch_dir;
+use builtins::run_builtins;
 use config::{config_path, eval_options, load_contract};
 use detach::run_detach;
 use doctor::run_doctor;
@@ -285,6 +287,9 @@ pub fn run_with_env<S: AsRef<OsStr>>(
         cli::Invocation::Doctor { config, flags } => {
             finish(run_doctor(config.as_ref(), cwd, &flags, &mut io), &mut io)
         }
+        cli::Invocation::Builtins { config, flags } => {
+            finish(run_builtins(config.as_ref(), cwd, &flags, &mut io), &mut io)
+        }
         cli::Invocation::Telemetry { config, flags } => finish(
             run_telemetry(config.as_ref(), cwd, &flags, env, &mut io),
             &mut io,
@@ -307,11 +312,7 @@ pub fn run_with_env<S: AsRef<OsStr>>(
         } => settings::run_settings(action, config.as_ref(), cwd, &flags, env, &mut io),
         cli::Invocation::SitePrepare { root } => site::run_prepare(&root, env, &mut io),
         cli::Invocation::BacklogMigrateStatus { field, apply } => {
-            let migration = scaffold_core::backlog::migrate::Migration {
-                field: &field,
-                apply,
-            };
-            scaffold_core::backlog::migrate::run(&migration, cwd, "gh", io.out, io.err)
+            run_migrate_status(&field, apply, cwd, &mut io)
         }
         cli::Invocation::Backlog {
             action,
@@ -328,6 +329,12 @@ pub fn run_with_env<S: AsRef<OsStr>>(
             &mut io,
         ),
     }
+}
+
+/// Runs `backlog migrate-status`, which changes nothing unless `apply` is set.
+fn run_migrate_status(field: &str, apply: bool, cwd: &Path, io: &mut Io) -> i32 {
+    let migration = scaffold_core::backlog::migrate::Migration { field, apply };
+    scaffold_core::backlog::migrate::run(&migration, cwd, "gh", io.out, io.err)
 }
 
 /// Runs `backlog render` or `publish` under the gate `--gate` and `--readiness` ask for; both together is a usage error.

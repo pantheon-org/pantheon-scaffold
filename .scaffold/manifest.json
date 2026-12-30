@@ -8,6 +8,13 @@
         "rust-idioms"
       ]
     },
+    ".agents/rules/scaffold-first.md": {
+      "class": "owned",
+      "hash": "83c760f0c27132fafce5c236578986c3cf26a95409cbaec7b4298f4266cc6ce5",
+      "builtins": [
+        "scaffold-first"
+      ]
+    },
     ".agnix.toml": {
       "class": "owned",
       "hash": "5f912c994510f95949d76ead4f8deedecb108905ce9d5996f6f9ff621b2ddb02",
@@ -119,7 +126,7 @@
     },
     ".github/actions/mitts/action.yml": {
       "class": "owned",
-      "hash": "914d1c2d44b4e70d5fb1bad5ba570f79a0937bd50e7099dde88c7ee4bb955737"
+      "hash": "7795c3b8fce36b667250421b7b9a3c950d8141e56414e70d31a8a08fe47310c7"
     },
     ".github/actions/setup-mise/action.yml": {
       "class": "owned",
@@ -336,6 +343,13 @@
         "checks-summary"
       ]
     },
+    ".github/scripts/coderabbit-access-issue.sh": {
+      "class": "owned",
+      "hash": "0ec0aaca0b3981b3b9e0552400516293c244ba245db63c4e4b7abb309f4ef120",
+      "builtins": [
+        "pr-agent"
+      ]
+    },
     ".github/scripts/ctxharness-file-issues.sh": {
       "class": "owned",
       "hash": "c66a3027ea458ce30fb52c5b54a5b6273ffc036ce4d28bb525fb555ec7e609ff",
@@ -387,7 +401,7 @@
     },
     ".github/scripts/mitts-or-cargo.sh": {
       "class": "owned",
-      "hash": "b41a5431b4250b6115115277837cdd0e78b9d16068857479ea443c86077fa95a",
+      "hash": "03068b5ed0ed8a9ea3c414089c9793bc4fbe2990b2d02ba551f83e0055259560",
       "builtins": [
         "hk"
       ]
@@ -452,7 +466,8 @@
       "class": "owned",
       "hash": "a3f871dbd1a461e6b0ec00df3b1790c32661e821b2b032620b14c785f5c494b2",
       "builtins": [
-        "cargo-deny"
+        "cargo-deny",
+        "pr-agent"
       ]
     },
     ".github/scripts/sync-labels.sh": {
@@ -496,7 +511,7 @@
     },
     ".github/workflows/ci-testing.yml": {
       "class": "owned",
-      "hash": "d92292d02820116b283c83f4998e2e818cfae2e5cc7867bb299af6e0874043a3",
+      "hash": "03210ad50e337f6b5d82d02e10fe9f4fdd92491792c183a2e10611ca878a9ed5",
       "builtins": [
         "rust-ci",
         "inline-scripts",
@@ -526,7 +541,7 @@
     },
     ".github/workflows/pr-agent.yml": {
       "class": "owned",
-      "hash": "1e3ac2bc84a888c72a59524105525037af15a7d3018fa854bd4219d3dc13b453",
+      "hash": "2837db51328e6307cf9c93289acc15476feb5819dcfdf88cfcb33c5f1c9730f0",
       "builtins": [
         "pr-agent"
       ]
@@ -802,7 +817,7 @@
     "presets/gitignore.pkl": "ffb50b562890054e63aca8a3b39000df086e8ed34fae52dcd1c897626e0ac03b",
     "presets/issue-forms.pkl": "3cb05e25611e98f9d0d43804dcde9feccca235d8b61e4a695eefd76fcc0423ed",
     "presets/labels.pkl": "308c3729d9335fadb96ddb2a10334faa3c7dbadd765589020cfa76c3108174ad",
-    "presets/own-actions.pkl": "52192e40331837f8b471d89238f809249ac3ab2e449224403ee3f6ec9e1d083f",
+    "presets/own-actions.pkl": "581a73330fecf04082fb88abcb1165ae6dad7250f08d2fbd7819055ad8860f97",
     "presets/own-deny.pkl": "308cd13791ea982a8fd559fd36b2587a6577b47ed2bf9b6d0c26406a3e51adfa",
     "presets/own-layout.pkl": "b4ba0eead0da472cc7673fa0b374550895575af1b915bb87341f784e705859cd",
     "presets/own-shell-scripts.pkl": "3c0ce76122ca0a2ef31acfde2cebe0da78f6f66e9aa310609148428af784fade",

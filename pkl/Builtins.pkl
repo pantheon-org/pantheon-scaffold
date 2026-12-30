@@ -43,6 +43,7 @@ import "Builtins/zizmor/Builtin.pkl" as zizmorBuiltin
 import "Builtins/release-please/Builtin.pkl" as releasePleaseBuiltin
 import "Builtins/commit-types/Builtin.pkl" as commitTypesBuiltin
 import "Builtins/conflict-markers/Builtin.pkl" as conflictMarkersBuiltin
+import "Builtins/scaffold-first/Builtin.pkl" as scaffoldFirstBuiltin
 import "Builtins/shell-scripts/Builtin.pkl" as shellScriptsBuiltin
 import "Builtins/evaluated-projects/Builtin.pkl" as evaluatedProjectsBuiltin
 import "Builtins/agent-policy/Builtin.pkl" as agentPolicyBuiltin
@@ -129,7 +130,9 @@ local function workflowOf(names: List<String>, workflow: Workflows.Workflow): Wo
 function baseFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
   let (p = Presence.forOptions(opts))
   let (hasPolicy = policyBuiltins.any((n) -> p.has(n)))
+  let (issueFilers = List("cargo-deny", "pr-agent").filter((n) -> p.has(n) && (n != "pr-agent" || opts.resolvedReviewBot() == "pr-agent")))
   new {
+    when (!issueFilers.isEmpty) { [".github/scripts/set-issue-fields.sh"] = (cargoDenyBuiltin.issueFieldsScript()) { builtins = issueFilers } }
     when (hasPolicy) { [".github/scripts/changed-paths.sh"] = (Shared.changedPathsScript()) { builtins = policyBuiltins.filter((n) -> p.has(n)) } }
     when (p.has("rust-toolchain")) { ...ownedBy("rust-toolchain", rustToolchainBuiltin.baseFiles(opts)) }
     when (p.has("cargo-deny")) { ...ownedBy("cargo-deny", cargoDenyBuiltin.baseFiles()) }
@@ -167,6 +170,7 @@ function toolingFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
     when (p.has("rust-complexity") && opts.rustComplexity) { ...ownedBy("rust-complexity", rustComplexityBuiltin.toolingFiles()) }
     when (p.has("telemetry") && opts.telemetry) { ...ownedBy("telemetry", telemetryBuiltin.toolingFiles()) }
     when (p.has("rust-idioms") && opts.rustIdioms) { ...ownedBy("rust-idioms", rustIdiomsBuiltin.toolingFiles()) }
+    when (p.has("scaffold-first") && opts.scaffoldFirst) { ...ownedBy("scaffold-first", scaffoldFirstBuiltin.toolingFiles()) }
     when (p.has("bdd")) { ...ownedBy("bdd", bddBuiltin.toolingFiles(opts)) }
     when (p.has("release-automerge")) { ...ownedBy("release-automerge", releaseAutomergeBuiltin.toolingFiles()) }
     when (p.has("sync-labels")) { ...ownedBy("sync-labels", syncLabelsBuiltin.toolingFiles()) }

@@ -38,7 +38,7 @@ fn the_registry_of_builtin_names_in_shared_pkl_is_the_list_of_folders_under_pkl_
         .collect();
     names.sort();
     assert_eq!(names, folders());
-    assert_eq!(folders().len(), 57);
+    assert_eq!(folders().len(), 58);
 }
 
 // What leaving each builtin out removes from the full render (skills and binary on), read from the render and checked against what the builtin
@@ -127,8 +127,8 @@ fn expected_a() -> Vec<Expected> {
             "cargo-deny",
             &["rust-ci"],
             vec![
+                // Not set-issue-fields.sh: pr-agent, still present, renders it too.
                 sc("cargo-deny-report.sh"),
-                sc("set-issue-fields.sh"),
                 sc("cargo-deny.sh"),
                 sc("check-toolchain-version.sh"),
                 wf("cargo-deny.yml"),
@@ -274,6 +274,7 @@ fn expected_c() -> Vec<Expected> {
             &[],
             vec![
                 ".pr_agent.toml".into(),
+                sc("coderabbit-access-issue.sh"),
                 sc("pr-agent-served-by.sh"),
                 wf("pr-agent.yml"),
             ],
@@ -377,6 +378,8 @@ fn expected_d() -> Vec<Expected> {
             vec![sc("scaffold-check-comment.sh"), wf("scaffold-check.yml")],
             true,
         ),
+        // Rendered only when `options.scaffoldFirst` is on, like `rust-idioms`; scaffold_first.rs covers the option on and its error.
+        e("scaffold-first", &[], vec![], false),
         e("scorecard", &[], vec![wf("scorecard.yml")], true),
         e(
             "secrets",
@@ -447,7 +450,7 @@ const READ_PRESENCE: [&str; 7] = [
 fn leaving_a_builtin_out_removes_what_it_owns_changes_only_dependabot_yml_and_the_files_that_read_presence_and_adds_nothing()
  {
     let full = render(&[], "");
-    assert_eq!(full.len(), 93);
+    assert_eq!(full.len(), 94);
     for entry in expected() {
         let mut without = vec![entry.name];
         without.extend(entry.also);

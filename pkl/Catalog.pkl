@@ -1,0 +1,157 @@
+/// What each Builtin does, whether a config has it on, and how to switch it on. `pantheon-scaffold builtins` lists it, through the hidden
+/// `catalog` member of `Config.pkl`, and `BuiltinTools.pkl` takes `howToSwitchOn` from here, so the list and the duplicate check of `migrate`
+/// and `check` name the same option. The package test `catalog` fails on a Builtin with no summary, and on one that is off with no way to
+/// switch it on and no reason why there is none.
+@ModuleInfo { minPklVersion = "0.32.0" }
+module pantheon.scaffold.Catalog
+
+import "BuiltinTools.pkl"
+import "Config.pkl"
+import "Presence.pkl"
+
+/// One line on what each Builtin does for a repository, by name.
+summaries: Mapping<String, String(!isBlank)> = new {
+  ["actionlint"] = "Lints GitHub Actions workflows with actionlint in the pre-commit hook"
+  ["actions-lock"] = "Locks every action the workflows use, transitive ones included, to a verified commit, and checks the lock in CI"
+  ["agent-policy"] = "Holds a pull request that touches flagged paths until a person approves it with a label"
+  ["agnix"] = "Lints agent instructions, skills and agent configuration with agnix"
+  ["aislop"] = "Reports low-quality generated code with aislop"
+  ["audit-skill"] = "Grades the skill the repository ships with pantheon-skill-auditor"
+  ["backlog-issue"] = "Keeps the ranked backlog in the body of one pinned issue"
+  ["bdd"] = "Runs acceptance criteria as Gherkin scenarios, with an example feature to start from"
+  ["biome"] = "Lints and formats JavaScript, TypeScript and JSON with Biome in the pre-commit hook"
+  ["branch-skew"] = "Refuses a push when main has since changed a file the branch also changes"
+  ["cargo-deny"] = "Checks the advisories, licences and sources of Cargo dependencies with cargo-deny"
+  ["checks-summary"] = "Keeps one pull request comment that explains every failing check"
+  ["claude-settings"] = "Renders .claude/settings.json, which keeps the session link out of Claude Code's commits"
+  ["codeql"] = "Scans the code for vulnerabilities with CodeQL"
+  ["coderabbit"] = "Configures CodeRabbit as the pull request review bot"
+  ["commit-types"] = "Checks that the allowed commit types are the same list everywhere"
+  ["conflict-markers"] = "Fails on a committed merge-conflict marker, in the pre-commit hook and in CI"
+  ["conventional-commits"] = "Checks that a pull request title is a conventional commit"
+  ["ctxharness"] = "Checks that the agent documentation matches the code, with ctxharness"
+  ["dependabot"] = "Configures Dependabot to update dependencies and actions"
+  ["evaluated-projects"] = "Lists, four times a year, the evaluated outside projects that changed since their review"
+  ["gitignore"] = "Renders a .gitignore for the ecosystem"
+  ["hk"] = "Renders the shared git hook steps, run by hk"
+  ["inline-scripts"] = "Limits the length of a workflow's inline shell and runs ShellCheck on it"
+  ["issue-forms"] = "Renders the issue forms and the issue template configuration"
+  ["issue-review"] = "Has a model review each new issue and moves a complete one to the planned status"
+  ["markdownlint"] = "Lints Markdown with markdownlint-cli2 in the pre-commit hook, in place of rumdl"
+  ["mise"] = "Pins the tools and defines the shared tasks in .mise.toml"
+  ["mise-ci"] = "Runs the repository's own mise tasks in CI, one job each"
+  ["no-cache-files"] = "Fails on a committed cache or dependency folder, in the pre-commit hook and in CI"
+  ["pages"] = "Builds a site with a mise task and deploys it to GitHub Pages"
+  ["plumber"] = "Scans the CI configuration for security weaknesses with Plumber"
+  ["pr-agent"] = "Reviews pull requests with PR-Agent and the language models the config names"
+  ["pr-auto-rebase"] = "Rebases open pull requests that are behind main"
+  ["pr-conflict-label"] = "Labels a pull request that has merge conflicts"
+  ["pr-issue"] = "Requires every pull request to name the issue it serves"
+  ["pull-request-template"] = "Renders the pull request template"
+  ["release"] = "Builds and publishes a Rust binary with cargo-dist"
+  ["release-automerge"] = "Merges the release pull request on a schedule or on command"
+  ["release-bump"] = "Opens the pull request that starts the next version after a release"
+  ["release-please"] = "Opens the release pull request and writes the changelog with release-please"
+  ["renovate"] = "Configures Renovate to update dependencies and actions, in place of Dependabot"
+  ["rulesets"] = "Compares the rulesets kept in the repository with the live ones on GitHub"
+  ["rumdl"] = "Lints Markdown with rumdl in the pre-commit hook"
+  ["rust-ci"] = "Builds, lints and tests a Rust workspace in CI"
+  ["rust-complexity"] = "Limits the size and nesting of Rust functions with Clippy"
+  ["rust-idioms"] = "Renders an agent rule for idiomatic Rust and enforces its lints with Clippy"
+  ["rust-toolchain"] = "Pins the Rust toolchain in rust-toolchain.toml"
+  ["scaffold-check"] = "Fails a pull request when a rendered file has drifted from the scaffold"
+  ["scaffold-first"] = "Renders an agent rule: look at what the scaffold offers before adding CI, tooling or scripts"
+  ["scorecard"] = "Runs the OpenSSF Scorecard security checks"
+  ["secrets"] = "Scans commits and history for secrets with betterleaks and kingfisher"
+  ["security"] = "Seeds SECURITY.md, which says how to report a vulnerability"
+  ["shell-scripts"] = "Lints shell scripts with ShellCheck and tests them with bats"
+  ["sync-labels"] = "Creates and removes the repository's labels from a list in the repository"
+  ["telemetry"] = "Reports the options and versions the repository uses to pantheon-scaffold"
+  ["upgrade"] = "Opens a pull request when a new scaffold release is out"
+  ["zizmor"] = "Scans the workflows for security problems with zizmor"
+}
+
+/// The Builtins only a Rust repository can have: those the ecosystem leaves out, and those whose option is refused elsewhere.
+local rustOnly: List<String> = Presence.rustBuiltins + List("release", "rust-complexity", "rust-idioms")
+
+/// Whether the ecosystem of `opts` rules `builtin` out. A repository does not change its ecosystem to get one check.
+local function ruledOut(builtin: String, opts: Config.Options): Boolean =
+  if (builtin == "codeql") opts.ecosystem == "rust"
+  else if (builtin == "bdd") !List("typescript", "rust").contains(opts.ecosystem)
+  else opts.ecosystem != "rust" && rustOnly.contains(builtin)
+
+/// How to switch on a Builtin that `opts` leaves off: a phrase that follows "Use the Builtin:". `null` when the ecosystem rules it out, and
+/// when no option leaves it off: it is on, or the config composes its own files.
+function howToSwitchOn(builtin: String, opts: Config.Options): String? =
+  let (option = switchOption(builtin, opts))
+    if (ruledOut(builtin, opts)) null
+    else if (opts.without.toList().contains(builtin)) "remove \"\(builtin)\" from options.without"
+    else if (option != null) "set `\(option)` in options"
+    else null
+
+/// The option to set for a Builtin that one switches on, or `null` when it is set already. A value in angle brackets is the repository's own.
+local function switchOption(builtin: String, opts: Config.Options): String? =
+  if (builtin == "actions-lock" && !opts.actionsLock) "actionsLock = true"
+  else if (builtin == "agent-policy" && !opts.agentPolicy) "agentPolicy = true"
+  else if (builtin == "audit-skill" && !opts.skills) "skills = true"
+  else if (builtin == "backlog-issue" && !opts.backlogIssue) "backlogIssue = true"
+  else if (builtin == "bdd" && !opts.bdd) "bdd = true"
+  else if (builtin == "biome" && !opts.biome) "biome = true"
+  else if (builtin == "checks-summary" && !opts.checksSummary) "checksSummary = true"
+  else if (builtin == "codeql" && !opts.codeql) "codeql = true"
+  else if (builtin == "coderabbit" && opts.resolvedReviewBot() != "coderabbit") "reviewBot = \"coderabbit\""
+  else if (builtin == "conflict-markers" && !opts.conflictMarkers) "conflictMarkers = true"
+  else if (builtin == "dependabot" && opts.resolvedUpdater() != "dependabot") "updater = \"dependabot\""
+  else if (builtin == "evaluated-projects" && !opts.evaluatedProjects) "evaluatedProjects = true"
+  else if (builtin == "issue-review" && opts.issueReview == null) "issueReview = new IssueReview { model = \"<provider>/<model>\" }"
+  else if (builtin == "markdownlint" && !opts.markdownlint) "markdownlint = true"
+  else if (builtin == "mise-ci" && opts.miseTasks.isEmpty) "miseTasks { new { name = \"<task>\" } }"
+  else if (builtin == "pages" && opts.pages == null) "pages = new Pages {}"
+  // The contract asks this of every config, so it does not resolve `auto`: that needs an answer from the runner (`Options.resolvedReviewBot`).
+  else if (builtin == "pr-agent" && opts.reviewBot != "pr-agent") "reviewBot = \"pr-agent\""
+  else if (builtin == "pr-issue" && !opts.prIssue) "prIssue = true"
+  else if (builtin == "release" && !opts.binary) "binary = true"
+  else if (builtin == "release-bump" && opts.versionFile == null) "versionFile = \"<path>\""
+  else if (builtin == "renovate" && opts.resolvedUpdater() != "renovate") "updater = \"renovate\""
+  else if (builtin == "rulesets" && !opts.rulesets) "rulesets = true"
+  else if (builtin == "rumdl" && opts.markdownlint) "markdownlint = false"
+  else if (builtin == "rust-complexity" && !opts.rustComplexity) "rustComplexity = true"
+  else if (builtin == "rust-idioms" && !opts.rustIdioms) "rustIdioms = true"
+  else if (builtin == "scaffold-first" && !opts.scaffoldFirst) "scaffoldFirst = true"
+  else if (builtin == "shell-scripts" && !opts.shellScripts) "shellScripts = true"
+  else if (builtin == "telemetry" && !opts.telemetry) "telemetry = true"
+  else null
+
+/// What a config writes to render the Builtins the standard aggregators leave to it.
+local composedBy: Mapping<String, String> = new {
+  ["hk"] = "add `...Builtins.hkFiles(options)` to files"
+  ["mise"] = "add `...Builtins.miseFiles(options)` to files"
+  ["upgrade"] = "add `[\"upgrade-scaffold\"] = Builtins.upgradeWorkflow(options)` to workflows"
+}
+
+/// Whether the config renders something of `builtin`. One with no file of its own is a pin and a hook step in the files of `mise` and `hk`.
+local function inFiles(builtin: String, rendered: Set<String>): Boolean =
+  rendered.contains(builtin)
+    || ((BuiltinTools.table.getOrNull(builtin)?.hooksOnly ?? false) && (rendered.contains("hk") || rendered.contains("mise")))
+
+/// Whether `reviewBot = "auto"` gives this repository pr-agent, which `switchOption` cannot tell.
+local function autoIsPrAgent(opts: Config.Options): Boolean =
+  opts.reviewBot == "auto" && !opts.without.toList().contains("pr-agent") && opts.resolvedReviewBot() == "pr-agent"
+
+/// Every Builtin in name order, with `on` for one the options switch on and the config renders. One that is off has `switchOn`, or `note`
+/// when nothing in the config would switch it on.
+function entries(rendered: Set<String>, opts: Config.Options): List<Dynamic> =
+  Presence.builtinNames.sort().map((builtin) ->
+    let (option = if (builtin == "pr-agent" && autoIsPrAgent(opts)) null else howToSwitchOn(builtin, opts))
+    let (isOn = !ruledOut(builtin, opts) && option == null && inFiles(builtin, rendered))
+    let (how = option ?? (if (isOn || ruledOut(builtin, opts)) null else composedBy.getOrNull(builtin)))
+      new Dynamic {
+        name = builtin
+        summary = summaries[builtin]
+        on = isOn
+        when (how != null) { switchOn = how }
+        when (!isOn && how == null) {
+          note = if (ruledOut(builtin, opts)) "not for a repository with ecosystem = \"\(opts.ecosystem)\"" else "the options leave it on, but this config renders nothing of it"
+        }
+      }
+  )

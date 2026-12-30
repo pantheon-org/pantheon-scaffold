@@ -8,7 +8,7 @@
 # executable: once any version has been installed, mise keeps a `mitts` shim on the PATH, so the shim proves nothing. Pin it
 # in mise.toml to use it; it has no Intel macOS build, so keep the pin lazy:
 #
-#   "github:alex09x/mitts" = { version = "0.6.3", lazy = true, lazy_bins = ["mitts"] }
+#   "github:alex09x/mitts" = { version = "0.6.15", lazy = true, lazy_bins = ["mitts"] }
 set -euo pipefail
 
 if [[ $# -eq 0 ]]; then

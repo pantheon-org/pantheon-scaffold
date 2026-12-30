@@ -1,0 +1,17 @@
+/// The scaffold-first builtin. `Builtins.pkl` re-exports it; import `Builtins.pkl`, not this file.
+///
+/// An agent rule that says to look at what the scaffold offers before adding CI, tooling or scripts, and to propose what is missing (#1106).
+/// Off by default: `options.scaffoldFirst = true` renders it as `.agents/rules/scaffold-first.md`. It names no harness, and the repository
+/// points the ones it uses at the file (docs/workflow-layer.md#the-scaffold-first-builtin).
+@ModuleInfo { minPklVersion = "0.32.0" }
+module pantheon.scaffold.builtins.ScaffoldFirst
+
+import "../../GenFiles.pkl"
+
+/// Where the rule is written: the shared agent rules folder, beside the rule of `rust-idioms`.
+const rulePath: String = ".agents/rules/scaffold-first.md"
+
+/// The rule, written as an owned file: `check` fails when the copy is edited by hand.
+function toolingFiles(): Mapping<String, GenFiles.GenFile> = new {
+  [rulePath] = new GenFiles.GenFile { content = read("assets/scaffold-first.md").text }
+}

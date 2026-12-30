@@ -10,6 +10,7 @@ import "GenFiles.pkl"
 import "Workflows.pkl"
 import "Presence.pkl"
 import "BuiltinTools.pkl"
+import "Catalog.pkl"
 import "Moves.pkl"
 import "WorkflowNames.pkl"
 
@@ -259,6 +260,11 @@ class Options {
   /// Paths the `shellScripts` lint leaves out, such as test fixtures that are bad on purpose. Each is a glob from the root of the
   /// repository, where `**` matches any number of folders: `crates/*/tests/fixtures/**`. Needs `shellScripts`.
   shellScriptsExclude: Listing<String> = new {}
+  /// Whether the repository tells its agents to look here first (the `scaffold-first` toggle, #1106). Renders `.agents/rules/scaffold-first.md`:
+  /// run `pantheon-scaffold builtins` before adding CI, tooling or scripts, switch the Builtin on when there is one, and propose it when there is
+  /// not. It is guidance, not a gate: `localFiles` is what makes `check` fail. The repository points each harness it uses at the file
+  /// (docs/workflow-layer.md#the-scaffold-first-builtin). Off by default: a consumer that does not opt in gets no new file.
+  scaffoldFirst: Boolean = false
   /// Whether the outside projects this repository evaluated are looked at again four times a year (the `evaluated-projects` toggle, #1120).
   /// Renders the `evaluated-projects` workflow and `.github/scripts/evaluated-projects.sh`. An issue that evaluates a project ends with a
   /// `## Reviewed` table, whose last row holds the commit reviewed; the script lists the projects that changed since in one issue, and
@@ -582,6 +588,14 @@ hidden doctor: Dynamic = new Dynamic {
   builtins = Presence.forOptions(module.options).presentFlags
 }
 
+/// What `pantheon-scaffold builtins` lists: every Builtin of this package, what it does, whether it is on here and how to switch it on. Hidden
+/// like `doctor`, so it is not in the contract and changes no rendered file.
+hidden catalog: Dynamic = new Dynamic {
+  // The package:// URI the config amends, or null for a local package.
+  packageUri = if (definingUri.startsWith("package://")) definingUri else null
+  builtins = Catalog.entries(renderedBuiltins, module.options)
+}
+
 /// The Preset files this configuration applies, by path under presets/ or .scaffold/presets/, relative to the config. They are recorded in the contract so the runner can list them,
 /// and hash them as inputs. A file in either folder that no configuration lists is reported as unused.
 presets: Listing<String> = new {}
@@ -725,7 +739,10 @@ local deprecatedOptions: List<Dynamic> = List(
 ).filterNonNull()
 
 /// The tools of the Builtins, those this config renders a file of and those it leaves off (ADR-0049, ADR-0101).
-local toolEntries: List<Dynamic> = BuiltinTools.entries(generated.values.flatMap((f) -> f.builtins).toSet(), options)
+local toolEntries: List<Dynamic> = BuiltinTools.entries(renderedBuiltins, options)
+
+/// The Builtins this config renders a file of.
+local renderedBuiltins: Set<String> = generated.values.flatMap((f) -> f.builtins).toSet()
 
 output {
   renderer = new JsonRenderer { omitNullProperties = true }

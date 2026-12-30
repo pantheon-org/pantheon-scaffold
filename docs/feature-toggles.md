@@ -1,6 +1,6 @@
 # Feature toggles and the files they own
 
-Phase 5. The toggles are the options `skills`, `binary`, `features` and `compositeAction` (decision 74). `options.ecosystem` is not a toggle: it decides which Builtins a repository starts with, and it sets the `binary` and `skills` defaults. This page lists what each one owns, wave by wave as it is built.
+Phase 5. The toggles are the options `skills`, `binary`, `features` and `compositeAction` (decision 74). `options.ecosystem` is not a toggle: it decides which Builtins a repository starts with, and it sets the `binary` and `skills` defaults. This page lists what each one owns, wave by wave as it is built. For the Builtins of the version a repository uses, and which are on, run [`pantheon-scaffold builtins`](builtins.md).
 
 ## Wave A: the verbatim files
 
@@ -56,6 +56,8 @@ The release options are not toggles, and they remove nothing: `releaseShape` (`c
 
 `options.shellScripts` (`false` by default) is the same shape: `true` renders `ci-shell-scripts.yml`, `check-shell-scripts.sh` and `tests/shell/test_helper.bash`, which lint and test the repository's own shell scripts, and adds the `bats` pin and the `lint:shell` and `test:shell` tasks to `.mise.toml`. `options.shellScriptsExclude` names paths the lint leaves out ([workflow-layer.md](workflow-layer.md#the-shell-scripts-builtin)).
 
+`options.scaffoldFirst` (`false` by default) is the same shape: `true` renders `.agents/rules/scaffold-first.md`, an agent rule that says to look at what the scaffold offers before adding CI, tooling or scripts ([workflow-layer.md](workflow-layer.md#the-scaffold-first-builtin)).
+
 `options.evaluatedProjects` (`false` by default) is the same shape: `true` renders `repo-evaluated-projects.yml` and `evaluated-projects.sh`, which list the evaluated outside projects that changed since ([workflow-layer.md](workflow-layer.md#the-evaluated-projects-builtin)).
 
 `options.agentPolicy` (`false` by default) is the same shape: `true` renders `pr-agent-policy.yml`, `pr-agent-policy-trigger.yml`, its two scripts and the policy `.scaffold/agent-policy.conf`, and fails a pull request whose diff touches what the policy flags until it is labelled ([workflow-layer.md](workflow-layer.md#the-agent-policy-builtin)). `options.agentPolicyCommand` (`false` by default) adds a `/approve` comment with which a code owner labels it.
@@ -91,6 +93,22 @@ Checks: `crates/scaffold-package-tests/tests/phase5_toggles.rs` flips each toggl
 The workflow is advisory (`continue-on-error`), runs only for `pull_request` and for comments from the team, skips bots, forks and drafts, and with none of the keys set as a repository secret it posts a notice and stops. A model has 120 seconds to answer. After a timeout pr-agent goes to the next model, and after a rejection, such as a rate limit, it tries the same model up to four more times. The job limit follows the length of the list: 8 minutes for each provider and 5 more, so 45 minutes for the default five and 13 for one. It is a ceiling, and a review normally takes a few minutes. A running review is cancelled only by a newer review request (a pull request event or a team member's `/review`), never by another comment. It sends the pull request diff and metadata to the providers you list, so a private repository should check that with its data protection contact before it sets a key. A person makes every decision about the review. The checks of the list (a model, secret and env that are plain names; no model twice; one env never for two different secrets) are errors at render time, and `crates/scaffold-package-tests/tests/review_bot.rs` covers them.
 
 Every comment names the model and provider that wrote it, a fallback raises a `::warning::`, and so does a run whose review step failed and posted no review: the job stays green, and the warning and the job summary say that no review was made ([workflow-layer.md](workflow-layer.md#built-in-phase-5)). The image is pinned by digest in `pkl/Tools.pkl`, and the pin update workflow does not move it: see "Bumping the pr-agent image" in [release-process.md](release-process.md). This repository sets provider keys, so its own pull requests run the review. pr-agent reads `.pr_agent.toml` from the default branch, so the pull request that adds it does not use it.
+
+### Removing the CodeRabbit app's access
+
+Moving to pr-agent does not stop CodeRabbit. The option decides which files are rendered, and CodeRabbit is a GitHub App: it keeps commenting, with its default settings, until a person removes its access to the repository. Only an owner of the account or organisation can do that.
+
+1. Open the repository on GitHub, signed in as an owner. If you are not an owner, ask one to do this.
+2. Click **Settings** under the name of the repository. If there is no **Settings** tab, you do not have the access this needs.
+3. In the sidebar, under "Integrations", click **GitHub Apps**.
+4. Next to the CodeRabbit app (`coderabbitai`), click **Configure**. This opens the settings of the account or organisation, and GitHub may ask you to confirm your sign-in.
+5. Under "Repository access", check that **Only select repositories** is selected. If **All repositories** is selected, stop: changing it affects every repository, so agree on it with the other owners first.
+6. Remove this repository from the list of selected repositories. Leave the others as they are.
+7. Click **Save**.
+
+It worked when the next pull request gets a review from pr-agent and no new comment from `coderabbitai`. Comments already posted stay. To undo it, follow the same steps and select the repository again. GitHub's own page is [Reviewing and modifying installed GitHub Apps](https://docs.github.com/en/apps/using-github-apps/reviewing-and-modifying-installed-github-apps#modifying-repository-access).
+
+The `pr-agent` workflow reminds you ([#1134](https://github.com/pantheon-org/pantheon-scaffold/issues/1134)). When `coderabbitai` commented on a pull request that pr-agent ran on, and the default branch has no `.coderabbit.yaml`, it files one issue in the repository, `chore(review): remove the CodeRabbit app's access to this repository`, with these steps. It does not repeat an open issue. Close the issue as not planned to keep both bots, and it is never filed again. Once it is completed, only a comment on a pull request opened later files a new one.
 
 ## The dependency updater
 

@@ -27,6 +27,15 @@ the web UI offers the five forms and no blank issue, so an issue cannot be opene
 shape. An agent, a script or a person who needs a body the forms do not fit opens one
 through the API, with the issue skill's headings.
 
+`config.yml` also adds a link, **Propose a Builtin for pantheon-scaffold**, to the "New issue" page of
+every consumer. It opens a sixth form that only this repository has,
+[`propose-builtin.yml`](../.github/ISSUE_TEMPLATE/propose-builtin.yml): the need, the repositories that
+would use it, what was looked at first and an optional link to a local version
+([presets.md](presets.md#preset-builtin-or-a-file-of-your-own)). It sets the type `Question`, so
+`backlog check` asks it for no consumer impact or acceptance criteria. To accept a proposal, set its type to
+`Feature` and add those sections; to refuse it, close it as not planned with the entry of
+`docs/not-doing.yaml`, as [triage.md](../.agents/rules/triage.md) says.
+
 `Bug`, `Feature` and `Task` exist in every account. `Spike`, `Documentation`, `Question` and
 `Dashboard` are this account's own, declared in [`.github/issue-types/types.json`](../.github/issue-types/types.json)
 with the steps to create them in that folder's [README](../.github/issue-types/README.md).

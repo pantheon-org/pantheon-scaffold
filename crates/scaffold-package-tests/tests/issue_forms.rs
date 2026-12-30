@@ -1,4 +1,4 @@
-//! The `issue-forms` builtin: the five forms, the `config.yml` that turns the blank issue off, and the two options.
+//! The `issue-forms` builtin: the five forms, the `config.yml` that turns the blank issue off and links to the form for a new Builtin, and the two options.
 //!
 //! GitHub reads the forms from the default branch and applies them to the web UI only, so the tests pin the file set, the section names that
 //! carry the house shape, and the issue type each form sets. `gh issue create` does not read the forms; `.agents/skills/issue/SKILL.md` says which
@@ -18,6 +18,13 @@ const FORMS: [(&str, &str, &str); 5] = [
     ("documentation.yml", "Documentation", "Documentation"),
     ("question.yml", "Question", "Question"),
 ];
+
+/// The link to pantheon-scaffold's form for a new Builtin, which every repository's `config.yml` carries.
+const LINK: &str = "contact_links:
+  - name: Propose a Builtin for pantheon-scaffold
+    url: https://github.com/pantheon-org/pantheon-scaffold/issues/new?template=propose-builtin.yml
+    about: For a check, workflow or tool that other repositories would use too. Opens a form in the pantheon-scaffold repository.
+";
 
 const DIR: &str = ".github/ISSUE_TEMPLATE/";
 
@@ -43,7 +50,7 @@ fn every_form_and_the_config_that_disables_blank_issues_are_rendered() {
     }
     assert_eq!(
         FULL[&format!("{DIR}config.yml")],
-        "blank_issues_enabled: false\n"
+        format!("blank_issues_enabled: false\n{LINK}")
     );
 }
 
@@ -162,7 +169,7 @@ fn the_blank_issue_is_off_by_default_and_the_option_turns_it_on() {
     let on = with_options("blankIssues = true");
     assert_eq!(
         on[&format!("{DIR}config.yml")],
-        "blank_issues_enabled: true\n"
+        format!("blank_issues_enabled: true\n{LINK}")
     );
 }
 

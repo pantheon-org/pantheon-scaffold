@@ -309,7 +309,7 @@
    ".agnix.toml 644 e073522365c8d01f15e2bd98b7794a6c2c3b1b5553ab73574177e9534fcee5b5",
    ".coderabbit.yaml 644 22fd1418f660a2fcb094ca7a59d91db8d7e2f5319520eacb607f7e762fe35512",
    ".github/ISSUE_TEMPLATE/bug_report.yml 644 cc244f4945f29394808fec030acd52947118d6d9dac3e4b5bbfad6c4f9ced73a",
-   ".github/ISSUE_TEMPLATE/config.yml 644 1f103c6a9dd07cd13a9a6f17ace6b813f47747eb9cb7e00488cb2073caaf91bb",
+   ".github/ISSUE_TEMPLATE/config.yml 644 973bd78e54bf8fb767125d4d78791e189fdcf0500306639f20d4868f2a67b1f5",
    ".github/ISSUE_TEMPLATE/documentation.yml 644 d4385ed0a26fdf13d1665d031ed74dbf951774e091f4a366f7ccfaf8bd46378d",
    ".github/ISSUE_TEMPLATE/enhancement.yml 644 ed18625b9a5ee50cb9c23eedbdfa355b28aae955be09f87e46e7c7cae8d4bb11",
    ".github/ISSUE_TEMPLATE/question.yml 644 7f27af9dbc47783d3e06c472bb1d57b62f3a3bf8970bbd7e07ab2195aa9ce90c",
@@ -347,11 +347,11 @@
    ".github/workflows/scan-secrets.yml 644 5461c063eb2a5a57220da983e14394e2d2ae79721575fcde55dcf1cd34af1e26",
    ".github/zizmor.yml 644 01b2468e95ab0a58803106744ecd7d1151c37b6689a9fa8da0bd54f416bfde34",
    ".gitignore 644 898a16031f748de8b9e9fb24a5177fab2ee8e3bf3c621ad55b36d1e76e7dad65",
-   ".scaffold/manifest.json 644 7bfaedf5ffe637e7e4fcef37c07325c50acedcb44868b73d100880269ca691b4",
+   ".scaffold/manifest.json 644 21ea93cd3aa20393d81e326b1193217d3cc87a5d332c2a0f52775adcc7289238",
    "SECURITY.md 644 bfdfcd56670720216869c2d27071e2e8ed138812609fd1c186db8286c43c65fb",
    "dist-workspace.toml 644 5b343d46b9810d80fc1edc46a6142e8c4de48ebf6340efdf39d265aa17ed9b2b"
   ],
-  "manifest": "7bfaedf5ffe637e7e4fcef37c07325c50acedcb44868b73d100880269ca691b4"
+  "manifest": "21ea93cd3aa20393d81e326b1193217d3cc87a5d332c2a0f52775adcc7289238"
  },
  "fixture-real-workflows-pantheon-agentic-harness-dev-kit": {
   "codes": [
@@ -363,7 +363,7 @@
    ".agnix.toml 644 5f912c994510f95949d76ead4f8deedecb108905ce9d5996f6f9ff621b2ddb02",
    ".coderabbit.yaml 644 5f04a5a80971d60df0a5c149b1a365dd027941e0c96f92bf41b57b163a03d15b",
    ".github/ISSUE_TEMPLATE/bug_report.yml 644 cc244f4945f29394808fec030acd52947118d6d9dac3e4b5bbfad6c4f9ced73a",
-   ".github/ISSUE_TEMPLATE/config.yml 644 1f103c6a9dd07cd13a9a6f17ace6b813f47747eb9cb7e00488cb2073caaf91bb",
+   ".github/ISSUE_TEMPLATE/config.yml 644 973bd78e54bf8fb767125d4d78791e189fdcf0500306639f20d4868f2a67b1f5",
    ".github/ISSUE_TEMPLATE/documentation.yml 644 d4385ed0a26fdf13d1665d031ed74dbf951774e091f4a366f7ccfaf8bd46378d",
    ".github/ISSUE_TEMPLATE/enhancement.yml 644 ed18625b9a5ee50cb9c23eedbdfa355b28aae955be09f87e46e7c7cae8d4bb11",
    ".github/ISSUE_TEMPLATE/question.yml 644 7f27af9dbc47783d3e06c472bb1d57b62f3a3bf8970bbd7e07ab2195aa9ce90c",
@@ -395,10 +395,10 @@
    ".github/workflows/scan-scorecard.yml 644 89adf4d98d4dab3aafd2139f0aefdf9228273c0731df236e7b4d5f4a0ba02017",
    ".github/workflows/scan-secrets.yml 644 5461c063eb2a5a57220da983e14394e2d2ae79721575fcde55dcf1cd34af1e26",
    ".gitignore 644 898a16031f748de8b9e9fb24a5177fab2ee8e3bf3c621ad55b36d1e76e7dad65",
-   ".scaffold/manifest.json 644 d2afad29b89d701df7ea7b348bb799f34f2dcfa251e49f8f61c741fcbc05b233",
+   ".scaffold/manifest.json 644 c62703418426d61d4fea60c8a6db7b4d9a81fb6d9133982e09ddd4b46c42e1ef",
    "SECURITY.md 644 129cf143fd6f8fa6efbb5e6d27e705d0a647dcace442d16e65b4289002ad6f96"
   ],
-  "manifest": "d2afad29b89d701df7ea7b348bb799f34f2dcfa251e49f8f61c741fcbc05b233"
+  "manifest": "c62703418426d61d4fea60c8a6db7b4d9a81fb6d9133982e09ddd4b46c42e1ef"
  },
  "fixture-real-workflows-pantheon-journal": {
   "codes": [
@@ -410,7 +410,7 @@
    ".agnix.toml 644 e073522365c8d01f15e2bd98b7794a6c2c3b1b5553ab73574177e9534fcee5b5",
    ".coderabbit.yaml 644 f1af9672ab01d0d9e91dcf315ff3725d3a12fd27576fdb102abea8e0025b4cff",
    ".github/ISSUE_TEMPLATE/bug_report.yml 644 cc244f4945f29394808fec030acd52947118d6d9dac3e4b5bbfad6c4f9ced73a",
-   ".github/ISSUE_TEMPLATE/config.yml 644 1f103c6a9dd07cd13a9a6f17ace6b813f47747eb9cb7e00488cb2073caaf91bb",
+   ".github/ISSUE_TEMPLATE/config.yml 644 973bd78e54bf8fb767125d4d78791e189fdcf0500306639f20d4868f2a67b1f5",
    ".github/ISSUE_TEMPLATE/documentation.yml 644 d4385ed0a26fdf13d1665d031ed74dbf951774e091f4a366f7ccfaf8bd46378d",
    ".github/ISSUE_TEMPLATE/enhancement.yml 644 ed18625b9a5ee50cb9c23eedbdfa355b28aae955be09f87e46e7c7cae8d4bb11",
    ".github/ISSUE_TEMPLATE/question.yml 644 7f27af9dbc47783d3e06c472bb1d57b62f3a3bf8970bbd7e07ab2195aa9ce90c",
@@ -448,11 +448,11 @@
    ".github/workflows/scan-secrets.yml 644 5461c063eb2a5a57220da983e14394e2d2ae79721575fcde55dcf1cd34af1e26",
    ".github/zizmor.yml 644 01b2468e95ab0a58803106744ecd7d1151c37b6689a9fa8da0bd54f416bfde34",
    ".gitignore 644 898a16031f748de8b9e9fb24a5177fab2ee8e3bf3c621ad55b36d1e76e7dad65",
-   ".scaffold/manifest.json 644 93dba71bef766ef2f88aec7fe8172370d68135c8a30331555ddb683353092214",
+   ".scaffold/manifest.json 644 645efc58b3a8eb19ca40d7a53f42657169eaab96a7ff4b3ff8df2820c20a41ea",
    "SECURITY.md 644 58f5450cfe32b7d30b0dfb0e7a0f939584b6194caf7ca1bb9483ba343f9bacee",
    "dist-workspace.toml 644 5b343d46b9810d80fc1edc46a6142e8c4de48ebf6340efdf39d265aa17ed9b2b"
   ],
-  "manifest": "93dba71bef766ef2f88aec7fe8172370d68135c8a30331555ddb683353092214"
+  "manifest": "645efc58b3a8eb19ca40d7a53f42657169eaab96a7ff4b3ff8df2820c20a41ea"
  },
  "fixture-real-workflows-pantheon-skill-auditor": {
   "codes": [
@@ -464,7 +464,7 @@
    ".agnix.toml 644 e073522365c8d01f15e2bd98b7794a6c2c3b1b5553ab73574177e9534fcee5b5",
    ".coderabbit.yaml 644 4083af3a5d26d4738cc1ad9e451e58ec544cf4685bcaf1c219bf52a9f4243276",
    ".github/ISSUE_TEMPLATE/bug_report.yml 644 cc244f4945f29394808fec030acd52947118d6d9dac3e4b5bbfad6c4f9ced73a",
-   ".github/ISSUE_TEMPLATE/config.yml 644 1f103c6a9dd07cd13a9a6f17ace6b813f47747eb9cb7e00488cb2073caaf91bb",
+   ".github/ISSUE_TEMPLATE/config.yml 644 973bd78e54bf8fb767125d4d78791e189fdcf0500306639f20d4868f2a67b1f5",
    ".github/ISSUE_TEMPLATE/documentation.yml 644 d4385ed0a26fdf13d1665d031ed74dbf951774e091f4a366f7ccfaf8bd46378d",
    ".github/ISSUE_TEMPLATE/enhancement.yml 644 ed18625b9a5ee50cb9c23eedbdfa355b28aae955be09f87e46e7c7cae8d4bb11",
    ".github/ISSUE_TEMPLATE/question.yml 644 7f27af9dbc47783d3e06c472bb1d57b62f3a3bf8970bbd7e07ab2195aa9ce90c",
@@ -502,11 +502,11 @@
    ".github/workflows/scan-secrets.yml 644 5461c063eb2a5a57220da983e14394e2d2ae79721575fcde55dcf1cd34af1e26",
    ".github/zizmor.yml 644 c6d5c745b3513fb1438711f41a11380a5496469abd26de94dc2311e01ee66fac",
    ".gitignore 644 898a16031f748de8b9e9fb24a5177fab2ee8e3bf3c621ad55b36d1e76e7dad65",
-   ".scaffold/manifest.json 644 8437eb443f95fb198593152f96e3d7321fead1d8b9a319b38ca8cc6d20c6863d",
+   ".scaffold/manifest.json 644 4f68aa685da805f3542ba27243f3a8057f830b991e0647e4093d84cb4c2e36b0",
    "SECURITY.md 644 cc25720faf090cfbbb467a075a34a9a43d8c3f044cc6e082a65c6308a8fe2487",
    "dist-workspace.toml 644 5b343d46b9810d80fc1edc46a6142e8c4de48ebf6340efdf39d265aa17ed9b2b"
   ],
-  "manifest": "8437eb443f95fb198593152f96e3d7321fead1d8b9a319b38ca8cc6d20c6863d"
+  "manifest": "4f68aa685da805f3542ba27243f3a8057f830b991e0647e4093d84cb4c2e36b0"
  },
  "fixture-slice": {
   "codes": [
@@ -733,7 +733,7 @@
   ],
   "files": [
    ".github/ISSUE_TEMPLATE/bug_report.yml 644 cc244f4945f29394808fec030acd52947118d6d9dac3e4b5bbfad6c4f9ced73a",
-   ".github/ISSUE_TEMPLATE/config.yml 644 1f103c6a9dd07cd13a9a6f17ace6b813f47747eb9cb7e00488cb2073caaf91bb",
+   ".github/ISSUE_TEMPLATE/config.yml 644 973bd78e54bf8fb767125d4d78791e189fdcf0500306639f20d4868f2a67b1f5",
    ".github/ISSUE_TEMPLATE/documentation.yml 644 d4385ed0a26fdf13d1665d031ed74dbf951774e091f4a366f7ccfaf8bd46378d",
    ".github/ISSUE_TEMPLATE/enhancement.yml 644 ed18625b9a5ee50cb9c23eedbdfa355b28aae955be09f87e46e7c7cae8d4bb11",
    ".github/ISSUE_TEMPLATE/question.yml 644 7f27af9dbc47783d3e06c472bb1d57b62f3a3bf8970bbd7e07ab2195aa9ce90c",
@@ -752,9 +752,9 @@
    ".github/workflows/release-automerge.yml 644 a32d09fdd9777f65d225d59690226a842461a28dcab48aca76da5bdb1c3a58dc",
    ".github/workflows/repo-sync-labels.yml 644 443f7deaf3b0496a5db89cb20f31b976015b82aa068b8abe3927b0f0b5a037d3",
    ".github/workflows/scan-plumber.yml 644 b531bdd35d9cb1bee4232e45ce4796928bcfacba3ad30ce503fa6cd334bed9e6",
-   ".scaffold/manifest.json 644 8ad372f49262ece1666fa629adb296bd4cc43639d0186315a6f3e8e7489dd580"
+   ".scaffold/manifest.json 644 f1b804ae0f41851eb7f56dcb9c7eb08222075a21cb674863079bef03a2233808"
   ],
-  "manifest": "8ad372f49262ece1666fa629adb296bd4cc43639d0186315a6f3e8e7489dd580"
+  "manifest": "f1b804ae0f41851eb7f56dcb9c7eb08222075a21cb674863079bef03a2233808"
  },
  "fixture-workflows-b-auditor": {
   "codes": [
@@ -830,7 +830,7 @@
    ".agnix.toml 644 e073522365c8d01f15e2bd98b7794a6c2c3b1b5553ab73574177e9534fcee5b5",
    ".claude/settings.json 644 90d8f96f0c1a1a3bbf0142b85b941c1e5a022e490f608033fe57c40575f992ad",
    ".github/ISSUE_TEMPLATE/bug_report.yml 644 cc244f4945f29394808fec030acd52947118d6d9dac3e4b5bbfad6c4f9ced73a",
-   ".github/ISSUE_TEMPLATE/config.yml 644 1f103c6a9dd07cd13a9a6f17ace6b813f47747eb9cb7e00488cb2073caaf91bb",
+   ".github/ISSUE_TEMPLATE/config.yml 644 973bd78e54bf8fb767125d4d78791e189fdcf0500306639f20d4868f2a67b1f5",
    ".github/ISSUE_TEMPLATE/documentation.yml 644 d4385ed0a26fdf13d1665d031ed74dbf951774e091f4a366f7ccfaf8bd46378d",
    ".github/ISSUE_TEMPLATE/enhancement.yml 644 ed18625b9a5ee50cb9c23eedbdfa355b28aae955be09f87e46e7c7cae8d4bb11",
    ".github/ISSUE_TEMPLATE/question.yml 644 7f27af9dbc47783d3e06c472bb1d57b62f3a3bf8970bbd7e07ab2195aa9ce90c",
@@ -902,7 +902,7 @@
    ".mise.toml 644 9d4868ae6867c959821c078baa9f914c2c3ad1d0d08d06633a225402e1204147",
    ".pr_agent.toml 644 bc24a3a4c09fa14723c93a1fa0213f331f8cf2e8dfa806b5fde7ee1161da405d",
    ".rumdl.toml 644 39671d5669de7634568b7877f296f90629936662c2e1a6f892a7f591ea358599",
-   ".scaffold/manifest.json 644 e44fdd6305f60605e3be172c7de1ef1d519f5944b479a488a30e322344066742",
+   ".scaffold/manifest.json 644 d5e99d5266822132789a14d94c98577542440753205b262539a20e5fd7e11c2a",
    ".scaffold/mise/.mise/locks/npm-aislop/0.25.1~47cfe087/aube-lock.yaml 644 90e7a18e3ade11343df490b581048c914a9709211253cfa86f6d89ea16ff7714",
    ".scaffold/mise/.mise/locks/npm-aislop/0.25.1~47cfe087/package.json 644 987bb409e3bc7434bbb7617a6a3fad115c55a1d4888ee2191c3e76b2e799fdc9",
    ".scaffold/mise/.mise/locks/npm-ctxharness/0.6.0/aube-lock.yaml 644 9675b75663801eac3573b2460c4e261f6067c0fb0c77b6f0eb42e0c3895176f6",
@@ -915,7 +915,7 @@
    "mise.toml 644 fe5557905fbc105ed25abaec255af1405e686cfd1476ce3a1524a9f528775c04",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "e44fdd6305f60605e3be172c7de1ef1d519f5944b479a488a30e322344066742"
+  "manifest": "d5e99d5266822132789a14d94c98577542440753205b262539a20e5fd7e11c2a"
  },
  "m-skills-false-binary-false-composite-false-features-all": {
   "codes": [
@@ -927,7 +927,7 @@
    ".agnix.toml 644 5f912c994510f95949d76ead4f8deedecb108905ce9d5996f6f9ff621b2ddb02",
    ".claude/settings.json 644 90d8f96f0c1a1a3bbf0142b85b941c1e5a022e490f608033fe57c40575f992ad",
    ".github/ISSUE_TEMPLATE/bug_report.yml 644 cc244f4945f29394808fec030acd52947118d6d9dac3e4b5bbfad6c4f9ced73a",
-   ".github/ISSUE_TEMPLATE/config.yml 644 1f103c6a9dd07cd13a9a6f17ace6b813f47747eb9cb7e00488cb2073caaf91bb",
+   ".github/ISSUE_TEMPLATE/config.yml 644 973bd78e54bf8fb767125d4d78791e189fdcf0500306639f20d4868f2a67b1f5",
    ".github/ISSUE_TEMPLATE/documentation.yml 644 d4385ed0a26fdf13d1665d031ed74dbf951774e091f4a366f7ccfaf8bd46378d",
    ".github/ISSUE_TEMPLATE/enhancement.yml 644 ed18625b9a5ee50cb9c23eedbdfa355b28aae955be09f87e46e7c7cae8d4bb11",
    ".github/ISSUE_TEMPLATE/question.yml 644 7f27af9dbc47783d3e06c472bb1d57b62f3a3bf8970bbd7e07ab2195aa9ce90c",
@@ -993,7 +993,7 @@
    ".mise.toml 644 9d4868ae6867c959821c078baa9f914c2c3ad1d0d08d06633a225402e1204147",
    ".pr_agent.toml 644 e38932445687cffcf5d465bf8c86d8887d21e5c835524b340ac15ad06c14d61e",
    ".rumdl.toml 644 39671d5669de7634568b7877f296f90629936662c2e1a6f892a7f591ea358599",
-   ".scaffold/manifest.json 644 fc8267871a13f68daa2f630825a050b75df41d09d1d4a51ead6eb01a52dc3d50",
+   ".scaffold/manifest.json 644 2719275a7639517322da8af4b68503906949992ffc2d2325c96ae4266cdd045b",
    ".scaffold/mise/.mise/locks/npm-aislop/0.25.1~47cfe087/aube-lock.yaml 644 90e7a18e3ade11343df490b581048c914a9709211253cfa86f6d89ea16ff7714",
    ".scaffold/mise/.mise/locks/npm-aislop/0.25.1~47cfe087/package.json 644 987bb409e3bc7434bbb7617a6a3fad115c55a1d4888ee2191c3e76b2e799fdc9",
    ".scaffold/mise/.mise/locks/npm-ctxharness/0.6.0/aube-lock.yaml 644 9675b75663801eac3573b2460c4e261f6067c0fb0c77b6f0eb42e0c3895176f6",
@@ -1005,7 +1005,7 @@
    "mise.toml 644 fe5557905fbc105ed25abaec255af1405e686cfd1476ce3a1524a9f528775c04",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "fc8267871a13f68daa2f630825a050b75df41d09d1d4a51ead6eb01a52dc3d50"
+  "manifest": "2719275a7639517322da8af4b68503906949992ffc2d2325c96ae4266cdd045b"
  },
  "m-skills-false-binary-false-composite-false-features-default": {
   "codes": [
@@ -1017,7 +1017,7 @@
    ".agnix.toml 644 5f912c994510f95949d76ead4f8deedecb108905ce9d5996f6f9ff621b2ddb02",
    ".claude/settings.json 644 90d8f96f0c1a1a3bbf0142b85b941c1e5a022e490f608033fe57c40575f992ad",
    ".github/ISSUE_TEMPLATE/bug_report.yml 644 cc244f4945f29394808fec030acd52947118d6d9dac3e4b5bbfad6c4f9ced73a",
-   ".github/ISSUE_TEMPLATE/config.yml 644 1f103c6a9dd07cd13a9a6f17ace6b813f47747eb9cb7e00488cb2073caaf91bb",
+   ".github/ISSUE_TEMPLATE/config.yml 644 973bd78e54bf8fb767125d4d78791e189fdcf0500306639f20d4868f2a67b1f5",
    ".github/ISSUE_TEMPLATE/documentation.yml 644 d4385ed0a26fdf13d1665d031ed74dbf951774e091f4a366f7ccfaf8bd46378d",
    ".github/ISSUE_TEMPLATE/enhancement.yml 644 ed18625b9a5ee50cb9c23eedbdfa355b28aae955be09f87e46e7c7cae8d4bb11",
    ".github/ISSUE_TEMPLATE/question.yml 644 7f27af9dbc47783d3e06c472bb1d57b62f3a3bf8970bbd7e07ab2195aa9ce90c",
@@ -1083,7 +1083,7 @@
    ".mise.toml 644 9d4868ae6867c959821c078baa9f914c2c3ad1d0d08d06633a225402e1204147",
    ".pr_agent.toml 644 e38932445687cffcf5d465bf8c86d8887d21e5c835524b340ac15ad06c14d61e",
    ".rumdl.toml 644 39671d5669de7634568b7877f296f90629936662c2e1a6f892a7f591ea358599",
-   ".scaffold/manifest.json 644 2a22198df67626ca2c919dd94b221135d1fdf9498e8cce8fb581cdfccfae3c03",
+   ".scaffold/manifest.json 644 c0df9909779dd1152a360463fae388181a66f05106ab3dc6b02c890774bffbe4",
    ".scaffold/mise/.mise/locks/npm-aislop/0.25.1~47cfe087/aube-lock.yaml 644 90e7a18e3ade11343df490b581048c914a9709211253cfa86f6d89ea16ff7714",
    ".scaffold/mise/.mise/locks/npm-aislop/0.25.1~47cfe087/package.json 644 987bb409e3bc7434bbb7617a6a3fad115c55a1d4888ee2191c3e76b2e799fdc9",
    ".scaffold/mise/.mise/locks/npm-ctxharness/0.6.0/aube-lock.yaml 644 9675b75663801eac3573b2460c4e261f6067c0fb0c77b6f0eb42e0c3895176f6",
@@ -1095,7 +1095,7 @@
    "mise.toml 644 fe5557905fbc105ed25abaec255af1405e686cfd1476ce3a1524a9f528775c04",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "2a22198df67626ca2c919dd94b221135d1fdf9498e8cce8fb581cdfccfae3c03"
+  "manifest": "c0df9909779dd1152a360463fae388181a66f05106ab3dc6b02c890774bffbe4"
  },
  "m-skills-false-binary-false-composite-true-features-all": {
   "codes": [
@@ -1107,7 +1107,7 @@
    ".agnix.toml 644 5f912c994510f95949d76ead4f8deedecb108905ce9d5996f6f9ff621b2ddb02",
    ".claude/settings.json 644 90d8f96f0c1a1a3bbf0142b85b941c1e5a022e490f608033fe57c40575f992ad",
    ".github/ISSUE_TEMPLATE/bug_report.yml 644 cc244f4945f29394808fec030acd52947118d6d9dac3e4b5bbfad6c4f9ced73a",
-   ".github/ISSUE_TEMPLATE/config.yml 644 1f103c6a9dd07cd13a9a6f17ace6b813f47747eb9cb7e00488cb2073caaf91bb",
+   ".github/ISSUE_TEMPLATE/config.yml 644 973bd78e54bf8fb767125d4d78791e189fdcf0500306639f20d4868f2a67b1f5",
    ".github/ISSUE_TEMPLATE/documentation.yml 644 d4385ed0a26fdf13d1665d031ed74dbf951774e091f4a366f7ccfaf8bd46378d",
    ".github/ISSUE_TEMPLATE/enhancement.yml 644 ed18625b9a5ee50cb9c23eedbdfa355b28aae955be09f87e46e7c7cae8d4bb11",
    ".github/ISSUE_TEMPLATE/question.yml 644 7f27af9dbc47783d3e06c472bb1d57b62f3a3bf8970bbd7e07ab2195aa9ce90c",
@@ -1173,7 +1173,7 @@
    ".mise.toml 644 9d4868ae6867c959821c078baa9f914c2c3ad1d0d08d06633a225402e1204147",
    ".pr_agent.toml 644 e38932445687cffcf5d465bf8c86d8887d21e5c835524b340ac15ad06c14d61e",
    ".rumdl.toml 644 39671d5669de7634568b7877f296f90629936662c2e1a6f892a7f591ea358599",
-   ".scaffold/manifest.json 644 8db48849023f593d6beaaa92b53308d77d79278c64d78a06bd60b0b577cc8d1f",
+   ".scaffold/manifest.json 644 c68c56506931687e1b5ed84341fd3534dd5ed447c404ba11134d20e9688b328e",
    ".scaffold/mise/.mise/locks/npm-aislop/0.25.1~47cfe087/aube-lock.yaml 644 90e7a18e3ade11343df490b581048c914a9709211253cfa86f6d89ea16ff7714",
    ".scaffold/mise/.mise/locks/npm-aislop/0.25.1~47cfe087/package.json 644 987bb409e3bc7434bbb7617a6a3fad115c55a1d4888ee2191c3e76b2e799fdc9",
    ".scaffold/mise/.mise/locks/npm-ctxharness/0.6.0/aube-lock.yaml 644 9675b75663801eac3573b2460c4e261f6067c0fb0c77b6f0eb42e0c3895176f6",
@@ -1185,7 +1185,7 @@
    "mise.toml 644 fe5557905fbc105ed25abaec255af1405e686cfd1476ce3a1524a9f528775c04",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "8db48849023f593d6beaaa92b53308d77d79278c64d78a06bd60b0b577cc8d1f"
+  "manifest": "c68c56506931687e1b5ed84341fd3534dd5ed447c404ba11134d20e9688b328e"
  },
  "m-skills-false-binary-false-composite-true-features-default": {
   "codes": [
@@ -1197,7 +1197,7 @@
    ".agnix.toml 644 5f912c994510f95949d76ead4f8deedecb108905ce9d5996f6f9ff621b2ddb02",
    ".claude/settings.json 644 90d8f96f0c1a1a3bbf0142b85b941c1e5a022e490f608033fe57c40575f992ad",
    ".github/ISSUE_TEMPLATE/bug_report.yml 644 cc244f4945f29394808fec030acd52947118d6d9dac3e4b5bbfad6c4f9ced73a",
-   ".github/ISSUE_TEMPLATE/config.yml 644 1f103c6a9dd07cd13a9a6f17ace6b813f47747eb9cb7e00488cb2073caaf91bb",
+   ".github/ISSUE_TEMPLATE/config.yml 644 973bd78e54bf8fb767125d4d78791e189fdcf0500306639f20d4868f2a67b1f5",
    ".github/ISSUE_TEMPLATE/documentation.yml 644 d4385ed0a26fdf13d1665d031ed74dbf951774e091f4a366f7ccfaf8bd46378d",
    ".github/ISSUE_TEMPLATE/enhancement.yml 644 ed18625b9a5ee50cb9c23eedbdfa355b28aae955be09f87e46e7c7cae8d4bb11",
    ".github/ISSUE_TEMPLATE/question.yml 644 7f27af9dbc47783d3e06c472bb1d57b62f3a3bf8970bbd7e07ab2195aa9ce90c",
@@ -1263,7 +1263,7 @@
    ".mise.toml 644 9d4868ae6867c959821c078baa9f914c2c3ad1d0d08d06633a225402e1204147",
    ".pr_agent.toml 644 e38932445687cffcf5d465bf8c86d8887d21e5c835524b340ac15ad06c14d61e",
    ".rumdl.toml 644 39671d5669de7634568b7877f296f90629936662c2e1a6f892a7f591ea358599",
-   ".scaffold/manifest.json 644 1afea8fd4575f9be0f0fd34d4d4b2243c4d28e4033d965f3c5b5c42369c80f00",
+   ".scaffold/manifest.json 644 88ce36570120d997df15f441042dd753da755915844cfc38b6f97c13e1db2a35",
    ".scaffold/mise/.mise/locks/npm-aislop/0.25.1~47cfe087/aube-lock.yaml 644 90e7a18e3ade11343df490b581048c914a9709211253cfa86f6d89ea16ff7714",
    ".scaffold/mise/.mise/locks/npm-aislop/0.25.1~47cfe087/package.json 644 987bb409e3bc7434bbb7617a6a3fad115c55a1d4888ee2191c3e76b2e799fdc9",
    ".scaffold/mise/.mise/locks/npm-ctxharness/0.6.0/aube-lock.yaml 644 9675b75663801eac3573b2460c4e261f6067c0fb0c77b6f0eb42e0c3895176f6",
@@ -1275,7 +1275,7 @@
    "mise.toml 644 fe5557905fbc105ed25abaec255af1405e686cfd1476ce3a1524a9f528775c04",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "1afea8fd4575f9be0f0fd34d4d4b2243c4d28e4033d965f3c5b5c42369c80f00"
+  "manifest": "88ce36570120d997df15f441042dd753da755915844cfc38b6f97c13e1db2a35"
  },
  "m-skills-false-binary-true-composite-false-features-all": {
   "codes": [
@@ -1287,7 +1287,7 @@
    ".agnix.toml 644 5f912c994510f95949d76ead4f8deedecb108905ce9d5996f6f9ff621b2ddb02",
    ".claude/settings.json 644 90d8f96f0c1a1a3bbf0142b85b941c1e5a022e490f608033fe57c40575f992ad",
    ".github/ISSUE_TEMPLATE/bug_report.yml 644 cc244f4945f29394808fec030acd52947118d6d9dac3e4b5bbfad6c4f9ced73a",
-   ".github/ISSUE_TEMPLATE/config.yml 644 1f103c6a9dd07cd13a9a6f17ace6b813f47747eb9cb7e00488cb2073caaf91bb",
+   ".github/ISSUE_TEMPLATE/config.yml 644 973bd78e54bf8fb767125d4d78791e189fdcf0500306639f20d4868f2a67b1f5",
    ".github/ISSUE_TEMPLATE/documentation.yml 644 d4385ed0a26fdf13d1665d031ed74dbf951774e091f4a366f7ccfaf8bd46378d",
    ".github/ISSUE_TEMPLATE/enhancement.yml 644 ed18625b9a5ee50cb9c23eedbdfa355b28aae955be09f87e46e7c7cae8d4bb11",
    ".github/ISSUE_TEMPLATE/question.yml 644 7f27af9dbc47783d3e06c472bb1d57b62f3a3bf8970bbd7e07ab2195aa9ce90c",
@@ -1358,7 +1358,7 @@
    ".mise.toml 644 9d4868ae6867c959821c078baa9f914c2c3ad1d0d08d06633a225402e1204147",
    ".pr_agent.toml 644 e38932445687cffcf5d465bf8c86d8887d21e5c835524b340ac15ad06c14d61e",
    ".rumdl.toml 644 39671d5669de7634568b7877f296f90629936662c2e1a6f892a7f591ea358599",
-   ".scaffold/manifest.json 644 07880c18902162c4c85e8b438bb0ad9c4394d15692358286ffdb860d1378b460",
+   ".scaffold/manifest.json 644 6d35c52998ea21f2e0145a18d58e30e99da96d191740cdcecb4b5ae33f3f4e5f",
    ".scaffold/mise/.mise/locks/npm-aislop/0.25.1~47cfe087/aube-lock.yaml 644 90e7a18e3ade11343df490b581048c914a9709211253cfa86f6d89ea16ff7714",
    ".scaffold/mise/.mise/locks/npm-aislop/0.25.1~47cfe087/package.json 644 987bb409e3bc7434bbb7617a6a3fad115c55a1d4888ee2191c3e76b2e799fdc9",
    ".scaffold/mise/.mise/locks/npm-ctxharness/0.6.0/aube-lock.yaml 644 9675b75663801eac3573b2460c4e261f6067c0fb0c77b6f0eb42e0c3895176f6",
@@ -1371,7 +1371,7 @@
    "mise.toml 644 fe5557905fbc105ed25abaec255af1405e686cfd1476ce3a1524a9f528775c04",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "07880c18902162c4c85e8b438bb0ad9c4394d15692358286ffdb860d1378b460"
+  "manifest": "6d35c52998ea21f2e0145a18d58e30e99da96d191740cdcecb4b5ae33f3f4e5f"
  },
  "m-skills-false-binary-true-composite-false-features-default": {
   "codes": [
@@ -1383,7 +1383,7 @@
    ".agnix.toml 644 5f912c994510f95949d76ead4f8deedecb108905ce9d5996f6f9ff621b2ddb02",
    ".claude/settings.json 644 90d8f96f0c1a1a3bbf0142b85b941c1e5a022e490f608033fe57c40575f992ad",
    ".github/ISSUE_TEMPLATE/bug_report.yml 644 cc244f4945f29394808fec030acd52947118d6d9dac3e4b5bbfad6c4f9ced73a",
-   ".github/ISSUE_TEMPLATE/config.yml 644 1f103c6a9dd07cd13a9a6f17ace6b813f47747eb9cb7e00488cb2073caaf91bb",
+   ".github/ISSUE_TEMPLATE/config.yml 644 973bd78e54bf8fb767125d4d78791e189fdcf0500306639f20d4868f2a67b1f5",
    ".github/ISSUE_TEMPLATE/documentation.yml 644 d4385ed0a26fdf13d1665d031ed74dbf951774e091f4a366f7ccfaf8bd46378d",
    ".github/ISSUE_TEMPLATE/enhancement.yml 644 ed18625b9a5ee50cb9c23eedbdfa355b28aae955be09f87e46e7c7cae8d4bb11",
    ".github/ISSUE_TEMPLATE/question.yml 644 7f27af9dbc47783d3e06c472bb1d57b62f3a3bf8970bbd7e07ab2195aa9ce90c",
@@ -1454,7 +1454,7 @@
    ".mise.toml 644 9d4868ae6867c959821c078baa9f914c2c3ad1d0d08d06633a225402e1204147",
    ".pr_agent.toml 644 e38932445687cffcf5d465bf8c86d8887d21e5c835524b340ac15ad06c14d61e",
    ".rumdl.toml 644 39671d5669de7634568b7877f296f90629936662c2e1a6f892a7f591ea358599",
-   ".scaffold/manifest.json 644 934818df0d784db9002e5d64b746fb317ac995b17c3609b8c8bf4c068ba1aa73",
+   ".scaffold/manifest.json 644 c6dfd878c2ee65c7ce7b727dcaacaf5a5c078d8d59ae7ef7ad7001d563e1a2fc",
    ".scaffold/mise/.mise/locks/npm-aislop/0.25.1~47cfe087/aube-lock.yaml 644 90e7a18e3ade11343df490b581048c914a9709211253cfa86f6d89ea16ff7714",
    ".scaffold/mise/.mise/locks/npm-aislop/0.25.1~47cfe087/package.json 644 987bb409e3bc7434bbb7617a6a3fad115c55a1d4888ee2191c3e76b2e799fdc9",
    ".scaffold/mise/.mise/locks/npm-ctxharness/0.6.0/aube-lock.yaml 644 9675b75663801eac3573b2460c4e261f6067c0fb0c77b6f0eb42e0c3895176f6",
@@ -1467,7 +1467,7 @@
    "mise.toml 644 fe5557905fbc105ed25abaec255af1405e686cfd1476ce3a1524a9f528775c04",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "934818df0d784db9002e5d64b746fb317ac995b17c3609b8c8bf4c068ba1aa73"
+  "manifest": "c6dfd878c2ee65c7ce7b727dcaacaf5a5c078d8d59ae7ef7ad7001d563e1a2fc"
  },
  "m-skills-false-binary-true-composite-true-features-all": {
   "codes": [
@@ -1479,7 +1479,7 @@
    ".agnix.toml 644 5f912c994510f95949d76ead4f8deedecb108905ce9d5996f6f9ff621b2ddb02",
    ".claude/settings.json 644 90d8f96f0c1a1a3bbf0142b85b941c1e5a022e490f608033fe57c40575f992ad",
    ".github/ISSUE_TEMPLATE/bug_report.yml 644 cc244f4945f29394808fec030acd52947118d6d9dac3e4b5bbfad6c4f9ced73a",
-   ".github/ISSUE_TEMPLATE/config.yml 644 1f103c6a9dd07cd13a9a6f17ace6b813f47747eb9cb7e00488cb2073caaf91bb",
+   ".github/ISSUE_TEMPLATE/config.yml 644 973bd78e54bf8fb767125d4d78791e189fdcf0500306639f20d4868f2a67b1f5",
    ".github/ISSUE_TEMPLATE/documentation.yml 644 d4385ed0a26fdf13d1665d031ed74dbf951774e091f4a366f7ccfaf8bd46378d",
    ".github/ISSUE_TEMPLATE/enhancement.yml 644 ed18625b9a5ee50cb9c23eedbdfa355b28aae955be09f87e46e7c7cae8d4bb11",
    ".github/ISSUE_TEMPLATE/question.yml 644 7f27af9dbc47783d3e06c472bb1d57b62f3a3bf8970bbd7e07ab2195aa9ce90c",
@@ -1550,7 +1550,7 @@
    ".mise.toml 644 9d4868ae6867c959821c078baa9f914c2c3ad1d0d08d06633a225402e1204147",
    ".pr_agent.toml 644 e38932445687cffcf5d465bf8c86d8887d21e5c835524b340ac15ad06c14d61e",
    ".rumdl.toml 644 39671d5669de7634568b7877f296f90629936662c2e1a6f892a7f591ea358599",
-   ".scaffold/manifest.json 644 a8847cd6633c3d22a6fc106219b1a2cee613f5b94927fd23dd8c3dc71c2caebd",
+   ".scaffold/manifest.json 644 3314d070967ee8d7a064338696c267c70dd4c61f182404aa36a8c4996ec0b0d0",
    ".scaffold/mise/.mise/locks/npm-aislop/0.25.1~47cfe087/aube-lock.yaml 644 90e7a18e3ade11343df490b581048c914a9709211253cfa86f6d89ea16ff7714",
    ".scaffold/mise/.mise/locks/npm-aislop/0.25.1~47cfe087/package.json 644 987bb409e3bc7434bbb7617a6a3fad115c55a1d4888ee2191c3e76b2e799fdc9",
    ".scaffold/mise/.mise/locks/npm-ctxharness/0.6.0/aube-lock.yaml 644 9675b75663801eac3573b2460c4e261f6067c0fb0c77b6f0eb42e0c3895176f6",
@@ -1563,7 +1563,7 @@
    "mise.toml 644 fe5557905fbc105ed25abaec255af1405e686cfd1476ce3a1524a9f528775c04",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "a8847cd6633c3d22a6fc106219b1a2cee613f5b94927fd23dd8c3dc71c2caebd"
+  "manifest": "3314d070967ee8d7a064338696c267c70dd4c61f182404aa36a8c4996ec0b0d0"
  },
  "m-skills-false-binary-true-composite-true-features-default": {
   "codes": [
@@ -1575,7 +1575,7 @@
    ".agnix.toml 644 5f912c994510f95949d76ead4f8deedecb108905ce9d5996f6f9ff621b2ddb02",
    ".claude/settings.json 644 90d8f96f0c1a1a3bbf0142b85b941c1e5a022e490f608033fe57c40575f992ad",
    ".github/ISSUE_TEMPLATE/bug_report.yml 644 cc244f4945f29394808fec030acd52947118d6d9dac3e4b5bbfad6c4f9ced73a",
-   ".github/ISSUE_TEMPLATE/config.yml 644 1f103c6a9dd07cd13a9a6f17ace6b813f47747eb9cb7e00488cb2073caaf91bb",
+   ".github/ISSUE_TEMPLATE/config.yml 644 973bd78e54bf8fb767125d4d78791e189fdcf0500306639f20d4868f2a67b1f5",
    ".github/ISSUE_TEMPLATE/documentation.yml 644 d4385ed0a26fdf13d1665d031ed74dbf951774e091f4a366f7ccfaf8bd46378d",
    ".github/ISSUE_TEMPLATE/enhancement.yml 644 ed18625b9a5ee50cb9c23eedbdfa355b28aae955be09f87e46e7c7cae8d4bb11",
    ".github/ISSUE_TEMPLATE/question.yml 644 7f27af9dbc47783d3e06c472bb1d57b62f3a3bf8970bbd7e07ab2195aa9ce90c",
@@ -1646,7 +1646,7 @@
    ".mise.toml 644 9d4868ae6867c959821c078baa9f914c2c3ad1d0d08d06633a225402e1204147",
    ".pr_agent.toml 644 e38932445687cffcf5d465bf8c86d8887d21e5c835524b340ac15ad06c14d61e",
    ".rumdl.toml 644 39671d5669de7634568b7877f296f90629936662c2e1a6f892a7f591ea358599",
-   ".scaffold/manifest.json 644 49d5e389e9af057511405f02c61f97eddc5be725e9a85fe33a867cb7fb5edabc",
+   ".scaffold/manifest.json 644 0f6ac1a70aab8b39764c8ef552f9b2c785f0da9f4a8d5cc1bea8970c718d1f1f",
    ".scaffold/mise/.mise/locks/npm-aislop/0.25.1~47cfe087/aube-lock.yaml 644 90e7a18e3ade11343df490b581048c914a9709211253cfa86f6d89ea16ff7714",
    ".scaffold/mise/.mise/locks/npm-aislop/0.25.1~47cfe087/package.json 644 987bb409e3bc7434bbb7617a6a3fad115c55a1d4888ee2191c3e76b2e799fdc9",
    ".scaffold/mise/.mise/locks/npm-ctxharness/0.6.0/aube-lock.yaml 644 9675b75663801eac3573b2460c4e261f6067c0fb0c77b6f0eb42e0c3895176f6",
@@ -1659,7 +1659,7 @@
    "mise.toml 644 fe5557905fbc105ed25abaec255af1405e686cfd1476ce3a1524a9f528775c04",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "49d5e389e9af057511405f02c61f97eddc5be725e9a85fe33a867cb7fb5edabc"
+  "manifest": "0f6ac1a70aab8b39764c8ef552f9b2c785f0da9f4a8d5cc1bea8970c718d1f1f"
  },
  "m-skills-true-binary-false-composite-false-features-all": {
   "codes": [
@@ -1671,7 +1671,7 @@
    ".agnix.toml 644 e073522365c8d01f15e2bd98b7794a6c2c3b1b5553ab73574177e9534fcee5b5",
    ".claude/settings.json 644 90d8f96f0c1a1a3bbf0142b85b941c1e5a022e490f608033fe57c40575f992ad",
    ".github/ISSUE_TEMPLATE/bug_report.yml 644 cc244f4945f29394808fec030acd52947118d6d9dac3e4b5bbfad6c4f9ced73a",
-   ".github/ISSUE_TEMPLATE/config.yml 644 1f103c6a9dd07cd13a9a6f17ace6b813f47747eb9cb7e00488cb2073caaf91bb",
+   ".github/ISSUE_TEMPLATE/config.yml 644 973bd78e54bf8fb767125d4d78791e189fdcf0500306639f20d4868f2a67b1f5",
    ".github/ISSUE_TEMPLATE/documentation.yml 644 d4385ed0a26fdf13d1665d031ed74dbf951774e091f4a366f7ccfaf8bd46378d",
    ".github/ISSUE_TEMPLATE/enhancement.yml 644 ed18625b9a5ee50cb9c23eedbdfa355b28aae955be09f87e46e7c7cae8d4bb11",
    ".github/ISSUE_TEMPLATE/question.yml 644 7f27af9dbc47783d3e06c472bb1d57b62f3a3bf8970bbd7e07ab2195aa9ce90c",
@@ -1738,7 +1738,7 @@
    ".mise.toml 644 9d4868ae6867c959821c078baa9f914c2c3ad1d0d08d06633a225402e1204147",
    ".pr_agent.toml 644 bc24a3a4c09fa14723c93a1fa0213f331f8cf2e8dfa806b5fde7ee1161da405d",
    ".rumdl.toml 644 39671d5669de7634568b7877f296f90629936662c2e1a6f892a7f591ea358599",
-   ".scaffold/manifest.json 644 d5e851ee9949ae8fc83d74dcecd2ffb41c8df49f13e7e9ce91e78835ba731c3f",
+   ".scaffold/manifest.json 644 aec61ebc403817ff62910df3cff9deac630395c86f01c9cc1e6cdb6048a24e5c",
    ".scaffold/mise/.mise/locks/npm-aislop/0.25.1~47cfe087/aube-lock.yaml 644 90e7a18e3ade11343df490b581048c914a9709211253cfa86f6d89ea16ff7714",
    ".scaffold/mise/.mise/locks/npm-aislop/0.25.1~47cfe087/package.json 644 987bb409e3bc7434bbb7617a6a3fad115c55a1d4888ee2191c3e76b2e799fdc9",
    ".scaffold/mise/.mise/locks/npm-ctxharness/0.6.0/aube-lock.yaml 644 9675b75663801eac3573b2460c4e261f6067c0fb0c77b6f0eb42e0c3895176f6",
@@ -1750,7 +1750,7 @@
    "mise.toml 644 fe5557905fbc105ed25abaec255af1405e686cfd1476ce3a1524a9f528775c04",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "d5e851ee9949ae8fc83d74dcecd2ffb41c8df49f13e7e9ce91e78835ba731c3f"
+  "manifest": "aec61ebc403817ff62910df3cff9deac630395c86f01c9cc1e6cdb6048a24e5c"
  },
  "m-skills-true-binary-false-composite-false-features-default": {
   "codes": [
@@ -1762,7 +1762,7 @@
    ".agnix.toml 644 e073522365c8d01f15e2bd98b7794a6c2c3b1b5553ab73574177e9534fcee5b5",
    ".claude/settings.json 644 90d8f96f0c1a1a3bbf0142b85b941c1e5a022e490f608033fe57c40575f992ad",
    ".github/ISSUE_TEMPLATE/bug_report.yml 644 cc244f4945f29394808fec030acd52947118d6d9dac3e4b5bbfad6c4f9ced73a",
-   ".github/ISSUE_TEMPLATE/config.yml 644 1f103c6a9dd07cd13a9a6f17ace6b813f47747eb9cb7e00488cb2073caaf91bb",
+   ".github/ISSUE_TEMPLATE/config.yml 644 973bd78e54bf8fb767125d4d78791e189fdcf0500306639f20d4868f2a67b1f5",
    ".github/ISSUE_TEMPLATE/documentation.yml 644 d4385ed0a26fdf13d1665d031ed74dbf951774e091f4a366f7ccfaf8bd46378d",
    ".github/ISSUE_TEMPLATE/enhancement.yml 644 ed18625b9a5ee50cb9c23eedbdfa355b28aae955be09f87e46e7c7cae8d4bb11",
    ".github/ISSUE_TEMPLATE/question.yml 644 7f27af9dbc47783d3e06c472bb1d57b62f3a3bf8970bbd7e07ab2195aa9ce90c",
@@ -1829,7 +1829,7 @@
    ".mise.toml 644 9d4868ae6867c959821c078baa9f914c2c3ad1d0d08d06633a225402e1204147",
    ".pr_agent.toml 644 bc24a3a4c09fa14723c93a1fa0213f331f8cf2e8dfa806b5fde7ee1161da405d",
    ".rumdl.toml 644 39671d5669de7634568b7877f296f90629936662c2e1a6f892a7f591ea358599",
-   ".scaffold/manifest.json 644 826979afd18b4c3cf270ff0a5cc586489439298cb0dbd3ff2aef33f9f8d40cff",
+   ".scaffold/manifest.json 644 34ff89de6b915f568a7894e1682c41a282ed4dec9ec0fdf671bb998249687c31",
    ".scaffold/mise/.mise/locks/npm-aislop/0.25.1~47cfe087/aube-lock.yaml 644 90e7a18e3ade11343df490b581048c914a9709211253cfa86f6d89ea16ff7714",
    ".scaffold/mise/.mise/locks/npm-aislop/0.25.1~47cfe087/package.json 644 987bb409e3bc7434bbb7617a6a3fad115c55a1d4888ee2191c3e76b2e799fdc9",
    ".scaffold/mise/.mise/locks/npm-ctxharness/0.6.0/aube-lock.yaml 644 9675b75663801eac3573b2460c4e261f6067c0fb0c77b6f0eb42e0c3895176f6",
@@ -1841,7 +1841,7 @@
    "mise.toml 644 fe5557905fbc105ed25abaec255af1405e686cfd1476ce3a1524a9f528775c04",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "826979afd18b4c3cf270ff0a5cc586489439298cb0dbd3ff2aef33f9f8d40cff"
+  "manifest": "34ff89de6b915f568a7894e1682c41a282ed4dec9ec0fdf671bb998249687c31"
  },
  "m-skills-true-binary-false-composite-true-features-all": {
   "codes": [
@@ -1853,7 +1853,7 @@
    ".agnix.toml 644 e073522365c8d01f15e2bd98b7794a6c2c3b1b5553ab73574177e9534fcee5b5",
    ".claude/settings.json 644 90d8f96f0c1a1a3bbf0142b85b941c1e5a022e490f608033fe57c40575f992ad",
    ".github/ISSUE_TEMPLATE/bug_report.yml 644 cc244f4945f29394808fec030acd52947118d6d9dac3e4b5bbfad6c4f9ced73a",
-   ".github/ISSUE_TEMPLATE/config.yml 644 1f103c6a9dd07cd13a9a6f17ace6b813f47747eb9cb7e00488cb2073caaf91bb",
+   ".github/ISSUE_TEMPLATE/config.yml 644 973bd78e54bf8fb767125d4d78791e189fdcf0500306639f20d4868f2a67b1f5",
    ".github/ISSUE_TEMPLATE/documentation.yml 644 d4385ed0a26fdf13d1665d031ed74dbf951774e091f4a366f7ccfaf8bd46378d",
    ".github/ISSUE_TEMPLATE/enhancement.yml 644 ed18625b9a5ee50cb9c23eedbdfa355b28aae955be09f87e46e7c7cae8d4bb11",
    ".github/ISSUE_TEMPLATE/question.yml 644 7f27af9dbc47783d3e06c472bb1d57b62f3a3bf8970bbd7e07ab2195aa9ce90c",
@@ -1920,7 +1920,7 @@
    ".mise.toml 644 9d4868ae6867c959821c078baa9f914c2c3ad1d0d08d06633a225402e1204147",
    ".pr_agent.toml 644 bc24a3a4c09fa14723c93a1fa0213f331f8cf2e8dfa806b5fde7ee1161da405d",
    ".rumdl.toml 644 39671d5669de7634568b7877f296f90629936662c2e1a6f892a7f591ea358599",
-   ".scaffold/manifest.json 644 abb98ccefe32551f9b240b5a98368f699379d1ea8ff93fa86952575be7ab81f5",
+   ".scaffold/manifest.json 644 ee7e2bdbf47979a9c02420ff7c7a449a0df0c39c85174ed64991cbf1a6da4cb6",
    ".scaffold/mise/.mise/locks/npm-aislop/0.25.1~47cfe087/aube-lock.yaml 644 90e7a18e3ade11343df490b581048c914a9709211253cfa86f6d89ea16ff7714",
    ".scaffold/mise/.mise/locks/npm-aislop/0.25.1~47cfe087/package.json 644 987bb409e3bc7434bbb7617a6a3fad115c55a1d4888ee2191c3e76b2e799fdc9",
    ".scaffold/mise/.mise/locks/npm-ctxharness/0.6.0/aube-lock.yaml 644 9675b75663801eac3573b2460c4e261f6067c0fb0c77b6f0eb42e0c3895176f6",
@@ -1932,7 +1932,7 @@
    "mise.toml 644 fe5557905fbc105ed25abaec255af1405e686cfd1476ce3a1524a9f528775c04",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "abb98ccefe32551f9b240b5a98368f699379d1ea8ff93fa86952575be7ab81f5"
+  "manifest": "ee7e2bdbf47979a9c02420ff7c7a449a0df0c39c85174ed64991cbf1a6da4cb6"
  },
  "m-skills-true-binary-false-composite-true-features-default": {
   "codes": [
@@ -1944,7 +1944,7 @@
    ".agnix.toml 644 e073522365c8d01f15e2bd98b7794a6c2c3b1b5553ab73574177e9534fcee5b5",
    ".claude/settings.json 644 90d8f96f0c1a1a3bbf0142b85b941c1e5a022e490f608033fe57c40575f992ad",
    ".github/ISSUE_TEMPLATE/bug_report.yml 644 cc244f4945f29394808fec030acd52947118d6d9dac3e4b5bbfad6c4f9ced73a",
-   ".github/ISSUE_TEMPLATE/config.yml 644 1f103c6a9dd07cd13a9a6f17ace6b813f47747eb9cb7e00488cb2073caaf91bb",
+   ".github/ISSUE_TEMPLATE/config.yml 644 973bd78e54bf8fb767125d4d78791e189fdcf0500306639f20d4868f2a67b1f5",
    ".github/ISSUE_TEMPLATE/documentation.yml 644 d4385ed0a26fdf13d1665d031ed74dbf951774e091f4a366f7ccfaf8bd46378d",
    ".github/ISSUE_TEMPLATE/enhancement.yml 644 ed18625b9a5ee50cb9c23eedbdfa355b28aae955be09f87e46e7c7cae8d4bb11",
    ".github/ISSUE_TEMPLATE/question.yml 644 7f27af9dbc47783d3e06c472bb1d57b62f3a3bf8970bbd7e07ab2195aa9ce90c",
@@ -2011,7 +2011,7 @@
    ".mise.toml 644 9d4868ae6867c959821c078baa9f914c2c3ad1d0d08d06633a225402e1204147",
    ".pr_agent.toml 644 bc24a3a4c09fa14723c93a1fa0213f331f8cf2e8dfa806b5fde7ee1161da405d",
    ".rumdl.toml 644 39671d5669de7634568b7877f296f90629936662c2e1a6f892a7f591ea358599",
-   ".scaffold/manifest.json 644 c2ab384d09b849e10101a9090a9d29c69ff63df3b8e594da11287c9fcdcb7609",
+   ".scaffold/manifest.json 644 52f0686aab2a20c9697b574cdc8587afc907538c6a633586e1082f69cdac2026",
    ".scaffold/mise/.mise/locks/npm-aislop/0.25.1~47cfe087/aube-lock.yaml 644 90e7a18e3ade11343df490b581048c914a9709211253cfa86f6d89ea16ff7714",
    ".scaffold/mise/.mise/locks/npm-aislop/0.25.1~47cfe087/package.json 644 987bb409e3bc7434bbb7617a6a3fad115c55a1d4888ee2191c3e76b2e799fdc9",
    ".scaffold/mise/.mise/locks/npm-ctxharness/0.6.0/aube-lock.yaml 644 9675b75663801eac3573b2460c4e261f6067c0fb0c77b6f0eb42e0c3895176f6",
@@ -2023,7 +2023,7 @@
    "mise.toml 644 fe5557905fbc105ed25abaec255af1405e686cfd1476ce3a1524a9f528775c04",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "c2ab384d09b849e10101a9090a9d29c69ff63df3b8e594da11287c9fcdcb7609"
+  "manifest": "52f0686aab2a20c9697b574cdc8587afc907538c6a633586e1082f69cdac2026"
  },
  "m-skills-true-binary-true-composite-false-features-all": {
   "codes": [
@@ -2035,7 +2035,7 @@
    ".agnix.toml 644 e073522365c8d01f15e2bd98b7794a6c2c3b1b5553ab73574177e9534fcee5b5",
    ".claude/settings.json 644 90d8f96f0c1a1a3bbf0142b85b941c1e5a022e490f608033fe57c40575f992ad",
    ".github/ISSUE_TEMPLATE/bug_report.yml 644 cc244f4945f29394808fec030acd52947118d6d9dac3e4b5bbfad6c4f9ced73a",
-   ".github/ISSUE_TEMPLATE/config.yml 644 1f103c6a9dd07cd13a9a6f17ace6b813f47747eb9cb7e00488cb2073caaf91bb",
+   ".github/ISSUE_TEMPLATE/config.yml 644 973bd78e54bf8fb767125d4d78791e189fdcf0500306639f20d4868f2a67b1f5",
    ".github/ISSUE_TEMPLATE/documentation.yml 644 d4385ed0a26fdf13d1665d031ed74dbf951774e091f4a366f7ccfaf8bd46378d",
    ".github/ISSUE_TEMPLATE/enhancement.yml 644 ed18625b9a5ee50cb9c23eedbdfa355b28aae955be09f87e46e7c7cae8d4bb11",
    ".github/ISSUE_TEMPLATE/question.yml 644 7f27af9dbc47783d3e06c472bb1d57b62f3a3bf8970bbd7e07ab2195aa9ce90c",
@@ -2107,7 +2107,7 @@
    ".mise.toml 644 9d4868ae6867c959821c078baa9f914c2c3ad1d0d08d06633a225402e1204147",
    ".pr_agent.toml 644 bc24a3a4c09fa14723c93a1fa0213f331f8cf2e8dfa806b5fde7ee1161da405d",
    ".rumdl.toml 644 39671d5669de7634568b7877f296f90629936662c2e1a6f892a7f591ea358599",
-   ".scaffold/manifest.json 644 afe66c2aa5d9fd4cee5c1ffae2311541579d3a4abc313c08efc3c80b402f70f0",
+   ".scaffold/manifest.json 644 c859169b186d6ac6feafc1e01f50276d4a6e2809f390a9db587574240010e969",
    ".scaffold/mise/.mise/locks/npm-aislop/0.25.1~47cfe087/aube-lock.yaml 644 90e7a18e3ade11343df490b581048c914a9709211253cfa86f6d89ea16ff7714",
    ".scaffold/mise/.mise/locks/npm-aislop/0.25.1~47cfe087/package.json 644 987bb409e3bc7434bbb7617a6a3fad115c55a1d4888ee2191c3e76b2e799fdc9",
    ".scaffold/mise/.mise/locks/npm-ctxharness/0.6.0/aube-lock.yaml 644 9675b75663801eac3573b2460c4e261f6067c0fb0c77b6f0eb42e0c3895176f6",
@@ -2120,7 +2120,7 @@
    "mise.toml 644 fe5557905fbc105ed25abaec255af1405e686cfd1476ce3a1524a9f528775c04",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "afe66c2aa5d9fd4cee5c1ffae2311541579d3a4abc313c08efc3c80b402f70f0"
+  "manifest": "c859169b186d6ac6feafc1e01f50276d4a6e2809f390a9db587574240010e969"
  },
  "m-skills-true-binary-true-composite-false-features-default": {
   "codes": [
@@ -2132,7 +2132,7 @@
    ".agnix.toml 644 e073522365c8d01f15e2bd98b7794a6c2c3b1b5553ab73574177e9534fcee5b5",
    ".claude/settings.json 644 90d8f96f0c1a1a3bbf0142b85b941c1e5a022e490f608033fe57c40575f992ad",
    ".github/ISSUE_TEMPLATE/bug_report.yml 644 cc244f4945f29394808fec030acd52947118d6d9dac3e4b5bbfad6c4f9ced73a",
-   ".github/ISSUE_TEMPLATE/config.yml 644 1f103c6a9dd07cd13a9a6f17ace6b813f47747eb9cb7e00488cb2073caaf91bb",
+   ".github/ISSUE_TEMPLATE/config.yml 644 973bd78e54bf8fb767125d4d78791e189fdcf0500306639f20d4868f2a67b1f5",
    ".github/ISSUE_TEMPLATE/documentation.yml 644 d4385ed0a26fdf13d1665d031ed74dbf951774e091f4a366f7ccfaf8bd46378d",
    ".github/ISSUE_TEMPLATE/enhancement.yml 644 ed18625b9a5ee50cb9c23eedbdfa355b28aae955be09f87e46e7c7cae8d4bb11",
    ".github/ISSUE_TEMPLATE/question.yml 644 7f27af9dbc47783d3e06c472bb1d57b62f3a3bf8970bbd7e07ab2195aa9ce90c",
@@ -2204,7 +2204,7 @@
    ".mise.toml 644 9d4868ae6867c959821c078baa9f914c2c3ad1d0d08d06633a225402e1204147",
    ".pr_agent.toml 644 bc24a3a4c09fa14723c93a1fa0213f331f8cf2e8dfa806b5fde7ee1161da405d",
    ".rumdl.toml 644 39671d5669de7634568b7877f296f90629936662c2e1a6f892a7f591ea358599",
-   ".scaffold/manifest.json 644 b11304606ebf90da25487f98071110c7cbb7ba8523fac4f440cef15a8fd0f6f5",
+   ".scaffold/manifest.json 644 ed291d006a036de21d4b837b639eaf440232d0ace9c9091db985eed5d1e09088",
    ".scaffold/mise/.mise/locks/npm-aislop/0.25.1~47cfe087/aube-lock.yaml 644 90e7a18e3ade11343df490b581048c914a9709211253cfa86f6d89ea16ff7714",
    ".scaffold/mise/.mise/locks/npm-aislop/0.25.1~47cfe087/package.json 644 987bb409e3bc7434bbb7617a6a3fad115c55a1d4888ee2191c3e76b2e799fdc9",
    ".scaffold/mise/.mise/locks/npm-ctxharness/0.6.0/aube-lock.yaml 644 9675b75663801eac3573b2460c4e261f6067c0fb0c77b6f0eb42e0c3895176f6",
@@ -2217,7 +2217,7 @@
    "mise.toml 644 fe5557905fbc105ed25abaec255af1405e686cfd1476ce3a1524a9f528775c04",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "b11304606ebf90da25487f98071110c7cbb7ba8523fac4f440cef15a8fd0f6f5"
+  "manifest": "ed291d006a036de21d4b837b639eaf440232d0ace9c9091db985eed5d1e09088"
  },
  "m-skills-true-binary-true-composite-true-features-all": {
   "codes": [
@@ -2229,7 +2229,7 @@
    ".agnix.toml 644 e073522365c8d01f15e2bd98b7794a6c2c3b1b5553ab73574177e9534fcee5b5",
    ".claude/settings.json 644 90d8f96f0c1a1a3bbf0142b85b941c1e5a022e490f608033fe57c40575f992ad",
    ".github/ISSUE_TEMPLATE/bug_report.yml 644 cc244f4945f29394808fec030acd52947118d6d9dac3e4b5bbfad6c4f9ced73a",
-   ".github/ISSUE_TEMPLATE/config.yml 644 1f103c6a9dd07cd13a9a6f17ace6b813f47747eb9cb7e00488cb2073caaf91bb",
+   ".github/ISSUE_TEMPLATE/config.yml 644 973bd78e54bf8fb767125d4d78791e189fdcf0500306639f20d4868f2a67b1f5",
    ".github/ISSUE_TEMPLATE/documentation.yml 644 d4385ed0a26fdf13d1665d031ed74dbf951774e091f4a366f7ccfaf8bd46378d",
    ".github/ISSUE_TEMPLATE/enhancement.yml 644 ed18625b9a5ee50cb9c23eedbdfa355b28aae955be09f87e46e7c7cae8d4bb11",
    ".github/ISSUE_TEMPLATE/question.yml 644 7f27af9dbc47783d3e06c472bb1d57b62f3a3bf8970bbd7e07ab2195aa9ce90c",
@@ -2301,7 +2301,7 @@
    ".mise.toml 644 9d4868ae6867c959821c078baa9f914c2c3ad1d0d08d06633a225402e1204147",
    ".pr_agent.toml 644 bc24a3a4c09fa14723c93a1fa0213f331f8cf2e8dfa806b5fde7ee1161da405d",
    ".rumdl.toml 644 39671d5669de7634568b7877f296f90629936662c2e1a6f892a7f591ea358599",
-   ".scaffold/manifest.json 644 ea4e6ccfb787c572620307c8dcd77f1d518268c935bf963036a825d4861b2ac9",
+   ".scaffold/manifest.json 644 3418bd869a8fdd294f9a12f25a5478d2ea86dab8a0a86014ab63a65515c488f7",
    ".scaffold/mise/.mise/locks/npm-aislop/0.25.1~47cfe087/aube-lock.yaml 644 90e7a18e3ade11343df490b581048c914a9709211253cfa86f6d89ea16ff7714",
    ".scaffold/mise/.mise/locks/npm-aislop/0.25.1~47cfe087/package.json 644 987bb409e3bc7434bbb7617a6a3fad115c55a1d4888ee2191c3e76b2e799fdc9",
    ".scaffold/mise/.mise/locks/npm-ctxharness/0.6.0/aube-lock.yaml 644 9675b75663801eac3573b2460c4e261f6067c0fb0c77b6f0eb42e0c3895176f6",
@@ -2314,7 +2314,7 @@
    "mise.toml 644 fe5557905fbc105ed25abaec255af1405e686cfd1476ce3a1524a9f528775c04",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "ea4e6ccfb787c572620307c8dcd77f1d518268c935bf963036a825d4861b2ac9"
+  "manifest": "3418bd869a8fdd294f9a12f25a5478d2ea86dab8a0a86014ab63a65515c488f7"
  },
  "m-skills-true-binary-true-composite-true-features-default": {
   "codes": [
@@ -2326,7 +2326,7 @@
    ".agnix.toml 644 e073522365c8d01f15e2bd98b7794a6c2c3b1b5553ab73574177e9534fcee5b5",
    ".claude/settings.json 644 90d8f96f0c1a1a3bbf0142b85b941c1e5a022e490f608033fe57c40575f992ad",
    ".github/ISSUE_TEMPLATE/bug_report.yml 644 cc244f4945f29394808fec030acd52947118d6d9dac3e4b5bbfad6c4f9ced73a",
-   ".github/ISSUE_TEMPLATE/config.yml 644 1f103c6a9dd07cd13a9a6f17ace6b813f47747eb9cb7e00488cb2073caaf91bb",
+   ".github/ISSUE_TEMPLATE/config.yml 644 973bd78e54bf8fb767125d4d78791e189fdcf0500306639f20d4868f2a67b1f5",
    ".github/ISSUE_TEMPLATE/documentation.yml 644 d4385ed0a26fdf13d1665d031ed74dbf951774e091f4a366f7ccfaf8bd46378d",
    ".github/ISSUE_TEMPLATE/enhancement.yml 644 ed18625b9a5ee50cb9c23eedbdfa355b28aae955be09f87e46e7c7cae8d4bb11",
    ".github/ISSUE_TEMPLATE/question.yml 644 7f27af9dbc47783d3e06c472bb1d57b62f3a3bf8970bbd7e07ab2195aa9ce90c",
@@ -2398,7 +2398,7 @@
    ".mise.toml 644 9d4868ae6867c959821c078baa9f914c2c3ad1d0d08d06633a225402e1204147",
    ".pr_agent.toml 644 bc24a3a4c09fa14723c93a1fa0213f331f8cf2e8dfa806b5fde7ee1161da405d",
    ".rumdl.toml 644 39671d5669de7634568b7877f296f90629936662c2e1a6f892a7f591ea358599",
-   ".scaffold/manifest.json 644 4f223398035874c9d0ff23d3cf5a4409762ff7ce8744051b739e00e3f17a3e81",
+   ".scaffold/manifest.json 644 3a36878488b32f3ae4740be642a7ed856493632df6118cb893fdde7f2d62da9a",
    ".scaffold/mise/.mise/locks/npm-aislop/0.25.1~47cfe087/aube-lock.yaml 644 90e7a18e3ade11343df490b581048c914a9709211253cfa86f6d89ea16ff7714",
    ".scaffold/mise/.mise/locks/npm-aislop/0.25.1~47cfe087/package.json 644 987bb409e3bc7434bbb7617a6a3fad115c55a1d4888ee2191c3e76b2e799fdc9",
    ".scaffold/mise/.mise/locks/npm-ctxharness/0.6.0/aube-lock.yaml 644 9675b75663801eac3573b2460c4e261f6067c0fb0c77b6f0eb42e0c3895176f6",
@@ -2411,7 +2411,7 @@
    "mise.toml 644 fe5557905fbc105ed25abaec255af1405e686cfd1476ce3a1524a9f528775c04",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "4f223398035874c9d0ff23d3cf5a4409762ff7ce8744051b739e00e3f17a3e81"
+  "manifest": "3a36878488b32f3ae4740be642a7ed856493632df6118cb893fdde7f2d62da9a"
  },
  "root": {
   "codes": [
@@ -2524,7 +2524,7 @@
    ".release-please-manifest.json 644 b9c66e0126774ab9fa34536f15972438356e7035724a2c0f0ca3b125967e6399",
    ".rumdl.toml 644 39671d5669de7634568b7877f296f90629936662c2e1a6f892a7f591ea358599",
    ".scaffold/agent-policy.conf 644 d0b64b50e2753b82e29febec792c0e9fe389b9f2e0d4a36f20db36aead635c8d",
-   ".scaffold/manifest.json 644 f85383df31d5d5df68035999d1e41de18cd62db86b3186e863c57de7048dcf77",
+   ".scaffold/manifest.json 644 4acf9501f1f4e9d622c7293fb51613cb812e86fd49b5bbe0cb4c3c36fadf76d5",
    ".scaffold/mise/.mise/locks/npm-aislop/0.25.1~47cfe087/aube-lock.yaml 644 90e7a18e3ade11343df490b581048c914a9709211253cfa86f6d89ea16ff7714",
    ".scaffold/mise/.mise/locks/npm-aislop/0.25.1~47cfe087/package.json 644 987bb409e3bc7434bbb7617a6a3fad115c55a1d4888ee2191c3e76b2e799fdc9",
    ".scaffold/mise/.mise/locks/npm-ctxharness/0.6.0/aube-lock.yaml 644 9675b75663801eac3573b2460c4e261f6067c0fb0c77b6f0eb42e0c3895176f6",
@@ -2537,7 +2537,7 @@
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b",
    "tests/shell/test_helper.bash 644 af95ae690867649a835f2761674e17a9986298a5a3a3f25a62af5e79380f33a6"
   ],
-  "manifest": "f85383df31d5d5df68035999d1e41de18cd62db86b3186e863c57de7048dcf77"
+  "manifest": "4acf9501f1f4e9d622c7293fb51613cb812e86fd49b5bbe0cb4c3c36fadf76d5"
  },
  "w-hk-and-mise": {
   "codes": [
@@ -2549,7 +2549,7 @@
    ".agnix.toml 644 e073522365c8d01f15e2bd98b7794a6c2c3b1b5553ab73574177e9534fcee5b5",
    ".claude/settings.json 644 90d8f96f0c1a1a3bbf0142b85b941c1e5a022e490f608033fe57c40575f992ad",
    ".github/ISSUE_TEMPLATE/bug_report.yml 644 cc244f4945f29394808fec030acd52947118d6d9dac3e4b5bbfad6c4f9ced73a",
-   ".github/ISSUE_TEMPLATE/config.yml 644 1f103c6a9dd07cd13a9a6f17ace6b813f47747eb9cb7e00488cb2073caaf91bb",
+   ".github/ISSUE_TEMPLATE/config.yml 644 973bd78e54bf8fb767125d4d78791e189fdcf0500306639f20d4868f2a67b1f5",
    ".github/ISSUE_TEMPLATE/documentation.yml 644 d4385ed0a26fdf13d1665d031ed74dbf951774e091f4a366f7ccfaf8bd46378d",
    ".github/ISSUE_TEMPLATE/enhancement.yml 644 ed18625b9a5ee50cb9c23eedbdfa355b28aae955be09f87e46e7c7cae8d4bb11",
    ".github/ISSUE_TEMPLATE/question.yml 644 7f27af9dbc47783d3e06c472bb1d57b62f3a3bf8970bbd7e07ab2195aa9ce90c",
@@ -2619,7 +2619,7 @@
    ".gitignore 644 898a16031f748de8b9e9fb24a5177fab2ee8e3bf3c621ad55b36d1e76e7dad65",
    ".pr_agent.toml 644 bc24a3a4c09fa14723c93a1fa0213f331f8cf2e8dfa806b5fde7ee1161da405d",
    ".rumdl.toml 644 92b01b77de341aa3f3baeba05bc4d1b473f1787bc64546bb01594ab44417ef80",
-   ".scaffold/manifest.json 644 e784a3c9726f9c5763177e4f2593666185a4bbaf0816581ac196d30a79e277e3",
+   ".scaffold/manifest.json 644 0dc60a00af6ea25abfacff4696a2e8ac5f5924a890ed963623d5210ac8351ff5",
    ".scaffold/mise/.mise/locks/npm-aislop/0.25.1~47cfe087/aube-lock.yaml 644 90e7a18e3ade11343df490b581048c914a9709211253cfa86f6d89ea16ff7714",
    ".scaffold/mise/.mise/locks/npm-aislop/0.25.1~47cfe087/package.json 644 987bb409e3bc7434bbb7617a6a3fad115c55a1d4888ee2191c3e76b2e799fdc9",
    ".scaffold/mise/.mise/locks/npm-ctxharness/0.6.0/aube-lock.yaml 644 9675b75663801eac3573b2460c4e261f6067c0fb0c77b6f0eb42e0c3895176f6",
@@ -2630,7 +2630,7 @@
    "dist-workspace.toml 644 5b343d46b9810d80fc1edc46a6142e8c4de48ebf6340efdf39d265aa17ed9b2b",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "e784a3c9726f9c5763177e4f2593666185a4bbaf0816581ac196d30a79e277e3"
+  "manifest": "0dc60a00af6ea25abfacff4696a2e8ac5f5924a890ed963623d5210ac8351ff5"
  },
  "w-hk": {
   "codes": [
@@ -2642,7 +2642,7 @@
    ".agnix.toml 644 e073522365c8d01f15e2bd98b7794a6c2c3b1b5553ab73574177e9534fcee5b5",
    ".claude/settings.json 644 90d8f96f0c1a1a3bbf0142b85b941c1e5a022e490f608033fe57c40575f992ad",
    ".github/ISSUE_TEMPLATE/bug_report.yml 644 cc244f4945f29394808fec030acd52947118d6d9dac3e4b5bbfad6c4f9ced73a",
-   ".github/ISSUE_TEMPLATE/config.yml 644 1f103c6a9dd07cd13a9a6f17ace6b813f47747eb9cb7e00488cb2073caaf91bb",
+   ".github/ISSUE_TEMPLATE/config.yml 644 973bd78e54bf8fb767125d4d78791e189fdcf0500306639f20d4868f2a67b1f5",
    ".github/ISSUE_TEMPLATE/documentation.yml 644 d4385ed0a26fdf13d1665d031ed74dbf951774e091f4a366f7ccfaf8bd46378d",
    ".github/ISSUE_TEMPLATE/enhancement.yml 644 ed18625b9a5ee50cb9c23eedbdfa355b28aae955be09f87e46e7c7cae8d4bb11",
    ".github/ISSUE_TEMPLATE/question.yml 644 7f27af9dbc47783d3e06c472bb1d57b62f3a3bf8970bbd7e07ab2195aa9ce90c",
@@ -2713,7 +2713,7 @@
    ".mise.toml 644 8e0d34e9f8a06bb15cd6e274fd2a72864088928589ec0b6689f643e4b135d609",
    ".pr_agent.toml 644 bc24a3a4c09fa14723c93a1fa0213f331f8cf2e8dfa806b5fde7ee1161da405d",
    ".rumdl.toml 644 39671d5669de7634568b7877f296f90629936662c2e1a6f892a7f591ea358599",
-   ".scaffold/manifest.json 644 a3746b97e142f86a39d565aef1a2cc9dfa8262ec3574fafce5354020f024b77d",
+   ".scaffold/manifest.json 644 c8588b3b3fb8238dab30451ca444ad1a26bf19aca798e76dbc271dc361d337ac",
    ".scaffold/mise/.mise/locks/npm-aislop/0.25.1~47cfe087/aube-lock.yaml 644 90e7a18e3ade11343df490b581048c914a9709211253cfa86f6d89ea16ff7714",
    ".scaffold/mise/.mise/locks/npm-aislop/0.25.1~47cfe087/package.json 644 987bb409e3bc7434bbb7617a6a3fad115c55a1d4888ee2191c3e76b2e799fdc9",
    ".scaffold/mise/.mise/locks/npm-ctxharness/0.6.0/aube-lock.yaml 644 9675b75663801eac3573b2460c4e261f6067c0fb0c77b6f0eb42e0c3895176f6",
@@ -2725,7 +2725,7 @@
    "mise.toml 644 fc8709d9c3a9212a9bc94f024f9dc0a08af6ec44acf8f37a53269eeba59a69bf",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "a3746b97e142f86a39d565aef1a2cc9dfa8262ec3574fafce5354020f024b77d"
+  "manifest": "c8588b3b3fb8238dab30451ca444ad1a26bf19aca798e76dbc271dc361d337ac"
  },
  "w-mise": {
   "codes": [
@@ -2737,7 +2737,7 @@
    ".agnix.toml 644 e073522365c8d01f15e2bd98b7794a6c2c3b1b5553ab73574177e9534fcee5b5",
    ".claude/settings.json 644 90d8f96f0c1a1a3bbf0142b85b941c1e5a022e490f608033fe57c40575f992ad",
    ".github/ISSUE_TEMPLATE/bug_report.yml 644 cc244f4945f29394808fec030acd52947118d6d9dac3e4b5bbfad6c4f9ced73a",
-   ".github/ISSUE_TEMPLATE/config.yml 644 1f103c6a9dd07cd13a9a6f17ace6b813f47747eb9cb7e00488cb2073caaf91bb",
+   ".github/ISSUE_TEMPLATE/config.yml 644 973bd78e54bf8fb767125d4d78791e189fdcf0500306639f20d4868f2a67b1f5",
    ".github/ISSUE_TEMPLATE/documentation.yml 644 d4385ed0a26fdf13d1665d031ed74dbf951774e091f4a366f7ccfaf8bd46378d",
    ".github/ISSUE_TEMPLATE/enhancement.yml 644 ed18625b9a5ee50cb9c23eedbdfa355b28aae955be09f87e46e7c7cae8d4bb11",
    ".github/ISSUE_TEMPLATE/question.yml 644 7f27af9dbc47783d3e06c472bb1d57b62f3a3bf8970bbd7e07ab2195aa9ce90c",
@@ -2808,7 +2808,7 @@
    ".gitignore 644 898a16031f748de8b9e9fb24a5177fab2ee8e3bf3c621ad55b36d1e76e7dad65",
    ".pr_agent.toml 644 bc24a3a4c09fa14723c93a1fa0213f331f8cf2e8dfa806b5fde7ee1161da405d",
    ".rumdl.toml 644 92b01b77de341aa3f3baeba05bc4d1b473f1787bc64546bb01594ab44417ef80",
-   ".scaffold/manifest.json 644 b8a576280229bf013b7fa3b64fc608eec1665f50d1e765fb9bc2de3522320ff5",
+   ".scaffold/manifest.json 644 3b0c1169f4e9f352d7e22b45ec600c15edf6f7c9cad30174105da702f9824ee1",
    ".scaffold/mise/.mise/locks/npm-aislop/0.25.1~47cfe087/aube-lock.yaml 644 90e7a18e3ade11343df490b581048c914a9709211253cfa86f6d89ea16ff7714",
    ".scaffold/mise/.mise/locks/npm-aislop/0.25.1~47cfe087/package.json 644 987bb409e3bc7434bbb7617a6a3fad115c55a1d4888ee2191c3e76b2e799fdc9",
    ".scaffold/mise/.mise/locks/npm-ctxharness/0.6.0/aube-lock.yaml 644 9675b75663801eac3573b2460c4e261f6067c0fb0c77b6f0eb42e0c3895176f6",
@@ -2820,7 +2820,7 @@
    "hk.pkl 644 6af6fa80a1308e35c53199bdf1e3c94c0adef2b4906f60ce87115f458854ce61",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "b8a576280229bf013b7fa3b64fc608eec1665f50d1e765fb9bc2de3522320ff5"
+  "manifest": "3b0c1169f4e9f352d7e22b45ec600c15edf6f7c9cad30174105da702f9824ee1"
  },
  "w-rumdl": {
   "codes": [
@@ -2832,7 +2832,7 @@
    ".agnix.toml 644 e073522365c8d01f15e2bd98b7794a6c2c3b1b5553ab73574177e9534fcee5b5",
    ".claude/settings.json 644 90d8f96f0c1a1a3bbf0142b85b941c1e5a022e490f608033fe57c40575f992ad",
    ".github/ISSUE_TEMPLATE/bug_report.yml 644 cc244f4945f29394808fec030acd52947118d6d9dac3e4b5bbfad6c4f9ced73a",
-   ".github/ISSUE_TEMPLATE/config.yml 644 1f103c6a9dd07cd13a9a6f17ace6b813f47747eb9cb7e00488cb2073caaf91bb",
+   ".github/ISSUE_TEMPLATE/config.yml 644 973bd78e54bf8fb767125d4d78791e189fdcf0500306639f20d4868f2a67b1f5",
    ".github/ISSUE_TEMPLATE/documentation.yml 644 d4385ed0a26fdf13d1665d031ed74dbf951774e091f4a366f7ccfaf8bd46378d",
    ".github/ISSUE_TEMPLATE/enhancement.yml 644 ed18625b9a5ee50cb9c23eedbdfa355b28aae955be09f87e46e7c7cae8d4bb11",
    ".github/ISSUE_TEMPLATE/question.yml 644 7f27af9dbc47783d3e06c472bb1d57b62f3a3bf8970bbd7e07ab2195aa9ce90c",
@@ -2903,7 +2903,7 @@
    ".gitignore 644 898a16031f748de8b9e9fb24a5177fab2ee8e3bf3c621ad55b36d1e76e7dad65",
    ".mise.toml 644 a2682666a5cb68d3ad2e8d8855a860f08d71ba559f97b619fc7923ad9bf11fed",
    ".pr_agent.toml 644 bc24a3a4c09fa14723c93a1fa0213f331f8cf2e8dfa806b5fde7ee1161da405d",
-   ".scaffold/manifest.json 644 32f40dba392965e71c79233fb64d2499aa44672564ec70fb124557f7099dc8d1",
+   ".scaffold/manifest.json 644 96f323aa2a028be670af8efac6902cfe14419ebd92e3b08584ff03de15f2a04b",
    ".scaffold/mise/.mise/locks/npm-aislop/0.25.1~47cfe087/aube-lock.yaml 644 90e7a18e3ade11343df490b581048c914a9709211253cfa86f6d89ea16ff7714",
    ".scaffold/mise/.mise/locks/npm-aislop/0.25.1~47cfe087/package.json 644 987bb409e3bc7434bbb7617a6a3fad115c55a1d4888ee2191c3e76b2e799fdc9",
    ".scaffold/mise/.mise/locks/npm-ctxharness/0.6.0/aube-lock.yaml 644 9675b75663801eac3573b2460c4e261f6067c0fb0c77b6f0eb42e0c3895176f6",
@@ -2916,7 +2916,7 @@
    "mise.toml 644 cf4503347b34d2e6d6f4694150c831c2a0d79f3bdea542a70692bff4ca4adaca",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "32f40dba392965e71c79233fb64d2499aa44672564ec70fb124557f7099dc8d1"
+  "manifest": "96f323aa2a028be670af8efac6902cfe14419ebd92e3b08584ff03de15f2a04b"
  },
  "w-rust-ci-and-toolchain": {
   "codes": [
@@ -2928,7 +2928,7 @@
    ".agnix.toml 644 e073522365c8d01f15e2bd98b7794a6c2c3b1b5553ab73574177e9534fcee5b5",
    ".claude/settings.json 644 90d8f96f0c1a1a3bbf0142b85b941c1e5a022e490f608033fe57c40575f992ad",
    ".github/ISSUE_TEMPLATE/bug_report.yml 644 cc244f4945f29394808fec030acd52947118d6d9dac3e4b5bbfad6c4f9ced73a",
-   ".github/ISSUE_TEMPLATE/config.yml 644 1f103c6a9dd07cd13a9a6f17ace6b813f47747eb9cb7e00488cb2073caaf91bb",
+   ".github/ISSUE_TEMPLATE/config.yml 644 973bd78e54bf8fb767125d4d78791e189fdcf0500306639f20d4868f2a67b1f5",
    ".github/ISSUE_TEMPLATE/documentation.yml 644 d4385ed0a26fdf13d1665d031ed74dbf951774e091f4a366f7ccfaf8bd46378d",
    ".github/ISSUE_TEMPLATE/enhancement.yml 644 ed18625b9a5ee50cb9c23eedbdfa355b28aae955be09f87e46e7c7cae8d4bb11",
    ".github/ISSUE_TEMPLATE/question.yml 644 7f27af9dbc47783d3e06c472bb1d57b62f3a3bf8970bbd7e07ab2195aa9ce90c",
@@ -2999,7 +2999,7 @@
    ".mise.toml 644 2c59d5711bae9b7936c9dc4a79e878e911d213f2d48e7f0536a0d247a15860e3",
    ".pr_agent.toml 644 bc24a3a4c09fa14723c93a1fa0213f331f8cf2e8dfa806b5fde7ee1161da405d",
    ".rumdl.toml 644 39671d5669de7634568b7877f296f90629936662c2e1a6f892a7f591ea358599",
-   ".scaffold/manifest.json 644 d837ca35f442758871930cd97e39a00d64bc5ba5b7dc7982973bbfd16d03d56f",
+   ".scaffold/manifest.json 644 895e88686d212b93cdc6e852a5d643c0ea79cc92ccd2df211285d0934c4ad453",
    ".scaffold/mise/.mise/locks/npm-aislop/0.25.1~47cfe087/aube-lock.yaml 644 90e7a18e3ade11343df490b581048c914a9709211253cfa86f6d89ea16ff7714",
    ".scaffold/mise/.mise/locks/npm-aislop/0.25.1~47cfe087/package.json 644 987bb409e3bc7434bbb7617a6a3fad115c55a1d4888ee2191c3e76b2e799fdc9",
    ".scaffold/mise/.mise/locks/npm-ctxharness/0.6.0/aube-lock.yaml 644 9675b75663801eac3573b2460c4e261f6067c0fb0c77b6f0eb42e0c3895176f6",
@@ -3011,7 +3011,7 @@
    "hk.pkl 644 c671c12541f304be7936a3ec6a321d519e52b9ee681edb05dc537a20b1b07901",
    "mise.toml 644 2dd13a8724493a48e19dcf4b0e97823d8dac6ffa90fe7a2486423d97f058d644"
   ],
-  "manifest": "d837ca35f442758871930cd97e39a00d64bc5ba5b7dc7982973bbfd16d03d56f"
+  "manifest": "895e88686d212b93cdc6e852a5d643c0ea79cc92ccd2df211285d0934c4ad453"
  },
  "w-rust-ci": {
   "codes": [
@@ -3023,7 +3023,7 @@
    ".agnix.toml 644 e073522365c8d01f15e2bd98b7794a6c2c3b1b5553ab73574177e9534fcee5b5",
    ".claude/settings.json 644 90d8f96f0c1a1a3bbf0142b85b941c1e5a022e490f608033fe57c40575f992ad",
    ".github/ISSUE_TEMPLATE/bug_report.yml 644 cc244f4945f29394808fec030acd52947118d6d9dac3e4b5bbfad6c4f9ced73a",
-   ".github/ISSUE_TEMPLATE/config.yml 644 1f103c6a9dd07cd13a9a6f17ace6b813f47747eb9cb7e00488cb2073caaf91bb",
+   ".github/ISSUE_TEMPLATE/config.yml 644 973bd78e54bf8fb767125d4d78791e189fdcf0500306639f20d4868f2a67b1f5",
    ".github/ISSUE_TEMPLATE/documentation.yml 644 d4385ed0a26fdf13d1665d031ed74dbf951774e091f4a366f7ccfaf8bd46378d",
    ".github/ISSUE_TEMPLATE/enhancement.yml 644 ed18625b9a5ee50cb9c23eedbdfa355b28aae955be09f87e46e7c7cae8d4bb11",
    ".github/ISSUE_TEMPLATE/question.yml 644 7f27af9dbc47783d3e06c472bb1d57b62f3a3bf8970bbd7e07ab2195aa9ce90c",
@@ -3094,7 +3094,7 @@
    ".mise.toml 644 809a605ba45b89168248b6474149f8c8477303e81aec364b0ac65af85b0cb1fb",
    ".pr_agent.toml 644 bc24a3a4c09fa14723c93a1fa0213f331f8cf2e8dfa806b5fde7ee1161da405d",
    ".rumdl.toml 644 39671d5669de7634568b7877f296f90629936662c2e1a6f892a7f591ea358599",
-   ".scaffold/manifest.json 644 63da3fe413f14b7fca301e2bd485b4c2030bb1981aa01680af176abe0730f3d8",
+   ".scaffold/manifest.json 644 14e6f2cd3f00d94b8195dc17d7a2c863e1c04b724694599306b8cf49618c324a",
    ".scaffold/mise/.mise/locks/npm-aislop/0.25.1~47cfe087/aube-lock.yaml 644 90e7a18e3ade11343df490b581048c914a9709211253cfa86f6d89ea16ff7714",
    ".scaffold/mise/.mise/locks/npm-aislop/0.25.1~47cfe087/package.json 644 987bb409e3bc7434bbb7617a6a3fad115c55a1d4888ee2191c3e76b2e799fdc9",
    ".scaffold/mise/.mise/locks/npm-ctxharness/0.6.0/aube-lock.yaml 644 9675b75663801eac3573b2460c4e261f6067c0fb0c77b6f0eb42e0c3895176f6",
@@ -3107,6 +3107,6 @@
    "mise.toml 644 fe5557905fbc105ed25abaec255af1405e686cfd1476ce3a1524a9f528775c04",
    "rust-toolchain.toml 644 d26b15e94009283f9ed0793384a72f3abc6c96e43d23116a71f6efecab208e8b"
   ],
-  "manifest": "63da3fe413f14b7fca301e2bd485b4c2030bb1981aa01680af176abe0730f3d8"
+  "manifest": "14e6f2cd3f00d94b8195dc17d7a2c863e1c04b724694599306b8cf49618c324a"
  }
 }

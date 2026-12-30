@@ -8,6 +8,20 @@ Presets need package **0.1.7 or later** (released on 12-11-2026) and the Rust ru
 
 Run the commands below from the repository root, with the runner installed ([adopting.md](adopting.md#first-time-setup)) and the repository already adopting the scaffold.
 
+## Preset, Builtin or a file of your own
+
+Look at what the scaffold already offers first: `pantheon-scaffold builtins` lists it, or read [the options](adopting.md#the-options).
+
+| What you need | Use |
+|---|---|
+| Something the package renders, changed for this repository only | A Preset, as on this page |
+| Something new that only this repository needs | A file of your own. If your config has `localFiles`, list it there with the reason ([adopting.md](adopting.md#local-files)) |
+| Something new, or a change to a Builtin, that more than one repository would use | Propose a Builtin |
+
+To propose one, open **New issue** in your own repository on GitHub and choose **Propose a Builtin for pantheon-scaffold**, or go straight to [the form](https://github.com/pantheon-org/pantheon-scaffold/issues/new?template=propose-builtin.yml). It asks what you need, which repositories would use it, what you looked at first and for a link to your version if you have one. You do not need to know how the scaffold is built.
+
+A proposal waits its turn: this repository closes the work it has agreed to ship before it takes on new features. Keep your own version meanwhile, with the link of the proposal as its reason in `localFiles`. When a release has the Builtin, switch it on and delete your file. A Preset that several repositories copy is a Builtin nobody has proposed yet.
+
 ## A worked example: more time for the Rust CI job
 
 The Rust CI workflow gives its job 15 minutes. Yours needs 30.
@@ -268,7 +282,7 @@ Editing a Preset is how you change what is rendered: edit it and run `render`. I
 | `presets/checks-summary.pkl` | Adds `arbitre`, this repository's own advisory workflow, to the workflows the checks notice reads (`amendJob`, `amendStep`), so a finding on a line a pull request adds or changes is listed. |
 | `presets/claude-hooks.pkl` | Adds the issue-session plugin's Claude Code hooks to the rendered `.claude/settings.json`: it parses the Builtin's JSON with `pkl:json` and renders it again with a `hooks` key (`amendFile`, [ADR-0067](adr/0067-hold-each-agent-session-to-one-issue-with-a-typescript-plugin.md)). |
 | `presets/gitignore.pkl` | Adds this repository's own entries to the rendered `.gitignore`, among them `!.opencode/`, so the plugins stay tracked where a global ignore file leaves `.opencode/` out (`amendFile`). |
-| `presets/issue-forms.pkl` | Adds a question to the **Proposed change** field of the rendered enhancement form: how this repository and its consumers will each use the feature. The render fails when the Builtin's wording moves and the question no longer has a place (`amendFile`). |
+| `presets/issue-forms.pkl` | Adds a question to the **Proposed change** field of the rendered enhancement form: how this repository and its consumers will each use the feature. It also drops the link to the form for a new Builtin from `config.yml`, because this repository's "New issue" page offers that form itself. The render fails when the Builtin's wording moves and either edit no longer has a place (`amendFile`). |
 | `presets/labels.pkl` | Adds this repository's own `tech-debt` label to the rendered `.github/labels.txt`, leaving the Builtin unchanged for consumers (`amendFile`). |
 | `presets/own-actions.pkl` | Adds the composite actions this repository's hand-written workflows share, under `.github/actions/`, and turns Renovate off for them (`amendFile`). |
 | `presets/own-deny.pkl` | Drops the Builtin's `.github/deny.toml`, because this repository keeps its own licence list (a filter). |

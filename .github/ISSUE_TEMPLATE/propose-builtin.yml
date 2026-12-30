@@ -1,0 +1,50 @@
+name: Propose a Builtin
+description: A check, workflow or tool that more than one repository would use, for the scaffold to provide.
+type: Question
+body:
+  - type: markdown
+    attributes:
+      value: |
+        You do not need to know this repository. Say what you need and who else would use it;
+        whoever takes the proposal up works out how it is built and turned on.
+
+        A proposal waits its turn. Until then you can keep a version of your own: if your
+        scaffold config has `localFiles`, give the link of this issue as the reason for the file.
+        If only your repository needs it, you need no proposal: see
+        [Preset, Builtin or a file of your own](https://github.com/pantheon-org/pantheon-scaffold/blob/main/docs/presets.md#preset-builtin-or-a-file-of-your-own).
+  - type: textarea
+    id: need
+    attributes:
+      label: What you need
+      description: What it should do, and what goes wrong without it.
+      placeholder: Lint every shell script and run its tests in CI. Today a broken script is found when it runs.
+    validations:
+      required: true
+  - type: textarea
+    id: repositories
+    attributes:
+      label: Which repositories would use it
+      description: Name them, one per line. For a private repository, write "a private repository" and what kind it is, because this issue is public.
+      placeholder: |
+        - pantheon-org/pantheon-skill-auditor
+        - any repository with scripts under .github/scripts/
+    validations:
+      required: true
+  - type: textarea
+    id: looked-at
+    attributes:
+      label: What you looked at first
+      description: >-
+        The Builtins and options that come close, and why they do not do it. `pantheon-scaffold builtins` lists
+        what your version offers. Say too if you found an issue here that is close.
+      placeholder: The `inline-scripts` Builtin checks the length of a script, not its content.
+    validations:
+      required: true
+  - type: input
+    id: local-version
+    attributes:
+      label: A version you already have
+      description: A link to the file or pull request, if there is one. It is the quickest way to show what you mean.
+      placeholder: https://github.com/pantheon-org/pantheon-skill-auditor/pull/119
+    validations:
+      required: false

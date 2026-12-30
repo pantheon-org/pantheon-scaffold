@@ -143,7 +143,7 @@ Checked by `crates/scaffold-package-tests/tests/plumber_controls.rs` (the defaul
 | `buildTask` | `"build"`, or `"site:build"` with `astroSite` | the mise task that builds the site (`mise run <buildTask>`). Set it and the site is your own: the two defaults below are then the ones without `astroSite`. |
 | `installTask` | unset, or `"site:install"` with `astroSite` | the mise task run before the build (`mise run <installTask>`), for the dependencies the build needs. Unset, no install step. |
 | `artifactPath` | `"public"`, or `"site/dist"` with `astroSite` | the folder the build writes, handed to `upload-pages-artifact` as `path`. The rendered `.gitignore` ignores it, unless the ecosystem's list already does (`dist/`). |
-| `deploy` | `"dispatch"` | `"dispatch"`: deploy only when the workflow is started by hand on `main`; `"push"`: deploy on every push to `main`. |
+| `deploy` | `"dispatch"` | `"dispatch"`: deploy only when the workflow is started by hand on `main`; `"push"`: deploy on every push to `main`. With `"push"`, a run started by hand builds the site and does not publish it. |
 | `needs` | empty | the job ids of the same workflow that the build waits for. Empty, the build waits for nothing. |
 
 The workflow runs on every pull request, every push to `main`, and by hand. The build job checks out the whole history, installs the pinned tools with `mise-action` at the version in `Tools.pkl`, runs the install task when it is set, then the build task. It configures and uploads the site only when the deploy runs, so a pull request builds without touching Pages storage. The deploy job needs the build, and only it holds `pages: write` and `id-token: write`, behind the `github-pages` environment whose `url` is the deployment step's `page_url`.

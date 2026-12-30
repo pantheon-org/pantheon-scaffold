@@ -643,7 +643,7 @@
     },
     ".github/workflows/repo-pages.yml": {
       "class": "owned",
-      "hash": "aaaeda96308f91ea042f711a3cc1e4e7955d24d74bc35a9c6e89c69fbf24a3f8",
+      "hash": "bab1aa75a382b95ba6089a6ebfac64d05c61dcdfac3997b58859cba4f477f3a5",
       "builtins": [
         "pages"
       ]

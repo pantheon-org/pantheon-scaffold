@@ -2,7 +2,7 @@
 
 Written for a maintainer who wants to see, change or fix the documentation site of `pantheon-scaffold` itself. To give another repository a site, read [site.md](site.md); this page only says what is different here. This page is not on the site.
 
-The site is built by the `astro-site` Builtin from Markdown in `docs/`, as a consumer's is ([ADR-0097](adr/0097-offer-the-astro-documentation-site-as-an-opt-in-builtin.md)). `options.astroSite` in `.scaffold.pkl` holds the title, the published pages and the menu. Nothing is published yet: [#1019](https://github.com/pantheon-org/pantheon-scaffold/issues/1019) does that.
+The site is built by the `astro-site` Builtin from Markdown in `docs/`, as a consumer's is ([ADR-0097](adr/0097-offer-the-astro-documentation-site-as-an-opt-in-builtin.md)). `options.astroSite` in `.scaffold.pkl` holds the title, the published pages and the menu. Every push to `main` publishes it at <https://pantheon-org.github.io/pantheon-scaffold/>.
 
 ## Build it and look at it
 
@@ -53,9 +53,21 @@ The site is for people who adopt the scaffold. ADRs, dated design records, evalu
 | `node_modules/.bin/astro` is not found | Run step 1 |
 | `the site has no address`, or `the repository on GitHub is not known` | Add the `origin` remote, or set `GITHUB_REPOSITORY` to `pantheon-org/pantheon-scaffold` |
 
+## When publishing fails
+
+The `Repo: Pages` workflow publishes the site after every push to `main`, because `.scaffold.pkl` sets `pages = new { deploy = "push" }`. When a run fails, the site stays as the last good run left it.
+
+1. On the repository's page on GitHub, click **Actions**, then **Repo: Pages** on the left, and open the newest run on `main` started by a push. Do not use an older run: it would publish an older version of the site.
+2. If the step `Configure GitHub Pages` failed, GitHub Pages is off. Someone with admin rights turns it on, as steps 1 and 2 of [site.md](site.md#publish-it) say.
+3. Click **Re-run jobs**, then **Re-run all jobs**. Success is a green run whose `Deploy to GitHub Pages` job shows the site's address.
+
+**Run workflow** does not publish: a run started by hand only builds the site, and it cancels a publication that is in progress on `main`. Two merges close together also cancel the first publication; the second one publishes both changes.
+
+To stop publishing, first merge a change that removes the `pages` line from `.scaffold.pkl`, then unpublish the site as [site.md](site.md#publish-it) says. The other way round, the next push publishes it again.
+
 ## What is different from a consumer's site
 
 - **The runner is built from the checkout.** The `site:build` task runs `cargo run`, where a consumer's runs the released `pantheon-scaffold`. `presets/site-runner.pkl` gives the `Build site` job the Rust toolchain it needs.
 - **The three tasks are written by hand** in `mise.toml`, because this repository leaves out the `mise` Builtin. Bun comes from `[tools]` there. `own_site.rs` fails when the tasks differ from the Builtin's in anything else, or when Bun is not the version in `pkl/Tools.pkl`: change both pins together.
 
-The `Repo: Pages` workflow builds the site on every pull request, in the job `Build site`. The ruleset does not require that job yet, so a red one does not stop a merge until [#1020](https://github.com/pantheon-org/pantheon-scaffold/issues/1020). The same workflow can publish when a person starts it on `main`. Leave that to #1019: the deployment fails while GitHub Pages is off.
+The `Repo: Pages` workflow builds the site on every pull request, in the job `Build site`. The ruleset does not require that job yet, so a red one does not stop a merge until [#1020](https://github.com/pantheon-org/pantheon-scaffold/issues/1020).

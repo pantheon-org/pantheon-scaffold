@@ -10,6 +10,7 @@ One entry per cause, ordered by the first time this repository met it. Search by
 - [`'bot-conditions' audit failed` from zizmor](#bot-conditions-audit-failed-from-zizmor)
 - [`.gitignore: was edited by hand since the last render`](#gitignore-was-edited-by-hand-since-the-last-render)
 - [`MISSED` in Mutation tests: a mutant that no test kills](#missed-in-mutation-tests-a-mutant-that-no-test-kills)
+- [`The job has exceeded the maximum execution time` in a mutation shard](#the-job-has-exceeded-the-maximum-execution-time-in-a-mutation-shard)
 - [`.mise.toml not found` in verify-release](#misetoml-not-found-in-verify-release)
 - [Contract schema drift: docs for function which may panic missing Panics section](#contract-schema-drift-docs-for-function-which-may-panic-missing-panics-section)
 - [`docs/adr/README.md` has no row for an ADR because the index mirrors only the status word](#docsadrreadmemd-has-no-row-for-an-adr-because-the-index-mirrors-only-the-status-word)
@@ -69,6 +70,15 @@ One entry per cause, ordered by the first time this repository met it. Search by
 - **Fix:** add a test that drives the command the way the binary does — `crates/scaffold-release/tests/<module>.rs` calling `run` — and give a helper that shells out its program as a parameter, so its failure path is reachable without breaking the real tool for every other test. Exclude a mutant only when no test can cause it, by name in `.cargo/mutants.toml`, with the reason beside it.
 - **Verify:** `git diff origin/main...HEAD > /tmp/pr.diff && cargo mutants -p scaffold-release --in-diff /tmp/pr.diff` reports `0 missed`. Run it before the push when the diff holds Rust; CI is otherwise the first to say.
 - **Seen:** 14-12-2026, #326.
+
+## `The job has exceeded the maximum execution time` in a mutation shard
+
+- **Where:** the `Mutation shard N/M` jobs of the nightly `mutation` workflow. The jobs read `cancelled`, not `failure`, and the time-out is only in the job's annotations.
+- **Error:** `The job has exceeded the maximum execution time of 1h0m0s`, with no `MISSED` line and no summary line from the package set that was running.
+- **Cause:** the mutant set outgrew the limit. Every mutant runs the test suite of its crate, so the time grows with the number of mutants and with the time of one test run together: from 29-12 to 30-12-2026 `scaffold-core` gained 10% more mutants and each one took 43% longer.
+- **Fix:** add shards to the matrix of `ci-mutation.yml`, the one place that holds the count, and check the new longest shard against the limit. Do not exclude mutants to save time. To see what grew, compare `Found N mutants` and `Unmutated baseline` in the logs of the last green run and the red one.
+- **Verify:** the pull request that changes the workflow runs every shard; each job summary says `Shard N/M took X of its 90 minutes`, and no shard warns.
+- **Seen:** 30-12-2026, #1142.
 
 ## `.mise.toml not found` in verify-release
 

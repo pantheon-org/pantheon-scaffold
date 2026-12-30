@@ -9,7 +9,7 @@ pantheon-scaffold builtins [<scaffold.pkl>] [--root <dir>] [--json] [--cache-dir
 Without a path it reads the config in `--root`, the current directory by default, as `doctor` does ([doctor.md](doctor.md)).
 
 ```text
-57 Builtins in package 0.14.0: 27 on, 30 off
+58 Builtins in package 0.14.0: 27 on, 31 off
 
 On:
   agnix                  Lints agent instructions, skills and agent configuration with agnix

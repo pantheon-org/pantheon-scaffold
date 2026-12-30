@@ -173,7 +173,7 @@
     },
     ".github/renovate.json5": {
       "class": "owned",
-      "hash": "1996f97e500ed79283582d5bc1fb9a2383a0f222dbd0932918d7621e2dd86e07",
+      "hash": "1308be6637eb2fcc6601bd12b6f881917818fe0ddc24b0439b7667cb20598c92",
       "builtins": [
         "renovate"
       ]
@@ -355,6 +355,13 @@
       "hash": "8062b4b3ed9426cf29aabb4ddbc163cc6109d5577b9d83365f82ba5e0d620b4a",
       "builtins": [
         "ctxharness"
+      ]
+    },
+    ".github/scripts/evaluated-projects.sh": {
+      "class": "owned",
+      "hash": "26b9ed09b3e85ba449548b13f6f3c67207ccbae5577ed569002b222281c6ac09",
+      "builtins": [
+        "evaluated-projects"
       ]
     },
     ".github/scripts/issue-review-apply.sh": {
@@ -610,6 +617,13 @@
       "hash": "e83994d6b88cf47b220c9d44458ec347bf5e273b1d7e4ac790d2777772478de1",
       "builtins": [
         "backlog-issue"
+      ]
+    },
+    ".github/workflows/repo-evaluated-projects.yml": {
+      "class": "owned",
+      "hash": "eeb5a1ba5af06911c372464257fe98ae57ecacfbe677afe8aab1499137b4bacb",
+      "builtins": [
+        "evaluated-projects"
       ]
     },
     ".github/workflows/repo-issue-review.yml": {

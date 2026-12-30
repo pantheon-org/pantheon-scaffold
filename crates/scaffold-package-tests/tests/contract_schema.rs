@@ -60,11 +60,6 @@ const RUNNER_ONLY: &[(&str, &str)] = &[
          detection); the runner's preflight already reads the field when a package emits it",
     ),
     (
-        "duplicateIgnore",
-        "Config.pkl renders it only when options.duplicateIgnore lists a file, and this repository's config ignores none; \
-         the builtin_tools package test renders it",
-    ),
-    (
         "deprecations",
         "Config.pkl renders it only when the options set a deprecated option, and this repository sets none; \
          the issue_review package test renders it",

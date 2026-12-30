@@ -156,6 +156,9 @@ fn builtin_tools() -> BuiltinTools {
         commands: vec!["zizmor".to_owned()],
         actions: vec!["zizmorcore/zizmor-action".to_owned()],
         recipe: Some("analysis".to_owned()),
+        switch_on: Some("set `zizmor = true` in options".to_owned()),
+        hooks_only: true,
+        preferred: Some("actionlint".to_owned()),
     }
 }
 
@@ -181,6 +184,9 @@ fn bare_builtin_tools() -> BuiltinTools {
         commands: Vec::new(),
         actions: Vec::new(),
         recipe: None,
+        switch_on: None,
+        hooks_only: false,
+        preferred: None,
     }
 }
 

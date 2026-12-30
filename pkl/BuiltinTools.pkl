@@ -1,13 +1,16 @@
-/// The tools each Builtin's jobs run, which `Config.pkl` renders into the contract as `builtinTools` for the Builtins a config renders.
-/// The runner reads them to tell when a workflow of the repository's own runs the same tool, and `migrate` and `check` say so (ADR-0049).
+/// The tools each Builtin's jobs run, which `Config.pkl` renders into the contract as `builtinTools`, with how to switch each Builtin on when
+/// the config does not render it. The runner reads them to tell when a workflow of the repository's own runs the same tool, and `migrate` and
+/// `check` say so, whether or not the Builtin is on (ADR-0049, ADR-0101).
 ///
 /// A command is a word or words as a step or a task writes them (`aislop`, `cargo deny`); an action is the `owner/repo` prefix of a
 /// `uses:` value. Each Builtin here runs one tool, under each of the spellings listed. A Builtin that runs a general tool every
-/// repository runs anyway (`rust-ci` and cargo, `mise-ci` and mise) is not listed: every hand-written CI workflow would match it.
-/// The package test `builtin_tools` checks that every key is a Builtin of the package.
+/// repository runs anyway (`rust-ci` and cargo, `mise-ci` and mise) has nothing to match: every hand-written CI workflow would. It is in
+/// `noTool`, with the reason. The package test `builtin_tools` fails on a Builtin that is in neither, or in both.
 @ModuleInfo { minPklVersion = "0.32.0" }
 module pantheon.scaffold.BuiltinTools
 
+import "Config.pkl"
+import "Presence.pkl"
 import "RecipeTools.pkl"
 
 class Tools {
@@ -15,33 +18,113 @@ class Tools {
   commands: Listing<String> = new {}
   /// Action prefixes, matched at the start of a `uses:` value.
   actions: Listing<String> = new {}
+  /// Whether the Builtin pins the tool and runs it in the git hooks, with no CI job: a job of the repository's own that runs it repeats nothing.
+  hooksOnly: Boolean = false
+  /// The Builtin the package prefers for the same job, which the runner offers first.
+  preferred: String?
 }
 
 table: Mapping<String, Tools> = new {
-  ["actionlint"] { commands { "actionlint" } }
+  ["actions-lock"] { commands { "gh actions-lock" }; actions { "github/gh-actions-lock" } }
+  ["actionlint"] { commands { "actionlint" }; hooksOnly = true }
   ["agnix"] { commands { "agnix" } }
   ["aislop"] { commands { "aislop" }; actions { "scanaislop/aislop" } }
-  ["biome"] { commands { "biome" } }
+  ["biome"] { commands { "biome" }; hooksOnly = true }
   ["cargo-deny"] { commands { "cargo deny"; "cargo-deny" }; actions { "EmbarkStudios/cargo-deny-action" } }
   ["codeql"] { actions { "github/codeql-action/init"; "github/codeql-action/analyze" } }
   ["ctxharness"] { commands { "ctxharness" } }
-  ["markdownlint"] { commands { "markdownlint-cli2"; "markdownlint" } }
+  ["markdownlint"] { commands { "markdownlint-cli2"; "markdownlint" }; hooksOnly = true; preferred = "rumdl" }
   ["plumber"] { commands { "plumber" }; actions { "getplumber/plumber" } }
-  ["rumdl"] { commands { "rumdl" } }
+  ["pr-agent"] { actions { "qodo-ai/pr-agent"; "Codium-ai/pr-agent"; "the-pr-agent/pr-agent"; "docker://pragent/pr-agent" } }
+  ["release-please"] { actions { "googleapis/release-please-action"; "google-github-actions/release-please-action" } }
+  ["rumdl"] { commands { "rumdl" }; hooksOnly = true }
   ["scorecard"] { actions { "ossf/scorecard-action" } }
   ["secrets"] { commands { "betterleaks" } }
+  ["shell-scripts"] { commands { "shellcheck" }; actions { "ludeeus/action-shellcheck" } }
   ["zizmor"] { commands { "zizmor" }; actions { "zizmorcore/zizmor-action" } }
 }
 
-/// The `builtinTools` entries for the Builtins in `rendered`, in name order. A list that is empty is left out of its entry, and
-/// `recipe` is set only for a Builtin a workflow recipe merges (`RecipeTools.pkl`).
-function entries(rendered: Set<String>): List<Dynamic> =
-  table.keys.toList().sort().filter((builtin) -> rendered.contains(builtin)).map((builtin) ->
+/// The Builtins with no tool to match in a workflow of the repository's own, and why.
+noTool: Mapping<String, String> = new {
+  ["agent-policy"] = ownScript
+  ["audit-skill"] = "a repository may also grade skills it does not ship, which this Builtin does not"
+  ["backlog-issue"] = "it runs the scaffold's own runner"
+  ["bdd"] = general
+  ["branch-skew"] = noWorkflow
+  ["checks-summary"] = ownScript
+  ["claude-settings"] = noWorkflow
+  ["coderabbit"] = noWorkflow
+  ["commit-types"] = ownScript
+  ["conflict-markers"] = ownScript
+  ["conventional-commits"] = ownScript
+  ["dependabot"] = noWorkflow
+  ["evaluated-projects"] = ownScript
+  ["gitignore"] = noWorkflow
+  ["hk"] = "it runs the tools of other Builtins in the git hooks, which do not replace a CI job"
+  ["inline-scripts"] = ownScript
+  ["issue-forms"] = noWorkflow
+  ["issue-review"] = general
+  ["mise"] = noWorkflow
+  ["mise-ci"] = general
+  ["no-cache-files"] = ownScript
+  ["pages"] = "every site on GitHub Pages is deployed with the same actions, whatever builds it"
+  ["pr-auto-rebase"] = ownScript
+  ["pr-conflict-label"] = ownScript
+  ["pr-issue"] = ownScript
+  ["pull-request-template"] = noWorkflow
+  ["release"] = "cargo-dist writes release.yml itself, and its command, `dist`, is also a common folder name"
+  ["release-automerge"] = ownScript
+  ["release-bump"] = ownScript
+  ["renovate"] = noWorkflow
+  ["rulesets"] = ownScript
+  ["rust-ci"] = general
+  ["rust-complexity"] = general
+  ["rust-idioms"] = noWorkflow
+  ["rust-toolchain"] = noWorkflow
+  ["scaffold-check"] = "it runs the scaffold's own runner"
+  ["security"] = noWorkflow
+  ["sync-labels"] = "its own script does the work; matching another label sync is issue 828"
+  ["telemetry"] = "it runs the scaffold's own runner"
+  ["upgrade"] = "it runs the scaffold's own runner"
+}
+
+local ownScript: String = "a script of the package does the work, so no other workflow runs it"
+local noWorkflow: String = "it renders no workflow that runs a tool"
+local general: String = "it runs a general tool that every workflow of the kind runs"
+
+/// How to switch on a Builtin that `opts` leaves off: a phrase that follows "Use the Builtin:". `null` when the ecosystem rules it out,
+/// because a repository does not change its ecosystem to get one check, and when no option leaves it off: the config composes its own files.
+local function howToSwitchOn(builtin: String, opts: Config.Options): String? =
+  let (option = switchOption(builtin, opts))
+    if (opts.ecosystem == "rust" && builtin == "codeql") null
+    else if (opts.ecosystem != "rust" && Presence.rustBuiltins.contains(builtin)) null
+    else if (opts.without.toList().contains(builtin)) "remove \"\(builtin)\" from options.without"
+    else if (option != null) "set `\(option)` in options"
+    else null
+
+/// The option to set for a Builtin that one switches on, or `null` when it is set already.
+local function switchOption(builtin: String, opts: Config.Options): String? =
+  if (builtin == "actions-lock" && !opts.actionsLock) "actionsLock = true"
+  else if (builtin == "biome" && !opts.biome) "biome = true"
+  else if (builtin == "codeql" && !opts.codeql) "codeql = true"
+  else if (builtin == "markdownlint" && !opts.markdownlint) "markdownlint = true"
+  else if (builtin == "pr-agent" && opts.reviewBot != "pr-agent") "reviewBot = \"pr-agent\""
+  else if (builtin == "shell-scripts" && !opts.shellScripts) "shellScripts = true"
+  else if (builtin == "rumdl" && opts.markdownlint) "markdownlint = false"
+  else null
+
+/// The `builtinTools` entries, in name order: one for each Builtin in `rendered`, and one with `switchOn` for each that `opts` leaves off. A
+/// list that is empty is left out of its entry, and `recipe` is set only for a Builtin a workflow recipe merges (`RecipeTools.pkl`).
+function entries(rendered: Set<String>, opts: Config.Options): List<Dynamic> =
+  table.keys.toList().sort().filter((builtin) -> rendered.contains(builtin) || howToSwitchOn(builtin, opts) != null).map((builtin) ->
     let (tools = table[builtin])
       new Dynamic {
         name = builtin
         when (!tools.commands.isEmpty) { commands = tools.commands }
         when (!tools.actions.isEmpty) { actions = tools.actions }
         when (RecipeTools.of(builtin) != null) { recipe = RecipeTools.of(builtin) }
+        when (!rendered.contains(builtin)) { switchOn = howToSwitchOn(builtin, opts) }
+        when (tools.hooksOnly) { hooksOnly = true }
+        when (tools.preferred != null) { preferred = tools.preferred }
       }
   )

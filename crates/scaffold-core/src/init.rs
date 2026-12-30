@@ -232,11 +232,11 @@ pub fn module_address(package: &Package, module: &str) -> Result<String, InitErr
 /// What a new config says about the repository's own workflows and scripts (ADR-0102).
 const LOCAL_FILES: &str = "  // Each workflow, script and action of the repository's own, with the reason it is not the scaffold's; `check` fails on one that is missing:\n  // [\".github/workflows/deploy.yml\"] = \"deploys to our own hosting\"\n  localFiles {}\n";
 
-/// Whether the package a new config amends has `options.localFiles`.
-fn takes_local_files(package: &Package) -> bool {
+/// [`LOCAL_FILES`], or nothing for a release that has no such option.
+fn local_files_option(package: &Package) -> &'static str {
     match package {
-        Package::Local { .. } => true,
-        Package::Release { version, .. } => crate::local_files::supported_by(version),
+        Package::Release { version, .. } if !crate::local_files::supported_by(version) => "",
+        Package::Release { .. } | Package::Local { .. } => LOCAL_FILES,
     }
 }
 
@@ -270,9 +270,7 @@ pub fn config_text_with(
     if let Some(runner) = runner {
         options.push_str(&format!("  runnerVersion = \"{runner}\"\n"));
     }
-    if takes_local_files(package) {
-        options.push_str(LOCAL_FILES);
-    }
+    options.push_str(local_files_option(package));
     options.push_str(&format!("  skills = {}\n", opts.skills));
     if let Some(name) = &opts.skill_name {
         options.push_str(&format!("  skillName = \"{name}\"\n"));

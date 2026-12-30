@@ -35,6 +35,8 @@ The first command is the success check for the dry run: it prints the config and
 
 Both toggles are written out in `.scaffold/config.pkl` (`skills = false`, `binary = false` unless you turn them on). They default on for `ecosystem = "rust"` and off otherwise, so the written values are explicit.
 
+The config also holds an empty `localFiles {}`. From then on `check` fails on a workflow, script or action of your own until the config gives a reason for it ([adopting.md](adopting.md#local-files)). `check` reads the files from git, so run it in a git repository. A package older than 0.13.5 does not have the option, and the config for one leaves it out.
+
 ## What it does
 
 1. Picks the release and verifies it, as above. Any failure stops here with exit 1 and nothing is written.

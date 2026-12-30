@@ -821,6 +821,13 @@ fn fail_moved(
     Ok(Some(EXIT_DRIFT))
 }
 
+/// Prints each text as a warning.
+fn say_warnings<'a>(texts: impl IntoIterator<Item = &'a String>, io: &mut Io) {
+    for text in texts {
+        io.complain(&format!("warning: {text}"));
+    }
+}
+
 fn run_check(
     contract: &scaffold_core::contract::Contract,
     flags: &Flags,
@@ -862,19 +869,13 @@ fn run_check(
     }
     // A workflow of the repository's own that runs a Builtin's tool (ADR-0049): a warning, and under --strict a failure.
     let duplicates = scaffold_core::duplicates::warnings(contract, &flags.root);
-    for text in &duplicates {
-        io.complain(&format!("warning: {text}"));
-    }
+    say_warnings(&duplicates, io);
     // The policy seeded with another repository's text (ADR-0094): a warning, and under --strict a failure.
     let wrong_policy = scaffold_core::security_text::warning_on_disk(contract, &flags.root);
-    if let Some(text) = &wrong_policy {
-        io.complain(&format!("warning: {text}"));
-    }
+    say_warnings(&wrong_policy, io);
     // A workflow a recipe moved and the render left behind (#579): a warning, and a failure under --strict or while the manifest records it.
     let moved = scaffold_core::moved::warnings(contract, &flags.root, &[]);
-    for text in &moved {
-        io.complain(&format!("warning: {text}"));
-    }
+    say_warnings(&moved, io);
     let stale = scaffold_core::manifest::read_manifest(&flags.root)
         .map(|m| scaffold_core::moved::stale(contract, &flags.root, &m))
         .unwrap_or_default();
@@ -889,9 +890,7 @@ fn run_check(
     let declared = local_files_declared(contract, flags, io);
     // The option is not set, so nothing asks for a reason (ADR-0102): a warning, and under --strict a failure.
     let undeclared = scaffold_core::local_files::unset_warning(contract, &flags.root);
-    if let Some(text) = &undeclared {
-        io.complain(&format!("warning: {text}"));
-    }
+    say_warnings(&undeclared, io);
     // A scaffold config the agent policy does not flag (#959): warned about with the others, and under --strict a failure.
     let unflagged = scaffold_core::agent_policy::warnings(contract, &flags.root);
     if result.drift.is_empty() {

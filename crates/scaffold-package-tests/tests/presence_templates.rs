@@ -574,7 +574,8 @@ fn real_mise_reads_a_reduced_mise_file_and_lists_the_tools_that_are_left() {
     std::fs::write(&empty, "").unwrap();
     std::fs::write(
         dir.join(".mise.toml"),
-        mise_pins(&["hk", "inline-scripts", "rumdl", "agnix"]),
+        // mise asks the network what `latest` is, and leaves out a tool it gets no answer for.
+        mise_pins(&["hk", "inline-scripts", "rumdl", "agnix"]).replace("\"latest\"", "\"1.0.0\""),
     )
     .unwrap();
     let output = Command::new("mise")

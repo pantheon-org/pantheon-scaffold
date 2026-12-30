@@ -62,6 +62,7 @@ pub mod required_checks;
 pub mod security_text;
 pub mod semver;
 pub mod settings;
+pub mod site;
 pub mod skills;
 pub mod telemetry;
 pub mod template;

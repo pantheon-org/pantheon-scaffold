@@ -20,6 +20,7 @@ mod migrate;
 mod migrate_json;
 mod releases;
 mod settings;
+mod site;
 pub mod skill;
 mod telemetry;
 #[cfg(test)]
@@ -304,6 +305,7 @@ pub fn run_with_env<S: AsRef<OsStr>>(
             config,
             flags,
         } => settings::run_settings(action, config.as_ref(), cwd, &flags, env, &mut io),
+        cli::Invocation::SitePrepare { root } => site::run_prepare(&root, env, &mut io),
         cli::Invocation::BacklogMigrateStatus { field, apply } => {
             let migration = scaffold_core::backlog::migrate::Migration {
                 field: &field,

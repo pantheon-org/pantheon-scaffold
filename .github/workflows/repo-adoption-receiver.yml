@@ -24,6 +24,7 @@ permissions: {}
 concurrency:
   group: adoption-data
   cancel-in-progress: false
+  queue: max
 jobs:
   receive:
     name: Receive a report

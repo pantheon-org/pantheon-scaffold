@@ -1,5 +1,5 @@
 // This repository is rendered from the package in its own checkout, not from a published release, so the check builds the runner here
-// and passes the package folder, instead of installing a released runner through mise. The job is `check`, in the merged testing workflow.
+// and passes the package folder, instead of installing a released runner through mise. The output is kept in the log the report step reads. The job is `check`, in the merged testing workflow.
 import "../pkl/Steps.pkl"
 import "../pkl/Workflows.pkl"
 import "../pkl/Presets.pkl"
@@ -16,4 +16,9 @@ function apply(workflows: Mapping<String, Workflows.Workflow>): Mapping<String, 
           run = "rustup toolchain install 1.96.1 --profile minimal\nrustup default 1.96.1"
         })
       )
-      .amendStep(checkStep, (s) -> (s) { run = "mise x -- cargo run -q -p scaffold-cli --locked -- check .scaffold.pkl --allow-local-package pkl" })))
+      .amendStep(checkStep, (s) -> (s) {
+        run = #"""
+          set -o pipefail
+          mise x -- cargo run -q -p scaffold-cli --locked -- check .scaffold.pkl --allow-local-package pkl 2>&1 | tee "$RUNNER_TEMP/scaffold-check.log"\#n
+          """#
+      })))

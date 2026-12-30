@@ -298,6 +298,11 @@ class Options {
   /// Paths the `shellScripts` lint leaves out, such as test fixtures that are bad on purpose. Each is a glob from the root of the
   /// repository, where `**` matches any number of folders: `crates/*/tests/fixtures/**`. Needs `shellScripts`.
   shellScriptsExclude: Listing<String> = new {}
+  /// Whether the outside projects this repository evaluated are looked at again four times a year (the `evaluated-projects` toggle, #1120).
+  /// Renders the `evaluated-projects` workflow and `.github/scripts/evaluated-projects.sh`. An issue that evaluates a project ends with a
+  /// `## Reviewed` table, whose last row holds the commit reviewed; the script lists the projects that changed since in one issue, and
+  /// closes it once every row is current. Off by default, because it writes to the tracker: a consumer that does not opt in gets nothing.
+  evaluatedProjects: Boolean = false
   /// Whether pull requests are gated on what their diff touches (the `agent-policy` toggle, #506). Renders the `agent-policy` workflow,
   /// whose `Agent Policy` job fails on a flagged diff until the pull request carries the approval label, its two scripts, and
   /// `.scaffold/agent-policy.conf`, the policy, written once. Every pull request is checked except one an app opened and wrote every commit

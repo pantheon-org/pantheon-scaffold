@@ -31,6 +31,7 @@ const builtinNames: List<String> = List(
   "conventional-commits",
   "ctxharness",
   "dependabot",
+  "evaluated-projects",
   "gitignore",
   "hk",
   "inline-scripts",
@@ -123,7 +124,7 @@ const toolOwners: Map<String, List<String>> = Map(
   "yq", List("hk", "inline-scripts"),
   "shellcheck", List("inline-scripts", "shell-scripts", "actionlint", "hk"),
   "betterleaks", List("secrets"),
-  "jq", List("agnix", "cargo-deny", "checks-summary", "ctxharness", "inline-scripts", "issue-review", "plumber", "release-automerge", "release-bump", "release-please", "rulesets", "secrets", "shell-scripts", "telemetry")
+  "jq", List("agnix", "cargo-deny", "checks-summary", "ctxharness", "evaluated-projects", "inline-scripts", "issue-review", "plumber", "release-automerge", "release-bump", "release-please", "rulesets", "secrets", "shell-scripts", "telemetry")
 )
 
 const alwaysTools: List<String> = List("pkl", "runner")
@@ -199,6 +200,7 @@ local function optInBuiltins(opts: Config.Options): List<String> =
     + (if (opts.conflictMarkers) List() else List("conflict-markers"))
     + (if (opts.shellScripts) List() else List("shell-scripts"))
     + (if (opts.astroSite == null) List("astro-site") else List())
+    + (if (opts.evaluatedProjects) List() else List("evaluated-projects"))
 
 /// What is wrong with the release options, or null. They are checked here because every aggregator reads `forOptions`, and pkl only evaluates
 /// what something reads. `without` is already expanded with the builtins the ecosystem leaves out.
@@ -359,6 +361,8 @@ local function bddProblem(opts: Config.Options, without: List<String>): String? 
     "options.conflictMarkers is true but options.without leaves out \"conflict-markers\", which is the builtin that uses it. Remove one of the two."
   else if (opts.astroSite != null && without.contains("astro-site"))
     "options.astroSite is set but options.without leaves out \"astro-site\", which is the builtin that uses it. Remove one of the two."
+  else if (opts.evaluatedProjects && without.contains("evaluated-projects"))
+    "options.evaluatedProjects is true but options.without leaves out \"evaluated-projects\", which is the builtin that uses it. Remove one of the two."
   else
     shellScriptsProblem(opts, without)
 

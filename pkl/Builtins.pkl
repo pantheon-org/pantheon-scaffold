@@ -45,6 +45,7 @@ import "Builtins/release-please/Builtin.pkl" as releasePleaseBuiltin
 import "Builtins/commit-types/Builtin.pkl" as commitTypesBuiltin
 import "Builtins/conflict-markers/Builtin.pkl" as conflictMarkersBuiltin
 import "Builtins/shell-scripts/Builtin.pkl" as shellScriptsBuiltin
+import "Builtins/evaluated-projects/Builtin.pkl" as evaluatedProjectsBuiltin
 import "Builtins/agent-policy/Builtin.pkl" as agentPolicyBuiltin
 import "Builtins/conventional-commits/Builtin.pkl" as conventionalCommitsBuiltin
 import "Builtins/pr-issue/Builtin.pkl" as prIssueBuiltin
@@ -102,6 +103,9 @@ function conflictMarkers(): Workflows.Workflow = conflictMarkersBuiltin.workflow
 /// helper, and `miseFiles` the tasks it runs.
 function shellScripts(): Workflows.Workflow = shellScriptsBuiltin.workflow()
 
+/// Lists the outside projects that changed since an issue last evaluated them, four times a year (`options.evaluatedProjects`, #1120).
+function evaluatedProjects(): Workflows.Workflow = evaluatedProjectsBuiltin.workflow()
+
 /// Fails a pull request whose diff touches what the repository's policy flags, until a person approves it with a label
 /// (`options.agentPolicy`, #506). Runs from the default branch.
 function agentPolicy(): Workflows.Workflow = agentPolicyBuiltin.workflow()
@@ -156,6 +160,7 @@ function toolingFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
     when (p.has("no-cache-files")) { ...ownedBy("no-cache-files", noCacheFilesBuiltin.toolingFiles(opts)) }
     when (p.has("conflict-markers")) { ...ownedBy("conflict-markers", conflictMarkersBuiltin.toolingFiles()) }
     when (p.has("shell-scripts")) { ...ownedBy("shell-scripts", shellScriptsBuiltin.toolingFiles()) }
+    when (p.has("evaluated-projects")) { ...ownedBy("evaluated-projects", evaluatedProjectsBuiltin.toolingFiles()) }
     when (p.has("agent-policy") && opts.agentPolicy) { ...ownedBy("agent-policy", agentPolicyBuiltin.toolingFiles(opts)) }
     when (p.has("branch-skew")) { ...ownedBy("branch-skew", branchSkewBuiltin.toolingFiles()) }
     when (p.has("pr-issue") && opts.prIssue) { ...ownedBy("pr-issue", prIssueBuiltin.toolingFiles(opts)) }
@@ -440,6 +445,7 @@ local function checkedWorkflows(opts: Config.Options): Mapping<String, Workflows
     when (p.has("no-cache-files")) { ["no-cache-files"] = workflowOf(List("no-cache-files"), noCacheFiles()) }
     when (p.has("conflict-markers")) { ["conflict-markers"] = workflowOf(List("conflict-markers"), conflictMarkers()) }
     when (p.has("shell-scripts")) { ["shell-scripts"] = workflowOf(List("shell-scripts"), shellScripts()) }
+    when (p.has("evaluated-projects")) { ["evaluated-projects"] = workflowOf(List("evaluated-projects"), evaluatedProjects()) }
     when (p.has("agent-policy") && opts.agentPolicy) { ["agent-policy"] = workflowOf(List("agent-policy"), agentPolicy()) }
     when (p.has("agent-policy") && opts.agentPolicy) { ["agent-policy-trigger"] = workflowOf(List("agent-policy"), agentPolicyTrigger()) }
     when (p.has("agent-policy") && opts.agentPolicy && opts.agentPolicyCommand) { ["agent-policy-command"] = workflowOf(List("agent-policy"), agentPolicyCommand(opts)) }

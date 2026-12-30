@@ -38,7 +38,7 @@ fn the_registry_of_builtin_names_in_shared_pkl_is_the_list_of_folders_under_pkl_
         .collect();
     names.sort();
     assert_eq!(names, folders());
-    assert_eq!(folders().len(), 57);
+    assert_eq!(folders().len(), 58);
 }
 
 // What leaving each builtin out removes from the full render (skills and binary on), read from the render and checked against what the builtin
@@ -172,6 +172,8 @@ fn expected_a() -> Vec<Expected> {
         e("conflict-markers", &[], vec![], false),
         // Rendered only when `options.shellScripts` is on, like `conflict-markers`: `shell_scripts.rs` covers the option on and its errors.
         e("shell-scripts", &[], vec![], false),
+        // Rendered only when `options.evaluatedProjects` is on, like `conflict-markers`: `evaluated_projects.rs` covers the option.
+        e("evaluated-projects", &[], vec![], false),
         // Rendered only when `options.agentPolicy` is on, like `codeql`: `agent_policy.rs` covers the option on and its error.
         e("agent-policy", &[], vec![], false),
         e(

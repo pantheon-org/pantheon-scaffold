@@ -700,6 +700,45 @@ It is off by default, because it can fail on scripts a repository already has. S
 
 Checked by `crates/scaffold-package-tests/tests/shell_scripts.rs` (nothing without the option, the files, the pin and the tasks with it, the option errors, the job and its triggers, `actionlint`), `pkl/Builtins/shell-scripts/tests/check-shell-scripts.bats` and `test-helper.bats` (the script and the helper) and `pkl/Builtins/shell-scripts/tests/shell-scripts.feature` (`render` with the option on, off and left out).
 
+## The evaluated-projects Builtin
+
+A repository that evaluates an outside project for ideas writes the answer once, in a Spike, and does not learn that the project has changed since ([issue #1120](https://github.com/pantheon-org/pantheon-scaffold/issues/1120)). `options.evaluatedProjects = true` renders:
+
+| File | What it does |
+|---|---|
+| `.github/workflows/repo-evaluated-projects.yml`, job `Evaluated projects` | runs the script at 04:43 UTC on 1 January, April, July and October, and by hand. GitHub can drop a scheduled run, so it tries again on the 2nd and the 3rd. The token can read the contents and write issues |
+| `.github/scripts/evaluated-projects.sh` | compares each project with the commit reviewed last, and keeps one issue, "Review what changed in evaluated projects", that lists the changed ones |
+
+The list of projects is the issues themselves. To follow a project, put this section in the issue that evaluates it, open or closed:
+
+```markdown
+## Reviewed
+
+| Source | Commit | Version | Date | Outcome |
+|---|---|---|---|---|
+| https://github.com/owner/name | 0123456789abcdef0123456789abcdef01234567 | v1.2.0 | 2026-11-25 | nothing to borrow |
+```
+
+- **Each review adds a row under the last one.** The last row is the baseline.
+- **Source** is a bare `https://github.com/<owner>/<name>`, or `https://arxiv.org/abs/<id>` for a paper.
+- **Commit** is the full SHA on the default branch. For a paper it is `none`, and **Version** is the one reviewed, such as `v2`.
+- **Not reviewed yet:** `none` in Commit, Version and Date. The project is counted and not compared.
+- **To stop following a project,** start the outcome with `stop tracking:` and the reason.
+
+What it does and does not do:
+
+- It reports counts of commits and of distinct commit titles, new tags, the names changed at the top level and a compare link. It does not judge whether a change is worth borrowing. A project whose many commits share one title is usually an automatic update.
+- A project is cloned without its file contents, and nothing in it is run. Its text is untrusted: a commit title never reaches the report, and a tag or folder name does only when it is made of plain characters.
+- A project that cannot be read is listed as not compared and fails the run, so it never passes for unchanged. So does a malformed table, which is named by its issue. The other projects are still reported.
+- A reviewed commit that is no longer in the project's history is reported, because its changes cannot be counted.
+- Only issues whose author has write access to the repository are read. The permission comes from the collaborator permission API, as in the issue review.
+- A quarter that has its report is left alone by the schedule. A run by hand refreshes the open report, which clears its ticked boxes. The report closes itself at the next run that finds every baseline current.
+- The report is a `Spike` with `Priority` Low and `Effort` Medium where the organisation has them and the repository variables `PRIORITY_FIELD_ID` and `EFFORT_FIELD_ID` hold the field ids, as for the cargo-deny report.
+
+It is off by default, because it writes to the tracker. Setting the option while `options.without` names `evaluated-projects` stops the render with an error. The workflow key is `evaluated-projects`.
+
+Checked by `crates/scaffold-package-tests/tests/evaluated_projects.rs` (nothing without the option, both files with it, the option error, the triggers, the permissions, `actionlint`), `pkl/Builtins/evaluated-projects/tests/evaluated-projects.bats` (the script, against local repositories in place of github.com) and `pkl/Builtins/evaluated-projects/tests/evaluated-projects.feature` (`render` with the option on, off and left out).
+
 ## The telemetry Builtin
 
 A consumer that opts in reports its onboarding to this repository ([adoption.md](adoption.md), [ADR-0045](adr/0045-verify-adoption-reports-with-github-oidc-in-a-worker.md)). `options.telemetry` (`false` by default) renders the workflow and its script; with it off, a consumer gets neither and sends nothing. Leaving the Builtin out with `without { "telemetry" }` while the option is on stops the render with an error that names both.

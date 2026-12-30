@@ -9,8 +9,8 @@
 @ModuleInfo { minPklVersion = "0.32.0" }
 module pantheon.scaffold.BuiltinTools
 
+import "Catalog.pkl"
 import "Config.pkl"
-import "Presence.pkl"
 import "RecipeTools.pkl"
 
 class Tools {
@@ -83,6 +83,7 @@ noTool: Mapping<String, String> = new {
   ["rust-idioms"] = noWorkflow
   ["rust-toolchain"] = noWorkflow
   ["scaffold-check"] = "it runs the scaffold's own runner"
+  ["scaffold-first"] = noWorkflow
   ["security"] = noWorkflow
   ["sync-labels"] = "its own script does the work; matching another label sync is issue 828"
   ["telemetry"] = "it runs the scaffold's own runner"
@@ -93,38 +94,17 @@ local ownScript: String = "a script of the package does the work, so no other wo
 local noWorkflow: String = "it renders no workflow that runs a tool"
 local general: String = "it runs a general tool that every workflow of the kind runs"
 
-/// How to switch on a Builtin that `opts` leaves off: a phrase that follows "Use the Builtin:". `null` when the ecosystem rules it out,
-/// because a repository does not change its ecosystem to get one check, and when no option leaves it off: the config composes its own files.
-local function howToSwitchOn(builtin: String, opts: Config.Options): String? =
-  let (option = switchOption(builtin, opts))
-    if (opts.ecosystem == "rust" && builtin == "codeql") null
-    else if (opts.ecosystem != "rust" && Presence.rustBuiltins.contains(builtin)) null
-    else if (opts.without.toList().contains(builtin)) "remove \"\(builtin)\" from options.without"
-    else if (option != null) "set `\(option)` in options"
-    else null
-
-/// The option to set for a Builtin that one switches on, or `null` when it is set already.
-local function switchOption(builtin: String, opts: Config.Options): String? =
-  if (builtin == "actions-lock" && !opts.actionsLock) "actionsLock = true"
-  else if (builtin == "biome" && !opts.biome) "biome = true"
-  else if (builtin == "codeql" && !opts.codeql) "codeql = true"
-  else if (builtin == "markdownlint" && !opts.markdownlint) "markdownlint = true"
-  else if (builtin == "pr-agent" && opts.reviewBot != "pr-agent") "reviewBot = \"pr-agent\""
-  else if (builtin == "shell-scripts" && !opts.shellScripts) "shellScripts = true"
-  else if (builtin == "rumdl" && opts.markdownlint) "markdownlint = false"
-  else null
-
 /// The `builtinTools` entries, in name order: one for each Builtin in `rendered`, and one with `switchOn` for each that `opts` leaves off. A
 /// list that is empty is left out of its entry, and `recipe` is set only for a Builtin a workflow recipe merges (`RecipeTools.pkl`).
 function entries(rendered: Set<String>, opts: Config.Options): List<Dynamic> =
-  table.keys.toList().sort().filter((builtin) -> rendered.contains(builtin) || howToSwitchOn(builtin, opts) != null).map((builtin) ->
+  table.keys.toList().sort().filter((builtin) -> rendered.contains(builtin) || Catalog.howToSwitchOn(builtin, opts) != null).map((builtin) ->
     let (tools = table[builtin])
       new Dynamic {
         name = builtin
         when (!tools.commands.isEmpty) { commands = tools.commands }
         when (!tools.actions.isEmpty) { actions = tools.actions }
         when (RecipeTools.of(builtin) != null) { recipe = RecipeTools.of(builtin) }
-        when (!rendered.contains(builtin)) { switchOn = howToSwitchOn(builtin, opts) }
+        when (!rendered.contains(builtin)) { switchOn = Catalog.howToSwitchOn(builtin, opts) }
         when (tools.hooksOnly) { hooksOnly = true }
         when (tools.preferred != null) { preferred = tools.preferred }
       }

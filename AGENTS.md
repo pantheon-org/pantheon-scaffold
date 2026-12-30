@@ -97,6 +97,7 @@ to judge a finding, a claimed fix or a documentation claim; neither is a Spike g
 
 These files are part of these instructions. Read the ones your change touches.
 
+- [Look at the scaffold first](.agents/rules/scaffold-first.md): read it before adding CI, tooling or a script. This checkout is the package, so the command here is `cargo run -q -p scaffold-cli -- builtins --allow-local-package pkl`, and a Builtin that is missing is added here
 - [Architecture decisions](.agents/rules/adr.md)
 - [Shared agent artifacts](.agents/rules/agent-artifacts.md)
 - [Commits](.agents/rules/commits.md)

@@ -424,6 +424,22 @@ Checked by `crates/scaffold-package-tests/tests/rust_idioms.rs` (the default ren
 with and without `--all-features`, the rule naming every lint, this repository's `Cargo.toml` including the two documentation lints, and
 both option errors).
 
+## The scaffold-first Builtin
+
+An agent that does not know what the scaffold offers builds it again ([issue #1106](https://github.com/pantheon-org/pantheon-scaffold/issues/1106)). `options.scaffoldFirst` (`false` by default) renders one short rule, `.agents/rules/scaffold-first.md`: run [`pantheon-scaffold builtins`](builtins.md) before adding CI, tooling or scripts, switch the Builtin on when there is one, and propose it when there is not. It is an owned file, so `check` fails when it is edited by hand. Setting it while `options.without` names `scaffold-first` is an error.
+
+The rule names no harness, and the scaffold does not edit your agent instructions. Point each harness you use at the file:
+
+| Harness | How it reads the rule |
+|---|---|
+| Any that reads `AGENTS.md` | Name the file in `AGENTS.md` and say to read it before adding CI, tooling or scripts. A plain link is followed only when the agent opens it. |
+| Claude Code | Make `.claude/rules` a symlink to `../.agents/rules`. Files there with no `paths` frontmatter load at launch, and symlinks are supported ([memory](https://code.claude.com/docs/en/memory), verified 2026-12-29). Or import it in `CLAUDE.md` with `@.agents/rules/scaffold-first.md`. |
+| OpenCode | Add `.agents/rules/*.md` to `instructions` in the OpenCode configuration, which takes files and globs ([rules](https://opencode.ai/docs/rules/), verified 2026-12-29). |
+
+A harness treats such a text as context, not as a gate, so an agent can still miss it. `options.localFiles` is the gate: with it on, `check` fails on a workflow, script or action of your own that has no reason ([adopting.md](adopting.md#local-files)).
+
+Checked by `crates/scaffold-package-tests/tests/scaffold_first.rs` and `pkl/Builtins/scaffold-first/tests/scaffold-first.feature`.
+
 ## The rust-complexity Builtin
 
 `options.rustComplexity` (`false` by default) bounds the size and nesting of Rust functions with clippy's own complexity

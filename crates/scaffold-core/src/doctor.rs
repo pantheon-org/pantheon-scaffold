@@ -189,7 +189,7 @@ pub fn build(config: &str, runner: &str, inputs: Inputs) -> Report {
 
 /// The version a package URI names: the segment between `@` and `::`, as in
 /// `…/pantheon-scaffold@0.4.2::sha256:…`. A local package has no URI, and an older URI may name no version.
-fn version_from_package_uri(uri: &str) -> Option<&str> {
+pub(crate) fn version_from_package_uri(uri: &str) -> Option<&str> {
     let (_, after_at) = uri.rsplit_once('@')?;
     let version = after_at.split("::").next()?;
     if version.is_empty() {

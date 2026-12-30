@@ -8,6 +8,13 @@
         "rust-idioms"
       ]
     },
+    ".agents/rules/scaffold-first.md": {
+      "class": "owned",
+      "hash": "83c760f0c27132fafce5c236578986c3cf26a95409cbaec7b4298f4266cc6ce5",
+      "builtins": [
+        "scaffold-first"
+      ]
+    },
     ".agnix.toml": {
       "class": "owned",
       "hash": "5f912c994510f95949d76ead4f8deedecb108905ce9d5996f6f9ff621b2ddb02",

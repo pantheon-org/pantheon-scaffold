@@ -112,6 +112,30 @@ Report whether a config is valid and consistent
 
 - **`-h --help`** — Print help
 
+## `pantheon-scaffold builtins`
+
+- **Usage:** `pantheon-scaffold builtins [FLAGS] [SCAFFOLD_PKL]`
+
+List what the package offers, what is on and how to switch on the rest
+
+### Arguments
+- **`[SCAFFOLD_PKL]`** — The scaffold config to read; default the one in --root
+
+### Flags
+- **`--json`** — Print JSON
+
+- **`--root <DIR>`** — Repository root to work in
+
+- **`--cache-dir <DIR>`** — Package evaluation cache folder
+
+- **`--allow-local-package <DIR>`** — Let pkl read files under this local package folder
+
+- **`--attempts <N>`** — How many times a network fetch is tried
+
+  **Default:** `3`
+
+- **`-h --help`** — Print help
+
 ## `pantheon-scaffold detach`
 
 - **Usage:** `pantheon-scaffold detach [FLAGS]`

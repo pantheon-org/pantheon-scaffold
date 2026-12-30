@@ -97,15 +97,15 @@ local mitts =
           uses: \#(Pins.cache.action)/restore@\#(Pins.cache.sha) # \#(Pins.cache.version)
           with:
             path: ~/.cache/mitts
-            key: mitts-store-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/Cargo.lock') }}
-            restore-keys: mitts-store-${{ runner.os }}-${{ runner.arch }}-
+            key: mitts-store-\#(Tools.mitts)-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/Cargo.lock') }}
+            restore-keys: mitts-store-\#(Tools.mitts)-${{ runner.os }}-${{ runner.arch }}-
         - name: Cache the Mitts store of this runner
           if: runner.os != 'Linux' || runner.arch != 'X64'
           uses: \#(Pins.cache.action)@\#(Pins.cache.sha) # \#(Pins.cache.version)
           with:
             path: ~/.cache/mitts
-            key: mitts-store-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/Cargo.lock') }}
-            restore-keys: mitts-store-${{ runner.os }}-${{ runner.arch }}-
+            key: mitts-store-\#(Tools.mitts)-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/Cargo.lock') }}
+            restore-keys: mitts-store-\#(Tools.mitts)-${{ runner.os }}-${{ runner.arch }}-
         - name: Install Mitts from the pin
           shell: bash
           # `mise which` fails the job when Mitts is missing: the script would otherwise build with cargo and the job look green.

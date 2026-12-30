@@ -46,6 +46,16 @@ fn amends_pattern() -> &'static regex::Regex {
     &RE
 }
 
+/// The address of the package a config amends, checksum included, or `None` for a config that amends something else.
+#[must_use]
+pub fn amended_package(config: &str) -> Option<String> {
+    let found = amends_pattern().find(config)?.as_str();
+    found
+        .strip_prefix("amends \"")?
+        .strip_suffix('"')
+        .map(str::to_owned)
+}
+
 // Every import of the same package (Builtins.pkl, Tools.pkl, ...) has to move with the amends line, or the render mixes two
 // versions of the package.
 fn import_pattern() -> &'static regex::Regex {
@@ -323,6 +333,18 @@ mod tests {
             "{}\n\noptions {{ ecosystem = \"rust\"; toolchain = \"1.96.1\" }}\n",
             amends(v, sum)
         )
+    }
+
+    #[test]
+    fn the_amended_package_is_the_whole_address_with_its_checksum() {
+        let sum = h('a');
+        assert_eq!(
+            amended_package(&pkl("0.13.5", Some(&sum))),
+            Some(format!(
+                "package://github.com/pantheon-org/pantheon-scaffold/releases/download/v0.13.5/pantheon-scaffold@0.13.5::sha256:{sum}#/Config.pkl"
+            ))
+        );
+        assert_eq!(amended_package("amends \"pkl/Config.pkl\"\n"), None);
     }
 
     fn mise(v: &str) -> String {

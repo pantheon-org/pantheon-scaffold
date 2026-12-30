@@ -35,6 +35,8 @@ Off:
 
 The exit code is 0 when the list was read and 1 when it was not: there is no config, the config does not evaluate, or the package is older than this command. For an old package, move to a newer release with `upgrade`; the runner and the package then match.
 
+`migrate` and `upgrade` print the "off" part of this list with their report, and `upgrade` marks what is new since the version it came from.
+
 ## When nothing in the list fits
 
 - **Another repository could use it.** Search the [issues](https://github.com/pantheon-org/pantheon-scaffold/issues) for the same request, then propose it there.

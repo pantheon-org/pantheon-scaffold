@@ -65,6 +65,19 @@ pub(super) fn evaluate_text(
     files: &[(String, String)],
     flags: &Flags,
 ) -> Result<scaffold_core::contract::Contract, String> {
+    let json = in_scratch(text, files, |config| {
+        scaffold_core::pkl::eval_contract_json(config, &flags.root, &eval_options(flags))
+            .map_err(|e| e.to_string())
+    })?;
+    scaffold_core::contract::parse_contract(&json).map_err(|e| e.to_string())
+}
+
+/// Writes a config text and the files beside it in a scratch folder, and hands the config's path to `evaluate`.
+pub(super) fn in_scratch<T>(
+    text: &str,
+    files: &[(String, String)],
+    evaluate: impl FnOnce(&Path) -> Result<T, String>,
+) -> Result<T, String> {
     let scratch = scratch_dir()?;
     let write = |rel: &str, body: &str| -> Result<(), String> {
         let path = scratch.path().join(rel);
@@ -78,13 +91,7 @@ pub(super) fn evaluate_text(
     for (rel, body) in files {
         write(rel, body)?;
     }
-    let json = scaffold_core::pkl::eval_contract_json(
-        &scratch.path().join(CONFIG_NAME),
-        &flags.root,
-        &eval_options(flags),
-    )
-    .map_err(|e| e.to_string())?;
-    scaffold_core::contract::parse_contract(&json).map_err(|e| e.to_string())
+    evaluate(&scratch.path().join(CONFIG_NAME))
 }
 
 /// Reports the skills the repository ships and, when none was named on the command line, turns `skills` on for the one end-user skill

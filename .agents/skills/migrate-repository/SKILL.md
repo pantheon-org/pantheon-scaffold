@@ -51,6 +51,8 @@ Read any `warning` line under the report. `hk.pkl is the repository's own and do
 
 Read each `duplicate` line: a workflow of the repository's own runs a tool a rendered Builtin also runs. Open the file and say what it does beyond the Builtin (a combined report, an extra step). Recommend keeping the Builtin and moving that extra into a Preset; if the owner keeps the file, add `--ignore-duplicate <path>` to the write (docs/migrate.md, "A workflow that duplicates a Builtin").
 
+Read the list under `localFiles is on`: the repository's own workflows, scripts and actions, each of which needs a reason or a Builtin that replaces it. Then read `Builtins this repository does not use` beside it and beside what the repository does by hand (tests or lint for its scripts, a scan, a hook). For step 4, name the Builtins that would close a gap, each with the option and what it would add; do not paste the whole list (docs/adopting.md, "Local files").
+
 Read the two `release` lines: they say which version `.release-please-manifest.json` starts at and which `release-type` `release-please-config.json` gets, and why. Run `git fetch --tags` first if the clone may lack tags. Check them against the repository's latest GitHub release and the file it bumps today (`package.json`, `Cargo.toml`). A repository with releases must not start at `0.0.0`. A `simple` type where the old workflow bumped a version file means nothing set `release-type`. Read the release `warning` lines under the report: one names a `Cargo.toml` version that `simple` would not bump, a tag-triggered workflow that would create the release again, or a changelog-fragment folder, each with its fix. Tell the owner, and apply each fix to the seeded `release-please-config.json` or the workflow after the write; `migrate` prints them once and nothing checks again (docs/migrate.md, "The release history").
 
 Verify: the last line reads `migrate: N identical, N drifted, N new, N per-repo. Nothing was written.` and `git status` is still clean.
@@ -74,7 +76,7 @@ Verify: every row names one of `keep` or `overwrite`, and every `behaviour` row 
 
 ### 4. Ask about behaviour changes only
 
-Show the table. Ask the owner a question for each `behaviour` row, naming what changes if they overwrite. Do not ask about cosmetic or pin rows; state your recommendation and proceed unless they object.
+Show the table, and under it the Builtins worth switching on and the repository's own files with the reason you propose for each. The owner decides which Builtins to add and confirms the reasons. Ask the owner a question for each `behaviour` row, naming what changes if they overwrite. Do not ask about cosmetic or pin rows; state your recommendation and proceed unless they object.
 
 Verify: each `behaviour` row has an answer from the owner, in their words.
 
@@ -110,11 +112,14 @@ Verify: every `adds` block is either covered by an issue (new or existing) or na
 
 ### 7. Check, then open one pull request
 
+In `.scaffold/config.pkl`, set the options of the Builtins the owner chose and give each own file its reason in `localFiles`. A file another repository would want gets the link of the issue that proposes it. Then:
+
 ```bash
+pantheon-scaffold render && git add --all
 pantheon-scaffold check
 ```
 
-Expected result: exit 0. Open one pull request from the branch. Its description lists each drifted file with the choice and the reason, so the reviewer reads the decisions, not the diff.
+Expected result: exit 0. Exit 4 with `localFiles gives no reason for it` names a file still without one; never write a reason the owner has not seen. Open one pull request from the branch. Its description lists each drifted file with the choice and the reason, so the reviewer reads the decisions, not the diff.
 
 Verify: the repository's own CI is green and every review comment is answered before you call the migration done.
 

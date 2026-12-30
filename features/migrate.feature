@@ -49,6 +49,8 @@ Feature: migrate
     Then the exit code is 0
     And the output contains '"schema_version": 1'
     And the output contains '"class": "drifted"'
+    And the output contains '"own_files": ['
+    And the output contains '"switch_on": "set `shellScripts = true` in options"'
     And the output does not contain "Nothing was written."
     And the file ".scaffold/config.pkl" does not exist
 
@@ -147,6 +149,7 @@ Feature: migrate
 
   Scenario: --write adopts an identical YAML file with the render's text, and leaves the repository's own files alone
     Given the project "migrate-adopt"
+    And a new git repository
     When I run "migrate --root <repo> --allow-local-package <package> --toolchain 1.96.1 --write"
     Then the exit code is 0
     And the output contains "Wrote .scaffold/config.pkl and "
@@ -173,6 +176,7 @@ Feature: migrate
 
   Scenario: a drifted workflow is kept as a Preset, and check, render and detach then behave as for any Preset
     Given the project "migrate-mixed"
+    And a new git repository
     When I run "migrate --root <repo> --allow-local-package <package> --toolchain 1.96.1 --write --as-presets"
     Then the exit code is 0
     And the output contains "Wrote .scaffold/config.pkl, 1 Preset(s) and "
@@ -194,7 +198,7 @@ Feature: migrate
     And the file ".github/workflows/pr-conventional-commits.yml" contains "timeout-minutes: 20"
 
   Scenario: a drifted file that is not YAML, and has no final newline, is kept exactly
-    Given a new empty repository
+    Given a new git repository
     And I write '[toolchain]\nchannel   = "1.96.1"' to the file "rust-toolchain.toml"
     When I run "migrate --root <repo> --allow-local-package <package> --toolchain 1.96.1 --write --as-presets"
     Then the exit code is 0
@@ -263,7 +267,7 @@ Feature: migrate
     And the output contains "not a git repository"
     And the file ".scaffold/config.pkl" does not exist
 
-  Scenario: --accept-builtins --write replaces the drifted file in a clean git tree, and the repository is then in sync
+  Scenario: --accept-builtins --write replaces the drifted file in a clean git tree, and only the reasons for its own files are missing
     Given the project "migrate-mixed"
     And a new git repository
     And I commit everything
@@ -274,7 +278,9 @@ Feature: migrate
     And the file ".scaffold/config.pkl" exists
     And the file ".scaffold/manifest.json" exists
     When I run "check <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
-    Then the exit code is 0
+    Then the exit code is 4
+    And the error does not contain "drift in"
+    And the error contains "error: .github/workflows/ci.yml is not rendered by the scaffold, and localFiles gives no reason for it"
     When I run "render <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the output contains "written 0 file(s), deleted 0"
 
@@ -358,7 +364,7 @@ Feature: migrate
     And the output contains "--keep rust-toolchain.toml: your file stays, as a Preset, and no longer follows the scaffold"
     And the output contains "--overwrite rust-toolchain.toml: the scaffold's file replaces yours; git must hold yours"
 
-  Scenario: one file kept and one overwritten, each by its own flag, leaves the repository in sync
+  Scenario: one file kept and one overwritten, each by its own flag, leaves only the reasons for its own files missing
     Given the project "migrate-two-drifted"
     And a new git repository
     And I commit everything
@@ -370,7 +376,9 @@ Feature: migrate
     And the file "rust-toolchain.toml" contains "1.90.0"
     And the file ".github/workflows/pr-conventional-commits.yml" does not contain "timeout-minutes: 20"
     When I run "check <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
-    Then the exit code is 0
+    Then the exit code is 4
+    And the error does not contain "drift in"
+    And the error contains "error: .github/workflows/ci.yml is not rendered by the scaffold, and localFiles gives no reason for it"
 
   Scenario: a file named by a flag takes its choice, and the bulk flag covers the others
     Given the project "migrate-two-drifted"
@@ -435,6 +443,7 @@ Feature: migrate
 
   Scenario: --write keeps the rules in a Preset, deletes the old file, and check passes
     Given the project "migrate-renovate"
+    And a new git repository
     When I run "migrate --root <repo> --allow-local-package <package> --write"
     Then the exit code is 0
     And the output contains "deleted renovate.json5: its rules are in presets/renovate.pkl"
@@ -466,6 +475,7 @@ Feature: migrate
 
   Scenario: --write turns the options on in scaffold.pkl and check passes without a second linter
     Given the project "migrate-own-tools"
+    And a new git repository
     When I run "migrate --root <repo> --allow-local-package <package> --toolchain 1.96.1 --write"
     Then the exit code is 0
     And the file ".scaffold/config.pkl" contains "markdownlint = true"
@@ -478,7 +488,7 @@ Feature: migrate
     Then the exit code is 0
 
   Scenario: a repository adopted with both Markdown linters is warned, and the warning gives the way out
-    Given a new empty repository
+    Given a new git repository
     When I run "init --root <repo> --allow-local-package <package> --toolchain 1.96.1 --write"
     Then the exit code is 0
     When I write 'default: true\n' to the file ".markdownlint.yaml"
@@ -654,3 +664,17 @@ Feature: migrate
     And the output contains "move       .github/workflows/sync-labels.yml -> .github/workflows/repo-sync-labels.yml"
     And the output contains "drifted    .github/workflows/repo-sync-labels.yml"
     And the file ".github/workflows/repo-sync-labels.yml" does not exist
+
+  Scenario: migrate says which files need a reason and what the scaffold offers, and check fails until they have one (ADR-0102)
+    Given a new git repository
+    And I write 'echo hello\n' to the file ".github/scripts/own.sh"
+    When I commit everything
+    And I run "migrate --root <repo> --allow-local-package <package> --write"
+    Then the exit code is 0
+    And the output contains "localFiles is on: `check` fails until each of these 1 file(s) of your own has a reason"
+    And the output contains "  .github/scripts/own.sh"
+    And the output contains "Builtins this repository does not use, and how to switch each one on:"
+    And the output contains "set `shellScripts = true` in options"
+    When I run "check <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
+    Then the exit code is 4
+    And the error contains "error: .github/scripts/own.sh is not rendered by the scaffold, and localFiles gives no reason for it"

@@ -2,6 +2,7 @@ amends "@PACKAGE@/Config.pkl"
 import "@PACKAGE@/Builtins.pkl"
 
 options {
+  localFiles {}
   ecosystem = "typescript"
   runnerVersion = "0.1.9"
   telemetry = true

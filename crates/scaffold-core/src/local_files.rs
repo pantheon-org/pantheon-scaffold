@@ -1,6 +1,7 @@
 //! The workflows, scripts and actions of the repository's own, and the reason the scaffold config gives for each (`options.localFiles`,
 //! ADR-0100). `check` compares the list with the files git tracks: a file the package does not render and the list does not name fails it, and
-//! so does an entry that no longer covers a file. A repository that does not set the option is not checked. Nothing is changed.
+//! so does an entry that no longer covers a file. A repository that does not set the option is warned instead (ADR-0102), and `init` and
+//! `migrate` set it in the config they write. Nothing is changed.
 
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -20,6 +21,56 @@ https://github.com/pantheon-org/pantheon-scaffold/blob/main/docs/adopting.md#loc
 If it does not and other repositories would want it, propose it: https://github.com/pantheon-org/pantheon-scaffold/issues/new/choose. \
 To keep the file, add it to localFiles in the options of the scaffold config with the reason, or the link to the proposal";
 
+/// How many files the warning for an unset option names before it only counts the rest.
+const SHOWN: usize = 10;
+
+/// The release whose package first takes the option. A config for an older one cannot set it.
+const SINCE: &str = "0.13.5";
+
+/// Whether the package at this version has the option. A version that cannot be read has not.
+#[must_use]
+pub fn supported_by(version: &str) -> bool {
+    crate::semver::compare_semver(version, SINCE).is_ok_and(|order| order.is_ge())
+}
+
+/// The files that need a reason and have none, in git's order. Empty when git cannot list the files.
+#[must_use]
+pub fn undeclared(contract: &Contract, root: &Path) -> Vec<String> {
+    let tracked = git_tracked(root).unwrap_or_default();
+    unlisted(contract, &own(contract, &tracked))
+}
+
+/// The warning for a repository that has not set the option (ADR-0102), naming the files it would have to list.
+#[must_use]
+pub fn unset_warning(contract: &Contract, root: &Path) -> Option<String> {
+    if contract.local_files.is_some() {
+        return None;
+    }
+    let files = undeclared(contract, root);
+    let found = if files.is_empty() {
+        "It has none now, and the option keeps it that way".to_owned()
+    } else {
+        let shown = files[..files.len().min(SHOWN)].join(", ");
+        let more = match files.len().saturating_sub(SHOWN) {
+            0 => String::new(),
+            n => format!(" and {n} more"),
+        };
+        format!("Without a reason now: {shown}{more}")
+    };
+    Some(format!(
+        "localFiles is not set, so nothing asks why a workflow, script or action is this repository's own and not the scaffold's. {found}. \
+Set `localFiles {{}}` in the options of the scaffold config and run `check`, which names each file to list: \
+https://github.com/pantheon-org/pantheon-scaffold/blob/main/docs/adopting.md#local-files"
+    ))
+}
+
+/// The error `check --strict` ends with while the option is not set.
+#[must_use]
+pub fn strict_error(strict: bool, warning: Option<&str>) -> Option<&'static str> {
+    (strict && warning.is_some())
+        .then_some("error: --strict: localFiles is not set, so `check` fails")
+}
+
 /// The errors `check` stops on, one line each, or none when `options.localFiles` is not set or the list and the files agree.
 #[must_use]
 pub fn problems(contract: &Contract, root: &Path) -> Vec<String> {
@@ -37,30 +88,45 @@ pub fn problems(contract: &Contract, root: &Path) -> Vec<String> {
 
 fn compare(contract: &Contract, tracked: &[String]) -> Vec<String> {
     let rendered: BTreeSet<&str> = contract.files.iter().map(|f| f.path.as_str()).collect();
-    let own: Vec<&str> = tracked
+    let own = own(contract, tracked);
+    let undeclared: Vec<String> = unlisted(contract, &own)
         .iter()
-        .map(String::as_str)
-        .filter(|path| needs_reason(path) && !rendered.contains(path))
-        .collect();
-    let declared: Vec<&str> = contract
-        .local_files
-        .iter()
-        .flatten()
-        .map(|file| file.path.as_str())
-        .collect();
-    let undeclared: Vec<String> = own
-        .iter()
-        .filter(|path| !declared.iter().any(|entry| covers(entry, path)))
         .map(|path| {
             format!("{path} is not rendered by the scaffold, and localFiles gives no reason for it")
         })
         .collect();
     let advice = (!undeclared.is_empty()).then(|| ADVICE.to_owned());
-    let stale = declared
-        .iter()
+    let stale = declared(contract)
         .filter(|entry| !own.iter().any(|path| covers(entry, path)))
         .map(|entry| stale_entry(entry, rendered.contains(entry)));
     undeclared.into_iter().chain(advice).chain(stale).collect()
+}
+
+/// The tracked files the repository has to give a reason for: those the package does not render.
+fn own<'a>(contract: &Contract, tracked: &'a [String]) -> Vec<&'a str> {
+    let rendered: BTreeSet<&str> = contract.files.iter().map(|f| f.path.as_str()).collect();
+    tracked
+        .iter()
+        .map(String::as_str)
+        .filter(|path| needs_reason(path) && !rendered.contains(path))
+        .collect()
+}
+
+/// The entries of `options.localFiles`.
+fn declared(contract: &Contract) -> impl Iterator<Item = &str> {
+    contract
+        .local_files
+        .iter()
+        .flatten()
+        .map(|file| file.path.as_str())
+}
+
+/// The files of `own` that no entry covers.
+fn unlisted(contract: &Contract, own: &[&str]) -> Vec<String> {
+    own.iter()
+        .filter(|path| !declared(contract).any(|entry| covers(entry, path)))
+        .map(|path| (*path).to_owned())
+        .collect()
 }
 
 /// Whether a tracked file is one the repository has to give a reason for. Markdown beside the files runs nothing.
@@ -201,5 +267,61 @@ mod tests {
         let lines = problems(&contract(Some(&[])), dir.path());
         assert_eq!(lines.len(), 1);
         assert!(lines[0].contains("were not checked"), "{lines:?}");
+    }
+
+    #[test]
+    fn the_option_belongs_to_a_package_from_0_13_5_on() {
+        assert!(!supported_by("0.13.4"));
+        assert!(supported_by("0.13.5"));
+        assert!(supported_by("0.14.0"));
+        assert!(!supported_by("not a version"));
+    }
+
+    #[test]
+    fn an_unset_option_is_warned_about_with_the_files_it_would_list() {
+        let repo = git_repo(&[("a.txt", "x")]);
+        let root = repo.root.as_path();
+        let none = unset_warning(&contract(None), root).unwrap();
+        assert!(none.contains("It has none now"), "{none}");
+        assert!(none.contains("Set `localFiles {}`"), "{none}");
+        for n in 10..20 {
+            put(root, &format!(".github/scripts/{n}.sh"), "x");
+        }
+        git(root, &["add", "--all"]);
+        let ten = unset_warning(&contract(None), root).unwrap();
+        assert!(
+            ten.contains("Without a reason now: .github/scripts/10.sh, .github/scripts/11.sh, "),
+            "{ten}"
+        );
+        assert!(ten.contains(".github/scripts/19.sh. Set"), "{ten}");
+        put(root, ".github/scripts/20.sh", "x");
+        put(root, ".github/scripts/21.sh", "x");
+        git(root, &["add", "--all"]);
+        let more = unset_warning(&contract(None), root).unwrap();
+        assert!(
+            more.contains(".github/scripts/19.sh and 2 more. Set"),
+            "{more}"
+        );
+        assert_eq!(unset_warning(&contract(Some(&[])), root), None);
+    }
+
+    #[test]
+    fn only_strict_makes_the_unset_option_a_failure() {
+        assert!(strict_error(true, Some("w")).is_some());
+        assert_eq!(strict_error(false, Some("w")), None);
+        assert_eq!(strict_error(true, None), None);
+    }
+
+    #[test]
+    fn the_files_without_a_reason_leave_out_the_listed_and_the_rendered_ones() {
+        let repo = git_repo(&[
+            (RENDERED, "x"),
+            (OWN, "x"),
+            (".github/scripts/more.sh", "x"),
+        ]);
+        assert_eq!(
+            undeclared(&contract(Some(&[OWN])), &repo.root),
+            [".github/scripts/more.sh"]
+        );
     }
 }

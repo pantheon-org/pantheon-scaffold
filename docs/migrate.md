@@ -30,6 +30,11 @@ One line per file, the class padded to ten columns, then the path. A drifted fil
 | `external` | A file another tool writes (`release.yml` from cargo-dist). | Nothing. Not counted. |
 | `per-repo` | A file the standard set does not render, under `.github/` or at the top of the repository. Files elsewhere (`src/`, `docs/`) are not listed. | Nothing. It is never read or changed. |
 
+After the files, the report lists what the written config will ask of you and what it leaves off ([ADR-0102](adr/0102-ask-for-a-reason-for-local-files-at-adoption-and-warn-where-the-option-is-unset.md)):
+
+- **The workflows, scripts and actions of your own.** `migrate` writes `localFiles {}` into the config, so `check` fails until each one has a reason or gives way to a Builtin ([adopting.md](adopting.md#local-files)). A file git does not track yet is not listed.
+- **The Builtins that are off**, each with the option that switches it on. It is the "off" part of `pantheon-scaffold builtins` ([builtins.md](builtins.md)), without the Builtins the ecosystem rules out. Read it beside your own files: one of these may already do the job.
+
 The last line gives the four counts: `migrate: 2 identical, 1 drifted, 38 new, 3 per-repo. Nothing was written.`
 
 No YAML file can stop the run. A file that cannot be read as YAML is `drifted` like any other, with `not valid YAML: <reason>` as its only explanation, and so is one nested deeper than 128 levels, which is rejected before it is parsed because the parser would otherwise run out of stack on it.
@@ -267,6 +272,8 @@ The Preset follows the Builtin: when the package changes what it renders, the Pr
 | `presets` | The Presets the choices would write: `path`, `target` and `adds`. |
 | `renovate_move` | `source`, `preset`, `carried` and `left_out`, or `null`. |
 | `orphans` | `path` and `used_by` for each file a replaced file would leave behind. |
+| `own_files` | The workflows, scripts and actions of the repository's own that need a reason in `localFiles`. |
+| `builtins_off` | `name`, `summary`, `switch_on` and `note` for each Builtin that is off; `switch_on` is `null` for one the ecosystem rules out, and `note` says so. `null` when the package has no list of its Builtins. |
 | `notes` | Every other line of the report as `kind` and `text`. The kinds are `tool`, `skill`, `release`, `warning`, `duplicate`, `report`, `guard` and `stderr`, the last holding what also went to standard error. |
 
 A run that stops before it has classified the files, for example on a missing `--toolchain`, prints no document: standard error says why.

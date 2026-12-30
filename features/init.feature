@@ -18,7 +18,7 @@ Feature: init
     And the file "mise.toml" does not exist
 
   Scenario: init with --write creates the config and the files, and check then passes
-    Given a new empty repository
+    Given a new git repository
     And I run "init --root <repo> --allow-local-package <package> --toolchain 1.96.1 --write"
     Then the exit code is 0
     And the output contains "init: wrote .scaffold/config.pkl and "
@@ -67,7 +67,7 @@ Feature: init
     And the file ".scaffold/config.pkl" does not exist
 
   Scenario: init for a repository that is not Rust writes no toolchain and no Rust files
-    Given a new empty repository
+    Given a new git repository
     When I run "init --root <repo> --allow-local-package <package> --write"
     Then the exit code is 0
     And the file ".scaffold/config.pkl" contains 'ecosystem = "typescript"'
@@ -102,7 +102,7 @@ Feature: init
     And the file ".github/workflows/ci-audit-skill.yml" exists
 
   Scenario: the composite action and the git dependencies Dependabot must leave alone are written to the config and reach the files
-    Given a new empty repository
+    Given a new git repository
     And I run "init --root <repo> --allow-local-package <package> --toolchain 1.96.1 --composite-action --git-dependency-ignore pahdk-core --git-dependency-ignore pahdk-install --write"
     Then the exit code is 0
     And the file ".scaffold/config.pkl" contains "compositeAction = true"
@@ -120,7 +120,7 @@ Feature: init
     And the file ".scaffold/config.pkl" does not exist
 
   Scenario: --features all is written to the config and reaches the Rust CI workflow and the hooks
-    Given a new empty repository
+    Given a new git repository
     When I run "init --root <repo> --allow-local-package <package> --toolchain 1.96.1 --features all --write"
     Then the exit code is 0
     And the file ".scaffold/config.pkl" contains 'features = "all"'

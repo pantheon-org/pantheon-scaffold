@@ -91,6 +91,7 @@ options {
   toolchain = "1.96.1"
   crateName = "my-crate"
   skillName = "my-skill"
+  localFiles {} // each workflow and script of your own, with the reason; see "Local files" below
 }
 
 workflows { ...Builtins.standardWorkflows(options) }
@@ -145,7 +146,7 @@ Commit the result, including `.scaffold/manifest.json` (what the runner knows it
 | `seedReleaseConfig` | `true` | seeds `.github/release-please-config.json` and `.github/release-please-manifest.json` once; `false` when your release-please configuration is elsewhere |
 | `seedReleaseVersion`, `seedReleaseType` | unset (`0.0.0`, and `simple` or `rust` by shape) | the version the seeded manifest starts at (`x.y.z`, no `v`) and the `release-type` of the seeded config. `migrate` writes them from the repository's latest release tag or version file and from an existing release-please `release-type`, so the version line continues ([migrate.md](migrate.md#the-release-history)). Like the seeds, they matter only the first time the files are written, with one exception: `seedReleaseType = "node"` also lets the Monday merge of `release-automerge` accept `package.json`, `package-lock.json`, `npm-shrinkwrap.json`, `samples/package.json` and a root `changelog.json` in the release pull request ([workflow-layer.md](workflow-layer.md)) |
 | `duplicateIgnore` | none | workflows of your own, by path (`".github/workflows/ai-hygiene.yml"`), that the duplicate check of `migrate` and `check` leaves alone; `"*"` leaves out every one. `migrate --ignore-duplicate <path>` writes it ([migrate.md](migrate.md#a-workflow-that-duplicates-a-builtin)) |
-| `localFiles` | unset | the workflows, scripts and actions of your own, by path, each with the reason it is not the scaffold's. Once it is set, `check` fails on one that is not listed. See [Local files](#local-files) |
+| `localFiles` | unset; `init` and `migrate` write `localFiles {}` | the workflows, scripts and actions of your own, by path, each with the reason it is not the scaffold's. Once it is set, `check` fails on one that is not listed. See [Local files](#local-files) |
 | `conventionalCommitsEvent` | `"pull_request"` | the event that starts `pr-conventional-commits.yml`. `"pull_request"` needs no token and no checkout, because the workflow only reads the pull request title. `"pull_request_target"` is the trigger of the pantheon-adr copy: GitHub blocks it on public repositories by default (brownouts from November 2026, enforced from 2 December 2026) unless an Actions event policy allows it. A `pull_request` run uses the workflow file of the pull request branch, a `pull_request_target` run the one on the base branch |
 | `reviewBot` | `"auto"` | the review bot: `"pr-agent"`, `"coderabbit"`, or `"auto"` (pr-agent, unless the repository already has a `.coderabbit.yaml`). See [feature-toggles.md](feature-toggles.md#the-review-bot) |
 | `prAgentProviders` | OpenCode Go, Gemini, Mistral, Cerebras | the LLM providers of the pr-agent workflow, in order: the first is the primary model, the rest are fallbacks. One is valid. An entry can set `apiBase` for an OpenAI-compatible endpoint |
@@ -194,7 +195,7 @@ A toggle that needs a name and has none stops the render with an error that name
 
 ### Local files
 
-Set `localFiles` to have `check` ask, before a workflow or a script of your own is merged, why it is not the scaffold's ([ADR-0100](adr/0100-require-a-reason-for-each-local-file-in-a-repository-that-opts-in.md)). It is off until you set it.
+Set `localFiles` to have `check` ask, before a workflow or a script of your own is merged, why it is not the scaffold's ([ADR-0100](adr/0100-require-a-reason-for-each-local-file-in-a-repository-that-opts-in.md)). `init` and `migrate` set it in the config they write. In a repository that has not set it, `check` and `upgrade` warn and name the files, and `check --strict` exits 4 ([ADR-0102](adr/0102-ask-for-a-reason-for-local-files-at-adoption-and-warn-where-the-option-is-unset.md)).
 
 ```pkl
 options {
@@ -395,6 +396,13 @@ It verifies the new release's attestation first, then rewrites the `amends` line
 **`upgrade` now locks the tools that the new release adds ([#1094](https://github.com/pantheon-org/pantheon-scaffold/issues/1094)).** Up to 0.13.5 `upgrade` ran `mise lock` before the render only, so a tool the new release added to `.mise.toml` was missing from `mise.lock` and `mise install --locked` failed. The `upgrade` command that runs is the one your repository pins before the move, so the upgrade to the release that carries this fix still has the fault: if `mise install --locked` fails there, run `mise lock` and commit `mise.lock`.
 
 **Mitts moves from 0.6.3 to 0.6.15 ([#830](https://github.com/pantheon-org/pantheon-scaffold/issues/830)).** This reaches a repository with `mittsHook = true` or `mittsCi = true`. On some Macs 0.6.3 held an incremental test build for minutes. `upgrade` moves the pin in `.mise.toml`, but it refreshes `mise.lock` before that render, so the lock still names 0.6.3. After `upgrade`, run `mise lock "github:alex09x/mitts"` and commit `mise.lock` with the other files, or the `mittsCi` job fails at `mise install --locked`. Then run `mise install --include-lazy` on each machine that pushes. The first build on each machine, and in CI, compiles every dependency again, because 0.6.15 does not reuse what a version before 0.6.11 stored. Success is a push that prints `mitts-or-cargo: building with Mitts` with `0.6.15` in the path.
+
+**`check` warns while `localFiles` is not set, and `upgrade` lists the Builtins you do not use ([#1111](https://github.com/pantheon-org/pantheon-scaffold/issues/1111), [ADR-0102](adr/0102-ask-for-a-reason-for-local-files-at-adoption-and-warn-where-the-option-is-unset.md)).** This reaches every repository that has not set the option. `check` still passes, but it prints a warning that names your own workflows, scripts and actions, and `check --strict` exits 4. To clear it:
+
+1. Add `localFiles {}` to the `options` of the scaffold config and run `mise x -- pantheon-scaffold check`. It exits 4 and names each file.
+2. For each file, look for a Builtin that does the same with `mise x -- pantheon-scaffold builtins`. If there is one, switch it on and delete your file. If not, add the file to `localFiles` with the reason, as in [Local files](#local-files).
+
+Success is `mise x -- pantheon-scaffold check --strict` with exit 0. `upgrade`, and the pull request of the upgrade workflow, now end with the Builtins that are off, the new ones marked. An upgrade runs in the runner you had before, so you see that list from the next upgrade on; run `pantheon-scaffold builtins` once for this one. A repository adopted with `init` or `migrate` from this release on has `localFiles {}` from the start, so its first `check` fails until each file of its own has a reason.
 
 **The "New issue" page links to a form that proposes a Builtin ([#1107](https://github.com/pantheon-org/pantheon-scaffold/issues/1107)).** This reaches every repository that renders the issue forms. `.github/ISSUE_TEMPLATE/config.yml` gains a contact link, **Propose a Builtin for pantheon-scaffold**, which opens a form in the pantheon-scaffold repository. `upgrade` re-renders the file, and `check` exits 4 until the repository commits it. GitHub reads the file from the default branch, so the link appears once the upgrade is merged. A Preset that replaces the whole content of `config.yml` keeps the link out; one that replaces only the `blank_issues_enabled` line still works. When to use the form: [presets.md](presets.md#preset-builtin-or-a-file-of-your-own).
 

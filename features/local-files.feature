@@ -7,10 +7,16 @@ Feature: a repository gives a reason for each workflow and script of its own (op
     When I run "migrate --root <repo> --allow-local-package <package> --write"
     Then the exit code is 0
 
-  Scenario: a repository that does not set the option is asked for nothing
-    When I run "check <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package> --strict"
+  Scenario: a repository that does not set the option is warned, and fails under --strict (ADR-0102)
+    Given I write 'amends "config.pkl"\noptions { localFiles = null }\n' to the file ".scaffold/unset.pkl"
+    When I commit everything
+    And I run "check <repo>/.scaffold/unset.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
-    And the error does not contain "localFiles"
+    And the error contains "warning: localFiles is not set"
+    And the error contains "Without a reason now: .github/workflows/own.yml"
+    When I run "check <repo>/.scaffold/unset.pkl --root <repo> --allow-local-package <package> --strict"
+    Then the exit code is 4
+    And the error contains "error: --strict: localFiles is not set, so `check` fails"
 
   Scenario: a repository that sets the option is stopped on a file with no reason, and told what to do
     Given I write 'amends "config.pkl"\noptions { localFiles {} }\n' to the file ".scaffold/declared.pkl"

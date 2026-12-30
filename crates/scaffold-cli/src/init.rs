@@ -87,7 +87,7 @@ mod tests {
     use scaffold_core::workflow_path;
 
     use super::*;
-    use crate::testutil::{go, here, in_project, package};
+    use crate::testutil::{git, go, here, in_project, package};
     use crate::{EXIT_ERROR, EXIT_USAGE};
 
     // `init`, against the package in this checkout (no release, no attestation).
@@ -161,6 +161,7 @@ mod tests {
     #[test]
     fn init_with_write_creates_the_config_and_the_files_and_check_then_passes() {
         let dir = tempfile::tempdir().expect("a directory");
+        git(dir.path(), &["init", "-q"]);
         let (code, out, err) = init_in(dir.path(), &["--toolchain", "1.96.1", "--write"]);
         assert_eq!((code, err.as_str()), (EXIT_OK, ""));
         assert!(out.contains("create    .mise.toml\n"), "{out}");

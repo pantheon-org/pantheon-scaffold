@@ -2,6 +2,7 @@ amends "@PACKAGE@/Config.pkl"
 import "@PACKAGE@/Builtins.pkl"
 
 options {
+  localFiles {}
   ecosystem = "rust"
   toolchain = "1.96.1"
   binary = false

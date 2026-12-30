@@ -168,3 +168,26 @@ fn the_commit_and_the_pull_request_title_are_conventional_commits() {
             .is_match(pr)
     );
 }
+
+/// The body step cuts the log of `upgrade` at the first words of its list of Builtins, so the two have to be the same words.
+#[test]
+fn the_pull_request_shows_what_the_repository_does_not_use_under_its_own_heading() {
+    let offers = scaffold_core::catalog::OFFERS;
+    let body = text();
+    assert!(
+        body.contains("## What this repository does not use"),
+        "{body}"
+    );
+    assert!(
+        body.contains(&format!(
+            "sed '/^{offers}/,$d' \"$RUNNER_TEMP/upgrade.log\""
+        )),
+        "{body}"
+    );
+    assert!(
+        body.contains(&format!(
+            "sed -n '/^{offers}/,$p' \"$RUNNER_TEMP/upgrade.log\""
+        )),
+        "{body}"
+    );
+}

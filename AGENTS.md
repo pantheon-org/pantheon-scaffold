@@ -38,6 +38,7 @@ Respect these, in this order of use:
 - `features/`: black-box behaviour of the runner, written as `.feature` files shared by several Builtins or by none.
 - `pkl/`: the package. `pkl/Builtins/<name>/` is one Builtin, with its assets, its bats tests and the single-Builtin `.feature` files in `tests/`; `pkl/PklProject` holds the package version and excludes every `tests/` folder from the zip.
 - `presets/`: this repository's own Presets, applied by `.scaffold.pkl`.
+- `site/`: the setup of this repository's documentation site, all of it rendered by the `astro-site` Builtin. The pages are Markdown in `docs/`, listed in `astroSite` in `.scaffold.pkl`; `mise run site:install`, `site:build` and `site:preview` build and serve it ([docs/own-site.md](docs/own-site.md)).
 - `.scaffold.pkl`: this repository, rendered by its own scaffold.
 - `.opencode/plugins/handover/`: the OpenCode handover plugin, a TypeScript package outside the workspace. `src/core/` is harness-neutral; `src/opencode/` is the adapter. [.opencode/plugins/handover/README.md](.opencode/plugins/handover/README.md).
 - `.agents/plugins/issue-session/`: the shared core of the issue-session plugin, which holds each session to one issue; `.claude/hooks/issue-session/` is its Claude Code hook entry, which `presets/claude-hooks.pkl` wires into `.claude/settings.json`; `.opencode/plugins/issue-session/` is its OpenCode adapter. Claude Code code stays out of `.opencode/` and OpenCode code out of `.claude/`. [.agents/plugins/issue-session/README.md](.agents/plugins/issue-session/README.md).

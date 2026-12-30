@@ -66,6 +66,7 @@ Dropped for now: the rest of repository governance (merge settings), pklr, Windo
 | See what the scaffold offers, what a repository has on and how to switch on the rest (`builtins`), and tell agents to look there first (`options.scaffoldFirst`) | [docs/builtins.md](docs/builtins.md), [docs/workflow-layer.md](docs/workflow-layer.md#the-scaffold-first-builtin) |
 | Find out whether a scaffold config is valid, without rendering it (`doctor`) | [docs/doctor.md](docs/doctor.md) |
 | Publish a documentation site from the repository's own Markdown (`options.astroSite` and `site prepare`) | [docs/site.md](docs/site.md), the decision in [ADR-0097](docs/adr/0097-offer-the-astro-documentation-site-as-an-opt-in-builtin.md) |
+| Build and change this repository's own documentation site | [docs/own-site.md](docs/own-site.md) |
 | Run the repository's mise tasks as CI checks (`mise-ci`) | [docs/workflow-layer.md](docs/workflow-layer.md#the-mise-ci-builtin) |
 | Choose Dependabot or Renovate to keep dependencies current (`options.updater`) | [docs/feature-toggles.md](docs/feature-toggles.md#the-dependency-updater), the decision in [ADR-0030](docs/adr/0030-offer-renovate-as-the-dependency-updater-beside-dependabot.md) |
 | Pin and verify the actions a repository's workflows use (`options.actionsLock`) | [docs/workflow-layer.md](docs/workflow-layer.md#the-actions-lock-builtin) |

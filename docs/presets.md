@@ -271,7 +271,7 @@ Editing a Preset is how you change what is rendered: edit it and run `render`. I
 
 ## This repository's own Presets
 
-`pantheon-scaffold` is rendered by its own scaffold: `.scaffold.pkl` at the root, with fifteen Presets in `presets/`. They import the package in this checkout by a relative path, so `upgrade` has nothing to move in them.
+`pantheon-scaffold` is rendered by its own scaffold: `.scaffold.pkl` at the root, with seventeen Presets in `presets/`. They import the package in this checkout by a relative path, so `upgrade` has nothing to move in them.
 
 | Preset | What it does |
 |---|---|
@@ -291,3 +291,4 @@ Editing a Preset is how you change what is rendered: edit it and run `render`. I
 | `presets/renovate.pkl` | Turns Renovate off for this repository's test-only crates (`crates/scaffold-features/**`, `crates/scaffold-package-tests/**`), its Cucumber fixture projects (`features/projects/**`) and Cargo `dev-dependencies`, which the Builtin's fixture exclusions do not name. It also adds a custom manager for each of `fnox` and `age` in the `#MISE tools=` header of the script in `docs/guides/fnox-github-app-token.md`, groups each tool's `mise.toml` and header updates into one pull request, and strips the `v` from fnox's release tags, so a bump keeps the two pins equal. It turns on Renovate-based automerge as well: Renovate merges each of its pull requests itself once the required checks pass, with `platformAutomerge` off because the repository does not allow GitHub's auto-merge (`amendFile`). |
 | `presets/rust-ci.pkl` | Installs every pinned tool in the Mitts install step and leaves the features crate out of the test step. It also adds `docs` to the categories of the `testing` workflow, so its jobs run on a documentation-only change, which the tests can break. It amends the `build-test` job of the merged `testing` workflow (`amendJob`, `amendStep`). |
 | `presets/scaffold-check.pkl` | Builds the runner in this checkout and checks with it, instead of installing a released runner. It keeps the output in the log the pull request report reads (`tee "$RUNNER_TEMP/scaffold-check.log"`). It amends the `check` job of the merged `testing` workflow (`amendJob`, `insertStepsBefore`, `amendStep`). |
+| `presets/site-runner.pkl` | Installs the Rust toolchain in the `Build site` job of the `pages` workflow, because the `site:build` task here builds the runner from this checkout ([own-site.md](own-site.md)) (`amendJob`, `insertStepsBefore`). |

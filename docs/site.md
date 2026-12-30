@@ -1,6 +1,6 @@
 # A documentation site from your own Markdown
 
-Written for someone who wants to publish a repository's Markdown as a website, and for whoever changes how that works. `options.astroSite` renders a site built with [Astro](https://astro.build) and [Starlight](https://starlight.astro.build), and `pantheon-scaffold site prepare` turns the Markdown into its pages. You write no HTML and no JavaScript, and the pages stay readable on GitHub. It is off by default. The decision and what was tried are in [ADR-0097](adr/0097-offer-the-astro-documentation-site-as-an-opt-in-builtin.md).
+Written for someone who wants to publish a repository's Markdown as a website, and for whoever changes how that works. `options.astroSite` renders a site built with [Astro](https://astro.build) and [Starlight](https://starlight.astro.build), and `pantheon-scaffold site prepare` turns the Markdown into its pages. You write no HTML and no JavaScript, and the pages stay readable on GitHub. It is off by default. The decision and what was tried are in [ADR-0097](adr/0097-offer-the-astro-documentation-site-as-an-opt-in-builtin.md). How this repository builds its own site is in [own-site.md](own-site.md).
 
 ## Switch it on
 

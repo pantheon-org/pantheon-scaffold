@@ -1,0 +1,19 @@
+// This repository's site is built with the runner of its own checkout, as the scaffold check is (presets/scaffold-check.pkl): the released
+// runner may prepare the pages differently from the code on this branch. The `site:build` task in mise.toml runs `cargo run`, so a build on
+// a person's machine does the same; this Preset only gives the job the Rust toolchain that needs.
+import "../pkl/Steps.pkl"
+import "../pkl/Workflows.pkl"
+import "../pkl/Presets.pkl"
+
+local buildStep = "Build the site"
+
+function apply(workflows: Mapping<String, Workflows.Workflow>): Mapping<String, Workflows.Workflow> =
+  Presets.amendWorkflow(workflows, "pages", (w) -> w.amendJob("build", (j) ->
+    ((j) { env { ["MISE_DISABLE_TOOLS"] = "rust" } })
+      .insertStepsBefore(
+        buildStep,
+        List(new Steps.Step {
+          name = "Install the Rust toolchain"
+          run = "rustup toolchain install 1.96.1 --profile minimal\nrustup default 1.96.1"
+        })
+      )))

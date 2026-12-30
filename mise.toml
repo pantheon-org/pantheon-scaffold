@@ -79,6 +79,28 @@ run = [
   "cd .opencode/plugins/issue-session && bun test --coverage",
 ]
 
+[tasks."site:install"]
+description = "Install the packages of the documentation site"
+dir = "site"
+env.ASTRO_TELEMETRY_DISABLED = "1"
+run = "bun install --frozen-lockfile --ignore-scripts"
+
+# The three site tasks are the astro-site Builtin's (docs/own-site.md), except that this one prepares the pages with the runner of this
+# checkout and that Bun comes from `[tools]` above. crates/scaffold-package-tests/tests/own_site.rs fails when they differ in anything else.
+[tasks."site:build"]
+description = "Prepare the pages and build the documentation site in site/dist"
+env.ASTRO_TELEMETRY_DISABLED = "1"
+run = [
+  "cargo run -q -p scaffold-cli --locked -- site prepare",
+  "cd site && bun --bun node_modules/.bin/astro build",
+]
+
+[tasks."site:preview"]
+description = "Serve the documentation site that site:build wrote"
+dir = "site"
+env.ASTRO_TELEMETRY_DISABLED = "1"
+run = "bun --bun node_modules/.bin/astro preview"
+
 [tasks."rulesets:update"]
 description = "Preview the changes the files in .github/rulesets/ make to the live rulesets; add `-- --apply` to write them (docs: .github/rulesets/README.md)"
 run = "bash .github/scripts/update-rulesets.sh"

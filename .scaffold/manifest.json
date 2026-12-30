@@ -173,7 +173,7 @@
     },
     ".github/renovate.json5": {
       "class": "owned",
-      "hash": "f07b14bc243379908fed976983fef1faa764325283c8c468a92d19aa3cdd210b",
+      "hash": "769d5e050da37f648e93437ce705b971d63c50a76d2f79b85c6d592471552260",
       "builtins": [
         "renovate"
       ]
@@ -555,7 +555,7 @@
     },
     ".github/workflows/pr-checks-summary.yml": {
       "class": "owned",
-      "hash": "d0cc725aa9ddb8b1fa5e1fa099a64fb5abb57da1fd8558a1ca82afb9929dee72",
+      "hash": "a6aeacfbc5eca39d932b2af4cbf487eef8b8418f0fcec3ceabeb23c1ae536892",
       "builtins": [
         "checks-summary"
       ]
@@ -639,6 +639,13 @@
       "hash": "5c74665ca3e781b6b8613d64a36128b1ee2dad5b263dee6bdaabb21aa45d2510",
       "builtins": [
         "issue-review"
+      ]
+    },
+    ".github/workflows/repo-pages.yml": {
+      "class": "owned",
+      "hash": "aaaeda96308f91ea042f711a3cc1e4e7955d24d74bc35a9c6e89c69fbf24a3f8",
+      "builtins": [
+        "pages"
       ]
     },
     ".github/workflows/repo-rulesets.yml": {
@@ -801,6 +808,48 @@
         "rust-toolchain"
       ]
     },
+    "site/.gitignore": {
+      "class": "owned",
+      "hash": "142cf1c6bbe30cfc75f70761b2eee98670cb085f9f2dc514091b320f2c014ab5",
+      "builtins": [
+        "astro-site"
+      ]
+    },
+    "site/astro.config.mjs": {
+      "class": "owned",
+      "hash": "1ffb9d6cee522db63502c3a7a8fbb7cef3b3054c5f8108584e0d0857ef8428d3",
+      "builtins": [
+        "astro-site"
+      ]
+    },
+    "site/package-lock.json": {
+      "class": "owned",
+      "hash": "db5eeebb4e63ecb1bf40cdf329faa70cdc756c02abf6fd81ab08c2856227b58e",
+      "builtins": [
+        "astro-site"
+      ]
+    },
+    "site/package.json": {
+      "class": "owned",
+      "hash": "e9a9c3a459e3751d0b8366cd1a55e3468ed534b4f6998f72b0fc87922b16774f",
+      "builtins": [
+        "astro-site"
+      ]
+    },
+    "site/site.json": {
+      "class": "owned",
+      "hash": "e8bbd8d9cfa61957f13b574231008cda0aee6d025db87e7a775a4cd1883c98f1",
+      "builtins": [
+        "astro-site"
+      ]
+    },
+    "site/src/content.config.mjs": {
+      "class": "owned",
+      "hash": "dc4de4b405d0d1f43b4351dc76b0024f0f33e5d8149fff4559fd39e43efa4a8a",
+      "builtins": [
+        "astro-site"
+      ]
+    },
     "tests/shell/test_helper.bash": {
       "class": "owned",
       "hash": "af95ae690867649a835f2761674e17a9986298a5a3a3f25a62af5e79380f33a6",
@@ -825,6 +874,7 @@
     "presets/reporter-worker-deny.pkl": "1b958fdc8e183dfda9911ef03e7737314e1a50d4343275c86fc617272d1635ec",
     "presets/reporter-worker.pkl": "27f633f3408330e77eb4c3de949ac20a8b46ff3a6ee9072d33287f673d3013a9",
     "presets/rust-ci.pkl": "fa9ee6d11b7e36960fadec59c4eb4e99f31a5828f3db6d781f373af015fd3812",
-    "presets/scaffold-check.pkl": "2140b5d18256cf29ae8159e255423393949404c7f27f8a9fbcc53d3dd4d7cdc7"
+    "presets/scaffold-check.pkl": "2140b5d18256cf29ae8159e255423393949404c7f27f8a9fbcc53d3dd4d7cdc7",
+    "presets/site-runner.pkl": "97150c33e36b5c9a39323d552bf010498d4f389fa119316ef0f56ab1b1f32895"
   }
 }

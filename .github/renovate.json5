@@ -149,6 +149,7 @@
         ".github/workflows/scan-analysis.yml",
         ".github/workflows/pr-agent.yml",
         ".github/workflows/ci-testing.yml",
+        ".github/workflows/repo-pages.yml",
         ".github/workflows/scan-cargo-deny.yml",
         ".github/workflows/ci-no-cache-files.yml",
         ".github/workflows/ci-conflict-markers.yml",
@@ -166,7 +167,9 @@
         ".github/actions/download-tool/action.yml",
         ".mise.toml",
         "rust-toolchain.toml",
-        ".scaffold/mise/mise.toml"
+        ".scaffold/mise/mise.toml",
+        "site/package.json",
+        "site/package-lock.json"
       ],
       "enabled": false
     },

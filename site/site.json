@@ -1,0 +1,82 @@
+{
+  "title": "pantheon-scaffold",
+  "description": "Keep the GitHub workflows, git hooks and tool versions of your repositories in one place",
+  "sections": [
+    {
+      "label": "Start",
+      "pages": [
+        {
+          "path": "docs/index.md",
+          "label": "Overview"
+        },
+        {
+          "path": "docs/adopting.md"
+        },
+        {
+          "path": "docs/runner-install.md"
+        },
+        {
+          "path": "docs/init.md",
+          "label": "init: a new project"
+        },
+        {
+          "path": "docs/migrate.md",
+          "label": "migrate: an existing project"
+        }
+      ]
+    },
+    {
+      "label": "Run",
+      "pages": [
+        {
+          "path": "docs/doctor.md",
+          "label": "doctor: is the config valid?"
+        },
+        {
+          "path": "docs/check-in-ci.md",
+          "label": "check in CI"
+        },
+        {
+          "path": "docs/runner-upgrade.md",
+          "label": "upgrade: a newer version"
+        }
+      ]
+    },
+    {
+      "label": "Customise",
+      "pages": [
+        {
+          "path": "docs/feature-toggles.md",
+          "label": "Feature toggles"
+        },
+        {
+          "path": "docs/presets.md",
+          "label": "Presets"
+        },
+        {
+          "path": "docs/workflow-layer.md"
+        },
+        {
+          "path": "docs/tooling-layer.md"
+        }
+      ]
+    },
+    {
+      "label": "Reference",
+      "pages": [
+        {
+          "path": "docs/cli-reference.md",
+          "label": "CLI reference"
+        },
+        {
+          "path": "docs/runner-lifecycle.md",
+          "label": "Runner lifecycle"
+        },
+        {
+          "path": "docs/runner-safety.md",
+          "label": "Runner safety"
+        }
+      ]
+    }
+  ]
+}

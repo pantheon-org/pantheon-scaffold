@@ -20,6 +20,7 @@ import "presets/own-shell-scripts.pkl" as ownShellScripts
 import "presets/renovate.pkl" as renovate
 import "presets/rust-ci.pkl" as rustCi
 import "presets/scaffold-check.pkl" as scaffoldCheck
+import "presets/site-runner.pkl" as siteRunner
 
 /// The reason most of `localFiles` shares.
 local packageOnly: String = "it builds, checks or releases the package and the runner, which only this repository does"
@@ -62,6 +63,50 @@ options {
   // ShellCheck in CI on every shell file here, and a test for each hand-written script (#1100). The tests keep their own workflow, which
   // presets/own-shell-scripts.pkl explains.
   shellScripts = true
+  // The documentation site: this repository dogfoods the astro-site Builtin (#1018, ADR-0097). It publishes the pages an adopter reads; the
+  // rest of docs/ stays on GitHub, where links to it open. A person starts the publication (`pages.deploy` is "dispatch") until #1019.
+  astroSite = new {
+    title = "pantheon-scaffold"
+    description = "Keep the GitHub workflows, git hooks and tool versions of your repositories in one place"
+    runtime = "bun"
+    sections {
+      new {
+        label = "Start"
+        pages {
+          new { path = "docs/index.md"; label = "Overview" }
+          new { path = "docs/adopting.md" }
+          new { path = "docs/runner-install.md" }
+          new { path = "docs/init.md"; label = "init: a new project" }
+          new { path = "docs/migrate.md"; label = "migrate: an existing project" }
+        }
+      }
+      new {
+        label = "Run"
+        pages {
+          new { path = "docs/doctor.md"; label = "doctor: is the config valid?" }
+          new { path = "docs/check-in-ci.md"; label = "check in CI" }
+          new { path = "docs/runner-upgrade.md"; label = "upgrade: a newer version" }
+        }
+      }
+      new {
+        label = "Customise"
+        pages {
+          new { path = "docs/feature-toggles.md"; label = "Feature toggles" }
+          new { path = "docs/presets.md"; label = "Presets" }
+          new { path = "docs/workflow-layer.md" }
+          new { path = "docs/tooling-layer.md" }
+        }
+      }
+      new {
+        label = "Reference"
+        pages {
+          new { path = "docs/cli-reference.md"; label = "CLI reference" }
+          new { path = "docs/runner-lifecycle.md"; label = "Runner lifecycle" }
+          new { path = "docs/runner-safety.md"; label = "Runner safety" }
+        }
+      }
+    }
+  }
   // The outside projects a Spike here evaluated, compared four times a year with the commit in its `## Reviewed` table (#1120).
   evaluatedProjects = true
   // A pull request whose diff touches what .scaffold/agent-policy.conf flags waits for the `agent-policy-approved` label (#506).
@@ -162,10 +207,11 @@ presets {
   "presets/reporter-worker-deny.pkl"
   "presets/rust-ci.pkl"
   "presets/scaffold-check.pkl"
+  "presets/site-runner.pkl"
 }
 
 // The receiver of the adoption reports is this repository's own workflow (docs/adoption.md), added beside the Builtins' ones.
-workflows = (checksSummary.apply(ownShellScripts.apply(reporterWorkerDeny.apply(backlogIssue.apply(scaffoldCheck.apply(rustCi.apply(ownLayout.applyWorkflows(Builtins.standardWorkflows(options))))))))) { ["repo-adoption-receiver"] = adoptionReceiver.workflow; ["ci-reporter-worker"] = reporterWorker.workflow }
+workflows = (checksSummary.apply(ownShellScripts.apply(reporterWorkerDeny.apply(backlogIssue.apply(scaffoldCheck.apply(siteRunner.apply(rustCi.apply(ownLayout.applyWorkflows(Builtins.standardWorkflows(options)))))))))) { ["repo-adoption-receiver"] = adoptionReceiver.workflow; ["ci-reporter-worker"] = reporterWorker.workflow }
 
 // standardFiles does not render the scripts that the workflows run: baseFiles has those of rust-ci, cargo-deny and inline-scripts (and
 // deny.toml and rust-toolchain.toml), toolingFiles the others (and .rumdl.toml and the Claude Code settings).

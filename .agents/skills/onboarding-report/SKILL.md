@@ -65,13 +65,7 @@ jq '.counts, [.notes[] | select(.kind == "warning" or .kind == "duplicate")]' "$
 
 Add `--toolchain` for Rust, and the other options the repository needs, as `migrate-repository` describes. Never add `--write`. When the run stops without a document, the reason on standard error is a gap; an ecosystem the scaffold lacks makes the verdict `not-yet`.
 
-Then compare what the scaffold offers with what the repository lacks:
-
-```bash
-jq '.own_files, [.builtins_off[]? | select(.switch_on) | {name, summary, switch_on}]' "$work/migrate.json"
-```
-
-For each Builtin that is off, look whether the repository does the job itself, does not do it, or does not need it. One it lacks and would gain from goes into `gaps`, with the path that shows it (scripts with no tests, for example), and into `end_state` with its option. Each of the `own_files` is `porting` work or needs a reason in `localFiles` after the onboarding.
+Then compare what the scaffold offers with what the repository lacks: `jq '.own_files, .builtins_off' "$work/migrate.json"`. For each Builtin that is off, look whether the repository does the job itself, does not do it, or does not need it. One it lacks and would gain from goes into `gaps`, with the path that shows it (scripts with no tests, for example), and into `end_state` with its option. Each of the `own_files` is `porting` work or needs a reason in `localFiles` after the onboarding.
 
 Verify: every `drifted` file and every note is accounted for in the report.
 

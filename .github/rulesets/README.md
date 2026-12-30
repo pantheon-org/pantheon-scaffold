@@ -37,6 +37,7 @@ The ruleset targets the default branch, `main`, with no bypass. While it is acti
 | Required check | Workflow | Job |
 |---|---|---|
 | `Agent Policy` | `.github/workflows/pr-agent-policy.yml` | a commit status `agent-policy` posts on the head |
+| `Build site` | `.github/workflows/repo-pages.yml` | `build` |
 | `Build, test, lint` | `.github/workflows/ci-testing.yml` | `build-test` |
 | `Cargo Deny` | `.github/workflows/scan-cargo-deny.yml` | `cargo-deny` |
 | `Conflict Markers` | `.github/workflows/ci-conflict-markers.yml` | `conflict-markers` |

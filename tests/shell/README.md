@@ -32,6 +32,8 @@ The suite needs `git`, `jq`, `tar` and mikefarah `yq` v4 on the `PATH`; GitHub-h
 
 `tests/shell/bot-pr-failures-workflow.bats` tests no script file either: it reads `.github/workflows/repo-bot-pr-failures.yml` with `yq` and fails when its `workflow_run` list misses a workflow with a `pull_request` trigger, when a job holds more scopes than its part needs, when `gather` skips a cancelled run, or when the workflow or its closed trigger (`pr-bot-closed-trigger.yml`) uses `pull_request_target` ([docs/bot-pr-failures.md](../../docs/bot-pr-failures.md)). Like `tool-download.bats`, it skips when `yq` is not installed.
 
+`pkl/Builtins/evaluated-projects/tests/evaluated-projects.bats` runs the real `git clone` without the network: `GIT_CONFIG_KEY_0` holds a `url.<folder>.insteadOf` setting that sends `https://github.com/` to repositories the test made, and `GIT_ALLOW_PROTOCOL=file` refuses every other address.
+
 `pkl/Builtins/sync-labels/tests/retired-labels.bats` tests no script file either: it reads the Builtins' Pkl modules and assets and fails when one of them still uses a label that `labels.retired.txt` deletes.
 
 ## A script that lives in a guide

@@ -60,6 +60,8 @@ options {
   // ShellCheck in CI on every shell file here, and a test for each hand-written script (#1100). The tests keep their own workflow, which
   // presets/own-shell-scripts.pkl explains.
   shellScripts = true
+  // The outside projects a Spike here evaluated, compared four times a year with the commit in its `## Reviewed` table (#1120).
+  evaluatedProjects = true
   // A pull request whose diff touches what .scaffold/agent-policy.conf flags waits for the `agent-policy-approved` label (#506).
   agentPolicy = true
   agentPolicyCommand = true

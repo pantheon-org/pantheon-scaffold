@@ -489,7 +489,7 @@ pub fn upgrade(
     if opts.no_render {
         return Ok(report(None, false, &locked));
     }
-    let code = render_with_new_runner(root, config, deps)?;
+    let (code, locked) = render_and_lock(root, config, locked, deps)?;
     Ok(report(Some(code), false, &locked))
 }
 
@@ -551,6 +551,22 @@ fn render_with_new_runner(root: &Path, config: &str, deps: &dyn Deps) -> Result<
             "the pins are updated, but the render could not be started ({e})"
         ))
     })
+}
+
+/// Renders with the new runner, then locks again if that changed `.mise.toml`: the render writes the new release's tools there,
+/// after the first lock was made (#1094). Returns the render's exit code and the warnings of the lock that now stands.
+fn render_and_lock(
+    root: &Path,
+    config: &str,
+    locked: Vec<String>,
+    deps: &dyn Deps,
+) -> Result<(i32, Vec<String>), UpgradeError> {
+    let before = std::fs::read(root.join(MISE_CONFIG)).ok();
+    let code = render_with_new_runner(root, config, deps)?;
+    if std::fs::read(root.join(MISE_CONFIG)).ok() == before {
+        return Ok((code, locked));
+    }
+    Ok((code, lock_rendered_tools(root, deps)?))
 }
 
 /// An option whose default changed and that the config leaves unset: the notice to show and the line that keeps the old
@@ -621,38 +637,62 @@ fn move_pins_and_refresh_mise(
         ))
     })?;
     for step in ["install", "lock"] {
-        match deps.exec(&["mise", step], root) {
-            Ok(0) => {}
-            Ok(code) => {
-                return Err(UpgradeError(format!(
-                    "mise {step} failed (exit {code}), the pins and the lock file were put back"
-                )));
-            }
-            Err(e) => {
-                return Err(UpgradeError(format!(
-                    "mise {step} could not be started ({e}), the pins and the lock file were put back"
-                )));
-            }
-        }
+        mise_step(root, step, deps).map_err(|cause| {
+            UpgradeError(format!("{cause}, the pins and the lock file were put back"))
+        })?;
     }
-    // mise locks every platform it knows unless told which, and for one with no runner it picks whatever asset it can.
-    let lock_path = root.join("mise.lock");
-    let lock_text = if lock_path.exists() {
-        let text =
-            std::fs::read(&lock_path).map_err(|e| UpgradeError(format!("mise.lock: {e}")))?;
-        String::from_utf8_lossy(&text).into_owned()
-    } else {
-        String::new()
-    };
+    let lock_text = read_lock(root)?;
     let problems = check_runner_lock(&lock_text);
     if !problems.is_empty() {
         return Err(UpgradeError(format!(
-            "mise lock recorded the wrong runner for some platforms, so the pins and the lock file were put back:\n  {}\nLimit the platforms in .mise.toml: [settings] lockfile_platforms = [\"linux-x64\", \"linux-arm64\", \"macos-arm64\"] (and \"windows-x64\" with options.windows)",
+            "mise lock recorded the wrong runner for some platforms, so the pins and the lock file were put back:\n  {}\n{LIMIT_PLATFORMS}",
             problems.join("\n  ")
         )));
     }
     if let Some(seal) = seal {
         record_seal(root, seal)?;
+    }
+    Ok(windows_warnings(&lock_text))
+}
+
+/// How to stop mise locking a platform the runner is not built for.
+const LIMIT_PLATFORMS: &str = "Limit the platforms in .mise.toml: [settings] lockfile_platforms = [\"linux-x64\", \"linux-arm64\", \"macos-arm64\"] (and \"windows-x64\" with options.windows)";
+
+/// Runs `mise <step>`. The error says what went wrong, and the caller adds what became of the files.
+fn mise_step(root: &Path, step: &str, deps: &dyn Deps) -> Result<(), String> {
+    match deps.exec(&["mise", step], root) {
+        Ok(0) => Ok(()),
+        Ok(code) => Err(format!("mise {step} failed (exit {code})")),
+        Err(e) => Err(format!("mise {step} could not be started ({e})")),
+    }
+}
+
+/// The text of `mise.lock`, empty when there is none. mise locks every platform it knows unless told which, and for one with no
+/// runner it picks whatever asset it can, so the caller checks what the text records.
+fn read_lock(root: &Path) -> Result<String, UpgradeError> {
+    let lock_path = root.join("mise.lock");
+    if !lock_path.exists() {
+        return Ok(String::new());
+    }
+    let text = std::fs::read(&lock_path).map_err(|e| UpgradeError(format!("mise.lock: {e}")))?;
+    Ok(String::from_utf8_lossy(&text).into_owned())
+}
+
+/// Locks again after a render that changed `.mise.toml`, so a tool the new release adds is in `mise.lock`. Nothing is put back:
+/// the files are rendered, so a failure says what is left to do. Returns the warnings of the new lock.
+fn lock_rendered_tools(root: &Path, deps: &dyn Deps) -> Result<Vec<String>, UpgradeError> {
+    mise_step(root, "lock", deps).map_err(|cause| {
+        UpgradeError(format!(
+            "the upgrade is rendered, but {cause}, so mise.lock may miss a tool: run `mise lock` and commit mise.lock"
+        ))
+    })?;
+    let lock_text = read_lock(root)?;
+    let problems = check_runner_lock(&lock_text);
+    if !problems.is_empty() {
+        return Err(UpgradeError(format!(
+            "the upgrade is rendered, but mise lock recorded the wrong runner for some platforms:\n  {}\n{LIMIT_PLATFORMS}",
+            problems.join("\n  ")
+        )));
     }
     Ok(windows_warnings(&lock_text))
 }
@@ -2155,6 +2195,163 @@ mod tests {
             run(dir.path(), &fake(), "0.2.0").unwrap().render_exit,
             Some(0)
         );
+    }
+
+    /// A render that adds a tool to `.mise.toml`, and a `mise lock` that records the tools the config names at that moment.
+    fn render_adds_a_tool(root: &Path, lock: &'static str) -> Option<OnExec> {
+        let root = root.to_owned();
+        Some(Box::new(move |c| {
+            if c.starts_with("mise x ") {
+                let text = get(&root, MISE_CONFIG);
+                put(
+                    &root,
+                    MISE_CONFIG,
+                    &format!("{text}betterleaks = \"1.10.1\"\n"),
+                );
+            }
+            if c == "mise lock" && get(&root, MISE_CONFIG).contains("betterleaks") {
+                put(&root, "mise.lock", lock);
+            }
+        }))
+    }
+
+    const WITH_BETTERLEAKS: &str = "[[tools.betterleaks]]\nversion = \"1.10.1\"\n";
+
+    fn execs(f: &Fake) -> Vec<String> {
+        calls(f)
+            .into_iter()
+            .filter(|c| c.starts_with("exec"))
+            .collect()
+    }
+
+    #[test]
+    fn a_tool_the_render_adds_is_locked_before_upgrade_ends() {
+        let dir = repo("0.1.0");
+        let f = Fake {
+            on_exec: render_adds_a_tool(dir.path(), WITH_BETTERLEAKS),
+            ..fake()
+        };
+        let r = run(dir.path(), &f, "0.2.0").unwrap();
+        assert_eq!(get(dir.path(), "mise.lock"), WITH_BETTERLEAKS);
+        assert_eq!(
+            execs(&f),
+            [
+                "exec mise install".to_owned(),
+                "exec mise lock".to_owned(),
+                format!("exec {}", render_line(dir.path(), "scaffold.pkl")),
+                "exec mise lock".to_owned(),
+            ]
+        );
+        assert_eq!(r.render_exit, Some(0));
+    }
+
+    #[test]
+    fn a_tool_a_render_that_then_fails_added_is_locked_too() {
+        let dir = repo("0.1.0");
+        let f = Fake {
+            exits: HashMap::from([(render_line(dir.path(), "scaffold.pkl"), 3)]),
+            on_exec: render_adds_a_tool(dir.path(), WITH_BETTERLEAKS),
+            ..fake()
+        };
+        let r = run(dir.path(), &f, "0.2.0").unwrap();
+        assert_eq!(r.render_exit, Some(3));
+        assert_eq!(get(dir.path(), "mise.lock"), WITH_BETTERLEAKS);
+    }
+
+    #[test]
+    fn the_windows_warnings_come_from_the_lock_made_after_the_render() {
+        let dir = repo("0.1.0");
+        let f = Fake {
+            on_exec: render_adds_a_tool(dir.path(), WINDOWS_LOCK),
+            ..fake()
+        };
+        let r = run(dir.path(), &f, "0.2.0").unwrap();
+        assert_eq!(r.warnings.len(), 1, "{:?}", r.warnings);
+        assert!(r.warnings[0].contains("rumdl"), "{:?}", r.warnings);
+    }
+
+    /// The second `mise lock` fails: the first one of the run passes.
+    struct SecondLockFails {
+        fake: Fake,
+        locks: std::cell::Cell<u32>,
+        cannot_start: bool,
+    }
+
+    impl Deps for SecondLockFails {
+        fn fetch_text(&self, url: &str) -> Result<String, String> {
+            self.fake.fetch_text(url)
+        }
+        fn verify_attestation(&self, file: &Path, signer: &ReleaseSigner) -> Result<(), String> {
+            self.fake.verify_attestation(file, signer)
+        }
+        fn exec(&self, cmd: &[&str], cwd: &Path) -> Result<i32, String> {
+            let code = self.fake.exec(cmd, cwd)?;
+            if cmd == ["mise", "lock"] {
+                self.locks.set(self.locks.get() + 1);
+                if self.locks.get() == 2 {
+                    return if self.cannot_start {
+                        Err("No such file or directory".to_owned())
+                    } else {
+                        Ok(1)
+                    };
+                }
+            }
+            Ok(code)
+        }
+        fn evaluate(&self, config: &Path) -> Result<(), String> {
+            self.fake.evaluate(config)
+        }
+        fn contract(&self, config: &Path, root: &Path) -> Result<Contract, String> {
+            self.fake.contract(config, root)
+        }
+    }
+
+    #[test]
+    fn a_lock_that_fails_after_the_render_is_an_error_that_says_what_to_run() {
+        for (cannot_start, cause) in [
+            (false, "mise lock failed (exit 1)"),
+            (
+                true,
+                "mise lock could not be started (No such file or directory)",
+            ),
+        ] {
+            let dir = repo("0.1.0");
+            let deps = SecondLockFails {
+                fake: Fake {
+                    on_exec: render_adds_a_tool(dir.path(), WITH_BETTERLEAKS),
+                    ..fake()
+                },
+                locks: std::cell::Cell::new(0),
+                cannot_start,
+            };
+            let message = upgrade(dir.path(), "0.2.0", &opts(), &deps)
+                .unwrap_err()
+                .to_string();
+            assert_eq!(
+                message,
+                format!(
+                    "the upgrade is rendered, but {cause}, so mise.lock may miss a tool: run `mise lock` and commit mise.lock"
+                )
+            );
+            assert_eq!(get(dir.path(), "scaffold.pkl"), amends("0.2.0", &h('c')));
+        }
+    }
+
+    #[test]
+    fn a_wrong_runner_in_the_lock_made_after_the_render_is_an_error() {
+        let dir = repo("0.1.0");
+        let f = Fake {
+            on_exec: render_adds_a_tool(dir.path(), ALL),
+            ..fake()
+        };
+        let message = run(dir.path(), &f, "0.2.0").unwrap_err().to_string();
+        assert!(
+            message.starts_with(
+                "the upgrade is rendered, but mise lock recorded the wrong runner for some platforms:\n  "
+            ),
+            "{message}"
+        );
+        assert!(message.contains("lockfile_platforms"), "{message}");
     }
 
     fn import_line(v: &str, sum: &str) -> String {

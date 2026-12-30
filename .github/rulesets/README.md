@@ -46,6 +46,7 @@ The ruleset targets the default branch, `main`, with no bypass. While it is acti
 | `Loosened gates` | `.github/workflows/ci.yml` | `loosened-gates` |
 | `Plumber Score` | `.github/workflows/scan-analysis.yml` | `plumber` |
 | `Pull Request Issue` | `.github/workflows/pr-issue.yml` | `pr-issue` |
+| `Release hold` | `.github/workflows/release-hold.yml` | `release-hold` |
 | `Scaffold check` | `.github/workflows/ci-testing.yml` | `check` |
 | `Shell tests` | `.github/workflows/ci-shell-tests.yml` | `shell-tests` |
 | `agnix` | `.github/workflows/scan-analysis.yml` | `agnix` |

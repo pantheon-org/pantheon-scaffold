@@ -136,13 +136,13 @@ Checked by `crates/scaffold-package-tests/tests/plumber_controls.rs` (the defaul
 
 ## The pages Builtin
 
-`Builtins.pages(options)` renders `.github/workflows/repo-pages.yml` for a repository that builds a static site and publishes it to GitHub Pages. It renders nothing until `options.pages` is set to a `Pages` value.
+`Builtins.pages(options)` renders `.github/workflows/repo-pages.yml` for a repository that builds a static site and publishes it to GitHub Pages. It renders nothing until `options.pages` is set to a `Pages` value, or `options.astroSite` is set ([site.md](site.md)).
 
 | Option | Default | What it does |
 |---|---|---|
-| `buildTask` | `"build"` | the mise task that builds the site (`mise run <buildTask>`). |
-| `installTask` | unset | the mise task run before the build (`mise run <installTask>`), for the dependencies the build needs. Null, no install step. |
-| `artifactPath` | `"public"` | the folder the build writes, handed to `upload-pages-artifact` as `path`. The rendered `.gitignore` ignores it, unless the ecosystem's list already does (`dist/`). |
+| `buildTask` | `"build"`, or `"site:build"` with `astroSite` | the mise task that builds the site (`mise run <buildTask>`). Set it and the site is your own: the two defaults below are then the ones without `astroSite`. |
+| `installTask` | unset, or `"site:install"` with `astroSite` | the mise task run before the build (`mise run <installTask>`), for the dependencies the build needs. Unset, no install step. |
+| `artifactPath` | `"public"`, or `"site/dist"` with `astroSite` | the folder the build writes, handed to `upload-pages-artifact` as `path`. The rendered `.gitignore` ignores it, unless the ecosystem's list already does (`dist/`). |
 | `deploy` | `"dispatch"` | `"dispatch"`: deploy only when the workflow is started by hand on `main`; `"push"`: deploy on every push to `main`. |
 | `needs` | empty | the job ids of the same workflow that the build waits for. Empty, the build waits for nothing. |
 
@@ -153,6 +153,10 @@ The workflow runs on every pull request, every push to `main`, and by hand. The 
 Three pins are new in `Pins.pkl`: `actions/configure-pages` v6.0.0, `actions/upload-pages-artifact` v5.0.0 and `actions/deploy-pages` v5.0.1, each the commit of a release tag, so `update-pins` keeps them current.
 
 Checked by `crates/scaffold-package-tests/tests/pages.rs` (the workflow's jobs, triggers, deploy conditions, permissions, environment, artifact path, `needs`, pins and option errors, and `actionlint`) and `pkl/Builtins/pages/tests/pages.feature` (the same through the runner).
+
+## The astro-site Builtin
+
+`options.astroSite` (unset by default) renders a documentation site built from the repository's own Markdown: six files in `site/`, three mise tasks, and the `pages` workflow above set to build and publish it. Every pull request then builds the site, so a broken link fails before a merge. [site.md](site.md) says how to switch it on, publish it and change it. `options.without` with `"astro-site"` while the option is set is an error; leaving out `"pages"` keeps the site and renders no workflow.
 
 ## The rulesets Builtin
 

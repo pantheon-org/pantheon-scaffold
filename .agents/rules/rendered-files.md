@@ -11,7 +11,7 @@ CI runs `check` and fails when a rendered file drifts. `release.yml` and `releas
 
 ## The frozen baseline
 
-The `Baseline render` job renders 61 configurations — this repository, every `crates/scaffold-package-tests/fixtures/*/scaffold.pkl` and an option matrix — and compares them with `crates/scaffold-release/baseline/baseline.json`. A change that deliberately alters what one of them renders fails that job until the snapshot is refreshed in the same commit:
+The `Baseline render` job renders 62 configurations — this repository, every `crates/scaffold-package-tests/fixtures/*/scaffold.pkl` and an option matrix — and compares them with `crates/scaffold-release/baseline/baseline.json`. A change that deliberately alters what one of them renders fails that job until the snapshot is refreshed in the same commit:
 
 ```bash
 cargo build -p scaffold-release

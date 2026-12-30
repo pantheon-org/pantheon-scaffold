@@ -1,0 +1,80 @@
+/// The astro-site builtin. `Builtins.pkl` re-exports it; import `Builtins.pkl`, not this file.
+///
+/// A documentation site built with Astro and Starlight from the repository's own Markdown (#1031, ADR-0097). Off by default:
+/// `options.astroSite = new {}` renders six files in `site/`; the mise builtin adds the `site:install`, `site:build` and `site:preview` tasks;
+/// the pages builtin builds the site on every pull request. The pages, their titles, links and menu come from `pantheon-scaffold site prepare`,
+/// which `site:build` runs first, so the two `.mjs` files hold no logic. `assets/package.json` and its lock are real npm files, so Renovate can
+/// propose an update of them in this repository.
+@ModuleInfo { minPklVersion = "0.32.0" }
+module pantheon.scaffold.builtins.AstroSite
+
+import "../../Config.pkl"
+import "../../GenFiles.pkl"
+import "../../Tools.pkl"
+
+/// The files that pin the packages. They move with the scaffold, so Renovate is off for them where they are rendered.
+const packageFiles: List<String> = List("site/package.json", "site/package-lock.json")
+
+const settingsFile: String = "site/site.json"
+
+/// The rendered files a JavaScript and JSON linter would read.
+const lintedFiles: List<String> = packageFiles + List(settingsFile, "site/astro.config.mjs", "site/src/content.config.mjs")
+
+/// `site/site.json`, which keeps its settings as values, so a Preset adds one without editing text:
+/// `Presets.amendFile(files, "site/site.json", (f) -> (f) { starlight { ["customCss"] = new Listing { "./brand.css" } } })`.
+class SiteJson extends GenFiles.GenFile {
+  /// What `options.astroSite` says.
+  site: Config.AstroSite
+  /// Any other Starlight setting, passed on as it is. A path in one is relative to `site/`.
+  starlight: Mapping<String, Any> = new {}
+  content = new JsonRenderer {}.renderValue(settings(site, starlight)) + "\n"
+}
+
+/// `site.json` as `site prepare` reads it: a setting that is not set is left out. The runtime is not in it, because only the mise tasks use it.
+local const function settings(site: Config.AstroSite, extra: Mapping<String, Any>): Dynamic = new {
+  title = site.title
+  description = site.description
+  url = site.url
+  home = site.home
+  when (!site.sections.isEmpty) { sections = site.sections }
+  when (!extra.isEmpty) { starlight = extra }
+}
+
+function toolingFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> = new {
+  ["site/package.json"] = new GenFiles.GenFile { content = read("assets/package.json").text }
+  ["site/package-lock.json"] = new GenFiles.GenFile { content = read("assets/package-lock.json").text }
+  ["site/astro.config.mjs"] = new GenFiles.GenFile { content = read("assets/astro.config.mjs").text }
+  ["site/src/content.config.mjs"] = new GenFiles.GenFile { content = read("assets/content.config.mjs").text }
+  ["site/.gitignore"] = new GenFiles.GenFile { content = read("assets/gitignore").text }
+  [settingsFile] = new SiteJson { site = opts.astroSite ?? throw("options.astroSite is not set") }
+}
+
+/// The three `[tasks]` tables the mise builtin appends to `.mise.toml`. Each declares the runtime for itself (`tools`), so the repository's own
+/// Node or Bun does not change. Astro starts from the installed packages, never through a command that could download it.
+function miseTasks(site: Config.AstroSite): List<String> =
+  let (bun = site.runtime == "bun")
+  let (astro = if (bun) "bun --bun node_modules/.bin/astro" else "node node_modules/.bin/astro")
+  let (shared = List(
+    if (bun) "tools.bun = \"\(Tools.bun)\"" else "tools.node = \"\(Tools.node)\"",
+    "env.ASTRO_TELEMETRY_DISABLED = \"1\""
+  ))
+    List(
+      "",
+      "[tasks.\"site:install\"]",
+      "# The astro-site builtin: the documentation site in site/ (options.astroSite). The pages workflow runs this task and the next one.",
+      "description = \"Install the packages of the documentation site\"",
+      "dir = \"site\""
+    ) + shared + List(
+      "run = \"\(if (bun) "bun install --frozen-lockfile --ignore-scripts" else "npm ci --ignore-scripts")\"",
+      "",
+      "[tasks.\"site:build\"]",
+      "description = \"Prepare the pages and build the documentation site in site/dist\""
+    ) + shared + List(
+      "run = [\"pantheon-scaffold site prepare\", \"cd site && \(astro) build\"]",
+      "",
+      "[tasks.\"site:preview\"]",
+      "description = \"Serve the documentation site that site:build wrote\"",
+      "dir = \"site\""
+    ) + shared + List(
+      "run = \"\(astro) preview\""
+    )

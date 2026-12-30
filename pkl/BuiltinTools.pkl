@@ -47,6 +47,7 @@ table: Mapping<String, Tools> = new {
 /// The Builtins with no tool to match in a workflow of the repository's own, and why.
 noTool: Mapping<String, String> = new {
   ["agent-policy"] = ownScript
+  ["astro-site"] = "a site the repository builds itself is its own work, and stays until its owner moves it (ADR-0097)"
   ["audit-skill"] = "a repository may also grade skills it does not ship, which this Builtin does not"
   ["backlog-issue"] = "it runs the scaffold's own runner"
   ["bdd"] = general

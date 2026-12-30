@@ -1,0 +1,6 @@
+# Rendered by pantheon-scaffold (options.astroSite): the installed packages, the built site and the prepared pages.
+node_modules/
+dist/
+.astro/
+prepared/
+src/content/docs/

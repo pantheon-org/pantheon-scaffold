@@ -16,6 +16,7 @@ summaries: Mapping<String, String(!isBlank)> = new {
   ["agent-policy"] = "Holds a pull request that touches flagged paths until a person approves it with a label"
   ["agnix"] = "Lints agent instructions, skills and agent configuration with agnix"
   ["aislop"] = "Reports low-quality generated code with aislop"
+  ["astro-site"] = "Builds a documentation site from the repository's own Markdown with Astro and Starlight"
   ["audit-skill"] = "Grades the skill the repository ships with pantheon-skill-auditor"
   ["backlog-issue"] = "Keeps the ranked backlog in the body of one pinned issue"
   ["bdd"] = "Runs acceptance criteria as Gherkin scenarios, with an example feature to start from"
@@ -93,6 +94,7 @@ function howToSwitchOn(builtin: String, opts: Config.Options): String? =
 local function switchOption(builtin: String, opts: Config.Options): String? =
   if (builtin == "actions-lock" && !opts.actionsLock) "actionsLock = true"
   else if (builtin == "agent-policy" && !opts.agentPolicy) "agentPolicy = true"
+  else if (builtin == "astro-site" && opts.astroSite == null) "astroSite = new AstroSite {}"
   else if (builtin == "audit-skill" && !opts.skills) "skills = true"
   else if (builtin == "backlog-issue" && !opts.backlogIssue) "backlogIssue = true"
   else if (builtin == "bdd" && !opts.bdd) "bdd = true"
@@ -106,7 +108,7 @@ local function switchOption(builtin: String, opts: Config.Options): String? =
   else if (builtin == "issue-review" && opts.issueReview == null) "issueReview = new IssueReview { model = \"<provider>/<model>\" }"
   else if (builtin == "markdownlint" && !opts.markdownlint) "markdownlint = true"
   else if (builtin == "mise-ci" && opts.miseTasks.isEmpty) "miseTasks { new { name = \"<task>\" } }"
-  else if (builtin == "pages" && opts.pages == null) "pages = new Pages {}"
+  else if (builtin == "pages" && opts.resolvedPages() == null) "pages = new Pages {}"
   // The contract asks this of every config, so it does not resolve `auto`: that needs an answer from the runner (`Options.resolvedReviewBot`).
   else if (builtin == "pr-agent" && opts.reviewBot != "pr-agent") "reviewBot = \"pr-agent\""
   else if (builtin == "pr-issue" && !opts.prIssue) "prIssue = true"

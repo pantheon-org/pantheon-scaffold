@@ -21,7 +21,7 @@ local function deployCondition(mode: String): String =
 /// says so. Only the deploy job holds `pages: write` and `id-token: write`, behind the `github-pages` environment. The build waits for the job
 /// ids in `options.pages.needs`; a deploy needs the build and nothing else.
 function workflow(opts: Config.Options): Workflows.Workflow =
-  let (pages = opts.pages ?? throw("options.pages is not set: Builtins.pages renders the Pages workflow, so set pages = new { buildTask = ...; artifactPath = ... }, or let standardWorkflows leave the builtin out."))
+  let (pages = opts.resolvedPages() ?? throw("options.pages is not set: Builtins.pages renders the Pages workflow, so set pages = new { buildTask = ...; artifactPath = ... }, or let standardWorkflows leave the builtin out."))
   let (condition = deployCondition(pages.deploy))
   new {
     header = #"""
@@ -71,7 +71,7 @@ function workflow(opts: Config.Options): Workflows.Workflow =
           new {
             name = "Build the site"
             run = "mise run \"$BUILD_TASK\""
-            env = new Mapping<String, Any> { ["BUILD_TASK"] = pages.buildTask }
+            env = new Mapping<String, Any> { ["BUILD_TASK"] = pages.buildTask ?? "" }
           }
           new {
             name = "Configure GitHub Pages"
@@ -82,7 +82,7 @@ function workflow(opts: Config.Options): Workflows.Workflow =
             name = "Upload the site"
             `if` = condition
             uses = Pins.uploadPagesArtifact
-            `with` = new Mapping { ["path"] = pages.artifactPath }
+            `with` = new Mapping { ["path"] = pages.artifactPath ?? "" }
           }
         }
       }

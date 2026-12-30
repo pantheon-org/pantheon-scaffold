@@ -1,8 +1,9 @@
-//! Workflows of the repository's own that run a tool a rendered Builtin also runs (#577, ADR-0049). The contract lists each rendered
-//! Builtin's tools (`builtinTools`). A workflow under `.github/workflows/` that the contract does not render is read: the actions of its
-//! `uses:` values, the text of its `run:` steps, and one step further, the text of each mise task (`mise run <task>`) and package script
-//! (`npm run <script>`, `bun run`, `pnpm run`, `yarn run`) a step calls. A Builtin's tool found there is a duplicate. `migrate` and
-//! `check` report it, name the jobs that run it and say which of the two to keep; `options.duplicateIgnore` names the files to leave alone. Nothing is changed.
+//! Workflows of the repository's own that run a tool a Builtin also runs (#577, ADR-0049). The contract lists each Builtin's tools
+//! (`builtinTools`), with how to switch the Builtin on when this repository has it off (ADR-0101). A workflow under
+//! `.github/workflows/` that the contract does not render is read: the actions of its `uses:` values, the text of its `run:` steps, and
+//! one step further, the text of each mise task (`mise run <task>`) and package script (`npm run <script>`, `bun run`, `pnpm run`,
+//! `yarn run`) a step calls. A Builtin's tool found there is a duplicate. `migrate` and `check` report it, name the jobs that run it
+//! and say which of the two to keep; `options.duplicateIgnore` names the files to leave alone. Nothing is changed.
 
 use crate::paths::WORKFLOWS_DIR;
 use std::collections::BTreeSet;
@@ -21,15 +22,38 @@ const WORKFLOWS: &str = WORKFLOWS_DIR;
 const MISE_FILES: [&str; 2] = ["mise.toml", ".mise.toml"];
 const MISE_TASK_DIRS: [&str; 2] = [".mise/tasks", "mise-tasks"];
 
-/// A workflow of the repository's own and the Builtins whose tools it runs.
+/// A workflow of the repository's own and the Builtins whose tools it runs: `overlaps` with the rendered ones, `offers` of the others.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Duplicate {
     pub path: String,
     pub overlaps: Vec<Overlap>,
-    /// The ids of the jobs that run any of the tools, in the workflow's order.
+    pub offers: Vec<Offer>,
+    /// The ids of the jobs that run a tool of a rendered Builtin, in the workflow's order.
     pub jobs: Vec<String>,
-    /// Whether the workflow holds a job that runs none of the tools, so the file is not the Builtins' to replace.
-    pub has_other_jobs: bool,
+    /// Every job id of the workflow, in its order.
+    pub all_jobs: Vec<String>,
+}
+
+/// A Builtin the repository has switched off and a workflow of its own runs the tool of.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Offer {
+    pub builtin: String,
+    pub tool: String,
+    /// The ids of the jobs that run the Builtin's tools, in the workflow's order.
+    pub jobs: Vec<String>,
+    /// How to switch the Builtin on, as the package words it.
+    pub switch_on: String,
+    /// Whether the Builtin runs the tool in the git hooks only, so the job stays.
+    pub hooks_only: bool,
+    pub preferred: Option<Preferred>,
+}
+
+/// The Builtin the package prefers for the job another one also does.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Preferred {
+    pub builtin: String,
+    /// How to switch it on; `None` when it is on already.
+    pub switch_on: Option<String>,
 }
 
 /// One Builtin a workflow duplicates, the tool it was recognised by, and the files the Builtin renders.
@@ -44,7 +68,7 @@ pub struct Overlap {
     pub recipe: Option<String>,
 }
 
-/// The workflows of the repository's own under `root` that run a tool of a rendered Builtin, in path order, leaving out the
+/// The workflows of the repository's own under `root` that run a tool of a Builtin, in path order, leaving out the
 /// files `duplicateIgnore` names (`*` leaves out every one).
 #[must_use]
 pub fn find(contract: &Contract, root: &Path) -> Vec<Duplicate> {
@@ -71,21 +95,28 @@ pub fn find(contract: &Contract, root: &Path) -> Vec<Duplicate> {
                 .iter()
                 .filter_map(|tool| overlap(tool, &jobs, contract))
                 .collect();
-            let (duplicating, other): (Vec<String>, Vec<String>) = jobs
-                .into_iter()
-                .map(|(id, _)| id)
-                .partition(|id| overlaps.iter().any(|o| o.jobs.contains(id)));
-            (!overlaps.is_empty()).then_some(Duplicate {
+            let offers: Vec<Offer> = tools
+                .iter()
+                .filter_map(|tool| offer(tool, &jobs, tools))
+                .collect();
+            let all_jobs: Vec<String> = jobs.into_iter().map(|(id, _)| id).collect();
+            let duplicating = all_jobs
+                .iter()
+                .filter(|id| overlaps.iter().any(|o| o.jobs.contains(id)))
+                .cloned()
+                .collect();
+            (!overlaps.is_empty() || !offers.is_empty()).then_some(Duplicate {
                 path,
                 overlaps,
+                offers,
                 jobs: duplicating,
-                has_other_jobs: !other.is_empty(),
+                all_jobs,
             })
         })
         .collect()
 }
 
-/// One warning per duplicate, naming the Builtins and the way to resolve it.
+/// One warning per workflow, naming the Builtins and the ways to resolve it.
 #[must_use]
 pub fn warnings(contract: &Contract, root: &Path) -> Vec<String> {
     find(contract, root)
@@ -107,6 +138,17 @@ pub fn strict_error(strict: bool, found: &[String]) -> Option<String> {
 
 fn warning(found: &Duplicate, contract: &Contract) -> String {
     let path = &found.path;
+    let rendered = (!found.overlaps.is_empty()).then(|| overlap_text(found, contract));
+    let offered = found.offers.iter().map(|offer| offer_text(found, offer));
+    let findings: Vec<String> = rendered.into_iter().chain(offered).collect();
+    format!(
+        "{} Or keep {path}: add \"{path}\" to duplicateIgnore in the options of the scaffold config (docs/migrate.md#a-workflow-that-duplicates-a-builtin)",
+        findings.join(" ")
+    )
+}
+
+fn overlap_text(found: &Duplicate, contract: &Contract) -> String {
+    let path = &found.path;
     let mut tools: Vec<&str> = found.overlaps.iter().map(|o| o.tool.as_str()).collect();
     tools.dedup();
     let builtins: Vec<&str> = found.overlaps.iter().map(|o| o.builtin.as_str()).collect();
@@ -121,20 +163,63 @@ fn warning(found: &Duplicate, contract: &Contract) -> String {
         ("Builtins", "run")
     };
     let jobs = job_phrase(&found.jobs);
-    let resolve = if found.has_other_jobs {
-        let does = if found.jobs.len() == 1 { "does" } else { "do" };
-        format!(
-            "move anything else {jobs} {does} into a Preset, then remove {jobs} from {path}, with any `needs` on it, and keep the other jobs"
-        )
-    } else {
-        format!("move what only {path} does into a Preset, then `git rm {path}`")
-    };
+    let resolve = resolve_text(found, &found.jobs);
     let domains = domain_hints(found, contract);
     format!(
-        "{path} runs {} in {jobs}, which the {} {noun} also {verb} ({}). Keep the {noun}: {resolve}.{domains} Or keep {path}: add \"{path}\" to duplicateIgnore in the options of the scaffold config (docs/migrate.md#a-workflow-that-duplicates-a-builtin)",
+        "{path} runs {} in {jobs}, which the {} {noun} also {verb} ({}). Keep the {noun}: {resolve}.{domains}",
         and_list(&tools),
         and_list(&builtins),
         files.join(", ")
+    )
+}
+
+/// The choices for a tool whose Builtin is off: the Builtin the package prefers for the job first, when there is one, then the tool's own.
+fn offer_text(found: &Duplicate, offer: &Offer) -> String {
+    let Offer {
+        builtin,
+        tool,
+        jobs,
+        switch_on,
+        hooks_only,
+        preferred,
+    } = offer;
+    let runs = format!("{} runs {tool} in {}", found.path, job_phrase(jobs));
+    let offered = format!(
+        "{runs}, which the scaffold offers as the {builtin} Builtin, off in this repository"
+    );
+    match preferred {
+        Some(Preferred {
+            builtin: better,
+            switch_on: how,
+        }) => {
+            let start = how
+                .as_ref()
+                .map_or_else(String::new, |how| format!("{how}, render, then "));
+            format!(
+                "{runs}, and the scaffold prefers {better} for that work. Move to {better}: {start}run it in {} instead, fix what it reports and remove the {builtin} configuration. Or keep {builtin} and have the scaffold pin it and run it in the git hooks: {switch_on} and render.",
+                job_phrase(jobs)
+            )
+        }
+        None if *hooks_only => format!(
+            "{offered}: it pins the tool and runs it in the git hooks. Use the Builtin: {switch_on} and render, and keep the job, which runs it in CI."
+        ),
+        None => format!(
+            "{offered}. Use the Builtin: {switch_on}, render, then {}.",
+            resolve_text(found, jobs)
+        ),
+    }
+}
+
+/// How to take `jobs` out of the workflow, once a Builtin does their work: the whole file when it holds no other job.
+fn resolve_text(found: &Duplicate, jobs: &[String]) -> String {
+    let path = &found.path;
+    if found.all_jobs.len() == jobs.len() {
+        return format!("move what only {path} does into a Preset, then `git rm {path}`");
+    }
+    let does = if jobs.len() == 1 { "does" } else { "do" };
+    let jobs = job_phrase(jobs);
+    format!(
+        "move anything else {jobs} {does} into a Preset, then remove {jobs} from {path}, with any `needs` on it, and keep the other jobs"
     )
 }
 
@@ -250,6 +335,7 @@ impl Reads {
         let called = called_text(&reads.text, root);
         reads.text.push('\n');
         reads.text.push_str(&called);
+        reads.text = without_comments(&reads.text);
         reads
     }
 
@@ -271,6 +357,14 @@ impl Reads {
             _ => {}
         }
     }
+}
+
+/// `text` without its comment lines: `# shellcheck disable=SC2086` runs nothing.
+fn without_comments(text: &str) -> String {
+    text.lines()
+        .filter(|line| !line.trim_start().starts_with('#'))
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 /// The text of every mise task and package script `text` calls, one step deep.
@@ -358,8 +452,11 @@ fn package_script(root: &Path, name: &str) -> Option<String> {
 }
 
 /// The tool of `tools` a workflow's jobs run, with the files the Builtin renders and the jobs that run it; `None` when no job
-/// runs any, or the Builtin renders no file.
+/// runs any, the Builtin renders no file, or it has no CI job for the workflow's to repeat.
 fn overlap(tools: &BuiltinTools, jobs: &[(String, Reads)], contract: &Contract) -> Option<Overlap> {
+    if tools.hooks_only {
+        return None;
+    }
     let rendered: Vec<String> = contract
         .files
         .iter()
@@ -369,6 +466,41 @@ fn overlap(tools: &BuiltinTools, jobs: &[(String, Reads)], contract: &Contract) 
     if rendered.is_empty() {
         return None;
     }
+    let (tool, jobs) = matched(tools, jobs)?;
+    Some(Overlap {
+        builtin: tools.name.clone(),
+        tool,
+        recipe: tools.recipe.clone(),
+        rendered,
+        jobs,
+    })
+}
+
+/// The same for a Builtin that is off: how to switch it on and what the package prefers. `None` when no job runs its tool, or the
+/// contract says of no way to switch it on, as for a rendered one.
+fn offer(tools: &BuiltinTools, jobs: &[(String, Reads)], all: &[BuiltinTools]) -> Option<Offer> {
+    let switch_on = tools.switch_on.clone()?;
+    let (tool, jobs) = matched(tools, jobs)?;
+    let preferred = tools
+        .preferred
+        .as_ref()
+        .and_then(|name| all.iter().find(|t| &t.name == name))
+        .map(|better| Preferred {
+            builtin: better.name.clone(),
+            switch_on: better.switch_on.clone(),
+        });
+    Some(Offer {
+        builtin: tools.name.clone(),
+        tool,
+        jobs,
+        switch_on,
+        hooks_only: tools.hooks_only,
+        preferred,
+    })
+}
+
+/// The first spelling of the Builtin's tool that a job runs, an action before a command, and the ids of every job that runs any.
+fn matched(tools: &BuiltinTools, jobs: &[(String, Reads)]) -> Option<(String, Vec<String>)> {
     let uses = |reads: &Reads, action: &str| reads.actions.iter().any(|u| uses_action(u, action));
     let tool = tools
         .actions
@@ -380,23 +512,18 @@ fn overlap(tools: &BuiltinTools, jobs: &[(String, Reads)], contract: &Contract) 
                 .iter()
                 .find(|command| jobs.iter().any(|(_, r)| runs_command(&r.text, command)))
         })?;
-    Some(Overlap {
-        builtin: tools.name.clone(),
-        tool: tool.clone(),
-        recipe: tools.recipe.clone(),
-        rendered,
-        jobs: jobs
-            .iter()
-            .filter(|(_, reads)| {
-                tools.actions.iter().any(|action| uses(reads, action))
-                    || tools
-                        .commands
-                        .iter()
-                        .any(|command| runs_command(&reads.text, command))
-            })
-            .map(|(id, _)| id.clone())
-            .collect(),
-    })
+    let running = jobs
+        .iter()
+        .filter(|(_, reads)| {
+            tools.actions.iter().any(|action| uses(reads, action))
+                || tools
+                    .commands
+                    .iter()
+                    .any(|command| runs_command(&reads.text, command))
+        })
+        .map(|(id, _)| id.clone())
+        .collect();
+    Some((tool.clone(), running))
 }
 
 /// Whether a `uses:` value is the action, at any ref, or a path inside it.
@@ -596,6 +723,17 @@ mod tests {
     }
 
     #[test]
+    fn a_comment_that_names_a_tool_runs_nothing() {
+        let dir = tempfile::tempdir().unwrap();
+        put(
+            dir.path(),
+            workflow_path!("own.yml"),
+            "jobs:\n  a:\n    steps:\n      - run: |\n          # aislop ci runs elsewhere\n            # zizmor too\n          echo hi\n",
+        );
+        assert!(find(&contract(json!({})), dir.path()).is_empty());
+    }
+
+    #[test]
     fn an_ignored_file_or_every_file_with_a_star_is_left_out() {
         let dir = tempfile::tempdir().unwrap();
         personalities(dir.path());
@@ -660,7 +798,7 @@ mod tests {
         let c = contract(json!({}));
         let found = find(&c, dir.path());
         assert_eq!(found[0].overlaps[0].jobs, vec!["deny"]);
-        assert!(found[0].has_other_jobs);
+        assert_eq!(found[0].all_jobs, vec!["test", "deny", "docs"]);
         let line = warnings(&c, dir.path()).remove(0);
         for part in [
             "ci.yml runs zizmorcore/zizmor-action in job `deny`, which the zizmor Builtin also runs",
@@ -681,7 +819,7 @@ mod tests {
         );
         let c = contract(json!({}));
         let found = find(&c, dir.path());
-        assert!(!found[0].has_other_jobs);
+        assert_eq!(found[0].all_jobs, found[0].jobs);
         let line = warnings(&c, dir.path()).remove(0);
         for part in [
             "in jobs `one` and `two`, which the aislop and zizmor Builtins also run",
@@ -719,6 +857,112 @@ mod tests {
         let hint = "Jobs `one` and `two` fit the analysis domain: add what they still need there, in scan-analysis.yml, with `Presets.amendWorkflow(";
         assert!(line.contains(hint), "{line}");
         assert_eq!(line.matches("domain").count(), 1, "{line}");
+    }
+
+    fn with_offers() -> Contract {
+        contract(json!({"builtinTools": [
+            {"name": "aislop", "commands": ["aislop"]},
+            {"name": "codeql", "actions": ["github/codeql-action/init"], "switchOn": "set `codeql = true` in options"},
+            {"name": "markdownlint", "commands": ["markdownlint-cli2"], "switchOn": "set `markdownlint = true` in options", "hooksOnly": true, "preferred": "rumdl"},
+            {"name": "rumdl", "commands": ["rumdl"], "hooksOnly": true},
+            {"name": "biome", "commands": ["biome"], "hooksOnly": true, "switchOn": "set `biome = true` in options"}
+        ]}))
+    }
+
+    #[test]
+    fn the_tool_of_a_builtin_that_is_off_is_reported_with_the_way_to_switch_it_on() {
+        let dir = tempfile::tempdir().unwrap();
+        put(
+            dir.path(),
+            workflow_path!("sec.yml"),
+            "jobs:\n  scan:\n    steps:\n      - uses: github/codeql-action/init@abc123\n",
+        );
+        let c = with_offers();
+        let found = find(&c, dir.path());
+        assert!(found[0].overlaps.is_empty());
+        assert_eq!(found[0].offers.len(), 1);
+        assert_eq!(
+            warnings(&c, dir.path()),
+            vec![
+                ".github/workflows/sec.yml runs github/codeql-action/init in job `scan`, which the scaffold offers as the codeql Builtin, off in this repository. Use the Builtin: set `codeql = true` in options, render, then move what only .github/workflows/sec.yml does into a Preset, then `git rm .github/workflows/sec.yml`. Or keep .github/workflows/sec.yml: add \".github/workflows/sec.yml\" to duplicateIgnore in the options of the scaffold config (docs/migrate.md#a-workflow-that-duplicates-a-builtin)"
+            ]
+        );
+    }
+
+    #[test]
+    fn a_tool_the_package_has_a_preferred_one_for_offers_the_preferred_one_first() {
+        let dir = tempfile::tempdir().unwrap();
+        put(
+            dir.path(),
+            workflow_path!("docs.yml"),
+            "jobs:\n  md:\n    steps:\n      - run: npx markdownlint-cli2 .\n  build:\n    steps:\n      - run: echo hi\n",
+        );
+        let mut c = with_offers();
+        let line = warnings(&c, dir.path()).remove(0);
+        let first = "docs.yml runs markdownlint-cli2 in job `md`, and the scaffold prefers rumdl for that work. Move to rumdl: run it in job `md` instead, fix what it reports and remove the markdownlint configuration.";
+        let second = "Or keep markdownlint and have the scaffold pin it and run it in the git hooks: set `markdownlint = true` in options and render.";
+        let at = |part: &str| line.find(part).unwrap_or_else(|| panic!("{part}\n{line}"));
+        assert!(at(first) < at(second), "{line}");
+        assert!(!line.contains("git rm"), "{line}");
+
+        for tool in c.builtin_tools.iter_mut().flatten() {
+            if tool.name == "rumdl" {
+                tool.switch_on = Some("remove \"rumdl\" from options.without".to_owned());
+            }
+        }
+        let line = warnings(&c, dir.path()).remove(0);
+        let off = "Move to rumdl: remove \"rumdl\" from options.without, render, then run it in job `md` instead";
+        assert!(line.contains(off), "{line}");
+    }
+
+    #[test]
+    fn a_job_that_runs_a_tool_the_scaffold_only_runs_in_the_hooks_is_kept() {
+        let dir = tempfile::tempdir().unwrap();
+        put(
+            dir.path(),
+            workflow_path!("lint.yml"),
+            "jobs:\n  md:\n    steps:\n      - run: rumdl check .\n",
+        );
+        let mut c = with_offers();
+        c.files[0].builtins.push("rumdl".to_owned());
+        assert!(
+            find(&c, dir.path()).is_empty(),
+            "rumdl is on, and no job of the scaffold runs it"
+        );
+        put(
+            dir.path(),
+            workflow_path!("lint.yml"),
+            "jobs:\n  js:\n    steps:\n      - run: npx biome ci\n",
+        );
+        let line = warnings(&c, dir.path()).remove(0);
+        for part in [
+            "which the scaffold offers as the biome Builtin, off in this repository: it pins the tool and runs it in the git hooks",
+            "set `biome = true` in options and render, and keep the job",
+        ] {
+            assert!(line.contains(part), "{part}\n{line}");
+        }
+        assert!(!line.contains("git rm"), "{line}");
+    }
+
+    #[test]
+    fn a_workflow_with_a_rendered_and_an_offered_tool_gets_one_warning_with_both() {
+        let dir = tempfile::tempdir().unwrap();
+        put(
+            dir.path(),
+            workflow_path!("all.yml"),
+            "jobs:\n  slop:\n    steps:\n      - run: aislop ci\n  scan:\n    steps:\n      - uses: github/codeql-action/init@abc123\n",
+        );
+        let lines = warnings(&with_offers(), dir.path());
+        assert_eq!(lines.len(), 1, "{lines:?}");
+        for part in [
+            "all.yml runs aislop in job `slop`, which the aislop Builtin also runs",
+            "then remove job `slop` from",
+            "all.yml runs github/codeql-action/init in job `scan`, which the scaffold offers",
+            "then remove job `scan` from",
+        ] {
+            assert!(lines[0].contains(part), "{part}\n{}", lines[0]);
+        }
+        assert_eq!(lines[0].matches("Or keep").count(), 1, "{lines:?}");
     }
 
     #[test]

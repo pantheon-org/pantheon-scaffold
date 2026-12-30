@@ -656,7 +656,7 @@ contract: Dynamic = new Dynamic {
   when (definingUri.startsWith("package://")) { packageUri = definingUri }
   when (module.presets.length > 0) { presets = module.presets }
   requires = new Dynamic { runner = requiresRunner }
-  when (!renderedTools.isEmpty) { builtinTools = renderedTools.toListing() }
+  when (!toolEntries.isEmpty) { builtinTools = toolEntries.toListing() }
   when (!options.duplicateIgnore.isEmpty) { duplicateIgnore = options.duplicateIgnore }
   when (options.localFiles != null) {
     localFiles = options.localFiles.toMap().entries
@@ -724,8 +724,8 @@ local deprecatedOptions: List<Dynamic> = List(
   } else null
 ).filterNonNull()
 
-/// The tools of the Builtins that render at least one file of this config (ADR-0049).
-local renderedTools: List<Dynamic> = BuiltinTools.entries(generated.values.flatMap((f) -> f.builtins).toSet())
+/// The tools of the Builtins, those this config renders a file of and those it leaves off (ADR-0049, ADR-0101).
+local toolEntries: List<Dynamic> = BuiltinTools.entries(generated.values.flatMap((f) -> f.builtins).toSet(), options)
 
 output {
   renderer = new JsonRenderer { omitNullProperties = true }

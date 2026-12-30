@@ -762,10 +762,10 @@
    0
   ],
   "files": [
-   ".github/workflows/repo-upgrade-scaffold.yml 644 e552c3a9f866fdcf94632acf658ffd941e7a5edde96f219e0fa1c8358476e9fc",
-   ".scaffold/manifest.json 644 5e0c162b9951b11e9009c97f96613d32693d901e5e1eab5bf080d069689da8c5"
+   ".github/workflows/repo-upgrade-scaffold.yml 644 167e9ee2588927a39920dd0cede70dfc0b92342440a6158e277a1a39eefa4b74",
+   ".scaffold/manifest.json 644 776e87664f6fc50e4fd9756509f5d2192231f335ea7bad8e337e17b473846507"
   ],
-  "manifest": "5e0c162b9951b11e9009c97f96613d32693d901e5e1eab5bf080d069689da8c5"
+  "manifest": "776e87664f6fc50e4fd9756509f5d2192231f335ea7bad8e337e17b473846507"
  },
  "m-ignore": {
   "codes": [

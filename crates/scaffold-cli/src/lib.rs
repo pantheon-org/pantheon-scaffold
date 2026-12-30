@@ -19,6 +19,7 @@ mod init;
 mod layout_move;
 mod migrate;
 mod migrate_json;
+mod offers;
 mod releases;
 mod settings;
 mod site;
@@ -381,6 +382,7 @@ fn run_upgrade(version: &str, flags: &Flags, env: &Env, io: &mut Io) -> Result<i
         eval: eval_options(flags),
         ..SystemDeps::default()
     };
+    let before = config_text(flags);
     let report = upgrade(&flags.root, version, &options, &deps).map_err(|e| e.to_string())?;
     if let Some(refusal) = &report.refusal {
         io.complain(&format!(
@@ -401,7 +403,7 @@ fn run_upgrade(version: &str, flags: &Flags, env: &Env, io: &mut Io) -> Result<i
     }
     if report.dry_run {
         if !flags.no_render {
-            preview_plan(version, &options, flags, io);
+            preview_plan(version, &options, &before, flags, io);
         }
         io.say("dry run: the release was verified, nothing was changed");
         return Ok(EXIT_OK);
@@ -417,27 +419,47 @@ fn run_upgrade(version: &str, flags: &Flags, env: &Env, io: &mut Io) -> Result<i
     };
     io.say(&format!("upgraded {} -> {}{hint}", report.from, report.to));
     // After the render with the new runner, which moves the layout; what is still retired is what it could not move.
-    let config = flags.config.clone().unwrap_or_else(|| {
-        scaffold_core::layout::find_config(&flags.root)
-            .map(str::to_owned)
-            .unwrap_or_default()
-    });
+    let config = config_name(flags, &flags.root);
     for warning in layout_move::retired_warnings("upgrade", &config, &flags.root, flags) {
         io.complain(&format!("warning: {warning}"));
     }
     say_telemetry_notice(&flags.root.join(&config), &mut *io);
+    // Last, because the upgrade workflow copies everything from its first line on into the pull request.
+    offers::say_offers(&flags.root.join(&config), &before, flags, io);
     Ok(EXIT_OK)
+}
+
+/// The config `upgrade` works on, or an empty name when `root` has none.
+fn config_name(flags: &Flags, root: &Path) -> String {
+    flags.config.clone().unwrap_or_else(|| {
+        scaffold_core::layout::find_config(root)
+            .map(str::to_owned)
+            .unwrap_or_default()
+    })
+}
+
+/// The text of that config, or nothing when it cannot be read, which `upgrade` then reports.
+fn config_text(flags: &Flags) -> String {
+    std::fs::read_to_string(flags.root.join(config_name(flags, &flags.root))).unwrap_or_default()
 }
 
 /// The file plan of a dry run (#396). A plan that cannot be made is a warning: the release is still verified.
 fn preview_plan(
     version: &str,
     options: &scaffold_core::upgrade::UpgradeOptions,
+    before: &str,
     flags: &Flags,
     io: &mut Io,
 ) {
     use scaffold_core::upgrade::SystemDeps;
-    let planned = scratch_dir().and_then(|scratch| {
+    let scratch = match scratch_dir() {
+        Ok(scratch) => scratch,
+        Err(reason) => {
+            io.complain(&format!("warning: the file plan was not made: {reason}"));
+            return;
+        }
+    };
+    let planned = {
         let deps = SystemDeps {
             eval: eval_options(flags),
             trusted: Some(scratch.path().to_path_buf()),
@@ -451,14 +473,27 @@ fn preview_plan(
             options,
             &deps,
         )
-    });
+    };
     match planned {
         Ok(0) => {}
         Ok(code) => io.complain(&format!(
             "warning: the render after this upgrade would exit {code}, as reported above"
         )),
-        Err(reason) => io.complain(&format!("warning: the file plan was not made: {reason}")),
+        Err(reason) => {
+            io.complain(&format!("warning: the file plan was not made: {reason}"));
+            return;
+        }
     }
+    let copy = Flags {
+        root: scratch.path().to_path_buf(),
+        ..flags.clone()
+    };
+    offers::say_offers(
+        &copy.root.join(config_name(flags, &copy.root)),
+        before,
+        &copy,
+        io,
+    );
 }
 
 /// After an upgrade: the config that never answered about `telemetry` is told the option exists.
@@ -852,6 +887,11 @@ fn run_check(
     }
     // A workflow or script of the repository's own with no reason in localFiles, once the option is set (ADR-0100): a failure.
     let declared = local_files_declared(contract, flags, io);
+    // The option is not set, so nothing asks for a reason (ADR-0102): a warning, and under --strict a failure.
+    let undeclared = scaffold_core::local_files::unset_warning(contract, &flags.root);
+    if let Some(text) = &undeclared {
+        io.complain(&format!("warning: {text}"));
+    }
     // A scaffold config the agent policy does not flag (#959): warned about with the others, and under --strict a failure.
     let unflagged = scaffold_core::agent_policy::warnings(contract, &flags.root);
     if result.drift.is_empty() {
@@ -861,6 +901,7 @@ fn run_check(
             &duplicates,
             wrong_policy.as_deref(),
             &unflagged,
+            undeclared.as_deref(),
         );
         if let Some(error) = strict {
             io.complain(&error);
@@ -921,6 +962,7 @@ fn strict_failure(
     duplicates: &[String],
     wrong_policy: Option<&str>,
     unflagged: &[String],
+    undeclared: Option<&str>,
 ) -> Option<String> {
     if scaffold_core::attribution::fails_strict(strict, unrecorded) {
         return Some(
@@ -933,6 +975,7 @@ fn strict_failure(
             scaffold_core::security_text::strict_error(strict, wrong_policy).map(str::to_owned)
         })
         .or_else(|| scaffold_core::agent_policy::strict_error(strict, unflagged).map(str::to_owned))
+        .or_else(|| scaffold_core::local_files::strict_error(strict, undeclared).map(str::to_owned))
 }
 
 fn run_render(
@@ -1561,12 +1604,13 @@ mod tests {
     fn preset_project(with_unused: bool) -> tempfile::TempDir {
         let dir = tempfile::tempdir().expect("the test setup works");
         let package = package();
+        testutil::git(dir.path(), &["init", "-q"]);
         std::fs::create_dir_all(dir.path().join(".scaffold/presets"))
             .expect("the test setup works");
         std::fs::write(
             dir.path().join(".scaffold/config.pkl"),
             format!(
-                "amends \"{package}/Config.pkl\"\noptions {{ ecosystem = \"rust\"; toolchain = \"1.96.1\"; releaseAutomerge = \"always\" }}\npresets {{ \"presets/ci.pkl\" }}\nfiles {{ [\"a.txt\"] = new {{ content = \"one\\n\" }} }}\n"
+                "amends \"{package}/Config.pkl\"\noptions {{ ecosystem = \"rust\"; toolchain = \"1.96.1\"; releaseAutomerge = \"always\"; localFiles {{}} }}\npresets {{ \"presets/ci.pkl\" }}\nfiles {{ [\"a.txt\"] = new {{ content = \"one\\n\" }} }}\n"
             ),
         )
         .expect("the test setup works");
@@ -1986,13 +2030,18 @@ mod tests {
             "{out}"
         );
         assert!(out.ends_with("written 0 file(s), deleted 0\n"), "{out}");
+        let (code, out, err) = with_repo("check", &[], repo.path());
         assert_eq!(
-            with_repo("check", &[], repo.path()),
-            (
-                EXIT_OK,
-                "check ok: 3 owned file(s) match the render\n".to_owned(),
-                String::new()
-            )
+            (code, out.as_str()),
+            (EXIT_OK, "check ok: 3 owned file(s) match the render\n")
+        );
+        assert!(err.starts_with("warning: localFiles is not set"), "{err}");
+        assert_eq!(err.lines().count(), 1, "{err}");
+        let (code, _, err) = with_repo("check", &["--strict"], repo.path());
+        assert_eq!(code, EXIT_DRIFT);
+        assert!(
+            err.ends_with("error: --strict: localFiles is not set, so `check` fails\n"),
+            "{err}"
         );
     }
 
@@ -2233,7 +2282,7 @@ mod tests {
         std::fs::write(repo.path().join("rust-toolchain.toml"), "edited\n").unwrap();
         let (code, out, err) = with_repo("check", &[], repo.path());
         assert_eq!((code, out.as_str()), (EXIT_DRIFT, ""));
-        assert!(err.starts_with("drift in 1 of 3 owned file(s):\n  rust-toolchain.toml: different\n    line 1 on disk:  edited\n"), "{err}");
+        assert!(err.contains("\ndrift in 1 of 3 owned file(s):\n  rust-toolchain.toml: different\n    line 1 on disk:  edited\n"), "{err}");
         std::fs::remove_file(repo.path().join(".github/scripts/hello.sh")).unwrap();
         assert!(with_repo("check", &[], repo.path()).2.contains("drift in 2 of 3 owned file(s):\n  .github/scripts/hello.sh: missing\n  rust-toolchain.toml: different"));
         let (code, _, err) = with_repo("render", &[], repo.path());

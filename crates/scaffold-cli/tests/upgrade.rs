@@ -10,6 +10,10 @@ use common::program;
 /// The warning for a root `scaffold.pkl`, which a real render would have moved (#624).
 const RETIRED_CONFIG_WARNING: &str = "scaffold.pkl is retired (ADR-0062): it belongs at .scaffold/config.pkl, and check fails while it is here. Run `pantheon-scaffold render` from a clean git tree to move it, then commit the move";
 
+/// What the fake pkl, which knows no catalog, makes the end of an upgrade say.
+const NO_LIST_WARNING: &str =
+    "warning: the Builtins that are off were not listed: missing field `builtins`";
+
 const RUNNER_TOOL: &str = "github:pantheon-org/pantheon-scaffold";
 
 fn h(c: char) -> String {
@@ -50,7 +54,7 @@ fn setup(checksums: Option<String>) -> Setup {
     // A fake pkl: it records the file it was asked about and what that file said, and prints an empty contract, or fails with
     // PKL_FAIL as its message.
     let pkl = format!(
-        "#!/bin/sh\nfor last; do :; done\necho \"pkl $*\" >> \"{calls}\"\ncat \"$last\" >> \"{calls}.pkl\"\nif [ -n \"$PKL_FAIL\" ]; then echo \"$PKL_FAIL\" >&2; exit 1; fi\necho '{{}}'\n",
+        "#!/bin/sh\nfor last; do :; done\necho \"pkl $*\" >> \"{calls}\"\ncat \"$last\" >> \"{calls}.pkl\"\nif [ -n \"$PKL_FAIL\" ]; then echo \"$PKL_FAIL\" >&2; exit 1; fi\nif [ -n \"$PKL_CATALOG\" ]; then case \"$*\" in *'renderValue(catalog)'*) cat \"$PKL_CATALOG\"; exit 0;; *'renderValue(catalog.builtins'*) echo '[\"hk\",\"biome\"]'; exit 0;; *) echo \"$PKL_CONTRACT\"; exit 0;; esac; fi\necho '{{}}'\n",
         calls = bin.path().join("calls").display()
     );
     let pkl_path = bin.path().join("pkl");
@@ -173,7 +177,7 @@ fn upgrade_verifies_the_release_rewrites_the_pins_refreshes_mise_and_re_renders(
     assert_eq!(
         r.err,
         format!(
-            "warning: {}\nwarning: {}",
+            "warning: {}\nwarning: {}\n{NO_LIST_WARNING}",
             scaffold_core::release_automerge::NOTICE,
             RETIRED_CONFIG_WARNING
         )
@@ -194,7 +198,7 @@ fn upgrade_verifies_the_release_rewrites_the_pins_refreshes_mise_and_re_renders(
         calls[1]
     );
     assert_eq!(
-        calls[2..],
+        calls[2..5],
         [
             "mise install",
             "mise lock",
@@ -204,9 +208,15 @@ fn upgrade_verifies_the_release_rewrites_the_pins_refreshes_mise_and_re_renders(
             )
         ]
     );
-    assert_eq!(
-        s.pkl_saw(),
-        with_pinned_automerge(&amends("0.2.0", &h('c')))
+    assert!(
+        s.pkl_saw()
+            .starts_with(&with_pinned_automerge(&amends("0.2.0", &h('c')))),
+        "{}",
+        s.pkl_saw()
+    );
+    assert!(
+        calls[5..].iter().all(|c| c.starts_with("pkl ")),
+        "{calls:?}"
     );
 }
 
@@ -407,7 +417,11 @@ fn no_render_stops_after_mise() {
         "{}",
         r.out
     );
-    assert!(s.calls().iter().all(|c| !c.contains("render")));
+    assert!(
+        s.calls()
+            .iter()
+            .all(|c| !c.contains("pantheon-scaffold render"))
+    );
 }
 
 #[test]
@@ -465,7 +479,7 @@ fn a_config_named_with_config_is_used_and_force_allows_going_back() {
     assert_eq!(forced.code, 0, "{}", forced.err);
     assert!(s.get("other.pkl").contains("v0.2.0"));
     assert!(
-        s.calls().last().unwrap().contains("render other.pkl"),
+        s.calls().iter().any(|c| c.contains("render other.pkl")),
         "{:?}",
         s.calls()
     );
@@ -499,7 +513,10 @@ fn upgrade_writes_release_automerge_variable_when_unset_and_leaves_an_explicit_v
     let r = s.run(&["upgrade", "0.2.0", "--root", &s.root()], &[]);
     assert_eq!(r.code, 0, "{}", r.err);
     // The fake runner does not move the layout, so the retired config is still there.
-    assert_eq!(r.err, format!("warning: {RETIRED_CONFIG_WARNING}"));
+    assert_eq!(
+        r.err,
+        format!("warning: {RETIRED_CONFIG_WARNING}\n{NO_LIST_WARNING}")
+    );
     assert!(
         !r.out.contains("added releaseAutomerge"),
         "an explicit value is not replaced: {}",
@@ -553,4 +570,74 @@ fn dry_run_warns_and_lists_the_release_automerge_line_without_writing() {
         r.out
     );
     assert_eq!(s.get("scaffold.pkl"), before);
+}
+
+/// A package that lists its Builtins, and a contract with no `localFiles`.
+const CATALOG: &str = r#"{"builtins":[{"name":"hk","summary":"Renders the hooks","on":true},{"name":"biome","summary":"Formats","on":false,"switchOn":"set `biome = true` in options"},{"name":"codeql","summary":"Scans the code","on":false,"switchOn":"set `codeql = true` in options"},{"name":"rust-ci","summary":"Tests","on":false,"note":"not for this ecosystem"}]}"#;
+const CONTRACT: &str =
+    r#"{"schemaVersion":4,"files":[],"pins":[],"escapeHatch":{"uses":0,"constructs":0}}"#;
+
+/// The end of the output, from the list of Builtins on.
+const LIST: &str = "Builtins this repository does not use, and how to switch each one on:
+  biome: Formats
+    -> set `biome = true` in options
+  codeql (new): Scans the code
+    -> set `codeql = true` in options";
+
+#[test]
+fn upgrade_ends_with_the_builtins_that_are_off_the_new_ones_marked_and_the_local_files_warning() {
+    let s = setup(default_checksums());
+    let file = s.bin.path().join("catalog.json");
+    std::fs::write(&file, CATALOG).unwrap();
+    let file = file.display().to_string();
+    let env = [("PKL_CATALOG", file.as_str()), ("PKL_CONTRACT", CONTRACT)];
+    let r = s.run(&["upgrade", "0.2.0", "--root", &s.root()], &env);
+    assert_eq!(r.code, 0, "{}", r.err);
+    assert!(r.out.ends_with(LIST), "{}", r.out);
+    assert!(
+        r.err.contains("warning: localFiles is not set"),
+        "{}",
+        r.err
+    );
+    // The old names come from the package the config amended before.
+    assert!(
+        s.pkl_saw().ends_with(&amends("0.1.0", &h('a'))),
+        "{}",
+        s.pkl_saw()
+    );
+}
+
+#[test]
+fn a_dry_run_lists_them_too_from_the_throwaway_copy() {
+    let s = setup(default_checksums());
+    let git = Command::new("git")
+        .args(["init", "-q"])
+        .current_dir(s.repo.path())
+        .env_remove("GIT_DIR")
+        .status()
+        .unwrap();
+    assert!(git.success());
+    let file = s.bin.path().join("catalog.json");
+    std::fs::write(&file, CATALOG).unwrap();
+    let file = file.display().to_string();
+    let env = [("PKL_CATALOG", file.as_str()), ("PKL_CONTRACT", CONTRACT)];
+    let r = s.run(
+        &["upgrade", "0.2.0", "--root", &s.root(), "--dry-run"],
+        &env,
+    );
+    assert_eq!(r.code, 0, "{}", r.err);
+    assert!(
+        r.out.ends_with(&format!(
+            "{LIST}\ndry run: the release was verified, nothing was changed"
+        )),
+        "{}\n{}",
+        r.out,
+        r.err
+    );
+    assert!(
+        r.err.contains("warning: localFiles is not set"),
+        "{}",
+        r.err
+    );
+    assert_eq!(s.get("scaffold.pkl"), amends("0.1.0", &h('a')));
 }

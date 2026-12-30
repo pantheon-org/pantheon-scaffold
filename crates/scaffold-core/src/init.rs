@@ -229,6 +229,17 @@ pub fn module_address(package: &Package, module: &str) -> Result<String, InitErr
     Ok(format!("{base}/{module}"))
 }
 
+/// What a new config says about the repository's own workflows and scripts (ADR-0102).
+const LOCAL_FILES: &str = "  // Each workflow, script and action of the repository's own, with the reason it is not the scaffold's; `check` fails on one that is missing:\n  // [\".github/workflows/deploy.yml\"] = \"deploys to our own hosting\"\n  localFiles {}\n";
+
+/// Whether the package a new config amends has `options.localFiles`.
+fn takes_local_files(package: &Package) -> bool {
+    match package {
+        Package::Local { .. } => true,
+        Package::Release { version, .. } => crate::local_files::supported_by(version),
+    }
+}
+
 /// The text of `scaffold.pkl`.
 ///
 /// # Errors
@@ -258,6 +269,9 @@ pub fn config_text_with(
     };
     if let Some(runner) = runner {
         options.push_str(&format!("  runnerVersion = \"{runner}\"\n"));
+    }
+    if takes_local_files(package) {
+        options.push_str(LOCAL_FILES);
     }
     options.push_str(&format!("  skills = {}\n", opts.skills));
     if let Some(name) = &opts.skill_name {
@@ -393,9 +407,22 @@ mod tests {
         assert_eq!(
             config_text(&opts(), &local()).unwrap(),
             format!(
-                "// Written by `pantheon-scaffold init`. From here on `pantheon-scaffold upgrade` edits the amends line and the imports of the package, and everything else is yours.\namends \"/work/pkl/Config.pkl\"\n\nimport \"/work/pkl/Builtins.pkl\"\n\noptions {{\n  ecosystem = \"rust\"\n  toolchain = \"1.96.1\"\n  runnerVersion = \"0.2.0\"\n  skills = false\n  binary = false\n}}\n\n{COMPOSITION}"
+                "// Written by `pantheon-scaffold init`. From here on `pantheon-scaffold upgrade` edits the amends line and the imports of the package, and everything else is yours.\namends \"/work/pkl/Config.pkl\"\n\nimport \"/work/pkl/Builtins.pkl\"\n\noptions {{\n  ecosystem = \"rust\"\n  toolchain = \"1.96.1\"\n  runnerVersion = \"0.2.0\"\n{LOCAL_FILES}  skills = false\n  binary = false\n}}\n\n{COMPOSITION}"
             )
         );
+    }
+
+    #[test]
+    fn a_release_that_has_the_option_gets_an_empty_list_of_local_files_and_an_older_one_does_not() {
+        let config = |version: &str| {
+            let package = Package::Release {
+                version: version.into(),
+                checksum: "c".repeat(64),
+            };
+            config_text(&opts(), &package).unwrap()
+        };
+        assert!(config("0.13.5").contains("\n  localFiles {}\n"));
+        assert!(!config("0.13.4").contains("localFiles"));
     }
 
     #[test]

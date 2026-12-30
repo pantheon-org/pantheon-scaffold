@@ -120,3 +120,4 @@ Where the other kinds of record live:
 | [0099](0099-close-bot-failure-issues-by-sweeping-from-the-default-branch.md) | Close bot failure issues by sweeping from the default branch | Accepted | 2026-12-29 |
 | [0100](0100-require-a-reason-for-each-local-file-in-a-repository-that-opts-in.md) | Require a reason for each local file in a repository that opts in | Proposed | 2026-12-29 |
 | [0101](0101-report-the-tool-of-every-builtin-and-offer-the-preferred-one-first.md) | Report the tool of every Builtin and offer the preferred one first | Proposed | 2026-12-29 |
+| [0102](0102-ask-for-a-reason-for-local-files-at-adoption-and-warn-where-the-option-is-unset.md) | Ask for a reason for local files at adoption, and warn where the option is unset | Proposed | 2026-12-30 |

@@ -46,6 +46,16 @@ fn amends_pattern() -> &'static regex::Regex {
     &RE
 }
 
+/// The address of the package a config amends, checksum included, or `None` for a config that amends something else.
+#[must_use]
+pub fn amended_package(config: &str) -> Option<String> {
+    let found = amends_pattern().find(config)?.as_str();
+    found
+        .strip_prefix("amends \"")?
+        .strip_suffix('"')
+        .map(str::to_owned)
+}
+
 // Every import of the same package (Builtins.pkl, Tools.pkl, ...) has to move with the amends line, or the render mixes two
 // versions of the package.
 fn import_pattern() -> &'static regex::Regex {

@@ -1,5 +1,6 @@
 //! `migrate --json` (#969): the dry run as one document, built from the same values the text report prints.
 
+use scaffold_core::catalog::Catalog;
 use scaffold_core::migrate::{Class, PresetFile, Report};
 use scaffold_core::orphans::Orphan;
 use scaffold_core::renovate_move::Move;
@@ -15,6 +16,8 @@ pub(super) struct Document {
     presets: Vec<Value>,
     renovate_move: Value,
     orphans: Vec<Value>,
+    own_files: Vec<String>,
+    builtins_off: Value,
 }
 
 impl Document {
@@ -47,7 +50,29 @@ impl Document {
             presets: Vec::new(),
             renovate_move: Value::Null,
             orphans: Vec::new(),
+            own_files: Vec::new(),
+            builtins_off: Value::Null,
         }
+    }
+
+    /// The repository's own files that need a reason, and the Builtins that are off: `null` when the package has no list of them.
+    pub(super) fn offers(&mut self, own_files: Vec<String>, catalog: Option<Catalog>) {
+        self.own_files = own_files;
+        self.builtins_off = catalog.map_or(Value::Null, |catalog| {
+            catalog
+                .builtins
+                .iter()
+                .filter(|b| !b.on)
+                .map(|b| {
+                    json!({
+                        "name": b.name,
+                        "summary": b.summary,
+                        "switch_on": b.switch_on,
+                        "note": b.note,
+                    })
+                })
+                .collect()
+        });
     }
 
     /// What the choices add: the Presets, the Renovate move and the files left orphaned.
@@ -91,6 +116,8 @@ impl Document {
             "presets": self.presets,
             "renovate_move": self.renovate_move,
             "orphans": self.orphans,
+            "own_files": self.own_files,
+            "builtins_off": self.builtins_off,
             "notes": notes,
         });
         format!("{document:#}")

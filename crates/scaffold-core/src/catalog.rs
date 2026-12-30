@@ -1,6 +1,8 @@
 //! The catalog of Builtins the `builtins` command lists. The package makes it (`pkl/Catalog.pkl`), so it is about the version a repository
 //! pins; this module only reads and prints it.
 
+use std::collections::BTreeSet;
+
 use serde::{Deserialize, Serialize};
 
 use crate::doctor::version_from_package_uri;
@@ -40,6 +42,36 @@ pub struct Builtin {
 /// Returns an error when the value does not have the shape of a catalog.
 pub fn parse(value: serde_json::Value) -> Result<Catalog, serde_json::Error> {
     serde_json::from_value(value)
+}
+
+/// The first words of the list [`offers`] makes. The upgrade workflow looks for them in the log of `upgrade`
+/// (`pkl/Builtins/upgrade/Builtin.pkl`).
+pub const OFFERS: &str = "Builtins this repository does not use";
+
+/// The Builtins that are off and that an option would switch on, for the end of a `migrate` or `upgrade` report. `before` holds the names
+/// the version an upgrade came from has: a Builtin that is not among them is marked as new.
+#[must_use]
+pub fn offers(catalog: &Catalog, before: Option<&BTreeSet<String>>) -> Vec<String> {
+    let off: Vec<(&Builtin, &String)> = catalog
+        .builtins
+        .iter()
+        .filter(|b| !b.on)
+        .filter_map(|b| b.switch_on.as_ref().map(|how| (b, how)))
+        .collect();
+    if off.is_empty() {
+        return vec![format!("{OFFERS}: none")];
+    }
+    let mut lines = vec![format!("{OFFERS}, and how to switch each one on:")];
+    for (builtin, how) in off {
+        let new = if before.is_some_and(|names| !names.contains(&builtin.name)) {
+            " (new)"
+        } else {
+            ""
+        };
+        lines.push(format!("  {}{new}: {}", builtin.name, builtin.summary));
+        lines.push(format!("    -> {how}"));
+    }
+    lines
 }
 
 /// The message for a failed read: a package older than the command gets the way out, and every other problem stays as pkl wrote it.
@@ -148,6 +180,38 @@ mod tests {
         assert!(!text.contains("packageUri"), "{text}");
         assert!(text.contains(r#"{"name":"hk","summary":"Renders the hooks","on":true}"#));
         assert!(text.contains(r#""switchOn":"set `codeql = true` in options""#));
+    }
+
+    #[test]
+    fn the_offers_are_the_builtins_an_option_switches_on_and_the_new_ones_are_marked() {
+        let catalog = catalog(None);
+        assert_eq!(
+            offers(&catalog, None),
+            [
+                "Builtins this repository does not use, and how to switch each one on:",
+                "  codeql: Scans the code",
+                "    -> set `codeql = true` in options"
+            ]
+        );
+        let names = |list: &[&str]| list.iter().map(|n| (*n).to_owned()).collect();
+        assert_eq!(
+            offers(&catalog, Some(&names(&["hk"])))[1],
+            "  codeql (new): Scans the code"
+        );
+        assert_eq!(
+            offers(&catalog, Some(&names(&["hk", "codeql"])))[1],
+            "  codeql: Scans the code"
+        );
+    }
+
+    #[test]
+    fn nothing_to_offer_is_said_in_one_line() {
+        let mut catalog = catalog(None);
+        catalog.builtins[1].on = true;
+        assert_eq!(
+            offers(&catalog, None),
+            ["Builtins this repository does not use: none"]
+        );
     }
 
     #[test]

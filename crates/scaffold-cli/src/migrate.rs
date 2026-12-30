@@ -4,7 +4,8 @@ use std::path::{Path, PathBuf};
 
 use scaffold_core::relocate::NEW_CONFIG;
 
-use super::adopt::{Prepared, evaluate_text, prepare, write_new};
+use super::adopt::{Prepared, evaluate_text, in_scratch, prepare, write_new};
+use super::builtins::read_catalog;
 use super::migrate_json;
 use super::telemetry::show_first_report;
 use super::{EXIT_OK, EXIT_REFUSED, EXIT_USAGE, Env, Flags, Io, say_settings_hint};
@@ -580,6 +581,9 @@ fn migrate(
     for warning in scaffold_core::own_report::warnings(&contract, &flags.root) {
         io.note("report", &warning.to_string());
     }
+    let own = say_own_files(&contract, &flags.root, &report, io);
+    let offered = say_offered(&text, &flags, io);
+    found.offers(own, offered);
     let mut migration = Migration {
         flags,
         shadowing,
@@ -603,6 +607,46 @@ fn migrate(
         &migration.orphans,
     );
     code
+}
+
+/// The workflows, scripts and actions of the repository's own, which the written config asks a reason for (ADR-0102).
+fn say_own_files(
+    contract: &scaffold_core::contract::Contract,
+    root: &Path,
+    report: &scaffold_core::migrate::Report,
+    io: &mut Io,
+) -> Vec<String> {
+    let mut files = scaffold_core::local_files::undeclared(contract, root);
+    // A file the package moves is not the repository's own.
+    files.retain(|path| !report.moved.iter().any(|(_, from)| from == path));
+    if contract.local_files.is_some() && !files.is_empty() {
+        io.say(&format!(
+            "localFiles is on: `check` fails until each of these {} file(s) of your own has a reason in the options of the config, or is replaced by the Builtin that does its job (docs/adopting.md, \"Local files\"):",
+            files.len()
+        ));
+        for path in &files {
+            io.say(&format!("  {path}"));
+        }
+    }
+    files
+}
+
+/// The Builtins the written config leaves off, with the option for each. A package that has no list gives none, and says why.
+fn say_offered(text: &str, flags: &Flags, io: &mut Io) -> Option<scaffold_core::catalog::Catalog> {
+    match in_scratch(text, &[], |config| read_catalog(config, flags)) {
+        Ok(catalog) => {
+            for line in scaffold_core::catalog::offers(&catalog, None) {
+                io.say(&line);
+            }
+            Some(catalog)
+        }
+        Err(reason) => {
+            io.complain(&format!(
+                "warning: the Builtins that are off were not listed: {reason}"
+            ));
+            None
+        }
+    }
 }
 
 impl Migration {

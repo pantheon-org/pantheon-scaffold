@@ -1020,7 +1020,7 @@ A pin pull request changes `pkl/`, so while the version in `pkl/PklProject` is a
 2. `pantheon-scaffold latest` finds the newest release the known-bad list allows. If the repository is already on it, nothing else runs.
 3. `pantheon-scaffold upgrade <version> --config scaffold.pkl` verifies the release, rewrites the pins and renders.
    With `options.actionsLock`, `gh actions-lock --no-narrow` then regenerates `.github/workflows/actions.lock` ([the actions-lock Builtin](#the-actions-lock-builtin)).
-4. The workflow pushes `chore/upgrade-pantheon-scaffold-<version>` and opens a pull request with the App token.
+4. The workflow pushes `chore/upgrade-pantheon-scaffold-<version>` and opens a pull request with the App token. Its description holds the output of `upgrade`, with the Builtins the repository does not use under a heading of their own.
 
 The App token asks for `contents`, `pull-requests` and `workflows` write. `workflows: write` is needed because an upgrade can change files under `.github/workflows`; whether the `pantheon-ai-bot` App has it is not confirmed (plan P.4). The file is marked `removeOnDetach`, so `pantheon-scaffold detach` deletes it: once the repository leaves the scaffold the workflow would fail on every run. To support that, `Workflow` has a new `removeOnDetach` option. Each `run:` block is 15 lines or fewer, and every value that comes from an expression goes through `env`.
 

@@ -461,8 +461,8 @@ class Options {
   /// ADR-0049). List a file here once you have decided to keep it.
   duplicateIgnore: Listing<String(!isEmpty)> = new {}
   /// The workflows, scripts and actions of the repository's own, each with the reason it is not the scaffold's: why only this repository
-  /// needs it, or a link to the scaffold issue that proposes it (docs/adopting.md#local-files, ADR-0100). Unset (the default), nothing is
-  /// asked. Once set, even to an empty `localFiles {}`, `check` fails on a file git tracks under `.github/workflows/`, `.github/scripts/` or
+  /// needs it, or a link to the scaffold issue that proposes it (docs/adopting.md#local-files, ADR-0100). Unset (the default), `check`
+  /// only warns (ADR-0102); `init` and `migrate` set it. Once set, even to an empty `localFiles {}`, `check` fails on a file git tracks under `.github/workflows/`, `.github/scripts/` or
   /// `.github/actions/` that the package does not render and this list does not name, and on an entry that covers no such file. An action can
   /// be named by its folder, `.github/actions/<name>/`. Markdown files need no entry.
   localFiles: Mapping<String(!isEmpty), String(!isBlank)>? = Null(new Mapping<String(!isEmpty), String(!isBlank)> {})

@@ -129,11 +129,22 @@ fn the_build_job_installs_the_toolchain_and_then_runs_the_site_tasks() {
 }
 
 #[test]
-fn every_pull_request_builds_the_site_and_only_a_person_publishes_it() {
+fn every_pull_request_builds_the_site_and_every_push_to_main_publishes_it() {
     let workflow = workflow();
     assert_eq!(workflow["on"]["pull_request"], json!({}));
-    assert_eq!(
-        workflow["jobs"]["deploy"]["if"],
-        "github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'"
-    );
+    assert_eq!(workflow["on"]["push"]["branches"], json!(["main"]));
+    let publishes = "github.event_name == 'push' && github.ref == 'refs/heads/main'";
+    let jobs = &workflow["jobs"];
+    assert_eq!(jobs["deploy"]["if"], publishes);
+    let steps = jobs["build"]["steps"].as_array().unwrap();
+    let step = |name: &str| {
+        steps
+            .iter()
+            .find(|step| step["name"] == name)
+            .unwrap_or_else(|| panic!("no step {name}"))
+    };
+    assert_eq!(step("Configure GitHub Pages")["if"], publishes);
+    let upload = step("Upload the site");
+    assert_eq!(upload["if"], publishes);
+    assert_eq!(upload["with"]["path"], "site/dist");
 }

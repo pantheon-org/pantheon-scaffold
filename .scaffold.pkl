@@ -64,7 +64,7 @@ options {
   // presets/own-shell-scripts.pkl explains.
   shellScripts = true
   // The documentation site: this repository dogfoods the astro-site Builtin (#1018, ADR-0097). It publishes the pages an adopter reads; the
-  // rest of docs/ stays on GitHub, where links to it open. A person starts the publication (`pages.deploy` is "dispatch") until #1019.
+  // rest of docs/ stays on GitHub, where links to it open. Every push to `main` publishes it (`pages` below).
   astroSite = new {
     title = "pantheon-scaffold"
     description = "Keep the GitHub workflows, git hooks and tool versions of your repositories in one place"
@@ -107,6 +107,8 @@ options {
       }
     }
   }
+  // The tasks and the folder come from `astroSite` (#1019).
+  pages = new { deploy = "push" }
   // The outside projects a Spike here evaluated, compared four times a year with the commit in its `## Reviewed` table (#1120).
   evaluatedProjects = true
   // A pull request whose diff touches what .scaffold/agent-policy.conf flags waits for the `agent-policy-approved` label (#506).

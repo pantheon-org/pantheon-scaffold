@@ -18,6 +18,8 @@ Dropped for now: the rest of repository governance (merge settings), pklr, Windo
 
 ## Where to read
 
+The pages for people who adopt the scaffold are also a website, with a menu and search: <https://pantheon-org.github.io/pantheon-scaffold/>.
+
 | To | Read |
 |---|---|
 | Adopt, upgrade or leave the scaffold | [docs/adopting.md](docs/adopting.md) |

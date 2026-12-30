@@ -58,6 +58,7 @@ noTool: Mapping<String, String> = new {
   ["conflict-markers"] = ownScript
   ["conventional-commits"] = ownScript
   ["dependabot"] = noWorkflow
+  ["evaluated-projects"] = ownScript
   ["gitignore"] = noWorkflow
   ["hk"] = "it runs the tools of other Builtins in the git hooks, which do not replace a CI job"
   ["inline-scripts"] = ownScript

@@ -106,8 +106,8 @@ jobs:
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ~/.cache/mitts
-        key: mitts-store-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/Cargo.lock') }}
-        restore-keys: mitts-store-${{ runner.os }}-${{ runner.arch }}-
+        key: mitts-store-0.6.15-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/Cargo.lock') }}
+        restore-keys: mitts-store-0.6.15-${{ runner.os }}-${{ runner.arch }}-
     - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
       with:
         version: 2026.10.25

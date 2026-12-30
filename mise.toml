@@ -36,10 +36,10 @@ hk = { version = "2.18.0", lazy = true }
 # (issue #347). Pinned exactly, like rumdl, so a new release cannot change a verdict.
 lychee = "0.24.2"
 # Mitts, the build tool of ADR-0061: it builds and tests the workspace from one store shared by every worktree. Pinned exactly
-# at the version measured in #520. It is not in mise's registry, so it comes from its GitHub releases. It has no Intel macOS
+# at a version measured on macOS (#830). It is not in mise's registry, so it comes from its GitHub releases. It has no Intel macOS
 # build, so it is lazy for the same reason as hk: `mise install --include-lazy` installs it. A tool from GitHub releases has no
 # registry entry naming its binaries, so lazy_bins names the one mise puts on the PATH.
-"github:alex09x/mitts" = { version = "0.6.3", lazy = true, lazy_bins = ["mitts"] }
+"github:alex09x/mitts" = { version = "0.6.15", lazy = true, lazy_bins = ["mitts"] }
 # pkl has had no Intel macOS build since 0.33.0 (#1017). `os` leaves it out of mise on that machine, where mise would
 # otherwise fail every tool; install it there with `brew install pkl`. The other tools still install.
 pkl = { version = "0.33.2", os = ["linux", "macos/arm64", "windows"] }

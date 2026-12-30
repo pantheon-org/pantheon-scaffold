@@ -1,4 +1,4 @@
-//! The tools each rendered Builtin runs (`builtinTools`) and the duplicates a repository ignores (`duplicateIgnore`), as the
+//! The tools each Builtin runs (`builtinTools`) and the duplicates a repository ignores (`duplicateIgnore`), as the
 //! package renders them into the contract for the duplicate check of `migrate` and `check` (ADR-0049, #577).
 
 use scaffold_core::workflow_path;
@@ -55,10 +55,12 @@ fn the_contract_lists_the_tools_of_the_builtins_it_renders_in_name_order() {
     sorted.sort();
     assert_eq!(listed, sorted, "in name order");
     let rendered = rendered_builtins(&contract);
-    for name in &listed {
-        assert!(
+    for tool in contract["builtinTools"].as_array().unwrap() {
+        let name = tool["name"].as_str().unwrap();
+        assert_ne!(
             rendered.contains(name),
-            "{name} is listed but renders no file"
+            tool.get("switchOn").is_some(),
+            "{name} renders a file, or says how to switch it on"
         );
     }
     let aislop = contract["builtinTools"]
@@ -86,27 +88,106 @@ fn the_contract_lists_the_tools_of_the_builtins_it_renders_in_name_order() {
     );
 }
 
-#[test]
-fn a_builtin_left_out_has_no_tools_in_the_contract() {
-    let contract = render("without { \"aislop\" }");
-    assert!(!names(&contract).contains(&"aislop".to_owned()));
-    assert!(names(&contract).contains(&"ctxharness".to_owned()));
+/// The entry of one Builtin, or `None`.
+fn entry(contract: &Value, name: &str) -> Option<Value> {
+    contract["builtinTools"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|t| t["name"] == name)
+        .cloned()
+}
+
+fn switch_on(options: &str, name: &str) -> Option<String> {
+    entry(&render(options), name)?["switchOn"]
+        .as_str()
+        .map(str::to_owned)
 }
 
 #[test]
-fn every_builtin_in_the_table_is_a_builtin_of_the_package() {
-    let table = std::fs::read_to_string(root().join("pkl/BuiltinTools.pkl")).unwrap();
-    let keys: Vec<&str> = table
+fn a_builtin_that_is_off_says_how_to_switch_it_on() {
+    let off = render("without { \"aislop\" }");
+    let how = |name: &str| entry(&off, name).unwrap()["switchOn"].clone();
+    assert_eq!(how("aislop"), "remove \"aislop\" from options.without");
+    assert_eq!(how("codeql"), "set `codeql = true` in options");
+    assert_eq!(how("shell-scripts"), "set `shellScripts = true` in options");
+    assert_eq!(how("actions-lock"), "set `actionsLock = true` in options");
+    assert_eq!(how("biome"), "set `biome = true` in options");
+    assert_eq!(how("markdownlint"), "set `markdownlint = true` in options");
+    assert_eq!(entry(&off, "markdownlint").unwrap()["preferred"], "rumdl");
+    assert!(
+        entry(&off, "cargo-deny").is_none(),
+        "only a Rust repository can have it"
+    );
+    assert_eq!(
+        switch_on("markdownlint = true", "rumdl").as_deref(),
+        Some("set `markdownlint = false` in options")
+    );
+    assert_eq!(
+        switch_on("reviewBot = \"coderabbit\"", "pr-agent").as_deref(),
+        Some("set `reviewBot = \"pr-agent\"` in options")
+    );
+}
+
+/// The keys of one mapping of `BuiltinTools.pkl`, from its first line to the `}` that closes it.
+fn keys_of(source: &str, mapping: &str) -> BTreeSet<String> {
+    source
         .lines()
-        .filter_map(|line| line.trim().strip_prefix("[\""))
+        .skip_while(|line| !line.starts_with(mapping))
+        .take_while(|line| *line != "}")
+        .filter_map(|line| line.strip_prefix("  [\""))
         .filter_map(|rest| rest.split('"').next())
+        .map(str::to_owned)
+        .collect()
+}
+
+#[test]
+fn every_builtin_has_a_tool_to_match_or_a_reason_for_none() {
+    let source = std::fs::read_to_string(root().join("pkl/BuiltinTools.pkl")).unwrap();
+    let table = keys_of(&source, "table:");
+    let no_tool = keys_of(&source, "noTool:");
+    assert!(
+        table.len() >= 5 && no_tool.len() >= 5,
+        "{table:?} {no_tool:?}"
+    );
+    let both: Vec<_> = table.intersection(&no_tool).collect();
+    assert!(both.is_empty(), "in the table and in noTool: {both:?}");
+    let listed: BTreeSet<String> = table.union(&no_tool).cloned().collect();
+    let builtins: BTreeSet<String> = std::fs::read_dir(root().join("pkl/Builtins"))
+        .unwrap()
+        .filter_map(Result::ok)
+        .filter(|e| e.path().join("Builtin.pkl").is_file())
+        .map(|e| e.file_name().to_string_lossy().into_owned())
         .collect();
-    assert!(keys.len() >= 5, "{keys:?}");
-    for key in keys {
-        assert!(
-            root().join("pkl/Builtins").join(key).is_dir(),
-            "{key} is not a folder under pkl/Builtins"
-        );
+    let missing: Vec<_> = builtins.difference(&listed).collect();
+    assert!(
+        missing.is_empty(),
+        "add to `table` in pkl/BuiltinTools.pkl, or to `noTool` with the reason: {missing:?}"
+    );
+    let unknown: Vec<_> = listed.difference(&builtins).collect();
+    assert!(unknown.is_empty(), "not a Builtin: {unknown:?}");
+}
+
+#[test]
+fn only_a_builtin_with_no_workflow_is_marked_hooks_only() {
+    let contract = render("shellScripts = true\n  codeql = true\n  actionsLock = true");
+    let with_workflow: BTreeSet<String> = contract["files"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|f| {
+            f["path"]
+                .as_str()
+                .unwrap()
+                .starts_with(".github/workflows/")
+        })
+        .flat_map(|f| f["builtins"].as_array().cloned().unwrap_or_default())
+        .map(|b| b.as_str().unwrap().to_owned())
+        .collect();
+    for tool in contract["builtinTools"].as_array().unwrap() {
+        let name = tool["name"].as_str().unwrap();
+        let hooks_only = tool.get("hooksOnly").is_some();
+        assert_ne!(with_workflow.contains(name), hooks_only, "{name}");
     }
 }
 

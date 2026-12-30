@@ -81,8 +81,15 @@ fn the_action_installs_mitts_from_the_pin_and_shares_the_store_of_the_testing_jo
         step.ends_with("if: runner.os != 'Linux' || runner.arch != 'X64'\n      "),
         "{step}"
     );
-    // The testing workflow's build-test job saves the store these jobs restore, so the two keys are the same.
-    let key = "mitts-store-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/Cargo.lock') }}";
-    assert!(action.contains(key), "{action}");
-    assert!(read(workflow_path!("ci-testing.yml")).contains(key));
+    // The testing workflow's build-test job saves the store these jobs restore, so the two caches have the same names.
+    let testing = read(workflow_path!("ci-testing.yml"));
+    let names: Vec<&str> = testing
+        .lines()
+        .map(str::trim)
+        .filter(|line| line.contains("key") && line.contains(": mitts-store-"))
+        .collect();
+    assert_eq!(names.len(), 2, "key and restore-keys: {names:?}");
+    for name in names {
+        assert_eq!(action.matches(name).count(), 2, "{name}: {action}");
+    }
 }

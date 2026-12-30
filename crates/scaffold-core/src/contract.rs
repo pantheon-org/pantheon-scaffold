@@ -96,7 +96,7 @@ pub struct SecurityBuiltin {
 /// `commands` are command names as a step or task writes them (`aislop`, `cargo deny`); `actions` are action prefixes (`owner/repo`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
-#[serde(deny_unknown_fields)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct BuiltinTools {
     pub name: String,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -107,6 +107,15 @@ pub struct BuiltinTools {
     /// a job fits. Absent for a Builtin in no recipe.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub recipe: Option<String>,
+    /// How to switch the Builtin on, for one this config does not render (ADR-0101). Absent for a rendered one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub switch_on: Option<String>,
+    /// Whether the Builtin runs the tool in the git hooks and has no CI job, so a job that runs it repeats nothing. Absent when it has one.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub hooks_only: bool,
+    /// The Builtin the package prefers for the same job, which the duplicate advice offers first.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub preferred: Option<String>,
 }
 
 /// A workflow, script or action of the repository's own, and why it is not the scaffold's (`options.localFiles`, ADR-0100).
@@ -191,7 +200,8 @@ pub struct Contract {
     /// Builtins owned by Security: the runner warns when one is disabled.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub security_builtins: Option<Vec<SecurityBuiltin>>,
-    /// The tools each rendered Builtin runs, for the duplicate check of `migrate` and `check` (ADR-0049). Absent when none is known.
+    /// The tools each Builtin runs, rendered or switched off, for the duplicate check of `migrate` and `check` (ADR-0049, ADR-0101). Absent
+    /// when none is known.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub builtin_tools: Option<Vec<BuiltinTools>>,
     /// `options.duplicateIgnore`: workflows of the repository's own that the duplicate check leaves alone, by path, or `*` for all.

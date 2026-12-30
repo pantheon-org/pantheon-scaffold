@@ -460,7 +460,7 @@ Feature: migrate
     Given the project "migrate-own-tools"
     When I run "migrate --root <repo> --allow-local-package <package> --toolchain 1.96.1"
     Then the exit code is 0
-    And the output contains "tool       markdown lint: markdownlint (.markdownlint.yaml): markdownlint = true: the scaffold runs it and leaves its rumdl out"
+    And the output contains "tool       markdown lint: markdownlint (.markdownlint.yaml): markdownlint = true: the scaffold runs it and leaves its rumdl out. To move to rumdl, the scaffold's default, set markdownlint = false, remove .markdownlint.yaml and fix what rumdl reports"
     And the output contains "tool       typescript lint and format: Biome (biome.json): biome = true: the scaffold runs it"
     And the output does not contain "new        .rumdl.toml"
 
@@ -485,7 +485,8 @@ Feature: migrate
     And I run "check <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
     And the error contains "warning: markdownlint (.markdownlint.yaml) and the scaffold's rumdl both do markdown lint"
-    And the error contains 'add `markdownlint = true` to options in scaffold.pkl, which leaves rumdl out'
+    And the error contains "Fix: move to rumdl, the scaffold's default: fix what it reports, then remove .markdownlint.yaml"
+    And the error contains 'Or keep markdownlint: add `markdownlint = true` to options in the scaffold config, which leaves rumdl out'
 
   Scenario: migrate continues the release line and the release type the repository already has
     # #535: claude-code-personalities was at v1.2.2 and passed release-type node inline; the seed used to start again at 0.0.0, simple.
@@ -602,6 +603,28 @@ Feature: migrate
     When I run "check <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package> --strict"
     Then the exit code is 4
     And the error contains "error: --strict: 1 workflow(s) of the repository's own duplicate a Builtin, so `check` fails"
+
+  Scenario: a workflow that runs the tool of a Builtin that is off is told about it, with the scaffold's preferred tool first
+    # #1104: pantheon-skill-auditor built its own shell check, and nothing said the scaffold covered the tool.
+    Given a new git repository
+    And I write 'name: Lint\non: pull_request\njobs:\n  md:\n    runs-on: ubuntu-latest\n    steps:\n      - run: npx markdownlint-cli2 .\n  sh:\n    runs-on: ubuntu-latest\n    steps:\n      - run: shellcheck x.sh\n' to the file ".github/workflows/own-lint.yml"
+    When I run "migrate --root <repo> --allow-local-package <package> --write"
+    Then the exit code is 0
+    And the output contains "own-lint.yml runs markdownlint-cli2 in job `md`, and the scaffold prefers rumdl for that work. Move to rumdl: run it in job `md` instead"
+    And the output contains "Or keep markdownlint and have the scaffold pin it and run it in the git hooks: set `markdownlint = true` in options and render."
+    And the output contains "own-lint.yml runs shellcheck in job `sh`, which the scaffold offers as the shell-scripts Builtin, off in this repository. Use the Builtin: set `shellScripts = true` in options"
+    When I run "check <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
+    Then the exit code is 0
+    And the error contains "warning: .github/workflows/own-lint.yml runs markdownlint-cli2 in job `md`"
+    When I run "check <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package> --strict"
+    Then the exit code is 4
+
+  Scenario: a job that runs a tool the scaffold runs only in the git hooks is no duplicate
+    Given a new git repository
+    And I write 'name: Docs\non: pull_request\njobs:\n  md:\n    runs-on: ubuntu-latest\n    steps:\n      - run: rumdl check .\n' to the file ".github/workflows/own-docs.yml"
+    When I run "migrate --root <repo> --allow-local-package <package>"
+    Then the exit code is 0
+    And the output does not contain "duplicate  "
 
   Scenario: a duplicate of a Builtin in no workflow recipe names no domain
     Given a new git repository

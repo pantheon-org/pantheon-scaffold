@@ -63,14 +63,15 @@ function workflow(opts: Config.Options): Workflows.Workflow =
 
 /// The steps `options.mittsCi` puts before the build: the store cache, and Mitts from the pin of `.mise.toml`. `mise which` fails the job when
 /// Mitts did not install, because the script would otherwise build with cargo and the job would look green.
+/// The cache is named after the Mitts version: one version may not reuse the store of another, and an exact hit is never saved again.
 local function mittsSteps(): List<Steps.Step> = List(
   new Steps.Step {
     name = "Cache the Mitts store"
     uses = Pins.cache
     `with` = new Mapping {
       ["path"] = "~/.cache/mitts"
-      ["key"] = "mitts-store-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/Cargo.lock') }}"
-      ["restore-keys"] = "mitts-store-${{ runner.os }}-${{ runner.arch }}-"
+      ["key"] = "mitts-store-\(Tools.mitts)-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/Cargo.lock') }}"
+      ["restore-keys"] = "mitts-store-\(Tools.mitts)-${{ runner.os }}-${{ runner.arch }}-"
     }
   },
   new Steps.Step {

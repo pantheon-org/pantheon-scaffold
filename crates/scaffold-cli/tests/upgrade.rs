@@ -639,5 +639,13 @@ fn a_dry_run_lists_them_too_from_the_throwaway_copy() {
         "{}",
         r.err
     );
+    // The list comes from the copy, which has the new version, and not from the repository.
+    let listed: Vec<String> = s
+        .calls()
+        .into_iter()
+        .filter(|call| call.contains("renderValue(catalog)"))
+        .collect();
+    assert_eq!(listed.len(), 1, "{listed:?}");
+    assert!(!listed[0].contains(&s.root()), "{listed:?}");
     assert_eq!(s.get("scaffold.pkl"), amends("0.1.0", &h('a')));
 }

@@ -61,7 +61,7 @@ fn setup_with_presets(files: &[(&str, &str, &str)], with_presets: &[(&str, &str,
     program(
         &bin.path().join("pkl"),
         &format!(
-            "#!/bin/sh\nfor last; do :; done\ncase \"$*\" in *scaffold.renovateConfig=renovate.json5*) echo \"the repository has the Renovate configuration renovate.json5\" >&2; exit 1;; esac\nuri=$(grep -o 'package://[^\"#]*' \"$last\" | head -1)\ncontract=\"{dir}/contract.json\"\nif grep -q '^presets {{' \"$last\"; then contract=\"{dir}/contract-presets.json\"; fi\nsed \"s|@URI@|$uri|\" \"$contract\"\n",
+            "#!/bin/sh\nfor last; do :; done\nif [ -f \"{dir}/catalog.json\" ]; then case \"$*\" in *'renderValue(catalog)'*) cat \"{dir}/catalog.json\"; exit 0;; esac; fi\ncase \"$*\" in *scaffold.renovateConfig=renovate.json5*) echo \"the repository has the Renovate configuration renovate.json5\" >&2; exit 1;; esac\nuri=$(grep -o 'package://[^\"#]*' \"$last\" | head -1)\ncontract=\"{dir}/contract.json\"\nif grep -q '^presets {{' \"$last\"; then contract=\"{dir}/contract-presets.json\"; fi\nsed \"s|@URI@|$uri|\" \"$contract\"\n",
             dir = bin.path().display()
         ),
     );
@@ -1413,4 +1413,69 @@ fn json_lists_a_kept_preset_beside_a_renovate_move() {
     let presets = &document(&r)["presets"];
     assert_eq!(presets.as_array().unwrap().len(), 1, "{presets}");
     assert_eq!(presets[0]["target"], "a.toml");
+}
+
+const OWN_SCRIPT: &str = ".github/scripts/own.sh";
+
+/// A committed repository with a script of its own and one the package moves, and a package with a Builtin on and one off.
+/// `extra` goes into the contract.
+fn with_own_script(extra: &serde_json::Value) -> Setup {
+    let s = setup(&[(".github/scripts/new.sh", "owned", "true\n")]);
+    let file = s.bin.path().join("contract.json");
+    let mut contract: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(&file).unwrap()).unwrap();
+    contract["moves"] = serde_json::json!([
+        {"from": ".github/scripts/old.sh", "to": ".github/scripts/new.sh", "since": "0.2.0", "reason": "renamed"}
+    ]);
+    for (key, value) in extra.as_object().unwrap() {
+        contract[key] = value.clone();
+    }
+    std::fs::write(&file, contract.to_string()).unwrap();
+    std::fs::write(
+        s.bin.path().join("catalog.json"),
+        r#"{"builtins":[{"name":"hk","summary":"Renders the hooks","on":true},{"name":"biome","summary":"Formats","on":false,"switchOn":"set `biome = true` in options"}]}"#,
+    )
+    .unwrap();
+    s.put(OWN_SCRIPT, "true\n");
+    s.put(".github/scripts/old.sh", "true\n");
+    s.commit_all();
+    s
+}
+
+#[test]
+fn a_dry_run_names_the_files_that_need_a_reason_and_the_builtins_that_are_off() {
+    let s = with_own_script(&serde_json::json!({"localFiles": []}));
+    let r = s.run(&["--toolchain", "1.96.1"]);
+    assert_eq!(r.code, 0, "{} {}", r.out, r.err);
+    // The script the package moves is not the repository's own.
+    assert!(
+        r.out
+            .contains("until each of these 1 file(s) of your own has a reason"),
+        "{}",
+        r.out
+    );
+    assert!(r.out.contains(&format!("\n  {OWN_SCRIPT}")), "{}", r.out);
+    assert!(
+        r.out
+            .contains("  biome: Formats\n    -> set `biome = true` in options"),
+        "{}",
+        r.out
+    );
+
+    let r = s.run(&["--toolchain", "1.96.1", "--json"]);
+    assert_eq!(r.code, 0, "{} {}", r.out, r.err);
+    let found = document(&r);
+    assert_eq!(found["own_files"], serde_json::json!([OWN_SCRIPT]));
+    let off = found["builtins_off"].as_array().unwrap();
+    assert_eq!(off.len(), 1, "{off:?}");
+    assert_eq!(off[0]["name"], "biome");
+    assert_eq!(off[0]["switch_on"], "set `biome = true` in options");
+}
+
+#[test]
+fn a_package_without_local_files_asks_for_no_reason() {
+    let s = with_own_script(&serde_json::json!({}));
+    let r = s.run(&["--toolchain", "1.96.1"]);
+    assert_eq!(r.code, 0, "{} {}", r.out, r.err);
+    assert!(!r.out.contains("localFiles is on"), "{}", r.out);
 }

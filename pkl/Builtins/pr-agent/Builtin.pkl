@@ -54,6 +54,9 @@ local function jobMinutes(models: Int): Int =
 /// The path of the script that reports the model and the provider that answered.
 const scriptPath: String = ".github/scripts/pr-agent-served-by.sh"
 
+/// The path of the script that files an issue when CodeRabbit still has access to the repository (#1134).
+const accessScriptPath: String = ".github/scripts/coderabbit-access-issue.sh"
+
 /// The advisory review. Skipped for bots, forks, drafts and comments from outside the team, and with no key set it posts a notice and stops.
 function workflow(opts: Config.Options): Workflows.Workflow = new {
   local providers = opts.prAgentProviders.toList()
@@ -66,7 +69,8 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
     (continue-on-error): a provider outage or rate limit never turns this into a failing check, a run
     that made no review ends with a warning, and a person makes every decision. The review step runs
     only when a provider key is set as a repository secret; with none it posts a notice and stops.
-    Remove the secrets to turn it off.
+    Remove the secrets to turn it off. When CodeRabbit still comments beside it, one issue says how a
+    person removes that app's access.
 
     Runs on every change: every pull request gets the advisory review, and the bot sees
     the documentation and config changes too.
@@ -173,6 +177,22 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
           }
           run = "bash \(scriptPath)"
         }
+        // Last, because CodeRabbit comments within seconds of the pull request and the review takes minutes. Without a provider key PR-Agent
+        // reviews nothing, so CodeRabbit is not asked to leave.
+        new {
+          name = "File an issue when CodeRabbit still has access"
+          `if` = "always() && steps.key.outputs.present == 'true'"
+          `continue-on-error` = true
+          env = new Mapping {
+            ["GH_TOKEN"] = "${{ secrets.GITHUB_TOKEN }}"
+            ["GH_REPO"] = "${{ github.repository }}"
+            ["PR_NUMBER"] = "${{ github.event.pull_request.number || github.event.issue.number }}"
+            // Organisation issue field ids, as repository variables; an issue is filed without a field whose id is unset.
+            ["PRIORITY_FIELD_ID"] = "${{ vars.PRIORITY_FIELD_ID }}"
+            ["EFFORT_FIELD_ID"] = "${{ vars.EFFORT_FIELD_ID }}"
+          }
+          run = "bash \(accessScriptPath)"
+        }
       }
     }
   }
@@ -214,10 +234,15 @@ local function ignoreGlobs(opts: Config.Options): String =
   let (globs = if (opts.ecosystem == "rust") List("target/**", "**/*.lock", "Cargo.lock") else List("**/*.lock"))
   (if (opts.skills) List("skills/\(opts.requireSkillName())/**") + globs else globs).map((g) -> "\"\(g)\"").join(", ")
 
-/// The script that reports the model and the provider that answered, verbatim.
+/// The script that reports the model and the provider that answered, and the one that files the CodeRabbit access issue, verbatim. The second
+/// calls `set-issue-fields.sh`, which `baseFiles()` renders for this builtin and `cargo-deny`.
 function toolingFiles(): Mapping<String, GenFiles.GenFile> = new {
   [scriptPath] = new GenFiles.GenFile {
     content = read("assets/pr-agent-served-by.sh").text
+    executable = true
+  }
+  [accessScriptPath] = new GenFiles.GenFile {
+    content = read("assets/coderabbit-access-issue.sh").text
     executable = true
   }
 }

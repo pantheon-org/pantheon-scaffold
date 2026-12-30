@@ -150,6 +150,7 @@ Commit the result, including `.scaffold/manifest.json` (what the runner knows it
 | `conventionalCommitsEvent` | `"pull_request"` | the event that starts `pr-conventional-commits.yml`. `"pull_request"` needs no token and no checkout, because the workflow only reads the pull request title. `"pull_request_target"` is the trigger of the pantheon-adr copy: GitHub blocks it on public repositories by default (brownouts from November 2026, enforced from 2 December 2026) unless an Actions event policy allows it. A `pull_request` run uses the workflow file of the pull request branch, a `pull_request_target` run the one on the base branch |
 | `reviewBot` | `"auto"` | the review bot: `"pr-agent"`, `"coderabbit"`, or `"auto"` (pr-agent, unless the repository already has a `.coderabbit.yaml`). See [feature-toggles.md](feature-toggles.md#the-review-bot) |
 | `prAgentProviders` | OpenCode Go, Gemini, Mistral, Cerebras | the LLM providers of the pr-agent workflow, in order: the first is the primary model, the rest are fallbacks. One is valid. An entry can set `apiBase` for an OpenAI-compatible endpoint |
+| `astroSite` | unset | renders a documentation site from the repository's own Markdown: `site/`, the mise tasks `site:install`, `site:build` and `site:preview`, and the `pages` workflow set to build it. `astroSite = new {}` publishes every page in `docs/`. After switching it on, run `mise lock`. See [site.md](site.md) |
 | `pages` | unset | renders `.github/workflows/repo-pages.yml`: a mise task builds a static site and it is deployed to GitHub Pages by hand on `main` (`deploy = "dispatch"`, the default) or on every push to `main` (`deploy = "push"`). Set `buildTask`, `installTask`, `artifactPath` and `needs` too: see [workflow-layer.md](workflow-layer.md#the-pages-builtin) |
 | `rulesets` | `false` | renders `.github/workflows/repo-rulesets.yml` and `.github/scripts/check-rulesets.sh`, which compare every file under `.github/rulesets/` with the live repository rulesets on a push to `main`, weekly and by hand, and warn about each difference. It never fails a run. The live comparison needs the `RULESET_READ_TOKEN` secret (a fine-grained token with Administration: read); without it the files are validated only. See [workflow-layer.md](workflow-layer.md#the-rulesets-builtin) |
 | `cancelOnFailure` | `true` | adds a `<job>-cancel-run` watcher job beside each job that another job of its workflow can still be running beside, so a failing job cancels the rest of the run. Only the watcher holds `actions: write`. A workflow of one job or of a chain renders none; a workflow opts out alone with `cancelOnFailure = false`. See [workflow-layer.md](workflow-layer.md#cancelling-the-run-when-a-job-fails) |
@@ -281,6 +282,14 @@ Details: [tooling-layer.md](tooling-layer.md).
 ## Adopt on a clean branch
 
 Work on a branch cut from an up-to-date main, with nothing uncommitted. The runner refuses to delete any file unless the tracked tree is clean, is not a sparse or partial checkout, and the file is tracked by git. After `upgrade`, commit the changed pins before you render again if the new package drops a file.
+
+## Publishing the Markdown as a site
+
+`astroSite = new {}` in the options builds a website, with a menu and search, from the Markdown the repository already has. It is off by default. [site.md](site.md) has the steps:
+
+- [switch it on](site.md#switch-it-on) and look at the site on your machine;
+- [publish it](site.md#publish-it), which needs someone with admin rights once;
+- [move from a site the repository already has](site.md#a-repository-that-already-has-a-site), which keeps the old one until the new one is right.
 
 ## Keeping a repository in step
 

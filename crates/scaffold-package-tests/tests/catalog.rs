@@ -86,7 +86,7 @@ fn a_builtin_is_on_exactly_when_the_config_renders_it_and_says_how_when_it_is_no
         "",
         RUST,
         "ecosystem = \"python\"",
-        "biome = true; markdownlint = true; reviewBot = \"coderabbit\"; updater = \"renovate\"; codeql = true; bdd = true; scaffoldFirst = true",
+        "biome = true; markdownlint = true; reviewBot = \"coderabbit\"; updater = \"renovate\"; codeql = true; bdd = true; scaffoldFirst = true; astroSite = new AstroSite {}",
         "without { \"zizmor\"; \"aislop\"; \"hk\"; \"pr-agent\" }; checksSummary = false; actionsLock = true; shellScripts = true; conflictMarkers = true",
     ] {
         let (catalog, rendered) = read(options, COMPOSITION);

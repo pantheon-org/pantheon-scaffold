@@ -1,12 +1,140 @@
-# `site prepare`: the pages of a documentation site
+# A documentation site from your own Markdown
 
-Written for someone whose repository has a documentation site built with Astro and Starlight, and for whoever changes the command. `pantheon-scaffold site prepare` turns the repository's own Markdown into the pages that site is built from. The decision and what was tried are in [ADR-0097](adr/0097-offer-the-astro-documentation-site-as-an-opt-in-builtin.md).
+Written for someone who wants to publish a repository's Markdown as a website, and for whoever changes how that works. `options.astroSite` renders a site built with [Astro](https://astro.build) and [Starlight](https://starlight.astro.build), and `pantheon-scaffold site prepare` turns the Markdown into its pages. You write no HTML and no JavaScript, and the pages stay readable on GitHub. It is off by default. The decision and what was tried are in [ADR-0097](adr/0097-offer-the-astro-documentation-site-as-an-opt-in-builtin.md).
 
-The package does not render a site yet: the `astro-site` Builtin and its option are the next part of [#1031](https://github.com/pantheon-org/pantheon-scaffold/issues/1031). Until then the command is only of use to a repository that has the files below by hand.
+## Switch it on
 
-## Run it
+You need a repository that already uses the scaffold ([adopting.md](adopting.md)), with [mise](https://mise.jdx.dev) installed, and at least one Markdown file: `docs/index.md`, `docs/README.md` or `README.md`. If the repository already has files in `site/`, read [A repository that already has a site](#a-repository-that-already-has-a-site) first.
 
-From the repository's root, with the runner installed ([runner-install.md](runner-install.md)):
+1. In the scaffold config (`.scaffold/config.pkl`), add this line inside `options { }`:
+
+   ```pkl
+   astroSite = new {}
+   ```
+
+2. Render the files, from the repository's root:
+
+   ```sh
+   mise x -- pantheon-scaffold render
+   ```
+
+   Success is exit 0 and a `create` line for each of the six files in `site/`. Exit 3 that names a file in `site/` means that you already have one there, and nothing was written.
+
+3. Update the lock file, because `.mise.toml` now names the site's Node or Bun:
+
+   ```sh
+   mise lock
+   ```
+
+4. Install the site's packages. This downloads about 300 npm packages into `site/node_modules/`, which git ignores:
+
+   ```sh
+   mise run site:install
+   ```
+
+5. Build the site:
+
+   ```sh
+   mise run site:build
+   ```
+
+   Success is exit 0 and `All internal links are valid`. A failure that starts with `site prepare` lists what is wrong in your Markdown, in the words of [the table below](#when-it-fails-exit-1).
+
+6. Look at it. The command prints an address that ends with the repository's name; open it in a browser, and press Ctrl+C in the terminal to stop:
+
+   ```sh
+   mise run site:preview
+   ```
+
+7. Commit the files in `site/`, `.mise.toml`, `mise.lock`, `.github/workflows/repo-pages.yml`, the scaffold config and the manifest, and open a pull request. The `Repo: Pages` workflow builds the site on it and publishes nothing.
+
+## Publish it
+
+Someone with admin rights on the repository does this once, because the workflow's own token cannot. **A GitHub Pages site is public, even when the repository is private**, unless your organisation is on GitHub Enterprise Cloud and sets the site to private. Check that every published page may be read by anyone.
+
+1. On the repository's page on GitHub, click **Settings**, then **Pages** in the sidebar.
+2. Under **Build and deployment**, under **Source**, select **GitHub Actions**. GitHub may suggest workflows: skip them, because the scaffold rendered one.
+3. Merge the pull request that switched the site on.
+4. Click **Actions**, choose **Repo: Pages** on the left, click **Run workflow** and keep the branch `main`. Success is a green run whose deploy job shows the site's address.
+
+If the step `Configure GitHub Pages` fails, Pages is not turned on: do step 2. To publish on every push to `main` instead of by hand, add `pages = new { deploy = "push" }` to the options and render again.
+
+To stop publishing, open the same Pages settings page, click the menu (three dots) next to **Your site is live at**, and select **Unpublish site**. Then take `astroSite` out of the options and render: `render` deletes the six files, as it does for any Builtin that is switched off.
+
+## The option
+
+Every setting has a default.
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `title`, `description`, `url`, `home`, `sections` | as in [`site/site.json`](#sitesitejson) | what `render` writes to that file, under the same names |
+| `runtime` | `"node"` | `"node"` installs with npm and builds on Node; `"bun"` does both with Bun. Both read the same `package-lock.json`. The version is the scaffold's and belongs to the site's mise tasks only, so the Node or Bun you use for everything else does not change |
+
+A site with a menu of its own, built with Bun:
+
+```pkl
+astroSite = new {
+  title = "Example docs"
+  runtime = "bun"
+  sections {
+    new { label = "Start"; pages { new { path = "docs/install.md" } } }
+    new { label = "Guides"; pages { new { path = "docs/guides/*.md" } } }
+  }
+}
+```
+
+It renders:
+
+| File | What it is |
+|---|---|
+| `site/site.json` | the settings, read by `site prepare` |
+| `site/package.json`, `site/package-lock.json` | the exact versions of Astro, Starlight and the link checker |
+| `site/astro.config.mjs`, `site/src/content.config.mjs` | Astro's configuration, the same in every repository |
+| `site/.gitignore` | the packages, the prepared pages and the built site stay out of git |
+| `.mise.toml` | the tasks `site:install`, `site:build` and `site:preview`, with Astro's telemetry switched off |
+| `.github/workflows/repo-pages.yml` | the [`pages` workflow](workflow-layer.md#the-pages-builtin), set to run those tasks and publish `site/dist` |
+
+All of them are the scaffold's: change the options and render, not the files. With `options.biome` the hook step leaves them alone. With `options.markdownlint` the seeded tasks skip `site/`.
+
+The versions move with the scaffold: `upgrade` brings the ones a release was tested with, and Renovate is off for the two package files. The packages are build tools; the site is static files.
+
+## Change more than the options do
+
+**Add a Starlight setting**, such as your own style sheet, with a [Preset](presets.md). A path in a setting is relative to `site/`, and the file is yours:
+
+```pkl
+Presets.amendFile(files, "site/site.json", (f) -> (f) { starlight { ["customCss"] = new Listing { "./brand.css" } } })
+```
+
+**Take over the package versions**, for example to add a Starlight plugin or to have a fix before the next release. The scaffold then leaves both files as they are, and updating them is yours:
+
+```pkl
+function apply(files: Mapping<String, GenFiles.GenFile>): Mapping<String, GenFiles.GenFile> =
+  List("site/package.json", "site/package-lock.json").fold(files, (all, path) ->
+    Presets.amendFile(all, path, (f) -> (f) { `class` = "external" }))
+```
+
+With `options.updater = "renovate"`, also take the two paths out of the rule that turns Renovate off, in the same function; `a_repository_can_take_over_the_two_package_files` in `crates/scaffold-package-tests/tests/astro_site.rs` shows it.
+
+**Publish another site with the `pages` workflow.** A `buildTask` you set in `options.pages` wins, with the install task and the folder you set beside it.
+
+**A repository without the `mise` Builtin** (`options.without { "mise" }`) adds the three tasks to its own `mise.toml`. Render once in a copy of the repository with the Builtin on, and copy them from `.mise.toml`.
+
+## A repository that already has a site
+
+Nothing of yours is moved, replaced or deleted: `render` stops with exit 3 while a file of yours is at one of the six paths. To move to the scaffold's site and keep the old one until the new one is right:
+
+1. Rename the old folder, for example `git mv site site-old`, and correct the paths in the workflow that publishes it. An old site in another folder stays where it is.
+2. Follow [Switch it on](#switch-it-on). List your pages in `sections` when the menu matters.
+3. Build both and compare the pages and their addresses. An address that changes breaks links from other sites.
+4. Take out the old publishing workflow in the pull request that publishes the new site, because two workflows that deploy to Pages replace each other's site.
+5. Delete the old folder last.
+
+A `mise.toml` that was seeded before the site was switched on keeps its old lint tasks. With `options.markdownlint`, add `'#site'` to both `markdownlint-cli2` lines yourself, or `mise run lint` reads the installed packages. A `biome check .` of your own needs `"!site"` in `files.includes` of `biome.json`.
+
+## `site prepare`
+
+`mise run site:build` runs this command first. It is also useful alone, to check the pages without installing anything. From the repository's root:
 
 ```sh
 pantheon-scaffold site prepare
@@ -69,3 +197,9 @@ The command lists every problem at once, with the file and the line where there 
 | `... is not the root of a git repository` | Run it from the root, or set `--root` to it |
 
 A broken link or a missing heading between two pages is found by `starlight-links-validator` when Astro builds the site, not by this command.
+
+## How it is checked
+
+- `crates/scaffold-package-tests/tests/astro_site.rs`: what is rendered with the option on and off, the tasks, the workflow, the linters' exclusions, the Preset and the takeover above, and an existing site left alone.
+- `crates/scaffold-package-tests/tests/site_builds.rs`: real builds on Node and on Bun with npm packages, the linters after a build, and an upgrade from older versions. The `Site builds` job of CI runs it; a plain test run skips it.
+- `pkl/Builtins/astro-site/tests/astro-site.feature` and `features/site-prepare.feature`: the same behaviour through the runner.

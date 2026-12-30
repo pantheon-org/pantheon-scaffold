@@ -14,6 +14,10 @@
 // the repository requires. main requires an up-to-date branch, and with automerge on Renovate rebases a pull request that fell
 // behind. Neither waits for the schedule, which limits only when Renovate opens new branches: `automergeSchedule` is "at any
 // time" and `updateNotScheduled` is on, both by default.
+//
+// The npm packages the astro-site builtin ships (#1031, ADR-0097) are the one exception. An update of them changes what a consumer builds,
+// and its pull request also needs a refreshed frozen baseline, so a person merges it. Minor and patch versions share one pull request; a
+// major version gets its own.
 import "../pkl/GenFiles.pkl"
 import "../pkl/Presets.pkl"
 
@@ -85,6 +89,28 @@ local guideRules = #"""
 
 """#
 
+local siteRules = #"""
+    {
+      "description": "The npm packages the astro-site builtin ships reach every repository with a site, and the frozen baseline is refreshed with them: a person merges each update.",
+      "matchFileNames": [
+        "pkl/Builtins/astro-site/assets/package.json"
+      ],
+      "automerge": false
+    },
+    {
+      "description": "Minor and patch versions of the packages the astro-site builtin ships move together; a major version gets its own pull request.",
+      "matchFileNames": [
+        "pkl/Builtins/astro-site/assets/package.json"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
+      ],
+      "groupName": "documentation site packages"
+    },
+
+"""#
+
 local rules =
   "    {\n" +
   "      \"description\": \"This repository's test fixtures and test-only crates: frozen upstream copies, Cucumber projects and the test-only crates are not product dependencies.\",\n" +
@@ -105,7 +131,8 @@ local rules =
   "      ],\n" +
   "      \"enabled\": false\n" +
   "    },\n" +
-  guideRules
+  guideRules +
+  siteRules
 
 function apply(files: Mapping<String, GenFiles.GenFile>): Mapping<String, GenFiles.GenFile> =
   Presets.amendFile(files, ".github/renovate.json5", (f) -> (f) {

@@ -9,6 +9,7 @@ import "../../Tools.pkl"
 import "../../Presence.pkl"
 import "../Shared.pkl"
 import "../bdd/Builtin.pkl" as bdd
+import "../astro-site/Builtin.pkl" as astroSite
 import "../shell-scripts/Builtin.pkl" as shellScripts
 
 /// mise.toml, seeded once and owned by the repository, and the files around it: `.mise.toml`, owned by the runner, with the scaffold's
@@ -27,7 +28,7 @@ function files(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
       content = miseSeed(present, tools)
     }
     [".mise.toml"] = new GenFiles.GenFile {
-      content = misePins(present, tools, toolchain, runner, opts.windows, opts.mittsHook || opts.mittsCi, opts.shellScriptsExclude.toList())
+      content = misePins(present, tools, toolchain, runner, opts.windows, opts.mittsHook || opts.mittsCi, opts.shellScriptsExclude.toList(), opts.astroSite)
     }
     ["mise.lock"] = new GenFiles.GenFile { `class` = "external" }
   }
@@ -49,14 +50,16 @@ local function miseSeed(present: Mapping<String, Boolean>, tools: Mapping<String
     "[tasks.lint-fix]",
     "run = \"rumdl check --fix .\""
   ) else List())
+  // The packages the astro-site builtin installs and the pages it prepares are Markdown too, and git ignores them.
+  let (skipSite = if (present["astro-site"]) " '#site'" else "")
   let (markdownlint = if (present["markdownlint"]) List(
     "",
     "[tasks.lint]",
     "description = \"Lint all markdown (git-independent)\"",
-    "run = \"markdownlint-cli2 '**/*.md'\"",
+    "run = \"markdownlint-cli2 '**/*.md'\(skipSite)\"",
     "",
     "[tasks.lint-fix]",
-    "run = \"markdownlint-cli2 --fix '**/*.md'\""
+    "run = \"markdownlint-cli2 --fix '**/*.md'\(skipSite)\""
   ) else List())
   let (fmt = if (tools["rust"]) List(
     "",
@@ -82,7 +85,7 @@ local function miseSeed(present: Mapping<String, Boolean>, tools: Mapping<String
   ) + setup + rumdl + markdownlint + fmt + check).join("\n") + "\n"
 
 /// `.mise.toml`, the owned pins, lockfile policy, env and hooks, from Tools.pkl and the package version.
-local function misePins(present: Mapping<String, Boolean>, tools: Mapping<String, Boolean>, toolchain: String, runner: String, windows: Boolean, mitts: Boolean, shellExclude: List<String>): String =
+local function misePins(present: Mapping<String, Boolean>, tools: Mapping<String, Boolean>, toolchain: String, runner: String, windows: Boolean, mitts: Boolean, shellExclude: List<String>, site: Config.AstroSite?): String =
   let (mittsPin = if (mitts) List(
     "# Mitts, the build tool of options.mittsHook and options.mittsCi. Lazy: it has no Intel macOS build, so only",
     "# `mise install --include-lazy` and the CI job that asks for it install it.",
@@ -197,7 +200,7 @@ local function misePins(present: Mapping<String, Boolean>, tools: Mapping<String
     "[hooks]"
   ) + hooks + List(
     "enter = \"mise install -q\""
-  ) + bddTask + shellTasks).join("\n") + "\n"
+  ) + bddTask + shellTasks + (if (site == null) List() else astroSite.miseTasks(site))).join("\n") + "\n"
 
 /// The platforms mise locks: the ones the runner is built for, and `windows-x64` for a repository that opts in with `options.windows`.
 local function platforms(windows: Boolean): List<String> =

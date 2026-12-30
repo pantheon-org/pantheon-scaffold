@@ -176,7 +176,7 @@
       }
     },
     "builtinTools": {
-      "description": "The tools each rendered Builtin runs, for the duplicate check of `migrate` and `check` (ADR-0049). Absent when none is known.",
+      "description": "The tools each Builtin runs, rendered or switched off, for the duplicate check of `migrate` and `check` (ADR-0049, ADR-0101). Absent\nwhen none is known.",
       "type": "array",
       "items": {
         "description": "The tools one Builtin's jobs run, so the runner can tell when a workflow of the repository's own runs the same tool (ADR-0049).\n`commands` are command names as a step or task writes them (`aislop`, `cargo deny`); `actions` are action prefixes (`owner/repo`).",
@@ -200,6 +200,18 @@
           },
           "recipe": {
             "description": "The workflow recipe that merges this Builtin (`analysis`, `testing`), so the duplicate advice can name the domain workflow\na job fits. Absent for a Builtin in no recipe.",
+            "type": "string"
+          },
+          "switchOn": {
+            "description": "How to switch the Builtin on, for one this config does not render (ADR-0101). Absent for a rendered one.",
+            "type": "string"
+          },
+          "hooksOnly": {
+            "description": "Whether the Builtin runs the tool in the git hooks and has no CI job, so a job that runs it repeats nothing. Absent when it has one.",
+            "type": "boolean"
+          },
+          "preferred": {
+            "description": "The Builtin the package prefers for the same job, which the duplicate advice offers first.",
             "type": "string"
           }
         },

@@ -17,9 +17,17 @@ local withQuestion =
 
   """
 
+/// The "New issue" page of this repository offers the form itself, so the link consumers get to it is dropped.
+local function withoutLink(files: Mapping<String, GenFiles.GenFile>): Mapping<String, GenFiles.GenFile> =
+  let (linked = files.toMap().filter((_, f) -> f.content?.contains("\ncontact_links:\n") ?? false).keys.toList())
+    if (linked.length != 1)
+      throw("preset: presets/issue-forms.pkl drops the contact link of one file, and \(linked.length) files hold one: \(linked.join(", "))")
+    else
+      Presets.amendFile(files, linked.first, (f) -> (f) { content = f.content.split("contact_links:").first })
+
 function apply(files: Mapping<String, GenFiles.GenFile>): Mapping<String, GenFiles.GenFile> =
   let (forms = files.toMap().filter((_, f) -> f.content?.contains(description) ?? false).keys.toList())
     if (forms.length != 1)
       throw("preset: presets/issue-forms.pkl extends the Proposed change description of one form, and \(forms.length) files hold it: \(forms.join(", "))")
     else
-      Presets.amendFile(files, forms.first, (f) -> (f) { content = f.content.replaceFirst(description, withQuestion) })
+      Presets.amendFile(withoutLink(files), forms.first, (f) -> (f) { content = f.content.replaceFirst(description, withQuestion) })

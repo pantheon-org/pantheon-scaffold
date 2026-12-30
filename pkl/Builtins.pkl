@@ -130,7 +130,9 @@ local function workflowOf(names: List<String>, workflow: Workflows.Workflow): Wo
 function baseFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
   let (p = Presence.forOptions(opts))
   let (hasPolicy = policyBuiltins.any((n) -> p.has(n)))
+  let (issueFilers = List("cargo-deny", "pr-agent").filter((n) -> p.has(n) && (n != "pr-agent" || opts.resolvedReviewBot() == "pr-agent")))
   new {
+    when (!issueFilers.isEmpty) { [".github/scripts/set-issue-fields.sh"] = (cargoDenyBuiltin.issueFieldsScript()) { builtins = issueFilers } }
     when (hasPolicy) { [".github/scripts/changed-paths.sh"] = (Shared.changedPathsScript()) { builtins = policyBuiltins.filter((n) -> p.has(n)) } }
     when (p.has("rust-toolchain")) { ...ownedBy("rust-toolchain", rustToolchainBuiltin.baseFiles(opts)) }
     when (p.has("cargo-deny")) { ...ownedBy("cargo-deny", cargoDenyBuiltin.baseFiles()) }

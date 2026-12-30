@@ -94,6 +94,22 @@ The workflow is advisory (`continue-on-error`), runs only for `pull_request` and
 
 Every comment names the model and provider that wrote it, a fallback raises a `::warning::`, and so does a run whose review step failed and posted no review: the job stays green, and the warning and the job summary say that no review was made ([workflow-layer.md](workflow-layer.md#built-in-phase-5)). The image is pinned by digest in `pkl/Tools.pkl`, and the pin update workflow does not move it: see "Bumping the pr-agent image" in [release-process.md](release-process.md). This repository sets provider keys, so its own pull requests run the review. pr-agent reads `.pr_agent.toml` from the default branch, so the pull request that adds it does not use it.
 
+### Removing the CodeRabbit app's access
+
+Moving to pr-agent does not stop CodeRabbit. The option decides which files are rendered, and CodeRabbit is a GitHub App: it keeps commenting, with its default settings, until a person removes its access to the repository. Only an owner of the account or organisation can do that.
+
+1. Open the repository on GitHub, signed in as an owner. If you are not an owner, ask one to do this.
+2. Click **Settings** under the name of the repository. If there is no **Settings** tab, you do not have the access this needs.
+3. In the sidebar, under "Integrations", click **GitHub Apps**.
+4. Next to the CodeRabbit app (`coderabbitai`), click **Configure**. This opens the settings of the account or organisation, and GitHub may ask you to confirm your sign-in.
+5. Under "Repository access", check that **Only select repositories** is selected. If **All repositories** is selected, stop: changing it affects every repository, so agree on it with the other owners first.
+6. Remove this repository from the list of selected repositories. Leave the others as they are.
+7. Click **Save**.
+
+It worked when the next pull request gets a review from pr-agent and no new comment from `coderabbitai`. Comments already posted stay. To undo it, follow the same steps and select the repository again. GitHub's own page is [Reviewing and modifying installed GitHub Apps](https://docs.github.com/en/apps/using-github-apps/reviewing-and-modifying-installed-github-apps#modifying-repository-access).
+
+The `pr-agent` workflow reminds you ([#1134](https://github.com/pantheon-org/pantheon-scaffold/issues/1134)). When `coderabbitai` commented on a pull request that pr-agent ran on, and the default branch has no `.coderabbit.yaml`, it files one issue in the repository, `chore(review): remove the CodeRabbit app's access to this repository`, with these steps. It does not repeat an open issue. Close the issue as not planned to keep both bots, and it is never filed again. Once it is completed, only a comment on a pull request opened later files a new one.
+
 ## The dependency updater
 
 `options.updater` chooses which bot keeps a repository's dependencies current, Dependabot or Renovate ([ADR-0030](adr/0030-offer-renovate-as-the-dependency-updater-beside-dependabot.md)).

@@ -96,8 +96,10 @@ function baseFiles(): Mapping<String, GenFiles.GenFile> = new {
   }
   [".github/scripts/cargo-deny.sh"] = new GenFiles.GenFile { content = read("assets/cargo-deny.sh").text; executable = true }
   [".github/scripts/cargo-deny-report.sh"] = new GenFiles.GenFile { content = read("assets/cargo-deny-report.sh").text; executable = true }
-  [".github/scripts/set-issue-fields.sh"] = new GenFiles.GenFile { content = read("assets/set-issue-fields.sh").text; executable = true }
 }
+
+/// `set-issue-fields.sh`, which the `pr-agent` builtin's script calls too: `Builtins.pkl` renders it when either is present.
+function issueFieldsScript(): GenFiles.GenFile = new GenFiles.GenFile { content = read("assets/set-issue-fields.sh").text; executable = true }
 
 /// `deny.toml`, generated from the policy lists in Values.pkl.
 local function denyToml(): String =

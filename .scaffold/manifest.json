@@ -336,6 +336,13 @@
         "checks-summary"
       ]
     },
+    ".github/scripts/coderabbit-access-issue.sh": {
+      "class": "owned",
+      "hash": "0ec0aaca0b3981b3b9e0552400516293c244ba245db63c4e4b7abb309f4ef120",
+      "builtins": [
+        "pr-agent"
+      ]
+    },
     ".github/scripts/ctxharness-file-issues.sh": {
       "class": "owned",
       "hash": "c66a3027ea458ce30fb52c5b54a5b6273ffc036ce4d28bb525fb555ec7e609ff",
@@ -452,7 +459,8 @@
       "class": "owned",
       "hash": "a3f871dbd1a461e6b0ec00df3b1790c32661e821b2b032620b14c785f5c494b2",
       "builtins": [
-        "cargo-deny"
+        "cargo-deny",
+        "pr-agent"
       ]
     },
     ".github/scripts/sync-labels.sh": {
@@ -526,7 +534,7 @@
     },
     ".github/workflows/pr-agent.yml": {
       "class": "owned",
-      "hash": "1e3ac2bc84a888c72a59524105525037af15a7d3018fa854bd4219d3dc13b453",
+      "hash": "2837db51328e6307cf9c93289acc15476feb5819dcfdf88cfcb33c5f1c9730f0",
       "builtins": [
         "pr-agent"
       ]

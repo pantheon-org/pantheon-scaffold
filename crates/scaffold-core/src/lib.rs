@@ -28,6 +28,7 @@ pub mod attestation;
 pub mod attribution;
 pub mod backlog;
 pub mod cache_folders;
+pub mod catalog;
 pub mod check;
 pub mod checksums;
 pub mod dependency_dashboard;

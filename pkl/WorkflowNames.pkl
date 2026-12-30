@@ -33,6 +33,7 @@ entries: Map<String, Entry> = Map(
   "conflict-markers", new Entry { file = "ci-conflict-markers"; name = "CI: Conflict markers"; formerName = "Conflict Markers" },
   "conventional-commits", new Entry { file = "pr-conventional-commits"; name = "PR: Title"; formerName = "Conventional Commit Title" },
   "dist-check", new Entry { file = "release-dist-check"; name = "Release: Dist check"; formerName = "Dist check" },
+  "evaluated-projects", new Entry { file = "repo-evaluated-projects"; name = "Repo: Evaluated projects"; formerName = "Repo: Evaluated projects" },
   "inline-scripts", new Entry { file = "ci-inline-scripts"; name = "CI: Inline scripts"; formerName = "Inline Scripts" },
   "issue-review", new Entry { file = "repo-issue-review"; name = "Repo: Issue review"; formerName = "Issue review" },
   "mise-ci", new Entry { file = "ci-mise"; name = "CI: mise"; formerName = "mise CI" },

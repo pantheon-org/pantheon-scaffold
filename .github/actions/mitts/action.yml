@@ -19,15 +19,15 @@ runs:
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ~/.cache/mitts
-        key: mitts-store-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/Cargo.lock') }}
-        restore-keys: mitts-store-${{ runner.os }}-${{ runner.arch }}-
+        key: mitts-store-0.6.15-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/Cargo.lock') }}
+        restore-keys: mitts-store-0.6.15-${{ runner.os }}-${{ runner.arch }}-
     - name: Cache the Mitts store of this runner
       if: runner.os != 'Linux' || runner.arch != 'X64'
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ~/.cache/mitts
-        key: mitts-store-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/Cargo.lock') }}
-        restore-keys: mitts-store-${{ runner.os }}-${{ runner.arch }}-
+        key: mitts-store-0.6.15-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/Cargo.lock') }}
+        restore-keys: mitts-store-0.6.15-${{ runner.os }}-${{ runner.arch }}-
     - name: Install Mitts from the pin
       shell: bash
       # `mise which` fails the job when Mitts is missing: the script would otherwise build with cargo and the job look green.

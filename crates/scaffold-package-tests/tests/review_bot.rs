@@ -513,8 +513,8 @@ fn the_report_step_is_told_how_the_review_step_ended_and_whether_a_review_was_as
     );
     assert_eq!(
         text.matches("continue-on-error: true").count(),
-        2,
-        "the review and the report stay advisory: {text}"
+        3,
+        "the review, the report and the access issue stay advisory: {text}"
     );
 }
 
@@ -542,6 +542,52 @@ fn only_a_newer_review_request_cancels_a_running_review() {
     );
     assert!(job.contains("github.event.sender.type != 'Bot'"), "{job}");
     assert!(w.contains("  cancel-in-progress: true"), "{w}");
+}
+
+const ACCESS_SCRIPT: &str = ".github/scripts/coderabbit-access-issue.sh";
+const FIELDS_SCRIPT: &str = ".github/scripts/set-issue-fields.sh";
+
+#[test]
+fn the_last_step_files_an_issue_when_coderabbit_still_has_access() {
+    let w = render(&[], "");
+    let text = content(&w, WORKFLOW);
+    let step = text
+        .split("    - name: ")
+        .last()
+        .expect("the workflow has steps");
+    assert!(
+        step.starts_with("File an issue when CodeRabbit still has access\n"),
+        "last, so that CodeRabbit has had time to comment: {text}"
+    );
+    for line in [
+        "if: always() && steps.key.outputs.present == 'true'",
+        "continue-on-error: true",
+        "PR_NUMBER: ${{ github.event.pull_request.number || github.event.issue.number }}",
+        "PRIORITY_FIELD_ID: ${{ vars.PRIORITY_FIELD_ID }}",
+        "EFFORT_FIELD_ID: ${{ vars.EFFORT_FIELD_ID }}",
+        "run: bash .github/scripts/coderabbit-access-issue.sh",
+    ] {
+        assert!(step.contains(line), "{line} is missing: {step}");
+    }
+}
+
+#[test]
+fn the_access_script_comes_with_the_script_it_calls_and_goes_with_the_bot() {
+    let without_cargo_deny = render(&["cargo-deny", "rust-ci"], "");
+    assert!(has(&without_cargo_deny, ACCESS_SCRIPT));
+    assert!(
+        has(&without_cargo_deny, FIELDS_SCRIPT),
+        "the access script calls it, so it does not depend on cargo-deny"
+    );
+    for w in [
+        render(&["pr-agent"], ""),
+        render(&[], "reviewBot = \"coderabbit\""),
+    ] {
+        assert!(!has(&w, ACCESS_SCRIPT));
+        assert!(has(&w, FIELDS_SCRIPT), "cargo-deny still calls it");
+    }
+    let neither = render(&["pr-agent", "cargo-deny", "rust-ci"], "");
+    assert!(!has(&neither, FIELDS_SCRIPT));
 }
 
 #[test]

@@ -2,17 +2,17 @@
 
 Built from the reports consumers push (see `docs/adoption.md`); nothing here is polled from GitHub, and a repository that has not opted in is not listed. A record marked unverified is a claim; one marked verified came through the verifier, which checked the repository against a GitHub OIDC token.
 
-Rendered for 2026-12-29.
+Rendered for 2026-12-30.
 
 ## Latest report per consumer
 
 | Repository | Last report | Age (days) | Package | Runner | Ecosystem | Drifted files | `check` |
 |---|---|---|---|---|---|---|---|
-| pantheon-org/claude-code-personalities | 2026-12-29 | 0 | 0.13.5 | 0.13.5 | typescript | 0 | passes |
-| pantheon-org/pantheon-adr | 2026-12-29 | 0 | 0.13.3 | 0.13.3 | rust | 0 | passes |
-| pantheon-org/pantheon-agentic-harness-dev-kit | 2026-12-29 | 0 | 0.13.3 | 0.13.3 | rust | 0 | passes |
-| pantheon-org/pantheon-journal | 2026-12-29 | 0 | 0.13.3 | 0.13.3 | rust | 0 | passes |
-| pantheon-org/pantheon-skill-auditor | 2026-12-29 | 0 | 0.13.3 | 0.13.3 | rust | 0 | passes |
+| pantheon-org/claude-code-personalities | 2026-12-30 | 0 | 0.13.5 | 0.13.5 | typescript | 0 | passes |
+| pantheon-org/pantheon-adr | 2026-12-29 | 1 | 0.13.3 | 0.13.3 | rust | 0 | passes |
+| pantheon-org/pantheon-agentic-harness-dev-kit | 2026-12-29 | 1 | 0.13.3 | 0.13.3 | rust | 0 | passes |
+| pantheon-org/pantheon-journal | 2026-12-29 | 1 | 0.13.3 | 0.13.3 | rust | 0 | passes |
+| pantheon-org/pantheon-skill-auditor | 2026-12-29 | 1 | 0.13.3 | 0.13.3 | rust | 0 | passes |
 
 ## Package versions over time
 
@@ -22,6 +22,7 @@ Rendered for 2026-12-29.
 | 2026-12-23 | 0.6.1 ×1 |
 | 2026-12-28 | 0.6.1 ×1 |
 | 2026-12-29 | 0.13.3 ×4, 0.13.5 ×1 |
+| 2026-12-30 | 0.13.3 ×4, 0.13.5 ×1 |
 
 ## Options and Builtins in use
 
@@ -115,7 +116,7 @@ Builtins counted below are the ones that render at least one file (`builtins_ren
 
 | Repository | Reports (date: drifted files) |
 |---|---|
-| pantheon-org/claude-code-personalities | 2026-12-21: 0, 2026-12-23: 0, 2026-12-28: 0, 2026-12-29: 0 |
+| pantheon-org/claude-code-personalities | 2026-12-21: 0, 2026-12-23: 0, 2026-12-28: 0, 2026-12-29: 0, 2026-12-30: 0 |
 | pantheon-org/pantheon-adr | 2026-12-29: 0 |
 | pantheon-org/pantheon-agentic-harness-dev-kit | 2026-12-29: 0 |
 | pantheon-org/pantheon-journal | 2026-12-29: 0 |

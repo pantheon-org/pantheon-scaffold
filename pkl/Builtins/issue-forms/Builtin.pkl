@@ -25,10 +25,18 @@ local function componentDropdown(components: List<String>): String =
 
     """
 
-/// `config.yml`: the blank issue is off unless `options.blankIssues` is true.
+/// `config.yml`: the blank issue is off unless `options.blankIssues` is true, and the "New issue" page links to the form of
+/// pantheon-scaffold that proposes a Builtin (docs/presets.md, "Preset, Builtin or a file of your own").
 local function configFile(opts: Config.Options): String =
   let (blank = if (opts.blankIssues) "true" else "false")
-  "blank_issues_enabled: \(blank)\n"
+  """
+  blank_issues_enabled: \(blank)
+  contact_links:
+    - name: Propose a Builtin for pantheon-scaffold
+      url: https://github.com/pantheon-org/pantheon-scaffold/issues/new?template=propose-builtin.yml
+      about: For a check, workflow or tool that other repositories would use too. Opens a form in the pantheon-scaffold repository.
+
+  """
 
 /// `bug_report.yml`, with the Rust wording for the environment field on a Rust repository and the generic wording otherwise.
 local function bugReport(opts: Config.Options, components: List<String>): String =
@@ -337,7 +345,7 @@ local function question(components: List<String>): String =
   """ + componentDropdown(components)
 
 /// The six files of this builtin that `workflowFiles()` renders: `config.yml`, which leaves the blank issue off unless `options.blankIssues`
-/// is true, and one form for each kind of issue. `options.issueComponents` adds the "Affected part" dropdown to every form; empty (the
+/// is true and links to the form for a new Builtin, and one form for each kind of issue. `options.issueComponents` adds the "Affected part" dropdown to every form; empty (the
 /// default) renders no dropdown, so a repository that does not name its parts gets the forms without one.
 function workflowFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
   let (components = opts.issueComponents.toList())

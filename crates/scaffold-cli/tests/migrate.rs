@@ -1479,3 +1479,78 @@ fn a_package_without_local_files_asks_for_no_reason() {
     assert_eq!(r.code, 0, "{} {}", r.out, r.err);
     assert!(!r.out.contains("localFiles is on"), "{}", r.out);
 }
+
+/// Declares in the contract that the package moved each `(from, to)`.
+fn declare_moves(s: &Setup, moves: &[(&str, &str)]) {
+    let file = s.bin.path().join("contract.json");
+    let mut contract: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(&file).unwrap()).unwrap();
+    contract["moves"] = moves
+        .iter()
+        .map(|(from, to)| serde_json::json!({"from": from, "to": to, "since": "0.2.0", "reason": "renamed"}))
+        .collect();
+    std::fs::write(&file, contract.to_string()).unwrap();
+}
+
+/// A repository whose drifted `.plumber.yaml` the package moves to `.github/plumber.yaml`, not in git yet.
+fn drifted_and_moved() -> Setup {
+    let s = setup(&[(".github/plumber.yaml", "owned", "x: 1\n")]);
+    declare_moves(&s, &[(".plumber.yaml", ".github/plumber.yaml")]);
+    s.put(".plumber.yaml", "x: 2\n");
+    s
+}
+
+fn git_out(s: &Setup, args: &[&str]) -> String {
+    let mut command = Command::new("git");
+    command.arg("-C").arg(s.repo.path()).args(args);
+    for (key, _) in std::env::vars_os() {
+        if key.to_string_lossy().starts_with("GIT_") {
+            command.env_remove(key);
+        }
+    }
+    String::from_utf8(command.output().unwrap().stdout).unwrap()
+}
+
+#[test]
+fn a_drifted_file_that_also_moves_is_replaced_at_its_new_path_and_git_keeps_the_old_content() {
+    for choice in [
+        &["--accept-builtins"][..],
+        &["--overwrite", ".github/plumber.yaml"],
+    ] {
+        let s = drifted_and_moved();
+        s.commit_all();
+        let mut args = vec!["--toolchain", "1.96.1"];
+        args.extend_from_slice(choice);
+
+        let r = s.run(&args);
+        assert_eq!(r.code, 0, "{} {}", r.out, r.err);
+        assert!(r.out.contains("git guard: ok, 1 file(s)"), "{}", r.out);
+
+        args.push("--write");
+        let r = s.run(&args);
+        assert_eq!(r.code, 0, "{} {}", r.out, r.err);
+        assert_eq!(s.get(".github/plumber.yaml"), "x: 1\n");
+        assert!(!s.exists(".plumber.yaml"));
+        assert_eq!(git_out(&s, &["show", "HEAD:.plumber.yaml"]), "x: 2\n");
+        assert!(r.out.ends_with("\n  .github/plumber.yaml"), "{}", r.out);
+    }
+}
+
+#[test]
+fn a_drifted_file_that_also_moves_is_refused_at_the_path_it_has_now_when_git_does_not_hold_it() {
+    let s = drifted_and_moved();
+    std::fs::remove_file(s.repo.path().join(".plumber.yaml")).unwrap();
+    s.put("README.md", "# mine\n");
+    s.commit_all();
+    s.put(".plumber.yaml", "x: 2\n");
+    let r = s.run(&["--toolchain", "1.96.1", "--accept-builtins", "--write"]);
+    assert_eq!(r.code, 3, "{} {}", r.out, r.err);
+    assert!(
+        r.err
+            .contains("nothing was written:\n  .plumber.yaml: not tracked by git"),
+        "{}",
+        r.err
+    );
+    assert_eq!(s.get(".plumber.yaml"), "x: 2\n");
+    assert!(!s.exists(".scaffold/config.pkl"));
+}

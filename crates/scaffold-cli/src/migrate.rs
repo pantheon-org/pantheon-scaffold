@@ -163,7 +163,7 @@ impl Migration {
         };
         self.accepted = if !resolved.overwrite.is_empty() || self.flags.accept_builtins {
             let paths: Vec<&str> = resolved.overwrite.iter().map(String::as_str).collect();
-            match accept_drifted(&self.flags, &paths, io) {
+            match accept_drifted(&self.flags, &self.report, &paths, io) {
                 Ok(paths) => paths,
                 Err(code) => return Ok(Some(code)),
             }
@@ -681,15 +681,22 @@ impl Migration {
 }
 
 /// `--accept-builtins`: the drifted files are replaced by the render, so git must hold what they held, because a write that fails
-/// part-way does not restore the files it already replaced. Returns the paths that will be replaced, to be named after a successful
-/// write, or the exit code when `--write` is refused. A dry run reports the check and what it would replace, and writes nothing.
-fn accept_drifted(flags: &Flags, paths: &[&str], io: &mut Io) -> Result<Vec<String>, i32> {
+/// part-way does not restore the files it already replaced. A file the write also moves is checked at the path it has now. Returns
+/// the paths that will be replaced, to be named after a successful write, or the exit code when `--write` is refused. A dry run
+/// reports the check and what it would replace, and writes nothing.
+fn accept_drifted(
+    flags: &Flags,
+    report: &scaffold_core::migrate::Report,
+    paths: &[&str],
+    io: &mut Io,
+) -> Result<Vec<String>, i32> {
     if paths.is_empty() {
         let nothing = "no file has drifted, so --accept-builtins replaces nothing";
         io.line("guard", nothing, nothing);
         return Ok(Vec::new());
     }
-    let reasons = scaffold_core::guard::replace_guard(&flags.root, paths);
+    let held: Vec<&str> = paths.iter().map(|path| report.held_at(path)).collect();
+    let reasons = scaffold_core::guard::replace_guard(&flags.root, &held);
     if flags.write && !reasons.is_empty() {
         io.complain(&format!(
             "refused: --accept-builtins needs git to hold what it replaces, nothing was written:\n  {}",

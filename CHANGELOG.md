@@ -1,5 +1,32 @@
 # Changelog
 
+## [0.13.6](https://github.com/pantheon-org/pantheon-scaffold/compare/v0.13.5...v0.13.6) (2026-12-31)
+
+
+### Features
+
+* **adoption:** show what a repository lacks when it adopts or upgrades ([#1140](https://github.com/pantheon-org/pantheon-scaffold/issues/1140)) ([2ca92ac](https://github.com/pantheon-org/pantheon-scaffold/commit/2ca92ac80675ceeb72d80e737a88ed95464e7786))
+* **astro-site:** add the opt-in documentation site builtin ([#1135](https://github.com/pantheon-org/pantheon-scaffold/issues/1135)) ([0478e42](https://github.com/pantheon-org/pantheon-scaffold/commit/0478e42ab8bf539409bfb7abb565b52ec2bf7d01))
+* **cli:** list the builtins and render a rule that says to look there first ([#1133](https://github.com/pantheon-org/pantheon-scaffold/issues/1133)) ([897ddd3](https://github.com/pantheon-org/pantheon-scaffold/commit/897ddd3c3e50dbe2bfa844090b6931a81b979687))
+* **docs:** build this repository's documentation site with the astro-site builtin ([#1143](https://github.com/pantheon-org/pantheon-scaffold/issues/1143)) ([175aba6](https://github.com/pantheon-org/pantheon-scaffold/commit/175aba63d40d61b53869386d0d37ddeb4008b114))
+* **docs:** publish the documentation site on every push to main ([#1146](https://github.com/pantheon-org/pantheon-scaffold/issues/1146)) ([5c1f552](https://github.com/pantheon-org/pantheon-scaffold/commit/5c1f5520594b49d061d1128737e721c90090cfd2)), refs [#1019](https://github.com/pantheon-org/pantheon-scaffold/issues/1019)
+* **duplicates:** report the tools of every builtin and offer the preferred one ([#1121](https://github.com/pantheon-org/pantheon-scaffold/issues/1121)) ([2dd9cc9](https://github.com/pantheon-org/pantheon-scaffold/commit/2dd9cc91adec4cbd389e14016dc3e1b6a567fd2b))
+* **evaluated-projects:** report once a quarter what changed in evaluated projects ([#1128](https://github.com/pantheon-org/pantheon-scaffold/issues/1128)) ([4a2d74f](https://github.com/pantheon-org/pantheon-scaffold/commit/4a2d74fe1eb27a7537dd777d1c72a870a8382a54)), refs [#1120](https://github.com/pantheon-org/pantheon-scaffold/issues/1120)
+* **issue-forms:** link every consumer to a form that proposes a builtin ([#1139](https://github.com/pantheon-org/pantheon-scaffold/issues/1139)) ([07ff517](https://github.com/pantheon-org/pantheon-scaffold/commit/07ff51783e2d347aafe2c4919f7a1f803ceeca22))
+* **pr-agent:** file an issue when coderabbit still has access ([#1141](https://github.com/pantheon-org/pantheon-scaffold/issues/1141)) ([e8131dd](https://github.com/pantheon-org/pantheon-scaffold/commit/e8131dd07abedf1dc89b8ef3e353fd04e8cc59df))
+* **site:** add the site prepare command ([#1118](https://github.com/pantheon-org/pantheon-scaffold/issues/1118)) ([1a59dd4](https://github.com/pantheon-org/pantheon-scaffold/commit/1a59dd44cc5284f61e84c4e1002e535d4fd33152))
+
+
+### Bug Fixes
+
+* **adoption:** queue every report instead of dropping the waiting one ([#1127](https://github.com/pantheon-org/pantheon-scaffold/issues/1127)) ([cc34b82](https://github.com/pantheon-org/pantheon-scaffold/commit/cc34b82e52a1889269688b3e7857e8ba16cb076a))
+* **ci:** run the nightly mutant set in twelve shards of at most 90 minutes ([#1147](https://github.com/pantheon-org/pantheon-scaffold/issues/1147)) ([132c569](https://github.com/pantheon-org/pantheon-scaffold/commit/132c569af40f876cb7b3f524da22ed8e83d954f6))
+* **hk:** move Mitts to 0.6.15, which does not stall incremental test builds ([#1136](https://github.com/pantheon-org/pantheon-scaffold/issues/1136)) ([6621ac1](https://github.com/pantheon-org/pantheon-scaffold/commit/6621ac1a071618010379b21063d073619381db60))
+* **migrate:** accept a drifted file that migrate also moves ([#1152](https://github.com/pantheon-org/pantheon-scaffold/issues/1152)) ([a143ad1](https://github.com/pantheon-org/pantheon-scaffold/commit/a143ad14b686a1df7b8062ff5555ab1546cf28a9))
+* **scaffold-check:** show the warnings of a passing check on the pull request ([#1131](https://github.com/pantheon-org/pantheon-scaffold/issues/1131)) ([8089ed5](https://github.com/pantheon-org/pantheon-scaffold/commit/8089ed5990d103b408a1eb12f02f2cda6d1bd9dc))
+* **upgrade:** evaluate the config from the repository root, as render does ([#1153](https://github.com/pantheon-org/pantheon-scaffold/issues/1153)) ([2490064](https://github.com/pantheon-org/pantheon-scaffold/commit/2490064133ec98f014a2cda40938241a14223d73))
+* **upgrade:** lock the tools that the new render adds ([#1137](https://github.com/pantheon-org/pantheon-scaffold/issues/1137)) ([2bde91c](https://github.com/pantheon-org/pantheon-scaffold/commit/2bde91c1b9eef6e6148a483f8f3646eb783a3c0a))
+
 ## [0.13.5](https://github.com/pantheon-org/pantheon-scaffold/compare/v0.13.4...v0.13.5) (2026-12-29)
 
 

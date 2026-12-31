@@ -63,6 +63,7 @@ noTool: Mapping<String, String> = new {
   ["gitignore"] = noWorkflow
   ["hk"] = "it runs the tools of other Builtins in the git hooks, which do not replace a CI job"
   ["inline-scripts"] = ownScript
+  ["issue-field-variables"] = noWorkflow
   ["issue-forms"] = noWorkflow
   ["issue-review"] = general
   ["mise"] = noWorkflow

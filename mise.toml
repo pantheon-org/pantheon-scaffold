@@ -101,6 +101,10 @@ dir = "site"
 env.ASTRO_TELEMETRY_DISABLED = "1"
 run = "bun --bun node_modules/.bin/astro preview"
 
+[tasks."issue-fields:variables"]
+description = "Preview the PRIORITY_FIELD_ID and EFFORT_FIELD_ID repository variables the organisation's issue fields call for; add `-- --apply` to set them"
+run = "bash .github/scripts/issue-field-variables.sh"
+
 [tasks."rulesets:update"]
 description = "Preview the changes the files in .github/rulesets/ make to the live rulesets; add `-- --apply` to write them (docs: .github/rulesets/README.md)"
 run = "bash .github/scripts/update-rulesets.sh"

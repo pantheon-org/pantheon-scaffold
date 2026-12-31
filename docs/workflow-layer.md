@@ -752,11 +752,39 @@ What it does and does not do:
 - Only issues whose author has write access to the repository are read. The permission comes from the collaborator permission API, as in the issue review.
 - A quarter that has its report is left alone by the schedule. A run by hand refreshes the open report, which clears its ticked boxes. The report closes itself at the next run that finds every baseline current.
 - To try the script by hand without writing, set `DRY_RUN=true` or `DRY_RUN=1`: it prints the report. A value it does not know stops it with exit 2 before the first request.
-- The report is a `Spike` with `Priority` Low and `Effort` Medium where the organisation has them and the repository variables `PRIORITY_FIELD_ID` and `EFFORT_FIELD_ID` hold the field ids, as for the cargo-deny report.
+- The report is a `Spike` with `Priority` Low and `Effort` Medium where the organisation has them and the repository variables `PRIORITY_FIELD_ID` and `EFFORT_FIELD_ID` hold the field ids, as for the cargo-deny report ([how to set them](#the-issue-field-variables-builtin)).
 
 It is off by default, because it writes to the tracker. Setting the option while `options.without` names `evaluated-projects` stops the render with an error. The workflow key is `evaluated-projects`.
 
 Checked by `crates/scaffold-package-tests/tests/evaluated_projects.rs` (nothing without the option, both files with it, the option error, the triggers, the permissions, `actionlint`), `pkl/Builtins/evaluated-projects/tests/evaluated-projects.bats` (the script, against local repositories in place of github.com) and `pkl/Builtins/evaluated-projects/tests/evaluated-projects.feature` (`render` with the option on, off and left out).
+
+## The issue-field-variables Builtin
+
+A workflow that opens an issue sets its Priority and Effort only when it knows the ids of the organisation's issue fields. It reads them from the repository variables `PRIORITY_FIELD_ID` and `EFFORT_FIELD_ID`, and an unset one leaves the field empty. The `cargo-deny`, `evaluated-projects` and `pr-agent` Builtins read them. `options.issueFieldVariables = true` renders what sets them ([issue #1167](https://github.com/pantheon-org/pantheon-scaffold/issues/1167)):
+
+| File | What it does |
+|---|---|
+| `.github/scripts/issue-field-variables.sh` | looks up the ids of the fields named `Priority` and `Effort` in the organisation that owns the repository, compares them with the two variables, and sets the ones that are missing or wrong |
+| `.mise.toml`, task `issue-fields:variables` | runs the script |
+
+To set the variables, a person with write access to the repository does this once, from a clone of it:
+
+1. Run `gh auth status`. The line **Token scopes** must list `repo` and `read:org`. If one is missing, run `gh auth refresh -s repo,read:org` and follow the prompt.
+2. Run `mise run issue-fields:variables`. It prints one line for each variable, such as `PRIORITY_FIELD_ID: not set -> 123`, and changes nothing.
+3. Run `mise run issue-fields:variables -- --apply`. It prints `set to` and the id for each variable it wrote.
+4. Run step 2 again. Both lines now say `already`.
+
+When it fails, it exits 1 and says why:
+
+- `could not read the organisation's issue fields`: the sign-in lacks `read:org`, or the repository belongs to a personal account. The script reads the fields of an organisation only.
+- `the organisation has no issue field named ...`: the field was renamed or removed. An owner of the organisation opens its **Settings**, clicks **Issue fields** in the **Planning** section of the sidebar, then **New field**. Nothing was changed.
+- `could not read the repository's variables` or `could not set ...`: the sign-in lacks the `repo` scope, or write access to the repository.
+
+The variables do not expire. Run the task again when a field is deleted and made again, because it then has a new id. The deprecated `READINESS_FIELD_ID`, which only `cargo-deny` reads, is not set.
+
+No workflow runs the script: the token of a workflow cannot write variables. It is off by default. Setting the option while `options.without` names `issue-field-variables` or `mise` stops the render with an error.
+
+Checked by `crates/scaffold-package-tests/tests/issue_field_variables.rs` (nothing without the option, the script and the task with it, the option errors), `pkl/Builtins/issue-field-variables/tests/issue-field-variables.bats` (the script, against a fake `gh`) and `pkl/Builtins/issue-field-variables/tests/issue-field-variables.feature` (the render).
 
 ## The telemetry Builtin
 

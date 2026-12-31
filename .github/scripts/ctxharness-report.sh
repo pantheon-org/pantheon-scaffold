@@ -63,7 +63,9 @@ for doc in $docs; do
   copy="$(filtered_copy "$doc")"
   ctxharness scan "$copy" >>"$scan_log" 2>&1 || scan_problems=$((scan_problems + 1))
 done
-sed -i -e "s#${work}/##g" -e '/^Tip: /d' "$scan_log"
+# The suffix keeps this working with the sed of macOS, which would read a bare -i as taking the next word.
+sed -i.bak -e "s#${work}/##g" -e '/^Tip: /d' "$scan_log"
+rm -f "$scan_log.bak"
 
 ran=false
 if [ -f "$config" ]; then

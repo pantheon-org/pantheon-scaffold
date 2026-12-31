@@ -21,7 +21,7 @@ use crate::manifest::{
 use crate::path_moves::Undo;
 use crate::pins::{
     MISE_CONFIG, NewPins, PinError, RUNNER_TOOL, count_package_imports, moved_imports, read_pins,
-    write_pins,
+    runner_options, write_pins,
 };
 use crate::release_automerge;
 use crate::semver::{compare_semver, parse_semver};
@@ -385,7 +385,7 @@ pub fn verified_checksum(
 /// Upgrades the repository to `requested`: verifies the release checksum, moves the pins and the Presets that import the package, refreshes mise, and renders with the new runner unless `opts.no_render`.
 ///
 /// # Errors
-/// Returns an error when the requested version is not a version, is already pinned or is older without `--force`, the config, pins or Presets cannot be read or written, the release checksum cannot be verified, the lock cannot be taken, a file it may have to put back cannot be read, evaluating the config fails, mise or the lock check fails (the touched files are restored, the ones a downgrade moved back included), or the render cannot be started.
+/// Returns an error when the requested version is not a version, is already pinned or is older without `--force`, the config, pins or Presets cannot be read or written, the config sets `runnerVersion` to an expression, the release checksum cannot be verified, the lock cannot be taken, a file it may have to put back cannot be read, evaluating the config fails, mise or the lock check fails (the touched files are restored, the ones a downgrade moved back included), or the render cannot be started.
 pub fn upgrade(
     root: &Path,
     requested: &str,
@@ -406,6 +406,7 @@ pub fn upgrade(
 
     let config_text = std::fs::read_to_string(root.join(config))
         .map_err(|e| UpgradeError(format!("{config}: {e}")))?;
+    let runner_options = runner_options(&config_text, config)?;
     let unset = unset_options(root, &config_text);
     let mut warnings: Vec<String> = unset.iter().map(|u| u.notice.to_owned()).collect();
     if !warnings.is_empty() && opts.strict {
@@ -440,6 +441,9 @@ pub fn upgrade(
         "{config}: {from} -> {to}, checksum {}...{imports_note}",
         &checksum[..12]
     ));
+    for old in runner_options.iter().filter(|old| *old != to) {
+        changes.push(format!("{config}: runnerVersion {old} -> {to}"));
+    }
     for u in &unset {
         changes.push(format!("{config}: added {}", u.line));
     }
@@ -977,6 +981,61 @@ mod tests {
         assert!(r.warnings.is_empty(), "{:?}", r.warnings);
         assert_eq!(r.refusal, None);
         assert_eq!(r.changes.len(), 2, "{:?}", r.changes);
+    }
+
+    /// The config of [`amends`] with a runner version of its own.
+    fn amends_with_runner(v: &str, sum: &str, runner: &str) -> String {
+        amends(v, sum).replace(
+            "options { ",
+            &format!("options {{ runnerVersion = {runner}; "),
+        )
+    }
+
+    #[test]
+    fn a_runner_version_in_the_config_moves_before_the_config_is_evaluated_and_is_reported() {
+        let dir = repo("0.1.0");
+        put(
+            dir.path(),
+            "scaffold.pkl",
+            &amends_with_runner("0.1.0", &h('a'), "\"0.0.9\""),
+        );
+        let f = fake();
+        let r = run(dir.path(), &f, "0.2.0").unwrap();
+        let moved = amends_with_runner("0.2.0", &h('c'), "\"0.2.0\"");
+        assert_eq!(get(dir.path(), "scaffold.pkl"), moved);
+        assert_eq!(f.evaluated.borrow()[0].1, moved);
+        assert_eq!(
+            r.changes[1..],
+            [
+                "scaffold.pkl: runnerVersion 0.0.9 -> 0.2.0".to_owned(),
+                format!("{MISE_CONFIG}: {RUNNER_TOOL} 0.1.0 -> 0.2.0"),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_runner_version_already_at_the_new_version_is_not_reported() {
+        let dir = repo("0.1.0");
+        let config = amends_with_runner("0.1.0", &h('a'), "\"0.2.0\"");
+        put(dir.path(), "scaffold.pkl", &config);
+        let r = run(dir.path(), &fake(), "0.2.0").unwrap();
+        assert_eq!(r.changes.len(), 2, "{:?}", r.changes);
+    }
+
+    #[test]
+    fn a_runner_version_that_is_an_expression_stops_the_upgrade_before_anything_is_fetched() {
+        let dir = repo("0.1.0");
+        let config = amends_with_runner("0.1.0", &h('a'), "read(\"env:RUNNER\")");
+        put(dir.path(), "scaffold.pkl", &config);
+        let before = snapshot(dir.path());
+        let f = fake();
+        let error = run(dir.path(), &f, "0.2.0").unwrap_err().0;
+        assert!(
+            error.starts_with("scaffold.pkl:3: runnerVersion is an expression"),
+            "{error}"
+        );
+        assert!(calls(&f).is_empty(), "{:?}", calls(&f));
+        assert_eq!(snapshot(dir.path()), before);
     }
 
     #[test]

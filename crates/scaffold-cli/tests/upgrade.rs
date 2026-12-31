@@ -590,6 +590,43 @@ fn upgrade_writes_release_automerge_variable_when_unset_and_leaves_an_explicit_v
     );
 }
 
+/// #1093: the render reads `runnerVersion` before the package version, so an old one there put the old runner back.
+#[test]
+fn a_runner_version_set_in_the_config_is_moved_and_an_expression_stops_the_upgrade() {
+    let config = |v: &str, sum: &str, runner: &str| {
+        format!(
+            "{}\noptions {{\n  releaseAutomerge = \"always\"\n  runnerVersion = {runner}\n}}\n",
+            amends(v, sum)
+        )
+    };
+    let s = setup(default_checksums());
+    let path = s.repo.path().join("scaffold.pkl");
+    std::fs::write(&path, config("0.1.0", &h('a'), "\"0.1.0\"")).unwrap();
+    let r = s.run(&["upgrade", "0.2.0", "--root", &s.root()], &[]);
+    assert_eq!(r.code, 0, "{}", r.err);
+    assert!(
+        r.out
+            .contains("changed  scaffold.pkl: runnerVersion 0.1.0 -> 0.2.0"),
+        "{}",
+        r.out
+    );
+    assert_eq!(s.get("scaffold.pkl"), config("0.2.0", &h('c'), "\"0.2.0\""));
+    assert_eq!(s.get(".mise.toml"), mise_toml("0.2.0"));
+
+    let s = setup(default_checksums());
+    let before = config("0.1.0", &h('a'), "read(\"env:RUNNER\")");
+    std::fs::write(s.repo.path().join("scaffold.pkl"), &before).unwrap();
+    let r = s.run(&["upgrade", "0.2.0", "--root", &s.root()], &[]);
+    assert_eq!(r.code, 1, "{}", r.out);
+    assert!(
+        r.err.contains("runnerVersion is an expression"),
+        "{}",
+        r.err
+    );
+    assert_eq!(s.get("scaffold.pkl"), before);
+    assert_eq!(s.get(".mise.toml"), mise_toml("0.1.0"));
+}
+
 #[test]
 fn upgrade_with_strict_refuses_an_unset_release_automerge_before_fetching_or_writing() {
     let s = setup(default_checksums());

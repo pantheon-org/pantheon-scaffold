@@ -170,8 +170,14 @@ pub fn sets_release_automerge(text: &str) -> bool {
 /// Whether `scaffold.pkl`'s text assigns `option` (in `options` or otherwise), ignoring comments and strings. Shared with the
 /// other options whose default changed (`dependency_dashboard`).
 pub(crate) fn sets_option(text: &str, option: &str) -> bool {
+    !assigned_values(text, option).is_empty()
+}
+
+/// Where each value assigned to `option` starts in a config's text: the offset just after its `=`, ignoring comments and strings.
+pub(crate) fn assigned_values(text: &str, option: &str) -> Vec<usize> {
     let masked = masked(text);
     let bytes = masked.as_bytes();
+    let mut values = Vec::new();
     let mut from = 0;
     while let Some(offset) = masked[from..].find(option) {
         let start = from.saturating_add(offset);
@@ -182,12 +188,12 @@ pub(crate) fn sets_option(text: &str, option: &str) -> bool {
             if let Some(after_eq) = rest.strip_prefix('=')
                 && !after_eq.starts_with('=')
             {
-                return true;
+                values.push(masked.len() - after_eq.len());
             }
         }
         from = end;
     }
-    false
+    values
 }
 
 /// Finds the `{ ... }` of the config's `options` block in the masked text: its opening and closing brace offsets.

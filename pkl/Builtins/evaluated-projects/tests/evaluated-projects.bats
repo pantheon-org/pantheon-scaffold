@@ -284,6 +284,26 @@ report() { jq -r .body "$STUB_DIR/created.json"; }
   refute_called "-X"
 }
 
+@test "evaluated-projects: DRY_RUN=1 writes nothing either" {
+  remote acme/changed
+  issue 7 member open User "$(reviewed "$(row acme/changed "$BASE")")"
+  change acme/changed a one
+  DRY_RUN=1 run bash "$SCRIPT"
+  [ "$status" -eq 0 ]
+  assert_output_has "[acme/changed]"
+  refute_called "-X"
+}
+
+@test "evaluated-projects: an unknown DRY_RUN value stops before anything is read or written" {
+  remote acme/changed
+  issue 7 member open User "$(reviewed "$(row acme/changed "$BASE")")"
+  change acme/changed a one
+  DRY_RUN=yes run bash "$SCRIPT"
+  [ "$status" -eq 2 ]
+  assert_output_has "DRY_RUN is 'yes'"
+  refute_called "gh api"
+}
+
 @test "evaluated-projects: a report that cannot be opened fails the run" {
   remote acme/changed
   issue 7 member open User "$(reviewed "$(row acme/changed "$BASE")")"

@@ -751,6 +751,7 @@ What it does and does not do:
 - A reviewed commit that is no longer in the project's history is reported, because its changes cannot be counted.
 - Only issues whose author has write access to the repository are read. The permission comes from the collaborator permission API, as in the issue review.
 - A quarter that has its report is left alone by the schedule. A run by hand refreshes the open report, which clears its ticked boxes. The report closes itself at the next run that finds every baseline current.
+- To try the script by hand without writing, set `DRY_RUN=true` or `DRY_RUN=1`: it prints the report. A value it does not know stops it with exit 2 before the first request.
 - The report is a `Spike` with `Priority` Low and `Effort` Medium where the organisation has them and the repository variables `PRIORITY_FIELD_ID` and `EFFORT_FIELD_ID` hold the field ids, as for the cargo-deny report ([how to set them](#the-issue-field-variables-builtin)).
 
 It is off by default, because it writes to the tracker. Setting the option while `options.without` names `evaluated-projects` stops the render with an error. The workflow key is `evaluated-projects`.

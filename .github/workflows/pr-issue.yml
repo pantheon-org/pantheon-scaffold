@@ -60,7 +60,7 @@ jobs:
     - name: Read the no-issue-needed label
       id: labels
       run: |
-        if gh api "repos/$REPO/issues/$PR_NUMBER/labels" --jq '.[].name' | grep -qx no-issue-needed; then
+        if grep -qx no-issue-needed < <(gh api "repos/$REPO/issues/$PR_NUMBER/labels" --jq '.[].name'); then
           echo "no-issue-needed=true" >> "$GITHUB_OUTPUT"
         fi
       env:

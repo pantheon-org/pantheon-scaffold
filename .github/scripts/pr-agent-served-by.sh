@@ -113,7 +113,7 @@ annotate() {
 handle() {
   local what="$1" path="$2" body="$3" model_line value described line role new
   case "$body" in *"- Provider: "*) return ;; esac
-  model_line="$(printf '%s\n' "$body" | grep -m1 -E '^- Models?: ' || true)"
+  model_line="$(grep -m1 -E '^- Models?: ' <<< "$body" || true)"
   if [ -z "$model_line" ]; then return; fi
   value="${model_line#- Model*: }"
   described="$(describe_served "$value")"

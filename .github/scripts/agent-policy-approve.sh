@@ -42,7 +42,7 @@ for file in .github/CODEOWNERS CODEOWNERS docs/CODEOWNERS; do
   fi
 done
 who="$(tr '[:upper:]' '[:lower:]' <<< "@$SENDER")"
-tr '[:upper:]' '[:lower:]' <<< "$owners" | tr -s ' \t' '\n' | grep -qxF -- "$who" ||
+grep -qxF -- "$who" < <(tr '[:upper:]' '[:lower:]' <<< "$owners" | tr -s ' \t' '\n') ||
   refuse "@$SENDER is not a code owner (the \`*\` line of CODEOWNERS)"
 
 pull="$(gh api "repos/$GH_REPO/pulls/$PR_NUMBER" -q '[.state, .head.sha, ([.labels[].name] | join(","))] | join("\u001f")')"

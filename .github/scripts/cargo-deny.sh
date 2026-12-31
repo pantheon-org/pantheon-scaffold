@@ -13,7 +13,7 @@ set -euo pipefail
 
 VERSION="${CARGO_DENY_VERSION:-0.20.2}"
 
-if ! command -v cargo-deny >/dev/null 2>&1 || ! cargo-deny --version | grep -q " ${VERSION}\$"; then
+if ! command -v cargo-deny >/dev/null 2>&1 || ! grep -q " ${VERSION}\$" <<< "$(cargo-deny --version)"; then
   cargo install cargo-deny --version "${VERSION}" --locked
 fi
 

@@ -143,7 +143,7 @@ done
 
 # A non-empty `Remaining:` line says what the pull request leaves, which is what `Refs` is for. The line is read from the stripped
 # description, so the template's commented example never counts, and the same rule decides `backlog check`'s possibly shipped list.
-if printf '%s\n' "$stripped" | grep -Eiq '^[[:space:]]*remaining:[[:space:]]*[^[:space:]]'; then
+if grep -Eiq '^[[:space:]]*remaining:[[:space:]]*[^[:space:]]' <<< "$stripped"; then
   echo "Refs accepted: the description lists the work that remains in a Remaining: line."
   exit 0
 fi

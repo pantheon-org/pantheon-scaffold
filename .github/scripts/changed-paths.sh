@@ -23,7 +23,7 @@ else
   files="$(git diff --name-only "$base"...HEAD)"
 fi
 
-has() { printf '%s\n' "$files" | grep -Eq "$1"; }
+has() { grep -Eq "$1" <<< "$files"; }
 emit() { echo "$1=$(has "$2" && echo true || echo false)" >> "$GITHUB_OUTPUT"; }
 emit_if() { echo "$1=$2" >> "$GITHUB_OUTPUT"; }
 
@@ -47,7 +47,7 @@ docs_re='^(docs/|.*\.md$|\.rumdl\.toml$|\.markdownlint[^/]*$|LICENSE([.]|$)|CHAN
 emit docs "$docs_re"
 
 # Code: anything that is not documentation. This is the gate for a tool that scans source and must skip a documentation-only change.
-if printf '%s\n' "$files" | grep -Evq "$docs_re"; then
+if grep -Evq "$docs_re" <<< "$files"; then
   emit_if code true
 else
   emit_if code false

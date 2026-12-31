@@ -114,7 +114,7 @@ done < <(git log --format=%B "$base"..HEAD | grep -E '^Docs-Not-Needed:' || true
 drifted=()
 for i in "${!docs[@]}"; do
   doc="${docs[$i]}"
-  if printf '%s\n' "$changed" | grep -Fxq -- "$doc"; then
+  if grep -Fxq -- "$doc" <<< "$changed"; then
     continue
   fi
   hits=""

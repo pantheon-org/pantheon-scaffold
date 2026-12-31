@@ -59,7 +59,7 @@ changes() {
 }
 
 has_label() {
-  gh api --paginate "repos/$REPO/issues/$1/labels?per_page=100" -q '.[].name' | grep -qxF -- "$label"
+  grep -qxF -- "$label" < <(gh api --paginate "repos/$REPO/issues/$1/labels?per_page=100" -q '.[].name')
 }
 labelled_at() {
   gh api --paginate "repos/$REPO/issues/$1/events?per_page=100" -q '.[] | select(.event == "labeled") | [.label.name, .created_at] | @tsv' |

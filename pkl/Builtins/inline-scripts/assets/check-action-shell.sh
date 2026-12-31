@@ -16,7 +16,7 @@
 set -uo pipefail
 
 # A different `yq` rejects the flags below, and a broken parse would look like a clean pass.
-if ! yq --version 2>&1 | grep -q 'mikefarah'; then
+if ! grep -q 'mikefarah' <<< "$(yq --version 2>&1)"; then
     echo "::error::check-action-shell.sh needs mikefarah yq v4 on PATH." >&2
     exit 2
 fi

@@ -20,7 +20,7 @@ MAX="${INLINE_MAX:-15}"
 
 # A different `yq` (the Python wrapper around jq) rejects the flags below; without
 # this guard a broken parse would look like a clean pass.
-if ! yq --version 2>&1 | grep -q 'mikefarah'; then
+if ! grep -q 'mikefarah' <<< "$(yq --version 2>&1)"; then
     echo "::error::check-inline-scripts.sh needs mikefarah yq v4 on PATH." >&2
     exit 2
 fi

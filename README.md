@@ -56,6 +56,7 @@ The pages for people who adopt the scaffold are also a website, with a menu and 
 | Refuse a committed merge-conflict marker, in the pre-commit hook and in CI (`options.conflictMarkers`) | [docs/workflow-layer.md](docs/workflow-layer.md#the-conflict-markers-builtin) |
 | Lint and test a repository's own shell scripts in CI (`options.shellScripts`) | [docs/workflow-layer.md](docs/workflow-layer.md#the-shell-scripts-builtin) |
 | Look again each quarter at the outside projects a repository evaluated (`options.evaluatedProjects`) | [docs/workflow-layer.md](docs/workflow-layer.md#the-evaluated-projects-builtin) |
+| Set the repository variables that let workflows rate the issues they open (`options.issueFieldVariables`) | [docs/workflow-layer.md](docs/workflow-layer.md#the-issue-field-variables-builtin) |
 | Hold a pull request whose diff touches sensitive files or adds risky lines until a person labels it (`options.agentPolicy`), or a code owner comments `/approve` (`options.agentPolicyCommand`) | [docs/workflow-layer.md](docs/workflow-layer.md#the-agent-policy-builtin) |
 | Tell the other live sessions what landed, and what not to duplicate | [docs/session-notices.md](docs/session-notices.md), the rule in [.agents/rules/notices.md](.agents/rules/notices.md) |
 | List the agent worktrees and remove the finished ones without losing work | [docs/worktrees.md](docs/worktrees.md) |

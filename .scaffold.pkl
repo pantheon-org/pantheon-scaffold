@@ -111,6 +111,8 @@ options {
   pages = new { deploy = "push" }
   // The outside projects a Spike here evaluated, compared four times a year with the commit in its `## Reviewed` table (#1120).
   evaluatedProjects = true
+  // The ids of the Priority and Effort fields, which that report and the pr-agent workflow read (#1167). mise.toml holds the task here.
+  issueFieldVariables = true
   // A pull request whose diff touches what .scaffold/agent-policy.conf flags waits for the `agent-policy-approved` label (#506).
   agentPolicy = true
   agentPolicyCommand = true

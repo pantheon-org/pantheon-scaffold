@@ -1,0 +1,28 @@
+/// The issue-field-variables builtin. `Builtins.pkl` re-exports it; import `Builtins.pkl`, not this file.
+///
+/// Sets the repository variables that tell the workflows which issue fields are Priority and Effort (#1167). Off by default:
+/// `options.issueFieldVariables = true` renders the script, and the mise builtin adds the `issue-fields:variables` task that runs it to
+/// `.mise.toml`. A person runs it with their own `gh` sign-in; no workflow does (docs/workflow-layer.md#the-issue-field-variables-builtin).
+@ModuleInfo { minPklVersion = "0.32.0" }
+module pantheon.scaffold.builtins.IssueFieldVariables
+
+import "../../GenFiles.pkl"
+
+/// The path of the script the task runs.
+const scriptPath: String = ".github/scripts/issue-field-variables.sh"
+
+/// The task table the mise builtin appends to `.mise.toml`.
+const miseTask: List<String> = List(
+  "",
+  "[tasks.\"issue-fields:variables\"]",
+  "description = \"Preview the PRIORITY_FIELD_ID and EFFORT_FIELD_ID repository variables the organisation's issue fields call for; add `-- --apply` to set them\"",
+  "run = \"bash \(scriptPath)\""
+)
+
+/// The script, verbatim: no option changes it.
+function toolingFiles(): Mapping<String, GenFiles.GenFile> = new {
+  [scriptPath] = new GenFiles.GenFile {
+    content = read("assets/issue-field-variables.sh").text
+    executable = true
+  }
+}

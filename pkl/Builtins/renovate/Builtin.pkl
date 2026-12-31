@@ -16,7 +16,8 @@ const path: String = ".github/renovate.json5"
 /// merge `ignorePaths`, so a repository that added its own list through a preset would silently drop this one. Files the repository writes itself are
 /// still updated, except test fixtures (`**/fixtures/**`, `**/__fixtures__/**`, `**/testdata/**`), which are not product dependencies. With
 /// `githubActions` false (`options.dependabotGithubActions`) the github-actions manager is off altogether. The cargo rules are there only with `cargo`,
-/// as in dependabot.yml.
+/// as in dependabot.yml. The rule for the Rust toolchain excludes custom managers by name, not by datasource: a repository's own manager for
+/// `rust-version` reads the same `rust-version` datasource as the toolchain managers.
 function file(opts: Config.Options, ownedPins: List<String>, cargo: Boolean, githubActions: Boolean): GenFiles.GenFile =
   let (found = opts.foundRenovateConfig())
   if (found != "" && found != path)
@@ -57,7 +58,8 @@ function file(opts: Config.Options, ownedPins: List<String>, cargo: Boolean, git
           }
           when (cargo) {
             new Dynamic {
-              description = "The Rust toolchain moves by hand, in rust-toolchain.toml, mise and the workflows together (check-toolchain-version.sh)."
+              description = "The Rust toolchain moves by hand, in rust-toolchain.toml, mise and the workflows together (check-toolchain-version.sh). A custom manager of the repository's own, such as one for rust-version, is left alone."
+              matchManagers = new Listing { "!custom.*" }
               matchDepNames = new Listing { "rust" }
               enabled = false
             }

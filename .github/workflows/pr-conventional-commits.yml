@@ -22,7 +22,7 @@ name: 'PR: Title'
 permissions: {}
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event.pull_request.user.type != 'Bot' }}
 jobs:
   title:
     name: Conventional Commit Title

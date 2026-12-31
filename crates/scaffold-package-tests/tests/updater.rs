@@ -311,12 +311,18 @@ fn dependabot_github_actions_off_turns_the_actions_manager_off() {
 }
 
 #[test]
-fn the_rust_toolchain_is_left_to_the_toolchain_check() {
+fn the_rust_toolchain_is_left_to_the_toolchain_check_and_a_custom_manager_is_not() {
     let c = render(&[], "updater = \"renovate\"");
-    assert!(
-        disabled(&c)
-            .iter()
-            .any(|r| r["matchDepNames"] == serde_json::json!(["rust"]))
+    let rules: Vec<Value> = disabled(&c)
+        .into_iter()
+        .filter(|r| r["matchDepNames"] == serde_json::json!(["rust"]))
+        .collect();
+    assert_eq!(rules.len(), 1, "{rules:?}");
+    // Not a datasource: a rust-version (MSRV) manager and the toolchain managers share `rust-version`.
+    assert_eq!(
+        rules[0]["matchManagers"],
+        serde_json::json!(["!custom.*"]),
+        "every built-in manager is off for rust, and a repository's own custom manager is not"
     );
 }
 

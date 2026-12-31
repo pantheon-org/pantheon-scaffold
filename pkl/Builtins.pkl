@@ -46,6 +46,7 @@ import "Builtins/commit-types/Builtin.pkl" as commitTypesBuiltin
 import "Builtins/conflict-markers/Builtin.pkl" as conflictMarkersBuiltin
 import "Builtins/scaffold-first/Builtin.pkl" as scaffoldFirstBuiltin
 import "Builtins/shell-scripts/Builtin.pkl" as shellScriptsBuiltin
+import "Builtins/issue-field-variables/Builtin.pkl" as issueFieldVariablesBuiltin
 import "Builtins/evaluated-projects/Builtin.pkl" as evaluatedProjectsBuiltin
 import "Builtins/agent-policy/Builtin.pkl" as agentPolicyBuiltin
 import "Builtins/conventional-commits/Builtin.pkl" as conventionalCommitsBuiltin
@@ -164,6 +165,7 @@ function toolingFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
     when (p.has("conflict-markers")) { ...ownedBy("conflict-markers", conflictMarkersBuiltin.toolingFiles()) }
     when (p.has("shell-scripts")) { ...ownedBy("shell-scripts", shellScriptsBuiltin.toolingFiles()) }
     when (p.has("evaluated-projects")) { ...ownedBy("evaluated-projects", evaluatedProjectsBuiltin.toolingFiles()) }
+    when (p.has("issue-field-variables")) { ...ownedBy("issue-field-variables", issueFieldVariablesBuiltin.toolingFiles()) }
     when (p.has("agent-policy") && opts.agentPolicy) { ...ownedBy("agent-policy", agentPolicyBuiltin.toolingFiles(opts)) }
     when (p.has("branch-skew")) { ...ownedBy("branch-skew", branchSkewBuiltin.toolingFiles()) }
     when (p.has("pr-issue") && opts.prIssue) { ...ownedBy("pr-issue", prIssueBuiltin.toolingFiles(opts)) }

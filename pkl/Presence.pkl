@@ -35,6 +35,7 @@ const builtinNames: List<String> = List(
   "gitignore",
   "hk",
   "inline-scripts",
+  "issue-field-variables",
   "issue-review",
   "issue-forms",
   "markdownlint",
@@ -202,6 +203,7 @@ local function optInBuiltins(opts: Config.Options): List<String> =
     + (if (opts.shellScripts) List() else List("shell-scripts"))
     + (if (opts.astroSite == null) List("astro-site") else List())
     + (if (opts.evaluatedProjects) List() else List("evaluated-projects"))
+    + (if (opts.issueFieldVariables) List() else List("issue-field-variables"))
 
 /// What is wrong with the release options, or null. They are checked here because every aggregator reads `forOptions`, and pkl only evaluates
 /// what something reads. `without` is already expanded with the builtins the ecosystem leaves out.
@@ -364,6 +366,10 @@ local function bddProblem(opts: Config.Options, without: List<String>): String? 
     "options.astroSite is set but options.without leaves out \"astro-site\", which is the builtin that uses it. Remove one of the two."
   else if (opts.evaluatedProjects && without.contains("evaluated-projects"))
     "options.evaluatedProjects is true but options.without leaves out \"evaluated-projects\", which is the builtin that uses it. Remove one of the two."
+  else if (opts.issueFieldVariables && without.contains("issue-field-variables"))
+    "options.issueFieldVariables is true but options.without leaves out \"issue-field-variables\", which is the builtin that uses it. Remove one of the two."
+  else if (opts.issueFieldVariables && without.contains("mise"))
+    "options.issueFieldVariables is true but options.without leaves out \"mise\", which holds the issue-fields:variables task. Remove one of the two."
   else
     shellScriptsProblem(opts, without)
 

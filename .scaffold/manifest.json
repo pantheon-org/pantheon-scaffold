@@ -371,6 +371,13 @@
         "evaluated-projects"
       ]
     },
+    ".github/scripts/issue-field-variables.sh": {
+      "class": "owned",
+      "hash": "bdab21c428aaf4608bdbdc7ecd0ef2e8af57a741f79031dd154bc06d490d337c",
+      "builtins": [
+        "issue-field-variables"
+      ]
+    },
     ".github/scripts/issue-review-apply.sh": {
       "class": "owned",
       "hash": "12458c53943f499e91dcc9fb6219f0274d0421ea366f30ebaec26761e591ad66",

@@ -63,6 +63,41 @@ fn the_readme_lists_every_ruleset() {
     }
 }
 
+/// The contexts `protect-main.json` requires, in the order of the file.
+fn required_contexts() -> Vec<String> {
+    ruleset("protect-main.json")["rules"]
+        .as_array()
+        .expect("a ruleset has rules")
+        .iter()
+        .find(|r| r["type"] == "required_status_checks")
+        .expect("the ruleset requires checks")["parameters"]["required_status_checks"]
+        .as_array()
+        .expect("a list of checks")
+        .iter()
+        .map(|c| c["context"].as_str().expect("a context").to_owned())
+        .collect()
+}
+
+#[test]
+fn the_readme_table_lists_exactly_the_required_checks() {
+    let readme = read(".github/rulesets/README.md");
+    let listed: Vec<String> = readme
+        .lines()
+        .skip_while(|line| !line.starts_with("| Required check |"))
+        .skip(2)
+        .take_while(|line| line.starts_with('|'))
+        .map(|line| {
+            let cell = line.split('|').nth(1).expect("a first column");
+            cell.trim().trim_matches('`').to_owned()
+        })
+        .collect();
+    assert_eq!(
+        listed,
+        required_contexts(),
+        "the \"Required check\" table of .github/rulesets/README.md and protect-main.json differ"
+    );
+}
+
 #[test]
 fn protect_main_needs_a_pull_request_with_the_checks_the_workflows_produce() {
     let doc = ruleset("protect-main.json");
@@ -103,12 +138,7 @@ fn protect_main_needs_a_pull_request_with_the_checks_the_workflows_produce() {
         checks["parameters"]["strict_required_status_checks_policy"], true,
         "a pull request must be up to date, which is what pr-auto-rebase keeps true"
     );
-    let contexts: Vec<String> = checks["parameters"]["required_status_checks"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|c| c["context"].as_str().unwrap().to_owned())
-        .collect();
+    let contexts = required_contexts();
     let mut unique = contexts.clone();
     unique.sort();
     unique.dedup();

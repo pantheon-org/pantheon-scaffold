@@ -28,6 +28,12 @@ Feature: site prepare
     And the file "site/src/content/docs/index.md" contains "editUrl: https://github.com/example-org/plain-docs/edit/main/docs/README.md"
     And the file "docs/README.md" contains "[guide](guide/Set%20Up.md#first-step)"
 
+  Scenario: a line of dashes under the title does not hide the text below it
+    Given I write "# Rules\n\n---\n\n## Summary\n\nText\n\n---\n\n## More\n" to the file "docs/rules.md"
+    When I run "site prepare --root <repo>"
+    Then the exit code is 0
+    And the file "site/src/content/docs/rules.md" contains "***\n\n## Summary"
+
   Scenario: the sections choose the pages and the menu
     Given I write '{"home": "README.md", "sections": [{"label": "Start", "pages": [{"path": "docs/guide/*.md", "label": "Begin"}]}]}' to the file "site/site.json"
     And I write "# Hello\n" to the file "README.md"

@@ -231,7 +231,25 @@ impl Reader<'_> {
             done = edit.range.end;
         }
         body.text.push_str(&self.source[done..]);
+        body.text = without_a_fence(body.text);
         body
+    }
+}
+
+/// The text with a first line that cannot be taken for the start of front matter. Astro reads the text of a page once more after the
+/// front matter is off, and drops everything from a first `---` or `+++` to the next one without a word.
+fn without_a_fence(text: String) -> String {
+    let start = text.len() - text.trim_start().len();
+    let (blank, rest) = text.split_at(start);
+    let at_line_start = blank.is_empty() || blank.ends_with('\n');
+    if !at_line_start || !(rest.starts_with("---") || rest.starts_with("+++")) {
+        return text;
+    }
+    let line = rest.lines().next().unwrap_or_default();
+    if line.chars().all(|c| c == '-' || c.is_whitespace()) {
+        format!("{blank}***{}", &rest[line.len()..])
+    } else {
+        format!("{blank}\\{rest}")
     }
 }
 
@@ -452,6 +470,24 @@ mod tests {
             assert!(found.images.is_empty(), "{source}");
         }
         assert_eq!(body("#\n\nText\n").heading, None);
+    }
+
+    /// Astro reads a page's text once more, and takes a first line like these for the start of front matter.
+    #[test]
+    fn the_copy_never_starts_like_front_matter() {
+        for (source, copy) in [
+            ("# A\n\n---\n\n## B\n\n---\n", "\n***\n\n## B\n\n---\n"),
+            ("---\nText\n", "***\nText\n"),
+            ("\n----- -\n", "\n***\n"),
+            ("---", "***"),
+            ("--- a\n", "\\--- a\n"),
+            ("+++\na\n", "\\+++\na\n"),
+            (" ---\n", " ---\n"),
+            ("--\n", "--\n"),
+            ("a\n\n---\n", "a\n\n---\n"),
+        ] {
+            assert_eq!(body(source).text, copy, "{source}");
+        }
     }
 
     #[test]

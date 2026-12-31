@@ -26,6 +26,8 @@ You need a repository that already uses the scaffold ([adopting.md](adopting.md)
    mise lock
    ```
 
+   Use the mise version the workflows use: the `version` under `mise-action` in `.github/workflows/repo-pages.yml`. A newer mise can write `mise.lock` in a format that version does not read, and the pull request then fails with `is not in the lockfile` although everything passes on your machine. If `mise --version` shows another version, run that one for this command only, for example `mise x aqua:jdx/mise@2026.10.25 -- mise lock`.
+
 4. Install the site's packages. This downloads about 300 npm packages into `site/node_modules/`, which git ignores:
 
    ```sh
@@ -106,6 +108,32 @@ The versions move with the scaffold: `upgrade` brings the ones a release was tes
 Presets.amendFile(files, "site/site.json", (f) -> (f) { starlight { ["customCss"] = new Listing { "./brand.css" } } })
 ```
 
+**Keep a component or front matter fields of your own**, for example a box of facts under the title. Name the component in `starlight`, as above, with `["components"] = new Mapping { ["PageTitle"] = "./src/components/Title.astro" }`. Starlight drops the front matter fields it does not know, so add yours to its schema: write them in a file of yours, here `site/src/page-fields.mjs`, that exports a Zod object as `pageFields`, and change `site/src/content.config.mjs` in the Preset:
+
+```pkl
+local function swap(text: String, old: String, replacement: String): String =
+  if (text.contains(old)) text.replaceFirst(old, replacement) else throw("the rendered file no longer contains: \(old)")
+
+local const schemaImport = "import { docsSchema } from \"@astrojs/starlight/schema\";"
+
+function apply(files: Mapping<String, GenFiles.GenFile>): Mapping<String, GenFiles.GenFile> =
+  Presets.amendFile(files, "site/src/content.config.mjs", (f) -> (f) {
+    content =
+      let (imported = swap(f.content, schemaImport, schemaImport + "\nimport { pageFields } from \"./page-fields.mjs\";"))
+        swap(imported, "docsSchema()", "docsSchema({ extend: pageFields })")
+  })
+```
+
+`swap` stops the render when a new release changes the line, so your addition cannot disappear unnoticed.
+
+**Redirect an address that changed.** Write the old and new addresses in a file of yours, `site/redirects.mjs`. The new one starts with the site's path, which is `/<repository>/`:
+
+```js
+export const redirects = { "/old/page/": "/demo/new/page/" };
+```
+
+Then pass them to Astro in the same way, in `site/astro.config.mjs`: import `redirects` from `./redirects.mjs` after the line that imports `starlight-links-validator`, and add `redirects,` after `trailingSlash: "always",`. A redirect is a small page that sends the browser on, because GitHub Pages has no redirects of its own.
+
 **Take over the package versions**, for example to add a Starlight plugin or to have a fix before the next release. The scaffold then leaves both files as they are, and updating them is yours:
 
 ```pkl
@@ -125,10 +153,13 @@ With `options.updater = "renovate"`, also take the two paths out of the rule tha
 Nothing of yours is moved, replaced or deleted: `render` stops with exit 3 while a file of yours is at one of the six paths. To move to the scaffold's site and keep the old one until the new one is right:
 
 1. Rename the old folder, for example `git mv site site-old`, and correct the paths in the workflow that publishes it. An old site in another folder stays where it is.
-2. Follow [Switch it on](#switch-it-on). List your pages in `sections` when the menu matters.
-3. Build both and compare the pages and their addresses. An address that changes breaks links from other sites.
-4. Take out the old publishing workflow in the pull request that publishes the new site, because two workflows that deploy to Pages replace each other's site.
-5. Delete the old folder last.
+2. Move the pages that were written inside the old site, such as its landing page, to `docs/`. `site prepare` replaces `site/src/content/docs/` on each run, so nothing of yours can stay there. A link in the front matter, such as a button of the landing page, is copied as it is: write the address on the site there, with the `/<repository>/` in front.
+3. If you have a `.mise.toml`, move its tools and tasks to `mise.toml`. The scaffold writes `.mise.toml` itself, and `render` stops with exit 3 while yours is there.
+4. Follow [Switch it on](#switch-it-on). List your pages in `sections` when the menu matters. A glob publishes every page it matches, and there is no way to leave one of them out.
+5. Build both, and compare every address of the old site's `sitemap-0.xml` with `site/dist/`. An address that changes breaks links from other sites, so [redirect it](#change-more-than-the-options-do).
+6. Compare the text of the pages too, not only the addresses. A build can pass with every link valid and still leave text out. In 0.13.6 a page with a `---` line straight after its title lost the text up to the next `---`.
+7. Take out the old publishing workflow in the pull request that publishes the new site, because two workflows that deploy to Pages replace each other's site.
+8. Delete the old folder last.
 
 A `mise.toml` that was seeded before the site was switched on keeps its old lint tasks. With `options.markdownlint`, add `'#site'` to both `markdownlint-cli2` lines yourself, or `mise run lint` reads the installed packages. A `biome check .` of your own needs `"!site"` in `files.includes` of `biome.json`.
 

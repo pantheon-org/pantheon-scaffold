@@ -220,7 +220,8 @@ impl Migration {
     }
 
     /// The files the `replaced` ones name and nothing that stays after the write does (#536). What stays is every rendered file,
-    /// except a seed the repository already has, which keeps its own text, and every file of the repository's own.
+    /// except a seed the repository already has, which keeps its own text, and every file of the repository's own. A file the write
+    /// moves is read at the path it has now, and is never an orphan there.
     fn find_orphans(
         &self,
         replaced: &std::collections::BTreeSet<String>,
@@ -229,7 +230,7 @@ impl Migration {
         use scaffold_core::migrate::Class;
         use scaffold_core::orphans::{Text, find};
         let read = |path: &str| {
-            std::fs::read(self.flags.root.join(path))
+            std::fs::read(self.flags.root.join(self.report.held_at(path)))
                 .ok()
                 .and_then(|bytes| String::from_utf8(bytes).ok())
                 .map(|text| Text::new(path, &text))
@@ -257,7 +258,9 @@ impl Migration {
             })
             .collect::<Result<Vec<_>, _>>()?;
         let own: Vec<Text> = theirs.iter().filter_map(|path| read(path)).collect();
-        Ok(find(&self.flags.root, &old, &rendered, &own))
+        let mut orphans = find(&self.flags.root, &old, &rendered, &own);
+        orphans.retain(|o| !self.report.moved.values().any(|from| *from == o.path));
+        Ok(orphans)
     }
 
     /// `--remove-orphans --write`: git must hold every orphan, or nothing is written. Returns the exit code when it refuses.

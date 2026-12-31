@@ -1554,3 +1554,71 @@ fn a_drifted_file_that_also_moves_is_refused_at_the_path_it_has_now_when_git_doe
     assert_eq!(s.get(".plumber.yaml"), "x: 2\n");
     assert!(!s.exists(".scaffold/config.pkl"));
 }
+
+const OLD_PLUMBER_PATH: &str = ".github/workflows/plumber.yml";
+
+#[test]
+fn a_replaced_workflow_that_also_moves_still_reports_the_scripts_it_ran() {
+    let s = replaced_workflow();
+    declare_moves(
+        &s,
+        &[(OLD_PLUMBER_PATH, workflow_path!("scan-plumber.yml"))],
+    );
+    std::fs::rename(
+        s.repo.path().join(workflow_path!("scan-plumber.yml")),
+        s.repo.path().join(OLD_PLUMBER_PATH),
+    )
+    .unwrap();
+    s.commit_all();
+    let r = s.run(&[
+        "--toolchain",
+        "1.96.1",
+        "--accept-builtins",
+        "--remove-orphans",
+        "--write",
+    ]);
+    assert_eq!(r.code, 0, "{} {}", r.out, r.err);
+    for script in PLUMBER_SCRIPTS {
+        assert!(!s.exists(script), "{script}\n{}", r.out);
+    }
+}
+
+#[test]
+fn a_seed_that_moves_keeps_the_script_it_names() {
+    let script = PLUMBER_SCRIPTS[0];
+    let s = setup(&[
+        (workflow_path!("scan-plumber.yml"), "owned", NEW_PLUMBER),
+        (".github/seed.yml", "seed", "a: 1\n"),
+    ]);
+    declare_moves(&s, &[("seed.yml", ".github/seed.yml")]);
+    s.put(workflow_path!("scan-plumber.yml"), OLD_PLUMBER);
+    s.put("seed.yml", &format!("run: {script}\n"));
+    s.put(script, "echo\n");
+    s.commit_all();
+    let r = s.run(&["--toolchain", "1.96.1", "--accept-builtins"]);
+    assert_eq!(r.code, 0, "{} {}", r.out, r.err);
+    assert!(!r.out.contains("orphaned"), "{}", r.out);
+}
+
+#[test]
+fn a_file_the_package_moves_is_not_an_orphan_at_its_old_path() {
+    let script = PLUMBER_SCRIPTS[0];
+    let s = setup(&[
+        (workflow_path!("scan-plumber.yml"), "owned", NEW_PLUMBER),
+        (".github/scripts/plumber-gate.sh", "owned", "echo\n"),
+    ]);
+    declare_moves(&s, &[(script, ".github/scripts/plumber-gate.sh")]);
+    s.put(workflow_path!("scan-plumber.yml"), OLD_PLUMBER);
+    s.put(script, "echo\n");
+    s.commit_all();
+    let r = s.run(&[
+        "--toolchain",
+        "1.96.1",
+        "--accept-builtins",
+        "--remove-orphans",
+        "--write",
+    ]);
+    assert_eq!(r.code, 0, "{} {}", r.out, r.err);
+    assert!(!r.out.contains("orphaned"), "{}", r.out);
+    assert!(s.exists(".github/scripts/plumber-gate.sh") && !s.exists(script));
+}

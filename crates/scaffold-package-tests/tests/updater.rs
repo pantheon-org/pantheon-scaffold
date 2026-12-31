@@ -320,6 +320,20 @@ fn the_rust_toolchain_is_left_to_the_toolchain_check() {
     );
 }
 
+/// A repository's own `rust-version` (MSRV) entry is a custom manager that also names its dependency `rust`.
+#[test]
+fn the_toolchain_rule_leaves_a_repository_custom_manager_alone() {
+    let c = render(&[], "updater = \"renovate\"");
+    let rule = disabled(&c)
+        .into_iter()
+        .find(|r| r["matchDepNames"] == serde_json::json!(["rust"]))
+        .expect("the toolchain rule is rendered");
+    assert_eq!(
+        rule["matchManagers"],
+        serde_json::json!(["!custom.jsonata", "!custom.regex"])
+    );
+}
+
 #[test]
 fn the_file_ends_with_a_newline_and_says_how_to_change_it() {
     let c = render(&[], "updater = \"renovate\"");

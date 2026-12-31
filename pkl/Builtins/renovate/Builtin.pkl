@@ -57,8 +57,10 @@ function file(opts: Config.Options, ownedPins: List<String>, cargo: Boolean, git
           }
           when (cargo) {
             new Dynamic {
-              description = "The Rust toolchain moves by hand, in rust-toolchain.toml, mise and the workflows together (check-toolchain-version.sh)."
+              description = "The Rust toolchain moves by hand, in rust-toolchain.toml, mise and the workflows together (check-toolchain-version.sh). A repository's own custom manager, such as one for rust-version, is not matched."
               matchDepNames = new Listing { "rust" }
+              // Every manager but the custom ones: a repository writes those for what it wants proposed (#980).
+              matchManagers = new Listing { "!custom.jsonata"; "!custom.regex" }
               enabled = false
             }
             new Dynamic {

@@ -173,7 +173,7 @@
     },
     ".github/renovate.json5": {
       "class": "owned",
-      "hash": "769d5e050da37f648e93437ce705b971d63c50a76d2f79b85c6d592471552260",
+      "hash": "03162ec678129873ffe65416c44ab2eb76a992e91fc87132bdd9af6794f388bd",
       "builtins": [
         "renovate"
       ]

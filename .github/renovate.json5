@@ -183,9 +183,13 @@
       "enabled": false
     },
     {
-      "description": "The Rust toolchain moves by hand, in rust-toolchain.toml, mise and the workflows together (check-toolchain-version.sh).",
+      "description": "The Rust toolchain moves by hand, in rust-toolchain.toml, mise and the workflows together (check-toolchain-version.sh). A repository's own custom manager, such as one for rust-version, is not matched.",
       "matchDepNames": [
         "rust"
+      ],
+      "matchManagers": [
+        "!custom.jsonata",
+        "!custom.regex"
       ],
       "enabled": false
     },

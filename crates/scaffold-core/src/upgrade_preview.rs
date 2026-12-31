@@ -159,7 +159,7 @@ mod tests {
             Ok(3)
         }
 
-        fn evaluate(&self, _: &Path) -> Result<(), String> {
+        fn evaluate(&self, _: &Path, _: &Path) -> Result<(), String> {
             Ok(())
         }
 

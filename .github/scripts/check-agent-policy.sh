@@ -117,7 +117,7 @@ while IFS= read -r -d '' meta && IFS= read -r -d '' path; do
   read -r old_mode new_mode _ <<<"${meta#:}"
 
   if [ "${#paths[@]}" -gt 0 ] && matches "$path" "${paths[@]}"; then flag path "$path"; fi
-  if printf '%s' "$path" | grep -qE "$bidi"; then enabled bidi && flag bidi "$path"; fi
+  if grep -qE "$bidi" <<< "$path"; then enabled bidi && flag bidi "$path"; fi
   case "$new_mode" in
     120000) enabled symlink && flag symlink "$path" ;;
     160000) enabled submodule && flag submodule "$path" ;;

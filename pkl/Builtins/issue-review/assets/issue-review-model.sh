@@ -35,7 +35,7 @@ review() {
   cat error.txt >&2
   [ "$status" -ne 0 ] || return 0
   # opencode colours its `Error:` prefix, so the colour codes go before the line is matched.
-  limit="$(tr -d '\033' < error.txt | sed 's/\[[0-9;]*m//g' | grep -i -m 1 '^Error: .*usage limit reached' || true)"
+  limit="$(grep -i -m 1 '^Error: .*usage limit reached' < <(tr -d '\033' < error.txt | sed 's/\[[0-9;]*m//g') || true)"
   return 1
 }
 

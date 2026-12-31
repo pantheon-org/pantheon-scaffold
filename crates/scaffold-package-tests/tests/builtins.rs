@@ -214,11 +214,12 @@ fn each_verbatim_file_renders_byte_for_byte_as_the_pinned_pantheon_adr_file() {
             name
         };
         // deny.toml's header names the workflow that reads it.
-        assert_eq!(
-            git_blob_sha(&ungrouped(content(&SLICE, path))),
-            blob.as_str().unwrap(),
-            "{path}"
+        // check-inline-scripts.sh no longer pipes into `grep -q` (#933); that one line is put back for the comparison.
+        let text = ungrouped(content(&SLICE, path)).replace(
+            "if ! grep -q 'mikefarah' <<< \"$(yq --version 2>&1)\"; then",
+            "if ! yq --version 2>&1 | grep -q 'mikefarah'; then",
         );
+        assert_eq!(git_blob_sha(&text), blob.as_str().unwrap(), "{path}");
         assert!(file(&SLICE, path).is_object());
     }
 }

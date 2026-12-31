@@ -144,7 +144,7 @@ excerpt() {
   local raw log lines err esc
   if [ -z "${allow_escapes+set}" ]; then
     allow_escapes=""
-    if gh api --help 2>&1 | grep -q -- '--allow-escape-sequences'; then allow_escapes=--allow-escape-sequences; fi
+    if grep -q -- '--allow-escape-sequences' <<< "$(gh api --help 2>&1)"; then allow_escapes=--allow-escape-sequences; fi
   fi
   err="$(mktemp)"
   if ! raw="$(gh api ${allow_escapes:+"$allow_escapes"} "repos/$GH_REPO/actions/jobs/$1/logs" 2> "$err")"; then

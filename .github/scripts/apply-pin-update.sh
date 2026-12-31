@@ -68,7 +68,7 @@ trap 'rm -rf "$work"' EXIT
 
 # Members: only regular files and directories, with names of the shape collect-pin-update.sh writes.
 types="$(tar -tvf "$tar_file" | cut -c1)"
-if printf '%s\n' "$types" | grep -qv '^[-d]$'; then fail "the tar holds a member that is not a regular file or a directory (a link or a device)"; fi
+if grep -qv '^[-d]$' <<< "$types"; then fail "the tar holds a member that is not a regular file or a directory (a link or a device)"; fi
 name_ok='^(changed\.txt|freshness\.json|summary\.md|tree|tree(/[A-Za-z0-9._-]+)+)/?$'
 while IFS= read -r name; do
   case "$name" in *..* | /*) fail "the tar has a name with .. or a leading /: $name" ;; esac
@@ -77,7 +77,7 @@ done < <(tar -tf "$tar_file")
 
 mkdir "$work/x"
 tar -xf "$tar_file" -C "$work/x" --no-same-owner --no-same-permissions
-if find "$work/x" -mindepth 1 ! -type f ! -type d -print | grep -q .; then fail "the tar holds something that is not a regular file or a directory"; fi
+if [ -n "$(find "$work/x" -mindepth 1 ! -type f ! -type d -print)" ]; then fail "the tar holds something that is not a regular file or a directory"; fi
 while IFS= read -r -d '' found; do
   rel="${found#"$work"/x/}"
   [[ "$rel" =~ $name_ok ]] || fail "the tar holds a name outside its layout: $rel"
@@ -139,7 +139,7 @@ while IFS= read -r path; do
     } | LC_ALL=C sort -u)"
     while IFS= read -r sha; do
       [ -n "$sha" ] || continue
-      printf '%s\n' "$allowed_shas" | grep -qx "$sha" || fail "$path uses the commit $sha, which is neither in the new pkl/Pins.pkl nor in main's file"
+      grep -qx "$sha" <<< "$allowed_shas" || fail "$path uses the commit $sha, which is neither in the new pkl/Pins.pkl nor in main's file"
     done < <(uses_shas "$tree/$path")
     ;;
   esac

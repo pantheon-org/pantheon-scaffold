@@ -29,7 +29,7 @@ if [ "$added" -eq 0 ]; then
 fi
 
 failed=0
-if ! printf '%s\n' "$title" | grep -qE '^[a-z]+(\([^)]*\))?!:'; then
+if ! grep -qE '^[a-z]+(\([^)]*\))?!:' <<< "$title"; then
   echo "::error::This pull request moves a file in consumer repositories, so its title carries '!', as in 'feat(layout)!: ...'."
   failed=1
 fi

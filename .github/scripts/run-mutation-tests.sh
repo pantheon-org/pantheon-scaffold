@@ -79,9 +79,9 @@ run_mutants() {
   fi
 }
 
-if printf '%s\n' "$changed" | grep -Eq '^(crates/scaffold-core/src/|\.cargo/mutants\.toml$)'; then
+if grep -Eq '^(crates/scaffold-core/src/|\.cargo/mutants\.toml$)' <<< "$changed"; then
   run_mutants --package scaffold-core --features schema --jobs 1 --jobserver-tasks "$tasks" --in-diff "$tmp"
 fi
-if printf '%s\n' "$changed" | grep -Eq '^(crates/scaffold-cli/src/|crates/scaffold-release/src/|\.cargo/mutants\.toml$)'; then
+if grep -Eq '^(crates/scaffold-cli/src/|crates/scaffold-release/src/|\.cargo/mutants\.toml$)' <<< "$changed"; then
   run_mutants --package scaffold-cli --package scaffold-release --jobs 1 --jobserver-tasks "$tasks" --in-diff "$tmp"
 fi

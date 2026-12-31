@@ -60,6 +60,8 @@ The release options are not toggles, and they remove nothing: `releaseShape` (`c
 
 `options.evaluatedProjects` (`false` by default) is the same shape: `true` renders `repo-evaluated-projects.yml` and `evaluated-projects.sh`, which list the evaluated outside projects that changed since ([workflow-layer.md](workflow-layer.md#the-evaluated-projects-builtin)).
 
+`options.issueFieldVariables` (`false` by default) is the same shape: `true` renders `issue-field-variables.sh`, which sets the repository variables that hold the ids of the Priority and Effort issue fields, and adds the `issue-fields:variables` task to `.mise.toml` ([workflow-layer.md](workflow-layer.md#the-issue-field-variables-builtin)).
+
 `options.agentPolicy` (`false` by default) is the same shape: `true` renders `pr-agent-policy.yml`, `pr-agent-policy-trigger.yml`, its two scripts and the policy `.scaffold/agent-policy.conf`, and fails a pull request whose diff touches what the policy flags until it is labelled ([workflow-layer.md](workflow-layer.md#the-agent-policy-builtin)). `options.agentPolicyCommand` (`false` by default) adds a `/approve` comment with which a code owner labels it.
 
 `options.astroSite` (unset by default) is a value rather than `true`: `new {}` renders a documentation site in `site/`, its three mise tasks and the `pages` workflow that builds it ([site.md](site.md)).

@@ -11,6 +11,7 @@ import "../Shared.pkl"
 import "../bdd/Builtin.pkl" as bdd
 import "../astro-site/Builtin.pkl" as astroSite
 import "../shell-scripts/Builtin.pkl" as shellScripts
+import "../issue-field-variables/Builtin.pkl" as issueFieldVariables
 
 /// mise.toml, seeded once and owned by the repository, and the files around it: `.mise.toml`, owned by the runner, with the scaffold's
 /// tools, settings, env and hooks; and mise.lock (written by mise, so external). mise reads both config files, and for a tool or setting
@@ -130,6 +131,7 @@ local function misePins(present: Mapping<String, Boolean>, tools: Mapping<String
     "bats = \"\(Tools.bats)\""
   ) else List())
   let (shellTasks = if (present["shell-scripts"]) shellScripts.miseTasks(shellExclude) else List())
+  let (issueFieldTask = if (present["issue-field-variables"]) issueFieldVariables.miseTask else List())
   let (rumdl = if (tools["rumdl"]) List(
     "# rumdl is pre-1.0, so a minor bump can add rules and change what the lint gate",
     "# reports. Pinned exactly (unlike the other linters), bumped on purpose.",
@@ -200,7 +202,7 @@ local function misePins(present: Mapping<String, Boolean>, tools: Mapping<String
     "[hooks]"
   ) + hooks + List(
     "enter = \"mise install -q\""
-  ) + bddTask + shellTasks + (if (site == null) List() else astroSite.miseTasks(site))).join("\n") + "\n"
+  ) + bddTask + shellTasks + issueFieldTask + (if (site == null) List() else astroSite.miseTasks(site))).join("\n") + "\n"
 
 /// The platforms mise locks: the ones the runner is built for, and `windows-x64` for a repository that opts in with `options.windows`.
 local function platforms(windows: Boolean): List<String> =

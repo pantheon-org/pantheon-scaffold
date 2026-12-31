@@ -309,6 +309,11 @@ class Options {
   /// `## Reviewed` table, whose last row holds the commit reviewed; the script lists the projects that changed since in one issue, and
   /// closes it once every row is current. Off by default, because it writes to the tracker: a consumer that does not opt in gets nothing.
   evaluatedProjects: Boolean = false
+  /// Whether a mise task sets the repository variables `PRIORITY_FIELD_ID` and `EFFORT_FIELD_ID` (the `issue-field-variables` toggle, #1167).
+  /// The workflows that open issues (`cargo-deny`, `evaluated-projects`, `pr-agent`) read them to set Priority and Effort. Renders
+  /// `.github/scripts/issue-field-variables.sh` and the task `issue-fields:variables` in `.mise.toml`, which a person runs with their own
+  /// `gh` sign-in. Needs the `mise` builtin. Off by default: a consumer that does not opt in gets nothing new.
+  issueFieldVariables: Boolean = false
   /// Whether pull requests are gated on what their diff touches (the `agent-policy` toggle, #506). Renders the `agent-policy` workflow,
   /// whose `Agent Policy` job fails on a flagged diff until the pull request carries the approval label, its two scripts, and
   /// `.scaffold/agent-policy.conf`, the policy, written once. Every pull request is checked except one an app opened and wrote every commit

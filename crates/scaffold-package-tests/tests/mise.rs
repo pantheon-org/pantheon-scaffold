@@ -4,6 +4,7 @@
 
 use regex::Regex;
 use scaffold_core::lockcheck::{SUPPORTED_PLATFORMS, WINDOWS_PLATFORM};
+use scaffold_core::pins::{MISE_CONFIG, NewPins, RUNNER_TOOL, write_pins};
 use scaffold_package_tests::pkg::{content, eval, file, fixture, mode, render};
 use scaffold_package_tests::repo::temp_dir;
 use serde_json::Value;
@@ -150,6 +151,52 @@ fn using_the_mise_builtin_without_a_runner_version_and_not_as_a_released_package
  {
     let error = eval(&fixture("mise-no-runner")).expect_err("the render is refused");
     assert!(error.contains("runnerVersion"), "{error}");
+}
+
+/// #1093: the package goes by `runnerVersion` before its own version, so the pins `upgrade` writes have to include it.
+#[test]
+fn a_config_that_set_the_old_runner_version_renders_the_new_one_after_its_pins_move() {
+    let holder = temp_dir();
+    let dir = holder.path();
+    let config = dir.join("scaffold.pkl");
+    let released = |v: &str, sum: &str| {
+        format!(
+            "package://github.com/pantheon-org/pantheon-scaffold/releases/download/v{v}/pantheon-scaffold@{v}::sha256:{sum}#"
+        )
+    };
+    let (old, new) = ("a".repeat(64), "c".repeat(64));
+    let package = released("0.6.1", &old);
+    std::fs::write(
+        &config,
+        format!(
+            "amends \"{package}/Config.pkl\"\nimport \"{package}/Builtins.pkl\"\noptions {{\n  runnerVersion = \"0.6.1\"\n}}\nfiles {{ ...Builtins.miseFiles(options) }}\n"
+        ),
+    )
+    .unwrap();
+    let pin = |v: &str| format!("\"{RUNNER_TOOL}\" = \"{v}\"");
+    std::fs::write(
+        dir.join(MISE_CONFIG),
+        format!("[tools]\n{}\n", pin("0.6.1")),
+    )
+    .unwrap();
+    let next = NewPins {
+        version: "0.13.3",
+        checksum: &new,
+    };
+    write_pins(dir, "scaffold.pkl", &next).unwrap();
+
+    // The release is made up, so the package of this checkout stands in for it.
+    let moved = std::fs::read_to_string(&config).unwrap();
+    let here = scaffold_package_tests::pkg::root().join("pkl");
+    std::fs::write(
+        &config,
+        moved.replace(&released("0.13.3", &new), &here.display().to_string()),
+    )
+    .unwrap();
+    let contract = eval(&config).expect("renders");
+    let rendered = content(&contract, MISE_CONFIG);
+    assert!(rendered.contains(&pin("0.13.3")), "{rendered}");
+    assert!(!rendered.contains("0.6.1"), "{rendered}");
 }
 
 /// Decision 29 with the real mise: the repository's `mise.toml` adds its own tool, and the owned `.mise.toml` wins a conflict. The data

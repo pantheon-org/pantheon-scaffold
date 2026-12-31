@@ -1,10 +1,12 @@
 //! Reading and writing the pins `upgrade` moves: the package version and checksum in `scaffold.pkl`, and the runner version
-//! in `.mise.toml`. Ported from `runner/src/pins.ts`.
+//! in `.mise.toml` and, where the config sets it, in `options.runnerVersion`. Ported from `runner/src/pins.ts`.
 //!
 //! The TypeScript matches the section form of the runner's `mise.toml` entry with a look-ahead pattern, which the `regex`
 //! crate does not have, so that one form is found by reading the lines. Everything else is a plain pattern.
 
 use std::path::Path;
+
+use crate::release_automerge::assigned_values;
 
 /// The mise tool key the runner binary is installed under.
 pub const RUNNER_TOOL: &str = "github:pantheon-org/pantheon-scaffold";
@@ -68,7 +70,7 @@ fn import_pattern() -> &'static regex::Regex {
     &RE
 }
 
-/// Where the runner's version sits in `.mise.toml`: the span of the version text.
+/// Where the runner's version sits in `.mise.toml` or in the config: the span of the version text.
 struct ToolHit {
     version: std::ops::Range<usize>,
 }
@@ -233,6 +235,62 @@ pub fn count_package_imports(root: &Path, config: &str) -> Result<usize, PinErro
         .count())
 }
 
+/// The option that names the runner version in a config. The package reads it before its own version, so an old one left there puts the
+/// old runner back in `.mise.toml` at the next render (#1093).
+const RUNNER_OPTION: &str = "runnerVersion";
+
+/// A value of the option that is all on its own: a plain string, or `null`, which leaves the option unset.
+fn plain_value_pattern() -> &'static regex::Regex {
+    static RE: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+        regex::Regex::new(r#"^\s*(?:"([^"\\\r\n]+)"|null)[ \t]*(?:[;}\r\n]|//|/\*|$)"#)
+            .expect("valid")
+    });
+    &RE
+}
+
+/// Where the config's text sets the runner version. An expression is an error, because the runner cannot rewrite it and the render
+/// would go by it.
+fn runner_option_hits(text: &str, file: &str) -> Result<Vec<ToolHit>, PinError> {
+    let mut hits = Vec::new();
+    for start in assigned_values(text, RUNNER_OPTION) {
+        let Some(value) = plain_value_pattern().captures(&text[start..]) else {
+            let line = text[..start].matches('\n').count() + 1;
+            return Err(PinError(format!(
+                "{file}:{line}: {RUNNER_OPTION} is an expression, which upgrade cannot move, and the render would pin the runner it gives: \
+                 remove the line, so the runner has the version of the package, or write the version as plain text"
+            )));
+        };
+        if let Some(version) = value.get(1) {
+            hits.push(ToolHit {
+                version: start + version.start()..start + version.end(),
+            });
+        }
+    }
+    Ok(hits)
+}
+
+/// The runner versions the config's text sets with `options.runnerVersion`, which move with the other pins. Empty when it leaves the
+/// option unset.
+///
+/// # Errors
+/// Returns an error that names the line when the option is set to an expression rather than a plain version.
+pub fn runner_options(text: &str, file: &str) -> Result<Vec<String>, PinError> {
+    Ok(runner_option_hits(text, file)?
+        .into_iter()
+        .map(|hit| text[hit.version].to_owned())
+        .collect())
+}
+
+/// The config text with every runner version it sets moved to `version`.
+fn moved_runner_options(text: &str, file: &str, version: &str) -> Result<String, PinError> {
+    let mut moved = text.to_owned();
+    // From the last to the first, so the spans before it still hold.
+    for hit in runner_option_hits(text, file)?.into_iter().rev() {
+        moved.replace_range(hit.version, version);
+    }
+    Ok(moved)
+}
+
 fn check_next(next: &NewPins) -> Result<(), PinError> {
     if crate::semver::parse_semver(next.version).is_none() {
         return Err(PinError(format!(
@@ -292,7 +350,7 @@ pub fn moved_imports(text: &str, next: &NewPins) -> Result<Option<(String, usize
 /// Rewrites both files in memory first, and writes either only when both rewrites worked.
 ///
 /// # Errors
-/// Returns an error when the next version or checksum is invalid, either file is missing or unreadable, the config has no or more than one package amends line, `.mise.toml` has no or more than one runner entry, or a file cannot be written.
+/// Returns an error when the next version or checksum is invalid, either file is missing or unreadable, the config has no or more than one package amends line, `.mise.toml` has no or more than one runner entry, the config sets `runnerVersion` to an expression, or a file cannot be written.
 pub fn write_pins(root: &Path, config: &str, next: &NewPins) -> Result<(), PinError> {
     check_next(next)?;
     let pkl = read_text(root, config)?;
@@ -300,7 +358,7 @@ pub fn write_pins(root: &Path, config: &str, next: &NewPins) -> Result<(), PinEr
     only_amends(&pkl, config)?;
     let tool = tool_match(&mise)?;
     let version = next.version;
-    let new_pkl = moved_config(&pkl, next);
+    let new_pkl = moved_config(&moved_runner_options(&pkl, config, version)?, next);
     let new_mise = format!(
         "{}{version}{}",
         &mise[..tool.version.start],
@@ -896,6 +954,106 @@ mod tests {
         let text =
             "import \"package://example.com/other@1.0.0#/X.pkl\"\nimport \"../pkl/Config.pkl\"\n";
         assert_eq!(moved_imports(text, &next("0.2.0", &h('c'))).unwrap(), None);
+    }
+
+    fn with_options(v: &str, sum: &str, options: &str) -> String {
+        format!("{}\n\n{options}\n", amends(v, Some(sum)))
+    }
+
+    #[test]
+    fn a_runner_version_set_in_the_config_moves_with_the_other_pins() {
+        let cases = [
+            (
+                "options {\n  runnerVersion = \"0.1.0\"\n}",
+                "options {\n  runnerVersion = \"0.2.0\"\n}",
+            ),
+            // One that had already drifted from the package comes back to it.
+            (
+                "options { runnerVersion = \"0.0.9\"; skills = false }",
+                "options { runnerVersion = \"0.2.0\"; skills = false }",
+            ),
+            (
+                "options { runnerVersion=\"0.1.0\"}",
+                "options { runnerVersion=\"0.2.0\"}",
+            ),
+            (
+                "options {\n  runnerVersion =\n    \"0.1.0\" // why\n}",
+                "options {\n  runnerVersion =\n    \"0.2.0\" // why\n}",
+            ),
+            (
+                "options {\r\n  runnerVersion = \"0.1.0\"\r\n}",
+                "options {\r\n  runnerVersion = \"0.2.0\"\r\n}",
+            ),
+            (
+                "options {\n  runnerVersion = \"0.1.0\" /* why */\n}",
+                "options {\n  runnerVersion = \"0.2.0\" /* why */\n}",
+            ),
+            (
+                "a { runnerVersion = \"0.1.0-rc.10\" }\nb { runnerVersion = \"0.1.0\" }",
+                "a { runnerVersion = \"0.2.0\" }\nb { runnerVersion = \"0.2.0\" }",
+            ),
+        ];
+        for (before, after) in cases {
+            let dir = tempfile::tempdir().unwrap();
+            put(
+                dir.path(),
+                "scaffold.pkl",
+                &with_options("0.1.0", &h('a'), before),
+            );
+            put(
+                dir.path(),
+                MISE_CONFIG,
+                &format!("[tools]\n\"{RUNNER_TOOL}\" = \"0.1.0\"\n"),
+            );
+            write(dir.path(), "0.2.0", &h('b')).unwrap();
+            assert_eq!(
+                get(dir.path(), "scaffold.pkl"),
+                with_options("0.2.0", &h('b'), after),
+                "{before}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_runner_version_that_is_not_set_leaves_the_text_as_it_is() {
+        for text in [
+            "options { runnerVersion = null }",
+            "options {\n  // runnerVersion = \"0.1.0\"\n}",
+            "note = \"runnerVersion = \\\"0.1.0\\\"\"",
+            "options { myrunnerVersion = \"0.1.0\" }",
+            "options {}",
+        ] {
+            assert_eq!(runner_options(text, "scaffold.pkl"), Ok(vec![]), "{text}");
+        }
+    }
+
+    #[test]
+    fn a_runner_version_that_is_an_expression_is_refused_by_its_line_and_nothing_is_written() {
+        for value in [
+            "read(\"env:RUNNER\")",
+            "\"0.1.\\(patch)\"",
+            "\"0.1\" + \".0\"",
+            "#\"0.1.0\"#",
+            "\"\"\"\n0.1.0\n\"\"\"",
+            "nullable",
+        ] {
+            let dir = tempfile::tempdir().unwrap();
+            let pkl = with_options(
+                "0.1.0",
+                &h('a'),
+                &format!("options {{\n  runnerVersion = {value}\n}}"),
+            );
+            let mise = format!("[tools]\n\"{RUNNER_TOOL}\" = \"0.1.0\"\n");
+            put(dir.path(), "scaffold.pkl", &pkl);
+            put(dir.path(), MISE_CONFIG, &mise);
+            let message = write(dir.path(), "0.2.0", &h('b')).unwrap_err().to_string();
+            assert!(
+                message.starts_with("scaffold.pkl:4: runnerVersion is an expression"),
+                "{value}: {message}"
+            );
+            assert_eq!(get(dir.path(), "scaffold.pkl"), pkl);
+            assert_eq!(get(dir.path(), MISE_CONFIG), mise);
+        }
     }
 
     #[test]

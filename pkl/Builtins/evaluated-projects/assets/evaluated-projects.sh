@@ -27,7 +27,7 @@
 #
 # Env:  GH_TOKEN, GH_REPO              a token that may write issues, and owner/name (required)
 #       FORCE=true                     run although this quarter has its report (a run by hand)
-#       DRY_RUN=true                   print the report, write nothing
+#       DRY_RUN=true or 1              print the report, write nothing; a value it does not know stops the run
 #       PRIORITY_FIELD_ID, EFFORT_FIELD_ID  numeric ids of the organisation's issue fields (optional)
 #       TODAY                          YYYY-MM-DD, for the tests
 # Exit: 0 when every tracked project was compared, 1 when one could not be read, a table is malformed or a write failed (the report is
@@ -43,6 +43,12 @@ for tool in gh git jq curl awk; do
   command -v "$tool" > /dev/null || { echo "::error::$tool is needed" >&2; exit 2; }
 done
 [ -n "${GH_REPO:-}" ] || { echo "::error::GH_REPO is needed" >&2; exit 2; }
+# A dry run that is misspelt must not write, so a value that is neither on nor off is refused.
+case "${DRY_RUN:-false}" in
+  true | 1) dry_run=true ;;
+  false | 0) dry_run=false ;;
+  *) echo "::error::DRY_RUN is '$DRY_RUN'; use true or false" >&2; exit 2 ;;
+esac
 
 today="${TODAY:-$(date -u +%Y-%m-%d)}"
 month="${today#*-}"
@@ -335,7 +341,7 @@ render_report > "$tmp/report.md"
 status=0
 [ "$problems" -eq 0 ] || status=1
 open="$(jq -r --arg m "$marker " 'select(.bot and .state == "open" and (.body | startswith($m))) | .number' "$tmp/issues.jsonl" | head -n 1)"
-if [ "${DRY_RUN:-false}" = true ]; then
+if [ "$dry_run" = true ]; then
   [ "$changed" -eq 0 ] || cat "$tmp/report.md"
 elif [ "$changed" -gt 0 ]; then
   if [ -n "$open" ]; then update_report "$open" || status=1; else create_report || status=1; fi

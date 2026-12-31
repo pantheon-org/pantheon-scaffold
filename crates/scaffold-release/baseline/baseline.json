@@ -2472,7 +2472,7 @@
    ".github/scripts/coderabbit-access-issue.sh 755 0ec0aaca0b3981b3b9e0552400516293c244ba245db63c4e4b7abb309f4ef120",
    ".github/scripts/ctxharness-file-issues.sh 755 c66a3027ea458ce30fb52c5b54a5b6273ffc036ce4d28bb525fb555ec7e609ff",
    ".github/scripts/ctxharness-report.sh 755 8062b4b3ed9426cf29aabb4ddbc163cc6109d5577b9d83365f82ba5e0d620b4a",
-   ".github/scripts/evaluated-projects.sh 755 26b9ed09b3e85ba449548b13f6f3c67207ccbae5577ed569002b222281c6ac09",
+   ".github/scripts/evaluated-projects.sh 755 f1b205b051f62274a6099b8a5a0ad4f7c691f137a6ee67de45333c24b51af246",
    ".github/scripts/issue-review-apply.sh 755 12458c53943f499e91dcc9fb6219f0274d0421ea366f30ebaec26761e591ad66",
    ".github/scripts/issue-review-model.sh 755 51093bd21705bb559528750c8113ece0ff2c0d389212663851f65229f9c4e289",
    ".github/scripts/issue-review-prompt.sh 755 9f6f136a8dfa1f0ac929f4da61b9e4b79e60e8425da637533531b3106fb5c4e5",
@@ -2525,7 +2525,7 @@
    ".release-please-manifest.json 644 b9c66e0126774ab9fa34536f15972438356e7035724a2c0f0ca3b125967e6399",
    ".rumdl.toml 644 39671d5669de7634568b7877f296f90629936662c2e1a6f892a7f591ea358599",
    ".scaffold/agent-policy.conf 644 d0b64b50e2753b82e29febec792c0e9fe389b9f2e0d4a36f20db36aead635c8d",
-   ".scaffold/manifest.json 644 e55ae141a992a8f22e7a2d3ace32122f2a4526a23f70453008dccce0401867f5",
+   ".scaffold/manifest.json 644 5e2dbdf46d795d4a6f5e4a6c7e5622eabaffeb1761d5381072b83cc748af280b",
    ".scaffold/mise/.mise/locks/npm-aislop/0.25.1~47cfe087/aube-lock.yaml 644 90e7a18e3ade11343df490b581048c914a9709211253cfa86f6d89ea16ff7714",
    ".scaffold/mise/.mise/locks/npm-aislop/0.25.1~47cfe087/package.json 644 987bb409e3bc7434bbb7617a6a3fad115c55a1d4888ee2191c3e76b2e799fdc9",
    ".scaffold/mise/.mise/locks/npm-ctxharness/0.6.0/aube-lock.yaml 644 9675b75663801eac3573b2460c4e261f6067c0fb0c77b6f0eb42e0c3895176f6",
@@ -2544,7 +2544,7 @@
    "site/src/content.config.mjs 644 dc4de4b405d0d1f43b4351dc76b0024f0f33e5d8149fff4559fd39e43efa4a8a",
    "tests/shell/test_helper.bash 644 af95ae690867649a835f2761674e17a9986298a5a3a3f25a62af5e79380f33a6"
   ],
-  "manifest": "e55ae141a992a8f22e7a2d3ace32122f2a4526a23f70453008dccce0401867f5"
+  "manifest": "5e2dbdf46d795d4a6f5e4a6c7e5622eabaffeb1761d5381072b83cc748af280b"
  },
  "w-hk-and-mise": {
   "codes": [

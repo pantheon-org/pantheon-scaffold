@@ -52,9 +52,9 @@ fn setup(checksums: Option<String>) -> Setup {
     let bin = tempfile::tempdir().unwrap();
     std::fs::write(bin.path().join("calls"), "").unwrap();
     // A fake pkl: it records the file it was asked about and what that file said, and prints an empty contract, or fails with
-    // PKL_FAIL as its message.
+    // PKL_FAIL as its message. With PKL_REFUSES it fails when that text is one of its arguments.
     let pkl = format!(
-        "#!/bin/sh\nfor last; do :; done\necho \"pkl $*\" >> \"{calls}\"\ncat \"$last\" >> \"{calls}.pkl\"\nif [ -n \"$PKL_FAIL\" ]; then echo \"$PKL_FAIL\" >&2; exit 1; fi\nif [ -n \"$PKL_CATALOG\" ]; then case \"$*\" in *'renderValue(catalog)'*) cat \"$PKL_CATALOG\"; exit 0;; *'renderValue(catalog.builtins'*) echo '[\"hk\",\"biome\"]'; exit 0;; *) echo \"$PKL_CONTRACT\"; exit 0;; esac; fi\necho '{{}}'\n",
+        "#!/bin/sh\nfor last; do :; done\necho \"pkl $*\" >> \"{calls}\"\ncat \"$last\" >> \"{calls}.pkl\"\nif [ -n \"$PKL_FAIL\" ]; then echo \"$PKL_FAIL\" >&2; exit 1; fi\nfor arg; do if [ -n \"$PKL_REFUSES\" ] && [ \"$arg\" = \"$PKL_REFUSES\" ]; then echo \"refused: $arg\" >&2; exit 1; fi; done\nif [ -n \"$PKL_CATALOG\" ]; then case \"$*\" in *'renderValue(catalog)'*) cat \"$PKL_CATALOG\"; exit 0;; *'renderValue(catalog.builtins'*) echo '[\"hk\",\"biome\"]'; exit 0;; *) echo \"$PKL_CONTRACT\"; exit 0;; esac; fi\necho '{{}}'\n",
         calls = bin.path().join("calls").display()
     );
     let pkl_path = bin.path().join("pkl");
@@ -246,6 +246,65 @@ fn a_config_that_the_new_package_cannot_evaluate_stops_the_upgrade_before_anythi
         s.calls()
     );
     assert!(!s.repo.path().join(".pkl-gen/lock").exists());
+}
+
+/// Moves the config of the default setup to `.scaffold/config.pkl`, with a Preset beside it, and returns the text of the Preset.
+fn config_in_folder(s: &Setup) -> String {
+    let preset = preset_text("0.1.0", &h('a'));
+    std::fs::create_dir_all(s.repo.path().join(".scaffold/presets")).unwrap();
+    std::fs::rename(
+        s.repo.path().join("scaffold.pkl"),
+        s.repo.path().join(".scaffold/config.pkl"),
+    )
+    .unwrap();
+    std::fs::write(s.repo.path().join(".scaffold/presets/ci.pkl"), &preset).unwrap();
+    preset
+}
+
+#[test]
+fn a_config_in_a_folder_that_the_files_in_the_root_make_wrong_is_refused_and_the_pins_are_put_back()
+{
+    let s = setup(default_checksums());
+    let preset = config_in_folder(&s);
+    std::fs::write(s.repo.path().join(".coderabbit.yaml"), "reviews: {}\n").unwrap();
+    let r = s.run(
+        &["upgrade", "0.2.0", "--root", &s.root()],
+        &[("PKL_REFUSES", "scaffold.coderabbitYaml=true")],
+    );
+    assert_eq!(r.code, 1, "{}", r.out);
+    assert!(
+        r.err.starts_with(
+            ".scaffold/config.pkl does not evaluate with 0.2.0, so nothing was changed:\n"
+        ),
+        "{}",
+        r.err
+    );
+    assert_eq!(s.get(".scaffold/config.pkl"), amends("0.1.0", &h('a')));
+    assert_eq!(s.get(".scaffold/presets/ci.pkl"), preset);
+    assert_eq!(s.get(".mise.toml"), mise_toml("0.1.0"));
+    assert!(
+        s.calls().iter().all(|c| !c.starts_with("mise")),
+        "mise must not run: {:?}",
+        s.calls()
+    );
+}
+
+#[test]
+fn a_config_in_a_folder_that_needs_the_renovate_file_in_the_root_is_accepted() {
+    let s = setup(default_checksums());
+    config_in_folder(&s);
+    std::fs::create_dir_all(s.repo.path().join(".github")).unwrap();
+    std::fs::write(s.repo.path().join(".github/renovate.json5"), "{}\n").unwrap();
+    let r = s.run(
+        &["upgrade", "0.2.0", "--root", &s.root()],
+        &[("PKL_REFUSES", "scaffold.renovateConfig=")],
+    );
+    assert_eq!(r.code, 0, "{}", r.err);
+    assert_eq!(
+        s.get(".scaffold/presets/ci.pkl"),
+        preset_text("0.2.0", &h('c'))
+    );
+    assert_eq!(s.get(".mise.toml"), mise_toml("0.2.0"));
 }
 
 #[test]

@@ -59,11 +59,12 @@ pub trait Deps {
     /// Returns an error when `cmd` is empty or the program cannot be started.
     fn exec(&self, cmd: &[&str], cwd: &Path) -> Result<i32, String>;
     /// Evaluates a config with pkl and says what went wrong when it cannot be evaluated. The result is not looked at: only whether
-    /// the config, with its imports and Presets, evaluates against its package.
+    /// the config, with its imports and Presets, evaluates against its package. pkl runs in `root`, as it does for `render`, because the
+    /// `auto` options look there for the files of the repository.
     ///
     /// # Errors
     /// Returns the pkl error message when the config cannot be evaluated.
-    fn evaluate(&self, config: &Path) -> Result<(), String>;
+    fn evaluate(&self, config: &Path, root: &Path) -> Result<(), String>;
     /// The contract the config in the repository at `root` gives with the package it pins now, which a downgrade reads for the moves it
     /// has to undo.
     ///
@@ -143,9 +144,8 @@ impl Deps for SystemDeps {
         Ok(status.code().unwrap_or(-1))
     }
 
-    fn evaluate(&self, config: &Path) -> Result<(), String> {
-        let folder = config.parent().unwrap_or_else(|| Path::new("."));
-        crate::pkl::eval_contract_json(config, folder, &self.eval)
+    fn evaluate(&self, config: &Path, root: &Path) -> Result<(), String> {
+        crate::pkl::eval_contract_json(config, root, &self.eval)
             .map(|_| ())
             .map_err(|e| e.to_string())
     }
@@ -630,7 +630,7 @@ fn move_pins_and_refresh_mise(
     }
     // The config and its Presets are evaluated as they now read, before mise does anything. A Preset that the new package no longer
     // fits (a workflow or job it names is gone) fails here with the message of its helper, and the caller puts every file back.
-    deps.evaluate(&root.join(config)).map_err(|message| {
+    deps.evaluate(&root.join(config), root).map_err(|message| {
         UpgradeError(format!(
             "{config} does not evaluate with {version}, so nothing was changed:\n{}",
             message.trim_end()
@@ -772,6 +772,8 @@ mod tests {
         evaluate_error: Option<String>,
         /// The file each evaluation was asked about, with its text at that moment.
         evaluated: RefCell<Vec<(std::path::PathBuf, String)>>,
+        /// The folder the last evaluation was told to run in.
+        evaluated_in: RefCell<Option<PathBuf>>,
         /// What a test wants to see of the repository at the moment of each evaluation.
         look: Option<Box<dyn Fn() -> String>>,
         looked: RefCell<Vec<String>>,
@@ -824,7 +826,8 @@ mod tests {
             Ok(self.exits.get(&line).copied().unwrap_or(0))
         }
 
-        fn evaluate(&self, config: &Path) -> Result<(), String> {
+        fn evaluate(&self, config: &Path, root: &Path) -> Result<(), String> {
+            *self.evaluated_in.borrow_mut() = Some(root.to_owned());
             self.calls.borrow_mut().push(format!(
                 "evaluate {}",
                 config.file_name().unwrap().to_string_lossy()
@@ -1384,6 +1387,7 @@ mod tests {
             f.evaluated.borrow()[0].0,
             dir.path().join("conf/scaffold.pkl")
         );
+        assert_eq!(f.evaluated_in.borrow().as_deref(), Some(dir.path()));
         assert_eq!(
             get(dir.path(), "conf/presets/ci.pkl"),
             preset_text("0.2.0", &h('c'))
@@ -1473,7 +1477,7 @@ mod tests {
                 fn exec(&self, _: &[&str], _: &Path) -> Result<i32, String> {
                     Ok(0)
                 }
-                fn evaluate(&self, _: &Path) -> Result<(), String> {
+                fn evaluate(&self, _: &Path, _: &Path) -> Result<(), String> {
                     Ok(())
                 }
                 fn contract(&self, _: &Path, _: &Path) -> Result<Contract, String> {
@@ -2298,8 +2302,8 @@ mod tests {
             }
             Ok(code)
         }
-        fn evaluate(&self, config: &Path) -> Result<(), String> {
-            self.fake.evaluate(config)
+        fn evaluate(&self, config: &Path, root: &Path) -> Result<(), String> {
+            self.fake.evaluate(config, root)
         }
         fn contract(&self, config: &Path, root: &Path) -> Result<Contract, String> {
             self.fake.contract(config, root)
@@ -2629,7 +2633,7 @@ mod tests {
     }
 
     #[test]
-    fn the_system_evaluate_runs_pkl_in_the_folder_of_the_config_and_says_what_pkl_said_when_it_fails()
+    fn the_system_evaluate_runs_pkl_in_the_root_of_the_repository_and_says_what_pkl_said_when_it_fails()
      {
         let dir = tempfile::tempdir().unwrap();
         let log = dir.path().join("log");
@@ -2641,10 +2645,8 @@ mod tests {
                 log.display()
             ),
         );
-        let conf = dir.path().join("conf");
-        std::fs::create_dir(&conf).unwrap();
-        let config = conf.join("scaffold.pkl");
-        std::fs::write(&config, "amends \"x\"\n").unwrap();
+        put(dir.path(), ".scaffold/config.pkl", "amends \"x\"\n");
+        let config = dir.path().join(".scaffold/config.pkl");
         let eval = |fail: Option<&str>| crate::pkl::EvalOptions {
             binary: pkl.clone(),
             attempts: 1,
@@ -2657,16 +2659,16 @@ mod tests {
             eval: eval(None),
             ..SystemDeps::default()
         };
-        assert_eq!(ok.evaluate(&config), Ok(()));
+        assert_eq!(ok.evaluate(&config, dir.path()), Ok(()));
         assert_eq!(
             std::fs::read_to_string(&log).unwrap().trim(),
-            conf.canonicalize().unwrap().display().to_string()
+            dir.path().canonicalize().unwrap().display().to_string()
         );
         let broken = SystemDeps {
             eval: eval(Some("preset: step \"x\" does not exist")),
             ..SystemDeps::default()
         };
-        let error = broken.evaluate(&config).unwrap_err();
+        let error = broken.evaluate(&config, dir.path()).unwrap_err();
         assert!(error.starts_with("pkl eval failed (exit 1)"), "{error}");
         assert!(
             error.contains("preset: step \"x\" does not exist"),

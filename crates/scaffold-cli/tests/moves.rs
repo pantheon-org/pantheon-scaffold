@@ -187,7 +187,10 @@ fn an_upgrade_dry_run_prints_the_plan_of_the_new_runner_and_writes_nothing() {
     assert!(s.has("deny.toml") && !s.has(".scaffold/deny.toml"));
     // The copy is evaluated with the options of this command line, and `mise` is told to trust its folder.
     let calls = |name: &str| std::fs::read_to_string(s.bin.path().join(name)).unwrap();
-    assert!(calls("pkl.calls").contains("--cache-dir /tmp/preview-cache"));
+    // The first call is the evaluation of the copy. Later ones, for the list of Builtins, name the cache folder whatever the plan does.
+    let evaluated = calls("pkl.calls");
+    let first = evaluated.lines().next().unwrap();
+    assert!(first.contains("--cache-dir /tmp/preview-cache"), "{first}");
     let render = calls("mise.calls");
     let (trusted, args) = render.trim().split_once(' ').unwrap();
     assert!(

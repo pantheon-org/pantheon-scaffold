@@ -1,6 +1,6 @@
 # ADR-0052: Mutate the pushed diff on main and the full set nightly in shards
 
-- **Status:** Accepted
+- **Status:** Superseded by [ADR-0103](0103-run-the-nightly-mutant-set-in-twelve-shards-of-at-most-90-minutes.md) (the number of shards and their time limit; the pushed diff on `main`, the nightly full set and the one open issue stand)
 - **Date:** 2026-12-18
 - **Provenance:** Recommended in the answer to spike [#524](https://github.com/pantheon-org/pantheon-scaffold/issues/524) and filed as [#591](https://github.com/pantheon-org/pantheon-scaffold/issues/591). thoroc accepted the recommendation, the issue and the plan for it on 2026-12-18, and chose three details in the same session: survivors from the first full run are fixed in the pull request that brings in the nightly run, a nightly run that stays red adds to one open issue, and a push with no usable base commit skips mutation.
 

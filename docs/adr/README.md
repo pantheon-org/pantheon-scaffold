@@ -70,7 +70,7 @@ Where the other kinds of record live:
 | [0049](0049-detect-per-repo-files-that-duplicate-a-builtin.md) | Detect per-repo files that duplicate a Builtin | Accepted | 2026-12-18 |
 | [0050](0050-build-release-binaries-on-the-release-pull-request-not-on-every-pull-request.md) | Build the release binaries on the release pull request, not on every pull request | Proposed | 2026-12-18 |
 | [0051](0051-record-the-builtin-behind-each-file-in-the-manifest.md) | Record the Builtin behind each file in the manifest | Proposed | 2026-12-18 |
-| [0052](0052-mutate-the-pushed-diff-on-main-and-the-full-set-nightly-in-shards.md) | Mutate the pushed diff on main and the full set nightly in shards | Accepted | 2026-12-18 |
+| [0052](0052-mutate-the-pushed-diff-on-main-and-the-full-set-nightly-in-shards.md) | Mutate the pushed diff on main and the full set nightly in shards | Superseded | 2026-12-18 |
 | [0053](0053-run-renovate-in-full-mode-and-pin-its-dashboard.md) | Run Renovate in full mode and pin its Dependency Dashboard | Accepted | 2026-12-19 |
 | [0054](0054-re-run-a-cancelled-bump-check-once-with-the-workflow-token.md) | Re-run a cancelled bump check once, with the workflow token | Accepted | 2026-12-19 |
 | [0055](0055-read-the-executable-mode-from-the-git-index-on-windows.md) | Read the executable mode from the git index on Windows | Proposed | 2026-12-19 |
@@ -121,3 +121,4 @@ Where the other kinds of record live:
 | [0100](0100-require-a-reason-for-each-local-file-in-a-repository-that-opts-in.md) | Require a reason for each local file in a repository that opts in | Proposed | 2026-12-29 |
 | [0101](0101-report-the-tool-of-every-builtin-and-offer-the-preferred-one-first.md) | Report the tool of every Builtin and offer the preferred one first | Proposed | 2026-12-29 |
 | [0102](0102-ask-for-a-reason-for-local-files-at-adoption-and-warn-where-the-option-is-unset.md) | Ask for a reason for local files at adoption, and warn where the option is unset | Proposed | 2026-12-30 |
+| [0103](0103-run-the-nightly-mutant-set-in-twelve-shards-of-at-most-90-minutes.md) | Run the nightly mutant set in twelve shards of at most 90 minutes | Accepted | 2026-12-30 |

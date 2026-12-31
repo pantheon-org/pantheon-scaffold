@@ -94,7 +94,7 @@ It renders:
 | `.mise.toml` | the tasks `site:install`, `site:build` and `site:preview`, with Astro's telemetry switched off |
 | `.github/workflows/repo-pages.yml` | the [`pages` workflow](workflow-layer.md#the-pages-builtin), set to run those tasks and publish `site/dist` |
 
-All of them are the scaffold's: change the options and render, not the files. With `options.biome` the hook step leaves them alone. With `options.markdownlint` the seeded tasks skip `site/`.
+All of them are the scaffold's: change the options and render, not the files. With `options.biome` the hook step leaves them alone, as it does every file the scaffold owns. With `options.markdownlint` the seeded tasks skip `site/`.
 
 The versions move with the scaffold: `upgrade` brings the ones a release was tested with, and Renovate is off for the two package files. The packages are build tools; the site is static files.
 

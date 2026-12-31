@@ -16,6 +16,7 @@ One entry per cause, ordered by the first time this repository met it. Search by
 - [`docs/adr/README.md` has no row for an ADR because the index mirrors only the status word](#docsadrreadmemd-has-no-row-for-an-adr-because-the-index-mirrors-only-the-status-word)
 - [`Docs drift` names `.opencode/plugins/handover/README.md: mise.toml` after an unrelated `mise.toml` change](#docs-drift-names-opencodepluginshandoverreadmemd-misetoml-after-an-unrelated-misetoml-change)
 - [`could not fetch skill` fails `mise install --locked`](#could-not-fetch-skill-fails-mise-install---locked)
+- [`which is neither in the new pkl/Pins.pkl nor in main's file`, green on a re-run](#which-is-neither-in-the-new-pklpinspkl-nor-in-mains-file-green-on-a-re-run)
 
 ## `.rumdl.toml was edited by hand since the last render`
 
@@ -124,3 +125,12 @@ One entry per cause, ordered by the first time this repository met it. Search by
 - **Fix:** `skills.fetch = false` under `[settings]` in `mise.toml`. If the line is there and the error is back, check that the job reads that file. A 5xx on a tool's own release download is a different failure, and this setting does not help with it.
 - **Verify:** with an empty `MISE_DATA_DIR` and `MISE_CACHE_DIR`, `mise -v install --locked usage` prints no line with `SKILL.md`.
 - **Seen:** 25-12-2026 and 26-12-2026, #932.
+
+## `which is neither in the new pkl/Pins.pkl nor in main's file`, green on a re-run
+
+- **Where:** the `Test` step of `Build, test, lint`, test `pin_update_collect what_the_collect_script_writes_the_apply_script_accepts_and_applies`. Any script with `set -o pipefail` can fail the same way.
+- **Error:** `refused: <path> uses the commit <sha>, which is neither in the new pkl/Pins.pkl nor in main's file`, although the commit is in the file.
+- **Cause:** `printf '%s\n' "$list" | grep -q ...` under `pipefail`. `grep -q` leaves at its first match, the writer gets `SIGPIPE`, and the pipeline reports 141. It is a race on a short list and happens every time on a list larger than the pipe holds.
+- **Fix:** `grep -q ... <<< "$list"`, or `grep -q ... < <(command)`.
+- **Verify:** `mise run lint:shell` reports no SC2337 (ShellCheck 0.12.0 or later).
+- **Seen:** 26-12-2026, #908; fixed by #933.

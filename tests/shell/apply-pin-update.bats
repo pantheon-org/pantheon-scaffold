@@ -175,3 +175,28 @@ action_main() {
   [ "$status" -eq 1 ]
   assert_output_has "$path is not a file that main's manifest lists as owned"
 }
+
+# The next two give a list larger than a pipe holds: a `printf | grep -q` under pipefail misjudged it every time (issue #933).
+@test "apply-pin-update: refuses a link listed first in a tar of very many members" {
+  local real
+  real="$(command -v tar)"
+  echo "$NEW" > pkl/Pins.pkl
+  make_tar
+  stub tar "if [ \"\$1\" = -tvf ]; then awk 'BEGIN { print \"lrwxr-xr-x link\"; for (i = 0; i < 200000; i++) print \"-rw-r--r-- file\" }'; else exec '$real' \"\$@\"; fi"
+  run bash "$SCRIPTS/apply-pin-update.sh" "$TAR" "$SHA" "$OUT"
+  [ "$status" -eq 1 ]
+  assert_output_has "refused: the tar holds a member that is not a regular file or a directory"
+}
+
+@test "apply-pin-update: accepts a commit that is in a very long Pins.pkl" {
+  local path=.github/actions/mitts/action.yml filler
+  filler="$(awk 'BEGIN { for (i = 0; i < 8000; i++) printf "p%d { sha = \"3%039d\"; version = \"v1.0.0\" }\n", i, i }')"
+  write_file pkl/Pins.pkl "$OLD"$'\n'"$filler"
+  action_main "$path" "{\"files\":{\"$path\":{\"class\":\"owned\",\"hash\":null}}}"
+  write_file pkl/Pins.pkl "$NEW"$'\n'"$filler"
+  sed -i.bak 's/1\{40\} # v1.0.0/2222222222222222222222222222222222222222 # v1.1.0/' "$path" && rm "$path.bak"
+  make_tar
+  run bash "$SCRIPTS/apply-pin-update.sh" "$TAR" "$SHA" "$OUT"
+  [ "$status" -eq 0 ]
+  assert_output_has "applied 2 file(s)"
+}

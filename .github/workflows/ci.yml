@@ -78,7 +78,7 @@ jobs:
           PR_AUTHOR: ${{ github.event.pull_request.user.login }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          if gh api "repos/$REPO/issues/$PR_NUMBER/labels" --jq '.[].name' | grep -qx docs-not-needed; then
+          if grep -qx docs-not-needed < <(gh api "repos/$REPO/issues/$PR_NUMBER/labels" --jq '.[].name'); then
             export DOCS_NOT_NEEDED_LABEL=true
           fi
           bash .github/scripts/check-docs-drift.sh "$BASE_SHA"
@@ -352,7 +352,7 @@ jobs:
           if [ -z "$BASE_SHA" ] || ! git cat-file -e "$BASE_SHA^{commit}" 2> /dev/null; then
             echo "run=false" >> "$GITHUB_OUTPUT"
             echo "No base commit to compare with: mutation testing is skipped here; the mutation workflow runs the full set nightly." >> "$GITHUB_STEP_SUMMARY"
-          elif git diff --name-only "$BASE_SHA"...HEAD -- crates/scaffold-core/src crates/scaffold-cli/src crates/scaffold-release/src .cargo/mutants.toml | grep -q .; then
+          elif [ -n "$(git diff --name-only "$BASE_SHA"...HEAD -- crates/scaffold-core/src crates/scaffold-cli/src crates/scaffold-release/src .cargo/mutants.toml)" ]; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
             echo "run=false" >> "$GITHUB_OUTPUT"

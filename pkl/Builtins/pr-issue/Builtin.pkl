@@ -92,7 +92,7 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
             ["PR_NUMBER"] = "${{ github.event.pull_request.number }}"
           }
           run = #"""
-            if gh api "repos/$REPO/issues/$PR_NUMBER/labels" --jq '.[].name' | grep -qx no-issue-needed; then
+            if grep -qx no-issue-needed < <(gh api "repos/$REPO/issues/$PR_NUMBER/labels" --jq '.[].name'); then
               echo "no-issue-needed=true" >> "$GITHUB_OUTPUT"
             fi\#n
             """#

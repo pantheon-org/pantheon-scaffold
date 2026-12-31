@@ -174,3 +174,21 @@ outputs() { sed -n "s/^$1=//p" "$GITHUB_OUTPUT"; }
   [ "$(outputs binary)" = true ]
   [ "$(outputs rust)" = true ]
 }
+
+# A list larger than a pipe holds: a `printf | grep -q` under pipefail lost its early match every time (issue #933).
+@test "changed-paths: a match at the start of a very long list is still found" {
+  local blob long
+  write_file Cargo.toml
+  blob="$(git hash-object -w Cargo.toml)"
+  git update-index --add --cacheinfo "100644,$blob,Cargo.toml"
+  long="$(printf 'd%.0s' {1..200})"
+  awk -v blob="$blob" -v long="$long" 'BEGIN { for (i = 1; i <= 2000; i++) printf "100644 %s\tdocs/%s/%d.md\n", blob, long, i }' |
+    git update-index --index-info
+  git commit -q -m large
+  run bash "$SCRIPTS/changed-paths.sh" "$base"
+  [ "$status" -eq 0 ]
+  [ "$(outputs code)" = true ]
+  [ "$(outputs rust)" = true ]
+  [ "$(outputs deps)" = true ]
+  [ "$(outputs release)" = true ]
+}

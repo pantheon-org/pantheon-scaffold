@@ -2446,7 +2446,7 @@
    ".github/labels.retired.txt 644 9d24b5bb2bf59535917bcb0dafebd2c7c44ece5bf90ed2cf980fe4f707a94296",
    ".github/labels.txt 644 7bc7d55b40288b923abe13f84f1480908c0109c87aca5612b5d75b41d20637ef",
    ".github/pull_request_template.md 644 4db19c029dd44117b930ee619afdeb3e6c5167ef808396fe3fa1084d16549bbc",
-   ".github/renovate.json5 644 769d5e050da37f648e93437ce705b971d63c50a76d2f79b85c6d592471552260",
+   ".github/renovate.json5 644 770b26704513d70287c9a9ceb0436f8ac8b6547a2f5079960b3abe57902bc52e",
    ".github/scripts/agent-policy-approve.sh 755 aad1a8326d79ba22d7fa35ac6b52c633f1a18b692f537e4dc28d5894496ab913",
    ".github/scripts/agent-policy-gate.sh 755 54ac1e0eefd028187f8995af27a6ce000b4454221537a2ad92b251f3664fdfcf",
    ".github/scripts/auto-rebase.sh 755 57c1b45cb78e8c45a357e26d7407029ce102523be6c62a52672aa13ead4eb0e5",
@@ -2525,7 +2525,7 @@
    ".release-please-manifest.json 644 b9c66e0126774ab9fa34536f15972438356e7035724a2c0f0ca3b125967e6399",
    ".rumdl.toml 644 39671d5669de7634568b7877f296f90629936662c2e1a6f892a7f591ea358599",
    ".scaffold/agent-policy.conf 644 d0b64b50e2753b82e29febec792c0e9fe389b9f2e0d4a36f20db36aead635c8d",
-   ".scaffold/manifest.json 644 1a95b0fbf8cae124227aaf2037b92895fd08b59171399f558470f57ea1c94509",
+   ".scaffold/manifest.json 644 383276af5f7c7b4fd6a4d5507aeb1d009f651ae6480aa4a45cbb2769705cb604",
    ".scaffold/mise/.mise/locks/npm-aislop/0.25.1~47cfe087/aube-lock.yaml 644 90e7a18e3ade11343df490b581048c914a9709211253cfa86f6d89ea16ff7714",
    ".scaffold/mise/.mise/locks/npm-aislop/0.25.1~47cfe087/package.json 644 987bb409e3bc7434bbb7617a6a3fad115c55a1d4888ee2191c3e76b2e799fdc9",
    ".scaffold/mise/.mise/locks/npm-ctxharness/0.6.0/aube-lock.yaml 644 9675b75663801eac3573b2460c4e261f6067c0fb0c77b6f0eb42e0c3895176f6",
@@ -2544,7 +2544,7 @@
    "site/src/content.config.mjs 644 dc4de4b405d0d1f43b4351dc76b0024f0f33e5d8149fff4559fd39e43efa4a8a",
    "tests/shell/test_helper.bash 644 af95ae690867649a835f2761674e17a9986298a5a3a3f25a62af5e79380f33a6"
   ],
-  "manifest": "1a95b0fbf8cae124227aaf2037b92895fd08b59171399f558470f57ea1c94509"
+  "manifest": "383276af5f7c7b4fd6a4d5507aeb1d009f651ae6480aa4a45cbb2769705cb604"
  },
  "w-hk-and-mise": {
   "codes": [

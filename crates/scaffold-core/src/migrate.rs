@@ -102,6 +102,12 @@ impl Report {
             .collect()
     }
 
+    /// Where the disk and git hold the file the report names `path`: its retired path until the write moves it.
+    #[must_use]
+    pub fn held_at<'a>(&'a self, path: &'a str) -> &'a str {
+        self.moved.get(path).map_or(path, String::as_str)
+    }
+
     /// The files a write may overwrite: identical as YAML, different as text. Nothing else that exists is ever overwritten.
     pub fn adopt(&self) -> BTreeSet<String> {
         self.entries
@@ -433,8 +439,8 @@ pub fn verbatim_presets_of(
         .into_iter()
         .filter(|e| keep.contains(&e.path))
     {
-        let at = report.moved.get(&entry.path).unwrap_or(&entry.path);
-        let abs = resolve_inside(root, at).map_err(|e| MigrateError(e.to_string()))?;
+        let abs = resolve_inside(root, report.held_at(&entry.path))
+            .map_err(|e| MigrateError(e.to_string()))?;
         let text = std::fs::read(&abs)
             .map_err(|e| MigrateError(format!("{} cannot be read: {e}", entry.path)))
             .and_then(|bytes| {

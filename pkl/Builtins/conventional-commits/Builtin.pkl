@@ -26,9 +26,12 @@ function workflow(opts: Config.Options): Workflows.Workflow =
       }
     }
     permissions = new Mapping {}
+    // release-please pushes its branch and edits the description at once, so `synchronize` and `edited` start two runs. A
+    // cancelled run stays on the commit, and GitHub counts it for the required check when its check suite is the newer one
+    // (#1155). A bot's runs are never cancelled, as in `pr-issue`; a person's pull request still cancels the older run.
     concurrency = new Mapping {
       ["group"] = "${{ github.workflow }}-${{ github.event.pull_request.number }}"
-      ["cancel-in-progress"] = true
+      ["cancel-in-progress"] = "${{ github.event.pull_request.user.type != 'Bot' }}"
     }
     jobs {
       ["title"] {

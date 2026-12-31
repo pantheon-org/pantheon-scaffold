@@ -569,7 +569,7 @@
     },
     ".github/workflows/pr-conventional-commits.yml": {
       "class": "owned",
-      "hash": "d06c0764aa2954de8aea1d9f2b6bf5e89f244bb7c6bc866b0f979b7737ff7325",
+      "hash": "f603955c86252750f55b483bf0849cc2dd198be1e198268c67e306137137c97b",
       "builtins": [
         "conventional-commits"
       ]

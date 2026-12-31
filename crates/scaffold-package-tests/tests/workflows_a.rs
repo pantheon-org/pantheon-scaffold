@@ -9,8 +9,8 @@ use scaffold_package_tests::pkg::{
     without_release_checks_gate, without_retired_labels_path, workflow_path,
 };
 use scaffold_package_tests::presence::{COMPOSITION, eval_config, render as render_composition};
-use scaffold_package_tests::{compare_directives, compare_workflows, parse_toml};
-use serde_json::Value;
+use scaffold_package_tests::{compare_directives, compare_workflows, parse_toml, parse_yaml};
+use serde_json::{Value, json};
 use std::sync::LazyLock;
 
 static CONTRACT: LazyLock<Value> = LazyLock::new(|| render("workflows-a"));
@@ -98,6 +98,18 @@ fn the_one_per_file_ignore_in_the_rendered_rumdl_toml_is_for_the_pull_request_te
     assert!(file(&CONTRACT, ".github/pull_request_template.md").is_object());
 }
 
+/// The one line of `pr-conventional-commits.yml` that differs from the pinned pantheon-adr copy on purpose: the copy cancels
+/// every older run, the package never cancels one on a bot's pull request (#1155).
+const TITLE_CANCEL: &str =
+    "  cancel-in-progress: ${{ github.event.pull_request.user.type != 'Bot' }}\n";
+const UPSTREAM_TITLE_CANCEL: &str = "  cancel-in-progress: true\n";
+
+/// The title workflow with that line as the pinned copy has it, so the rest of the file is still compared.
+fn with_upstream_cancel(text: &str) -> String {
+    assert_eq!(text.matches(TITLE_CANCEL).count(), 1, "{text}");
+    text.replace(TITLE_CANCEL, UPSTREAM_TITLE_CANCEL)
+}
+
 /// The three tests the TypeScript generated for each of the six workflows.
 macro_rules! workflow {
     ($module:ident, $name:expr) => {
@@ -106,10 +118,10 @@ macro_rules! workflow {
 
             #[test]
             fn yml_equals_the_pinned_pantheon_adr_copy_under_the_p1_rule() {
-                let candidate = if $name == "sync-labels" {
-                    without_retired_labels_path(&as_pinned($name))
-                } else {
-                    as_pinned($name)
+                let candidate = match $name {
+                    "sync-labels" => without_retired_labels_path(&as_pinned($name)),
+                    "conventional-commits" => with_upstream_cancel(&as_pinned($name)),
+                    _ => as_pinned($name),
                 };
                 let candidate = with_root_config_paths(&without_path_policy(
                     &without_release_checks_gate(&candidate),
@@ -452,7 +464,7 @@ fn the_option_selects_pull_request_target_and_the_render_is_the_pantheon_adr_wor
  {
     let text = title_workflow(TARGET);
     assert_eq!(text, rendered("conventional-commits"));
-    let text = ungrouped(&text);
+    let text = with_upstream_cancel(&ungrouped(&text));
     let result = compare_workflows(&upstream("conventional-commits"), &text).unwrap();
     assert!(result.equal, "{:?}", result.differences);
     assert_eq!(
@@ -467,6 +479,26 @@ fn the_event_changes_the_trigger_and_the_header_and_nothing_in_the_job() {
     let target = title_workflow(TARGET);
     assert_ne!(default, target);
     assert_eq!(jobs_of(&default), jobs_of(&target));
+}
+
+/// release-please pushes its branch and edits the description at once, so `synchronize` and `edited` start two runs. A
+/// cancelled run stays on the commit, and GitHub counts it for the required check when its check suite is the newer one
+/// (#1155). A person's pull request still cancels the older run, whose title may be stale.
+#[test]
+fn runs_on_a_bot_pull_request_are_never_cancelled() {
+    for event in ["pull_request", "pull_request_target"] {
+        let text = title_workflow(&format!("conventionalCommitsEvent = \"{event}\""));
+        let workflow = parse_yaml(&text).expect("the workflow parses");
+        assert!(workflow["on"].get(event).is_some(), "{text}");
+        assert_eq!(
+            workflow["concurrency"],
+            json!({
+                "group": "${{ github.workflow }}-${{ github.event.pull_request.number }}",
+                "cancel-in-progress": "${{ github.event.pull_request.user.type != 'Bot' }}"
+            }),
+            "{event}"
+        );
+    }
 }
 
 #[test]

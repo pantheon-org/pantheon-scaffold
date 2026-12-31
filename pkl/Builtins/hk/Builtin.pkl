@@ -8,12 +8,6 @@ import "../../Tools.pkl"
 import "../../Presence.pkl"
 import "../Shared.pkl"
 import "../rust-complexity/Builtin.pkl" as rustComplexity
-import "../astro-site/Builtin.pkl" as astroSite
-
-/// The `exclude` line of the `biome` step in a repository with the `astro-site` builtin: its files are the scaffold's, so a repository's own
-/// Biome rules must not ask for an edit in one.
-local function biomeExclude(site: Boolean): String =
-  if (site) "\n        exclude = List(\(astroSite.lintedFiles.map((p) -> "\"\(p)\"").join(", ")))" else ""
 
 /// Whether the pre-commit hook runs `rustfmt`, the `rumdl` step, the `markdownlint` step, the `biome` step, `no-cache-files`,
 /// `conflict-markers` or `actionlint`.
@@ -45,6 +39,7 @@ local function preCommitStep(
     """
         ["markdownlint"] {
             glob = List("*.md")
+            exclude = List(\(GenFiles.ownedMarkdown))
             check = "markdownlint-cli2 {{files}}"
             fix = "markdownlint-cli2 --fix {{files}}"
         }
@@ -53,7 +48,8 @@ local function preCommitStep(
   else if (name == "biome" && present["biome"])
     """
         ["biome"] {
-            glob = List("*.js", "*.jsx", "*.ts", "*.tsx", "*.mjs", "*.cjs", "*.json", "*.jsonc")\(biomeExclude(present["astro-site"]))
+            glob = List("*.js", "*.jsx", "*.ts", "*.tsx", "*.mjs", "*.cjs", "*.json", "*.jsonc")
+            exclude = List(\(GenFiles.ownedScripts))
             check = "biome check {{files}}"
             fix = "biome check --write {{files}}"
         }

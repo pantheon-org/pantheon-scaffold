@@ -196,7 +196,7 @@ script names a tool outside its comments whose builtin is not an owner.
 | `zizmor` | `zizmor` | the local `zizmor` command in the workflow header |
 | `rumdl` | `rumdl` | the `rumdl` hook step and the `lint` tasks |
 | `markdownlint` | `markdownlint` | the `markdownlint` hook step and the `lint` tasks, instead of rumdl's (`options.markdownlint`) |
-| `biome` | `biome` | the `biome` hook step (`options.biome`) |
+| `biome` | `biome` | the `biome` hook step (`options.biome`), which leaves the owned files and the manifest alone |
 | `bats` | `shell-scripts` | the `test:shell` task (`options.shellScripts`) |
 | `cucumber-js` | `bdd` | the `test:bdd` task of a TypeScript repository, pinned with the `node` it runs on (`options.bdd`) |
 | `agnix` | `agnix` | the local run of the agnix scripts |

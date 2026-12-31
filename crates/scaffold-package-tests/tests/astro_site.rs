@@ -400,7 +400,7 @@ fn the_biome_hook_step_leaves_the_rendered_files_to_the_scaffold() {
             "{path} is not excluded"
         );
     }
-    assert!(!content(&render("biome = true"), HK_SHARED).contains("exclude"));
+    assert!(!content(&render("biome = true"), HK_SHARED).contains("\"site/"));
 }
 
 #[test]

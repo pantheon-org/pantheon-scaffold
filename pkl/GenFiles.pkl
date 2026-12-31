@@ -7,6 +7,12 @@ import "Pins.pkl"
 
 typealias FileClass = "owned"|"seed"|"external"
 
+/// Stands in a hook step's file list for the files of the render that the scaffold owns and whose name a tool of that step would rewrite.
+/// `Config.pkl` replaces it with their quoted paths after every Preset has applied, so a file a Preset adds is left alone too (#886).
+const ownedScripts: String = "__SCAFFOLD_OWNED_SCRIPTS__"
+/// `ownedScripts`, for Markdown.
+const ownedMarkdown: String = "__SCAFFOLD_OWNED_MARKDOWN__"
+
 open class GenFile {
   /// owned: rewritten by the runner and refused if hand-edited. seed: written once.
   /// external: listed but never written, hashed or deleted (for example mise.lock).

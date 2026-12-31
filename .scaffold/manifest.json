@@ -366,7 +366,7 @@
     },
     ".github/scripts/evaluated-projects.sh": {
       "class": "owned",
-      "hash": "26b9ed09b3e85ba449548b13f6f3c67207ccbae5577ed569002b222281c6ac09",
+      "hash": "f1b205b051f62274a6099b8a5a0ad4f7c691f137a6ee67de45333c24b51af246",
       "builtins": [
         "evaluated-projects"
       ]

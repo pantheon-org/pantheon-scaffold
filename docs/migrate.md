@@ -153,6 +153,8 @@ release    .github/release-please-config.json gets release-type node: it is set 
 |---|---|
 | No type is set, the config is not the repository's own, no `--binary`, and the root `Cargo.toml` holds a version in `[package]` | Set `"release-type": "rust"` for the `.` package |
 | The same, with the version only in `[workspace.package]` (a virtual workspace, which the `rust` type cannot bump) | Add `{"type": "toml", "path": "Cargo.toml", "jsonpath": "$.workspace.package.version"}` to `extra-files` of the `.` package |
+| No type is set, the config is not the repository's own, no `--binary`, and the root `package.json` holds a `version` | Set `"release-type": "node"` for the `.` package, and `seedReleaseType = "node"` in the options of the scaffold config: without it `release-automerge` refuses a release pull request that changes `package.json` ([adopting.md](adopting.md)) |
+| The same, and the root `Cargo.toml` also holds a version in `[package]`, whose line names the `rust` type (a package has one type) | Add `{"type": "json", "path": "package.json", "jsonpath": "$.version"}` to `extra-files` of the `.` package |
 | No `--binary`, and a workflow with no release-please step runs on `push: tags:` | release-please creates the tag and a published release, so a step that creates the release again fails: upload to that release instead |
 | `changelog.d/`, `.changeset/`, `.changes/` or `newsfragments/` is a folder | release-please also writes `CHANGELOG.md`: drop the fragment tool, or set `"skip-changelog": true` |
 

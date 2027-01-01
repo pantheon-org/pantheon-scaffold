@@ -61,6 +61,8 @@ pub struct History {
     /// The section of the root `Cargo.toml` that holds a version, read on its own and not through `version_file`, which stops
     /// at a `package.json`.
     pub cargo_section: Option<CargoSection>,
+    /// The root `package.json` holds a version, semantic or not.
+    pub package_json_version: bool,
     /// The workflows that run on a tag push and are not release-please's own, in file name order.
     pub tag_workflows: Vec<String>,
     /// The changelog-fragment folders the repository has, in the order of [`FRAGMENT_DIRS`].
@@ -112,6 +114,7 @@ pub fn detect(root: &Path) -> History {
         manifest: held(root, MANIFEST, ROOT_MANIFEST),
         config: held(root, CONFIG, ROOT_CONFIG),
         cargo_section: cargo_section(root),
+        package_json_version: read_version(root, "package.json").is_some(),
         tag_workflows: tag_workflows(root),
         fragment_dirs: FRAGMENT_DIRS
             .iter()
@@ -135,16 +138,19 @@ impl History {
         }
     }
 
-    /// The `migrate` warnings for release behaviour the seeds would change, each with its fix: a `Cargo.toml` version that
-    /// `simple` would not bump, a workflow that would create the release again, and a second tool that writes the changelog.
+    /// The `migrate` warnings for release behaviour the seeds would change, each with its fix: a `Cargo.toml` or
+    /// `package.json` version that `simple` would not bump, a workflow that would create the release again, and a second tool that writes the changelog.
     /// Nothing is seeded to avoid them (docs/migrate.md, "The release history").
     #[must_use]
     pub fn release_warnings(&self, shape: ReleaseShape) -> Vec<String> {
         let mut lines = Vec::new();
         match shape {
             ReleaseShape::Published => {
-                if let Some(section) = self.unbumped_cargo_section() {
-                    lines.push(cargo_line(section));
+                if self.seeds_simple() {
+                    lines.extend(self.cargo_section.map(cargo_line));
+                    if self.package_json_version {
+                        lines.push(package_json_line(self.cargo_section));
+                    }
                 }
                 lines.extend(self.tag_workflows.iter().map(|path| tag_line(path)));
             }
@@ -154,12 +160,9 @@ impl History {
         lines
     }
 
-    /// The `Cargo.toml` section that would keep its version, when `simple` is what the config gets.
-    fn unbumped_cargo_section(&self) -> Option<CargoSection> {
-        if self.config.is_some() || self.release_type.is_some() {
-            return None;
-        }
-        self.cargo_section
+    /// Whether `simple` is what the config gets: the repository has no config of its own and sets no type.
+    fn seeds_simple(&self) -> bool {
+        self.config.is_none() && self.release_type.is_none()
     }
 
     fn seed_version(&self, report: &mut Vec<String>) -> Option<String> {
@@ -277,6 +280,22 @@ fn cargo_line(section: CargoSection) -> String {
     };
     format!(
         "{CONFIG} gets release-type simple, which does not bump the version in Cargo.toml {name}. Fix: after --write, {fix} {RELEASE_HISTORY_DOC}"
+    )
+}
+
+/// A package has one release type: beside a crate the `Cargo.toml` line already names `rust`, so `package.json` is bumped as
+/// an extra file instead.
+fn package_json_line(cargo: Option<CargoSection>) -> String {
+    let fix = match cargo {
+        Some(CargoSection::Package) => {
+            "add {\"type\": \"json\", \"path\": \"package.json\", \"jsonpath\": \"$.version\"} to \"extra-files\" of the \".\" package"
+        }
+        Some(CargoSection::WorkspacePackage) | None => {
+            "set \"release-type\": \"node\" for the \".\" package, and seedReleaseType = \"node\" in the scaffold config so release-automerge accepts package.json"
+        }
+    };
+    format!(
+        "{CONFIG} gets release-type simple, which does not bump the version in package.json. Fix: after --write, {fix} {RELEASE_HISTORY_DOC}"
     )
 }
 
@@ -783,6 +802,8 @@ mod tests {
     }
 
     const PACKAGE_LINE: &str = ".github/release-please-config.json gets release-type simple, which does not bump the version in Cargo.toml [package]. Fix: after --write, set \"release-type\": \"rust\" for the \".\" package (docs/migrate.md#the-release-history)";
+    const NODE_LINE: &str = ".github/release-please-config.json gets release-type simple, which does not bump the version in package.json. Fix: after --write, set \"release-type\": \"node\" for the \".\" package, and seedReleaseType = \"node\" in the scaffold config so release-automerge accepts package.json (docs/migrate.md#the-release-history)";
+    const PACKAGE_JSON_EXTRA_LINE: &str = ".github/release-please-config.json gets release-type simple, which does not bump the version in package.json. Fix: after --write, add {\"type\": \"json\", \"path\": \"package.json\", \"jsonpath\": \"$.version\"} to \"extra-files\" of the \".\" package (docs/migrate.md#the-release-history)";
     const WORKSPACE_LINE: &str = ".github/release-please-config.json gets release-type simple, which does not bump the version in Cargo.toml [workspace.package]. Fix: after --write, add {\"type\": \"toml\", \"path\": \"Cargo.toml\", \"jsonpath\": \"$.workspace.package.version\"} to \"extra-files\" of the \".\" package (docs/migrate.md#the-release-history)";
     const TAG_WORKFLOW: &str = "name: Release\non:\n  push:\n    tags: [\"v*\"]\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - run: gh release create \"$GITHUB_REF_NAME\"\n";
 
@@ -832,7 +853,69 @@ mod tests {
             "Cargo.toml",
             "[workspace.package]\nversion = \"1.0.0\"\n",
         );
-        assert_eq!(published(dir.path()), vec![WORKSPACE_LINE.to_owned()]);
+        assert_eq!(
+            published(dir.path()),
+            vec![WORKSPACE_LINE.to_owned(), NODE_LINE.to_owned()],
+            "the node type and an extra-files entry for Cargo.toml go together"
+        );
+    }
+
+    #[test]
+    fn a_package_json_version_that_simple_would_not_bump_is_warned_about_with_the_node_fix() {
+        let dir = tempfile::tempdir().unwrap();
+        put(
+            dir.path(),
+            "package.json",
+            "{\"name\": \"x\", \"version\": \"2.0.0\"}\n",
+        );
+        assert_eq!(published(dir.path()), vec![NODE_LINE.to_owned()]);
+    }
+
+    #[test]
+    fn beside_a_crate_the_package_json_fix_is_an_extra_file_because_the_type_is_then_rust() {
+        let dir = tempfile::tempdir().unwrap();
+        put(dir.path(), "package.json", "{\"version\": \"0.3.0\"}\n");
+        put(
+            dir.path(),
+            "Cargo.toml",
+            "[package]\nname = \"x\"\nversion = \"0.3.0\"\n",
+        );
+        assert_eq!(
+            published(dir.path()),
+            vec![PACKAGE_LINE.to_owned(), PACKAGE_JSON_EXTRA_LINE.to_owned()]
+        );
+    }
+
+    #[test]
+    fn no_package_json_warning_without_a_version_when_a_type_is_set_the_config_is_kept_or_the_shape_is_cargo_dist()
+     {
+        let versioned = "{\"version\": \"2.0.0\"}\n";
+        let dir = tempfile::tempdir().unwrap();
+        put(dir.path(), "package.json", "{\"private\": true}\n");
+        assert!(published(dir.path()).is_empty(), "there is no version");
+        let dir = tempfile::tempdir().unwrap();
+        put(dir.path(), "package.json", versioned);
+        put(
+            dir.path(),
+            workflow_path!("release-please.yml"),
+            NODE_WORKFLOW,
+        );
+        assert!(published(dir.path()).is_empty(), "a workflow sets the type");
+        let dir = tempfile::tempdir().unwrap();
+        put(dir.path(), "package.json", versioned);
+        put(dir.path(), CONFIG, "{\"release-type\": \"simple\"}\n");
+        assert!(
+            published(dir.path()).is_empty(),
+            "the config is the repository's own"
+        );
+        let dir = tempfile::tempdir().unwrap();
+        put(dir.path(), "package.json", versioned);
+        assert!(
+            detect(dir.path())
+                .release_warnings(ReleaseShape::CargoDist)
+                .is_empty(),
+            "the release is cargo-dist's"
+        );
     }
 
     #[test]

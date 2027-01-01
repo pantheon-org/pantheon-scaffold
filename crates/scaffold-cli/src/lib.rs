@@ -834,7 +834,7 @@ fn run_check(
     presets: &PresetInputs,
     io: &mut Io,
 ) -> Result<i32, String> {
-    use scaffold_core::check::{Reason, check};
+    use scaffold_core::check::check;
     let result = check(contract, &flags.root).map_err(|e| e.to_string())?;
     for path in &presets.listed {
         io.say(&format!("preset {path}"));
@@ -915,6 +915,14 @@ fn run_check(
         ));
         return Ok(EXIT_OK);
     }
+    say_drift(&result, io);
+    Ok(EXIT_DRIFT)
+}
+
+/// Lists the drifted files with their differences, and how to restore one that was edited.
+fn say_drift(result: &scaffold_core::check::Checked, io: &mut Io) {
+    use scaffold_core::check::Reason;
+
     let lines: Vec<String> = result
         .drift
         .iter()
@@ -938,7 +946,12 @@ fn run_check(
         result.checked,
         lines.join("\n")
     ));
-    Ok(EXIT_DRIFT)
+    // A plain render puts back a missing file or mode, and refuses to write over a file that was edited, so say how.
+    if result.drift.iter().any(|d| d.reason == Reason::Different) {
+        io.complain(
+            "a file marked different was changed after the render: `pantheon-scaffold render --force` restores it and drops the change. Keep a change you want in the scaffold config or a Preset",
+        );
+    }
 }
 
 /// Whether every workflow and script of the repository's own has the reason `options.localFiles` asks for; says what is missing.
@@ -1818,6 +1831,20 @@ mod tests {
         assert_eq!(code, EXIT_DRIFT);
         assert_eq!(out, "preset presets/ci.pkl\n");
         assert!(err.starts_with("drift in 1 of 1 owned file(s):"), "{err}");
+        assert!(
+            err.contains("`pantheon-scaffold render --force` restores"),
+            "{err}"
+        );
+    }
+
+    #[test]
+    fn check_does_not_ask_for_force_when_a_plain_render_restores_the_file() {
+        let project = preset_project(false);
+        in_project("render", &[], project.path());
+        std::fs::remove_file(project.path().join("a.txt")).expect("the test setup works");
+        let (code, _, err) = in_project("check", &[], project.path());
+        assert_eq!(code, EXIT_DRIFT);
+        assert!(!err.contains("--force"), "{err}");
     }
 
     #[test]

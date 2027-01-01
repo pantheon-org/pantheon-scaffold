@@ -56,6 +56,8 @@ pkl = "0.32.2"
 
 Always set `lockfile_platforms`. Without it mise locks every platform it knows, and for a platform with no runner it records some other file of the release as if it were one.
 
+Write the first `mise.lock` with the mise version the scaffold's workflows use, which is 2026.10.25 for this release. A newer mise can start the file in a format that version does not read, and CI then fails with `is not in the lockfile` although everything passes on your machine. If `mise --version` shows another version, run `mise x aqua:jdx/mise@2026.10.25 -- mise lock` in place of the first command below. Later runs of `mise lock`, and `upgrade`, keep the format of the file that is there, so any version will do.
+
 ```sh
 mise lock
 mise install --locked
@@ -393,6 +395,8 @@ mise x -- pantheon-scaffold upgrade NEWVERSION
 ```
 
 It verifies the new release's attestation first, then rewrites the `amends` line, **every import of the package**, and the runner pin in one step, runs `mise install` and `mise lock`, renders with the new runner, and runs `mise lock` again if the render changed `.mise.toml`. Success is the second command exiting 0, with the pins, the lock file and the rendered files updated; run `mise x -- pantheon-scaffold check` and expect exit 0, then commit. If `mise` fails before the render, everything is put back. If the final render is refused, the pins stay updated: fix what it reports and run `render` again.
+
+**A page of the documentation site keeps the text under its title ([#1151](https://github.com/pantheon-org/pantheon-scaffold/issues/1151)).** This reaches a repository with `options.astroSite`. In 0.13.6 a page with a `---` line straight after its title was published without the text up to the next `---`, and nothing failed. `site prepare` now writes that line in a form Astro does not take for front matter. You change nothing: the text is back at the first build after `upgrade`.
 
 **The `biome` and `markdownlint` hook steps leave the scaffold's files alone ([#886](https://github.com/pantheon-org/pantheon-scaffold/issues/886)).** This reaches a repository with `options.biome` or `options.markdownlint` on. Up to 0.13.6 the pre-commit hook could reformat a rendered file, such as `.claude/settings.json`, and `check` then exited 4. The steps in `.github/hk.shared.pkl` now exclude every owned file and `.scaffold/manifest.json`; your own files, seeded ones included, are still formatted. `upgrade` re-renders the steps. If a commit already holds a reformatted owned file, the render refuses to write over it: run `mise x -- pantheon-scaffold render --force`, which restores every owned file and drops hand edits to them, then commit. A `biome check --write` or `markdownlint-cli2 --fix` that you run yourself is not covered: leave the rendered files out in your own `biome.json` or markdownlint configuration.
 

@@ -173,8 +173,19 @@ impl Site {
 /// Builds the site on `runtime`, looks at the result, then breaks an anchor.
 fn builds_on(runtime: &str) {
     let site = Site::rendered(&format!("astroSite = new {{ runtime = \"{runtime}\" }}"));
+    put(
+        site.root(),
+        "docs/rules.md",
+        "# Rules\n\n---\n\nThe first section.\n\n---\n\nThe second section.\n",
+    );
+    commit_all(site.root(), "docs: add a page with rules");
     site.install(runtime);
     site.task("site:build").expect_ok("site:build");
+    let rules = site.built("rules/index.html");
+    assert!(
+        rules.contains("The first section.") && rules.contains("The second section."),
+        "the text between two rules is gone"
+    );
 
     let start = site.built("start/index.html");
     assert!(

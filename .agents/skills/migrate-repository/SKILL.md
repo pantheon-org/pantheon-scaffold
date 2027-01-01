@@ -95,6 +95,8 @@ Read the `orphaned` lines of the dry run first: each names a script or action th
 mise lock
 ```
 
+When the repository had no `mise.lock` before, write it with the mise version the rendered workflows name under `mise-action`, for example `mise x aqua:jdx/mise@2026.10.25 -- mise lock`. A newer mise can start the file in a format the workflows cannot read: CI then fails with `is not in the lockfile`, and nothing fails locally.
+
 Verify: the command exits 0 and prints the Presets proof for each kept file; `git status` lists `.scaffold/config.pkl`, the new files and `.scaffold/presets/`.
 
 ### 6. Findings to feed back

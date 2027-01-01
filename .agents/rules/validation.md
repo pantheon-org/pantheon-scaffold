@@ -14,6 +14,7 @@ bash .github/scripts/check-tools-freshness.sh
 bash .github/scripts/check-deny-due.sh
 bash .github/scripts/check-cli-reference.sh
 mise run lint:shell
+bash .github/scripts/check-builtin-asset-tests.sh
 mise run test:shell
 mise run test:handover
 mise run test:issue-session

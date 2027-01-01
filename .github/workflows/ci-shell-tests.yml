@@ -38,5 +38,7 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup-mise
       # check-inline-scripts.sh's tests need mikefarah yq v4 and jq, which GitHub-hosted runners have preinstalled.
+      - name: Check that each Builtin script has a bats test
+        run: bash .github/scripts/check-builtin-asset-tests.sh
       - name: Run the shell tests
         run: mise run test:shell

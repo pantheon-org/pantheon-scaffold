@@ -139,6 +139,7 @@ options {
     [".github/scripts/check-docs-drift.sh"] = "it reads this repository's map of pages to source (docs/docs-drift.md)"
     [".github/scripts/check-layout-move.sh"] = packageOnly
     [".github/scripts/check-links.sh"] = "it checks this repository's documentation pages with lychee"
+    [".github/scripts/check-builtin-asset-tests.sh"] = "it checks the Builtins under pkl/, which only this repository has"
     [".github/scripts/check-loosened-gates.sh"] = "it guards the mutant exclusions of this repository"
     [".github/scripts/check-not-doing.sh"] = "it runs scaffold-release, which consumers do not receive"
     [".github/scripts/check-readme-adoption.sh"] = "it checks what this repository's README says about its consumers"

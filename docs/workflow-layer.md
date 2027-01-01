@@ -442,6 +442,33 @@ A harness treats such a text as context, not as a gate, so an agent can still mi
 
 Checked by `crates/scaffold-package-tests/tests/scaffold_first.rs` and `pkl/Builtins/scaffold-first/tests/scaffold-first.feature`.
 
+## The rust-unused-deps Builtin
+
+`options.rustUnusedDeps` (`false` by default) fails CI on an unused Rust dependency (#424,
+[ADR-0105](adr/0105-check-unused-rust-dependencies-with-cargo-shear.md)). The `build-test` job of the Rust workflow installs
+[cargo-shear](https://github.com/Boshen/cargo-shear) from [the CI tool lock](#the-ci-tool-lock) and runs
+`cargo-shear --deny-warnings --locked` before Clippy. The job fails and names each:
+
+- dependency that no code uses, and unused `[workspace.dependencies]` entry;
+- dependency in the wrong table, such as one only tests use that is not a dev-dependency;
+- source file that no module links, and empty source file.
+
+cargo-shear reads the sources without building them, so it does not see a dependency that only a macro uses. Record such a
+dependency in the manifest, with a comment saying why:
+
+```toml
+[workspace.metadata.cargo-shear]
+ignored = ["crate-name"] # used only inside a macro
+```
+
+`ignored-paths` in the same table takes the globs of files that are unlinked on purpose. The same keys work under
+`[package.metadata.cargo-shear]`. To fix findings locally, run `cargo shear --fix` with the version in `pkl/Tools.pkl` and
+read the diff.
+
+Setting the option with another ecosystem is an error, and so is setting it while `options.without` leaves
+`rust-unused-deps` or `rust-ci` out. This repository turns it on in `.scaffold.pkl`. Checked by
+`crates/scaffold-package-tests/tests/rust_unused_deps.rs`.
+
 ## The rust-complexity Builtin
 
 `options.rustComplexity` (`false` by default) bounds the size and nesting of Rust functions with clippy's own complexity
@@ -857,9 +884,9 @@ Decision 74 settled how the four repositories differ, so these builtins take opt
 
 ### The CI tool lock
 
-The `aislop` and `ctxharness` jobs install their tool and Node with mise from `.scaffold/mise/`: `mise.toml`, `mise.lock` and the npm dependency graphs under `.mise/locks/`, apart from the repository's own mise config ([ADR-0093](adr/0093-install-the-ci-tools-from-one-mise-config.md), [#995](https://github.com/pantheon-org/pantheon-scaffold/issues/995)). Each job copies the folder to the runner's temporary folder, runs `mise install --locked node npm:<tool>` there, puts that Node on the `PATH` and runs that copy of the tool (`AISLOP_BIN`, `CTXHARNESS_BIN`). Both jobs can only read. `ctxharness` hands `comment.md` and `ctxharness-state/` to `ctxharness-report` as an artifact, kept one day and unpacked outside that job's checkout, so no installed package can change a script that runs with a write token. `mise.toml` excepts one release, `expo-doctor@1.20.6`, from mise's publisher trust policy; the ADR says what was checked.
+The `aislop` and `ctxharness` jobs install their tool and Node, and with `options.rustUnusedDeps` the Rust job installs cargo-shear alone, with mise from `.scaffold/mise/`: `mise.toml`, `mise.lock` and the npm dependency graphs under `.mise/locks/`, apart from the repository's own mise config ([ADR-0093](adr/0093-install-the-ci-tools-from-one-mise-config.md), [#995](https://github.com/pantheon-org/pantheon-scaffold/issues/995)). Each job copies the folder to the runner's temporary folder, runs `mise install --locked node npm:<tool>` there, puts that Node on the `PATH` and runs that copy of the tool (`AISLOP_BIN`, `CTXHARNESS_BIN`). Both jobs can only read. `ctxharness` hands `comment.md` and `ctxharness-state/` to `ctxharness-report` as an artifact, kept one day and unpacked outside that job's checkout, so no installed package can change a script that runs with a write token. `mise.toml` excepts one release, `expo-doctor@1.20.6`, from mise's publisher trust policy; the ADR says what was checked.
 
-The files are owned. Each Builtin declares its tool in `pkl/Builtins/<name>/CiTool.pkl`, with the tool's part of `mise.lock` and its dependency graph in `ci-tool/` beside it, and `pkl/Builtins/mise/Ci.pkl` composes `.scaffold/mise/` from the declarations of the Builtins that are present. It declares Node itself, for all of them. Renovate is turned off for the rendered copy. They render whether or not the `mise` Builtin is present, because the jobs that need them belong to other Builtins.
+The files are owned. Each Builtin declares its tool in `pkl/Builtins/<name>/CiTool.pkl`, with the tool's part of `mise.lock` and its dependency graph in `ci-tool/` beside it, and `pkl/Builtins/mise/Ci.pkl` composes `.scaffold/mise/` from the declarations of the Builtins that are present. It declares Node itself, for the tools that run on it; a tool with `node = false` needs none. Renovate is turned off for the rendered copy. They render whether or not the `mise` Builtin is present, because the jobs that need them belong to other Builtins.
 
 A Preset can add a tool, or replace one with its lock and graph, and then install it in a job of its own with `Ci.installSteps(tool, "VARIABLE")`:
 
@@ -869,7 +896,7 @@ import "package://…#/Builtins/mise/Ci.pkl"
 files = Ci.withTool(Builtins.toolingFiles(options), "my-tool", myTool)
 ```
 
-`myTool` is a `Ci.Tool`: `key` (`npm:<package>`), `bin`, `version`, `lock` (the `[[tools.…]]` blocks `mise lock` wrote) and `graph` (the graph's files, by name).
+`myTool` is a `Ci.Tool`: `key` (`npm:<package>`), `bin`, `version`, `lock` (the `[[tools.…]]` blocks `mise lock` wrote) and `graph` (the graph's files, by name). Set `node = false` for a tool that does not run on Node.
 
 To add a tool to the package, add a `CiTool.pkl` and its `ci-tool/` files to the Builtin; nothing else lists it. To move a tool, change its version in `pkl/Tools.pkl` (with its verified date), render, then lock a copy of the folder outside the checkout, from the repository root:
 

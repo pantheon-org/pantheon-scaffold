@@ -2494,7 +2494,7 @@
    ".github/workflows/ci-no-cache-files.yml 644 865092beddc4b4682a82dd5f90a253862897cd8b4100c779574dd0a3fd8f21a8",
    ".github/workflows/ci-reporter-worker.yml 644 2287c95e905d68de6f997018f24641ccb2d803dcb28adfb17908e59a561d2b0f",
    ".github/workflows/ci-shell-scripts.yml 644 d3a5d3f52f42377586a17cab57bdb1d72e1bfba36d3e8e62833fdf1794900719",
-   ".github/workflows/ci-testing.yml 644 ef06178974d29d48f6b0ffaedd1d36ba6e47a7188452ffb1ee3549be897d40d5",
+   ".github/workflows/ci-testing.yml 644 879e8844e196d9d72a34375599269eda6f172d63a0f7de5400a399b8fabcafde",
    ".github/workflows/pr-agent-policy-command.yml 644 a40b0cc60edd592bbaa171deb7ecffb266332bc7074d4974879d43163459c5b1",
    ".github/workflows/pr-agent-policy-trigger.yml 644 34a2f8de67da1aa2453a8a826554b4ec4801717de045a5fac204d90df7129cf3",
    ".github/workflows/pr-agent-policy.yml 644 86c37e87de5941bd935e118939b049ad0d79dd08c09ffc2fdce969ea22ad4efd",
@@ -2526,13 +2526,13 @@
    ".release-please-manifest.json 644 b9c66e0126774ab9fa34536f15972438356e7035724a2c0f0ca3b125967e6399",
    ".rumdl.toml 644 39671d5669de7634568b7877f296f90629936662c2e1a6f892a7f591ea358599",
    ".scaffold/agent-policy.conf 644 d0b64b50e2753b82e29febec792c0e9fe389b9f2e0d4a36f20db36aead635c8d",
-   ".scaffold/manifest.json 644 e94c75c8b51ea88366846873569ef3cd1e201583d7f4bf794edab460ec3a7b83",
+   ".scaffold/manifest.json 644 ab20bfa790986f67cb1f42dcc9e9ba3ddeb59203bafbc43514d193889d9bf94c",
    ".scaffold/mise/.mise/locks/npm-aislop/0.25.1~47cfe087/aube-lock.yaml 644 90e7a18e3ade11343df490b581048c914a9709211253cfa86f6d89ea16ff7714",
    ".scaffold/mise/.mise/locks/npm-aislop/0.25.1~47cfe087/package.json 644 987bb409e3bc7434bbb7617a6a3fad115c55a1d4888ee2191c3e76b2e799fdc9",
    ".scaffold/mise/.mise/locks/npm-ctxharness/0.6.0/aube-lock.yaml 644 9675b75663801eac3573b2460c4e261f6067c0fb0c77b6f0eb42e0c3895176f6",
    ".scaffold/mise/.mise/locks/npm-ctxharness/0.6.0/package.json 644 8e8e1b77cb2309f19feb0c42ed5809b767bab57e206e850e857e4ca166ff65b6",
-   ".scaffold/mise/mise.lock 644 3ba97a90df2225974f521907f97a547df7b461856c3cd59de3fa238faefc9a72",
-   ".scaffold/mise/mise.toml 644 07c20c9ff28f6e35d2c08d914f746c29f2153f1f8bb308c8102e6308e6875f2a",
+   ".scaffold/mise/mise.lock 644 c26f85e380c80a8f6141241ec37f0d156c6d48f866abc272a52111ff29c68a2c",
+   ".scaffold/mise/mise.toml 644 c2ec621ea6a850533705f7a74c6251477ae953b7b80b80398e0ba03d040d84e7",
    "SECURITY.md 644 129cf143fd6f8fa6efbb5e6d27e705d0a647dcace442d16e65b4289002ad6f96",
    "clippy.toml 644 1fe43a096bf1b011f0877c48f03b640ee4da76f988d2bf93bae5a259dedbbaab",
    "release-please-config.json 644 a55806ded9141ec0d51a7ef98be7c17a7265f0632ac762012f6a41d2899f07da",
@@ -2545,7 +2545,7 @@
    "site/src/content.config.mjs 644 dc4de4b405d0d1f43b4351dc76b0024f0f33e5d8149fff4559fd39e43efa4a8a",
    "tests/shell/test_helper.bash 644 af95ae690867649a835f2761674e17a9986298a5a3a3f25a62af5e79380f33a6"
   ],
-  "manifest": "e94c75c8b51ea88366846873569ef3cd1e201583d7f4bf794edab460ec3a7b83"
+  "manifest": "ab20bfa790986f67cb1f42dcc9e9ba3ddeb59203bafbc43514d193889d9bf94c"
  },
  "w-hk-and-mise": {
   "codes": [

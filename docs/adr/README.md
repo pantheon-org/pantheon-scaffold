@@ -123,3 +123,4 @@ Where the other kinds of record live:
 | [0102](0102-ask-for-a-reason-for-local-files-at-adoption-and-warn-where-the-option-is-unset.md) | Ask for a reason for local files at adoption, and warn where the option is unset | Proposed | 2026-12-30 |
 | [0103](0103-run-the-nightly-mutant-set-in-twelve-shards-of-at-most-90-minutes.md) | Run the nightly mutant set in twelve shards of at most 90 minutes | Accepted | 2026-12-30 |
 | [0104](0104-serve-several-projects-from-one-verifier-chosen-by-token-audience.md) | Serve several projects from one verifier, chosen by the token's audience | Proposed | 2027-01-01 |
+| [0105](0105-check-unused-rust-dependencies-with-cargo-shear.md) | Check unused Rust dependencies with cargo-shear | Proposed | 2027-01-01 |

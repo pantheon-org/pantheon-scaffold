@@ -201,7 +201,7 @@ impl Guards<'_> {
             return Err(self.fail("attestation", format!("checksums.txt: {e}")));
         }
         let text = String::from_utf8_lossy(&checksums).into_owned();
-        for entry in parse_checksums(&text).map_err(Failure::Other)? {
+        for entry in parse_checksums(&text).map_err(|e| Failure::Other(e.to_string()))? {
             if !info.assets.contains(&entry.name) {
                 return Err(self.fail(
                     "digests",
@@ -215,7 +215,8 @@ impl Guards<'_> {
                 .deps
                 .download_asset(tag, &entry.name)
                 .map_err(Failure::Other)?;
-            let listed = find_checksum(&text, &entry.name).map_err(Failure::Other)?;
+            let listed =
+                find_checksum(&text, &entry.name).map_err(|e| Failure::Other(e.to_string()))?;
             if sha256(&bytes) != listed {
                 return Err(self.fail(
                     "digests",

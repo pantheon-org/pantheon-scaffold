@@ -6,12 +6,51 @@ pub struct Checksum {
     pub name: String,
 }
 
+/// Why a checksums file could not be read or written.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum ChecksumError {
+    /// A non-blank line is not in `sha256sum` format.
+    NotAChecksumLine { line: String },
+    /// No line names the file.
+    NoChecksum { name: String },
+    /// More than one line names the file.
+    SeveralChecksums { name: String },
+    /// An entry's checksum is not 64 lowercase hex characters.
+    NotASha256 { sha256: String },
+    /// An entry's name is empty, holds a line break or has surrounding whitespace.
+    BadFileName { name: String },
+}
+
+impl std::fmt::Display for ChecksumError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::NotAChecksumLine { line } => write!(
+                f,
+                "{} is not a checksum line (expected sha256sum format)",
+                json(line)
+            ),
+            Self::NoChecksum { name } => {
+                write!(f, "no checksum for {name} in the release's checksums file")
+            }
+            Self::SeveralChecksums { name } => write!(
+                f,
+                "more than one checksum for {name} in the release's checksums file"
+            ),
+            Self::NotASha256 { sha256 } => write!(f, "{} is not a sha256", json(sha256)),
+            Self::BadFileName { name } => write!(f, "{} is not a valid file name", json(name)),
+        }
+    }
+}
+
+impl std::error::Error for ChecksumError {}
+
 /// Release assets are listed in sha256sum format: 64 hex characters, a space, an optional `*` binary marker, then the file
 /// name. A line that is not in that format is an error, never skipped.
 ///
 /// # Errors
 /// Returns an error when a non-blank line is not a valid sha256sum line.
-pub fn parse_checksums(text: &str) -> Result<Vec<Checksum>, String> {
+pub fn parse_checksums(text: &str) -> Result<Vec<Checksum>, ChecksumError> {
     // A name cannot hold a line break: JavaScript's `.` stops at \r,   and   as well as \n.
     static LINE: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
         regex::Regex::new(r"^([0-9a-f]{64}) [ *](\S[^\n\r\x{2028}\x{2029}]*)$").expect("valid")
@@ -22,10 +61,9 @@ pub fn parse_checksums(text: &str) -> Result<Vec<Checksum>, String> {
             continue;
         }
         let Some(m) = LINE.captures(line) else {
-            return Err(format!(
-                "{} is not a checksum line (expected sha256sum format)",
-                json(line)
-            ));
+            return Err(ChecksumError::NotAChecksumLine {
+                line: line.to_owned(),
+            });
         };
         out.push(Checksum {
             sha256: m[1].to_owned(),
@@ -43,16 +81,16 @@ fn json(text: &str) -> String {
 ///
 /// # Errors
 /// Returns an error when the checksums text is invalid, the named file has no checksum, or it has more than one.
-pub fn find_checksum(text: &str, name: &str) -> Result<String, String> {
+pub fn find_checksum(text: &str, name: &str) -> Result<String, ChecksumError> {
     let all = parse_checksums(text)?;
     let mut hits = all.iter().filter(|c| c.name == name);
     match (hits.next(), hits.next()) {
-        (None, _) => Err(format!(
-            "no checksum for {name} in the release's checksums file"
-        )),
-        (Some(_), Some(_)) => Err(format!(
-            "more than one checksum for {name} in the release's checksums file"
-        )),
+        (None, _) => Err(ChecksumError::NoChecksum {
+            name: name.to_owned(),
+        }),
+        (Some(_), Some(_)) => Err(ChecksumError::SeveralChecksums {
+            name: name.to_owned(),
+        }),
         (Some(hit), None) => Ok(hit.sha256.clone()),
     }
 }
@@ -66,7 +104,7 @@ pub fn checksum_asset_url(base: &str, version: &str) -> String {
 ///
 /// # Errors
 /// Returns an error when an entry's checksum is not 64 lowercase hex characters or its name is empty, contains a line break, or has surrounding whitespace.
-pub fn format_checksums(list: &[Checksum]) -> Result<String, String> {
+pub fn format_checksums(list: &[Checksum]) -> Result<String, ChecksumError> {
     for c in list {
         if c.sha256.len() != 64
             || !c
@@ -74,10 +112,14 @@ pub fn format_checksums(list: &[Checksum]) -> Result<String, String> {
                 .bytes()
                 .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
         {
-            return Err(format!("{} is not a sha256", json(&c.sha256)));
+            return Err(ChecksumError::NotASha256 {
+                sha256: c.sha256.clone(),
+            });
         }
         if c.name.is_empty() || c.name.contains(['\n', '\r']) || c.name != c.name.trim() {
-            return Err(format!("{} is not a valid file name", json(&c.name)));
+            return Err(ChecksumError::BadFileName {
+                name: c.name.clone(),
+            });
         }
     }
     let mut sorted: Vec<&Checksum> = list.iter().collect();
@@ -128,7 +170,7 @@ mod tests {
 
     #[test]
     fn a_line_that_is_not_a_sha256sum_line_is_an_error_never_skipped() {
-        let message = |text: &str| parse_checksums(text).unwrap_err();
+        let message = |text: &str| parse_checksums(text).unwrap_err().to_string();
         assert_eq!(
             message("nonsense\n"),
             "\"nonsense\" is not a checksum line (expected sha256sum format)"
@@ -171,14 +213,21 @@ mod tests {
 
     #[test]
     fn a_missing_name_and_a_repeated_name_are_both_errors() {
+        let missing = find_checksum(&format!("{}  one\n", h('a')), "two").unwrap_err();
+        assert_eq!(missing, ChecksumError::NoChecksum { name: "two".into() });
         assert_eq!(
-            find_checksum(&format!("{}  one\n", h('a')), "two"),
-            Err("no checksum for two in the release's checksums file".to_owned())
+            missing.to_string(),
+            "no checksum for two in the release's checksums file"
         );
         let twice = format!("{}  one\n{}  one\n", h('a'), h('b'));
+        let repeated = find_checksum(&twice, "one").unwrap_err();
         assert_eq!(
-            find_checksum(&twice, "one"),
-            Err("more than one checksum for one in the release's checksums file".to_owned())
+            repeated,
+            ChecksumError::SeveralChecksums { name: "one".into() }
+        );
+        assert_eq!(
+            repeated.to_string(),
+            "more than one checksum for one in the release's checksums file"
         );
     }
 
@@ -188,6 +237,7 @@ mod tests {
         assert!(
             find_checksum(&text, "one")
                 .unwrap_err()
+                .to_string()
                 .contains("not a checksum line")
         );
     }
@@ -243,10 +293,14 @@ mod tests {
             sha256: "abc".into(),
             name: "x".into(),
         };
+        let error = format_checksums(&[bad_sum]).unwrap_err();
         assert_eq!(
-            format_checksums(&[bad_sum]),
-            Err("\"abc\" is not a sha256".to_owned())
+            error,
+            ChecksumError::NotASha256 {
+                sha256: "abc".into()
+            }
         );
+        assert_eq!(error.to_string(), "\"abc\" is not a sha256");
         let upper = Checksum {
             sha256: "A".repeat(64),
             name: "x".into(),
@@ -257,7 +311,7 @@ mod tests {
                 sha256: h('a'),
                 name: name.into(),
             };
-            let message = format_checksums(&[bad]).unwrap_err();
+            let message = format_checksums(&[bad]).unwrap_err().to_string();
             assert!(
                 message.ends_with("is not a valid file name"),
                 "{name:?}: {message}"

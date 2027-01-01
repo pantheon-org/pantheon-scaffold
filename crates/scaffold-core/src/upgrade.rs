@@ -379,7 +379,8 @@ pub fn verified_checksum(
         deps.verify_attestation(&file, &signer)
             .map_err(|e| UpgradeError(format!("attestation check failed for {url}: {e}")))?;
     }
-    find_checksum(&text, &format!("pantheon-scaffold@{version}")).map_err(UpgradeError)
+    find_checksum(&text, &format!("pantheon-scaffold@{version}"))
+        .map_err(|e| UpgradeError(e.to_string()))
 }
 
 /// Upgrades the repository to `requested`: verifies the release checksum, moves the pins and the Presets that import the package, refreshes mise, and renders with the new runner unless `opts.no_render`.
@@ -501,7 +502,7 @@ pub fn upgrade(
 /// the root (`scaffold.pkl`, `.scaffold.pkl` or `.scaffold/config.pkl`, ADR-0062).
 fn config_name<'a>(root: &Path, opts: &'a UpgradeOptions) -> Result<&'a str, UpgradeError> {
     if let Some(config) = opts.config.as_deref() {
-        refuse_old_name(&root.join(config)).map_err(UpgradeError)?;
+        refuse_old_name(&root.join(config)).map_err(|e| UpgradeError(e.to_string()))?;
         return Ok(config);
     }
     crate::layout::find_config(root).map_err(|e| UpgradeError(e.to_string()))
@@ -509,7 +510,7 @@ fn config_name<'a>(root: &Path, opts: &'a UpgradeOptions) -> Result<&'a str, Upg
 
 /// Whether `to` is older or newer than `from`. Refuses the version already pinned, and an older one without `--force`.
 fn check_direction(to: &str, from: &str, force: bool) -> Result<Ordering, UpgradeError> {
-    match compare_semver(to, from).map_err(UpgradeError)? {
+    match compare_semver(to, from).map_err(|e| UpgradeError(e.to_string()))? {
         Ordering::Equal => Err(UpgradeError(format!("already at {to}"))),
         Ordering::Less if !force => Err(UpgradeError(format!(
             "{to} is older than {from}, which is pinned now (use --force to go back)"

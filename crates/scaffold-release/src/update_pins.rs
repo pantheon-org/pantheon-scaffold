@@ -174,7 +174,7 @@ fn check_pin(pin: &PinLine, api: &dyn PinApi) -> Result<Option<PinChange>, Strin
             "{action}: {shown} is not a version, the update will not guess"
         ));
     };
-    let newer = compare_semver(&latest, release).map_err(asked)?;
+    let newer = compare_semver(&latest, release).map_err(|e| asked(e.to_string()))?;
     if newer.is_le() {
         // Up to date (or the latest release is older): the pin must still be the commit of its recorded tag.
         let commit = api.tag_commit(&repo, &pin.version).map_err(asked)?;

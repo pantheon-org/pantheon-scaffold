@@ -4,7 +4,7 @@
 use std::fmt;
 use std::path::Path;
 
-use crate::config_name::refuse_old_name_in_root;
+use crate::config_name::{RenamedConfig, refuse_old_name_in_root};
 
 /// The places a config may live, relative to the root, in the order they are reported.
 pub const CONFIG_PATHS: [&str; 3] = ["scaffold.pkl", ".scaffold.pkl", ".scaffold/config.pkl"];
@@ -18,7 +18,7 @@ pub enum FindError {
     /// More than one place holds a file, named in [`CONFIG_PATHS`] order.
     Several(Vec<&'static str>),
     /// Only the config's pre-0.2.0 name is there.
-    Renamed(String),
+    Renamed(RenamedConfig),
 }
 
 impl fmt::Display for FindError {
@@ -33,12 +33,19 @@ impl fmt::Display for FindError {
                 "{} are all scaffold configs: keep one and delete the others",
                 listed(found)
             ),
-            Self::Renamed(message) => f.write_str(message),
+            Self::Renamed(cause) => cause.fmt(f),
         }
     }
 }
 
-impl std::error::Error for FindError {}
+impl std::error::Error for FindError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Renamed(cause) => Some(cause),
+            Self::Missing | Self::Several(_) => None,
+        }
+    }
+}
 
 /// The one config in `root`, as a path relative to it.
 ///
@@ -152,5 +159,14 @@ mod tests {
     fn the_old_name_beside_a_new_config_is_left_alone() {
         let dir = root_with(&["pantheon.pkl", ".scaffold.pkl"]);
         assert_eq!(find_config(dir.path()), Ok(".scaffold.pkl"));
+    }
+
+    #[test]
+    fn only_a_renamed_config_has_a_source() {
+        use std::error::Error as _;
+        let renamed = find_config(root_with(&["pantheon.pkl"]).path()).unwrap_err();
+        assert_eq!(renamed, FindError::Renamed(RenamedConfig));
+        assert_eq!(renamed.source().unwrap().to_string(), renamed.to_string());
+        assert!(FindError::Missing.source().is_none());
     }
 }

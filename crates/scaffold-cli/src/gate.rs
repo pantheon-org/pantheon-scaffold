@@ -19,7 +19,7 @@ pub(super) fn gate(
     use scaffold_core::preflight::{PreflightOptions, package_version_of, preflight};
     let known_bad = match package_version_of(contract.package_uri.as_deref()) {
         Err(message) => {
-            io.complain(&message);
+            io.complain(&message.to_string());
             return Ok(Gate::Stop(EXIT_ERROR));
         }
         // Only a package loaded by version can be on the list; a local package never is.

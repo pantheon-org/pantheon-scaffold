@@ -85,12 +85,10 @@ pub fn find(contract: &Contract, root: &Path) -> Vec<Duplicate> {
         return Vec::new();
     }
     let rendered: BTreeSet<&str> = contract.files.iter().map(|f| f.path.as_str()).collect();
-    own_workflows(root)
+    read_own_workflows(root)
         .into_iter()
-        .filter(|path| !rendered.contains(path.as_str()) && !ignored.contains(path.as_str()))
-        .filter_map(|path| {
-            let text = std::fs::read_to_string(root.join(&path)).ok()?;
-            let jobs = job_reads(&parse_yaml(&text).ok()?, root);
+        .filter(|own| !rendered.contains(own.path.as_str()) && !ignored.contains(own.path.as_str()))
+        .filter_map(|OwnWorkflow { path, jobs }| {
             let overlaps: Vec<Overlap> = tools
                 .iter()
                 .filter_map(|tool| overlap(tool, &jobs, contract))
@@ -309,6 +307,33 @@ pub(crate) fn own_workflows(root: &Path) -> Vec<String> {
     out
 }
 
+/// A workflow under `.github/workflows/` and what its jobs run.
+pub(crate) struct OwnWorkflow {
+    pub(crate) path: String,
+    jobs: Vec<(String, Reads)>,
+}
+
+impl OwnWorkflow {
+    /// Whether a job runs one of `commands` or uses one of `actions`.
+    pub(crate) fn runs(&self, commands: &[&str], actions: &[&str]) -> bool {
+        self.jobs
+            .iter()
+            .any(|(_, reads)| reads.runs(commands, actions))
+    }
+}
+
+/// Every workflow under `root` that parses, in path order.
+pub(crate) fn read_own_workflows(root: &Path) -> Vec<OwnWorkflow> {
+    own_workflows(root)
+        .into_iter()
+        .filter_map(|path| {
+            let text = std::fs::read_to_string(root.join(&path)).ok()?;
+            let jobs = job_reads(&parse_yaml(&text).ok()?, root);
+            Some(OwnWorkflow { path, jobs })
+        })
+        .collect()
+}
+
 /// What a workflow runs: the `uses:` values, and the `run:` text with the tasks and scripts it calls added.
 struct Reads {
     actions: Vec<String>,
@@ -337,6 +362,17 @@ impl Reads {
         reads.text.push_str(&called);
         reads.text = without_comments(&reads.text);
         reads
+    }
+
+    /// Whether one of `commands` or `actions` is among what is read.
+    fn runs<S: AsRef<str>>(&self, commands: &[S], actions: &[S]) -> bool {
+        actions.iter().any(|action| {
+            self.actions
+                .iter()
+                .any(|uses| uses_action(uses, action.as_ref()))
+        }) || commands
+            .iter()
+            .any(|command| runs_command(&self.text, command.as_ref()))
     }
 
     fn walk(&mut self, node: &Value) {
@@ -514,13 +550,7 @@ fn matched(tools: &BuiltinTools, jobs: &[(String, Reads)]) -> Option<(String, Ve
         })?;
     let running = jobs
         .iter()
-        .filter(|(_, reads)| {
-            tools.actions.iter().any(|action| uses(reads, action))
-                || tools
-                    .commands
-                    .iter()
-                    .any(|command| runs_command(&reads.text, command))
-        })
+        .filter(|(_, reads)| reads.runs(&tools.commands, &tools.actions))
         .map(|(id, _)| id.clone())
         .collect();
     Some((tool.clone(), running))

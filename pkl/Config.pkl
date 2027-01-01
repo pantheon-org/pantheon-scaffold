@@ -291,6 +291,11 @@ class Options {
   /// dependency only a macro uses in `[workspace.metadata.cargo-shear] ignored`. Rust only. Off by default: a consumer that does
   /// not opt in gets no step and no tool.
   rustUnusedDeps: Boolean = false
+  /// Whether `rust-ci` runs the tests with cargo-nextest (the `rust-nextest` toggle, #507, ADR-0073), which stops a hung test and names
+  /// it. The job installs cargo-nextest from the CI tool lock in `.scaffold/mise/`, renders `.github/scripts/cargo-nextest.sh`, which
+  /// runs the doctests too, and writes `.github/nextest.toml` once, with a three minute limit per test. A test binary with
+  /// `harness = false` must answer nextest's `--list`. Rust only. Off by default: a consumer that does not opt in keeps `cargo test`.
+  rustNextest: Boolean = false
   /// Whether the repository refuses a committed merge-conflict marker (the `conflict-markers` toggle, #675). Renders
   /// `.github/scripts/check-conflict-markers.sh`, the `conflict-markers` workflow, whose `Conflict Markers` job runs it on every tracked
   /// file, and a `conflict-markers` step in the `hk` pre-commit hook that runs it on the staged text. Off by default, because a Markdown

@@ -132,10 +132,23 @@ jobs:
       run: mise install --locked --include-lazy && mise which mitts
     - name: Build
       run: bash .github/scripts/mitts-or-cargo.sh build --workspace --locked
-    - name: Test
+    - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+      with:
+        version: 2026.10.25
+        install: false
+        cache: false
+    - name: Install cargo-nextest from the mise lock
       run: |-
-        mise x -- bash .github/scripts/mitts-or-cargo.sh nextest run --workspace --exclude scaffold-features --locked
-        mise x -- bash .github/scripts/mitts-or-cargo.sh test --doc --workspace --exclude scaffold-features --locked
+        cp -R .scaffold/mise "$RUNNER_TEMP/ci-mise"
+        mise -C "$RUNNER_TEMP/ci-mise" install --locked aqua:nextest-rs/nextest/cargo-nextest
+        bin="$(mise -C "$RUNNER_TEMP/ci-mise" which cargo-nextest)"
+        echo "CARGO_NEXTEST_BIN=$bin" >> "$GITHUB_ENV"
+      env:
+        MISE_TRUSTED_CONFIG_PATHS: ${{ runner.temp }}/ci-mise
+    - name: Put cargo-nextest on the PATH
+      run: dirname "$CARGO_NEXTEST_BIN" >> "$GITHUB_PATH"
+    - name: Test
+      run: CARGO_RUNNER='mise x -- bash .github/scripts/mitts-or-cargo.sh' bash .github/scripts/cargo-nextest.sh --workspace --exclude scaffold-features --locked
   inline-scripts:
     name: Inline Scripts
     runs-on: ubuntu-latest

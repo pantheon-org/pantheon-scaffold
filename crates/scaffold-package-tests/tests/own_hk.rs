@@ -104,7 +104,7 @@ fn the_pre_push_hook_runs_the_workspace_tests_without_scaffold_features() {
     assert!(push.contains(r#"["test"]"#), "{push}");
     assert!(
         push.contains(
-            "env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE -u GIT_COMMON_DIR -u GIT_OBJECT_DIRECTORY -u GIT_ALTERNATE_OBJECT_DIRECTORIES -u GIT_QUARANTINE_PATH -u GIT_PREFIX -u GIT_CONFIG_PARAMETERS bash -c 'bash .github/scripts/mitts-or-cargo.sh nextest run --workspace --exclude scaffold-features --locked && bash .github/scripts/mitts-or-cargo.sh test --doc --workspace --exclude scaffold-features --locked'"
+            "env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE -u GIT_COMMON_DIR -u GIT_OBJECT_DIRECTORY -u GIT_ALTERNATE_OBJECT_DIRECTORIES -u GIT_QUARANTINE_PATH -u GIT_PREFIX -u GIT_CONFIG_PARAMETERS bash -c 'bash .github/scripts/mitts-or-cargo.sh nextest run --config-file .github/nextest.toml --workspace --exclude scaffold-features --locked && bash .github/scripts/mitts-or-cargo.sh test --doc --workspace --exclude scaffold-features --locked'"
         ),
         "the hook must clear the hook's GIT_* variables before running the tests: {push}"
     );

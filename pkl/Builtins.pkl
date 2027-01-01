@@ -67,6 +67,7 @@ import "Builtins/branch-skew/Builtin.pkl" as branchSkewBuiltin
 import "Builtins/rust-ci/Builtin.pkl" as rustCiBuiltin
 import "Builtins/rust-complexity/Builtin.pkl" as rustComplexityBuiltin
 import "Builtins/rust-idioms/Builtin.pkl" as rustIdiomsBuiltin
+import "Builtins/rust-nextest/Builtin.pkl" as rustNextestBuiltin
 import "Builtins/cargo-deny/Builtin.pkl" as cargoDenyBuiltin
 import "Builtins/plumber/Builtin.pkl" as plumberBuiltin
 import "Builtins/secrets/Builtin.pkl" as secretsBuiltin
@@ -135,7 +136,13 @@ function baseFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
   let (issueFilers = List("cargo-deny", "pr-agent").filter((n) -> p.has(n) && (n != "pr-agent" || opts.resolvedReviewBot() == "pr-agent")))
   new {
     when (!issueFilers.isEmpty) { [".github/scripts/set-issue-fields.sh"] = (cargoDenyBuiltin.issueFieldsScript()) { builtins = issueFilers } }
-    when (hasPolicy) { [".github/scripts/changed-paths.sh"] = (Shared.changedPathsScript()) { builtins = policyBuiltins.filter((n) -> p.has(n)) } }
+    when (hasPolicy) { [".github/scripts/changed-paths.sh"] = (Shared.changedPathsScript()) {
+      builtins = policyBuiltins.filter((n) -> p.has(n))
+      // A change to the nextest config alone must run the Rust job. Added only with the option, so nobody else's script moves.
+      when (opts.rustNextest) {
+        content = Shared.changedPathsScript().content.replaceFirst(#"\.github/deny\.toml$|build"#, #"\.github/deny\.toml$|\.github/nextest\.toml$|build"#)
+      }
+    } }
     when (p.has("rust-toolchain")) { ...ownedBy("rust-toolchain", rustToolchainBuiltin.baseFiles(opts)) }
     when (p.has("cargo-deny")) { ...ownedBy("cargo-deny", cargoDenyBuiltin.baseFiles()) }
     when (p.has("inline-scripts")) { ...ownedBy("inline-scripts", inlineScriptsBuiltin.baseFiles()) }
@@ -155,7 +162,8 @@ function toolingFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
     when (p.has("secrets")) { ...ownedBy("secrets", secretsBuiltin.toolingFiles(opts)) }
     when (p.has("ctxharness")) { ...ownedBy("ctxharness", ctxharnessBuiltin.toolingFiles(opts)) }
     // A CI tool renders with its Builtin, and that of an opt-in Builtin only once its option is on.
-    ...Ci.files((n) -> p.has(n) && (n != "rust-unused-deps" || opts.rustUnusedDeps))
+    ...Ci.files((n) ->
+      p.has(n) && (n != "rust-unused-deps" || opts.rustUnusedDeps) && (n != "rust-nextest" || opts.rustNextest))
     when (p.has("scaffold-check")) { ...ownedBy("scaffold-check", scaffoldCheckBuiltin.toolingFiles()) }
     when (p.has("checks-summary") && opts.checksSummary) { ...ownedBy("checks-summary", checksSummaryBuiltin.toolingFiles()) }
     when (p.has("pr-agent") && opts.resolvedReviewBot() == "pr-agent") { ...ownedBy("pr-agent", prAgentBuiltin.toolingFiles()) }
@@ -172,6 +180,7 @@ function toolingFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
     when (p.has("pr-issue") && opts.prIssue) { ...ownedBy("pr-issue", prIssueBuiltin.toolingFiles(opts)) }
     when (p.has("issue-review")) { ...ownedBy("issue-review", issueReviewBuiltin.toolingFiles()) }
     when (p.has("rust-complexity") && opts.rustComplexity) { ...ownedBy("rust-complexity", rustComplexityBuiltin.toolingFiles()) }
+    when (p.has("rust-nextest") && opts.rustNextest) { ...ownedBy("rust-nextest", rustNextestBuiltin.toolingFiles()) }
     when (p.has("telemetry") && opts.telemetry) { ...ownedBy("telemetry", telemetryBuiltin.toolingFiles()) }
     when (p.has("rust-idioms") && opts.rustIdioms) { ...ownedBy("rust-idioms", rustIdiomsBuiltin.toolingFiles()) }
     when (p.has("astro-site")) { ...ownedBy("astro-site", astroSiteBuiltin.toolingFiles(opts)) }

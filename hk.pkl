@@ -112,9 +112,9 @@ local prePush = new Mapping<String, Step> {
     // (ADR-0061). The script is rendered by the hk builtin (options.mittsHook).
     ["test"] {
         // Documentation too: tests read AGENTS.md, the agent rules and skills, and pages and data under docs/ (#1023).
-        glob = List("*.rs", "Cargo.toml", "Cargo.lock", ".config/nextest.toml", "*.md", "docs/**")
+        glob = List("*.rs", "Cargo.toml", "Cargo.lock", ".github/nextest.toml", "*.md", "docs/**")
         // A git hook exports GIT_DIR; clear it so tests that create their own repositories do not touch this one.
-        check = "env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE -u GIT_COMMON_DIR -u GIT_OBJECT_DIRECTORY -u GIT_ALTERNATE_OBJECT_DIRECTORIES -u GIT_QUARANTINE_PATH -u GIT_PREFIX -u GIT_CONFIG_PARAMETERS bash -c 'bash .github/scripts/mitts-or-cargo.sh nextest run --workspace --exclude scaffold-features --locked && bash .github/scripts/mitts-or-cargo.sh test --doc --workspace --exclude scaffold-features --locked'"
+        check = "env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE -u GIT_COMMON_DIR -u GIT_OBJECT_DIRECTORY -u GIT_ALTERNATE_OBJECT_DIRECTORIES -u GIT_QUARANTINE_PATH -u GIT_PREFIX -u GIT_CONFIG_PARAMETERS bash -c 'bash .github/scripts/mitts-or-cargo.sh nextest run --config-file .github/nextest.toml --workspace --exclude scaffold-features --locked && bash .github/scripts/mitts-or-cargo.sh test --doc --workspace --exclude scaffold-features --locked'"
     }
     // CI's Mutation tests job runs cargo-mutants on the pull request diff. Do the same before the push when the branch changes mutated Rust
     // source or .cargo/mutants.toml, so a survivor is caught locally, but bound the run: run-mutation-tests.sh only mutates the packages

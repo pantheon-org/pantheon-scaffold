@@ -53,10 +53,7 @@ fn a_consumer_that_does_not_opt_in_gets_no_step_and_no_tool() {
 fn opting_in_installs_cargo_shear_from_the_lock_and_fails_on_warnings_before_clippy() {
     let contract = render(&format!("{RUST}; rustUnusedDeps = true"));
     let job = content(&contract, RUST_CI);
-    assert!(
-        job.contains(&format!("install --locked {TOOL}")),
-        "{job}"
-    );
+    assert!(job.contains(&format!("install --locked {TOOL}")), "{job}");
     let shear = job.find(RUN).unwrap_or_else(|| panic!("{job}"));
     assert!(shear < job.find("cargo clippy").unwrap(), "{job}");
     assert!(content(&contract, CONFIG).contains(&format!("\"{TOOL}\" = \"")));

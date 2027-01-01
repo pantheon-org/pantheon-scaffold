@@ -29,7 +29,7 @@ Every rendered workflow either has a changed-path policy or says in its header w
 |---|---|---|
 | Job-level classifier | `rust-ci` (`rust`, `deps`), `cargo-deny` (`rust`, `deps`), `zizmor` (`workflows`), `agnix` (`skills`), `aislop` (`code`), `plumber` (`workflows`), `scaffold-check` (`code`), `inline-scripts` (`workflows`) | The workflow keeps its pull-request trigger. Its `changes` job runs `.github/scripts/changed-paths.sh` on the diff, and each tool job has `needs: changes` and an `if:` over its categories; an existing `if:` is kept in brackets. The job still reports when skipped, so it can be a required check |
 | Workflow `paths` filter | `commit-types`, `audit-skill`, `dist-check`, `sync-labels` | The workflow itself runs only for its paths; none of these is meant to be a required check |
-| Every change, stated in the header | `conventional-commits`, `pr-issue`, `no-cache-files`, `conflict-markers`, `shell-scripts`, `agent-policy`, `actions-lock`, `agent-docs`, `secret-scan`, `pr-agent`, `mise-ci`, `pages` | The header says why the check must see every change (the diff does not narrow it, any file can carry a secret, a cache folder or a conflict marker, the description is the check, or the package cannot know the inputs) |
+| Every change, stated in the header | `conventional-commits`, `pr-issue`, `no-cache-files`, `conflict-markers`, `file-size`, `shell-scripts`, `agent-policy`, `actions-lock`, `agent-docs`, `secret-scan`, `pr-agent`, `mise-ci`, `pages` | The header says why the check must see every change (the diff does not narrow it, any file can carry a secret, a cache folder or a conflict marker, the description is the check, or the package cannot know the inputs) |
 
 The classifier writes the categories `docs`, `code`, `rust`, `pkl`, `workflows`, `skills`, `deps`, `release` and `scripts` to `$GITHUB_OUTPUT`, plus this repository's own outputs (`package`, `features`, `baseline`, `binary`, `consumer`, `not_doing`, `cli_reference`, `mutation`). A documentation-only diff (`**/*.md`, `docs/**` and the files that only describe the project) sets `docs` and leaves `code` and every area category false, so it runs the title check and documentation checks and nothing that compiles, scans or renders. A change to `.github/workflows/`, `.github/scripts/` or `.github/actions/` turns every category on, so the pipeline proves itself. `docs`, `code` and the area categories are computed from the files git reports against the pull request base or push `before`; an empty or all-zero base reads every tracked file.
 
@@ -720,6 +720,46 @@ It is off by default because of what the expression cannot tell apart:
 Turning it on reaches nothing else. Setting the option while `options.without` names `conflict-markers` stops the render with an error that names both. Leaving `hk` out keeps the workflow, which a hook bypass (`git commit --no-verify`, a web-editor commit) cannot skip; make `Conflict Markers` a required check of the repository's ruleset for it to refuse a merge. The workflow key is `conflict-markers`. Keeping it on by default is recorded as not doing (`conflict-markers-on-by-default` in [not-doing.yaml](not-doing.yaml)).
 
 Checked by `crates/scaffold-package-tests/tests/conflict_markers.rs` (nothing without the option, the three files with it, the verbatim script, the option error, the job and its triggers, `actionlint`), `pkl/Builtins/conflict-markers/tests/check-conflict-markers.bats` (the script, including `git` failing with 2 and 128) and `pkl/Builtins/conflict-markers/tests/conflict-markers.feature` (`render` with the option on, off and left out).
+
+## The file-size Builtin
+
+Nothing stops a source file from growing past what a reviewer can hold in their head ([issue #343](https://github.com/pantheon-org/pantheon-scaffold/issues/343)). `options.fileSizeLimits = true` adds a ratchet: a pull request may not grow a file past the larger of its limit and the size it had on the base branch. A file already over its limit may shrink or stay the same, so a repository turns it on without splitting anything first. It renders:
+
+| File | What it is |
+|---|---|
+| `.github/workflows/ci-file-size.yml`, job `File Size` | `bash .github/scripts/check-file-sizes.sh HEAD^1` on every pull request to `main`. `HEAD^1` of GitHub's merge commit is the base branch. No path filter, so it can be required |
+| `.github/scripts/check-file-sizes.sh` | The check, for bash 3.2 and git. Run it by hand as `bash .github/scripts/check-file-sizes.sh`, which compares with `origin/main` |
+| `.github/file-size-limits.conf` | Your limits. It is seeded once and `upgrade` leaves your edits alone |
+
+### The limits
+
+```text
+exclude **/vendor/**
+3000 crates/legacy/**
+1000 **/*.rs
+800 **/*.ts
+```
+
+A line is `<lines> <glob>` or `exclude <glob>`. The globs are git's: `**/` matches any depth and `*` does not cross a `/`. The first limit line that matches a file gives its limit, so put a folder's line above the general one. An excluded file is never checked. A file no line matches is not checked. The seeded file holds 1000 for the common source extensions and excludes `node_modules`, `vendor`, `dist` and `generated`.
+
+### What is counted
+
+- Every line, blank lines, comments and inline tests included, of the committed file. Binary files are skipped.
+- Only files the pull request adds or changes. The rest of the tree is never read.
+- A renamed file keeps the size it had under its old name, as long as git sees it as a rename (at least half of it unchanged). A file split into a new one is a new file, and must be within its limit.
+
+The check exits 1 when a file grew past its limit, and 2 when it could not check: the base is not a commit, the limits are missing, a line is not valid or there is no limit line at all. The limits are read from the pull request's own tree, so a change to them is in the diff for a reviewer to see.
+
+### Turning it on
+
+1. Set `fileSizeLimits = true` in `options` of `.scaffold/config.pkl`.
+2. Run `pantheon-scaffold render`.
+3. Edit `.github/file-size-limits.conf`, then run `pantheon-scaffold doctor`. It warns when the limits cover no tracked file, or a line that names a folder matches nothing.
+4. Commit the files. Add `File Size` to the required checks of your ruleset for it to refuse a merge.
+
+Setting the option while `options.without` names `file-size` stops the render with an error that names both. The workflow key is `file-size`. The ratchet follows `scripts/check-file-sizes-core.mjs` of block/buzz at 5414efb.
+
+Checked by `crates/scaffold-package-tests/tests/file_size.rs`, `pkl/Builtins/file-size/tests/check-file-sizes.bats`, `pkl/Builtins/file-size/tests/file-size.feature` and the `file_size` unit tests of `scaffold-core` (the `doctor` warnings).
 
 ## The shell-scripts Builtin
 

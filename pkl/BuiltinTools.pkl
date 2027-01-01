@@ -57,6 +57,7 @@ noTool: Mapping<String, String> = new {
   ["coderabbit"] = noWorkflow
   ["commit-types"] = ownScript
   ["conflict-markers"] = ownScript
+  ["file-size"] = ownScript
   ["conventional-commits"] = ownScript
   ["dependabot"] = noWorkflow
   ["evaluated-projects"] = ownScript

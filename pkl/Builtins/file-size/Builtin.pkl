@@ -1,0 +1,91 @@
+/// The file-size builtin. `Builtins.pkl` re-exports it; import `Builtins.pkl`, not this file.
+///
+/// A ratchet on file length (#343): a pull request may not grow a file past the larger of its limit and the size it had on the base branch,
+/// so a file already over the limit needs no rewrite to adopt the gate. The limits are the repository's, in a seeded policy file. Off by
+/// default (`options.fileSizeLimits`) (docs/workflow-layer.md#the-file-size-builtin). The ratchet is adapted from block/buzz at 5414efb.
+@ModuleInfo { minPklVersion = "0.32.0" }
+module pantheon.scaffold.builtins.FileSize
+
+import "../../GenFiles.pkl"
+import "../../Workflows.pkl"
+import "../Shared.pkl"
+import "../../WorkflowNames.pkl"
+
+/// The path of the script the workflow runs.
+const scriptPath: String = ".github/scripts/check-file-sizes.sh"
+
+/// Where the repository keeps its limits.
+const policyPath: String = ".github/file-size-limits.conf"
+
+/// Runs on pull requests only: there is no base to compare with otherwise, and the whole tree is never checked. No path filter, so a required
+/// check always reports. The checkout is GitHub's merge commit, whose first parent is the base branch.
+function workflow(): Workflows.Workflow = new {
+  header = """
+    Rule: a pull request may not grow a file past the larger of its limit and the
+    size it had on the base branch. A file already over its limit may shrink or
+    stay the same, and files the pull request does not change are not read. The
+    limits are in .github/file-size-limits.conf, which this repository owns.
+
+    Runs on every pull request to main and reads only committed files, offline.
+    Turned on with options.fileSizeLimits = true in the scaffold config.
+    """
+  name = WorkflowNames.nameOf("file-size")
+  packageKey = "file-size"
+  on = new Mapping<String, Any?> {
+    ["pull_request"] = Shared.mainTriggers()["pull_request"]
+  }
+  permissions = Shared.readOnly
+  concurrency = Shared.concurrencyPerRef
+  jobs {
+    ["file-size"] {
+      name = "File Size"
+      `timeout-minutes` = 5
+      steps {
+        (Shared.checkout) {
+          `with` { ["fetch-depth"] = 2 }
+        }
+        new { name = "Check no changed file grew past its limit"; run = "bash \(scriptPath) HEAD^1" }
+      }
+    }
+  }
+}
+
+/// The limits a repository starts with. A line no file of the repository matches does nothing.
+local const policy: String = """
+  # How long a file may be, in lines, for the File Size check (.github/scripts/check-file-sizes.sh).
+  # This file is yours: change the limits, add lines, delete the ones you do not need.
+  #
+  #   <lines> <glob>    the first line that matches a file gives its limit, so put narrower globs first
+  #   exclude <glob>    never check these
+  #
+  # Globs are git pathspecs: `**/` matches any depth, `*` does not cross a `/`.
+
+  exclude **/node_modules/**
+  exclude **/vendor/**
+  exclude **/dist/**
+  exclude **/generated/**
+
+  1000 **/*.rs
+  1000 **/*.ts
+  1000 **/*.tsx
+  1000 **/*.js
+  1000 **/*.jsx
+  1000 **/*.mjs
+  1000 **/*.py
+  1000 **/*.go
+  1000 **/*.java
+  1000 **/*.kt
+  1000 **/*.rb
+  1000 **/*.sh
+  1000 **/*.pkl
+
+  """
+
+/// The script, verbatim, and the limits, seeded once so the repository owns them.
+function toolingFiles(): Mapping<String, GenFiles.GenFile> = new {
+  [scriptPath] = new GenFiles.GenFile {
+    content = read("assets/check-file-sizes.sh").text
+    executable = true
+  }
+  [policyPath] = new GenFiles.GenFile { `class` = "seed"; content = policy }
+}

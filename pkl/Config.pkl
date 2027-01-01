@@ -301,6 +301,11 @@ class Options {
   /// file, and a `conflict-markers` step in the `hk` pre-commit hook that runs it on the staged text. Off by default, because a Markdown
   /// heading underlined with exactly seven `=` is reported too: a consumer that does not opt in gets nothing new.
   conflictMarkers: Boolean = false
+
+  /// Whether a pull request may grow a file past its limit (the `file-size` toggle, #343). Renders
+  /// `.github/scripts/check-file-sizes.sh` and the `file-size` workflow, whose `File Size` job fails when a changed file is longer than both
+  /// its limit and the size it had on the base branch, and seeds the limits in `.github/file-size-limits.conf`. Off by default.
+  fileSizeLimits: Boolean = false
   /// Whether the repository's own shell scripts are linted and tested in CI (the `shell-scripts` toggle, #1100). Renders the `shell-scripts`
   /// workflow, whose `Shell scripts` job runs ShellCheck on every tracked shell file and the bats tests in `tests/shell/`, and fails when a
   /// script in `.github/scripts/` that the scaffold does not own has no test; `.github/scripts/check-shell-scripts.sh`; the bats helper

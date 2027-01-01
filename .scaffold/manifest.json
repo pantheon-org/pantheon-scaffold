@@ -143,6 +143,13 @@
         "commit-types"
       ]
     },
+    ".github/file-size-limits.conf": {
+      "class": "seed",
+      "hash": "4c9442f04482780ace0fb4a879b629cc8996e92b289f4255be6559bf45c8e0b3",
+      "builtins": [
+        "file-size"
+      ]
+    },
     ".github/issue-review-checklist.md": {
       "class": "owned",
       "hash": "d4f0e32b90fb7f8be3bc8de1bb8a1b84a758de1420d9154c0323908e16253c47",
@@ -180,7 +187,7 @@
     },
     ".github/renovate.json5": {
       "class": "owned",
-      "hash": "770b26704513d70287c9a9ceb0436f8ac8b6547a2f5079960b3abe57902bc52e",
+      "hash": "1aac26dcaca9c79d8f1a20b2fa2528b7d553f13c1e1e56216c706d5de8bf3516",
       "builtins": [
         "renovate"
       ]
@@ -299,6 +306,13 @@
       "hash": "4e1ee0c77fd8530a3b70c2333b288763ede0bb954a19275d5f53e395932e93b6",
       "builtins": [
         "conflict-markers"
+      ]
+    },
+    ".github/scripts/check-file-sizes.sh": {
+      "class": "owned",
+      "hash": "becdf74de7189398a8e0bfae3f06208650ba607f37edfc1a98195cb47d8278a4",
+      "builtins": [
+        "file-size"
       ]
     },
     ".github/scripts/check-inline-scripts.sh": {
@@ -512,6 +526,13 @@
         "conflict-markers"
       ]
     },
+    ".github/workflows/ci-file-size.yml": {
+      "class": "owned",
+      "hash": "6c84b0847e2bc103f8d53ca1bedba6769e275ca953b3f930e9d6f0f65f69e503",
+      "builtins": [
+        "file-size"
+      ]
+    },
     ".github/workflows/ci-no-cache-files.yml": {
       "class": "owned",
       "hash": "11bb9b257760cca505ba27721c7a39c41eac6349a90cdd03ec745ad55662b284",
@@ -576,7 +597,7 @@
     },
     ".github/workflows/pr-checks-summary.yml": {
       "class": "owned",
-      "hash": "a6aeacfbc5eca39d932b2af4cbf487eef8b8418f0fcec3ceabeb23c1ae536892",
+      "hash": "b4d3f7f273dd92fa963996d495a4f7a0954e2e22a9597508c40b75363624b495",
       "builtins": [
         "checks-summary"
       ]

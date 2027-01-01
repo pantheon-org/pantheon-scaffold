@@ -1,0 +1,33 @@
+# Rule: a pull request may not grow a file past the larger of its limit and the
+# size it had on the base branch. A file already over its limit may shrink or
+# stay the same, and files the pull request does not change are not read. The
+# limits are in .github/file-size-limits.conf, which this repository owns.
+#
+# Runs on every pull request to main and reads only committed files, offline.
+# Turned on with options.fileSizeLimits = true in the scaffold config.
+name: 'CI: File size'
+'on':
+  pull_request:
+    types:
+    - opened
+    - synchronize
+    - reopened
+    branches:
+    - main
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  file-size:
+    name: File Size
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+        fetch-depth: 2
+    - name: Check no changed file grew past its limit
+      run: bash .github/scripts/check-file-sizes.sh HEAD^1

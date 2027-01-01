@@ -56,6 +56,7 @@ The pages for people who adopt the scaffold are also a website, with a menu and 
 | Stop a hung Rust test in CI with cargo-nextest (`options.rustNextest`) | [docs/workflow-layer.md](docs/workflow-layer.md#the-rust-nextest-builtin) |
 | Fail CI on unused Rust dependencies (`options.rustUnusedDeps`) | [docs/workflow-layer.md](docs/workflow-layer.md#the-rust-unused-deps-builtin) |
 | Refuse a committed merge-conflict marker, in the pre-commit hook and in CI (`options.conflictMarkers`) | [docs/workflow-layer.md](docs/workflow-layer.md#the-conflict-markers-builtin) |
+| Stop a pull request growing a file past its line limit (`options.fileSizeLimits`) | [docs/workflow-layer.md](docs/workflow-layer.md#the-file-size-builtin) |
 | Lint and test a repository's own shell scripts in CI (`options.shellScripts`) | [docs/workflow-layer.md](docs/workflow-layer.md#the-shell-scripts-builtin) |
 | Look again each quarter at the outside projects a repository evaluated (`options.evaluatedProjects`) | [docs/workflow-layer.md](docs/workflow-layer.md#the-evaluated-projects-builtin) |
 | Set the repository variables that let workflows rate the issues they open (`options.issueFieldVariables`) | [docs/workflow-layer.md](docs/workflow-layer.md#the-issue-field-variables-builtin) |

@@ -167,6 +167,18 @@ With `--binary` the release is cargo-dist's: the type is `rust` and the tag-trig
 
 `doctor` keeps the manifest in step afterwards: it warns when the `.` version of `.github/release-please-manifest.json` is older than the latest release tag, because release-please would then propose versions that already exist, and it names the version to set.
 
+## The commit subjects
+
+The scaffold renders `pr-conventional-commits.yml`, which fails a pull request whose title is not a conventional commit (`feat: add a flag`), and release-please, which proposes a release only from conventional commits. A repository that writes its subjects another way meets both on its first pull request. So `migrate` reads the subjects of the last 50 commits and prints one line under the report when fewer than half of them start with a commit type, on a dry run and on `--write`:
+
+```text
+warning    0 of the last 50 commit subjects start with a conventional commit type (`feat: ...`, `fix: ...`). The scaffold's title check fails ...
+```
+
+- **The fix is one of two.** Write conventional pull request titles from the onboarding pull request on, and squash-merge, so only the titles matter and the old history can stay as it is. Or leave the Builtins out with `without { "conventional-commits"; "commit-types"; "release-please" }` in the `options` of the scaffold config; `commit-types` goes with them because it cannot work without `conventional-commits`. Add the line after `--write`, commit it with the files that wrote, then run `render`: it deletes the files of those Builtins, which it does only on a clean tree.
+- **What is counted.** The default branch of `origin`, or the branch checked out when the clone does not know it. Merge commits are left out. A repository with fewer than 50 commits is judged on the ones it has, and one with no commits gets no line. The types are those in `.github/commit-types.txt`; the rest of the title check's pattern (the lower-case first letter) is not looked at.
+- **It is only a warning.** It changes no verdict and no option, and `check` does not read the history. The detection is `crates/scaffold-core/src/commit_history.rs`.
+
 ## Adoption reports
 
 `migrate --write` at a terminal asks whether the repository reports its adoption, and `--telemetry` or `--no-telemetry` answers without asking, as with `init` ([workflow-layer.md](workflow-layer.md#the-telemetry-builtin)). The `migrate-repository` skill asks the owner and passes the flag, because an agent's shell has no terminal.

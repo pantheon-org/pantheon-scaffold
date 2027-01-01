@@ -55,6 +55,8 @@ Read the list under `localFiles is on`: the repository's own workflows, scripts 
 
 Read the two `release` lines: they say which version `.release-please-manifest.json` starts at and which `release-type` `release-please-config.json` gets, and why. Run `git fetch --tags` first if the clone may lack tags. Check them against the repository's latest GitHub release and the file it bumps today (`package.json`, `Cargo.toml`). A repository with releases must not start at `0.0.0`. A `simple` type where the old workflow bumped a version file means nothing set `release-type`. Read the release `warning` lines under the report: one names a `Cargo.toml` or `package.json` version that `simple` would not bump, a tag-triggered workflow that would create the release again, or a changelog-fragment folder, each with its fix. Tell the owner, and apply each fix to the seeded `release-please-config.json` or the workflow after the write; `migrate` prints them once and nothing checks again (docs/migrate.md, "The release history").
 
+A `warning` line with `commit subjects start with a conventional commit type` means the repository does not write conventional commits, so the title check would fail its pull requests and release-please would propose no release. Ask the owner which fix they want: conventional pull request titles from the onboarding pull request on, or the Builtins left out with the `without` line it gives (docs/migrate.md, "The commit subjects").
+
 Verify: the last line reads `migrate: N identical, N drifted, N new, N per-repo. Nothing was written.` and `git status` is still clean.
 
 ### 2. Read each drifted file against its counterpart

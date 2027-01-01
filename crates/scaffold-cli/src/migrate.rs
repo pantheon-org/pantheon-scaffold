@@ -575,6 +575,9 @@ fn migrate(
     for warning in scaffold_core::release_history::detect(&flags.root).release_warnings(shape) {
         io.note("warning", &warning.to_string());
     }
+    for warning in scaffold_core::commit_history::warnings(&contract, &flags.root) {
+        io.note("warning", &warning.to_string());
+    }
     for warning in scaffold_core::hk_shared::warnings(&contract, &flags.root) {
         io.note("warning", &warning.to_string());
     }

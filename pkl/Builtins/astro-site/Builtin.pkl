@@ -17,9 +17,6 @@ const packageFiles: List<String> = List("site/package.json", "site/package-lock.
 
 const settingsFile: String = "site/site.json"
 
-/// The rendered files a JavaScript and JSON linter would read.
-const lintedFiles: List<String> = packageFiles + List(settingsFile, "site/astro.config.mjs", "site/src/content.config.mjs")
-
 /// `site/site.json`, which keeps its settings as values, so a Preset adds one without editing text:
 /// `Presets.amendFile(files, "site/site.json", (f) -> (f) { starlight { ["customCss"] = new Listing { "./brand.css" } } })`.
 class SiteJson extends GenFiles.GenFile {

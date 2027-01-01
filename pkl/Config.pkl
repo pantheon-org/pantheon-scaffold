@@ -682,7 +682,27 @@ local function fromPackage(key: String, workflow: Workflows.Workflow): Boolean =
 local function workflowPath(key: String, workflow: Workflows.Workflow): String =
   if (fromPackage(key, workflow)) WorkflowNames.pathOf(key) else ".github/workflows/\(key).yml"
 
-local generated: Map<String, GenFiles.GenFile> =
+local generated: Map<String, GenFiles.GenFile> = assembled.mapValues((_, f) -> skippingOwned(f))
+
+/// The quoted paths of the owned files with one of these extensions, as the arguments of a pkl `List`. The manifest is the runner's own
+/// file, so it is listed with them.
+local function ownedPaths(extensions: List<String>): String =
+  (assembled.filter((_, f) -> f.`class` == "owned").keys.toList() + List(".scaffold/manifest.json"))
+    .filter((path) -> extensions.any((e) -> path.endsWith(".\(e)")))
+    .sort()
+    .map((path) -> "\"\(path)\"")
+    .join(", ")
+
+/// The file with the owned-file markers of its content replaced (`GenFiles.ownedScripts`).
+local function skippingOwned(file: GenFiles.GenFile): GenFiles.GenFile =
+  if (file.content?.contains("__SCAFFOLD_OWNED_") != true) file
+  else (file) {
+    content = file.content
+      .replaceAll(GenFiles.ownedScripts, ownedPaths(List("js", "jsx", "ts", "tsx", "mjs", "cjs", "json", "jsonc")))
+      .replaceAll(GenFiles.ownedMarkdown, ownedPaths(List("md")))
+  }
+
+local assembled: Map<String, GenFiles.GenFile> =
   workflows.toMap().mapKeys((k, w) -> workflowPath(k, w))
     .mapValues((_, w) -> new GenFiles.GenFile {
       content = (if (options.cancelOnFailure) w else (w) { cancelOnFailure = false }).rendered

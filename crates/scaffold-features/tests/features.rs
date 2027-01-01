@@ -278,6 +278,12 @@ fn given_commit_everything(world: &mut ScaffoldWorld) {
     commit_everything(world);
 }
 
+#[given(expr = "I commit everything with the message {string}")]
+fn commit_everything_as(world: &mut ScaffoldWorld, message: String) {
+    run_git(&world.repo(), &["add", "-A"]);
+    run_git(&world.repo(), &["commit", "-q", "-m", &message]);
+}
+
 #[given(expr = "I tag the last commit {string}")]
 fn tag_last_commit(world: &mut ScaffoldWorld, tag: String) {
     run_git(&world.repo(), &["tag", &tag]);

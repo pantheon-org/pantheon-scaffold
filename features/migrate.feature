@@ -572,6 +572,32 @@ Feature: migrate
     And the output contains 'warning    .github/release-please-config.json gets release-type simple, which does not bump the version in package.json. Fix: after --write, set "release-type": "node" for the "." package, and seedReleaseType = "node" in the scaffold config'
     And the file "scaffold.pkl" does not exist
 
+  Scenario: migrate warns when the history does not use conventional commits
+    # #825: none of the last 15 subjects of farisbasha/rewrite-anything was conventional, and the dry run did not say so.
+    Given a new git repository
+    And I write 'r\n' to the file "README.md"
+    And I commit everything with the message "Posters: logos or text for every technology"
+    When I run "migrate --root <repo> --allow-local-package <package>"
+    Then the exit code is 0
+    And the output contains "new        .github/workflows/pr-conventional-commits.yml"
+    And the output contains "warning    0 of the last 1 commit subjects start with a conventional commit type"
+    And the output contains 'leave both out with `without { "conventional-commits"; "commit-types"; "release-please" }`'
+
+  Scenario: migrate says nothing about a history that uses conventional commits
+    Given a new git repository
+    And I write 'r\n' to the file "README.md"
+    And I commit everything with the message "feat: add the readme"
+    When I run "migrate --root <repo> --allow-local-package <package>"
+    Then the exit code is 0
+    And the output does not contain "commit subjects start with"
+
+  Scenario: migrate says nothing about the history of a repository with no commits
+    Given a new git repository
+    And I write 'r\n' to the file "README.md"
+    When I run "migrate --root <repo> --allow-local-package <package>"
+    Then the exit code is 0
+    And the output does not contain "commit subjects start with"
+
   Scenario: with --binary migrate leaves out the Cargo.toml and tag warnings, which cargo-dist covers
     Given a new git repository
     And I write '[workspace]\nmembers = ["crates/*"]\n\n[workspace.package]\nversion = "1.0.0"\n' to the file "Cargo.toml"

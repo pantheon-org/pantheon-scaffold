@@ -31,6 +31,7 @@ pub mod cache_folders;
 pub mod catalog;
 pub mod check;
 pub mod checksums;
+pub mod commit_history;
 pub mod dependency_dashboard;
 pub mod detach;
 pub mod doctor;

@@ -814,6 +814,41 @@ fn the_release_warnings_follow_the_file_report_and_name_the_fix() {
 }
 
 #[test]
+fn a_history_without_conventional_commits_is_a_warning_under_the_file_report() {
+    let s = setup(&[(
+        workflow_path!("pr-conventional-commits.yml"),
+        "owned",
+        "x: 1\n",
+    )]);
+    s.put("README.md", "r\n");
+    for args in [
+        &["init", "-q", "-b", "main"][..],
+        &["add", "-A"],
+        &[
+            "-c",
+            "user.name=t",
+            "-c",
+            "user.email=t@example.invalid",
+            "commit",
+            "-q",
+            "-m",
+            "New pack",
+        ],
+    ] {
+        git_out(&s, args);
+    }
+    let r = s.run(&["--toolchain", "1.96.1"]);
+    assert_eq!(r.code, 0, "{} {}", r.out, r.err);
+    let file = r
+        .out
+        .find("new        .github/workflows/pr-conventional-commits.yml");
+    let warning = r
+        .out
+        .find("warning    0 of the last 1 commit subjects start with a conventional commit type");
+    assert!(file.is_some() && file < warning, "{}", r.out);
+}
+
+#[test]
 fn features_all_is_written_to_the_config_by_migrate_and_default_writes_nothing() {
     let s = setup(&[("a.toml", "owned", "x = 1\n")]);
     s.put("a.toml", "x = 1\n");

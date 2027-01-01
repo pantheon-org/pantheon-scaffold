@@ -260,6 +260,19 @@ gathered() { run bash "$SCRIPTS/bot-pr-failure-issue.sh" gather; }
   assert_called "issue reopen 30 --repo owner/name"
   assert_file_has "$STUBS/comment-30.md" "red again"
   refute_called "issue create"
+  # GitHub leaves a reopened issue at Backlog, which the backlog page does not rank (#1066). Priority and Effort stay as they are.
+  assert_called "-F number=30"
+  assert_called "-f issue=I_NEW -f status=IS_T"
+  refute_called "issue-field-values"
+}
+
+@test "file: a refused Status on a reopened issue is a warning, and the run is still added" {
+  echo "red again" > "$REPORT"
+  ISSUES="$(jq -cn --arg m "$marker" '[{number: 30, state: "CLOSED", stateReason: "COMPLETED", body: $m}]')" \
+    STATUS_FAILS=1 PR_NUMBER=5 run bash "$SCRIPTS/bot-pr-failure-issue.sh" file
+  [ "$status" -eq 0 ]
+  assert_output_has "::warning::Could not set the Status of #30 to Todo: status write refused"
+  assert_file_has "$STUBS/comment-30.md" "red again"
 }
 
 @test "file: a marker in the middle of another issue's body does not count" {

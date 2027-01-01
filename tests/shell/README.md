@@ -6,6 +6,10 @@ Builtin keeps its test in `tests/shell/`. `tests/shell/test_helper.bash` is shar
 `pkl/Builtins/shell-scripts/assets/` and render.
 [ADR-0042](../../docs/adr/0042-colocate-each-builtins-tests-with-the-builtin.md) says why the tests live beside the Builtin, and [ADR-0023](../../docs/adr/0023-test-the-ci-shell-scripts-with-bats.md) why they run with bats.
 
+Every `.sh` or `.sh.j2` asset of a Builtin needs such a test: `.github/scripts/check-builtin-asset-tests.sh` fails one that no `.bats`
+file in the Builtin's `tests/` names outside a comment. A `.feature` file does not count. The `Shell tests` job and the
+`builtin-asset-tests` pre-push step run it.
+
 ## Run them
 
 ```bash

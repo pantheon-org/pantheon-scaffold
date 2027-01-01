@@ -487,6 +487,17 @@ Feature: migrate
     When I run "check <repo>/.scaffold/config.pkl --root <repo> --allow-local-package <package>"
     Then the exit code is 0
 
+  Scenario: a Rust repository's own tools are reported, found by a config file or by a workflow
+    # #766: nakkash ran all five and the dry run printed no tool line.
+    Given the project "migrate-rust-tools"
+    When I run "migrate --root <repo> --allow-local-package <package> --toolchain 1.96.1"
+    Then the exit code is 0
+    And the output contains "tool       spelling: typos (_typos.toml): kept as it is, the scaffold has no Builtin for it"
+    And the output contains "tool       toml lint and format: taplo (taplo.toml): kept as it is, the scaffold has no Builtin for it"
+    And the output contains "tool       rust unused dependencies: cargo-machete (.github/workflows/checks.yml): the scaffold has no Builtin for it, so keep the step that runs it"
+    And the output contains "tool       rust test runner: cargo-nextest (.github/workflows/checks.yml): the scaffold has no Builtin for it, so keep the step that runs it"
+    And the output contains "tool       rust coverage: cargo-llvm-cov (.github/workflows/checks.yml): the scaffold has no Builtin for it, so keep the step that runs it"
+
   Scenario: a repository adopted with both Markdown linters is warned, and the warning gives the way out
     Given a new git repository
     When I run "init --root <repo> --allow-local-package <package> --toolchain 1.96.1 --write"

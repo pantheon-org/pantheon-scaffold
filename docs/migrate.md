@@ -85,7 +85,7 @@ It works before the repository has any scaffold file, which is why the runner ho
 
 ## Tools the repository already uses
 
-The scaffold ships `rumdl` for Markdown, and a Builtin for each of the tools below that it runs when asked: `options.markdownlint` and `options.biome`, both off by default. `init` and `migrate` look at the root for the configuration files below and write `<option> = true` into the generated `scaffold.pkl` for each tool they find, so the scaffold pins and runs the tool the repository already uses and does not add a second one beside it. `markdownlint = true` also leaves `rumdl` out. The Builtins render no configuration: the repository keeps its own `.markdownlint.yaml` and `biome.json`. A tool the scaffold has no Builtin for is only reported and left alone.
+The scaffold ships `rumdl` for Markdown, and a Builtin for each of the tools below that it runs when asked: `options.markdownlint` and `options.biome`, both off by default. `init` and `migrate` look at the root for the configuration files below and write `<option> = true` into the generated `scaffold.pkl` for each tool they find, so the scaffold pins and runs the tool the repository already uses and does not add a second one beside it. `markdownlint = true` also leaves `rumdl` out. The Builtins render no configuration: the repository keeps its own `.markdownlint.yaml` and `biome.json`. A tool the scaffold has no Builtin for is only reported and left alone. The Rust tools below are reported only, and are also found by the command or the action a workflow runs, because most of them need no configuration file.
 
 | Kind | Tool | Found by | Option it turns on |
 |---|---|---|---|
@@ -93,8 +93,13 @@ The scaffold ships `rumdl` for Markdown, and a Builtin for each of the tools bel
 | typescript lint and format | Biome | `biome.json`, `biome.jsonc` | `biome` |
 | typescript format | Prettier | `.prettierrc` and its variants, `prettier.config.*` | none |
 | typescript lint | ESLint | `.eslintrc*`, `eslint.config.*` | none |
+| spelling | typos | `typos.toml`, `_typos.toml`, `.typos.toml`; `typos` or the `crate-ci/typos` action in a workflow | none |
+| toml lint and format | taplo | `taplo.toml`, `.taplo.toml`; `taplo` in a workflow | none |
+| rust unused dependencies | cargo-machete | `cargo machete` or the `bnjbvr/cargo-machete` action in a workflow | none |
+| rust test runner | cargo-nextest | `.config/nextest.toml`; `cargo nextest` or `cargo llvm-cov nextest` in a workflow | none |
+| rust coverage | cargo-llvm-cov | `cargo llvm-cov` in a workflow | none |
 
-The report says what it found, one line each: `tool       markdown lint: markdownlint (.markdownlint.yaml): markdownlint = true: the scaffold runs it and leaves its rumdl out. To move to rumdl, the scaffold's default, set markdownlint = false, remove .markdownlint.yaml and fix what rumdl reports`. The move is offered and never made ([ADR-0101](adr/0101-report-the-tool-of-every-builtin-and-offer-the-preferred-one-first.md)). The matrix is `TOOLS` in `crates/scaffold-core/src/tools.rs`; a new row there is one more recognised tool, and a Builtin and an option for it make it one the scaffold runs.
+The report says what it found, one line each: `tool       markdown lint: markdownlint (.markdownlint.yaml): markdownlint = true: the scaffold runs it and leaves its rumdl out. To move to rumdl, the scaffold's default, set markdownlint = false, remove .markdownlint.yaml and fix what rumdl reports`. The move is offered and never made ([ADR-0101](adr/0101-report-the-tool-of-every-builtin-and-offer-the-preferred-one-first.md)). A tool found in a workflow names the first workflow that runs it: `tool       rust coverage: cargo-llvm-cov (.github/workflows/ci.yml): the scaffold has no Builtin for it, so keep the step that runs it`. When the report also says that workflow is replaced, move the step to a workflow of your own or a Preset first. What is read in a workflow is the same as for [a duplicate](#a-workflow-that-duplicates-a-builtin). The matrix is `TOOLS` in `crates/scaffold-core/src/tools.rs`; a new row there is one more recognised tool, and a Builtin and an option for it make it one the scaffold runs.
 
 `check` and `render` warn about a repository that still renders `rumdl` while it has a markdownlint config, and give two fixes: move to `rumdl` (fix what it reports, then remove the markdownlint config and what runs markdownlint), or keep markdownlint by adding `markdownlint = true` to `options` and rendering. The warning never changes the verdict. A repository adopted before this was written carries both tools until it does that. markdownlint-cli2 is installed from npm, so the repository needs node in its `mise.toml`.
 

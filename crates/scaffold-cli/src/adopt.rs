@@ -215,6 +215,7 @@ pub(super) fn prepare(
     io: &mut Io,
 ) -> Result<Result<Prepared, i32>, String> {
     use scaffold_core::init::{config_text, validate_for};
+    use scaffold_core::tools::Source;
     let mut request = init_request(flags);
     for found in scaffold_core::tools::detect(&flags.root) {
         let tool = found.tool;
@@ -222,15 +223,21 @@ pub(super) fn prepare(
             (Some(option), Some(builtin)) => {
                 format!(
                     "{option} = true: the scaffold runs it and leaves its {builtin} out. To move to {builtin}, the scaffold's default, set {option} = false, remove {} and fix what {builtin} reports",
-                    found.config
+                    found.source
                 )
             }
             (Some(option), None) => format!("{option} = true: the scaffold runs it"),
-            (None, _) => "kept as it is, the scaffold has no Builtin for it".to_owned(),
+            (None, _) => match found.source {
+                Source::Config(_) => "kept as it is, the scaffold has no Builtin for it".to_owned(),
+                // A workflow can be one the scaffold replaces, so this does not say the step stays.
+                Source::Workflow(_) => {
+                    "the scaffold has no Builtin for it, so keep the step that runs it".to_owned()
+                }
+            },
         };
         io.note(
             "tool",
-            &format!("{}: {} ({}): {note}", tool.kind, tool.name, found.config),
+            &format!("{}: {} ({}): {note}", tool.kind, tool.name, found.source),
         );
     }
     if let Some(code) = use_shipped_skill(command, &flags.root, &mut request, io) {

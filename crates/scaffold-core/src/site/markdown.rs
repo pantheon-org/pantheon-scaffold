@@ -11,7 +11,7 @@ use super::links::{Kind, Target, is_elsewhere};
 /// What the body of a page holds.
 #[derive(Debug, Default)]
 pub(super) struct Body {
-    /// The text of the first level-one heading.
+    /// The text of the first level-one heading, when it has any.
     pub(super) heading: Option<String>,
     /// The body without that heading, with its links pointing where they lead on the site.
     pub(super) text: String,
@@ -206,21 +206,24 @@ impl Reader<'_> {
 
     fn finish(self) -> Body {
         let mut edits = self.edits;
-        let mut heading = String::new();
-        if let Some((range, title)) = self.heading {
+        let heading = self.heading.and_then(|(range, title)| {
+            let title = title.split_whitespace().collect::<Vec<_>>().join(" ");
+            (!title.is_empty()).then_some((range, title))
+        });
+        // The site prints the title, so the heading that gave it is taken out. One with no text gave none, and stays with what it holds.
+        if let Some((range, _)) = &heading {
+            let range = range.clone();
             edits.retain(|edit| !range.contains(&edit.range.start));
             edits.push(Edit {
                 range,
                 text: String::new(),
                 image: None,
             });
-            heading = title;
         }
         edits.sort_by_key(|edit| edit.range.start);
         let mut body = Body {
             problems: self.problems,
-            heading: Some(heading.split_whitespace().collect::<Vec<_>>().join(" "))
-                .filter(|h| !h.is_empty()),
+            heading: heading.map(|(_, title)| title),
             ..Body::default()
         };
         let mut done = 0;
@@ -349,7 +352,7 @@ mod tests {
     }
 
     /// Any text at all is copied without a panic, and its copy has the same links. Left out of the second: a heading takes its links
-    /// with it, and in a quote the line after a definition can become part of something else once the definition is gone.
+    /// with it, and in a quote or a footnote the line after a definition can become part of something else once the definition is gone.
     #[test]
     fn a_copy_has_the_links_of_its_source() {
         const PIECES: [&str; 32] = [
@@ -393,7 +396,14 @@ mod tests {
                 .collect();
             body(&source);
             let (before, copy) = links(&source);
-            source.contains('>') || copy.heading.is_some() || links(&copy.text).0 == before
+            let in_footnote = source
+                .split("[^1]: ")
+                .skip(1)
+                .any(|note| note.trim_start().starts_with("[r]: "));
+            source.contains('>')
+                || in_footnote
+                || copy.heading.is_some()
+                || links(&copy.text).0 == before
         }
         quickcheck::QuickCheck::new()
             .tests(1_000)
@@ -453,6 +463,23 @@ mod tests {
                 found.problems.is_empty() && found.heading.is_none() && found.images.is_empty()
             );
         }
+    }
+
+    /// It gives the page no title, so nothing else would show what it holds.
+    #[test]
+    fn a_first_heading_with_no_text_stays() {
+        for (source, copy) in [
+            ("[][r]\n===\n[r]: b\n", "[](/x/b)\n===\n\n"),
+            (
+                "# ![logo](a.png)\n\nText\n",
+                "# ![logo](/i/a.png)\n\nText\n",
+            ),
+        ] {
+            let found = body(source);
+            assert_eq!(found.heading, None, "{source}");
+            assert_eq!(found.text, copy, "{source}");
+        }
+        assert_eq!(body("# ![logo](a.png)\n").images, ["a.png"]);
     }
 
     #[test]

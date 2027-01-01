@@ -61,6 +61,7 @@ summaries: Mapping<String, String(!isBlank)> = new {
   ["rust-complexity"] = "Limits the size and nesting of Rust functions with Clippy"
   ["rust-idioms"] = "Renders an agent rule for idiomatic Rust and enforces its lints with Clippy"
   ["rust-toolchain"] = "Pins the Rust toolchain in rust-toolchain.toml"
+  ["rust-unused-deps"] = "Fails CI on an unused Rust dependency or an unlinked source file with cargo-shear"
   ["scaffold-check"] = "Fails a pull request when a rendered file has drifted from the scaffold"
   ["scaffold-first"] = "Renders an agent rule: look at what the scaffold offers before adding CI, tooling or scripts"
   ["scorecard"] = "Runs the OpenSSF Scorecard security checks"
@@ -74,7 +75,7 @@ summaries: Mapping<String, String(!isBlank)> = new {
 }
 
 /// The Builtins only a Rust repository can have: those the ecosystem leaves out, and those whose option is refused elsewhere.
-local rustOnly: List<String> = Presence.rustBuiltins + List("release", "rust-complexity", "rust-idioms")
+local rustOnly: List<String> = Presence.rustBuiltins + List("release", "rust-complexity", "rust-idioms", "rust-unused-deps")
 
 /// Whether the ecosystem of `opts` rules `builtin` out. A repository does not change its ecosystem to get one check.
 local function ruledOut(builtin: String, opts: Config.Options): Boolean =
@@ -121,6 +122,7 @@ local function switchOption(builtin: String, opts: Config.Options): String? =
   else if (builtin == "rumdl" && opts.markdownlint) "markdownlint = false"
   else if (builtin == "rust-complexity" && !opts.rustComplexity) "rustComplexity = true"
   else if (builtin == "rust-idioms" && !opts.rustIdioms) "rustIdioms = true"
+  else if (builtin == "rust-unused-deps" && !opts.rustUnusedDeps) "rustUnusedDeps = true"
   else if (builtin == "scaffold-first" && !opts.scaffoldFirst) "scaffoldFirst = true"
   else if (builtin == "shell-scripts" && !opts.shellScripts) "shellScripts = true"
   else if (builtin == "telemetry" && !opts.telemetry) "telemetry = true"

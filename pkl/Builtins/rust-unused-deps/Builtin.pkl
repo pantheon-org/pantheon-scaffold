@@ -1,0 +1,16 @@
+/// The rust-unused-deps builtin. `Builtins.pkl` re-exports it; import `Builtins.pkl`, not this file.
+///
+/// cargo-shear fails the `rust-ci` job on a dependency no code uses, one declared in the wrong table, an unused workspace
+/// dependency and a source file no module links. Off by default: `options.rustUnusedDeps = true` adds the steps.
+@ModuleInfo { minPklVersion = "0.32.0" }
+module pantheon.scaffold.builtins.RustUnusedDeps
+
+import "../../Steps.pkl"
+import "../mise/Ci.pkl"
+import "CiTool.pkl"
+
+/// The steps of the `rust-ci` job: install cargo-shear from the CI tool lock and run it. `--deny-warnings` fails on the
+/// findings it reports as warnings too, such as an unlinked file, and `--locked` keeps `Cargo.lock` as committed.
+function steps(): List<Steps.Step> =
+  Ci.installSteps(CiTool.tool, "CARGO_SHEAR_BIN").toList()
+    + List(new Steps.Step { name = "Unused dependencies"; run = "\"$CARGO_SHEAR_BIN\" --deny-warnings --locked" })

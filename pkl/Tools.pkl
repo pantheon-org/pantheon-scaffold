@@ -78,6 +78,16 @@ const ctxharness: String = "0.6.0"
 /// verified: 2026-12-27
 const aislop: String = "0.25.1"
 
+/// cargo-shear is installed by the `rust-ci` job with mise, from the lock in pkl/Builtins/rust-unused-deps/ci-tool/, and is bumped by hand,
+/// here and there.
+/// verified: 2027-01-01
+const cargoShear: String = "1.14.1"
+
+/// hk, the git hook manager, in `.mise.toml`. Pinned because hk 2.20.0 was signed from hk's `main` branch and not from a tag, which
+/// mise refuses, and with `latest` that failed `mise lock` and a first install (#1188). Do not move it to a release mise cannot verify.
+/// verified: 2027-01-01
+const hk: String = "2.19.0"
+
 /// The version of hk's own pkl config package, which hk.pkl amends and the shared steps module imports for its types.
 /// verified: 2026-12-16
 const hkConfigVersion: String = "1.49.0"

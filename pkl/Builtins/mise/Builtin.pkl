@@ -121,7 +121,7 @@ local function misePins(present: Mapping<String, Boolean>, tools: Mapping<String
     "# toolset with it. Lazy keeps it out of `mise install`; the postinstall hook below skips the",
     "# wiring where it is not installed, and `mise install --include-lazy` (or `brew install hk`)",
     "# installs it for someone who runs the hooks.",
-    "hk = { version = \"latest\", lazy = true }"
+    "hk = { version = \"\(Tools.hk)\", lazy = true }"
   ) else List())
   let (yq = if (tools["yq"]) List("yq = \"latest\"") else List())
   let (jq = if (tools["jq"]) List("jq = \"latest\"") else List())

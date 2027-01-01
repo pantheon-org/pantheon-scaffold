@@ -58,6 +58,8 @@ options {
   scaffoldFirst = true
   // Function size and nesting limits: this repository dogfoods the rust-complexity Builtin (#291).
   rustComplexity = true
+  // Unused dependencies and unlinked files: this repository dogfoods the rust-unused-deps Builtin (#424).
+  rustUnusedDeps = true
   // A committed merge-conflict marker fails the pre-commit hook and the `Conflict Markers` job, a required check of the ruleset (#675).
   conflictMarkers = true
   // ShellCheck in CI on every shell file here, and a test for each hand-written script (#1100). The tests keep their own workflow, which

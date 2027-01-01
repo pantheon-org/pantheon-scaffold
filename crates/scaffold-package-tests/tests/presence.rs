@@ -38,7 +38,7 @@ fn the_registry_of_builtin_names_in_shared_pkl_is_the_list_of_folders_under_pkl_
         .collect();
     names.sort();
     assert_eq!(names, folders());
-    assert_eq!(folders().len(), 60);
+    assert_eq!(folders().len(), 61);
 }
 
 // What leaving each builtin out removes from the full render (skills and binary on), read from the render and checked against what the builtin
@@ -377,6 +377,8 @@ fn expected_d() -> Vec<Expected> {
             ],
             true,
         ),
+        // Rendered only when `options.rustUnusedDeps` is on; rust_unused_deps.rs covers the option on and its errors.
+        e("rust-unused-deps", &[], vec![], false),
         e(
             "scaffold-check",
             &[],

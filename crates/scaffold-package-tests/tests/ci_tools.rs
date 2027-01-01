@@ -54,12 +54,22 @@ fn a_builtin_that_declares_a_tool_is_composed_without_being_named_elsewhere() {
         .map(|folder| folder.file_name().unwrap().to_string_lossy().into_owned())
         .collect();
     assert!(!declaring.is_empty());
+    // An opt-in Builtin's tool renders only once its option is on, which `rust_unused_deps.rs` covers.
+    let npm: Vec<&String> = declaring
+        .iter()
+        .filter(|name| {
+            std::fs::read_to_string(builtins.join(name).join("CiTool.pkl"))
+                .unwrap()
+                .contains(&format!("\"npm:{name}\""))
+        })
+        .collect();
     let composer = std::fs::read_to_string(builtins.join("mise/Ci.pkl")).unwrap();
     for name in &declaring {
         assert!(!composer.contains(name), "Ci.pkl names {name}");
     }
     let contract = preset("extra", "");
-    for name in &declaring {
+    assert!(!npm.is_empty());
+    for name in npm {
         assert!(content(&contract, CONFIG).contains(&format!("\"npm:{name}\"")));
         assert!(content(&contract, LOCK).contains(&format!("[[tools.\"npm:{name}\"]]")));
     }

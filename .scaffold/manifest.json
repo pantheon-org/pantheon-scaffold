@@ -518,7 +518,7 @@
     },
     ".github/workflows/ci-testing.yml": {
       "class": "owned",
-      "hash": "03210ad50e337f6b5d82d02e10fe9f4fdd92491792c183a2e10611ca878a9ed5",
+      "hash": "da7d802157301d1c7b03c7dec80cbdf20e3edeac05da639d25e9c7ca1f4f000c",
       "builtins": [
         "rust-ci",
         "inline-scripts",
@@ -773,18 +773,20 @@
     },
     ".scaffold/mise/mise.lock": {
       "class": "owned",
-      "hash": "3ba97a90df2225974f521907f97a547df7b461856c3cd59de3fa238faefc9a72",
+      "hash": "c26f85e380c80a8f6141241ec37f0d156c6d48f866abc272a52111ff29c68a2c",
       "builtins": [
         "aislop",
-        "ctxharness"
+        "ctxharness",
+        "rust-unused-deps"
       ]
     },
     ".scaffold/mise/mise.toml": {
       "class": "owned",
-      "hash": "07c20c9ff28f6e35d2c08d914f746c29f2153f1f8bb308c8102e6308e6875f2a",
+      "hash": "c2ec621ea6a850533705f7a74c6251477ae953b7b80b80398e0ba03d040d84e7",
       "builtins": [
         "aislop",
-        "ctxharness"
+        "ctxharness",
+        "rust-unused-deps"
       ]
     },
     "SECURITY.md": {

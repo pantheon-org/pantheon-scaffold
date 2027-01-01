@@ -13,11 +13,13 @@ import "../../Workflows.pkl"
 import "../Shared.pkl"
 import "../rust-complexity/Builtin.pkl" as rustComplexity
 import "../rust-idioms/Builtin.pkl" as rustIdioms
+import "../rust-unused-deps/Builtin.pkl" as rustUnusedDeps
 import "../../WorkflowNames.pkl"
 
 /// Format, lint, build and test the Rust workspace, with the cargo registry and `target/` cached by `Swatinem/rust-cache`. With `features = "all"` (the library repository) clippy, the build and the tests run with
 /// `--all-features`, and an extra step builds with the default features. With `options.rustIdioms` the Clippy step also runs the lints of the
-/// idiomatic Rust rule, and with `options.rustComplexity` it runs the complexity lints.
+/// idiomatic Rust rule, and with `options.rustComplexity` it runs the complexity lints. With `options.rustUnusedDeps` the job also runs
+/// cargo-shear.
 function workflow(opts: Config.Options): Workflows.Workflow =
   let (features = if (opts.features == "all") "--all-features " else "")
   let (present = Presence.forOptions(opts))
@@ -51,6 +53,7 @@ function workflow(opts: Config.Options): Workflows.Workflow =
         Shared.installToolchain(opts.requireToolchain(), "rustfmt,clippy")
         new { name = "Cache cargo"; uses = Pins.rustCache }
         new { name = "Format check"; run = "cargo fmt --all --check" }
+        when (opts.rustUnusedDeps && present.has("rust-unused-deps")) { ...rustUnusedDeps.steps() }
         new { name = "Clippy"; run = "cargo clippy --workspace --all-targets \(features)--locked -- \(idioms)\(complexity)-D warnings" }
         when (mitts) { ...mittsSteps() }
         new { name = "Build"; run = "\(build) --workspace \(features)--locked" }

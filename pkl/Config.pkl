@@ -285,6 +285,12 @@ class Options {
   /// to the `rust-ci` Clippy step and the `hk` pre-push clippy step, before `-D warnings`. Rust only: setting it with another
   /// ecosystem is an error. Off by default: a consumer that does not opt in gets no configuration file and no extra lint.
   rustComplexity: Boolean = false
+  /// Whether CI fails on an unused Rust dependency (the `rust-unused-deps` toggle, #424). The `rust-ci` job installs cargo-shear
+  /// from the CI tool lock in `.scaffold/mise/` and runs it with `--deny-warnings`, so it also fails on a dependency in the wrong
+  /// table, an unused workspace dependency and a source file no module links. cargo-shear does not expand macros: record a
+  /// dependency only a macro uses in `[workspace.metadata.cargo-shear] ignored`. Rust only. Off by default: a consumer that does
+  /// not opt in gets no step and no tool.
+  rustUnusedDeps: Boolean = false
   /// Whether the repository refuses a committed merge-conflict marker (the `conflict-markers` toggle, #675). Renders
   /// `.github/scripts/check-conflict-markers.sh`, the `conflict-markers` workflow, whose `Conflict Markers` job runs it on every tracked
   /// file, and a `conflict-markers` step in the `hk` pre-commit hook that runs it on the staged text. Off by default, because a Markdown

@@ -100,6 +100,21 @@ jobs:
       uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
     - name: Format check
       run: cargo fmt --all --check
+    - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+      with:
+        version: 2026.10.25
+        install: false
+        cache: false
+    - name: Install cargo-shear from the mise lock
+      run: |-
+        cp -R .scaffold/mise "$RUNNER_TEMP/ci-mise"
+        mise -C "$RUNNER_TEMP/ci-mise" install --locked github:Boshen/cargo-shear
+        bin="$(mise -C "$RUNNER_TEMP/ci-mise" which cargo-shear)"
+        echo "CARGO_SHEAR_BIN=$bin" >> "$GITHUB_ENV"
+      env:
+        MISE_TRUSTED_CONFIG_PATHS: ${{ runner.temp }}/ci-mise
+    - name: Unused dependencies
+      run: '"$CARGO_SHEAR_BIN" --deny-warnings --locked'
     - name: Clippy
       run: cargo clippy --workspace --all-targets --locked -- -W clippy::cast_lossless -W clippy::cast_possible_truncation -W clippy::cast_possible_wrap -W clippy::cast_sign_loss -W clippy::manual_let_else -W clippy::undocumented_unsafe_blocks -W clippy::wildcard_imports -W missing_debug_implementations -W clippy::cognitive_complexity -W clippy::too_many_lines -W clippy::too_many_arguments -W clippy::type_complexity -D warnings
     - name: Cache the Mitts store

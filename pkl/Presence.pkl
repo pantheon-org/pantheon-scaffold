@@ -60,6 +60,7 @@ const builtinNames: List<String> = List(
   "rust-complexity",
   "rust-idioms",
   "rust-toolchain",
+  "rust-unused-deps",
   "scaffold-check",
   "scaffold-first",
   "scorecard",
@@ -405,6 +406,17 @@ local function rustComplexityProblem(opts: Config.Options, without: List<String>
     "options.rustComplexity is true but options.ecosystem is \"\(opts.ecosystem)\": the function complexity limits are for a Rust repository. Remove rustComplexity."
   else if (opts.rustComplexity && without.contains("rust-complexity"))
     "options.rustComplexity is true but options.without leaves out \"rust-complexity\", which is the builtin that uses it. Remove one of the two."
+  else
+    rustUnusedDepsProblem(opts, without)
+
+/// What is wrong with the `rustUnusedDeps` option, or null. The step it adds is in the `rust-ci` job.
+local function rustUnusedDepsProblem(opts: Config.Options, without: List<String>): String? =
+  if (opts.rustUnusedDeps && opts.ecosystem != "rust")
+    "options.rustUnusedDeps is true but options.ecosystem is \"\(opts.ecosystem)\": cargo-shear reads Cargo manifests. Remove rustUnusedDeps."
+  else if (opts.rustUnusedDeps && without.contains("rust-unused-deps"))
+    "options.rustUnusedDeps is true but options.without leaves out \"rust-unused-deps\", which is the builtin that uses it. Remove one of the two."
+  else if (opts.rustUnusedDeps && without.contains("rust-ci"))
+    "options.rustUnusedDeps is true but options.without leaves out \"rust-ci\", which is the job it changes. Remove one of the two."
   else
     scaffoldFirstProblem(opts, without)
 

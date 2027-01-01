@@ -154,7 +154,8 @@ function toolingFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
     when (p.has("plumber") && opts.plumberComments) { ...ownedBy("plumber", plumberBuiltin.toolingFiles()) }
     when (p.has("secrets")) { ...ownedBy("secrets", secretsBuiltin.toolingFiles(opts)) }
     when (p.has("ctxharness")) { ...ownedBy("ctxharness", ctxharnessBuiltin.toolingFiles(opts)) }
-    ...Ci.files((n) -> p.has(n))
+    // A CI tool renders with its Builtin, and that of an opt-in Builtin only once its option is on.
+    ...Ci.files((n) -> p.has(n) && (n != "rust-unused-deps" || opts.rustUnusedDeps))
     when (p.has("scaffold-check")) { ...ownedBy("scaffold-check", scaffoldCheckBuiltin.toolingFiles()) }
     when (p.has("checks-summary") && opts.checksSummary) { ...ownedBy("checks-summary", checksSummaryBuiltin.toolingFiles()) }
     when (p.has("pr-agent") && opts.resolvedReviewBot() == "pr-agent") { ...ownedBy("pr-agent", prAgentBuiltin.toolingFiles()) }

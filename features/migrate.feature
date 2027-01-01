@@ -550,6 +550,17 @@ Feature: migrate
     And the output contains "warning    changelog.d/ holds changelog fragments, and release-please also writes CHANGELOG.md from the commit messages"
     And the file "scaffold.pkl" does not exist
 
+  Scenario: migrate warns when simple would not bump the package.json version and names the node type as the fix
+    # #826: rewrite-anything publishes to npm and sets no release type, so its package.json would have kept the old version.
+    Given a new git repository
+    And I write '{"name": "demo", "version": "2.0.0"}\n' to the file "package.json"
+    And I commit everything
+    When I run "migrate --root <repo> --allow-local-package <package> --ecosystem typescript"
+    Then the exit code is 0
+    And the output contains "release    .github/release-please-config.json gets release-type simple: no release-please workflow or config sets one"
+    And the output contains 'warning    .github/release-please-config.json gets release-type simple, which does not bump the version in package.json. Fix: after --write, set "release-type": "node" for the "." package, and seedReleaseType = "node" in the scaffold config'
+    And the file "scaffold.pkl" does not exist
+
   Scenario: with --binary migrate leaves out the Cargo.toml and tag warnings, which cargo-dist covers
     Given a new git repository
     And I write '[workspace]\nmembers = ["crates/*"]\n\n[workspace.package]\nversion = "1.0.0"\n' to the file "Cargo.toml"

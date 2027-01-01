@@ -169,7 +169,7 @@ With no sections, the menu is the home page, then the pages directly in `docs/`,
 ## What happens to a page
 
 - **Its address** is its path in lower case, without a leading `docs/` and without `.md`. `README.md` and `index.md` take their folder's address. Each run of characters other than letters, digits, `_`, `-` and `/` becomes one `-`, so `docs/guide/Set Up.md` is at `guide/set-up/`. A `slug` in the front matter is ignored.
-- **Its title** is `title` in the front matter, or else its first level-one heading. Starlight prints the title, so that heading is left out of the copy, whichever of the two the title came from. A link to that heading's own anchor therefore has nowhere to go, and the build reports it: link to the page instead.
+- **Its title** is `title` in the front matter, or else its first level-one heading. Starlight prints the title, so that heading is left out of the copy, whichever of the two the title came from. A link to that heading's own anchor therefore has nowhere to go, and the build reports it: link to the page instead. A heading with no text, such as one that holds only an image, gives no title and stays in the copy.
 - **Its other front matter** is kept. An `editUrl` is replaced by the address where GitHub edits the source file.
 - **A link** to a published page, or to a folder whose `README.md` or `index.md` is published, becomes the address on the site. A link to any other file or folder of the repository becomes its address on GitHub, on `main`. A path that starts with `/` starts at the repository's root, as on GitHub.
 - **An image** of the repository is copied and shown from the copy.

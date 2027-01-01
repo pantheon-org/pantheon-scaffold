@@ -37,7 +37,7 @@ Log text is untrusted input, so it is handled with care:
 ## When the pull request goes red again
 
 - **The issue is open:** the run is added as a comment, once per run.
-- **The issue was closed after the pull request went green:** the issue is reopened and the run added. No second issue is filed.
+- **The issue was closed after the pull request went green:** the issue is reopened and the run added. No second issue is filed. GitHub puts a reopened issue at `Backlog`, so the script moves it to the first planned status (`Todo`) again. Its Priority and Effort stay as they are.
 - **Two watched workflows file at the same moment:** the run whose issue is not the oldest open one adds itself to the oldest. It then closes its own issue as not planned, with `Superseded-by: #<oldest>` in the body.
 
 There is no concurrency group. GitHub would cancel a pending job in the group, and that failure would be lost. Keeping every pending job needs `queue: max`, which the pinned `actionlint` does not accept yet.

@@ -97,7 +97,7 @@ impl Default for SystemDeps {
 
 impl Deps for SystemDeps {
     fn fetch_text(&self, url: &str) -> Result<String, String> {
-        crate::http::get_text(url, std::time::Duration::from_secs(15))
+        crate::http::get_text(url, std::time::Duration::from_secs(15)).map_err(|e| e.to_string())
     }
 
     fn verify_attestation(&self, file: &Path, signer: &ReleaseSigner) -> Result<(), String> {

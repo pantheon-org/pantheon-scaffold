@@ -302,7 +302,7 @@ impl GithubApi {
             headers.push(("Authorization", value));
         }
         for attempt in 1..=ATTEMPTS {
-            let response = get_with_status(&url, TIMEOUT, &headers)?;
+            let response = get_with_status(&url, TIMEOUT, &headers).map_err(|e| e.to_string())?;
             if response.status >= 500 && attempt < ATTEMPTS {
                 std::thread::sleep(self.delay);
                 continue;

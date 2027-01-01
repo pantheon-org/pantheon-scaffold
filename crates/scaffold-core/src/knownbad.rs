@@ -4,6 +4,7 @@
 
 use std::path::Path;
 
+use crate::http::HttpError;
 use crate::preflight::{KnownBad, KnownBadVersion};
 use crate::semver::parse_semver;
 
@@ -52,8 +53,8 @@ pub fn bundled_snapshot() -> KnownBad {
 
 pub struct KnownBadOptions<'a> {
     pub url: &'a str,
-    /// Fetches a URL and returns its text; the error is the message to show.
-    pub fetcher: &'a dyn Fn(&str) -> Result<String, String>,
+    /// Fetches a URL and returns its text.
+    pub fetcher: &'a dyn Fn(&str) -> Result<String, HttpError>,
     pub bundled: &'a KnownBad,
 }
 
@@ -104,12 +105,12 @@ pub fn load_known_bad(root: &Path, opts: &KnownBadOptions) -> KnownBadResult {
     }
 }
 
-fn write_cache(path: &Path, list: &KnownBad) -> Result<(), String> {
+fn write_cache(path: &Path, list: &KnownBad) -> std::io::Result<()> {
     if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+        std::fs::create_dir_all(parent)?;
     }
     let text = serde_json::to_string_pretty(list).expect("a list serialises") + "\n";
-    std::fs::write(path, text).map_err(|e| e.to_string())
+    std::fs::write(path, text)
 }
 
 #[cfg(test)]
@@ -153,15 +154,15 @@ mod tests {
 
     const LIST_JSON: &str = r#"{"versions":[{"version":"0.2.0","reason":"broken deny.toml"}]}"#;
 
-    fn ok(_: &str) -> Result<String, String> {
+    fn ok(_: &str) -> Result<String, HttpError> {
         Ok(LIST_JSON.to_owned())
     }
 
-    fn down(_: &str) -> Result<String, String> {
-        Err("offline".to_owned())
+    fn down(_: &str) -> Result<String, HttpError> {
+        Err(HttpError::Status(503))
     }
 
-    fn load(root: &Path, fetcher: &dyn Fn(&str) -> Result<String, String>) -> KnownBadResult {
+    fn load(root: &Path, fetcher: &dyn Fn(&str) -> Result<String, HttpError>) -> KnownBadResult {
         let bundled = bundled();
         load_known_bad(
             root,
@@ -221,7 +222,7 @@ mod tests {
         assert_eq!((r.source, r.list), (Source::Cache, list()));
         assert_eq!(
             r.note.as_deref(),
-            Some("known-bad list: the fetch failed (offline), using the cached list")
+            Some("known-bad list: the fetch failed (HTTP 503), using the cached list")
         );
     }
 
@@ -232,7 +233,7 @@ mod tests {
         assert_eq!((r.source, r.list), (Source::Bundled, bundled()));
         assert_eq!(
             r.note.as_deref(),
-            Some("known-bad list: the fetch failed (offline), using the bundled snapshot")
+            Some("known-bad list: the fetch failed (HTTP 503), using the bundled snapshot")
         );
     }
 

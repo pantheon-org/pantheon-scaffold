@@ -13,10 +13,11 @@
 #                 re-run it (below MAX_ATTEMPTS, default 3, the same default as retry-runnerless-jobs.sh). Prints pr= and report=
 #                 (base64) to GITHUB_OUTPUT.
 #   file          reads only the report (REPORT, for PR_NUMBER). An open issue whose first line is the pull request's marker gets
-#                 the run as a comment, once per run; a closed one is reopened and gets it; otherwise a Bug is filed with Priority
-#                 High, Effort Medium, Readiness Ready and the first planned Status (set-issue-fields.sh). When a run that just filed finds an older open issue
-#                 for the same pull request, its own issue is closed as superseded by the older one. DRY_RUN=1 writes the issue it
-#                 would file to the job summary instead.
+#                 the run as a comment, once per run; a closed one is reopened, moved back to the first planned Status and gets
+#                 it; otherwise a Bug is filed with Priority High, Effort Medium, Readiness Ready and the first planned Status
+#                 (set-issue-fields.sh). When a run that just filed finds an older open issue for the same pull request, its own
+#                 issue is closed as superseded by the older one.
+#                 DRY_RUN=1 writes the issue it would file to the job summary instead.
 #   close-green   for a run (RUN_ID) of a bot pull request that did not fail: when the run is on the pull request's current commit
 #                 and the newest pull request run of every workflow on that commit has completed without failing, closes the
 #                 pull request's open issue as completed. A cancelled run with a failed or timed out job has failed (#935).
@@ -281,6 +282,8 @@ file() {
   if [ -n "$closed" ]; then
     gh issue reopen "$closed" --repo "$GH_REPO" < /dev/null > /dev/null
     echo "Reopened #$closed: #$PR_NUMBER is red again."
+    # GitHub puts a reopened issue at Backlog, which the backlog page does not rank (#1066).
+    bash "$here/set-issue-fields.sh" "$closed" Status=planned
     add_run "$closed"
     return 0
   fi

@@ -122,3 +122,4 @@ Where the other kinds of record live:
 | [0101](0101-report-the-tool-of-every-builtin-and-offer-the-preferred-one-first.md) | Report the tool of every Builtin and offer the preferred one first | Proposed | 2026-12-29 |
 | [0102](0102-ask-for-a-reason-for-local-files-at-adoption-and-warn-where-the-option-is-unset.md) | Ask for a reason for local files at adoption, and warn where the option is unset | Proposed | 2026-12-30 |
 | [0103](0103-run-the-nightly-mutant-set-in-twelve-shards-of-at-most-90-minutes.md) | Run the nightly mutant set in twelve shards of at most 90 minutes | Accepted | 2026-12-30 |
+| [0104](0104-serve-several-projects-from-one-verifier-chosen-by-token-audience.md) | Serve several projects from one verifier, chosen by the token's audience | Proposed | 2027-01-01 |

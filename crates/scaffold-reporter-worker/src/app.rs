@@ -2,6 +2,7 @@
 //! GitHub requires.
 
 use scaffold_reporter_verify::app::signing_input;
+use scaffold_reporter_verify::project::Project;
 use serde::Deserialize;
 use wasm_bindgen::JsValue;
 use worker::{Env, Fetch, Headers, Method, Request, RequestInit};
@@ -64,20 +65,20 @@ struct AccessToken {
     token: String,
 }
 
-/// Posts `comment` on the reports issue, under a token of the App for one repository and Issues write only.
-pub async fn post_comment(env: &Env, comment: &str, now: u64) -> Result<(), String> {
+/// Posts `comment` on the reports issue of `project`, under a token of the App for that one repository and Issues write only.
+pub async fn post_comment(
+    env: &Env,
+    project: &Project,
+    comment: &str,
+    now: u64,
+) -> Result<(), String> {
     let secret = |name: &str| {
         env.secret(name)
             .map(|value| value.to_string())
             .map_err(|_| format!("the secret {name} is not set"))
     };
-    let var = |name: &str| {
-        env.var(name)
-            .map(|value| value.to_string())
-            .map_err(|_| format!("the variable {name} is not set"))
-    };
     let (app_id, key) = (secret("APP_ID")?, secret("APP_KEY")?);
-    let (repository, issue) = (var("TARGET_REPOSITORY")?, var("ISSUE_NUMBER")?);
+    let (repository, issue) = (project.repository, project.issue);
     let app_jwt = sign_jwt(&signing_input(&app_id, now), &key).await?;
     let as_app = format!("Bearer {app_jwt}");
     let installation: Installation = serde_json::from_str(
@@ -90,7 +91,7 @@ pub async fn post_comment(env: &Env, comment: &str, now: u64) -> Result<(), Stri
         .await?,
     )
     .map_err(|_| "GitHub's installation answer was not understood".to_owned())?;
-    let name = repository.rsplit('/').next().unwrap_or(&repository);
+    let name = repository.rsplit('/').next().unwrap_or(repository);
     let access: AccessToken = serde_json::from_str(
         &send(
             Method::Post,

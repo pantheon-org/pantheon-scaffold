@@ -12,11 +12,13 @@ use rsa::traits::PublicKeyParts;
 use rsa::{PrivateKey, PublicKey};
 use scaffold_reporter_verify::app::{LIFETIME, signing_input};
 use scaffold_reporter_verify::jwt::{Claims, ISSUER, SKEW, VerifyError, verify};
+use scaffold_reporter_verify::project::{PROJECTS, Project, Reporters};
 use scaffold_reporter_verify::request::{MAX_BODY_BYTES, RequestError, comment};
 use serde_json::{Value, json};
 
 const NOW: u64 = 1_800_000_000;
 const AUDIENCE: &str = "pantheon-scaffold-adoption";
+const AUDITOR_AUDIENCE: &str = "pantheon-skill-auditor-adoption";
 
 fn key() -> &'static PrivateKey {
     static KEY: OnceLock<PrivateKey> = OnceLock::new();
@@ -71,6 +73,8 @@ fn claims() -> Value {
         "iat": NOW - 5,
         "repository": "pantheon-org/consumer",
         "repository_owner": "pantheon-org",
+        "repository_id": "4242",
+        "repository_visibility": "public",
     })
 }
 
@@ -97,7 +101,11 @@ fn without(field: &str) -> Value {
 }
 
 fn check(payload: &Value) -> Result<Claims, VerifyError> {
-    verify(&token(payload), &jwks("k1"), AUDIENCE, NOW)
+    verify(&token(payload), &jwks("k1"), PROJECTS, NOW).map(|(claims, _)| claims)
+}
+
+fn project_of(payload: &Value) -> Result<&'static Project, VerifyError> {
+    verify(&token(payload), &jwks("k1"), PROJECTS, NOW).map(|(_, project)| project)
 }
 
 #[test]
@@ -114,6 +122,54 @@ fn an_audience_list_is_accepted_when_it_holds_the_audience() {
         check(&with("aud", json!(["x", "y"]))),
         Err(VerifyError::Claim("the audience is not this verifier's"))
     );
+}
+
+#[test]
+fn the_audience_selects_the_project_and_its_issue() {
+    let scaffold = project_of(&claims()).unwrap();
+    assert_eq!(scaffold.repository, "pantheon-org/pantheon-scaffold");
+    assert_eq!(scaffold.issue, 556);
+    assert_eq!(
+        scaffold.reporters,
+        Reporters::Owners(&["pantheon-org", "thoroc"])
+    );
+    let auditor = project_of(&with("aud", json!(AUDITOR_AUDIENCE))).unwrap();
+    assert_eq!(auditor.repository, "pantheon-org/pantheon-skill-auditor");
+    assert_eq!(auditor.issue, 147);
+    assert_eq!(auditor.reporters, Reporters::Anyone);
+}
+
+#[test]
+fn no_two_projects_share_an_audience() {
+    let mut audiences: Vec<&str> = PROJECTS.iter().map(|p| p.audience).collect();
+    audiences.sort_unstable();
+    audiences.dedup();
+    assert_eq!(audiences.len(), PROJECTS.len());
+}
+
+#[test]
+fn a_token_that_names_two_projects_is_refused() {
+    assert_eq!(
+        project_of(&with("aud", json!([AUDIENCE, AUDITOR_AUDIENCE]))),
+        Err(VerifyError::Claim("the audience is not this verifier's"))
+    );
+}
+
+#[test]
+fn only_a_token_that_says_public_proves_a_public_repository() {
+    assert!(check(&claims()).unwrap().public);
+    for visibility in ["private", "internal", "PUBLIC", ""] {
+        let proven = check(&with("repository_visibility", json!(visibility))).unwrap();
+        assert!(!proven.public, "{visibility:?}");
+    }
+    assert!(!check(&without("repository_visibility")).unwrap().public);
+}
+
+#[test]
+fn the_repository_id_is_the_tokens_or_else_the_name() {
+    assert_eq!(check(&claims()).unwrap().repository_id, "4242");
+    let proven = check(&without("repository_id")).unwrap();
+    assert_eq!(proven.repository_id, "pantheon-org/consumer");
 }
 
 #[test]
@@ -163,7 +219,7 @@ fn a_token_signed_by_another_key_or_changed_after_signing_is_refused() {
         &claims(),
     );
     assert_eq!(
-        verify(&forged, &jwks("k1"), AUDIENCE, NOW),
+        verify(&forged, &jwks("k1"), PROJECTS, NOW),
         Err(VerifyError::Signature)
     );
 
@@ -172,7 +228,7 @@ fn a_token_signed_by_another_key_or_changed_after_signing_is_refused() {
     let tampered_payload = b64(with("repository", json!("pantheon-org/victim")).to_string());
     parts[1] = &tampered_payload;
     assert_eq!(
-        verify(&parts.join("."), &jwks("k1"), AUDIENCE, NOW),
+        verify(&parts.join("."), &jwks("k1"), PROJECTS, NOW),
         Err(VerifyError::Signature)
     );
 }
@@ -183,7 +239,7 @@ fn only_rs256_is_honoured() {
         let header = json!({"alg": alg, "kid": "k1"});
         let signed = sign_with(key(), &header, &claims());
         assert_eq!(
-            verify(&signed, &jwks("k1"), AUDIENCE, NOW),
+            verify(&signed, &jwks("k1"), PROJECTS, NOW),
             Err(VerifyError::Algorithm),
             "{alg}"
         );
@@ -194,27 +250,27 @@ fn only_rs256_is_honoured() {
 fn an_unknown_missing_or_unusable_key_is_refused() {
     let unknown = sign_with(key(), &json!({"alg": "RS256", "kid": "nope"}), &claims());
     assert_eq!(
-        verify(&unknown, &jwks("k1"), AUDIENCE, NOW),
+        verify(&unknown, &jwks("k1"), PROJECTS, NOW),
         Err(VerifyError::UnknownKey)
     );
     let no_kid = sign_with(key(), &json!({"alg": "RS256"}), &claims());
     assert_eq!(
-        verify(&no_kid, &jwks("k1"), AUDIENCE, NOW),
+        verify(&no_kid, &jwks("k1"), PROJECTS, NOW),
         Err(VerifyError::UnknownKey)
     );
     assert_eq!(
-        verify(&token(&claims()), "not json", AUDIENCE, NOW),
+        verify(&token(&claims()), "not json", PROJECTS, NOW),
         Err(VerifyError::UnknownKey)
     );
     let no_modulus = json!({"keys": [{"kty": "RSA", "kid": "k1", "e": "AQAB"}]}).to_string();
     assert_eq!(
-        verify(&token(&claims()), &no_modulus, AUDIENCE, NOW),
+        verify(&token(&claims()), &no_modulus, PROJECTS, NOW),
         Err(VerifyError::UnknownKey)
     );
     let bad_modulus =
         json!({"keys": [{"kty": "RSA", "kid": "k1", "n": "!!", "e": "AQAB"}]}).to_string();
     assert_eq!(
-        verify(&token(&claims()), &bad_modulus, AUDIENCE, NOW),
+        verify(&token(&claims()), &bad_modulus, PROJECTS, NOW),
         Err(VerifyError::UnknownKey)
     );
 }
@@ -225,7 +281,7 @@ fn an_empty_modulus_or_exponent_is_refused_without_a_panic() {
     let n = b64(minimal(&public.n().to_be_bytes()));
     for set in [key_set("", "AQAB"), key_set(&n, "")] {
         assert_eq!(
-            verify(&token(&claims()), &set, AUDIENCE, NOW),
+            verify(&token(&claims()), &set, PROJECTS, NOW),
             Err(VerifyError::UnknownKey)
         );
     }
@@ -238,7 +294,7 @@ fn a_key_outside_1024_to_4096_bits_is_refused_before_its_signature() {
             verify(
                 &token(&claims()),
                 &key_set(&modulus_of(bits), "AQAB"),
-                AUDIENCE,
+                PROJECTS,
                 NOW
             ),
             Err(VerifyError::UnknownKey),
@@ -250,7 +306,7 @@ fn a_key_outside_1024_to_4096_bits_is_refused_before_its_signature() {
             verify(
                 &token(&claims()),
                 &key_set(&modulus_of(bits), "AQAB"),
-                AUDIENCE,
+                PROJECTS,
                 NOW
             ),
             Err(VerifyError::Signature),
@@ -266,11 +322,8 @@ fn a_modulus_with_a_leading_zero_byte_still_verifies() {
     n.extend(minimal(&public.n().to_be_bytes()));
     let set = key_set(&b64(n), &b64(minimal(&public.e().to_be_bytes())));
     assert_eq!(
-        verify(&token(&claims()), &set, AUDIENCE, NOW),
-        Ok(Claims {
-            repository: "pantheon-org/consumer".to_owned(),
-            repository_owner: "pantheon-org".to_owned(),
-        })
+        verify(&token(&claims()), &set, PROJECTS, NOW).map(|(claims, _)| claims),
+        Ok(proven())
     );
 }
 
@@ -280,7 +333,7 @@ fn a_malformed_token_is_refused_without_a_panic() {
     for bad in ["", "a", "a.b", "a.b.c.d", "!.!.!"] {
         assert!(
             matches!(
-                verify(bad, &jwks("k1"), AUDIENCE, NOW),
+                verify(bad, &jwks("k1"), PROJECTS, NOW),
                 Err(VerifyError::Malformed(_))
             ),
             "{bad}"
@@ -289,12 +342,12 @@ fn a_malformed_token_is_refused_without_a_panic() {
     let (head, rest) = good.split_once('.').unwrap();
     let not_json_header = format!("{}.{rest}", b64("not json"));
     assert_eq!(
-        verify(&not_json_header, &jwks("k1"), AUDIENCE, NOW),
+        verify(&not_json_header, &jwks("k1"), PROJECTS, NOW),
         Err(VerifyError::Malformed("the header is not JSON"))
     );
     let bad_signature = format!("{head}.{}.!!", rest.split('.').next().unwrap());
     assert_eq!(
-        verify(&bad_signature, &jwks("k1"), AUDIENCE, NOW),
+        verify(&bad_signature, &jwks("k1"), PROJECTS, NOW),
         Err(VerifyError::Malformed("the signature"))
     );
     let short_signature = format!(
@@ -303,7 +356,7 @@ fn a_malformed_token_is_refused_without_a_panic() {
         b64("short")
     );
     assert_eq!(
-        verify(&short_signature, &jwks("k1"), AUDIENCE, NOW),
+        verify(&short_signature, &jwks("k1"), PROJECTS, NOW),
         Err(VerifyError::Signature)
     );
 }
@@ -315,7 +368,7 @@ fn a_signed_payload_that_is_not_json_is_malformed() {
     let signature = SigningKey::<Sha256>::new(key().clone()).sign(signed.as_bytes());
     let token = format!("{signed}.{}", b64(signature.to_bytes()));
     assert_eq!(
-        verify(&token, &jwks("k1"), AUDIENCE, NOW),
+        verify(&token, &jwks("k1"), PROJECTS, NOW),
         Err(VerifyError::Malformed("the payload is not JSON"))
     );
 }
@@ -323,7 +376,7 @@ fn a_signed_payload_that_is_not_json_is_malformed() {
 #[test]
 fn every_refusal_says_which_rule_without_echoing_the_token() {
     let secret_looking = "eyJhbGciOiJSUzI1NiJ9.secret.secret";
-    let message = verify(secret_looking, &jwks("k1"), AUDIENCE, NOW)
+    let message = verify(secret_looking, &jwks("k1"), PROJECTS, NOW)
         .unwrap_err()
         .to_string();
     assert!(!message.contains("secret"), "{message}");
@@ -357,15 +410,27 @@ fn proven() -> Claims {
     Claims {
         repository: "pantheon-org/consumer".to_owned(),
         repository_owner: "pantheon-org".to_owned(),
+        repository_id: "4242".to_owned(),
+        public: true,
     }
 }
 
-const OWNERS: [&str; 2] = ["pantheon-org", "thoroc"];
+fn project(audience: &str) -> &'static Project {
+    PROJECTS.iter().find(|p| p.audience == audience).unwrap()
+}
+
+fn scaffold() -> &'static Project {
+    project(AUDIENCE)
+}
+
+fn auditor() -> &'static Project {
+    project(AUDITOR_AUDIENCE)
+}
 
 #[test]
 fn a_report_for_the_proven_repository_becomes_one_fenced_comment() {
     let body = r#"{"repository":"pantheon-org/consumer","schema_version":1}"#;
-    let text = comment(body, &proven(), &OWNERS).unwrap();
+    let text = comment(body, &proven(), scaffold()).unwrap();
     assert!(text.starts_with("Adoption report\n\n```json\n{"), "{text}");
     assert!(text.ends_with("}\n```\n"), "{text}");
     assert_eq!(text.matches("```").count(), 2);
@@ -384,15 +449,15 @@ fn a_report_for_the_proven_repository_becomes_one_fenced_comment() {
 fn a_report_for_another_repository_is_refused() {
     let body = r#"{"repository":"pantheon-org/victim"}"#;
     assert_eq!(
-        comment(body, &proven(), &OWNERS),
+        comment(body, &proven(), scaffold()),
         Err(RequestError::RepositoryMismatch)
     );
     assert_eq!(
-        comment("{}", &proven(), &OWNERS),
+        comment("{}", &proven(), scaffold()),
         Err(RequestError::RepositoryMismatch)
     );
     assert_eq!(
-        comment(r#"{"repository":7}"#, &proven(), &OWNERS),
+        comment(r#"{"repository":7}"#, &proven(), scaffold()),
         Err(RequestError::RepositoryMismatch)
     );
 }
@@ -402,13 +467,25 @@ fn an_owner_the_verifier_does_not_serve_is_refused() {
     let stranger = Claims {
         repository: "stranger/consumer".to_owned(),
         repository_owner: "stranger".to_owned(),
+        ..proven()
     };
     assert_eq!(
-        comment(r#"{"repository":"stranger/consumer"}"#, &stranger, &OWNERS),
+        comment(
+            r#"{"repository":"stranger/consumer"}"#,
+            &stranger,
+            scaffold()
+        ),
         Err(RequestError::OwnerNotAllowed)
     );
     assert_eq!(
-        comment(r#"{"repository":"pantheon-org/consumer"}"#, &proven(), &[]),
+        comment(
+            r#"{"repository":"pantheon-org/consumer"}"#,
+            &proven(),
+            &Project {
+                reporters: Reporters::Owners(&[]),
+                ..*scaffold()
+            }
+        ),
         Err(RequestError::OwnerNotAllowed)
     );
 }
@@ -422,18 +499,18 @@ fn a_body_over_the_cap_or_that_is_not_an_object_is_refused() {
         "x".repeat(MAX_BODY_BYTES - head.len() - tail.len())
     );
     assert_eq!(exactly.len(), MAX_BODY_BYTES);
-    assert!(comment(&exactly, &proven(), &OWNERS).is_ok());
+    assert!(comment(&exactly, &proven(), scaffold()).is_ok());
     let over = format!(
         "{head}{}{tail}",
         "x".repeat(MAX_BODY_BYTES - head.len() - tail.len() + 1)
     );
     assert_eq!(
-        comment(&over, &proven(), &OWNERS),
+        comment(&over, &proven(), scaffold()),
         Err(RequestError::TooLarge)
     );
     for bad in ["[]", "\"text\"", "7", "null", "{", ""] {
         assert_eq!(
-            comment(bad, &proven(), &OWNERS),
+            comment(bad, &proven(), scaffold()),
             Err(RequestError::NotAnObject),
             "{bad}"
         );
@@ -443,7 +520,10 @@ fn a_body_over_the_cap_or_that_is_not_an_object_is_refused() {
 #[test]
 fn a_body_that_would_break_out_of_the_code_fence_is_refused() {
     let body = json!({"repository": "pantheon-org/consumer", "note": "```\n@someone"}).to_string();
-    assert_eq!(comment(&body, &proven(), &OWNERS), Err(RequestError::Fence));
+    assert_eq!(
+        comment(&body, &proven(), scaffold()),
+        Err(RequestError::Fence)
+    );
 }
 
 #[test]
@@ -453,8 +533,58 @@ fn every_request_refusal_has_a_message() {
         RequestError::NotAnObject,
         RequestError::RepositoryMismatch,
         RequestError::OwnerNotAllowed,
+        RequestError::NotAgreed,
         RequestError::Fence,
     ] {
         assert!(!error.to_string().is_empty());
     }
+}
+
+#[test]
+fn any_owner_may_report_to_a_project_open_to_anyone() {
+    let stranger = Claims {
+        repository: "stranger/consumer".to_owned(),
+        repository_owner: "stranger".to_owned(),
+        ..proven()
+    };
+    let text = comment(
+        r#"{"repository":"stranger/consumer"}"#,
+        &stranger,
+        auditor(),
+    )
+    .unwrap();
+    assert!(text.contains("stranger/consumer"), "{text}");
+}
+
+#[test]
+fn a_repository_that_is_not_public_has_to_agree_to_be_named() {
+    let hidden = Claims {
+        public: false,
+        ..proven()
+    };
+    let report = |agrees: Value| {
+        json!({"repository": "pantheon-org/consumer", "name_private_repository": agrees})
+            .to_string()
+    };
+    for body in [
+        r#"{"repository":"pantheon-org/consumer"}"#.to_owned(),
+        report(json!(false)),
+        report(json!("true")),
+    ] {
+        let refused = comment(&body, &hidden, auditor());
+        assert_eq!(refused, Err(RequestError::NotAgreed), "{body}");
+        let message = refused.unwrap_err().to_string();
+        assert!(!message.contains("consumer"), "{message}");
+    }
+    assert!(comment(&report(json!(true)), &hidden, auditor()).is_ok());
+}
+
+#[test]
+fn a_private_repository_of_a_listed_owner_reports_to_the_scaffold_as_before() {
+    let hidden = Claims {
+        public: false,
+        ..proven()
+    };
+    let body = r#"{"repository":"pantheon-org/consumer"}"#;
+    assert!(comment(body, &hidden, scaffold()).is_ok());
 }

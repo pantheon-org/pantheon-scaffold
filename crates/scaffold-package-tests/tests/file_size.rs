@@ -60,7 +60,10 @@ fn opting_in_renders_the_workflow_the_script_and_a_seeded_policy() {
         .iter()
         .find(|f| f["path"] == POLICY)
         .expect("the policy is rendered");
-    assert_eq!(policy["class"], "seed", "the limits belong to the repository");
+    assert_eq!(
+        policy["class"], "seed",
+        "the limits belong to the repository"
+    );
     assert!(content(&contract, POLICY).contains("\n1000 **/*.rs\n"));
 }
 

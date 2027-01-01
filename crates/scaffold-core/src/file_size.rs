@@ -39,7 +39,7 @@ fn matches_a_file(root: &Path, glob: &str) -> Option<bool> {
         }
     }
     let output = command.output().ok()?;
-    output.status.success().then(|| !output.stdout.is_empty())
+    output.status.success().then_some(!output.stdout.is_empty())
 }
 
 /// The warnings for this contract and this repository. Empty when the builtin is off, when the policy is not written yet (the next
@@ -90,7 +90,8 @@ mod tests {
 
     #[test]
     fn only_limit_lines_give_a_glob() {
-        let policy = "# 1 no\n\n  1000   **/*.rs  \nexclude vendor/**\n0 zero/**\nten x/**\n5 a b/**\r\n";
+        let policy =
+            "# 1 no\n\n  1000   **/*.rs  \nexclude vendor/**\n0 zero/**\nten x/**\n5 a b/**\r\n";
         assert_eq!(limit_globs(policy), vec!["**/*.rs", "a b/**"]);
     }
 

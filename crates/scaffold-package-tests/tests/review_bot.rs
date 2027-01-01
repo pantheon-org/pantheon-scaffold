@@ -2,10 +2,10 @@
 //! the providers. `auto` is pr-agent unless the runner reports a `.coderabbit.yaml` in the repository.
 
 use scaffold_core::workflow_path;
-use scaffold_package_tests::parse_yaml;
 use scaffold_package_tests::pkg::{content, paths};
 use scaffold_package_tests::presence::{eval_config, eval_config_detecting};
-use serde_json::Value;
+use scaffold_package_tests::{parse_toml, parse_yaml};
+use serde_json::{Value, json};
 
 const WORKFLOW: &str = workflow_path!("pr-agent.yml");
 const TOML: &str = ".pr_agent.toml";
@@ -34,6 +34,67 @@ fn providers(list: &[(&str, &str, &str)]) -> String {
         "prAgentProviders = new Listing<Provider> {{ {} }}",
         entries.join("; ")
     )
+}
+
+/// The rendered workflow, read by a YAML parser.
+fn workflow(contract: &Value) -> Value {
+    parse_yaml(content(contract, WORKFLOW)).expect("the workflow is YAML")
+}
+
+/// The rendered `.pr_agent.toml`, read by a TOML parser.
+fn settings(contract: &Value) -> toml::Table {
+    parse_toml(content(contract, TOML))
+}
+
+fn steps(workflow: &Value) -> &[Value] {
+    workflow["jobs"]["pr-agent"]["steps"]
+        .as_array()
+        .expect("the job has steps")
+}
+
+fn step<'a>(workflow: &'a Value, name: &str) -> &'a Value {
+    steps(workflow)
+        .iter()
+        .find(|step| step["name"] == name)
+        .unwrap_or_else(|| panic!("no step {name}: {workflow:#}"))
+}
+
+/// The environment of the step that runs pr-agent: the model, the fallbacks, and each provider's key and endpoint.
+fn review_env(workflow: &Value) -> &Value {
+    &step(workflow, "PR Agent action step")["env"]
+}
+
+/// `config.fallback_models` is a JSON list inside a YAML string, so it is parsed twice.
+fn fallbacks(workflow: &Value) -> Vec<String> {
+    serde_json::from_str(
+        review_env(workflow)["config.fallback_models"]
+            .as_str()
+            .expect("the fallback models"),
+    )
+    .expect("the fallback models are a JSON list")
+}
+
+/// The variables of a step that read a repository secret, with the secret each one reads.
+fn secrets_read(env: &Value) -> Vec<(&str, &str)> {
+    let mut read: Vec<(&str, &str)> = env
+        .as_object()
+        .expect("the step has an environment")
+        .iter()
+        .filter_map(|(name, value)| {
+            let secret = value.as_str()?.strip_prefix("${{ secrets.")?;
+            Some((name.as_str(), secret.strip_suffix(" }}")?))
+        })
+        .filter(|(_, secret)| *secret != "GITHUB_TOKEN")
+        .collect();
+    read.sort_unstable();
+    read
+}
+
+/// The shell script of the step that checks for a provider key.
+fn key_check(workflow: &Value) -> &str {
+    step(workflow, "Check for a provider key")["run"]
+        .as_str()
+        .expect("the key check runs a script")
 }
 
 fn error(extra: &str) -> String {
@@ -94,42 +155,59 @@ fn an_unknown_reviewbot_is_refused() {
 
 #[test]
 fn the_default_providers_are_two_opencode_go_models_then_three_fallbacks_in_order() {
-    let w = render(&[], "");
-    let text = content(&w, WORKFLOW);
-    assert!(
-        text.contains("vars.PR_AGENT_MODEL || 'openai/deepseek-v4.1-flash'"),
-        "{text}"
+    let w = workflow(&render(&[], ""));
+    assert_eq!(
+        review_env(&w)["config.model"],
+        "${{ vars.PR_AGENT_MODEL || 'openai/deepseek-v4.1-flash' }}"
     );
-    assert!(
-        text.contains(
-            r#"config.fallback_models: '["openai/glm-5.4", "gemini/gemini-3.5-flash", "mistral/mistral-small-2603", "cerebras/gpt-oss-120b"]'"#
-        ),
-        "{text}"
+    assert_eq!(
+        fallbacks(&w),
+        [
+            "openai/glm-5.4",
+            "gemini/gemini-3.5-flash",
+            "mistral/mistral-small-2603",
+            "cerebras/gpt-oss-120b",
+        ]
     );
 }
 
 #[test]
 fn the_default_opencode_go_provider_passes_its_key_and_its_endpoint() {
-    let w = render(&[], "");
-    let text = content(&w, WORKFLOW);
-    assert!(
-        text.contains("OPENAI.KEY: ${{ secrets.OPENCODE_API_KEY }}"),
-        "{text}"
+    let w = workflow(&render(&[], ""));
+    let env = review_env(&w);
+    assert_eq!(env["OPENAI.KEY"], "${{ secrets.OPENCODE_API_KEY }}");
+    assert_eq!(
+        env["OPENAI.API_BASE"],
+        "https://opencode.ai/inference/go/openai/v1"
     );
-    assert!(
-        text.contains("OPENAI.API_BASE: https://opencode.ai/inference/go/openai/v1"),
-        "{text}"
+    assert_eq!(
+        secrets_read(env),
+        [
+            ("CEREBRAS_API_KEY", "CEREBRAS_API_KEY"),
+            ("GOOGLE_AI_STUDIO.GEMINI_API_KEY", "GEMINI_API_KEY"),
+            ("MISTRAL.KEY", "MISTRAL_API_KEY"),
+            ("OPENAI.KEY", "OPENCODE_API_KEY"),
+        ]
     );
+    let listed = "for name in OPENCODE_API_KEY GEMINI_API_KEY MISTRAL_API_KEY CEREBRAS_API_KEY; do";
     assert!(
-        text.contains("for name in OPENCODE_API_KEY GEMINI_API_KEY"),
-        "the key check lists every secret: {text}"
+        key_check(&w).contains(listed),
+        "the key check lists every secret: {}",
+        key_check(&w)
     );
 }
 
 #[test]
 fn a_provider_without_an_endpoint_sets_no_api_base() {
-    let w = render(&[], &providers(&[("only/one", "ONE_KEY", "ONE_KEY")]));
-    assert!(!content(&w, WORKFLOW).contains("API_BASE"));
+    let w = workflow(&render(
+        &[],
+        &providers(&[("only/one", "ONE_KEY", "ONE_KEY")]),
+    ));
+    let env = review_env(&w).as_object().expect("an environment");
+    assert!(
+        !env.keys().any(|name| name.ends_with("API_BASE")),
+        "{env:?}"
+    );
 }
 
 #[test]
@@ -159,45 +237,55 @@ fn the_endpoint_is_checked() {
 
 #[test]
 fn the_order_of_the_providers_is_the_order_of_fallback() {
-    let w = render(
+    let w = workflow(&render(
         &[],
         &providers(&[
             ("b/second", "B_KEY", "B_KEY"),
             ("a/first", "A_KEY", "A_KEY"),
         ]),
+    ));
+    assert_eq!(
+        review_env(&w)["config.model"],
+        "${{ vars.PR_AGENT_MODEL || 'b/second' }}"
     );
-    let text = content(&w, WORKFLOW);
-    assert!(text.contains("vars.PR_AGENT_MODEL || 'b/second'"), "{text}");
+    assert_eq!(fallbacks(&w), ["a/first"]);
     assert!(
-        text.contains(r#"config.fallback_models: '["a/first"]'"#),
-        "{text}"
+        key_check(&w).contains("primary=B_KEY\n"),
+        "{}",
+        key_check(&w)
     );
 }
 
 #[test]
 fn one_provider_has_no_fallbacks() {
-    let w = render(&[], &providers(&[("only/one", "ONE_KEY", "ONE_KEY")]));
-    let text = content(&w, WORKFLOW);
-    assert!(text.contains("vars.PR_AGENT_MODEL || 'only/one'"), "{text}");
-    assert!(text.contains("config.fallback_models: '[]'"), "{text}");
-    assert!(text.contains("ONE_KEY: ${{ secrets.ONE_KEY }}"), "{text}");
+    let w = workflow(&render(
+        &[],
+        &providers(&[("only/one", "ONE_KEY", "ONE_KEY")]),
+    ));
+    assert_eq!(
+        review_env(&w)["config.model"],
+        "${{ vars.PR_AGENT_MODEL || 'only/one' }}"
+    );
+    assert!(fallbacks(&w).is_empty());
+    assert_eq!(secrets_read(review_env(&w)), [("ONE_KEY", "ONE_KEY")]);
 }
 
 #[test]
 fn two_models_of_one_provider_share_one_key() {
-    let w = render(
+    let w = workflow(&render(
         &[],
         &providers(&[("p/big", "P_KEY", "P_KEY"), ("p/small", "P_KEY", "P_KEY")]),
-    );
-    let text = content(&w, WORKFLOW);
+    ));
+    assert_eq!(fallbacks(&w), ["p/small"]);
+    assert_eq!(secrets_read(review_env(&w)), [("P_KEY", "P_KEY")]);
     assert_eq!(
-        text.matches("P_KEY: ${{ secrets.P_KEY }}").count(),
-        2,
-        "once in the key check and once in the action step: {text}"
+        secrets_read(&step(&w, "Check for a provider key")["env"]),
+        [("P_KEY", "P_KEY")]
     );
     assert!(
-        text.contains(r#"config.fallback_models: '["p/small"]'"#),
-        "{text}"
+        key_check(&w).contains("for name in P_KEY; do"),
+        "{}",
+        key_check(&w)
     );
 }
 
@@ -207,24 +295,14 @@ fn limit_and_longest_run(contract: &Value) -> (u64, u64) {
     const COMMANDS: u64 = 2;
     /// pr-agent waits at most this long before it retries a rejected request (`MAX_RETRY_AFTER_SECONDS`).
     const LONGEST_WAIT: u64 = 30;
-    let workflow = parse_yaml(content(contract, WORKFLOW)).expect("the workflow is YAML");
-    let job = &workflow["jobs"]["pr-agent"];
-    let env = &job["steps"]
-        .as_array()
-        .and_then(|steps| steps.iter().find(|step| step["id"] == "review"))
-        .expect("the review step")["env"];
+    let workflow = workflow(contract);
+    let env = review_env(&workflow);
     let setting = |name: &str, default: u64| {
         env[name].as_str().map_or(default, |value| {
             value.parse().expect("the setting is a number")
         })
     };
-    let fallbacks: Vec<String> = serde_json::from_str(
-        env["config.fallback_models"]
-            .as_str()
-            .expect("the fallback models"),
-    )
-    .expect("the fallback models are a JSON list");
-    let models = 1 + fallbacks.len() as u64;
+    let models = 1 + fallbacks(&workflow).len() as u64;
     let timed_out_calls = if env["config.retry_same_model_on_timeout"] == "false" {
         1
     } else {
@@ -232,7 +310,10 @@ fn limit_and_longest_run(contract: &Value) -> (u64, u64) {
     };
     let one_model = timed_out_calls * setting("config.ai_timeout", 120)
         + setting("config.num_retries", 4) * LONGEST_WAIT;
-    let limit = job["timeout-minutes"].as_u64().expect("the job limit") * 60;
+    let limit = workflow["jobs"]["pr-agent"]["timeout-minutes"]
+        .as_u64()
+        .expect("the job limit")
+        * 60;
     (limit, COMMANDS * models * one_model)
 }
 
@@ -253,80 +334,82 @@ fn the_job_limit_is_longer_than_every_model_can_take() {
 
 #[test]
 fn a_model_that_times_out_is_not_tried_again() {
-    let w = render(&[], "");
-    let text = content(&w, WORKFLOW);
-    assert!(
-        text.contains("config.retry_same_model_on_timeout: 'false'"),
-        "{text}"
+    let w = workflow(&render(&[], ""));
+    assert_eq!(
+        review_env(&w)["config.retry_same_model_on_timeout"],
+        "false"
     );
 }
 
 #[test]
 fn the_workflow_is_advisory_and_runs_for_pull_requests_not_for_their_target() {
-    let w = render(&[], "");
-    let text = content(&w, WORKFLOW);
-    assert!(text.contains("pull_request:"), "{text}");
-    assert!(!text.contains("pull_request_target"), "{text}");
-    assert!(text.contains("continue-on-error: true"), "{text}");
-    assert!(
-        text.contains("github_action_config.auto_improve: 'false'")
-            || text.contains("github_action_config.auto_improve: \"false\""),
-        "{text}"
+    let w = workflow(&render(&[], ""));
+    assert!(w["on"]["pull_request"].is_object(), "{w:#}");
+    assert!(w["on"].get("pull_request_target").is_none(), "{w:#}");
+    assert_eq!(
+        step(&w, "PR Agent action step")["continue-on-error"],
+        json!(true)
     );
-    assert!(text.contains("cancel-in-progress: true"), "{text}");
-    assert!(text.contains("github.event.sender.type != 'Bot'"), "{text}");
-    assert!(
-        text.contains("github.event.pull_request.head.repo.fork != true"),
-        "{text}"
-    );
-    assert!(
-        text.contains("github.event.pull_request.draft != true"),
-        "{text}"
-    );
+    assert_eq!(review_env(&w)["github_action_config.auto_improve"], "false");
+    assert_eq!(w["concurrency"]["cancel-in-progress"], json!(true));
+    let job = w["jobs"]["pr-agent"]["if"]
+        .as_str()
+        .expect("the job has a condition");
+    for condition in [
+        "github.event.sender.type != 'Bot'",
+        "github.event.pull_request.head.repo.fork != true",
+        "github.event.pull_request.draft != true",
+    ] {
+        assert!(job.contains(condition), "{condition} is missing: {job}");
+    }
 }
 
 #[test]
 fn the_image_is_pinned_by_a_digest() {
-    let w = render(&[], "");
-    let text = content(&w, WORKFLOW);
-    let uses = text
-        .lines()
-        .find(|l| l.trim_start().starts_with("uses: docker://"))
-        .unwrap_or_else(|| panic!("no docker step: {text}"));
+    let w = workflow(&render(&[], ""));
+    let uses = step(&w, "PR Agent action step")["uses"]
+        .as_str()
+        .expect("a docker step");
     assert!(
-        regex::Regex::new(r"uses: docker://pragent/pr-agent@sha256:[0-9a-f]{64}$")
+        regex::Regex::new(r"^docker://pragent/pr-agent@sha256:[0-9a-f]{64}$")
             .unwrap()
-            .is_match(uses.trim()),
+            .is_match(uses),
         "{uses}"
     );
 }
 
 #[test]
 fn the_key_check_never_prints_a_key() {
-    let w = render(&[], "");
-    let text = content(&w, WORKFLOW);
+    let w = workflow(&render(&[], ""));
+    let script = key_check(&w);
     assert!(
-        !text.contains("echo \"$GEMINI") && !text.contains("echo \"${!name}\""),
-        "{text}"
+        !script.contains("echo \"$GEMINI") && !script.contains("echo \"${!name}\""),
+        "{script}"
     );
-    assert!(text.contains("[ -n \"${!name}\" ]"), "{text}");
+    assert!(script.contains("[ -n \"${!name}\" ]"), "{script}");
 }
 
 #[test]
 fn the_pr_agent_settings_carry_the_review_instructions_and_the_ignore_list() {
-    let w = render(&[], "skills = false");
-    let toml = content(&w, TOML);
+    let plain = settings(&render(&[], "skills = false"));
+    let instructions = plain["pr_reviewer"]["extra_instructions"]
+        .as_str()
+        .expect("the review instructions");
     assert!(
-        toml.contains("[pr_reviewer]") && toml.contains("extra_instructions"),
-        "{toml}"
+        instructions.contains("pinned by commit SHA"),
+        "{instructions}"
     );
-    assert!(
-        toml.contains("[ignore]")
-            && toml.contains(r#"glob = ["target/**", "**/*.lock", "Cargo.lock"]"#),
-        "{toml}"
-    );
-    let w = render(&[], "skills = true");
-    assert!(content(&w, TOML).contains(r#""skills/demo-skill/**""#));
+    let base: Vec<toml::Value> = ["target/**", "**/*.lock", "Cargo.lock"]
+        .map(toml::Value::from)
+        .to_vec();
+    assert_eq!(plain["ignore"]["glob"].as_array(), Some(&base));
+    let with_skills = settings(&render(&[], "skills = true"));
+    let globs = with_skills["ignore"]["glob"]
+        .as_array()
+        .expect("the ignore globs");
+    let mut expected = vec![toml::Value::from("skills/demo-skill/**")];
+    expected.extend(base);
+    assert_eq!(globs, &expected);
 }
 
 #[test]
@@ -381,48 +464,57 @@ fn the_comment_trigger_is_ignored_by_zizmor_with_the_reason_on_the_on_line() {
 
 #[test]
 fn the_key_check_warns_when_the_primary_secret_is_missing() {
-    let w = render(&[], "");
-    let text = content(&w, WORKFLOW);
-    assert!(text.contains("primary=OPENCODE_API_KEY"), "{text}");
-    assert!(text.contains("elif [ -z \"${!primary}\" ]"), "{text}");
+    let w = workflow(&render(&[], ""));
+    let script = key_check(&w);
+    assert!(script.contains("primary=OPENCODE_API_KEY\n"), "{script}");
+    assert!(script.contains("elif [ -z \"${!primary}\" ]"), "{script}");
     assert!(
-        text.contains("::warning::PR Agent: the primary model's secret $primary is not set"),
-        "{text}"
+        script.contains("::warning::PR Agent: the primary model's secret $primary is not set"),
+        "{script}"
     );
-    assert!(!text.contains("echo \"${!primary}\""), "{text}");
+    assert!(!script.contains("echo \"${!primary}\""), "{script}");
 }
 
 #[test]
 fn the_model_can_be_overridden_by_an_actions_variable() {
-    let w = render(&[], "");
-    let text = content(&w, WORKFLOW);
-    assert!(
-        text.contains("config.model: ${{ vars.PR_AGENT_MODEL || 'openai/deepseek-v4.1-flash' }}"),
-        "{text}"
+    let w = workflow(&render(&[], ""));
+    assert_eq!(
+        review_env(&w)["config.model"],
+        "${{ vars.PR_AGENT_MODEL || 'openai/deepseek-v4.1-flash' }}"
     );
-    let w = render(&[], &providers(&[("only/one", "ONE_KEY", "ONE_KEY")]));
-    assert!(
-        content(&w, WORKFLOW).contains("config.model: ${{ vars.PR_AGENT_MODEL || 'only/one' }}"),
+    let w = workflow(&render(
+        &[],
+        &providers(&[("only/one", "ONE_KEY", "ONE_KEY")]),
+    ));
+    assert_eq!(
+        review_env(&w)["config.model"],
+        "${{ vars.PR_AGENT_MODEL || 'only/one' }}",
         "the fallback is the rendered primary"
     );
 }
 
 #[test]
 fn the_default_opencode_go_provider_sends_its_session_header() {
-    let w = render(&[], "");
-    let text = content(&w, WORKFLOW);
-    assert!(
-        text.contains(
-            r#"LITELLM.EXTRA_HEADERS: '{"x-opencode-session": "${{ github.repository }}-pr-${{ github.event.pull_request.number || github.event.issue.number }}"}'"#
-        ),
-        "{text}"
+    let w = workflow(&render(&[], ""));
+    let headers: Value = serde_json::from_str(
+        review_env(&w)["LITELLM.EXTRA_HEADERS"]
+            .as_str()
+            .expect("the extra headers"),
+    )
+    .expect("the extra headers are a JSON object");
+    assert_eq!(
+        headers,
+        json!({"x-opencode-session": "${{ github.repository }}-pr-${{ github.event.pull_request.number || github.event.issue.number }}"})
     );
 }
 
 #[test]
 fn a_provider_without_headers_sets_no_extra_headers() {
-    let w = render(&[], &providers(&[("only/one", "ONE_KEY", "ONE_KEY")]));
-    assert!(!content(&w, WORKFLOW).contains("EXTRA_HEADERS"));
+    let w = workflow(&render(
+        &[],
+        &providers(&[("only/one", "ONE_KEY", "ONE_KEY")]),
+    ));
+    assert!(review_env(&w).get("LITELLM.EXTRA_HEADERS").is_none());
 }
 
 #[test]
@@ -453,40 +545,31 @@ fn the_extra_headers_are_checked() {
 
 #[test]
 fn every_comment_says_which_model_and_provider_answered() {
-    let w = render(&[], "");
-    let text = content(&w, WORKFLOW);
-    assert!(text.contains("config.output_run_details: 'true'"), "{text}");
-    assert!(
-        text.contains("name: Report the model and provider that answered"),
-        "{text}"
+    let c = render(&[], "");
+    let w = workflow(&c);
+    assert_eq!(review_env(&w)["config.output_run_details"], "true");
+    let report = step(&w, "Report the model and provider that answered");
+    assert_eq!(report["run"], "bash .github/scripts/pr-agent-served-by.sh");
+    assert_eq!(
+        report["env"]["PR_AGENT_PRIMARY"],
+        "${{ vars.PR_AGENT_MODEL || 'openai/deepseek-v4.1-flash' }}",
+        "the script compares the answer with the primary that was configured, variable included"
     );
-    assert!(
-        text.contains("run: bash .github/scripts/pr-agent-served-by.sh"),
-        "{text}"
+    // An openai/ model on an apiBase is named by the host of the endpoint, and any other by its litellm prefix.
+    assert_eq!(
+        report["env"]["PR_AGENT_PROVIDERS"],
+        "openai/deepseek-v4.1-flash=opencode.ai openai/glm-5.4=opencode.ai gemini/gemini-3.5-flash=gemini mistral/mistral-small-2603=mistral cerebras/gpt-oss-120b=cerebras"
     );
-    assert!(
-        text.contains(
-            "PR_AGENT_PRIMARY: ${{ vars.PR_AGENT_MODEL || 'openai/deepseek-v4.1-flash' }}"
-        ),
-        "the script compares the answer with the primary that was configured, variable included: {text}"
+    assert_eq!(
+        report["if"],
+        "always() && steps.key.outputs.present == 'true'"
     );
-    assert!(
-        text.contains("openai/deepseek-v4.1-flash=opencode.ai"),
-        "an openai/ model on an apiBase is named by the host of the endpoint: {text}"
+    assert_eq!(
+        step(&w, "Checkout scripts")["if"],
+        "always() && steps.key.outputs.present == 'true'",
+        "the checkout must run after a cancelled review, or the report step has no script"
     );
-    assert!(
-        text.contains("gemini/gemini-3.5-flash=gemini"),
-        "else by the litellm prefix: {text}"
-    );
-    assert!(
-        text.contains("if: always() && steps.key.outputs.present == 'true'"),
-        "{text}"
-    );
-    assert!(
-        text.contains("if: always() && steps.key.outputs.present == 'true'\n      with:"),
-        "the checkout must run after a cancelled review, or the report step has no script: {text}"
-    );
-    let script = content(&w, ".github/scripts/pr-agent-served-by.sh");
+    let script = content(&c, ".github/scripts/pr-agent-served-by.sh");
     assert!(
         script.contains("::warning::PR Agent: the primary model"),
         "{script}"
@@ -495,26 +578,29 @@ fn every_comment_says_which_model_and_provider_answered() {
 
 #[test]
 fn the_report_step_is_told_how_the_review_step_ended_and_whether_a_review_was_asked_for() {
-    let w = render(&[], "");
-    let text = content(&w, WORKFLOW);
-    assert!(
-        text.contains("id: review\n"),
-        "the outcome of a step is read by its id: {text}"
+    let w = workflow(&render(&[], ""));
+    assert_eq!(
+        step(&w, "PR Agent action step")["id"],
+        "review",
+        "the outcome of a step is read by its id"
     );
-    assert!(
-        text.contains("PR_AGENT_OUTCOME: ${{ steps.review.outcome }}"),
-        "the outcome, because the conclusion of a continue-on-error step is always success: {text}"
-    );
-    assert!(
-        text.contains(
-            "PR_AGENT_REVIEW_REQUESTED: ${{ github.event_name == 'pull_request' || startsWith(github.event.comment.body, '/review') }}"
-        ),
-        "a comment that asks for no review must not raise the warning: {text}"
+    let env = &step(&w, "Report the model and provider that answered")["env"];
+    assert_eq!(
+        env["PR_AGENT_OUTCOME"], "${{ steps.review.outcome }}",
+        "the outcome, because the conclusion of a continue-on-error step is always success"
     );
     assert_eq!(
-        text.matches("continue-on-error: true").count(),
-        3,
-        "the review, the report and the access issue stay advisory: {text}"
+        env["PR_AGENT_REVIEW_REQUESTED"],
+        "${{ github.event_name == 'pull_request' || startsWith(github.event.comment.body, '/review') }}",
+        "a comment that asks for no review must not raise the warning"
+    );
+    let advisory = steps(&w)
+        .iter()
+        .filter(|step| step["continue-on-error"] == true)
+        .count();
+    assert_eq!(
+        advisory, 3,
+        "the review, the report and the access issue stay advisory"
     );
 }
 
@@ -522,26 +608,20 @@ fn the_report_step_is_told_how_the_review_step_ended_and_whether_a_review_was_as
 fn only_a_newer_review_request_cancels_a_running_review() {
     // A comment that asks for no review, and a bot's comment, get a group of their own (#955): the group of a pull
     // request's review is shared only by a run that passes the job's own condition and asks for a review.
-    let c = render(&[], "");
-    let w = content(&c, WORKFLOW);
-    let job = w
-        .lines()
-        .find_map(|l| l.strip_prefix("    if: "))
+    let w = workflow(&render(&[], ""));
+    let job = w["jobs"]["pr-agent"]["if"]
+        .as_str()
         .expect("the job has a condition");
-    let group = w
-        .lines()
-        .find_map(|l| l.strip_prefix("  group: "))
-        .expect("the workflow has a concurrency group");
     let review =
         "(github.event_name == 'pull_request' || startsWith(github.event.comment.body, '/review'))";
     assert_eq!(
-        group,
+        w["concurrency"]["group"],
         format!(
             "${{{{ github.workflow }}}}-${{{{ github.event.pull_request.number || github.event.issue.number }}}}-${{{{ {job} && {review} && 'review' || github.run_id }}}}"
         )
     );
     assert!(job.contains("github.event.sender.type != 'Bot'"), "{job}");
-    assert!(w.contains("  cancel-in-progress: true"), "{w}");
+    assert_eq!(w["concurrency"]["cancel-in-progress"], json!(true));
 }
 
 const ACCESS_SCRIPT: &str = ".github/scripts/coderabbit-access-issue.sh";
@@ -549,25 +629,30 @@ const FIELDS_SCRIPT: &str = ".github/scripts/set-issue-fields.sh";
 
 #[test]
 fn the_last_step_files_an_issue_when_coderabbit_still_has_access() {
-    let w = render(&[], "");
-    let text = content(&w, WORKFLOW);
-    let step = text
-        .split("    - name: ")
-        .last()
-        .expect("the workflow has steps");
-    assert!(
-        step.starts_with("File an issue when CodeRabbit still has access\n"),
-        "last, so that CodeRabbit has had time to comment: {text}"
+    let w = workflow(&render(&[], ""));
+    let last = steps(&w).last().expect("the workflow has steps");
+    assert_eq!(
+        last["name"], "File an issue when CodeRabbit still has access",
+        "last, so that CodeRabbit has had time to comment"
     );
-    for line in [
-        "if: always() && steps.key.outputs.present == 'true'",
-        "continue-on-error: true",
-        "PR_NUMBER: ${{ github.event.pull_request.number || github.event.issue.number }}",
-        "PRIORITY_FIELD_ID: ${{ vars.PRIORITY_FIELD_ID }}",
-        "EFFORT_FIELD_ID: ${{ vars.EFFORT_FIELD_ID }}",
-        "run: bash .github/scripts/coderabbit-access-issue.sh",
+    assert_eq!(
+        last["if"],
+        "always() && steps.key.outputs.present == 'true'"
+    );
+    assert_eq!(last["continue-on-error"], json!(true));
+    assert_eq!(
+        last["run"],
+        "bash .github/scripts/coderabbit-access-issue.sh"
+    );
+    for (name, value) in [
+        (
+            "PR_NUMBER",
+            "${{ github.event.pull_request.number || github.event.issue.number }}",
+        ),
+        ("PRIORITY_FIELD_ID", "${{ vars.PRIORITY_FIELD_ID }}"),
+        ("EFFORT_FIELD_ID", "${{ vars.EFFORT_FIELD_ID }}"),
     ] {
-        assert!(step.contains(line), "{line} is missing: {step}");
+        assert_eq!(last["env"][name], value, "{name}");
     }
 }
 

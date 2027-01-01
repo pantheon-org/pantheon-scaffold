@@ -12,6 +12,8 @@ use rsa::signature::Verifier;
 use rsa::{BoxedUint, PublicKey};
 use serde::Deserialize;
 
+use crate::project::Project;
+
 /// The issuer of every token a GitHub Actions run can ask for.
 pub const ISSUER: &str = "https://token.actions.githubusercontent.com";
 /// How far the clocks of GitHub and the verifier may differ, in seconds, for `nbf` and `iat`.
@@ -27,6 +29,10 @@ pub struct Claims {
     pub repository: String,
     /// The owner part, as GitHub states it.
     pub repository_owner: String,
+    /// GitHub's id of the repository, which a rename does not change; its name when the token has no id.
+    pub repository_id: String,
+    /// Whether GitHub says the repository is public. A token that does not say counts as not public.
+    pub public: bool,
 }
 
 /// Why a token was refused. The text says which rule it broke and never echoes the token.
@@ -86,6 +92,8 @@ struct Payload {
     iat: Option<u64>,
     repository: Option<String>,
     repository_owner: Option<String>,
+    repository_id: Option<String>,
+    repository_visibility: Option<String>,
 }
 
 /// `aud` is a string or a list of strings.
@@ -94,6 +102,15 @@ struct Payload {
 enum Audience {
     One(String),
     Many(Vec<String>),
+}
+
+impl Audience {
+    fn names(&self, audience: &str) -> bool {
+        match self {
+            Self::One(one) => one == audience,
+            Self::Many(many) => many.iter().any(|a| a == audience),
+        }
+    }
 }
 
 fn decode(part: &str, what: &'static str) -> Result<Vec<u8>, VerifyError> {
@@ -123,13 +140,26 @@ fn key_for(jwks: &str, kid: &str) -> Result<PublicKey, VerifyError> {
     PublicKey::new_with_size_limits(n, e, KEY_BITS).map_err(|_| VerifyError::UnknownKey)
 }
 
-/// Verifies `token` against `jwks` (the body of GitHub's key endpoint) at `now` (seconds since the epoch) for `audience`.
+/// The one project `audience` names. None when it names two: such a token could otherwise be used on either.
+fn project_for<'a>(audience: Option<&Audience>, projects: &'a [Project]) -> Option<&'a Project> {
+    let audience = audience?;
+    let mut named = projects.iter().filter(|p| audience.names(p.audience));
+    named.next().filter(|_| named.next().is_none())
+}
+
+/// Verifies `token` against `jwks` (the body of GitHub's key endpoint) at `now` (seconds since the epoch), and
+/// returns what it proves with the one of `projects` its audience names.
 ///
 /// # Errors
 ///
 /// Returns the first rule the token breaks: its form, its algorithm, its key, its signature, then its claims (issuer, audience, expiry, not
 /// before, issued at, repository and owner).
-pub fn verify(token: &str, jwks: &str, audience: &str, now: u64) -> Result<Claims, VerifyError> {
+pub fn verify<'a>(
+    token: &str,
+    jwks: &str,
+    projects: &'a [Project],
+    now: u64,
+) -> Result<(Claims, &'a Project), VerifyError> {
     let mut parts = token.split('.');
     let (Some(header), Some(payload), Some(signature), None) =
         (parts.next(), parts.next(), parts.next(), parts.next())
@@ -154,14 +184,8 @@ pub fn verify(token: &str, jwks: &str, audience: &str, now: u64) -> Result<Claim
     if claims.iss.as_deref() != Some(ISSUER) {
         return Err(VerifyError::Claim("the issuer is not GitHub Actions"));
     }
-    let audience_ok = match &claims.aud {
-        Some(Audience::One(one)) => one == audience,
-        Some(Audience::Many(many)) => many.iter().any(|a| a == audience),
-        None => false,
-    };
-    if !audience_ok {
-        return Err(VerifyError::Claim("the audience is not this verifier's"));
-    }
+    let project = project_for(claims.aud.as_ref(), projects)
+        .ok_or(VerifyError::Claim("the audience is not this verifier's"))?;
     match claims.exp {
         Some(exp) if exp > now => {}
         _ => return Err(VerifyError::Claim("the token has expired")),
@@ -178,8 +202,11 @@ pub fn verify(token: &str, jwks: &str, audience: &str, now: u64) -> Result<Claim
     if repository.split_once('/').map(|(o, _)| o) != Some(owner.as_str()) {
         return Err(VerifyError::Claim("the repository is not under its owner"));
     }
-    Ok(Claims {
+    let claims = Claims {
+        repository_id: claims.repository_id.unwrap_or_else(|| repository.clone()),
+        public: claims.repository_visibility.as_deref() == Some("public"),
         repository,
         repository_owner: owner,
-    })
+    };
+    Ok((claims, project))
 }

@@ -6,11 +6,15 @@ compatibility_date = "2026-12-01"
 [build]
 command = "cargo install -q worker-build@0.9.0 --locked && worker-build --release"
 
-[vars]
-# Which owners may report, the issue the reports go to, and the audience the consumers' OIDC tokens must carry.
-ALLOWED_OWNERS = "pantheon-org,thoroc"
-AUDIENCE = "pantheon-scaffold-adoption"
-TARGET_REPOSITORY = "pantheon-org/pantheon-scaffold"
-# The number of the open issue titled "Adoption reports" (#556). A wrong number makes every report fail with a 502.
-ISSUE_NUMBER = "556"
+# The projects served, with their audiences, issues and owners, are in crates/scaffold-reporter-verify/src/project.rs.
 # APP_ID and APP_KEY (the reporter App's id and its PKCS#8 private key) are secrets.
+
+# The daily gate (src/gate.rs): one small object per reporting repository. The deploy creates it, so there is nothing to set up. The free plan
+# has the SQLite kind only.
+[[durable_objects.bindings]]
+name = "DAILY_GATE"
+class_name = "DailyGate"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["DailyGate"]

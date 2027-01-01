@@ -23,6 +23,15 @@ cargo run -q -p scaffold-release -- adoption --data <dir> --today 2026-12-17 sta
 
 The flags are in the [release reference](release-reference.md#scaffold-release-adoption). `--today` is given, never read from the clock, so a run is reproducible.
 
+## Other projects
+
+The verifier also serves other projects ([ADR-0104](adr/0104-serve-several-projects-from-one-verifier-chosen-by-token-audience.md)). The audience of a job's token selects the project, and the report goes to that project's own "Adoption reports" issue, never to this one. `crates/scaffold-reporter-verify/src/project.rs` lists them. Each project has its own report schema, receiver and page; the rest of this page is about the scaffold's.
+
+| Project | Audience | Who may report |
+|---|---|---|
+| `pantheon-org/pantheon-scaffold` | `pantheon-scaffold-adoption` | Repositories of `pantheon-org` and `thoroc` |
+| `pantheon-org/pantheon-skill-auditor` | `pantheon-skill-auditor-adoption` | Any repository, once a day. One that is not public must say `"name_private_repository": true` in its report |
+
 ## What a report holds
 
 Only what `doctor --json` and the manifest already hold: the repository name, package and runner version, ecosystem, option values, the Builtins present (loaded) and left out (with the reason when there is one), and which of the present ones render at least one file (`builtins_rendered`), the Preset file names, the count of drifted files, the tools detected and whether `check` passes. No file contents, secrets, commit data or author names. [adoption-report.schema.json](adoption-report.schema.json) is the shape, version 1; a test keeps it in step with the `Report` type.

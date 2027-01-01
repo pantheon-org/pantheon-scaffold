@@ -519,6 +519,21 @@ Feature: migrate
     And I run "doctor --root <repo> --allow-local-package <package>"
     Then the output contains ".github/release-please-manifest.json is at 0.0.0, older than the latest release tag v1.2.2"
 
+  Scenario: migrate continues from the latest stable tag, not a newer pre-release
+    # #878: RunWield/runwield had v0.16.2-rc.1 above v0.16.1.
+    Given a new git repository
+    And I write 'r\n' to the file "README.md"
+    And I commit everything
+    And I tag the last commit "v0.16.1"
+    And I tag the last commit "v0.16.2-rc.1"
+    When I run "migrate --root <repo> --allow-local-package <package> --accept-builtins --write"
+    Then the exit code is 0
+    And the output contains "release    .github/release-please-manifest.json starts at 0.16.1: the latest release tag is v0.16.1"
+    And the output contains "release    v0.16.2-rc.1 is a newer pre-release tag, so it is not used"
+    And the file ".github/release-please-manifest.json" has the content '{\n  ".": "0.16.1"\n}\n'
+    When I run "doctor --root <repo> --allow-local-package <package>"
+    Then the output does not contain "older than the latest release tag"
+
   Scenario: migrate warns when simple would not bump the Cargo.toml version and when a second tool writes releases
     # #762: nakkash keeps its version in [workspace.package], releases from a tag-triggered workflow and writes CHANGELOG.md from changelog.d/.
     Given a new git repository

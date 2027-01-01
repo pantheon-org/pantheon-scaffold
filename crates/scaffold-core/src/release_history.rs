@@ -1,5 +1,5 @@
 //! How a repository releases today, read by `migrate` so the release-please files it seeds continue that line (#535): the latest
-//! release tag, the version in `package.json`, `Cargo.toml` or `pyproject.toml`, and a `release-type` set in an existing
+//! release tag (a stable one before any pre-release), the version in `package.json`, `Cargo.toml` or `pyproject.toml`, and a `release-type` set in an existing
 //! release-please workflow or `release-please-config.json`. `migrate` writes what it chose into `scaffold.pkl` as
 //! `seedReleaseVersion` and `seedReleaseType`, and the release-please Builtin seeds from those. `doctor` uses the same reads to
 //! warn when the manifest is older than the latest release tag.
@@ -42,8 +42,11 @@ pub struct Found {
 /// What the repository says about how it releases.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct History {
-    /// The highest tag that is a semantic version (`v1.2.2` or `1.2.2`): the value is the version, the source the tag.
+    /// The highest tag that is a stable semantic version (`v1.2.2` or `1.2.2`), or the highest pre-release when there is no
+    /// stable one: the value is the version, the source the tag.
     pub tag: Option<Found>,
+    /// The highest pre-release tag that is newer than the stable `tag`, and so is not used.
+    pub skipped_pre_release: Option<String>,
     /// The version of the first version file that has one: the value is the version, the source the file.
     pub version_file: Option<Found>,
     /// A version file whose version is not a semantic version, so it is not used: the value is what it holds.
@@ -99,8 +102,10 @@ pub struct Seed {
 #[must_use]
 pub fn detect(root: &Path) -> History {
     let (version_file, unusable_version) = version_files(root);
+    let (tag, skipped_pre_release) = release_tags(root);
     History {
-        tag: latest_tag(root),
+        tag,
+        skipped_pre_release,
         version_file,
         unusable_version,
         release_type: configured_type(root).or_else(|| workflow_type(root)),
@@ -174,6 +179,11 @@ impl History {
                     "{MANIFEST} starts at {}: the latest release tag is {}",
                     tag.value, tag.source
                 ));
+                if let Some(skipped) = &self.skipped_pre_release {
+                    report.push(format!(
+                        "{skipped} is a newer pre-release tag, so it is not used"
+                    ));
+                }
                 if let Some(file) = file.as_ref().filter(|f| f.value != tag.value) {
                     report.push(format!(
                         "{} holds {}, which is not the latest release tag; release-please continues from the tag",
@@ -232,7 +242,7 @@ impl History {
 /// version that already exists.
 #[must_use]
 pub fn warnings(root: &Path) -> Vec<String> {
-    let (Some(tag), Some(current)) = (latest_tag(root), manifest_version(root)) else {
+    let (Some(tag), Some(current)) = (release_tags(root).0, manifest_version(root)) else {
         return Vec::new();
     };
     if compare_semver(&current, &tag.value) != Ok(Ordering::Less) {
@@ -331,18 +341,37 @@ fn tag_workflows(root: &Path) -> Vec<String> {
         .collect()
 }
 
-/// The highest tag that reads as a semantic version, with or without a leading `v`.
-fn latest_tag(root: &Path) -> Option<Found> {
-    let listed = git(root, &["tag", "--list"])?;
-    listed
+/// The latest release tag, and the pre-release tag passed over for it. Tags read as semantic versions, with or without a
+/// leading `v`. A stable tag wins over any pre-release; with none, the highest pre-release is the latest.
+fn release_tags(root: &Path) -> (Option<Found>, Option<String>) {
+    let Some(listed) = git(root, &["tag", "--list"]) else {
+        return (None, None);
+    };
+    let (pre_releases, stable): (Vec<&str>, Vec<&str>) = listed
         .lines()
         .map(str::trim)
         .filter(|tag| parse_semver(tag).is_some())
-        .max_by(|a, b| compare_semver(a, b).unwrap_or(Ordering::Equal))
-        .map(|tag| Found {
-            value: tag.trim_start_matches('v').to_owned(),
-            source: tag.to_owned(),
-        })
+        .partition(|tag| parse_semver(tag).is_some_and(|version| !version.pre.is_empty()));
+    let highest = |tags: &[&str]| {
+        tags.iter()
+            .copied()
+            .max_by(|a, b| compare_semver(a, b).unwrap_or(Ordering::Equal))
+            .map(str::to_owned)
+    };
+    let pre_release = highest(&pre_releases);
+    let (chosen, skipped) = match highest(&stable) {
+        Some(tag) => {
+            let newer =
+                pre_release.filter(|pre| compare_semver(pre, &tag) == Ok(Ordering::Greater));
+            (Some(tag), newer)
+        }
+        None => (pre_release, None),
+    };
+    let found = chosen.map(|tag| Found {
+        value: tag.trim_start_matches('v').to_owned(),
+        source: tag,
+    });
+    (found, skipped)
 }
 
 /// The `"."` version of the repository's manifest, when it has one that reads.
@@ -502,7 +531,7 @@ mod tests {
             run_git(&repo.root, &["tag", tag]);
         }
         let history = detect(&repo.root);
-        assert_eq!(history.tag, found("1.10.0-rc.1", "v1.10.0-rc.1"));
+        assert_eq!(history.tag, found("1.2.2", "v1.2.2"));
         assert_eq!(history.version_file, found("1.2.2", "package.json"));
         assert_eq!(
             history.release_type,
@@ -668,6 +697,57 @@ mod tests {
                 "release-please-config.json is the repository's own and is kept",
             ]
         );
+    }
+
+    #[test]
+    fn a_stable_tag_is_seeded_over_a_newer_pre_release_which_is_named() {
+        let repo = git_repo(&[("README.md", "r\n")]);
+        for tag in ["v0.16.1-rc.1", "v0.16.1", "v0.16.2-rc.1", "v0.16.2-rc.2"] {
+            run_git(&repo.root, &["tag", tag]);
+        }
+        let history = detect(&repo.root);
+        assert_eq!(history.tag, found("0.16.1", "v0.16.1"));
+        assert_eq!(history.skipped_pre_release.as_deref(), Some("v0.16.2-rc.2"));
+        let seed = history.seed();
+        assert_eq!(seed.version.as_deref(), Some("0.16.1"));
+        assert_eq!(
+            seed.report[..2],
+            [
+                ".github/release-please-manifest.json starts at 0.16.1: the latest release tag is v0.16.1",
+                "v0.16.2-rc.2 is a newer pre-release tag, so it is not used",
+            ]
+        );
+    }
+
+    #[test]
+    fn a_pre_release_older_than_the_stable_tag_is_not_named() {
+        let repo = git_repo(&[("README.md", "r\n")]);
+        for tag in ["v1.0.0-rc.1", "v1.0.0"] {
+            run_git(&repo.root, &["tag", tag]);
+        }
+        let history = detect(&repo.root);
+        assert_eq!(history.tag, found("1.0.0", "v1.0.0"));
+        assert_eq!(history.skipped_pre_release, None);
+    }
+
+    #[test]
+    fn with_only_pre_release_tags_the_highest_is_used() {
+        let repo = git_repo(&[("README.md", "r\n")]);
+        for tag in ["v1.0.0-rc.2", "v1.0.0-rc.1"] {
+            run_git(&repo.root, &["tag", tag]);
+        }
+        let history = detect(&repo.root);
+        assert_eq!(history.tag, found("1.0.0-rc.2", "v1.0.0-rc.2"));
+        assert_eq!(history.skipped_pre_release, None);
+    }
+
+    #[test]
+    fn doctor_does_not_count_a_pre_release_when_a_stable_tag_exists() {
+        let repo = git_repo(&[(MANIFEST, "{\".\": \"0.16.1\"}\n")]);
+        for tag in ["v0.16.1", "v0.16.2-rc.1"] {
+            run_git(&repo.root, &["tag", tag]);
+        }
+        assert!(warnings(&repo.root).is_empty());
     }
 
     #[test]

@@ -128,7 +128,7 @@ The scaffold seeds `.github/release-please-config.json` and `.github/release-ple
 
 | What | Where `migrate` reads it | What it seeds |
 |---|---|---|
-| The latest release tag | `git tag --list`: the highest tag that is a semantic version, with or without a leading `v` | `seedReleaseVersion`, the tag without its `v` |
+| The latest release tag | `git tag --list`: the highest tag that is a stable semantic version, with or without a leading `v`; the highest pre-release (`-rc.1`) only when there is no stable one | `seedReleaseVersion`, the tag without its `v` |
 | The version file | `version` in `package.json`, then `[package]` or `[workspace.package]` of `Cargo.toml`, then `[project]` or `[tool.poetry]` of `pyproject.toml` | `seedReleaseVersion`, only when there is no release tag |
 | The release type | `release-type` in `.github/release-please-config.json` (the `.` package's, then the top-level one), then the `release-type` input of a `release-please-action` step in `.github/workflows/` | `seedReleaseType` |
 
@@ -141,6 +141,7 @@ release    .github/release-please-config.json gets release-type node: it is set 
 
 - **Nothing is guessed.** A release type is seeded only when the repository sets one. A `package.json` alone does not make the type `node`, because many repositories keep one only for their tooling. When none is set, the report says `gets release-type simple: no release-please workflow or config sets one`; after `--write` the seeded file is the repository's to change.
 - **What would change is a warning, with its fix.** Under the report, `migrate` prints a `warning` line for each release behaviour the seeds would change, on a dry run and on `--write`, once: nothing checks the seeded files again afterwards. The lines and their fixes are in the table below.
+- **A pre-release never wins over a stable tag.** With `v0.16.1` and `v0.16.2-rc.1` the seed is `0.16.1`, and the report says `v0.16.2-rc.1 is a newer pre-release tag, so it is not used`. `doctor` compares the manifest with the same tag.
 - **The tag wins over the version file.** A release tag is what release-please continues from. When the version file holds another version, the report says so on its own line. A version that is not `x.y.z` (such as `0.1.0.dev0`) is named and not used.
 - **When nothing is found**, the report says `starts at 0.0.0: there is no release tag and no version in package.json, Cargo.toml or pyproject.toml` and the options are not written, so the seeds are the package's own.
 - **A file the repository already has is kept**, as every seed is: the report says `is the repository's own and is kept`, and nothing is seeded into it.

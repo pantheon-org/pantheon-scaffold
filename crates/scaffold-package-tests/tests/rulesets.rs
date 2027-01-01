@@ -615,5 +615,5 @@ fn the_script_reads_the_workflow_key_back_from_every_grouped_file_name() {
         assert_eq!(String::from_utf8_lossy(&out.stdout).trim(), &found[1]);
         seen += 1;
     }
-    assert_eq!(seen, 46);
+    assert_eq!(seen, 47);
 }

@@ -397,6 +397,17 @@ mise x -- pantheon-scaffold upgrade NEWVERSION
 
 It verifies the new release's attestation first, then rewrites the `amends` line, **every import of the package**, and the runner pin in one step, runs `mise install` and `mise lock`, renders with the new runner, and runs `mise lock` again if the render changed `.mise.toml`. Success is the second command exiting 0, with the pins, the lock file and the rendered files updated; run `mise x -- pantheon-scaffold check` and expect exit 0, then commit. If `mise` fails before the render, everything is put back. If the final render is refused, the pins stay updated: fix what it reports and run `render` again.
 
+**`.mise.toml` pins `hk` instead of following `latest` ([#1188](https://github.com/pantheon-org/pantheon-scaffold/issues/1188)).** This reaches a repository with the `hk` Builtin. hk 2.20.0 is signed from hk's `main` branch and not from a tag, so mise refuses it, and up to this release `mise lock` and a first `mise install` failed with `expected an identity starting with ".../release.yml@refs/tags/"`. The pin is `2.19.0`. A `mise install --locked` with a committed `mise.lock` that already names hk is not affected.
+
+`upgrade` runs `mise lock` before it renders, so on the release you have now it fails the same way. Run it with hk left out of that step, which keeps the hk entry of your lock:
+
+```sh
+MISE_DISABLE_TOOLS=hk mise x -- pantheon-scaffold upgrade NEWVERSION
+mise lock hk
+```
+
+Commit `mise.lock` with the other files. Success is `mise install --include-lazy` installing `hk@2.19.0`. Until you upgrade, put `MISE_DISABLE_TOOLS=hk` in front of any `mise lock` or `mise install` that fails with the message above.
+
 **A page of the documentation site keeps the text under its title ([#1151](https://github.com/pantheon-org/pantheon-scaffold/issues/1151)).** This reaches a repository with `options.astroSite`. In 0.13.6 a page with a `---` line straight after its title was published without the text up to the next `---`, and nothing failed. `site prepare` now writes that line in a form Astro does not take for front matter. You change nothing: the text is back at the first build after `upgrade`.
 
 **The `biome` and `markdownlint` hook steps leave the scaffold's files alone ([#886](https://github.com/pantheon-org/pantheon-scaffold/issues/886)).** This reaches a repository with `options.biome` or `options.markdownlint` on. Up to 0.13.6 the pre-commit hook could reformat a rendered file, such as `.claude/settings.json`, and `check` then exited 4. The steps in `.github/hk.shared.pkl` now exclude every owned file and `.scaffold/manifest.json`; your own files, seeded ones included, are still formatted. `upgrade` re-renders the steps. If a commit already holds a reformatted owned file, the render refuses to write over it: run `mise x -- pantheon-scaffold render --force`, which restores every owned file and drops hand edits to them, then commit. A `biome check --write` or `markdownlint-cli2 --fix` that you run yourself is not covered: leave the rendered files out in your own `biome.json` or markdownlint configuration.

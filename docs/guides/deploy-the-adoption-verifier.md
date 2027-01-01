@@ -13,7 +13,7 @@ Terms, defined once:
 
 You need, before step 1:
 
-1. The reporter App from [the reporter App guide](create-reporter-github-app.md), steps 1 to 12: the App ID and the `.pem` file the App gave you. The `Adoption reports` issue already exists (#556) and its number is in the Worker's configuration. If you do not have the App ID and the key, stop and do that guide first.
+1. The reporter App from [the reporter App guide](create-reporter-github-app.md), steps 1 to 12: the App ID and the `.pem` file the App gave you. The `Adoption reports` issue already exists (#556) and its number is in the code. If you do not have the App ID and the key, stop and do that guide first.
 2. A computer where you can run commands, with these installed. Each line shows how to check it; the success is a version number, and a "command not found" means install it.
    - Node.js 20 or newer: `node --version`. Install from `https://nodejs.org`.
    - Rust through rustup: `rustup --version`. Install from `https://rustup.rs`.
@@ -37,7 +37,7 @@ You need, before step 1:
 
    Success: the last line prints that the target is installed or already installed.
 
-4. Check the issue number in the configuration. Open `wrangler.toml` in this folder and read the line `ISSUE_NUMBER = "556"`: it is the number of the open issue titled `Adoption reports`, which you do not need to change. If that issue was ever recreated, set the new number here, commit it and open a pull request, because a deploy replaces whatever the dashboard holds with what this file says.
+4. Check the issue numbers. Open `crates/scaffold-reporter-verify/src/project.rs` and read each `issue:` line: it is the number of the open issue titled `Adoption reports` in the repository named above it, which you do not need to change. If such an issue was ever recreated, set the new number there, open a pull request and deploy again once it is merged.
 
 5. Log wrangler in to your account. Type `npx wrangler login`. A browser tab opens; click **Allow**. Success: the terminal says it is logged in. If the browser does not open, copy the address the terminal prints into a browser signed in to the account of step 1.
 
@@ -80,12 +80,48 @@ You need, before step 1:
 | You see | The cause | What to do |
 |---|---|---|
 | The consumer job fails with "the job cannot request an OIDC token" | The workflow lacks `id-token: write` | Run `render` again so the job has the permission the Builtin renders |
-| The Worker answers 401 with "the token's audience is not wanted" or "issuer" | The consumer is on an old workflow, or the Worker's `AUDIENCE` differs from `pantheon-scaffold-adoption` | Re-render the consumer; check `AUDIENCE` in `wrangler.toml` and deploy again |
-| 403 | The repository's owner is not in `ALLOWED_OWNERS` | Add the owner in `wrangler.toml`, commit it and deploy again |
+| The Worker answers 401 with "the token's audience is not wanted" or "issuer" | The consumer is on an old workflow, or its audience is not in `crates/scaffold-reporter-verify/src/project.rs` as deployed | Re-render the consumer; check the `audience` lines in that file and deploy again |
+| 403 "owner is not served" | The project takes reports from listed owners only, and this owner is not listed | Add the owner in `crates/scaffold-reporter-verify/src/project.rs`, merge it and deploy again |
+| 403 "not public" | The repository is private or internal, and its report does not agree to name it | Nothing, unless the repository wants to be named: then its report says `"name_private_repository": true` |
+| 429 | The repository already reported to this project today (UTC) | Nothing: the next day's report is accepted |
+| 503 | The daily limit could not be checked | Run the job again. If it stays, check that `wrangler.toml` still has its `DAILY_GATE` lines and deploy again |
 | 400 "repository" | The report names another repository than the one that sent it | The consumer's script was edited; re-render it |
-| 502 | GitHub refused the Worker: the App is not installed on `pantheon-scaffold`, `ISSUE_NUMBER` in `wrangler.toml` is not the number of the open `Adoption reports` issue, or `APP_ID` or `APP_KEY` is wrong | Check the install page of the App, step 4 above, and set the secrets again (steps 7 and 8). `npx wrangler tail` prints the Worker's log while you retry |
+| 502 | GitHub refused the Worker: the App is not installed on the project's repository, the `issue` in `project.rs` is not the number of its open `Adoption reports` issue, or `APP_ID` or `APP_KEY` is wrong | Check the install page of the App, step 4 above, and set the secrets again (steps 7 and 8). `npx wrangler tail` prints the Worker's log while you retry |
 | Step 8 says it is not logged in | The login of step 5 lapsed | Run `npx wrangler login` again |
 | The deploy says the name is taken | Another Worker in the account uses `pantheon-scaffold-adoption` | Delete or rename it in the dashboard, then deploy again |
+
+## Adding a project
+
+A project is another repository that wants reports about its own users. The Worker serves it beside the scaffold, with the same key ([ADR-0104](../adr/0104-serve-several-projects-from-one-verifier-chosen-by-token-audience.md)). Steps 1 and 2 are a change to the code, which anyone can propose. Steps 3 and 4 need an owner of `pantheon-org` and the Cloudflare account of step 1 above.
+
+`pantheon-skill-auditor` is already in the code, so for that one start at step 3.
+
+1. In the project's repository, open an issue titled exactly `Adoption reports` and note its number. The project also needs a workflow that reads the reports from that issue; [adoption.md](../adoption.md) describes the one this repository uses.
+
+2. In `crates/scaffold-reporter-verify/src/project.rs`, copy the last `Project { ... }` block and change its four values:
+   - `audience`: a name no other project uses, such as `pantheon-example-adoption`. The project's reporting job must ask for exactly this name.
+   - `repository`: the project's `owner/name`.
+   - `issue`: the number from step 1.
+   - `reporters`: `Reporters::Owners(&["pantheon-org"])` to take reports from the owners you list, or `Reporters::Anyone` to take them from any repository.
+
+   Add the project to the table in [adoption.md](../adoption.md#other-projects) and to the test `the_audience_selects_the_project_and_its_issue`, then open a pull request. Success: its checks are green and it is merged.
+
+3. Install the reporter App on the project's repository. Open `https://github.com/organizations/pantheon-org/settings/installations`, find `pantheon-scaffold-reporter` and click **Configure**. Under **Repository access**, keep **Only select repositories**, open **Select repositories**, pick the project's repository and click **Save**. Success: the list shows `pantheon-scaffold` and the new repository. If the page is a 404, you are not an owner of the organisation: ask one.
+
+4. Deploy the merged code. In a terminal, in your clone of this repository:
+
+   ```bash
+   git switch main
+   git pull
+   cd crates/scaffold-reporter-worker
+   npx wrangler deploy
+   ```
+
+   Success: the last lines print the Worker's address, and the list of bindings has `DAILY_GATE`. The two secrets stay as they are. If it says you are not logged in, run `npx wrangler login` and deploy again.
+
+To check it, start the project's reporting job by hand in a repository that opted in. Success: the job is green and the project's page lists that repository.
+
+To remove a project, delete its block, merge and deploy. Its reports are then refused with a 401.
 
 ## Rotating the App key
 

@@ -1,15 +1,18 @@
-//! Checks a request against what the token proved, and builds the comment the receiver reads. The verifier keeps no state: the receiver
-//! refuses a second report from one repository on one day, and validates the whole report against the schema, so this layer only has to
-//! make sure that what it forwards is one JSON object that names the proven repository.
+//! Checks a request against what the token proved, and builds the comment the receiver reads. The receiver
+//! refuses a second report from one repository on one day, and validates the whole report against its project's schema, so this layer only
+//! has to make sure that what it forwards is one JSON object that names the proven repository, from a repository the project serves.
 
 use std::fmt;
 
 use serde_json::Value;
 
 use crate::jwt::Claims;
+use crate::project::{Project, Reporters};
 
 /// A body longer than this is refused before it is parsed, the same cap as the receiver's.
 pub const MAX_BODY_BYTES: usize = 4096;
+/// The field a report sets to `true` when a repository that is not public agrees to be named on a public page.
+pub const AGREES_FIELD: &str = "name_private_repository";
 
 /// Why a request was refused.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -22,6 +25,8 @@ pub enum RequestError {
     RepositoryMismatch,
     /// The proven owner is not one the verifier serves.
     OwnerNotAllowed,
+    /// The repository is not public and its report does not agree to name it.
+    NotAgreed,
     /// The body would break out of the comment's code fence.
     Fence,
 }
@@ -35,6 +40,9 @@ impl fmt::Display for RequestError {
                 "the report names a different repository than the token proves"
             }
             Self::OwnerNotAllowed => "this repository's owner is not served by the verifier",
+            Self::NotAgreed => {
+                "this repository is not public and its report does not agree to name it on a public page"
+            }
             Self::Fence => "the report holds a code fence",
         })
     }
@@ -42,22 +50,20 @@ impl fmt::Display for RequestError {
 
 impl std::error::Error for RequestError {}
 
-/// The comment to post for `body` from the repository `claims` proved, when `allowed_owners` serves its owner.
+/// The comment to post for `body` from the repository `claims` proved, when `project` serves it.
 ///
 /// The body is parsed and written out again, so the comment holds the JSON the verifier read and not the bytes it was sent.
 ///
 /// # Errors
 ///
 /// Returns the first rule the request breaks.
-pub fn comment(
-    body: &str,
-    claims: &Claims,
-    allowed_owners: &[&str],
-) -> Result<String, RequestError> {
+pub fn comment(body: &str, claims: &Claims, project: &Project) -> Result<String, RequestError> {
     if body.len() > MAX_BODY_BYTES {
         return Err(RequestError::TooLarge);
     }
-    if !allowed_owners.contains(&claims.repository_owner.as_str()) {
+    if let Reporters::Owners(owners) = project.reporters
+        && !owners.contains(&claims.repository_owner.as_str())
+    {
         return Err(RequestError::OwnerNotAllowed);
     }
     let value: Value = serde_json::from_str(body).map_err(|_| RequestError::NotAnObject)?;
@@ -66,6 +72,10 @@ pub fn comment(
     };
     if object.get("repository").and_then(Value::as_str) != Some(claims.repository.as_str()) {
         return Err(RequestError::RepositoryMismatch);
+    }
+    let agrees = object.get(AGREES_FIELD) == Some(&Value::Bool(true));
+    if project.reporters == Reporters::Anyone && !claims.public && !agrees {
+        return Err(RequestError::NotAgreed);
     }
     let text = serde_json::to_string_pretty(&value).map_err(|_| RequestError::NotAnObject)?;
     if text.contains("```") {

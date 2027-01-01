@@ -11,7 +11,7 @@ Four terms, defined once:
 
 ## Why this App is small on purpose
 
-The key lives in one place, the verifier, but a leaked key must still be able to do almost nothing. This App can comment on issues in `pantheon-org/pantheon-scaffold`, and nothing else: it cannot read or write code, workflows, pull requests, secrets or any other repository. The threat model is in [ADR-0045](../adr/0045-verify-adoption-reports-with-github-oidc-in-a-worker.md). Do not add a permission to make something work; if a step below fails, read "If something goes wrong" first.
+The key lives in one place, the verifier, but a leaked key must still be able to do almost nothing. This App can comment on issues in the repositories it is installed on (`pantheon-org/pantheon-scaffold`, and each [project added later](deploy-the-adoption-verifier.md#adding-a-project)), and nothing else: it cannot read or write code, workflows, pull requests, secrets or any other repository. The threat model is in [ADR-0045](../adr/0045-verify-adoption-reports-with-github-oidc-in-a-worker.md). Do not add a permission to make something work; if a step below fails, read "If something goes wrong" first.
 
 ## Where to start
 
@@ -53,7 +53,7 @@ You need, before step 1:
 
 12. On the install screen choose **Only select repositories**, open the box and pick **`pantheon-scaffold`** only, then click **Install**. Success: the page that follows is titled with the App name and lists **Repository access** as `pantheon-scaffold`, and **Permissions** as **Read access to metadata** and **Read and write access to issues**, and nothing else. If it lists anything more, go back to step 5.
 
-13. The issue that receives the reports, titled exactly `Adoption reports`, already exists (#556); check it is open. If it was ever closed or deleted, create a new one: **Issues**, **New issue**, the exact title, a body that says it is an inbox and must not be commented on, then put its number in `crates/scaffold-reporter-worker/wrangler.toml` (`ISSUE_NUMBER`). The consumers' workflow and the receiver both find the issue by that title.
+13. The issue that receives the reports, titled exactly `Adoption reports`, already exists (#556); check it is open. If it was ever closed or deleted, create a new one: **Issues**, **New issue**, the exact title, a body that says it is an inbox and must not be commented on, then put its number in `crates/scaffold-reporter-verify/src/project.rs` (`issue`) and [deploy the Worker again](deploy-the-adoption-verifier.md#adding-a-project). The consumers' workflow and the receiver both find the issue by that title.
 
 14. Write down the **App ID** from step 9 and where the `.pem` file is. Do not send the key to anyone; the next guide stores it as a secret of the Worker and nowhere else.
 

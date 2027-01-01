@@ -5,8 +5,10 @@
 //!
 //! - [`jwt`] verifies a GitHub Actions token against the published keys.
 //! - [`app`] builds the short-lived token that authenticates as the App.
+//! - [`project`] lists the projects it serves, one per token audience.
 //! - [`request`] checks a request against the proven claims and builds the comment.
 
 pub mod app;
 pub mod jwt;
+pub mod project;
 pub mod request;

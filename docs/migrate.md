@@ -11,6 +11,8 @@ pantheon-scaffold migrate --ecosystem rust --toolchain 1.96.1   # a Rust reposit
 mise lock                                          # then commit
 ```
 
+If the repository had no `mise.lock` before, [write it with the mise version the workflows use](adopting.md#1-install-the-runner-with-mise), or CI may not be able to read it.
+
 The dry run is the success check before writing: it prints one line per file and ends with `migrate: N identical, N drifted, N new, N per-repo. Nothing was written.` With `--write`, read the report and the `git diff`, then commit the result on a branch and open a pull request. A write ends by naming `pantheon-scaffold settings check`, which compares the repository's GitHub security settings with the ones the config asks for ([adopting.md](adopting.md#the-github-security-settings)). A write that is refused is exit 3, with the reason and nothing written (see [Exit codes](#exit-codes)).
 
 It takes the same options as [`init`](init.md) (`--ecosystem` defaults to `typescript`, or `rust` when `--toolchain` is given; with a Rust repository set `--composite-action`, `--git-dependency-ignore` and `--features all` too when the repository does, or `dependabot.yml`, `ci-audit-skill.yml`, `scan-zizmor.yml` and `ci-rust.yml` will show as drifted for that reason) and needs `mise` and the `gh` CLI for the same reason: it pins a verified release. Like `init`, it writes `ecosystem` into `options`, so it needs release 0.5.2 or later, the first release that `latest` offers with that option.

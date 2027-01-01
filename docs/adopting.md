@@ -56,6 +56,8 @@ pkl = "0.32.2"
 
 Always set `lockfile_platforms`. Without it mise locks every platform it knows, and for a platform with no runner it records some other file of the release as if it were one.
 
+Write the first `mise.lock` with the mise version the scaffold's workflows use, which is 2026.10.25 for this release. A newer mise can start the file in a format that version does not read, and CI then fails with `is not in the lockfile` although everything passes on your machine. If `mise --version` shows another version, run `mise x aqua:jdx/mise@2026.10.25 -- mise lock` in place of the first command below. Later runs of `mise lock`, and `upgrade`, keep the format of the file that is there, so any version will do.
+
 ```sh
 mise lock
 mise install --locked

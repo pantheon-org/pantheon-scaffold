@@ -26,7 +26,7 @@ You need a repository that already uses the scaffold ([adopting.md](adopting.md)
    mise lock
    ```
 
-   Use the mise version the workflows use: the `version` under `mise-action` in `.github/workflows/repo-pages.yml`. A newer mise can write `mise.lock` in a format that version does not read, and the pull request then fails with `is not in the lockfile` although everything passes on your machine. If `mise --version` shows another version, run that one for this command only, for example `mise x aqua:jdx/mise@2026.10.25 -- mise lock`.
+   If this writes the repository's first `mise.lock`, use the mise version the workflows use: the `version` under `mise-action` in `.github/workflows/repo-pages.yml`. A newer mise can start the file in a format that version does not read, and the pull request then fails with `is not in the lockfile` although everything passes on your machine. If `mise --version` shows another version, run that one for this command only, for example `mise x aqua:jdx/mise@2026.10.25 -- mise lock`.
 
 4. Install the site's packages. This downloads about 300 npm packages into `site/node_modules/`, which git ignores:
 

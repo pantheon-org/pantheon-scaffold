@@ -84,6 +84,7 @@ noTool: Mapping<String, String> = new {
   ["rust-idioms"] = noWorkflow
   ["rust-toolchain"] = noWorkflow
   ["rust-unused-deps"] = general
+  ["rust-nextest"] = general
   ["scaffold-check"] = "it runs the scaffold's own runner"
   ["scaffold-first"] = noWorkflow
   ["security"] = noWorkflow

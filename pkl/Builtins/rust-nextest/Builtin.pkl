@@ -1,0 +1,41 @@
+/// The rust-nextest builtin. `Builtins.pkl` re-exports it; import `Builtins.pkl`, not this file.
+///
+/// The `rust-ci` job runs the tests with cargo-nextest, which stops a hung test and names it, and then the doctests, which
+/// nextest does not run (ADR-0073). Off by default: `options.rustNextest = true` changes the Test step.
+@ModuleInfo { minPklVersion = "0.32.0" }
+module pantheon.scaffold.builtins.RustNextest
+
+import "../../GenFiles.pkl"
+import "../../Steps.pkl"
+import "../mise/Ci.pkl"
+import "CiTool.pkl"
+
+/// The steps before the Test step: install cargo-nextest from the CI tool lock and put it on the `PATH`, where cargo and
+/// Mitts find their `nextest` subcommand.
+function steps(): List<Steps.Step> =
+  Ci.installSteps(CiTool.tool, "CARGO_NEXTEST_BIN").toList()
+    + List(new Steps.Step { name = "Put cargo-nextest on the PATH"; run = "dirname \"$CARGO_NEXTEST_BIN\" >> \"$GITHUB_PATH\"" })
+
+/// The `run` of the Test step. `runner` is what takes the cargo subcommands when it is not cargo.
+function testRun(runner: String?, flags: String): String =
+  (if (runner == null) "" else "CARGO_RUNNER='\(runner)' ") + "bash .github/scripts/cargo-nextest.sh \(flags)"
+
+/// The nextest config of a repository that has none yet.
+local const config: String = """
+  # cargo-nextest, which the Rust CI job runs the tests with (options.rustNextest). pantheon-scaffold writes this file once:
+  # it is yours to change. nextest reads it only when told to: cargo nextest run --config-file .github/nextest.toml
+
+  [profile.default]
+  # A test still running after three periods is stopped and named. Raise `period` if a healthy test needs longer.
+  slow-timeout = { period = "60s", terminate-after = 3 }
+  fail-fast = false
+
+  # nextest gives every test its own process. Tests that share a folder or a port run one at a time in a group:
+  # https://nexte.st/docs/configuration/test-groups/
+  """ + "\n"
+
+/// The script the Test step runs, and the nextest config, which is written once and then the repository's.
+function toolingFiles(): Mapping<String, GenFiles.GenFile> = new {
+  [".github/scripts/cargo-nextest.sh"] = new GenFiles.GenFile { content = read("assets/cargo-nextest.sh").text; executable = true }
+  [".github/nextest.toml"] = new GenFiles.GenFile { `class` = "seed"; content = config }
+}

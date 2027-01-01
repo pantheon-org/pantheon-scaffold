@@ -23,5 +23,5 @@ function apply(workflows: Mapping<String, Workflows.Workflow>): Mapping<String, 
         name = "Install the pinned tools from the lock file"
         run = "mise install --locked --include-lazy && mise which mitts"
       })
-      // cargo-nextest (ADR-0073) stops a hung test and names it; it runs no doctests, so `test --doc` follows it.
-      .amendStep("Test", (s) -> (s) { run = "mise x -- bash .github/scripts/mitts-or-cargo.sh nextest run --workspace --exclude scaffold-features --locked\nmise x -- bash .github/scripts/mitts-or-cargo.sh test --doc --workspace --exclude scaffold-features --locked" }))) { pathCategories { "docs" }; header = w.header + note })
+      // options.rustNextest runs the script; here the tools come through `mise x`, and the features crate stays out.
+      .amendStep("Test", (s) -> (s) { run = "CARGO_RUNNER='mise x -- bash .github/scripts/mitts-or-cargo.sh' bash .github/scripts/cargo-nextest.sh --workspace --exclude scaffold-features --locked" }))) { pathCategories { "docs" }; header = w.header + note })

@@ -469,6 +469,33 @@ Setting the option with another ecosystem is an error, and so is setting it whil
 `rust-unused-deps` or `rust-ci` out. This repository turns it on in `.scaffold.pkl`. Checked by
 `crates/scaffold-package-tests/tests/rust_unused_deps.rs`.
 
+## The rust-nextest Builtin
+
+`options.rustNextest` (`false` by default) runs the tests of the Rust workflow with
+[cargo-nextest](https://nexte.st/), which stops a hung test and names it (#507,
+[ADR-0073](adr/0073-adopt-cargo-nextest-here-and-offer-it-in-rust-ci.md)). The `build-test` job installs it from
+[the CI tool lock](#the-ci-tool-lock), and the Test step becomes `.github/scripts/cargo-nextest.sh`, which runs
+`cargo nextest run` and then `cargo test --doc`, because nextest runs no doctests. The feature flags stay as they were, and
+with `options.mittsCi` both runs go through Mitts.
+
+`.github/nextest.toml` is written once and is then yours. It stops a test after three periods of 60 seconds. nextest reads
+it only when told to, so run it by hand as `cargo nextest run --config-file .github/nextest.toml`.
+
+Three things differ from `cargo test`:
+
+- Each test runs in its own process. Tests that share a folder or a port need a
+  [test group](https://nexte.st/docs/configuration/test-groups/) in `.github/nextest.toml`.
+- A test target with `harness = false` must answer `--list --format terse`
+  ([custom test harnesses](https://nexte.st/docs/design/custom-test-harnesses/)). cucumber does not, so the job fails and
+  says so. Either change the harness or leave the option off.
+- The script fails while `.config/nextest.toml` exists, because nextest would no longer read it. Move its settings into
+  `.github/nextest.toml`.
+
+A workspace with no tests, or with no library and so no doctests, passes. Setting the option with another ecosystem is an
+error, and so is setting it while `options.without` leaves `rust-nextest` or `rust-ci` out. This repository turns it on in
+`.scaffold.pkl`. Checked by `crates/scaffold-package-tests/tests/rust_nextest.rs` and
+`pkl/Builtins/rust-nextest/tests/cargo-nextest.bats`.
+
 ## The rust-complexity Builtin
 
 `options.rustComplexity` (`false` by default) bounds the size and nesting of Rust functions with clippy's own complexity
@@ -884,7 +911,7 @@ Decision 74 settled how the four repositories differ, so these builtins take opt
 
 ### The CI tool lock
 
-The `aislop` and `ctxharness` jobs install their tool and Node, and with `options.rustUnusedDeps` the Rust job installs cargo-shear alone, with mise from `.scaffold/mise/`: `mise.toml`, `mise.lock` and the npm dependency graphs under `.mise/locks/`, apart from the repository's own mise config ([ADR-0093](adr/0093-install-the-ci-tools-from-one-mise-config.md), [#995](https://github.com/pantheon-org/pantheon-scaffold/issues/995)). Each job copies the folder to the runner's temporary folder, runs `mise install --locked node npm:<tool>` there, puts that Node on the `PATH` and runs that copy of the tool (`AISLOP_BIN`, `CTXHARNESS_BIN`). Both jobs can only read. `ctxharness` hands `comment.md` and `ctxharness-state/` to `ctxharness-report` as an artifact, kept one day and unpacked outside that job's checkout, so no installed package can change a script that runs with a write token. `mise.toml` excepts one release, `expo-doctor@1.20.6`, from mise's publisher trust policy; the ADR says what was checked.
+The `aislop` and `ctxharness` jobs install their tool and Node, and the Rust job installs cargo-shear alone with `options.rustUnusedDeps` and cargo-nextest alone with `options.rustNextest`, with mise from `.scaffold/mise/`: `mise.toml`, `mise.lock` and the npm dependency graphs under `.mise/locks/`, apart from the repository's own mise config ([ADR-0093](adr/0093-install-the-ci-tools-from-one-mise-config.md), [#995](https://github.com/pantheon-org/pantheon-scaffold/issues/995)). Each job copies the folder to the runner's temporary folder, runs `mise install --locked node npm:<tool>` there, puts that Node on the `PATH` and runs that copy of the tool (`AISLOP_BIN`, `CTXHARNESS_BIN`). Both jobs can only read. `ctxharness` hands `comment.md` and `ctxharness-state/` to `ctxharness-report` as an artifact, kept one day and unpacked outside that job's checkout, so no installed package can change a script that runs with a write token. `mise.toml` excepts one release, `expo-doctor@1.20.6`, from mise's publisher trust policy; the ADR says what was checked.
 
 The files are owned. Each Builtin declares its tool in `pkl/Builtins/<name>/CiTool.pkl`, with the tool's part of `mise.lock` and its dependency graph in `ci-tool/` beside it, and `pkl/Builtins/mise/Ci.pkl` composes `.scaffold/mise/` from the declarations of the Builtins that are present. It declares Node itself, for the tools that run on it; a tool with `node = false` needs none. Renovate is turned off for the rendered copy. They render whether or not the `mise` Builtin is present, because the jobs that need them belong to other Builtins.
 

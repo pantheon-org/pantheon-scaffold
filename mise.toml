@@ -7,7 +7,7 @@ skills.fetch = false
 
 [tools]
 actionlint = "1.7.12"
-# The test runner of this repository (ADR-0073): it runs each test in its own process and stops a hung one (.config/nextest.toml).
+# The test runner of this repository (ADR-0073): it runs each test in its own process and stops a hung one (.github/nextest.toml).
 # It runs no doctests and cannot run the feature harness, which stay on `cargo test`.
 "aqua:nextest-rs/nextest/cargo-nextest" = "0.9.154"
 # Tools of the guide script test: tests/shell/fnox-github-app-token-guide.bats runs the script from docs/guides/fnox-github-app-token.md with the real
@@ -128,6 +128,6 @@ run = "bash .github/scripts/mitts-or-cargo.sh check --workspace --all-targets --
 [tasks."test:rust"]
 description = "Run the workspace tests except scaffold-features with cargo-nextest, and the doctests, through Mitts where it is installed (docs: .agents/rules/validation.md)"
 run = [
-  "bash .github/scripts/mitts-or-cargo.sh nextest run --workspace --exclude scaffold-features --locked",
+  "bash .github/scripts/mitts-or-cargo.sh nextest run --config-file .github/nextest.toml --workspace --exclude scaffold-features --locked",
   "bash .github/scripts/mitts-or-cargo.sh test --doc --workspace --exclude scaffold-features --locked",
 ]

@@ -53,6 +53,7 @@ The pages for people who adopt the scaffold are also a website, with a menu and 
 | Install the runner on Windows (`options.windows`) | [docs/runner-install.md](docs/runner-install.md#installing-on-windows) |
 | Build a Windows binary in your release (`options.windowsBinary`) | [docs/adopting.md](docs/adopting.md#upgrading) |
 | Bound the size and nesting of Rust functions (`options.rustComplexity`) | [docs/workflow-layer.md](docs/workflow-layer.md#the-rust-complexity-builtin) |
+| Stop a hung Rust test in CI with cargo-nextest (`options.rustNextest`) | [docs/workflow-layer.md](docs/workflow-layer.md#the-rust-nextest-builtin) |
 | Fail CI on unused Rust dependencies (`options.rustUnusedDeps`) | [docs/workflow-layer.md](docs/workflow-layer.md#the-rust-unused-deps-builtin) |
 | Refuse a committed merge-conflict marker, in the pre-commit hook and in CI (`options.conflictMarkers`) | [docs/workflow-layer.md](docs/workflow-layer.md#the-conflict-markers-builtin) |
 | Lint and test a repository's own shell scripts in CI (`options.shellScripts`) | [docs/workflow-layer.md](docs/workflow-layer.md#the-shell-scripts-builtin) |

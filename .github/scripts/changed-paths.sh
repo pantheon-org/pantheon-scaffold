@@ -53,7 +53,7 @@ else
   emit_if code false
 fi
 
-emit rust '^(crates/|src/|tests/|benches/|examples/|Cargo\.toml$|Cargo\.lock$|.*\.rs$|rust-toolchain\.toml$|\.cargo/|deny\.toml$|\.github/deny\.toml$|build\.rs$)'
+emit rust '^(crates/|src/|tests/|benches/|examples/|Cargo\.toml$|Cargo\.lock$|.*\.rs$|rust-toolchain\.toml$|\.cargo/|deny\.toml$|\.github/deny\.toml$|\.github/nextest\.toml$|build\.rs$)'
 emit pkl '^(pkl/|presets/|scaffold\.pkl$|.*\.pkl$|contract\.schema\.json$)'
 emit workflows '^(\.github/|action\.yml$|\.plumber\.yaml$|\.github/plumber\.yaml$)'
 emit skills '^(skills/|\.agents/|\.claude/|\.opencode/|\.agnix\.toml$|AGENTS\.md$|CLAUDE\.md$)'

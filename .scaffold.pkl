@@ -60,6 +60,8 @@ options {
   rustComplexity = true
   // Unused dependencies and unlinked files: this repository dogfoods the rust-unused-deps Builtin (#424).
   rustUnusedDeps = true
+  // A hung test is stopped and named: this repository dogfoods the rust-nextest Builtin (#507, ADR-0073).
+  rustNextest = true
   // A committed merge-conflict marker fails the pre-commit hook and the `Conflict Markers` job, a required check of the ruleset (#675).
   conflictMarkers = true
   // ShellCheck in CI on every shell file here, and a test for each hand-written script (#1100). The tests keep their own workflow, which

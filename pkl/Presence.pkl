@@ -60,6 +60,7 @@ const builtinNames: List<String> = List(
   "rust-complexity",
   "rust-idioms",
   "rust-toolchain",
+  "rust-nextest",
   "rust-unused-deps",
   "scaffold-check",
   "scaffold-first",
@@ -417,6 +418,17 @@ local function rustUnusedDepsProblem(opts: Config.Options, without: List<String>
     "options.rustUnusedDeps is true but options.without leaves out \"rust-unused-deps\", which is the builtin that uses it. Remove one of the two."
   else if (opts.rustUnusedDeps && without.contains("rust-ci"))
     "options.rustUnusedDeps is true but options.without leaves out \"rust-ci\", which is the job it changes. Remove one of the two."
+  else
+    rustNextestProblem(opts, without)
+
+/// What is wrong with the `rustNextest` option, or null. The step it changes is in the `rust-ci` job.
+local function rustNextestProblem(opts: Config.Options, without: List<String>): String? =
+  if (opts.rustNextest && opts.ecosystem != "rust")
+    "options.rustNextest is true but options.ecosystem is \"\(opts.ecosystem)\": cargo-nextest runs Rust tests. Remove rustNextest."
+  else if (opts.rustNextest && without.contains("rust-nextest"))
+    "options.rustNextest is true but options.without leaves out \"rust-nextest\", which is the builtin that uses it. Remove one of the two."
+  else if (opts.rustNextest && without.contains("rust-ci"))
+    "options.rustNextest is true but options.without leaves out \"rust-ci\", which is the job it changes. Remove one of the two."
   else
     scaffoldFirstProblem(opts, without)
 

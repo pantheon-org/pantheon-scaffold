@@ -83,6 +83,11 @@ const aislop: String = "0.25.1"
 /// verified: 2027-01-01
 const cargoShear: String = "1.14.1"
 
+/// cargo-nextest is installed by the `rust-ci` job with mise, from the lock in pkl/Builtins/rust-nextest/ci-tool/, and is bumped by hand,
+/// here, there and in this repository's mise.toml.
+/// verified: 2027-01-01
+const cargoNextest: String = "0.9.154"
+
 /// hk, the git hook manager, in `.mise.toml`. Pinned because hk 2.20.0 was signed from hk's `main` branch and not from a tag, which
 /// mise refuses, and with `latest` that failed `mise lock` and a first install (#1188). Do not move it to a release mise cannot verify.
 /// verified: 2027-01-01

@@ -1,0 +1,14 @@
+/// The tool of the rust-nextest builtin. `Builtins/mise/Ci.pkl` finds it here and renders it into `.scaffold/mise/`.
+@ModuleInfo { minPklVersion = "0.32.0" }
+module pantheon.scaffold.builtins.RustNextestCiTool
+
+import "../../Tools.pkl"
+import "../mise/Ci.pkl"
+
+tool: Ci.Tool = new {
+  key = "aqua:nextest-rs/nextest/cargo-nextest"
+  bin = "cargo-nextest"
+  version = Tools.cargoNextest
+  node = false
+  lock = read("ci-tool/mise.lock").text
+}

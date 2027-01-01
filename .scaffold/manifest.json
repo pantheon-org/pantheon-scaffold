@@ -164,6 +164,13 @@
         "sync-labels"
       ]
     },
+    ".github/nextest.toml": {
+      "class": "seed",
+      "hash": "b39442ab49f89450308e786cb2657013713904e87f81f07ac74450b1dfba8277",
+      "builtins": [
+        "rust-nextest"
+      ]
+    },
     ".github/pull_request_template.md": {
       "class": "owned",
       "hash": "4db19c029dd44117b930ee619afdeb3e6c5167ef808396fe3fa1084d16549bbc",
@@ -227,9 +234,16 @@
         "cargo-deny"
       ]
     },
+    ".github/scripts/cargo-nextest.sh": {
+      "class": "owned",
+      "hash": "a6c9fc16f09c1268e486b69ffb70b7c98ba25fd533c03a832dccc22e8c9401c2",
+      "builtins": [
+        "rust-nextest"
+      ]
+    },
     ".github/scripts/changed-paths.sh": {
       "class": "owned",
-      "hash": "76145c52ba5f6dbb98724e9d95bb133eb4108c81535f104fd52178088d9af8cc",
+      "hash": "3a4ea4dfc7103082a733abd6441088e34b025dbd627f27fd8cdc08a9f84a55eb",
       "builtins": [
         "agnix",
         "aislop",
@@ -518,7 +532,7 @@
     },
     ".github/workflows/ci-testing.yml": {
       "class": "owned",
-      "hash": "da7d802157301d1c7b03c7dec80cbdf20e3edeac05da639d25e9c7ca1f4f000c",
+      "hash": "1644b795d2c3b6c8296df0512405a7886db882c0788156207a9154f73dadcbb3",
       "builtins": [
         "rust-ci",
         "inline-scripts",
@@ -773,19 +787,21 @@
     },
     ".scaffold/mise/mise.lock": {
       "class": "owned",
-      "hash": "c26f85e380c80a8f6141241ec37f0d156c6d48f866abc272a52111ff29c68a2c",
+      "hash": "7cb86583adc3aced806bd7eb9b1a86a3cc9b8f277c3bb245b01444279483fd2a",
       "builtins": [
         "aislop",
         "ctxharness",
+        "rust-nextest",
         "rust-unused-deps"
       ]
     },
     ".scaffold/mise/mise.toml": {
       "class": "owned",
-      "hash": "c2ec621ea6a850533705f7a74c6251477ae953b7b80b80398e0ba03d040d84e7",
+      "hash": "a54264b78093909e6a8102262e4312bbc969f26fd7d75a3b42c61ae0c8cc565f",
       "builtins": [
         "aislop",
         "ctxharness",
+        "rust-nextest",
         "rust-unused-deps"
       ]
     },
@@ -882,7 +898,7 @@
     "presets/renovate.pkl": "bd9e1ab3fc65004d022268bb526d46128b02cb4477473460e0792f688edd5d1c",
     "presets/reporter-worker-deny.pkl": "1b958fdc8e183dfda9911ef03e7737314e1a50d4343275c86fc617272d1635ec",
     "presets/reporter-worker.pkl": "27f633f3408330e77eb4c3de949ac20a8b46ff3a6ee9072d33287f673d3013a9",
-    "presets/rust-ci.pkl": "fa9ee6d11b7e36960fadec59c4eb4e99f31a5828f3db6d781f373af015fd3812",
+    "presets/rust-ci.pkl": "666717c111601fcfaac630e64c76db4dcb77e1b414b0a26569b1c030ef7ef7a1",
     "presets/scaffold-check.pkl": "2140b5d18256cf29ae8159e255423393949404c7f27f8a9fbcc53d3dd4d7cdc7",
     "presets/site-runner.pkl": "97150c33e36b5c9a39323d552bf010498d4f389fa119316ef0f56ab1b1f32895"
   }

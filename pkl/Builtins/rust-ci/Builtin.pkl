@@ -13,13 +13,14 @@ import "../../Workflows.pkl"
 import "../Shared.pkl"
 import "../rust-complexity/Builtin.pkl" as rustComplexity
 import "../rust-idioms/Builtin.pkl" as rustIdioms
+import "../rust-nextest/Builtin.pkl" as rustNextest
 import "../rust-unused-deps/Builtin.pkl" as rustUnusedDeps
 import "../../WorkflowNames.pkl"
 
 /// Format, lint, build and test the Rust workspace, with the cargo registry and `target/` cached by `Swatinem/rust-cache`. With `features = "all"` (the library repository) clippy, the build and the tests run with
 /// `--all-features`, and an extra step builds with the default features. With `options.rustIdioms` the Clippy step also runs the lints of the
 /// idiomatic Rust rule, and with `options.rustComplexity` it runs the complexity lints. With `options.rustUnusedDeps` the job also runs
-/// cargo-shear.
+/// cargo-shear. With `options.rustNextest` the Test step runs cargo-nextest and then the doctests.
 function workflow(opts: Config.Options): Workflows.Workflow =
   let (features = if (opts.features == "all") "--all-features " else "")
   let (present = Presence.forOptions(opts))
@@ -28,6 +29,10 @@ function workflow(opts: Config.Options): Workflows.Workflow =
   let (mitts = opts.mittsCi)
   let (build = if (mitts) "bash .github/scripts/mitts-or-cargo.sh build" else "cargo build")
   let (test = if (mitts) "bash .github/scripts/mitts-or-cargo.sh test" else "cargo test")
+  let (nextest = opts.rustNextest && present.has("rust-nextest"))
+  let (testRun =
+    if (nextest) rustNextest.testRun(if (mitts) "bash .github/scripts/mitts-or-cargo.sh" else null, "--workspace \(features)--locked")
+    else "\(test) --workspace \(features)--locked")
   new {
   header = """
     Format, lint, build and test the Rust workspace. The workflow triggers on every pull
@@ -58,7 +63,8 @@ function workflow(opts: Config.Options): Workflows.Workflow =
         when (mitts) { ...mittsSteps() }
         new { name = "Build"; run = "\(build) --workspace \(features)--locked" }
         when (opts.features == "all") { new { name = "Build with default features"; run = "\(build) --workspace --locked" } }
-        new { name = "Test"; run = "\(test) --workspace \(features)--locked" }
+        when (nextest) { ...rustNextest.steps() }
+        new { name = "Test"; run = testRun }
       }
     }
   }

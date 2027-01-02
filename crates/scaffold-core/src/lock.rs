@@ -6,15 +6,45 @@ use std::time::Duration;
 pub const LOCK_PATH: &str = ".pkl-gen/lock";
 pub const STALE_AFTER: Duration = Duration::from_secs(10 * 60);
 
-#[derive(Debug, PartialEq, Eq)]
-pub struct LockError(pub String);
+/// Why the write lock was not taken.
+#[derive(Debug)]
+#[non_exhaustive]
+pub enum LockError {
+    /// `.pkl-gen` or the lock file could not be made or written.
+    Write(std::io::Error),
+    /// Another run holds a fresh lock.
+    Held { by: Option<u32>, since: String },
+    /// Another run took the lock first.
+    LostRace,
+}
 
 impl std::fmt::Display for LockError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(&self.0)
+        match self {
+            Self::Write(cause) => write!(f, "{LOCK_PATH} could not be written: {cause}"),
+            Self::Held { by, since } => {
+                let by = by.map_or_else(String::new, |pid| format!(" by process {pid}"));
+                write!(
+                    f,
+                    "{LOCK_PATH} is held{by} since {since}, another run is writing"
+                )
+            }
+            Self::LostRace => write!(
+                f,
+                "{LOCK_PATH} could not be taken, another run won the race"
+            ),
+        }
     }
 }
-impl std::error::Error for LockError {}
+
+impl std::error::Error for LockError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Write(cause) => Some(cause),
+            Self::Held { .. } | Self::LostRace => None,
+        }
+    }
+}
 
 #[derive(Debug)]
 pub struct LockOptions {
@@ -107,7 +137,7 @@ fn is_older_than(
 pub fn acquire_lock(root: &Path, opts: &LockOptions) -> Result<Lock, LockError> {
     use std::io::Write;
     let path = root.join(LOCK_PATH);
-    let io = |e: std::io::Error| LockError(format!("{LOCK_PATH} could not be written: {e}"));
+    let io = LockError::Write;
     std::fs::create_dir_all(root.join(".pkl-gen")).map_err(io)?;
     for _ in 0..2 {
         match std::fs::OpenOptions::new()
@@ -135,17 +165,14 @@ pub fn acquire_lock(root: &Path, opts: &LockOptions) -> Result<Lock, LockError> 
         let old = is_older_than(std::time::SystemTime::now(), started, opts.stale_after);
         let gone = !opts.ci && pid.is_some_and(|pid| !alive(pid));
         if !(old || gone) {
-            let by = pid.map_or_else(String::new, |pid| format!(" by process {pid}"));
-            return Err(LockError(format!(
-                "{LOCK_PATH} is held{by} since {}, another run is writing",
-                iso(started)
-            )));
+            return Err(LockError::Held {
+                by: pid,
+                since: iso(started),
+            });
         }
         let _ = std::fs::remove_file(&path);
     }
-    Err(LockError(format!(
-        "{LOCK_PATH} could not be taken, another run won the race"
-    )))
+    Err(LockError::LostRace)
 }
 
 #[cfg(test)]
@@ -380,6 +407,18 @@ mod tests {
         assert!(
             message.contains("held by process") || message.contains("held since"),
             "{message}"
+        );
+    }
+
+    #[test]
+    fn an_error_keeps_the_cause_it_has_as_its_source() {
+        use std::error::Error as _;
+        let write = LockError::Write(std::io::Error::other("denied"));
+        assert_eq!(write.source().unwrap().to_string(), "denied");
+        assert!(LockError::LostRace.source().is_none());
+        assert_eq!(
+            LockError::LostRace.to_string(),
+            ".pkl-gen/lock could not be taken, another run won the race"
         );
     }
 }

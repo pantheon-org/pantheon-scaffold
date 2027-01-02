@@ -12,15 +12,39 @@ pub struct Comparison {
     pub duplicate_keys: Vec<String>,
 }
 
+/// Why text could not be read as YAML.
 #[derive(Debug, PartialEq, Eq)]
-pub struct YamlError(pub String);
+#[non_exhaustive]
+pub enum YamlError {
+    /// The document nests deeper than any Builtin renders.
+    TooDeep,
+    /// The text is not YAML.
+    Syntax(saphyr::ScanError),
+    /// The document uses an alias.
+    Alias,
+    /// A value could not be read.
+    BadValue,
+}
 
 impl std::fmt::Display for YamlError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(&self.0)
+        match self {
+            Self::TooDeep => write!(f, "invalid YAML: nested deeper than {MAX_NESTING} levels"),
+            Self::Syntax(cause) => write!(f, "invalid YAML: {cause}"),
+            Self::Alias => f.write_str("invalid YAML: an alias is not supported"),
+            Self::BadValue => f.write_str("invalid YAML: a value could not be read"),
+        }
     }
 }
-impl std::error::Error for YamlError {}
+
+impl std::error::Error for YamlError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Syntax(cause) => Some(cause),
+            Self::TooDeep | Self::Alias | Self::BadValue => None,
+        }
+    }
+}
 
 /// How deep a document may nest before it is called invalid. The bound is needed twice: `Parser::load` recurses once
 /// per level (`load_node`), and so does `to_json`. A few kilobytes of valid YAML (`- ` repeated) overflows the stack in
@@ -28,16 +52,6 @@ impl std::error::Error for YamlError {}
 /// package renders is within an order of magnitude of 128, the limit `serde_json` puts on a `Value` for the same reason,
 /// so a document past it is a document no Builtin could have rendered.
 const MAX_NESTING: usize = 128;
-
-fn too_deep() -> YamlError {
-    YamlError(format!(
-        "invalid YAML: nested deeper than {MAX_NESTING} levels"
-    ))
-}
-
-fn invalid_yaml(e: saphyr::ScanError) -> YamlError {
-    YamlError(format!("invalid YAML: {e}"))
-}
 
 /// Parses YAML text into JSON data. Several documents become an array, none become null.
 ///
@@ -52,9 +66,9 @@ pub fn parse_yaml(text: &str) -> Result<Value, YamlError> {
     loader.allow_duplicate_keys(true);
     saphyr_parser::Parser::new_from_str(text)
         .load(&mut loader, true)
-        .map_err(invalid_yaml)?;
+        .map_err(YamlError::Syntax)?;
     if let Some(e) = loader.error() {
-        return Err(invalid_yaml(e.clone()));
+        return Err(YamlError::Syntax(e.clone()));
     }
     let docs = loader.into_documents();
     let mut values = docs.iter().map(to_json).collect::<Result<Vec<_>, _>>()?;
@@ -74,11 +88,11 @@ fn check_nesting(text: &str) -> Result<(), YamlError> {
     let mut depth = 0usize;
     let mut parser = saphyr_parser::Parser::new_from_str(text);
     while let Some(next) = parser.next_event() {
-        match next.map_err(invalid_yaml)?.0 {
+        match next.map_err(YamlError::Syntax)?.0 {
             Event::SequenceStart(..) | Event::MappingStart(..) => {
                 depth += 1;
                 if depth > MAX_NESTING {
-                    return Err(too_deep());
+                    return Err(YamlError::TooDeep);
                 }
             }
             Event::SequenceEnd | Event::MappingEnd => depth = depth.saturating_sub(1),
@@ -98,7 +112,7 @@ fn to_json_at(node: &saphyr::YamlOwned, depth: usize) -> Result<Value, YamlError
     // than the events were: an alias is copied in where it is used, so the copy carries the anchor's depth. The guard
     // is the conversion's own invariant, and it is what catches that copy.
     if depth > MAX_NESTING {
-        return Err(too_deep());
+        return Err(YamlError::TooDeep);
     }
     Ok(match node {
         YamlOwned::Value(ScalarOwned::Null) => Value::Null,
@@ -143,14 +157,10 @@ fn to_json_at(node: &saphyr::YamlOwned, depth: usize) -> Result<Value, YamlError
         }
         YamlOwned::Tagged(_, inner) => to_json_at(inner, depth + 1)?,
         YamlOwned::Alias(_) => {
-            return Err(YamlError(
-                "invalid YAML: an alias is not supported".to_owned(),
-            ));
+            return Err(YamlError::Alias);
         }
         YamlOwned::BadValue => {
-            return Err(YamlError(
-                "invalid YAML: a value could not be read".to_owned(),
-            ));
+            return Err(YamlError::BadValue);
         }
     })
 }
@@ -599,7 +609,7 @@ mod tests {
             "[".repeat(MAX_NESTING + 1),
             "]".repeat(MAX_NESTING + 1)
         );
-        assert_eq!(parse_yaml(&deep).unwrap_err(), too_deep());
+        assert_eq!(parse_yaml(&deep).unwrap_err(), YamlError::TooDeep);
         let at_the_limit = format!("{}x{}", "[".repeat(MAX_NESTING), "]".repeat(MAX_NESTING));
         assert!(parse_yaml(&at_the_limit).is_ok());
     }
@@ -611,7 +621,7 @@ mod tests {
         let anchor = format!("{}v", "- ".repeat(100));
         let alias = format!("{}*x", "- ".repeat(40));
         let text = format!("a: &x\n  {anchor}\nd:\n  {alias}\n");
-        assert_eq!(parse_yaml(&text).unwrap_err(), too_deep());
+        assert_eq!(parse_yaml(&text).unwrap_err(), YamlError::TooDeep);
     }
 
     #[test]
@@ -650,7 +660,7 @@ mod tests {
             let text = doc(anchor_levels, use_of_the_alias);
             assert_eq!(
                 parse_yaml(&text).unwrap_err(),
-                too_deep(),
+                YamlError::TooDeep,
                 "the depth limit must count through {kind}"
             );
         }
@@ -667,7 +677,10 @@ mod tests {
             node
         };
         assert!(to_json(&tree(MAX_NESTING)).is_ok());
-        assert_eq!(to_json(&tree(MAX_NESTING + 1)).unwrap_err(), too_deep());
+        assert_eq!(
+            to_json(&tree(MAX_NESTING + 1)).unwrap_err(),
+            YamlError::TooDeep
+        );
     }
 
     #[test]
@@ -892,5 +905,14 @@ mod tests {
         assert_eq!(directive_comments(&quoted), [NOTE]);
         let double = WITH_ZIZMOR.replace("\non:", "\n\"on\":");
         assert_eq!(directive_comments(&double), [NOTE]);
+    }
+
+    #[test]
+    fn an_error_keeps_the_cause_it_has_as_its_source() {
+        use std::error::Error as _;
+        let syntax = parse_yaml("a: [").unwrap_err();
+        assert!(matches!(syntax, YamlError::Syntax(_)), "{syntax:?}");
+        assert!(syntax.source().unwrap().is::<saphyr::ScanError>());
+        assert!(YamlError::Alias.source().is_none());
     }
 }

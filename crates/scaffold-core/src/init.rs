@@ -2,17 +2,107 @@
 //! and the composition of Builtins that renders a complete, working set (verified in a fresh repository: it renders, `check` passes and
 //! a second render writes nothing). `init` writes it once; from then on `upgrade` edits the amends line and the imports of the package.
 
-use crate::semver::parse_semver;
+use crate::semver::{NotAVersion, parse_semver};
 
+/// Why `init` or `migrate` cannot do what was asked.
 #[derive(Debug, PartialEq, Eq)]
-pub struct InitError(pub String);
+#[non_exhaustive]
+pub enum InitError {
+    /// A Rust repository with no `--toolchain`.
+    NoToolchain { command: String },
+    /// A `--toolchain` that is not a version.
+    BadToolchain { toolchain: String },
+    /// A flag that only a Rust repository takes, given for another ecosystem.
+    NotForEcosystem {
+        command: String,
+        flag: RustFlag,
+        ecosystem: &'static str,
+    },
+    /// A flag given without the one it needs.
+    FlagNeeds {
+        flag: &'static str,
+        needs: &'static str,
+    },
+    /// A name with characters a crate or skill name cannot hold.
+    BadName { flag: &'static str, name: String },
+    /// A git dependency listed twice.
+    DuplicateIgnore { name: String },
+    /// A package or runner version that is not a version.
+    Version(NotAVersion),
+    /// A checksum that is not 64 lowercase hex characters.
+    BadChecksum,
+    /// A local package with no folder.
+    EmptyFolder,
+    /// A local package folder that holds a line break.
+    FolderLineBreak,
+}
+
+/// A flag of `init` that only a Rust repository takes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RustFlag {
+    Toolchain,
+    Binary,
+}
 
 impl std::fmt::Display for InitError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(&self.0)
+        match self {
+            Self::NoToolchain { command } => write!(
+                f,
+                "{command} needs --toolchain with --ecosystem rust, for example --toolchain 1.96.1"
+            ),
+            Self::BadToolchain { toolchain } => {
+                write!(f, "--toolchain {toolchain:?} is not a version like 1.96.1")
+            }
+            Self::NotForEcosystem {
+                command,
+                flag,
+                ecosystem,
+            } => {
+                let (flag, why) = match flag {
+                    RustFlag::Toolchain => (
+                        "--toolchain",
+                        "a repository that is not Rust has no Rust toolchain",
+                    ),
+                    RustFlag::Binary => ("--binary", "cargo-dist releases a Rust binary"),
+                };
+                write!(
+                    f,
+                    "{command} does not take {flag} with --ecosystem {ecosystem}: {why}. Leave it out, or use --ecosystem rust."
+                )
+            }
+            Self::FlagNeeds { flag, needs } => write!(f, "{flag} needs {needs}"),
+            Self::BadName { flag, name } => write!(
+                f,
+                "{flag} {name:?} may hold only letters, digits, dots, dashes and underscores"
+            ),
+            Self::DuplicateIgnore { name } => {
+                write!(f, "--git-dependency-ignore {name:?} is given twice")
+            }
+            Self::Version(cause) => cause.fmt(f),
+            Self::BadChecksum => f.write_str("the checksum is not 64 hex characters"),
+            Self::EmptyFolder => f.write_str("the package folder is empty"),
+            Self::FolderLineBreak => f.write_str("the package folder holds a line break"),
+        }
     }
 }
-impl std::error::Error for InitError {}
+
+impl std::error::Error for InitError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Version(cause) => Some(cause),
+            Self::NoToolchain { .. }
+            | Self::BadToolchain { .. }
+            | Self::NotForEcosystem { .. }
+            | Self::FlagNeeds { .. }
+            | Self::BadName { .. }
+            | Self::DuplicateIgnore { .. }
+            | Self::BadChecksum
+            | Self::EmptyFolder
+            | Self::FolderLineBreak => None,
+        }
+    }
+}
 
 /// The language ecosystem of the project, which decides whether `init` needs a Rust toolchain.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -88,19 +178,14 @@ pub enum Package {
     Local { dir: String, runner_version: String },
 }
 
-fn refuse<T>(message: impl Into<String>) -> Result<T, InitError> {
-    Err(InitError(message.into()))
-}
-
 fn not_a_version(text: &str) -> InitError {
-    InitError(format!(
-        "{} is not a version",
-        serde_json::to_string(text).expect("a string serialises")
-    ))
+    InitError::Version(NotAVersion {
+        text: text.to_owned(),
+    })
 }
 
 /// A name ends up inside a pkl string and in file contents, so it holds only what a crate or skill name can.
-fn check_name(flag: &str, name: &str) -> Result<(), InitError> {
+fn check_name(flag: &'static str, name: &str) -> Result<(), InitError> {
     let fine = !name.is_empty()
         && name
             .chars()
@@ -108,9 +193,10 @@ fn check_name(flag: &str, name: &str) -> Result<(), InitError> {
     if fine {
         Ok(())
     } else {
-        refuse(format!(
-            "{flag} {name:?} may hold only letters, digits, dots, dashes and underscores"
-        ))
+        Err(InitError::BadName {
+            flag,
+            name: name.to_owned(),
+        })
     }
 }
 
@@ -130,47 +216,47 @@ pub fn validate_for(command: &str, opts: &InitOptions) -> Result<(), InitError> 
     match opts.ecosystem {
         Ecosystem::Rust => {
             if opts.toolchain.is_empty() {
-                return refuse(format!(
-                    "{command} needs --toolchain with --ecosystem rust, for example --toolchain 1.96.1"
-                ));
+                return Err(InitError::NoToolchain {
+                    command: command.to_owned(),
+                });
             }
             if parse_semver(&opts.toolchain).is_none() {
-                return refuse(format!(
-                    "--toolchain {:?} is not a version like 1.96.1",
-                    opts.toolchain
-                ));
+                return Err(InitError::BadToolchain {
+                    toolchain: opts.toolchain.clone(),
+                });
             }
         }
         Ecosystem::TypeScript | Ecosystem::Python | Ecosystem::Go => {
-            let ecosystem = opts.ecosystem.as_str();
+            let refused = |flag| InitError::NotForEcosystem {
+                command: command.to_owned(),
+                flag,
+                ecosystem: opts.ecosystem.as_str(),
+            };
             if !opts.toolchain.is_empty() {
-                return refuse(format!(
-                    "{command} does not take --toolchain with --ecosystem {ecosystem}: a repository that is not Rust has no Rust toolchain. Leave it out, or use --ecosystem rust."
-                ));
+                return Err(refused(RustFlag::Toolchain));
             }
             if opts.binary {
-                return refuse(format!(
-                    "{command} does not take --binary with --ecosystem {ecosystem}: cargo-dist releases a Rust binary. Leave it out, or use --ecosystem rust."
-                ));
+                return Err(refused(RustFlag::Binary));
             }
         }
     }
+    let needs = |flag, needs| Err(InitError::FlagNeeds { flag, needs });
     match (opts.binary, &opts.crate_name) {
-        (true, None) => return refuse("--binary needs --crate-name"),
-        (false, Some(_)) => return refuse("--crate-name needs --binary"),
+        (true, None) => return needs("--binary", "--crate-name"),
+        (false, Some(_)) => return needs("--crate-name", "--binary"),
         (true, Some(name)) => check_name("--crate-name", name)?,
         (false, None) => {}
     }
     match (opts.skills, &opts.skill_name) {
-        (true, None) => return refuse("--skills needs --skill-name"),
-        (false, Some(_)) => return refuse("--skill-name needs --skills"),
+        (true, None) => return needs("--skills", "--skill-name"),
+        (false, Some(_)) => return needs("--skill-name", "--skills"),
         (true, Some(name)) => check_name("--skill-name", name)?,
         (false, None) => {}
     }
     for (i, name) in opts.git_dependency_ignore.iter().enumerate() {
         check_name("--git-dependency-ignore", name)?;
         if opts.git_dependency_ignore[..i].contains(name) {
-            return refuse(format!("--git-dependency-ignore {name:?} is given twice"));
+            return Err(InitError::DuplicateIgnore { name: name.clone() });
         }
     }
     Ok(())
@@ -193,7 +279,7 @@ fn locate(package: &Package) -> Result<(String, Option<&String>), InitError> {
                     .bytes()
                     .all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
             {
-                return refuse("the checksum is not 64 hex characters");
+                return Err(InitError::BadChecksum);
             }
             (
                 format!(
@@ -207,10 +293,10 @@ fn locate(package: &Package) -> Result<(String, Option<&String>), InitError> {
             runner_version,
         } => {
             if dir.is_empty() {
-                return refuse("the package folder is empty");
+                return Err(InitError::EmptyFolder);
             }
             if dir.contains(['\n', '\r']) {
-                return refuse("the package folder holds a line break");
+                return Err(InitError::FolderLineBreak);
             }
             if parse_semver(runner_version).is_none() {
                 return Err(not_a_version(runner_version));
@@ -913,5 +999,13 @@ mod tests {
     #[test]
     fn the_checks_that_parse_versions_agree_with_the_runner() {
         assert!(parse_semver("1.96.1").is_some());
+    }
+
+    #[test]
+    fn an_error_keeps_the_cause_it_has_as_its_source() {
+        use std::error::Error as _;
+        let version = not_a_version("x");
+        assert_eq!(version.source().unwrap().to_string(), version.to_string());
+        assert!(InitError::BadChecksum.source().is_none());
     }
 }

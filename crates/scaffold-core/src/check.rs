@@ -1,5 +1,7 @@
 //! Compares the render with the files on disk and writes nothing. Ported from `runner/src/check.ts`.
 
+use crate::contract::ContractError;
+use crate::paths::PathError;
 use std::path::Path;
 
 use crate::contract::{Contract, FileClass, Mode};
@@ -27,15 +29,44 @@ pub struct Checked {
     pub checked: usize,
 }
 
-#[derive(Debug, PartialEq, Eq)]
-pub struct CheckError(pub String);
+/// Why the files could not be compared.
+#[derive(Debug)]
+#[non_exhaustive]
+pub enum CheckError {
+    /// A contract path the runner will not touch.
+    Path(PathError),
+    /// A file whose content cannot be rendered.
+    Content(ContractError),
+    /// An owned file, or its mode, could not be read.
+    Read {
+        path: String,
+        source: std::io::Error,
+    },
+    /// The mode of an owned file could not be found.
+    Mode { path: String, message: String },
+}
 
 impl std::fmt::Display for CheckError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(&self.0)
+        match self {
+            Self::Path(cause) => cause.fmt(f),
+            Self::Content(cause) => cause.fmt(f),
+            Self::Read { path, source } => write!(f, "{path}: {source}"),
+            Self::Mode { path, message } => write!(f, "{path}: {message}"),
+        }
     }
 }
-impl std::error::Error for CheckError {}
+
+impl std::error::Error for CheckError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Path(cause) => Some(cause),
+            Self::Content(cause) => Some(cause),
+            Self::Read { source, .. } => Some(source),
+            Self::Mode { .. } => None,
+        }
+    }
+}
 
 /// Seed and external files are skipped: only owned files can drift.
 ///
@@ -60,8 +91,8 @@ fn check_with(
         .filter(|f| f.class == FileClass::Owned)
     {
         checked += 1;
-        let abs = resolve_inside(root, &f.path).map_err(|e| CheckError(e.to_string()))?;
-        let expected = final_content(f, &contract.pins).map_err(|e| CheckError(e.to_string()))?;
+        let abs = resolve_inside(root, &f.path).map_err(CheckError::Path)?;
+        let expected = final_content(f, &contract.pins).map_err(CheckError::Content)?;
         if !abs.exists() {
             drift.push(Drift {
                 path: f.path.clone(),
@@ -70,7 +101,10 @@ fn check_with(
             });
             continue;
         }
-        let bytes = std::fs::read(&abs).map_err(|e| CheckError(format!("{}: {e}", f.path)))?;
+        let bytes = std::fs::read(&abs).map_err(|source| CheckError::Read {
+            path: f.path.clone(),
+            source,
+        })?;
         let raw = String::from_utf8_lossy(&bytes);
         let actual = if tolerate_crlf {
             raw.replace("\r\n", "\n")
@@ -94,7 +128,10 @@ fn check_with(
         // An untracked file has no mode in the index, so only its content is checked (ADR-0055).
         let is_exec = source
             .is_executable(root, &f.path, &abs)
-            .map_err(|e| CheckError(format!("{}: {e}", f.path)))?;
+            .map_err(|e| CheckError::Mode {
+                path: f.path.clone(),
+                message: e.to_string(),
+            })?;
         if let Some(is_exec) = is_exec.filter(|is_exec| *is_exec != wants_exec) {
             let name = |exec: bool| if exec { "executable" } else { "not executable" };
             drift.push(Drift {
@@ -337,5 +374,28 @@ mod tests {
             err.starts_with(".github/workflows/x.yml: line 2: no version known"),
             "{err}"
         );
+    }
+
+    #[test]
+    fn an_error_keeps_the_cause_it_has_as_its_source() {
+        use std::error::Error as _;
+        let path = CheckError::Path(PathError::Escapes {
+            path: "..".to_owned(),
+        });
+        assert_eq!(path.source().unwrap().to_string(), path.to_string());
+        let content = CheckError::Content(ContractError("bad".to_owned()));
+        assert_eq!(content.source().unwrap().to_string(), "bad");
+        let read = CheckError::Read {
+            path: "a".to_owned(),
+            source: std::io::Error::other("denied"),
+        };
+        assert_eq!(read.source().unwrap().to_string(), "denied");
+        assert_eq!(read.to_string(), "a: denied");
+        let mode = CheckError::Mode {
+            path: "a".to_owned(),
+            message: "no git".to_owned(),
+        };
+        assert!(mode.source().is_none());
+        assert_eq!(mode.to_string(), "a: no git");
     }
 }

@@ -5,8 +5,8 @@ use std::path::Path;
 use serde_json::Value;
 
 use super::{
-    EFFORTS, HUMAN_LABEL, Issue, MARKER, NOT_DOING, PRIORITIES, RETIRED, SUPERSEDED, Status,
-    has_acceptance, has_impact, has_satisfaction, marker, shipped,
+    BacklogError, EFFORTS, HUMAN_LABEL, Issue, MARKER, NOT_DOING, PRIORITIES, RETIRED, SUPERSEDED,
+    Status, has_acceptance, has_impact, has_satisfaction, marker, shipped,
 };
 
 /// The fixed title Renovate gives its pinned Dependency Dashboard issue.
@@ -61,14 +61,19 @@ pub const BRANCH_TYPES: [&str; 11] = [
 ];
 
 /// Runs one command and returns its stdout, or its stderr as the error.
-pub(super) fn run(program: &str, root: &Path, args: &[&str]) -> Result<String, String> {
+pub(super) fn run(program: &str, root: &Path, args: &[&str]) -> Result<String, BacklogError> {
     let output = std::process::Command::new(program)
         .args(args)
         .current_dir(root)
         .output()
-        .map_err(|e| format!("{program}: {e}"))?;
+        .map_err(|source| BacklogError::Spawn {
+            program: program.to_owned(),
+            source,
+        })?;
     if !output.status.success() {
-        return Err(String::from_utf8_lossy(&output.stderr).trim().to_owned());
+        return Err(BacklogError::Failed {
+            stderr: String::from_utf8_lossy(&output.stderr).trim().to_owned(),
+        });
     }
     Ok(String::from_utf8_lossy(&output.stdout).into_owned())
 }
@@ -77,7 +82,7 @@ pub(super) fn run(program: &str, root: &Path, args: &[&str]) -> Result<String, S
 ///
 /// # Errors
 /// Returns an error when `gh repo view` fails or its output is not `owner/name`.
-pub fn repository(root: &Path, program: &str) -> Result<(String, String), String> {
+pub fn repository(root: &Path, program: &str) -> Result<(String, String), BacklogError> {
     let repo = run(
         program,
         root,
@@ -90,11 +95,13 @@ pub fn repository(root: &Path, program: &str) -> Result<(String, String), String
             ".nameWithOwner",
         ],
     )
-    .map_err(|e| format!("gh repo view: {e}"))?;
+    .map_err(|e| e.during("gh repo view"))?;
     let (owner, name) = repo
         .trim()
         .split_once('/')
-        .ok_or_else(|| format!("gh repo view: expected owner/name, got {repo:?}"))?;
+        .ok_or_else(|| BacklogError::NotOwnerName {
+            answer: repo.clone(),
+        })?;
     Ok((owner.to_owned(), name.to_owned()))
 }
 
@@ -102,21 +109,32 @@ pub fn repository(root: &Path, program: &str) -> Result<(String, String), String
 ///
 /// # Errors
 /// Returns an error when the payload file cannot be read or is not a valid payload of issues.
-pub fn load(root: &Path, file: &str) -> Result<Vec<Issue>, String> {
+pub fn load(root: &Path, file: &str) -> Result<Vec<Issue>, BacklogError> {
     let path = if Path::new(file).is_absolute() {
         Path::new(file).to_path_buf()
     } else {
         root.join(file)
     };
-    let text = std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
-    parse_issues(&text).map_err(|e| format!("{}: {e}", path.display()))
+    let text = std::fs::read_to_string(&path).map_err(|source| BacklogError::Read {
+        path: path.clone(),
+        source,
+    })?;
+    parse_issues(&text).map_err(|source| BacklogError::Payload {
+        path,
+        source: Box::new(source),
+    })
 }
 
 /// Reads every issue of `owner/name` with `gh api graphql`, one page at a time.
 ///
 /// # Errors
 /// Returns an error when `gh api graphql` fails, a page cannot be parsed, or the read exceeds [`MAX_PAGES`] pages.
-pub fn from_gh(root: &Path, program: &str, owner: &str, name: &str) -> Result<Vec<Issue>, String> {
+pub fn from_gh(
+    root: &Path,
+    program: &str,
+    owner: &str,
+    name: &str,
+) -> Result<Vec<Issue>, BacklogError> {
     let mut issues = issue_pages(root, program, owner, name)?;
     for entry in shipped::reference_pages(root, program, owner, name)? {
         let number = entry.get("number").and_then(Value::as_u64);
@@ -136,7 +154,7 @@ pub(super) fn graphql(
     query: &str,
     (owner, name): (&str, &str),
     after: Option<&str>,
-) -> Result<String, String> {
+) -> Result<String, BacklogError> {
     let mut args = vec![
         "api".to_owned(),
         "graphql".to_owned(),
@@ -161,7 +179,7 @@ fn branch_pages(
     program: &str,
     owner: &str,
     name: &str,
-) -> Result<Vec<String>, String> {
+) -> Result<Vec<String>, BacklogError> {
     let mut names = Vec::new();
     let mut after: Option<String> = None;
     for _ in 0..MAX_PAGES {
@@ -172,9 +190,9 @@ fn branch_pages(
             (owner, name),
             after.as_deref(),
         )
-        .map_err(|e| format!("gh api graphql (branches): {e}"))?;
+        .map_err(|e| e.during("gh api graphql (branches)"))?;
         let value: Value =
-            serde_json::from_str(&text).map_err(|e| format!("branches: not JSON: {e}"))?;
+            serde_json::from_str(&text).map_err(|e| BacklogError::NotJson(e).during("branches"))?;
         let (page, next) = parse_branches(&value);
         names.extend(page);
         match next {
@@ -182,19 +200,21 @@ fn branch_pages(
             None => return Ok(names),
         }
     }
-    Err(format!(
-        "gh api graphql: more than {MAX_PAGES} pages of branches, so the read was stopped rather than left to run on"
-    ))
+    Err(BacklogError::TooManyPages { of: "branches" })
 }
 
 /// Every issue of `owner/name`, one page at a time.
-fn issue_pages(root: &Path, program: &str, owner: &str, name: &str) -> Result<Vec<Issue>, String> {
+fn issue_pages(
+    root: &Path,
+    program: &str,
+    owner: &str,
+    name: &str,
+) -> Result<Vec<Issue>, BacklogError> {
     let mut issues = Vec::new();
     let mut after: Option<String> = None;
     for _ in 0..MAX_PAGES {
-        let text = graphql(root, program, QUERY, (owner, name), after.as_deref()).map_err(|e| {
-            format!("gh api graphql: {e}\nInstall the GitHub CLI, or save the query's JSON and pass --issues <file>")
-        })?;
+        let text = graphql(root, program, QUERY, (owner, name), after.as_deref())
+            .map_err(|e| BacklogError::NoTracker(Box::new(e)))?;
         let (page, next) = parse_page(&text)?;
         issues.extend(page);
         match next {
@@ -202,24 +222,20 @@ fn issue_pages(root: &Path, program: &str, owner: &str, name: &str) -> Result<Ve
             None => return Ok(issues),
         }
     }
-    Err(format!(
-        "gh api graphql: more than {MAX_PAGES} pages of issues, so the read was stopped rather than left to run on"
-    ))
+    Err(BacklogError::TooManyPages { of: "issues" })
 }
 
 /// One GraphQL page: its issues and, when there is one, the cursor of the next page.
 ///
 /// # Errors
 /// Returns an error when the text is not JSON, is not a GraphQL payload with a `nodes` array, or an entry is invalid.
-pub fn parse_page(text: &str) -> Result<(Vec<Issue>, Option<String>), String> {
-    let value: Value = serde_json::from_str(text).map_err(|e| format!("not JSON: {e}"))?;
+pub fn parse_page(text: &str) -> Result<(Vec<Issue>, Option<String>), BacklogError> {
+    let value: Value = serde_json::from_str(text).map_err(BacklogError::NotJson)?;
     let page = value
         .pointer("/data/repository/issues")
         .or_else(|| value.pointer("/repository/issues"))
-        .ok_or("expected a GraphQL payload with data.repository.issues")?;
-    let nodes = page
-        .get("nodes")
-        .ok_or("the GraphQL page has no nodes array")?;
+        .ok_or(BacklogError::NoIssuesPage)?;
+    let nodes = page.get("nodes").ok_or(BacklogError::NoNodes)?;
     let issues = parse_nodes(nodes)?;
     let has_next = page
         .pointer("/pageInfo/hasNextPage")
@@ -240,8 +256,8 @@ pub fn parse_page(text: &str) -> Result<(Vec<Issue>, Option<String>), String> {
 ///
 /// # Errors
 /// Returns an error when the text is not JSON, is not a node array or GraphQL page, or an entry is invalid.
-pub fn parse_issues(text: &str) -> Result<Vec<Issue>, String> {
-    let value: Value = serde_json::from_str(text).map_err(|e| format!("not JSON: {e}"))?;
+pub fn parse_issues(text: &str) -> Result<Vec<Issue>, BacklogError> {
+    let value: Value = serde_json::from_str(text).map_err(BacklogError::NotJson)?;
     if let Some(nodes) = value.as_array() {
         return parse_nodes(&Value::Array(nodes.clone()));
     }
@@ -271,16 +287,14 @@ fn open_numbers(entry: &Value, pointer: &str) -> Vec<u64> {
 }
 
 /// One issue per node, reading the type and the two fields by name.
-fn parse_nodes(nodes: &Value) -> Result<Vec<Issue>, String> {
-    let array = nodes
-        .as_array()
-        .ok_or("expected a JSON array of issues, as `gh api graphql` prints")?;
+fn parse_nodes(nodes: &Value) -> Result<Vec<Issue>, BacklogError> {
+    let array = nodes.as_array().ok_or(BacklogError::NotAnArray)?;
     let mut issues = Vec::new();
     for entry in array {
         let number = entry
             .get("number")
             .and_then(Value::as_u64)
-            .ok_or("an entry has no integer `number`")?;
+            .ok_or(BacklogError::NoNumber)?;
         let body = entry.get("body").and_then(Value::as_str);
         let title = text(entry, "title");
         let mut issue = Issue {

@@ -56,13 +56,41 @@ pub enum GateName {
     Status,
 }
 
+/// A `--gate` value that names no gate.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UnknownGate {
+    pub value: String,
+}
+
+impl std::fmt::Display for UnknownGate {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "--gate must be status, not {:?}", self.value)
+    }
+}
+
+impl std::error::Error for UnknownGate {}
+
+/// `--gate` and `--readiness` were both given.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct BothGates;
+
+impl std::fmt::Display for BothGates {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("give --gate or --readiness, not both")
+    }
+}
+
+impl std::error::Error for BothGates {}
+
 impl FromStr for GateName {
-    type Err = String;
+    type Err = UnknownGate;
 
     fn from_str(value: &str) -> Result<Self, Self::Err> {
         match value {
             "status" => Ok(Self::Status),
-            other => Err(format!("--gate must be status, not {other:?}")),
+            other => Err(UnknownGate {
+                value: other.to_owned(),
+            }),
         }
     }
 }
@@ -78,9 +106,9 @@ impl Gate {
     ///
     /// # Errors
     /// Returns a usage error when both are given.
-    pub fn choose(gate: Option<GateName>, readiness: Option<String>) -> Result<Self, String> {
+    pub fn choose(gate: Option<GateName>, readiness: Option<String>) -> Result<Self, BothGates> {
         match (gate, readiness) {
-            (Some(_), Some(_)) => Err("give --gate or --readiness, not both".to_owned()),
+            (Some(_), Some(_)) => Err(BothGates),
             (Some(GateName::Status), None) => Ok(Self::Status),
             (None, readiness) => Ok(readiness.into()),
         }

@@ -17,8 +17,8 @@ use std::io::Write;
 use std::path::Path;
 
 use scaffold_core::backlog::{
-    ACCEPTANCE, EFFORTS, Gate, IMPACT, Issue, NOT_DOING as MARKER, PRIORITIES, SATISFACTION,
-    SUPERSEDED, Section, load, render_page, section, shipped_reason,
+    ACCEPTANCE, BacklogError, EFFORTS, Gate, IMPACT, Issue, NOT_DOING as MARKER, PRIORITIES,
+    SATISFACTION, SUPERSEDED, Section, load, render_page, section, shipped_reason,
 };
 
 use crate::not_doing;
@@ -45,7 +45,7 @@ fn is_refusal(issue: &Issue) -> bool {
 }
 
 /// Reads the issues from a saved payload, or from `gh` when there is none.
-fn read(root: &Path, source: Option<&str>) -> Result<Vec<Issue>, String> {
+fn read(root: &Path, source: Option<&str>) -> Result<Vec<Issue>, BacklogError> {
     match source {
         Some(file) => load(root, file),
         None => {

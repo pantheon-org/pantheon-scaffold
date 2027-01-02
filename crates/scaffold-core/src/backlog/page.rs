@@ -2,7 +2,9 @@
 
 use serde_json::{Map, Value, json};
 
-use super::{Gate, HUMAN_LABEL, Issue, PRIORITIES, TEMPLATE, shipped, shipped_reason, sorted};
+use super::{
+    BacklogError, Gate, HUMAN_LABEL, Issue, PRIORITIES, TEMPLATE, shipped, shipped_reason, sorted,
+};
 use crate::template;
 
 /// The name the template engine reports when the template fails to render.
@@ -47,7 +49,7 @@ pub fn section(issue: &Issue, gate: &Gate) -> Section {
 ///
 /// # Errors
 /// Returns an error when the backlog template fails to render.
-pub fn render_page(issues: &[Issue], gate: &Gate) -> Result<String, String> {
+pub fn render_page(issues: &[Issue], gate: &Gate) -> Result<String, BacklogError> {
     let open: Vec<Issue> = issues
         .iter()
         .filter(|issue| issue.is_open() && !issue.is_non_work())
@@ -92,7 +94,8 @@ pub fn render_page(issues: &[Issue], gate: &Gate) -> Result<String, String> {
     context.insert("rule".to_owned(), json!(rule.unwrap_or_default()));
     context.insert("review".to_owned(), Value::Array(rows(Section::Review)));
 
-    let mut page = template::render(NAME, TEMPLATE, &context).map_err(|e| e.to_string())?;
+    let mut page = template::render(NAME, TEMPLATE, &context)
+        .map_err(|e| BacklogError::Template(Box::new(e)))?;
     while page.ends_with("\n\n") {
         page.pop();
     }

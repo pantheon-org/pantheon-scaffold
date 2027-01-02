@@ -361,7 +361,7 @@ fn run_backlog(
             io.err,
         ),
         Err(problem) => {
-            io.complain(&problem);
+            io.complain(&problem.to_string());
             EXIT_USAGE
         }
     }

@@ -8,7 +8,9 @@ use std::path::Path;
 
 use serde_json::Value;
 
-use super::{BACKLOG_CATEGORY, Issue, PLANNED, READY, from_gh, graphql, repository, run as gh};
+use super::{
+    BACKLOG_CATEGORY, BacklogError, Issue, PLANNED, READY, from_gh, graphql, repository, run as gh,
+};
 
 /// The repository's statuses, in the order GitHub lists them.
 const STATUSES: &str = "query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { \
@@ -50,8 +52,8 @@ pub struct Migration<'a> {
 ///
 /// # Errors
 /// Returns an error when `text` is not JSON.
-pub fn parse_statuses(text: &str) -> Result<Vec<StatusOption>, String> {
-    let value: Value = serde_json::from_str(text).map_err(|e| format!("not JSON: {e}"))?;
+pub fn parse_statuses(text: &str) -> Result<Vec<StatusOption>, BacklogError> {
+    let value: Value = serde_json::from_str(text).map_err(BacklogError::NotJson)?;
     let field = |node: &Value, pointer: &str| {
         node.pointer(pointer)
             .and_then(Value::as_str)
@@ -75,13 +77,11 @@ pub fn parse_statuses(text: &str) -> Result<Vec<StatusOption>, String> {
 ///
 /// # Errors
 /// Returns an error when the repository has no status in that category.
-pub fn target(statuses: &[StatusOption]) -> Result<&StatusOption, String> {
+pub fn target(statuses: &[StatusOption]) -> Result<&StatusOption, BacklogError> {
     statuses
         .iter()
         .find(|status| status.key == PLANNED)
-        .ok_or_else(|| {
-            "the repository has no status in the planned category, so there is nothing to move an issue to".to_owned()
-        })
+        .ok_or(BacklogError::NoPlannedStatus)
 }
 
 /// The moves for `issues`, by issue number: every open work issue whose `field` reads [`READY`] and whose Status is in the
@@ -118,11 +118,11 @@ pub fn run(
     err: &mut dyn Write,
 ) -> i32 {
     let Migration { field, apply } = *migration;
-    let planned = (|| -> Result<Vec<Move>, String> {
+    let planned = (|| -> Result<Vec<Move>, BacklogError> {
         let (owner, name) = repository(root, program)?;
         let issues = from_gh(root, program, &owner, &name)?;
         let statuses = graphql(root, program, STATUSES, (&owner, &name), None)
-            .map_err(|e| format!("gh api graphql (statuses): {e}"))?;
+            .map_err(|e| e.during("gh api graphql (statuses)"))?;
         let statuses = parse_statuses(&statuses)?;
         Ok(moves(&issues, field, target(&statuses)?))
     })();

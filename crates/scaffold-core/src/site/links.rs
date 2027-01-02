@@ -3,6 +3,7 @@
 use std::collections::BTreeMap;
 
 use super::address::{Site, decode, encode};
+use super::error::SiteError;
 use super::files::Files;
 
 /// The folder of the copied images, beside the prepared pages. Astro takes no page from a folder that starts with `_`.
@@ -74,13 +75,15 @@ impl Resolver<'_> {
         from: &str,
         destination: &str,
         kind: Kind,
-    ) -> Result<Target, String> {
+    ) -> Result<Target, SiteError> {
         let end = destination.find(['?', '#']).unwrap_or(destination.len());
         let (path, suffix) = destination.split_at(end);
         if is_elsewhere(destination) || path.is_empty() {
             return Ok(Target::Unchanged);
         }
-        let missing = || format!("{destination} is not a file or folder of the repository");
+        let missing = || SiteError::Missing {
+            destination: destination.to_owned(),
+        };
         let file = inside(from, &decode(path)).ok_or_else(missing)?;
         if kind == Kind::Image {
             return if self.files.is_file(&file) {
@@ -147,7 +150,7 @@ mod tests {
     use crate::testutil::git_repo;
 
     /// Resolves each destination, written on the page beside it, in one repository.
-    fn resolved(kind: Kind, links: &[(&str, &str)]) -> Vec<Result<Target, String>> {
+    fn resolved(kind: Kind, links: &[(&str, &str)]) -> Vec<Result<Target, SiteError>> {
         let repo = git_repo(&[
             ("README.md", ""),
             ("LICENSE", ""),
@@ -192,7 +195,7 @@ mod tests {
         ];
         let found = resolved(Kind::Link, &same.map(|link| ("docs/a.md", link)));
         for (link, target) in same.iter().zip(found) {
-            assert_eq!(target, Ok(Target::Unchanged), "{link}");
+            assert_eq!(target.unwrap(), Target::Unchanged, "{link}");
         }
     }
 
@@ -231,8 +234,8 @@ mod tests {
         let found = resolved(Kind::Link, &cases.map(|(link, _)| link));
         for ((link, address), target) in cases.iter().zip(found) {
             assert_eq!(
-                target,
-                Ok(Target::Address((*address).to_owned())),
+                target.unwrap(),
+                Target::Address((*address).to_owned()),
                 "{link:?}"
             );
         }
@@ -257,7 +260,7 @@ mod tests {
                 file: "docs/a b.png".to_owned(),
                 address: (*address).to_owned(),
             };
-            assert_eq!(target, Ok(image), "{link:?}");
+            assert_eq!(target.unwrap(), image, "{link:?}");
         }
     }
 
@@ -270,7 +273,7 @@ mod tests {
             let found = resolved(kind, &missing.map(|link| ("docs/a.md", link)));
             for (link, target) in missing.iter().zip(found) {
                 let error = format!("{link} is not a file or folder of the repository");
-                assert_eq!(target, Err(error));
+                assert_eq!(target.unwrap_err().to_string(), error);
             }
         }
     }

@@ -6,6 +6,7 @@ use std::ops::Range;
 use pulldown_cmark::{Event, HeadingLevel, LinkType, Options, Parser, Tag, TagEnd};
 use regex::Regex;
 
+use super::error::SiteError;
 use super::links::{Kind, Target, is_elsewhere};
 
 /// What the body of a page holds.
@@ -38,7 +39,7 @@ struct Edit {
     image: Option<String>,
 }
 
-type Resolve<'a> = dyn Fn(&str, Kind) -> Result<Target, String> + 'a;
+type Resolve<'a> = dyn Fn(&str, Kind) -> Result<Target, SiteError> + 'a;
 
 struct Reader<'a> {
     source: &'a str,
@@ -183,7 +184,7 @@ impl Reader<'_> {
             Ok(Target::Unchanged) => (open.destination, None),
             Ok(Target::Address(address)) => (address, None),
             Ok(Target::Image { file, address }) => (address, Some(file)),
-            Err(problem) => return self.problem(range.start, problem),
+            Err(problem) => return self.problem(range.start, problem.to_string()),
         };
         let text = format!("]({}{})", written(&destination), title(&open.title));
         self.edits.push(Edit { range, text, image });
@@ -332,7 +333,9 @@ mod tests {
     fn body(source: &str) -> Body {
         convert(source, &|destination, kind| match (destination, kind) {
             (d, _) if d.starts_with("same") => Ok(Target::Unchanged),
-            ("none", _) => Err("none is missing".to_owned()),
+            (d @ "none", _) => Err(SiteError::Missing {
+                destination: d.to_owned(),
+            }),
             (d, Kind::Link) => Ok(Target::Address(format!("/x/{d}"))),
             (d, Kind::Image) => Ok(Target::Image {
                 file: d.to_owned(),

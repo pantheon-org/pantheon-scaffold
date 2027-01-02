@@ -12,6 +12,7 @@ use serde_json::{Value, json};
 
 mod address;
 mod config;
+mod error;
 mod files;
 mod front_matter;
 mod links;
@@ -23,6 +24,7 @@ mod tests;
 
 use address::Site;
 use config::Settings;
+use error::SiteError;
 use files::{Files, WRITTEN};
 use links::{IMAGES, Resolver};
 use pages::Pages;
@@ -44,9 +46,9 @@ impl std::fmt::Display for Problems {
 }
 impl std::error::Error for Problems {}
 
-impl From<String> for Problems {
-    fn from(problem: String) -> Self {
-        Self(vec![problem])
+impl From<SiteError> for Problems {
+    fn from(problem: SiteError) -> Self {
+        Self(vec![problem.to_string()])
     }
 }
 
@@ -86,7 +88,7 @@ pub fn prepare(root: &Path, repository: Option<&str>) -> Result<Prepared, Proble
     let settings = config::read(root)?;
     let mut problems: Vec<String> = output::refusal(root).into_iter().collect();
     let site = site(&settings, repository).unwrap_or_else(|problem| {
-        problems.push(problem);
+        problems.push(problem.to_string());
         Site::on_github_pages("")
     });
     if repository.is_none() && settings.url.is_some() {
@@ -125,11 +127,11 @@ pub fn prepare(root: &Path, repository: Option<&str>) -> Result<Prepared, Proble
 /// Said when a link to a file outside the site would have nowhere to go.
 const NO_REPOSITORY: &str = "the repository on GitHub is not known, and links to its files need it. Set GITHUB_REPOSITORY to its owner/name, or add an `origin` remote on github.com";
 
-fn site(settings: &Settings, repository: Option<&str>) -> Result<Site, String> {
+fn site(settings: &Settings, repository: Option<&str>) -> Result<Site, SiteError> {
     match (&settings.url, repository) {
         (Some(url), _) => Site::at(url),
         (None, Some(repository)) => Ok(Site::on_github_pages(repository)),
-        (None, None) => Err("the site has no address. Set url to it, or set GITHUB_REPOSITORY to the repository's owner/name, or add an `origin` remote on github.com".to_owned()),
+        (None, None) => Err(SiteError::NoAddress),
     }
 }
 
@@ -152,9 +154,9 @@ impl Copy {
         slug: &str,
         resolver: &Resolver<'_>,
         problems: &mut Vec<String>,
-    ) -> Result<(), String> {
-        let bytes = std::fs::read(resolver.files.content(file)?).map_err(|e| e.to_string())?;
-        let text = String::from_utf8(bytes).map_err(|_| "the page is not UTF-8 text")?;
+    ) -> Result<(), SiteError> {
+        let bytes = std::fs::read(resolver.files.content(file)?).map_err(SiteError::Page)?;
+        let text = String::from_utf8(bytes).map_err(|_| SiteError::NotUtf8)?;
         let text = text.trim_start_matches('\u{feff}').replace("\r\n", "\n");
         let front = front_matter::split(&text)?;
         let body = markdown::convert(front.body, &|destination, kind| {
@@ -162,9 +164,11 @@ impl Copy {
         });
         let lines = body.problems.into_iter();
         problems.extend(lines.map(|(line, p)| format!("{file}:{}: {p}", line + front.above)));
-        let title = front.title.clone().or(body.heading).ok_or(
-            "the page has no title. Start it with a level-one heading (# Title), or set title in its front matter",
-        )?;
+        let title = front
+            .title
+            .clone()
+            .or(body.heading)
+            .ok_or(SiteError::NoTitle)?;
         let head = front.with(&title, &resolver.on_github("edit", file));
         let name = if slug.is_empty() { "index" } else { slug };
         let path = format!("{}/{name}.md", WRITTEN[0]);
@@ -178,14 +182,17 @@ impl Copy {
     /// Adds the images the pages show.
     fn images(&mut self, files: &Files, problems: &mut Vec<String>) {
         for image in &self.images {
-            let content = files
-                .content(image)
-                .and_then(|path| std::fs::read(path).map_err(|e| format!("{image}: {e}")));
+            let content = files.content(image).and_then(|path| {
+                std::fs::read(path).map_err(|source| SiteError::Io {
+                    path: image.clone(),
+                    source,
+                })
+            });
             match content {
                 Ok(bytes) => self
                     .files
                     .push((format!("{}/{IMAGES}/{image}", WRITTEN[0]), bytes)),
-                Err(problem) => problems.push(problem),
+                Err(problem) => problems.push(problem.to_string()),
             }
         }
     }

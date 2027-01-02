@@ -28,12 +28,12 @@ const SHOWN: [&str; 10] = [
     "versionFile",
 ];
 
-/// What the three reads returned. An `Err` is pkl's own error text.
+/// What the three reads returned. The message of an `Err` is pkl's own error text.
 #[derive(Debug)]
 pub struct Inputs {
-    pub options: Result<Value, String>,
-    pub builtins: Result<Value, String>,
-    pub contract: Result<Contract, String>,
+    pub options: Result<Value, Box<dyn std::error::Error>>,
+    pub builtins: Result<Value, Box<dyn std::error::Error>>,
+    pub contract: Result<Contract, Box<dyn std::error::Error>>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -111,7 +111,7 @@ pub fn build(config: &str, runner: &str, inputs: Inputs) -> Report {
             Vec::new()
         }
         Err(problem) => {
-            report.problems.push(problem.clone());
+            report.problems.push(problem.to_string());
             Vec::new()
         }
     };
@@ -138,7 +138,7 @@ pub fn build(config: &str, runner: &str, inputs: Inputs) -> Report {
         Ok(_) => {}
         Err(problem) => {
             if report.problems.is_empty() {
-                report.problems.push(problem.clone());
+                report.problems.push(problem.to_string());
             }
         }
     }
@@ -166,7 +166,7 @@ pub fn build(config: &str, runner: &str, inputs: Inputs) -> Report {
         }
         Err(problem) => {
             if report.problems.is_empty() {
-                report.problems.push(problem);
+                report.problems.push(problem.to_string());
             }
         }
     }
@@ -450,8 +450,8 @@ mod tests {
     fn the_first_failing_read_is_the_only_problem() {
         let inputs = Inputs {
             options: Ok(options()),
-            builtins: Err("options.plumberMinPoints is 101".to_owned()),
-            contract: Err("pkl eval failed: options.plumberMinPoints is 101".to_owned()),
+            builtins: Err("options.plumberMinPoints is 101".into()),
+            contract: Err("pkl eval failed: options.plumberMinPoints is 101".into()),
         };
         let report = build("scaffold.pkl", "0.5.0", inputs);
         assert_eq!(report.valid, Some(false));
@@ -467,7 +467,7 @@ mod tests {
         let inputs = Inputs {
             options: Ok(options()),
             builtins: Ok(builtins()),
-            contract: Err("options.skillName is required".to_owned()),
+            contract: Err("options.skillName is required".into()),
         };
         let report = build("scaffold.pkl", "0.5.0", inputs);
         assert_eq!(report.valid, Some(false));
@@ -483,8 +483,8 @@ mod tests {
     fn a_package_that_predates_the_doctor_reads_is_unknown_not_invalid() {
         let missing = "pkl eval failed (exit 1):\n–– Pkl Error ––\nCannot find property `doctor`.\n\n1 | new JsonRenderer { omitNullProperties = false }.renderValue(doctor.options)".to_owned();
         let inputs = Inputs {
-            options: Err(missing.clone()),
-            builtins: Err(missing),
+            options: Err(missing.clone().into()),
+            builtins: Err(missing.clone().into()),
             contract: Ok(contract()),
         };
         let report = build("scaffold.pkl", "0.5.0", inputs);
@@ -534,8 +534,8 @@ mod tests {
     fn text_for_a_problem_quotes_it_and_skips_the_counts() {
         let inputs = Inputs {
             options: Ok(options()),
-            builtins: Err("first line\nsecond line".to_owned()),
-            contract: Err("ignored".to_owned()),
+            builtins: Err("first line\nsecond line".into()),
+            contract: Err("ignored".into()),
         };
         let text = render_text(&build("scaffold.pkl", "0.5.0", inputs));
         assert!(text.starts_with("doctor found a problem: scaffold.pkl"));
@@ -559,7 +559,7 @@ mod tests {
         let inputs = Inputs {
             options: Ok(options()),
             builtins: Ok(builtins()),
-            contract: Err("options.skillName is required".to_owned()),
+            contract: Err("options.skillName is required".into()),
         };
         let text = render_text(&build("scaffold.pkl", "0.5.0", inputs));
         assert!(text.contains("left out: cargo-deny (ecosystem), plumber (without)"));
@@ -570,7 +570,7 @@ mod tests {
         let inputs = Inputs {
             options: Ok(options()),
             builtins: Ok(json!({"plumber": true})),
-            contract: Err("options.skillName is required".to_owned()),
+            contract: Err("options.skillName is required".into()),
         };
         let text = render_text(&build("scaffold.pkl", "0.5.0", inputs));
         assert!(!text.contains("left out"));

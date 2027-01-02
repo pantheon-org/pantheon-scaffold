@@ -182,6 +182,41 @@ fn parse_answer(text: &str) -> Option<Answer> {
     })
 }
 
+/// Why GitHub gave no usable answer.
+#[derive(Debug)]
+enum GhError {
+    /// `gh` could not be started.
+    Start(std::io::Error),
+    /// `gh` printed no answer.
+    NoAnswer { said: String },
+    /// GitHub answered with a status that is not a success.
+    Refused { status: u16, message: String },
+}
+
+impl std::fmt::Display for GhError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Start(e) => write!(
+                f,
+                "the GitHub CLI, `gh`, could not be started: {e}. Install it from https://cli.github.com and sign in with `gh auth login`"
+            ),
+            Self::NoAnswer { said } => write!(f, "`gh` gave no answer from GitHub: {said}"),
+            Self::Refused { status, message } => {
+                write!(f, "GitHub answered {status}: {message}")
+            }
+        }
+    }
+}
+
+impl std::error::Error for GhError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Start(e) => Some(e),
+            Self::NoAnswer { .. } | Self::Refused { .. } => None,
+        }
+    }
+}
+
 /// The repository as GitHub describes it.
 struct Repository {
     /// `owner/name` as it is now, which differs from the one asked for after a rename.
@@ -196,7 +231,7 @@ struct Repository {
 impl Target<'_> {
     /// Calls the API at `path` and returns its answer, whatever its status. `gh` exits non-zero for an answer that is not a success and
     /// still prints it, so the exit code is not read.
-    fn call(&self, path: &str, args: &[&str]) -> Result<Answer, String> {
+    fn call(&self, path: &str, args: &[&str]) -> Result<Answer, GhError> {
         let method = args.iter().take(2);
         let fields = args.iter().skip(2);
         let output = Command::new(self.program)
@@ -206,21 +241,19 @@ impl Target<'_> {
             .args(fields)
             .current_dir(self.root)
             .output()
-            .map_err(|e| {
-                format!("the GitHub CLI, `gh`, could not be started: {e}. Install it from https://cli.github.com and sign in with `gh auth login`")
-            })?;
-        parse_answer(&String::from_utf8_lossy(&output.stdout)).ok_or_else(|| {
-            format!(
-                "`gh` gave no answer from GitHub: {}",
-                String::from_utf8_lossy(&output.stderr).trim()
-            )
+            .map_err(GhError::Start)?;
+        parse_answer(&String::from_utf8_lossy(&output.stdout)).ok_or_else(|| GhError::NoAnswer {
+            said: String::from_utf8_lossy(&output.stderr).trim().to_owned(),
         })
     }
 
-    fn repository(&self) -> Result<Repository, String> {
+    fn repository(&self) -> Result<Repository, GhError> {
         let answer = self.call(&format!("repos/{}", self.repository), &[])?;
         if !answer.accepted() {
-            return Err(answer.told());
+            return Err(GhError::Refused {
+                status: answer.status,
+                message: answer.message().to_owned(),
+            });
         }
         Ok(Repository {
             name: answer.body["full_name"]
@@ -238,7 +271,7 @@ impl Target<'_> {
             &format!("repos/{}/vulnerability-alerts", repository.name),
             &[],
         ) {
-            Err(message) => State::Unknown(message),
+            Err(error) => State::Unknown(error.to_string()),
             Ok(answer) if answer.status == 204 => State::On,
             Ok(answer) if answer.status == 404 && answer.message() == ALERTS_ARE_OFF => State::Off,
             Ok(answer) => State::Unknown(answer.told()),
@@ -253,7 +286,7 @@ impl Target<'_> {
         }
         let path = format!("repos/{}/private-vulnerability-reporting", repository.name);
         match self.call(&path, &[]) {
-            Err(message) => State::Unknown(message),
+            Err(error) => State::Unknown(error.to_string()),
             Ok(answer) => match answer.body["enabled"] {
                 Value::Bool(true) if answer.accepted() => State::On,
                 Value::Bool(false) if answer.accepted() => State::Off,
@@ -515,7 +548,7 @@ fn turn_on(
                 continue;
             }
             Ok(answer) => answer.told(),
-            Err(message) => message,
+            Err(error) => error.to_string(),
         };
         say(err, &format!("refused {option}: {why}"));
         refused.push(*setting);

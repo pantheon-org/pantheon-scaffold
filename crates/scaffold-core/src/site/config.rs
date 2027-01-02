@@ -5,6 +5,8 @@ use std::path::Path;
 use serde::Deserialize;
 use serde_json::{Map, Value};
 
+use super::error::SiteError;
+
 /// Where the settings are, from the repository's root.
 pub(super) const SETTINGS: &str = "site/site.json";
 
@@ -45,18 +47,14 @@ pub(super) struct Entry {
 }
 
 /// Reads the settings of the repository at `root`.
-pub(super) fn read(root: &Path) -> Result<Settings, String> {
-    let text = std::fs::read_to_string(root.join(SETTINGS)).map_err(|e| {
-        format!("{SETTINGS}: {e}. This command prepares the site that file describes, so run it in a repository that has one")
-    })?;
-    let settings: Settings = serde_json::from_str(&text).map_err(|e| format!("{SETTINGS}: {e}"))?;
+pub(super) fn read(root: &Path) -> Result<Settings, SiteError> {
+    let text = std::fs::read_to_string(root.join(SETTINGS)).map_err(SiteError::NoSettings)?;
+    let settings: Settings = serde_json::from_str(&text).map_err(SiteError::Settings)?;
     match TAKEN
         .iter()
         .find(|(name, _)| settings.starlight.contains_key(*name))
     {
-        Some((name, option)) => Err(format!(
-            "{SETTINGS}: `{name}` cannot be a Starlight setting, because the site writes it itself. Use the site's `{option}` option"
-        )),
+        Some(&(name, option)) => Err(SiteError::ReservedSetting { name, option }),
         None => Ok(settings),
     }
 }
@@ -66,7 +64,7 @@ mod tests {
     use super::*;
     use crate::testutil::put;
 
-    fn read_text(text: &str) -> Result<Settings, String> {
+    fn read_text(text: &str) -> Result<Settings, SiteError> {
         let dir = tempfile::tempdir().unwrap();
         put(dir.path(), SETTINGS, text);
         read(dir.path())
@@ -101,11 +99,13 @@ mod tests {
         assert!(
             read(dir.path())
                 .unwrap_err()
+                .to_string()
                 .starts_with("site/site.json: ")
         );
         assert!(
             read_text(r#"{"titel": "T"}"#)
                 .unwrap_err()
+                .to_string()
                 .contains("titel")
         );
     }
@@ -113,7 +113,9 @@ mod tests {
     #[test]
     fn a_starlight_setting_the_site_writes_is_refused() {
         for (name, option) in TAKEN {
-            let error = read_text(&format!(r#"{{"starlight": {{"{name}": "x"}}}}"#)).unwrap_err();
+            let error = read_text(&format!(r#"{{"starlight": {{"{name}": "x"}}}}"#))
+                .unwrap_err()
+                .to_string();
             assert!(error.contains(&format!("`{name}` cannot")), "{error}");
             assert!(error.contains(&format!("`{option}` option")), "{error}");
         }

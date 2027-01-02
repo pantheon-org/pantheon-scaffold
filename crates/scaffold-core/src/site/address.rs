@@ -2,6 +2,8 @@
 
 use regex::Regex;
 
+use super::error::SiteError;
+
 /// The site's address, in the two parts Astro asks for.
 #[derive(Debug, PartialEq, Eq)]
 pub(super) struct Site {
@@ -13,10 +15,10 @@ pub(super) struct Site {
 
 impl Site {
     /// The site at an address a person wrote.
-    pub(super) fn at(url: &str) -> Result<Self, String> {
+    pub(super) fn at(url: &str) -> Result<Self, SiteError> {
         let shape = Regex::new(r"^(https?://[^/?#\s]+)(/[^?#\s]*)?$").expect("a valid pattern");
-        let parts = shape.captures(url).ok_or_else(|| {
-            format!("the site's address {url:?} is not one: write it as https://docs.example.org/ or https://example.org/docs/")
+        let parts = shape.captures(url).ok_or_else(|| SiteError::NotAnAddress {
+            url: url.to_owned(),
         })?;
         let path = parts.get(2).map_or("", |p| p.as_str()).trim_matches('/');
         Ok(Self {
@@ -139,7 +141,7 @@ mod tests {
             ),
             ("https://example.org/docs/", "https://example.org", "/docs/"),
         ] {
-            assert_eq!(Site::at(url), Ok(site(origin, base)), "{url}");
+            assert_eq!(Site::at(url).unwrap(), site(origin, base), "{url}");
         }
     }
 
@@ -152,7 +154,7 @@ mod tests {
             "https://a.example/?q",
             "ftp://a.example/",
         ] {
-            let error = Site::at(url).unwrap_err();
+            let error = Site::at(url).unwrap_err().to_string();
             assert!(error.contains(&format!("{url:?}")), "{error}");
         }
     }

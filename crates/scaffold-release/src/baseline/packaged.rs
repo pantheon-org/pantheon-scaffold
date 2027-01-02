@@ -225,7 +225,7 @@ fn compare_set(tree: &Path, work: &Path, set: &Set, out: &mut dyn Write) -> Resu
             "--http-rewrite",
             &format!("https://github.com/=http://localhost:{port}/"),
             "--allowed-resources",
-            "package:,https:,http:",
+            "package:,https:,http:,prop:",
         ])
         .arg(dir.join("scaffold.pkl"))
         .output()
@@ -241,7 +241,7 @@ fn compare_set(tree: &Path, work: &Path, set: &Set, out: &mut dyn Write) -> Resu
         return Ok(true);
     }
     let folder = Command::new("pkl")
-        .args(["eval", "-f", "json", "--allowed-resources", "file:"])
+        .args(["eval", "-f", "json", "--allowed-resources", "file:,prop:"])
         .arg(dir.join("folder.pkl"))
         .output()
         .map_err(|e| format!("pkl: {e}"))?;

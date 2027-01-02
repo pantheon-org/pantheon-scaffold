@@ -2,7 +2,7 @@
 
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 /// A server that answers every request with the file of that name (the last segment of the path, percent-decoded) in a folder, or a 404.
 /// It runs for as long as the process does.
@@ -48,6 +48,19 @@ fn percent_decode(text: &str) -> String {
     String::from_utf8_lossy(&out).into_owned()
 }
 
+/// The bytes of the regular file called `name` directly in `folder`. A name that is a path (`..`, one with a separator, or an absolute
+/// one) is refused, and nothing but a regular file is read: reading a named pipe would block.
+fn served(folder: &Path, name: &str) -> Option<Vec<u8>> {
+    if Path::new(name).file_name() != Some(std::ffi::OsStr::new(name)) {
+        return None;
+    }
+    let file = folder.join(name);
+    if !file.is_file() {
+        return None;
+    }
+    std::fs::read(file).ok()
+}
+
 fn answer(mut stream: TcpStream, folder: &Path) {
     let mut request = Vec::new();
     let mut buffer = [0u8; 1024];
@@ -65,10 +78,9 @@ fn answer(mut stream: TcpStream, folder: &Path) {
         .unwrap_or("/");
     let path = target.split('?').next().unwrap_or("/");
     let name = percent_decode(path.rsplit('/').next().unwrap_or(""));
-    let file: PathBuf = folder.join(name);
-    let (status, body) = match (file.is_file(), std::fs::read(&file)) {
-        (true, Ok(bytes)) => ("200 OK", bytes),
-        _ => ("404 Not Found", Vec::new()),
+    let (status, body) = match served(folder, &name) {
+        Some(bytes) => ("200 OK", bytes),
+        None => ("404 Not Found", Vec::new()),
     };
     let head = format!(
         "HTTP/1.1 {status}\r\nContent-Length: {}\r\nContent-Type: application/octet-stream\r\nConnection: close\r\n\r\n",
@@ -121,4 +133,68 @@ fn answer_route(mut stream: TcpStream, routes: &std::collections::BTreeMap<Strin
         body.len()
     );
     let _ = stream.write_all(text.as_bytes());
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The status line of the reply to `GET /{target}`, or "no reply" when none comes within two seconds.
+    fn status(port: u16, target: &str) -> String {
+        let mut stream = TcpStream::connect(("127.0.0.1", port)).unwrap();
+        stream
+            .set_read_timeout(Some(std::time::Duration::from_secs(2)))
+            .unwrap();
+        write!(stream, "GET /{target} HTTP/1.1\r\n\r\n").unwrap();
+        let mut reply = Vec::new();
+        if stream.read_to_end(&mut reply).is_err() {
+            return "no reply".to_owned();
+        }
+        let reply = String::from_utf8_lossy(&reply);
+        reply.lines().next().unwrap_or("").to_owned()
+    }
+
+    #[test]
+    fn the_server_answers_only_a_file_directly_in_its_folder() {
+        let dir = tempfile::tempdir().unwrap();
+        let folder = dir.path().join("served");
+        std::fs::create_dir_all(folder.join("sub")).unwrap();
+        std::fs::write(folder.join("a@b.zip"), "inside").unwrap();
+        std::fs::write(folder.join("a..b.zip"), "inside").unwrap();
+        std::fs::write(folder.join("sub/inner.txt"), "inside").unwrap();
+        let marker = dir.path().join("marker.txt");
+        std::fs::write(&marker, "outside").unwrap();
+        let port = serve_folder(&folder).port;
+
+        for name in ["a%40b.zip", "a..b.zip"] {
+            assert_eq!(status(port, name), "HTTP/1.1 200 OK", "{name}");
+        }
+        let absolute = marker.to_str().unwrap().replace('/', "%2F");
+        for name in [
+            "..%2Fmarker.txt",
+            "%2e%2e%2fmarker.txt",
+            &absolute,
+            "sub%2Finner.txt",
+            "sub",
+            "..",
+            ".",
+            "",
+        ] {
+            assert_eq!(status(port, name), "HTTP/1.1 404 Not Found", "{name:?}");
+        }
+    }
+
+    /// Reading a named pipe with no writer blocks, so a server that reads before it checks the file type never replies.
+    #[cfg(unix)]
+    #[test]
+    fn the_server_does_not_read_a_named_pipe() {
+        let folder = tempfile::tempdir().unwrap();
+        let made = std::process::Command::new("mkfifo")
+            .arg(folder.path().join("pipe"))
+            .status()
+            .unwrap();
+        assert!(made.success());
+        let port = serve_folder(folder.path()).port;
+        assert_eq!(status(port, "pipe"), "HTTP/1.1 404 Not Found");
+    }
 }

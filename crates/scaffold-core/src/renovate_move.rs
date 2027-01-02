@@ -63,10 +63,11 @@ impl Move {
             .find(|s| !rendered.contains(s.as_str()))
         {
             None => Ok(()),
-            Some(missing) => Err(MigrateError(format!(
-                "the Preset {} does not carry this part of {} into {RENDERED}:\n{missing}",
-                self.preset.path, self.source
-            ))),
+            Some(missing) => Err(MigrateError::MissingPart {
+                preset: self.preset.path.clone(),
+                old: self.source.clone(),
+                missing: missing.clone(),
+            }),
         }
     }
 }
@@ -125,7 +126,10 @@ impl<'a> Scanner<'a> {
     fn fail(&self, what: &str) -> MigrateError {
         let before = &self.text[..self.at];
         let line = before.matches('\n').count() + 1;
-        MigrateError(format!("not valid JSON5 at line {line}: {what}"))
+        MigrateError::Json5 {
+            line,
+            what: what.to_owned(),
+        }
     }
 
     /// Skips one comment at the cursor and returns it.
@@ -414,9 +418,7 @@ impl Collected {
                     ));
                 }
             }
-            "extends" => match items(&member.value)
-                .map_err(|e| MigrateError(format!("{source}: {e}")))?
-            {
+            "extends" => match items(&member.value).map_err(|e| e.within(source))? {
                 None => self.left_out.push(format!(
                     "extends {}: it is not a list, so it could not be added to the rendered one",
                     member.value.text
@@ -432,9 +434,7 @@ impl Collected {
                     }
                 }
             },
-            "packageRules" => match items(&member.value)
-                .map_err(|e| MigrateError(format!("{source}: {e}")))?
-            {
+            "packageRules" => match items(&member.value).map_err(|e| e.within(source))? {
                 None => self.left_out.push(
                     "packageRules: it is not a list, so its rules could not be added".to_owned(),
                 ),
@@ -512,11 +512,14 @@ pub fn plan(
     genfile_import: &str,
     presets_import: &str,
 ) -> Result<Move, MigrateError> {
-    let bytes = std::fs::read(root.join(source))
-        .map_err(|e| MigrateError(format!("{source} cannot be read: {e}")))?;
-    let text = String::from_utf8(bytes)
-        .map_err(|_| MigrateError(format!("{source} is not UTF-8 text")))?;
-    let parsed = parse(&text).map_err(|e| MigrateError(format!("{source}: {e}")))?;
+    let bytes = std::fs::read(root.join(source)).map_err(|e| MigrateError::Unreadable {
+        path: source.to_owned(),
+        source: e,
+    })?;
+    let text = String::from_utf8(bytes).map_err(|_| MigrateError::NotText {
+        path: source.to_owned(),
+    })?;
+    let parsed = parse(&text).map_err(|e| e.within(source))?;
     let mut collected = Collected::default();
     for member in &parsed.members {
         collected.member(source, member)?;
@@ -694,8 +697,8 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         put(dir.path(), "renovate.json5", "{\n  a: [1, 2\n");
         let err = plan(dir.path(), "renovate.json5", "p.pkl", "g", "p").unwrap_err();
-        assert!(err.0.contains("renovate.json5"), "{err}");
-        assert!(err.0.contains("line"), "{err}");
+        assert!(err.to_string().contains("renovate.json5"), "{err}");
+        assert!(err.to_string().contains("line"), "{err}");
     }
 
     #[test]
@@ -733,7 +736,7 @@ mod tests {
     fn verify_names_a_part_that_did_not_reach_the_rendered_file() {
         let moved = planned(PERSONALITIES);
         let err = moved.verify("{}").unwrap_err();
-        assert!(err.0.contains("timezone"), "{err}");
+        assert!(err.to_string().contains("timezone"), "{err}");
         let all = moved.snippets.join("\n");
         assert!(moved.verify(&all).is_ok());
     }
@@ -741,7 +744,7 @@ mod tests {
     #[test]
     fn an_error_names_the_line_it_is_on() {
         let err = parse("{\n  a: 1,\n  b: ]\n}").unwrap_err();
-        assert!(err.0.contains("at line 3"), "{err}");
+        assert!(err.to_string().contains("at line 3"), "{err}");
     }
 
     #[test]
@@ -772,7 +775,10 @@ mod tests {
     #[test]
     fn a_closing_bracket_of_the_wrong_kind_is_refused() {
         let err = parse("{ a: 1 ]").unwrap_err();
-        assert!(err.0.contains("`,` or the end of the list"), "{err}");
+        assert!(
+            err.to_string().contains("`,` or the end of the list"),
+            "{err}"
+        );
     }
 
     #[test]

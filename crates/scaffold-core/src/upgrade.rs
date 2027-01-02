@@ -12,33 +12,24 @@ use crate::checksums::{checksum_asset_url, find_checksum};
 use crate::config_name::refuse_old_name;
 use crate::contract::{Contract, FileClass};
 use crate::dependency_dashboard;
-use crate::lock::{LockError, LockOptions, acquire_lock};
+use crate::lock::{LockOptions, acquire_lock};
 use crate::lockcheck::{WINDOWS_PLATFORM, check_runner_lock, tools_without_platform};
 use crate::manifest::{
-    MANIFEST_PATH, Manifest, ManifestEntry, ManifestError, OLD_MANIFEST_PATH, find_manifest,
-    read_manifest, serialise_manifest, sha256,
+    MANIFEST_PATH, Manifest, ManifestEntry, OLD_MANIFEST_PATH, find_manifest, read_manifest,
+    serialise_manifest, sha256,
 };
 use crate::path_moves::Undo;
 use crate::pins::{
-    MISE_CONFIG, NewPins, PinError, RUNNER_TOOL, count_package_imports, moved_imports, read_pins,
+    MISE_CONFIG, NewPins, RUNNER_TOOL, count_package_imports, moved_imports, read_pins,
     runner_options, write_pins,
 };
 use crate::release_automerge;
 use crate::semver::{compare_semver, parse_semver};
+pub use crate::upgrade_error::{DepsError, MiseError, UpgradeError};
 
 pub const REPO: &str = "pantheon-org/pantheon-scaffold";
 pub const RELEASE_BASE: &str =
     "https://github.com/pantheon-org/pantheon-scaffold/releases/download";
-
-#[derive(Debug, PartialEq, Eq)]
-pub struct UpgradeError(pub String);
-
-impl std::fmt::Display for UpgradeError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(&self.0)
-    }
-}
-impl std::error::Error for UpgradeError {}
 
 /// The five things upgrade reaches outside the repository for. Each can be replaced, which is how the tests run without a
 /// release.
@@ -46,31 +37,31 @@ pub trait Deps {
     /// Fetches `url` and returns its body as text.
     ///
     /// # Errors
-    /// Returns the message to show when the request fails or the response is not a successful status.
-    fn fetch_text(&self, url: &str) -> Result<String, String>;
+    /// Returns an error when the request fails or the response is not a successful status.
+    fn fetch_text(&self, url: &str) -> Result<String, DepsError>;
     /// Fails unless the file has a valid build provenance attestation made by `signer`: the release workflow, on the release tag.
     ///
     /// # Errors
-    /// Returns the verifier's error message when the file fails verification or the verifier cannot be run.
-    fn verify_attestation(&self, file: &Path, signer: &ReleaseSigner) -> Result<(), String>;
+    /// Returns an error when the file fails verification or the verifier cannot be run.
+    fn verify_attestation(&self, file: &Path, signer: &ReleaseSigner) -> Result<(), DepsError>;
     /// Runs a program and returns its exit code. The error is a program that could not be started.
     ///
     /// # Errors
     /// Returns an error when `cmd` is empty or the program cannot be started.
-    fn exec(&self, cmd: &[&str], cwd: &Path) -> Result<i32, String>;
+    fn exec(&self, cmd: &[&str], cwd: &Path) -> Result<i32, DepsError>;
     /// Evaluates a config with pkl and says what went wrong when it cannot be evaluated. The result is not looked at: only whether
     /// the config, with its imports and Presets, evaluates against its package. pkl runs in `root`, as it does for `render`, because the
     /// `auto` options look there for the files of the repository.
     ///
     /// # Errors
-    /// Returns the pkl error message when the config cannot be evaluated.
-    fn evaluate(&self, config: &Path, root: &Path) -> Result<(), String>;
+    /// Returns an error when the config cannot be evaluated.
+    fn evaluate(&self, config: &Path, root: &Path) -> Result<(), DepsError>;
     /// The contract the config in the repository at `root` gives with the package it pins now, which a downgrade reads for the moves it
     /// has to undo.
     ///
     /// # Errors
-    /// Returns the message when the config cannot be evaluated or its contract is not one this runner understands.
-    fn contract(&self, config: &Path, root: &Path) -> Result<Contract, String>;
+    /// Returns an error when the config cannot be evaluated or its contract is not one this runner understands.
+    fn contract(&self, config: &Path, root: &Path) -> Result<Contract, DepsError>;
 }
 
 /// The real thing: the release over HTTPS, `gh attestation verify`, `mise`, and `pkl`.
@@ -96,36 +87,29 @@ impl Default for SystemDeps {
 }
 
 impl Deps for SystemDeps {
-    fn fetch_text(&self, url: &str) -> Result<String, String> {
-        crate::http::get_text(url, std::time::Duration::from_secs(15)).map_err(|e| e.to_string())
+    fn fetch_text(&self, url: &str) -> Result<String, DepsError> {
+        crate::http::get_text(url, std::time::Duration::from_secs(15)).map_err(DepsError::Fetch)
     }
 
-    fn verify_attestation(&self, file: &Path, signer: &ReleaseSigner) -> Result<(), String> {
+    fn verify_attestation(&self, file: &Path, signer: &ReleaseSigner) -> Result<(), DepsError> {
         let output = std::process::Command::new(&self.gh)
             .args(["attestation", "verify"])
             .arg(file)
             .args(signer.gh_args())
             .stdin(std::process::Stdio::null())
             .output()
-            .map_err(|e| format!("could not run gh: {e}"))?;
+            .map_err(DepsError::Gh)?;
         if output.status.success() {
             return Ok(());
         }
-        let said = String::from_utf8_lossy(&output.stderr).trim().to_owned();
-        Err(if said.is_empty() {
-            format!(
-                "gh attestation verify exited {}",
-                output.status.code().unwrap_or(-1)
-            )
-        } else {
-            said
+        Err(DepsError::Attestation {
+            code: output.status.code().unwrap_or(-1),
+            said: String::from_utf8_lossy(&output.stderr).trim().to_owned(),
         })
     }
 
-    fn exec(&self, cmd: &[&str], cwd: &Path) -> Result<i32, String> {
-        let (program, args) = cmd
-            .split_first()
-            .ok_or_else(|| "no command to run".to_owned())?;
+    fn exec(&self, cmd: &[&str], cwd: &Path) -> Result<i32, DepsError> {
+        let (program, args) = cmd.split_first().ok_or(DepsError::NoCommand)?;
         let program: OsString = if *program == "mise" {
             self.mise.clone()
         } else {
@@ -140,20 +124,20 @@ impl Deps for SystemDeps {
             .current_dir(cwd)
             .stdin(std::process::Stdio::null())
             .status()
-            .map_err(|e| e.to_string())?;
+            .map_err(DepsError::Start)?;
         Ok(status.code().unwrap_or(-1))
     }
 
-    fn evaluate(&self, config: &Path, root: &Path) -> Result<(), String> {
+    fn evaluate(&self, config: &Path, root: &Path) -> Result<(), DepsError> {
         crate::pkl::eval_contract_json(config, root, &self.eval)
             .map(|_| ())
-            .map_err(|e| e.to_string())
+            .map_err(|e| DepsError::Contract(Box::new(e)))
     }
 
-    fn contract(&self, config: &Path, root: &Path) -> Result<Contract, String> {
-        crate::pkl::eval_contract_json(config, root, &self.eval)
-            .and_then(|json| crate::contract::parse_contract(&json))
-            .map_err(|e| e.to_string())
+    fn contract(&self, config: &Path, root: &Path) -> Result<Contract, DepsError> {
+        let json = crate::pkl::eval_contract_json(config, root, &self.eval)
+            .map_err(|e| DepsError::Contract(Box::new(e)))?;
+        crate::contract::parse_contract(&json).map_err(|e| DepsError::Contract(Box::new(e)))
     }
 }
 
@@ -195,8 +179,11 @@ fn preset_moves(
             .unwrap_or(&path)
             .display()
             .to_string();
-        let text = std::fs::read_to_string(&path)
-            .map_err(|e| UpgradeError(format!("{shown} could not be read: {e}")))?;
+        let text =
+            std::fs::read_to_string(&path).map_err(|source| UpgradeError::PresetUnreadable {
+                name: shown.clone(),
+                source,
+            })?;
         if let Some((text, imports)) = moved_imports(&text, &NewPins { version, checksum })? {
             moves.push(PresetMove {
                 path,
@@ -232,26 +219,6 @@ pub struct UpgradeReport {
     pub refusal: Option<String>,
 }
 
-impl From<PinError> for UpgradeError {
-    fn from(e: PinError) -> Self {
-        Self(e.to_string())
-    }
-}
-impl From<LockError> for UpgradeError {
-    fn from(e: LockError) -> Self {
-        Self(e.to_string())
-    }
-}
-impl From<ManifestError> for UpgradeError {
-    fn from(e: ManifestError) -> Self {
-        Self(e.to_string())
-    }
-}
-
-fn json(text: &str) -> String {
-    serde_json::to_string(text).expect("a string serialises")
-}
-
 /// A file as it was, to put back: its path and its bytes, or `None` when it did not exist.
 struct Backup {
     path: PathBuf,
@@ -264,10 +231,7 @@ fn backup(path: PathBuf) -> Result<Backup, UpgradeError> {
         Ok(bytes) => Some(bytes),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
         Err(e) => {
-            return Err(UpgradeError(format!(
-                "{} could not be read, so nothing was changed: {e}",
-                path.display()
-            )));
+            return Err(UpgradeError::Backup { path, source: e });
         }
     };
     Ok(Backup { path, bytes })
@@ -297,14 +261,23 @@ fn put_back(
     root: &Path,
     back: Option<&Undo<'_>>,
     saved: &[Backup],
-    mut error: UpgradeError,
+    error: UpgradeError,
 ) -> UpgradeError {
     let mut failures = back.map_or_else(Vec::new, |b| b.reverse(root));
     failures.extend(restore(saved));
-    for failure in failures {
-        error.0.push_str(&format!("; {failure}"));
+    if failures.is_empty() {
+        return error;
     }
-    error
+    UpgradeError::NotPutBack {
+        cause: Box::new(error),
+        failures,
+    }
+}
+
+/// The error of a file that could not be read or written.
+fn file_error(name: &str) -> impl FnOnce(std::io::Error) -> UpgradeError {
+    let name = name.to_owned();
+    move |source| UpgradeError::File { name, source }
 }
 
 /// The manifest entry of `.mise.toml` when it is an owned file whose text still matches, so the pin edit can be recorded
@@ -319,10 +292,8 @@ fn sealed_mise(root: &Path) -> Result<Option<Seal>, UpgradeError> {
     let mise = root.join(MISE_CONFIG);
     // A repository with no manifest reads as an empty one, which has no entry for .mise.toml, so nothing is sealed.
     let manifest = read_manifest(root)?;
-    let text = String::from_utf8_lossy(
-        &std::fs::read(&mise).map_err(|e| UpgradeError(format!("{MISE_CONFIG}: {e}")))?,
-    )
-    .into_owned();
+    let text = String::from_utf8_lossy(&std::fs::read(&mise).map_err(file_error(MISE_CONFIG))?)
+        .into_owned();
     Ok(manifest
         .files
         .get(MISE_CONFIG)
@@ -338,8 +309,7 @@ fn record_seal(root: &Path, seal: Seal) -> Result<(), UpgradeError> {
         mut manifest,
         entry,
     } = seal;
-    let text = std::fs::read(root.join(MISE_CONFIG))
-        .map_err(|e| UpgradeError(format!("{MISE_CONFIG}: {e}")))?;
+    let text = std::fs::read(root.join(MISE_CONFIG)).map_err(file_error(MISE_CONFIG))?;
     manifest.files.insert(
         MISE_CONFIG.to_owned(),
         ManifestEntry {
@@ -349,8 +319,7 @@ fn record_seal(root: &Path, seal: Seal) -> Result<(), UpgradeError> {
     );
     // A seal exists only where a manifest does, so this is the file it was read from.
     let path = find_manifest(root)?.unwrap_or(MANIFEST_PATH);
-    crate::atomic::write(&root.join(path), serialise_manifest(&manifest))
-        .map_err(|e| UpgradeError(format!("{path}: {e}")))
+    crate::atomic::write(&root.join(path), serialise_manifest(&manifest)).map_err(file_error(path))
 }
 
 /// Downloads the release's checksums file and returns the package checksum, after the attestation says the file is genuine.
@@ -365,22 +334,29 @@ pub fn verified_checksum(
     let url = checksum_asset_url(base, version);
     let text = deps
         .fetch_text(&url)
-        .map_err(|e| UpgradeError(format!("could not fetch {url}: {e}")))?;
+        .map_err(|source| UpgradeError::Fetch {
+            url: url.clone(),
+            source,
+        })?;
     {
         // The file lives in a folder only this run can use, and is removed when the check is over, passed or not.
         let dir = tempfile::Builder::new()
             .prefix("scaffold-checksums-")
             .tempdir()
-            .map_err(|e| UpgradeError(format!("could not make a temporary folder: {e}")))?;
+            .map_err(UpgradeError::TempFolder)?;
         let file = dir.path().join("checksums.txt");
-        std::fs::write(&file, &text)
-            .map_err(|e| UpgradeError(format!("could not write {}: {e}", file.display())))?;
+        std::fs::write(&file, &text).map_err(|source| UpgradeError::WriteChecksums {
+            path: file.clone(),
+            source,
+        })?;
         let signer = ReleaseSigner::new(REPO, format!("v{version}"));
         deps.verify_attestation(&file, &signer)
-            .map_err(|e| UpgradeError(format!("attestation check failed for {url}: {e}")))?;
+            .map_err(|source| UpgradeError::Attestation {
+                url: url.clone(),
+                source,
+            })?;
     }
-    find_checksum(&text, &format!("pantheon-scaffold@{version}"))
-        .map_err(|e| UpgradeError(e.to_string()))
+    find_checksum(&text, &format!("pantheon-scaffold@{version}")).map_err(UpgradeError::Checksum)
 }
 
 /// Upgrades the repository to `requested`: verifies the release checksum, moves the pins and the Presets that import the package, refreshes mise, and renders with the new runner unless `opts.no_render`.
@@ -395,18 +371,16 @@ pub fn upgrade(
 ) -> Result<UpgradeReport, UpgradeError> {
     let to = requested.strip_prefix('v').unwrap_or(requested);
     if parse_semver(to).is_none() {
-        return Err(UpgradeError(format!(
-            "{} is not a version",
-            json(requested)
-        )));
+        return Err(UpgradeError::NotAVersion {
+            requested: requested.to_owned(),
+        });
     }
     let config = config_name(root, opts)?;
     let pins = read_pins(root, config)?;
     let from = pins.package_version.clone();
     let direction = check_direction(to, &from, opts.force)?;
 
-    let config_text = std::fs::read_to_string(root.join(config))
-        .map_err(|e| UpgradeError(format!("{config}: {e}")))?;
+    let config_text = std::fs::read_to_string(root.join(config)).map_err(file_error(config))?;
     let runner_options = runner_options(&config_text, config)?;
     let unset = unset_options(root, &config_text);
     let mut warnings: Vec<String> = unset.iter().map(|u| u.notice.to_owned()).collect();
@@ -435,8 +409,7 @@ pub fn upgrade(
     let back = pinned
         .as_ref()
         .map(|c| Undo::plan(c, root, to))
-        .transpose()
-        .map_err(|e| UpgradeError(e.to_string()))?;
+        .transpose()?;
     let mut changes: Vec<String> = back.iter().flat_map(Undo::lines).collect();
     changes.push(format!(
         "{config}: {from} -> {to}, checksum {}...{imports_note}",
@@ -484,7 +457,7 @@ pub fn upgrade(
     let outcome = back
         .as_ref()
         .map_or(Ok(()), |b| b.make(root))
-        .map_err(|e| UpgradeError(e.to_string()))
+        .map_err(UpgradeError::Move)
         .and_then(|()| {
             move_pins_and_refresh_mise(root, config, to, &checksum, &moves, &unset, deps)
         });
@@ -502,19 +475,22 @@ pub fn upgrade(
 /// the root (`scaffold.pkl`, `.scaffold.pkl` or `.scaffold/config.pkl`, ADR-0062).
 fn config_name<'a>(root: &Path, opts: &'a UpgradeOptions) -> Result<&'a str, UpgradeError> {
     if let Some(config) = opts.config.as_deref() {
-        refuse_old_name(&root.join(config)).map_err(|e| UpgradeError(e.to_string()))?;
+        refuse_old_name(&root.join(config)).map_err(UpgradeError::OldName)?;
         return Ok(config);
     }
-    crate::layout::find_config(root).map_err(|e| UpgradeError(e.to_string()))
+    crate::layout::find_config(root).map_err(UpgradeError::Config)
 }
 
 /// Whether `to` is older or newer than `from`. Refuses the version already pinned, and an older one without `--force`.
 fn check_direction(to: &str, from: &str, force: bool) -> Result<Ordering, UpgradeError> {
-    match compare_semver(to, from).map_err(|e| UpgradeError(e.to_string()))? {
-        Ordering::Equal => Err(UpgradeError(format!("already at {to}"))),
-        Ordering::Less if !force => Err(UpgradeError(format!(
-            "{to} is older than {from}, which is pinned now (use --force to go back)"
-        ))),
+    match compare_semver(to, from).map_err(UpgradeError::Version)? {
+        Ordering::Equal => Err(UpgradeError::AlreadyAt {
+            version: to.to_owned(),
+        }),
+        Ordering::Less if !force => Err(UpgradeError::Older {
+            to: to.to_owned(),
+            from: from.to_owned(),
+        }),
         direction => Ok(direction),
     }
 }
@@ -551,11 +527,7 @@ fn render_with_new_runner(root: &Path, config: &str, deps: &dyn Deps) -> Result<
         "--root",
         root_text.as_str(),
     ];
-    deps.exec(&render, root).map_err(|e| {
-        UpgradeError(format!(
-            "the pins are updated, but the render could not be started ({e})"
-        ))
-    })
+    deps.exec(&render, root).map_err(UpgradeError::Render)
 }
 
 /// Renders with the new runner, then locks again if that changed `.mise.toml`: the render writes the new release's tools there,
@@ -620,39 +592,32 @@ fn move_pins_and_refresh_mise(
     write_pins(root, config, &NewPins { version, checksum })?;
     if !unset.is_empty() {
         let path = root.join(config);
-        let mut text =
-            std::fs::read_to_string(&path).map_err(|e| UpgradeError(format!("{config}: {e}")))?;
+        let mut text = std::fs::read_to_string(&path).map_err(file_error(config))?;
         for u in unset {
             if let Some(pinned) = (u.pin)(&text) {
                 text = pinned;
             }
         }
-        crate::atomic::write(&path, text).map_err(|e| UpgradeError(format!("{config}: {e}")))?;
+        crate::atomic::write(&path, text).map_err(file_error(config))?;
     }
     for m in presets {
-        crate::atomic::write(&m.path, &m.text)
-            .map_err(|e| UpgradeError(format!("{}: {e}", m.shown)))?;
+        crate::atomic::write(&m.path, &m.text).map_err(file_error(&m.shown))?;
     }
     // The config and its Presets are evaluated as they now read, before mise does anything. A Preset that the new package no longer
     // fits (a workflow or job it names is gone) fails here with the message of its helper, and the caller puts every file back.
-    deps.evaluate(&root.join(config), root).map_err(|message| {
-        UpgradeError(format!(
-            "{config} does not evaluate with {version}, so nothing was changed:\n{}",
-            message.trim_end()
-        ))
-    })?;
-    for step in ["install", "lock"] {
-        mise_step(root, step, deps).map_err(|cause| {
-            UpgradeError(format!("{cause}, the pins and the lock file were put back"))
+    deps.evaluate(&root.join(config), root)
+        .map_err(|source| UpgradeError::Evaluate {
+            config: config.to_owned(),
+            version: version.to_owned(),
+            source,
         })?;
+    for step in ["install", "lock"] {
+        mise_step(root, step, deps).map_err(UpgradeError::Mise)?;
     }
     let lock_text = read_lock(root)?;
     let problems = check_runner_lock(&lock_text);
     if !problems.is_empty() {
-        return Err(UpgradeError(format!(
-            "mise lock recorded the wrong runner for some platforms, so the pins and the lock file were put back:\n  {}\n{LIMIT_PLATFORMS}",
-            problems.join("\n  ")
-        )));
+        return Err(UpgradeError::WrongRunner { problems });
     }
     if let Some(seal) = seal {
         record_seal(root, seal)?;
@@ -660,15 +625,12 @@ fn move_pins_and_refresh_mise(
     Ok(windows_warnings(&lock_text))
 }
 
-/// How to stop mise locking a platform the runner is not built for.
-const LIMIT_PLATFORMS: &str = "Limit the platforms in .mise.toml: [settings] lockfile_platforms = [\"linux-x64\", \"linux-arm64\", \"macos-arm64\"] (and \"windows-x64\" with options.windows)";
-
 /// Runs `mise <step>`. The error says what went wrong, and the caller adds what became of the files.
-fn mise_step(root: &Path, step: &str, deps: &dyn Deps) -> Result<(), String> {
+fn mise_step(root: &Path, step: &'static str, deps: &dyn Deps) -> Result<(), MiseError> {
     match deps.exec(&["mise", step], root) {
         Ok(0) => Ok(()),
-        Ok(code) => Err(format!("mise {step} failed (exit {code})")),
-        Err(e) => Err(format!("mise {step} could not be started ({e})")),
+        Ok(code) => Err(MiseError::Failed { step, code }),
+        Err(source) => Err(MiseError::Start { step, source }),
     }
 }
 
@@ -679,25 +641,18 @@ fn read_lock(root: &Path) -> Result<String, UpgradeError> {
     if !lock_path.exists() {
         return Ok(String::new());
     }
-    let text = std::fs::read(&lock_path).map_err(|e| UpgradeError(format!("mise.lock: {e}")))?;
+    let text = std::fs::read(&lock_path).map_err(file_error("mise.lock"))?;
     Ok(String::from_utf8_lossy(&text).into_owned())
 }
 
 /// Locks again after a render that changed `.mise.toml`, so a tool the new release adds is in `mise.lock`. Nothing is put back:
 /// the files are rendered, so a failure says what is left to do. Returns the warnings of the new lock.
 fn lock_rendered_tools(root: &Path, deps: &dyn Deps) -> Result<Vec<String>, UpgradeError> {
-    mise_step(root, "lock", deps).map_err(|cause| {
-        UpgradeError(format!(
-            "the upgrade is rendered, but {cause}, so mise.lock may miss a tool: run `mise lock` and commit mise.lock"
-        ))
-    })?;
+    mise_step(root, "lock", deps).map_err(UpgradeError::RenderedLock)?;
     let lock_text = read_lock(root)?;
     let problems = check_runner_lock(&lock_text);
     if !problems.is_empty() {
-        return Err(UpgradeError(format!(
-            "the upgrade is rendered, but mise lock recorded the wrong runner for some platforms:\n  {}\n{LIMIT_PLATFORMS}",
-            problems.join("\n  ")
-        )));
+        return Err(UpgradeError::RenderedWrongRunner { problems });
     }
     Ok(windows_warnings(&lock_text))
 }
@@ -791,10 +746,10 @@ mod tests {
     }
 
     impl Deps for Fake {
-        fn fetch_text(&self, url: &str) -> Result<String, String> {
+        fn fetch_text(&self, url: &str) -> Result<String, DepsError> {
             self.calls.borrow_mut().push(format!("fetch {url}"));
             if self.fail_fetch {
-                return Err("HTTP 404".to_owned());
+                return Err(DepsError::Fetch(crate::http::HttpError::Status(404)));
             }
             Ok(self.text.clone().unwrap_or_else(|| {
                 format!(
@@ -805,7 +760,7 @@ mod tests {
             }))
         }
 
-        fn verify_attestation(&self, file: &Path, signer: &ReleaseSigner) -> Result<(), String> {
+        fn verify_attestation(&self, file: &Path, signer: &ReleaseSigner) -> Result<(), DepsError> {
             self.calls
                 .borrow_mut()
                 .push(format!("verify {} {}", signer.repo(), signer.tag()));
@@ -813,25 +768,25 @@ mod tests {
                 .borrow_mut()
                 .push(std::fs::read_to_string(file).unwrap());
             if self.fail_verify {
-                Err("no valid attestation".to_owned())
+                Err(refused("no valid attestation"))
             } else {
                 Ok(())
             }
         }
 
-        fn exec(&self, cmd: &[&str], _cwd: &Path) -> Result<i32, String> {
+        fn exec(&self, cmd: &[&str], _cwd: &Path) -> Result<i32, DepsError> {
             let line = cmd.join(" ");
             self.calls.borrow_mut().push(format!("exec {line}"));
             if let Some(on_exec) = &self.on_exec {
                 on_exec(&line);
             }
             if self.cannot_start.as_deref() == Some(line.as_str()) {
-                return Err("No such file or directory".to_owned());
+                return Err(no_file());
             }
             Ok(self.exits.get(&line).copied().unwrap_or(0))
         }
 
-        fn evaluate(&self, config: &Path, root: &Path) -> Result<(), String> {
+        fn evaluate(&self, config: &Path, root: &Path) -> Result<(), DepsError> {
             *self.evaluated_in.borrow_mut() = Some(root.to_owned());
             self.calls.borrow_mut().push(format!(
                 "evaluate {}",
@@ -843,18 +798,32 @@ mod tests {
             if let Some(look) = &self.look {
                 self.looked.borrow_mut().push(look());
             }
-            self.evaluate_error.clone().map_or(Ok(()), Err)
+            self.evaluate_error
+                .as_deref()
+                .map_or(Ok(()), |said| Err(refused(said)))
         }
 
-        fn contract(&self, _: &Path, _: &Path) -> Result<Contract, String> {
+        fn contract(&self, _: &Path, _: &Path) -> Result<Contract, DepsError> {
             self.calls.borrow_mut().push("contract".to_owned());
             if self.unreadable {
-                return Err("pkl said no".to_owned());
+                return Err(refused("pkl said no"));
             }
             let mut contract = contract_of(self.files.clone());
             contract.moves = Some(self.moves.clone());
             Ok(contract)
         }
+    }
+
+    /// A failure that says `said`, whichever call it is the answer of.
+    fn refused(said: &str) -> DepsError {
+        DepsError::Attestation {
+            code: 1,
+            said: said.to_owned(),
+        }
+    }
+
+    fn no_file() -> DepsError {
+        DepsError::Start(std::io::Error::other("No such file or directory"))
     }
 
     fn fake() -> Fake {
@@ -1030,7 +999,7 @@ mod tests {
         put(dir.path(), "scaffold.pkl", &config);
         let before = snapshot(dir.path());
         let f = fake();
-        let error = run(dir.path(), &f, "0.2.0").unwrap_err().0;
+        let error = run(dir.path(), &f, "0.2.0").unwrap_err().to_string();
         assert!(
             error.starts_with("scaffold.pkl:3: runnerVersion is an expression"),
             "{error}"
@@ -1285,7 +1254,7 @@ mod tests {
             ),
             ..fake()
         };
-        let error = run(dir.path(), &f, "0.2.0").unwrap_err().0;
+        let error = run(dir.path(), &f, "0.2.0").unwrap_err().to_string();
         assert_eq!(
             error,
             "scaffold.pkl does not evaluate with 0.2.0, so nothing was changed:\npreset: job \"build\" does not exist in workflow \"Rust CI\". Jobs: build-test"
@@ -1470,7 +1439,7 @@ mod tests {
         std::fs::create_dir_all(dir.path().join("presets")).unwrap();
         std::fs::write(dir.path().join("presets/bad.pkl"), [0xff, 0xfe, 0x00]).unwrap();
         let f = fake();
-        let error = run(dir.path(), &f, "0.2.0").unwrap_err().0;
+        let error = run(dir.path(), &f, "0.2.0").unwrap_err().to_string();
         assert!(
             error.starts_with("presets/bad.pkl could not be read: "),
             "{error}"
@@ -1523,25 +1492,25 @@ mod tests {
             let seen = std::rc::Rc::new(RefCell::new(None));
             struct Spy(std::rc::Rc<RefCell<Option<std::path::PathBuf>>>, bool);
             impl Deps for Spy {
-                fn fetch_text(&self, _: &str) -> Result<String, String> {
+                fn fetch_text(&self, _: &str) -> Result<String, DepsError> {
                     Ok(format!("{}  pantheon-scaffold@0.2.0\n", "c".repeat(64)))
                 }
-                fn verify_attestation(&self, file: &Path, _: &ReleaseSigner) -> Result<(), String> {
+                fn verify_attestation(
+                    &self,
+                    file: &Path,
+                    _: &ReleaseSigner,
+                ) -> Result<(), DepsError> {
                     *self.0.borrow_mut() = Some(file.to_owned());
-                    if self.1 {
-                        Err("bad".to_owned())
-                    } else {
-                        Ok(())
-                    }
+                    if self.1 { Err(refused("bad")) } else { Ok(()) }
                 }
-                fn exec(&self, _: &[&str], _: &Path) -> Result<i32, String> {
+                fn exec(&self, _: &[&str], _: &Path) -> Result<i32, DepsError> {
                     Ok(0)
                 }
-                fn evaluate(&self, _: &Path, _: &Path) -> Result<(), String> {
+                fn evaluate(&self, _: &Path, _: &Path) -> Result<(), DepsError> {
                     Ok(())
                 }
-                fn contract(&self, _: &Path, _: &Path) -> Result<Contract, String> {
-                    Err("an upgrade does not read it".to_owned())
+                fn contract(&self, _: &Path, _: &Path) -> Result<Contract, DepsError> {
+                    Err(refused("an upgrade does not read it"))
                 }
             }
             let _ = upgrade(dir.path(), "0.2.0", &opts(), &Spy(seen.clone(), fail));
@@ -2342,19 +2311,19 @@ mod tests {
     }
 
     impl Deps for SecondLockFails {
-        fn fetch_text(&self, url: &str) -> Result<String, String> {
+        fn fetch_text(&self, url: &str) -> Result<String, DepsError> {
             self.fake.fetch_text(url)
         }
-        fn verify_attestation(&self, file: &Path, signer: &ReleaseSigner) -> Result<(), String> {
+        fn verify_attestation(&self, file: &Path, signer: &ReleaseSigner) -> Result<(), DepsError> {
             self.fake.verify_attestation(file, signer)
         }
-        fn exec(&self, cmd: &[&str], cwd: &Path) -> Result<i32, String> {
+        fn exec(&self, cmd: &[&str], cwd: &Path) -> Result<i32, DepsError> {
             let code = self.fake.exec(cmd, cwd)?;
             if cmd == ["mise", "lock"] {
                 self.locks.set(self.locks.get() + 1);
                 if self.locks.get() == 2 {
                     return if self.cannot_start {
-                        Err("No such file or directory".to_owned())
+                        Err(no_file())
                     } else {
                         Ok(1)
                     };
@@ -2362,10 +2331,10 @@ mod tests {
             }
             Ok(code)
         }
-        fn evaluate(&self, config: &Path, root: &Path) -> Result<(), String> {
+        fn evaluate(&self, config: &Path, root: &Path) -> Result<(), DepsError> {
             self.fake.evaluate(config, root)
         }
-        fn contract(&self, config: &Path, root: &Path) -> Result<Contract, String> {
+        fn contract(&self, config: &Path, root: &Path) -> Result<Contract, DepsError> {
             self.fake.contract(config, root)
         }
     }
@@ -2652,7 +2621,8 @@ mod tests {
             deps.verify_attestation(
                 Path::new("/x/checksums.txt"),
                 &ReleaseSigner::new("o/r", "v1.2.3")
-            ),
+            )
+            .map_err(|e| e.to_string()),
             Ok(())
         );
         assert_eq!(
@@ -2669,7 +2639,8 @@ mod tests {
             ..SystemDeps::default()
         };
         assert_eq!(
-            deps.verify_attestation(Path::new("f"), &ReleaseSigner::new("o/r", "v1.2.3")),
+            deps.verify_attestation(Path::new("f"), &ReleaseSigner::new("o/r", "v1.2.3"))
+                .map_err(|e| e.to_string()),
             Err("no valid attestation".to_owned())
         );
         let silent = SystemDeps {
@@ -2677,8 +2648,20 @@ mod tests {
             ..SystemDeps::default()
         };
         assert_eq!(
-            silent.verify_attestation(Path::new("f"), &ReleaseSigner::new("o/r", "v1.2.3")),
+            silent
+                .verify_attestation(Path::new("f"), &ReleaseSigner::new("o/r", "v1.2.3"))
+                .map_err(|e| e.to_string()),
             Err("gh attestation verify exited 4".to_owned())
+        );
+        let killed = SystemDeps {
+            gh: script(dir.path(), "gh3", "kill -9 $$"),
+            ..SystemDeps::default()
+        };
+        assert_eq!(
+            killed
+                .verify_attestation(Path::new("f"), &ReleaseSigner::new("o/r", "v1.2.3"))
+                .map_err(|e| e.to_string()),
+            Err("gh attestation verify exited -1".to_owned())
         );
         let missing = SystemDeps {
             gh: dir.path().join("nope").into_os_string(),
@@ -2688,6 +2671,7 @@ mod tests {
             missing
                 .verify_attestation(Path::new("f"), &ReleaseSigner::new("o/r", "v1.2.3"))
                 .unwrap_err()
+                .to_string()
                 .contains("could not run")
         );
     }
@@ -2719,7 +2703,7 @@ mod tests {
             eval: eval(None),
             ..SystemDeps::default()
         };
-        assert_eq!(ok.evaluate(&config, dir.path()), Ok(()));
+        ok.evaluate(&config, dir.path()).unwrap();
         assert_eq!(
             std::fs::read_to_string(&log).unwrap().trim(),
             dir.path().canonicalize().unwrap().display().to_string()
@@ -2728,7 +2712,10 @@ mod tests {
             eval: eval(Some("preset: step \"x\" does not exist")),
             ..SystemDeps::default()
         };
-        let error = broken.evaluate(&config, dir.path()).unwrap_err();
+        let error = broken
+            .evaluate(&config, dir.path())
+            .unwrap_err()
+            .to_string();
         assert!(error.starts_with("pkl eval failed (exit 1)"), "{error}");
         assert!(
             error.contains("preset: step \"x\" does not exist"),
@@ -2774,8 +2761,8 @@ mod tests {
             ..SystemDeps::default()
         };
         let work = tempfile::tempdir().unwrap();
-        assert_eq!(deps.exec(&["mise", "install"], work.path()), Ok(0));
-        assert_eq!(deps.exec(&["mise", "lock"], work.path()), Ok(7));
+        assert_eq!(deps.exec(&["mise", "install"], work.path()).unwrap(), 0);
+        assert_eq!(deps.exec(&["mise", "lock"], work.path()).unwrap(), 7);
         let lines: Vec<String> = std::fs::read_to_string(log)
             .unwrap()
             .lines()
@@ -2798,7 +2785,7 @@ mod tests {
             mise: script(dir.path(), "mise", "kill -9 $$"),
             ..SystemDeps::default()
         };
-        assert_eq!(killed.exec(&["mise", "x"], dir.path()), Ok(-1));
+        assert_eq!(killed.exec(&["mise", "x"], dir.path()).unwrap(), -1);
     }
 
     #[test]
@@ -2820,11 +2807,13 @@ mod tests {
         });
         let deps = SystemDeps::default();
         assert_eq!(
-            deps.fetch_text(&format!("http://{address}/a")),
+            deps.fetch_text(&format!("http://{address}/a"))
+                .map_err(|e| e.to_string()),
             Ok("hello".to_owned())
         );
         assert_eq!(
-            deps.fetch_text(&format!("http://{address}/b")),
+            deps.fetch_text(&format!("http://{address}/b"))
+                .map_err(|e| e.to_string()),
             Err("HTTP 404".to_owned())
         );
     }

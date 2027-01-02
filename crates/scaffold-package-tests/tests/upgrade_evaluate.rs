@@ -26,6 +26,7 @@ fn evaluate(repo: &Path) -> Result<(), String> {
         ..SystemDeps::default()
     };
     deps.evaluate(&repo.join(CONFIG), repo)
+        .map_err(|e| e.to_string())
 }
 
 /// A config that amends the package of this checkout, with `imports` before its options and `body` after them.

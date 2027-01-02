@@ -5,7 +5,51 @@
 use std::path::Path;
 
 use crate::guard::git;
-use crate::upgrade::{Deps, UpgradeOptions, upgrade};
+use crate::layout::FindError;
+use crate::upgrade::{Deps, DepsError, UpgradeError, UpgradeOptions, upgrade};
+
+/// Why there is no file plan.
+#[derive(Debug)]
+pub enum PreviewError {
+    /// The root is not a git repository.
+    NotARepository,
+    /// A file could not be copied.
+    Copy {
+        path: String,
+        source: std::io::Error,
+    },
+    /// The copy could not be committed.
+    NotCommitted,
+    Config(FindError),
+    Upgrade(Box<UpgradeError>),
+    /// The new runner could not be started.
+    Render(DepsError),
+}
+
+impl std::fmt::Display for PreviewError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::NotARepository => f.write_str("the root is not a git repository"),
+            Self::Copy { path, source } => write!(f, "{path}: {source}"),
+            Self::NotCommitted => f.write_str("the copy could not be committed"),
+            Self::Config(e) => e.fmt(f),
+            Self::Upgrade(e) => e.fmt(f),
+            Self::Render(e) => e.fmt(f),
+        }
+    }
+}
+
+impl std::error::Error for PreviewError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Copy { source, .. } => Some(source),
+            Self::Config(e) => Some(e),
+            Self::Upgrade(e) => Some(e.as_ref()),
+            Self::Render(e) => Some(e),
+            Self::NotARepository | Self::NotCommitted => None,
+        }
+    }
+}
 
 /// Copies one file or link. A tracked file deleted from the work tree and a submodule are left out.
 fn copy_one(from: &Path, to: &Path) -> std::io::Result<()> {
@@ -26,7 +70,7 @@ fn copy_one(from: &Path, to: &Path) -> std::io::Result<()> {
 }
 
 /// Copies what git would see in `root` into `scratch` and commits it there, so the render in the copy finds the tree a real upgrade would.
-fn copy_repository(root: &Path, scratch: &Path) -> Result<(), String> {
+fn copy_repository(root: &Path, scratch: &Path) -> Result<(), PreviewError> {
     let listed = git(
         root,
         &[
@@ -37,9 +81,12 @@ fn copy_repository(root: &Path, scratch: &Path) -> Result<(), String> {
             "--exclude-standard",
         ],
     )
-    .ok_or_else(|| "the root is not a git repository".to_owned())?;
+    .ok_or(PreviewError::NotARepository)?;
     for path in listed.split('\0').filter(|p| !p.is_empty()) {
-        copy_one(&root.join(path), &scratch.join(path)).map_err(|e| format!("{path}: {e}"))?;
+        copy_one(&root.join(path), &scratch.join(path)).map_err(|source| PreviewError::Copy {
+            path: path.to_owned(),
+            source,
+        })?;
     }
     let commit = [
         "-c",
@@ -61,7 +108,7 @@ fn copy_repository(root: &Path, scratch: &Path) -> Result<(), String> {
         &["add", "--all", "--force"],
         &commit,
     ] {
-        git(scratch, args).ok_or_else(|| "the copy could not be committed".to_owned())?;
+        git(scratch, args).ok_or(PreviewError::NotCommitted)?;
     }
     Ok(())
 }
@@ -78,12 +125,12 @@ pub fn preview(
     requested: &str,
     opts: &UpgradeOptions,
     deps: &dyn Deps,
-) -> Result<i32, String> {
+) -> Result<i32, PreviewError> {
     copy_repository(root, scratch)?;
     let config = match opts.config.as_deref() {
         Some(config) => config.to_owned(),
         None => crate::layout::find_config(scratch)
-            .map_err(|e| e.to_string())?
+            .map_err(PreviewError::Config)?
             .to_owned(),
     };
     let pins_only = UpgradeOptions {
@@ -98,7 +145,8 @@ pub fn preview(
             stale_after: opts.lock.stale_after,
         },
     };
-    upgrade(scratch, requested, &pins_only, deps).map_err(|e| e.to_string())?;
+    upgrade(scratch, requested, &pins_only, deps)
+        .map_err(|e| PreviewError::Upgrade(Box::new(e)))?;
     let root_text = scratch.display().to_string();
     let render = [
         "mise",
@@ -111,7 +159,7 @@ pub fn preview(
         root_text.as_str(),
         "--dry-run",
     ];
-    deps.exec(&render, scratch)
+    deps.exec(&render, scratch).map_err(PreviewError::Render)
 }
 
 #[cfg(all(test, unix))]
@@ -131,15 +179,15 @@ mod tests {
     }
 
     impl Deps for Fake {
-        fn fetch_text(&self, _: &str) -> Result<String, String> {
+        fn fetch_text(&self, _: &str) -> Result<String, DepsError> {
             Ok(format!("{}  pantheon-scaffold@0.2.0\n", "c".repeat(64)))
         }
 
-        fn verify_attestation(&self, _: &Path, _: &ReleaseSigner) -> Result<(), String> {
+        fn verify_attestation(&self, _: &Path, _: &ReleaseSigner) -> Result<(), DepsError> {
             Ok(())
         }
 
-        fn exec(&self, cmd: &[&str], cwd: &Path) -> Result<i32, String> {
+        fn exec(&self, cmd: &[&str], cwd: &Path) -> Result<i32, DepsError> {
             if cmd.get(1) != Some(&"x") {
                 return Ok(0);
             }
@@ -159,12 +207,12 @@ mod tests {
             Ok(3)
         }
 
-        fn evaluate(&self, _: &Path, _: &Path) -> Result<(), String> {
+        fn evaluate(&self, _: &Path, _: &Path) -> Result<(), DepsError> {
             Ok(())
         }
 
-        fn contract(&self, _: &Path, _: &Path) -> Result<crate::contract::Contract, String> {
-            Err("an upgrade does not read it".to_owned())
+        fn contract(&self, _: &Path, _: &Path) -> Result<crate::contract::Contract, DepsError> {
+            Err(DepsError::NoCommand)
         }
     }
 
@@ -205,7 +253,7 @@ mod tests {
             &fake,
         );
 
-        assert_eq!(code, Ok(3));
+        assert_eq!(code.unwrap(), 3);
         assert_eq!(*fake.seen.borrow(), ["tracked", "new", "link"]);
         assert_eq!(
             *fake.renders.borrow(),
@@ -228,7 +276,10 @@ mod tests {
             &UpgradeOptions::default(),
             &Fake::default(),
         );
-        assert_eq!(result, Err("the root is not a git repository".to_owned()));
+        assert_eq!(
+            result.unwrap_err().to_string(),
+            "the root is not a git repository"
+        );
     }
 
     #[test]
@@ -242,6 +293,6 @@ mod tests {
             "test \"$MISE_TRUSTED_CONFIG_PATHS\" = '{}'",
             folder.path().display()
         );
-        assert_eq!(deps.exec(&["sh", "-c", &script], folder.path()), Ok(0));
+        assert_eq!(deps.exec(&["sh", "-c", &script], folder.path()).unwrap(), 0);
     }
 }

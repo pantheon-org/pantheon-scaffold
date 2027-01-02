@@ -73,5 +73,6 @@ pub mod template;
 mod testutil;
 pub mod tools;
 pub mod upgrade;
+pub mod upgrade_error;
 pub mod upgrade_preview;
 pub mod versions;

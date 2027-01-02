@@ -31,19 +31,28 @@ fn is_numeric(part: &str) -> bool {
     !part.is_empty() && part.bytes().all(|b| b.is_ascii_digit())
 }
 
+/// The text is not a semantic version.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NotAVersion {
+    pub text: String,
+}
+
+impl std::fmt::Display for NotAVersion {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let quoted = serde_json::to_string(&self.text).expect("a string serialises");
+        write!(f, "{quoted} is not a version")
+    }
+}
+
+impl std::error::Error for NotAVersion {}
+
 /// Semver 2.0 precedence. Text that is not a version is an error, never a guess.
 ///
 /// # Errors
 /// Returns an error when either argument is not a valid semantic version.
-///
-/// # Panics
-/// Panics if a version cannot be serialised for the error message, which cannot happen for a string.
-pub fn compare_semver(a: &str, b: &str) -> Result<Ordering, String> {
-    let not_a_version = |text: &str| {
-        format!(
-            "{} is not a version",
-            serde_json::to_string(text).expect("a string serialises")
-        )
+pub fn compare_semver(a: &str, b: &str) -> Result<Ordering, NotAVersion> {
+    let not_a_version = |text: &str| NotAVersion {
+        text: text.to_owned(),
     };
     let x = parse_semver(a).ok_or_else(|| not_a_version(a))?;
     let y = parse_semver(b).ok_or_else(|| not_a_version(b))?;
@@ -176,13 +185,21 @@ mod tests {
 
     #[test]
     fn comparing_an_unparsable_version_is_an_error_naming_it() {
+        let error = compare_semver("nope", "1.0.0").unwrap_err();
         assert_eq!(
-            compare_semver("nope", "1.0.0"),
-            Err("\"nope\" is not a version".to_owned())
+            error,
+            NotAVersion {
+                text: "nope".into()
+            }
         );
+        assert_eq!(error.to_string(), "\"nope\" is not a version");
+        let error = compare_semver("1.0.0", "x\"y").unwrap_err();
         assert_eq!(
-            compare_semver("1.0.0", "x\"y"),
-            Err("\"x\\\"y\" is not a version".to_owned())
+            error,
+            NotAVersion {
+                text: "x\"y".into()
+            }
         );
+        assert_eq!(error.to_string(), "\"x\\\"y\" is not a version");
     }
 }

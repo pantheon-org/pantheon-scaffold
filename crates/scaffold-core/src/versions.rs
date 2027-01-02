@@ -102,12 +102,52 @@ pub fn scan(text: &str) -> Vec<Line> {
     out
 }
 
+/// Why a version comment could not be put on a pinned `uses:` line.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum VersionCommentError {
+    /// No known version for the action at that commit.
+    UnknownPin {
+        line: usize,
+        action: String,
+        sha: String,
+    },
+    /// The line already has a comment that names something else.
+    DifferentComment {
+        line: usize,
+        comment: String,
+        version: String,
+        action: String,
+    },
+}
+
+impl std::fmt::Display for VersionCommentError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::UnknownPin { line, action, sha } => {
+                write!(f, "line {line}: no version known for {action}@{sha}")
+            }
+            Self::DifferentComment {
+                line,
+                comment,
+                version,
+                action,
+            } => write!(
+                f,
+                "line {line}: comment \"{comment}\" differs from \"# {version}\" for {action}"
+            ),
+        }
+    }
+}
+
+impl std::error::Error for VersionCommentError {}
+
 /// The text with a version comment on every pinned `uses:` line. An existing matching comment is kept, a different one
 /// is an error, and so is a pin with no known version. The error message starts with the line number.
 ///
 /// # Errors
 /// Returns an error when a pinned `uses:` line names an action and commit with no known version in `pins`, or carries a version comment that differs from the pin's version.
-pub fn append_versions(text: &str, pins: &[Pin]) -> Result<String, String> {
+pub fn append_versions(text: &str, pins: &[Pin]) -> Result<String, VersionCommentError> {
     let mut result = Vec::new();
     for line in scan(text) {
         let Some(u) = line.uses else {
@@ -118,7 +158,11 @@ pub fn append_versions(text: &str, pins: &[Pin]) -> Result<String, String> {
         let pin = pins
             .iter()
             .find(|p| p.action == u.action && p.sha == u.sha)
-            .ok_or_else(|| format!("line {n}: no version known for {}@{}", u.action, u.sha))?;
+            .ok_or_else(|| VersionCommentError::UnknownPin {
+                line: n,
+                action: u.action.clone(),
+                sha: u.sha.clone(),
+            })?;
         let comment = u.tail.trim();
         if comment.is_empty() {
             result.push(format!(
@@ -128,10 +172,12 @@ pub fn append_versions(text: &str, pins: &[Pin]) -> Result<String, String> {
         } else if comment == format!("# {}", pin.version) {
             result.push(line.text);
         } else {
-            return Err(format!(
-                "line {n}: comment \"{comment}\" differs from \"# {}\" for {}",
-                pin.version, u.action
-            ));
+            return Err(VersionCommentError::DifferentComment {
+                line: n,
+                comment: comment.to_owned(),
+                version: pin.version.clone(),
+                action: u.action,
+            });
         }
     }
     Ok(result.join("\n"))
@@ -228,8 +274,12 @@ mod tests {
             &pins(),
         )
         .unwrap_err();
+        assert!(
+            matches!(err, VersionCommentError::DifferentComment { line: 4, .. }),
+            "{err:?}"
+        );
         assert_eq!(
-            err,
+            err.to_string(),
             "line 4: comment \"# v6\" differs from \"# v7.0.1\" for actions/checkout"
         );
     }
@@ -238,8 +288,12 @@ mod tests {
     fn fails_on_a_pin_with_no_known_version() {
         let err =
             append_versions(&wf(&format!("      - uses: other/thing@{SHA}")), &pins()).unwrap_err();
+        assert!(
+            matches!(err, VersionCommentError::UnknownPin { line: 4, .. }),
+            "{err:?}"
+        );
         assert_eq!(
-            err,
+            err.to_string(),
             format!("line 4: no version known for other/thing@{SHA}")
         );
     }
@@ -252,7 +306,7 @@ mod tests {
             &pins(),
         )
         .unwrap_err();
-        assert!(err.contains("no version known"), "{err}");
+        assert!(err.to_string().contains("no version known"), "{err}");
     }
 
     #[test]

@@ -4,21 +4,58 @@ use std::time::Duration;
 
 use std::cmp::Ordering;
 
+use crate::http::HttpError;
 use crate::preflight::KnownBad;
 use crate::semver::{compare_semver, parse_semver};
 
 pub const RELEASES_API: &str =
     "https://api.github.com/repos/pantheon-org/pantheon-scaffold/releases?per_page=100";
 
-#[derive(Debug, PartialEq, Eq)]
-pub struct LatestError(pub String);
+/// Why the list of releases could not be read.
+#[derive(Debug)]
+#[non_exhaustive]
+pub enum LatestError {
+    /// Every attempt to fetch the list failed.
+    Fetch {
+        url: String,
+        attempts: u32,
+        source: HttpError,
+    },
+    /// The answer is not JSON.
+    NotJson {
+        url: String,
+        source: serde_json::Error,
+    },
+    /// The answer is JSON, but not a list of releases that each have a `tag_name`.
+    NotReleases { url: String },
+}
 
 impl std::fmt::Display for LatestError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(&self.0)
+        match self {
+            Self::Fetch {
+                url,
+                attempts,
+                source,
+            } => write!(
+                f,
+                "could not fetch {url} after {attempts} attempts, failing closed: {source}"
+            ),
+            Self::NotJson { url, .. } => write!(f, "{url} did not return JSON"),
+            Self::NotReleases { url } => write!(f, "{url} did not return a list of releases"),
+        }
     }
 }
-impl std::error::Error for LatestError {}
+
+impl std::error::Error for LatestError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Fetch { source, .. } => Some(source),
+            Self::NotJson { source, .. } => Some(source),
+            Self::NotReleases { .. } => None,
+        }
+    }
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Release {
@@ -58,8 +95,8 @@ pub fn latest_version(
         .map(str::to_owned)
 }
 
-/// Fetches a URL with request headers and returns its text; the error is the message to show.
-pub type HeaderFetcher<'a> = dyn Fn(&str, &[(&str, &str)]) -> Result<String, String> + 'a;
+/// Fetches a URL with request headers and returns its text.
+pub type HeaderFetcher<'a> = dyn Fn(&str, &[(&str, &str)]) -> Result<String, HttpError> + 'a;
 
 pub struct FetchOptions<'a> {
     pub fetcher: &'a HeaderFetcher<'a>,
@@ -105,19 +142,25 @@ pub fn fetch_releases(opts: &FetchOptions) -> Result<Vec<Release>, LatestError> 
                 fetched = Some(text);
                 break;
             }
-            Err(message) if attempt == attempts => {
-                return Err(LatestError(format!(
-                    "could not fetch {} after {attempts} attempts, failing closed: {message}",
-                    opts.url
-                )));
+            Err(source) if attempt == attempts => {
+                return Err(LatestError::Fetch {
+                    url: opts.url.to_owned(),
+                    attempts,
+                    source,
+                });
             }
             Err(_) => std::thread::sleep(opts.delay),
         }
     }
     let text = fetched.expect("the last attempt either returns an error or has the text");
-    let not_a_list = || LatestError(format!("{} did not return a list of releases", opts.url));
-    let json: serde_json::Value = serde_json::from_str(&text)
-        .map_err(|_| LatestError(format!("{} did not return JSON", opts.url)))?;
+    let not_a_list = || LatestError::NotReleases {
+        url: opts.url.to_owned(),
+    };
+    let json: serde_json::Value =
+        serde_json::from_str(&text).map_err(|source| LatestError::NotJson {
+            url: opts.url.to_owned(),
+            source,
+        })?;
     let items = json.as_array().ok_or_else(not_a_list)?;
     items
         .iter()
@@ -369,7 +412,7 @@ mod tests {
     #[test]
     fn an_empty_list_is_a_list() {
         let fetcher = |_: &str, _: &[(&str, &str)]| Ok("[]".to_owned());
-        assert_eq!(fetch_releases(&options(&fetcher, None, 1)), Ok(vec![]));
+        assert_eq!(fetch_releases(&options(&fetcher, None, 1)).unwrap(), []);
     }
 
     #[test]
@@ -378,17 +421,17 @@ mod tests {
         let flaky = |_: &str, _: &[(&str, &str)]| {
             calls.set(calls.get() + 1);
             if calls.get() < 3 {
-                Err("HTTP 504".to_owned())
+                Err(HttpError::Status(504))
             } else {
                 Ok("[]".to_owned())
             }
         };
-        assert_eq!(fetch_releases(&options(&flaky, None, 3)), Ok(vec![]));
+        assert_eq!(fetch_releases(&options(&flaky, None, 3)).unwrap(), []);
         assert_eq!(calls.get(), 3);
         let calls = Cell::new(0);
         let broken = |_: &str, _: &[(&str, &str)]| {
             calls.set(calls.get() + 1);
-            Err("HTTP 504".to_owned())
+            Err(HttpError::Status(504))
         };
         let message = fetch_releases(&options(&broken, None, 2))
             .unwrap_err()
@@ -409,5 +452,24 @@ mod tests {
         };
         assert!(fetch_releases(&options(&fetcher, None, 3)).is_err());
         assert_eq!(calls.get(), 1);
+    }
+
+    #[test]
+    fn an_error_keeps_the_cause_it_has_as_its_source() {
+        use std::error::Error as _;
+        let down = |_: &str, _: &[(&str, &str)]| Err(HttpError::Status(503));
+        let error = fetch_releases(&options(&down, None, 1)).unwrap_err();
+        assert_eq!(error.source().unwrap().to_string(), "HTTP 503");
+        let text = |_: &str, _: &[(&str, &str)]| Ok("nope".to_owned());
+        let error = fetch_releases(&options(&text, None, 1)).unwrap_err();
+        assert!(matches!(error, LatestError::NotJson { .. }), "{error:?}");
+        assert!(error.source().unwrap().is::<serde_json::Error>());
+        let object = |_: &str, _: &[(&str, &str)]| Ok("{}".to_owned());
+        let error = fetch_releases(&options(&object, None, 1)).unwrap_err();
+        assert!(
+            matches!(error, LatestError::NotReleases { .. }),
+            "{error:?}"
+        );
+        assert!(error.source().is_none());
     }
 }

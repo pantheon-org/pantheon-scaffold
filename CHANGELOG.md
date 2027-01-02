@@ -1,5 +1,39 @@
 # Changelog
 
+## [0.13.7](https://github.com/pantheon-org/pantheon-scaffold/compare/v0.13.6...v0.13.7) (2027-01-02)
+
+
+### Features
+
+* **adoption:** let the verifier serve a second project ([#1181](https://github.com/pantheon-org/pantheon-scaffold/issues/1181)) ([666e713](https://github.com/pantheon-org/pantheon-scaffold/commit/666e7135a7b7e51d09719c2c899a46e53ecd1f8f))
+* **file-size:** fail a pull request that grows a file past its limit ([#1196](https://github.com/pantheon-org/pantheon-scaffold/issues/1196)) ([f16eccc](https://github.com/pantheon-org/pantheon-scaffold/commit/f16eccc0fa73d289250467d3e771084d589c2cde))
+* **issue-field-variables:** set the issue-field repository variables with a mise task ([#1169](https://github.com/pantheon-org/pantheon-scaffold/issues/1169)) ([6b8206b](https://github.com/pantheon-org/pantheon-scaffold/commit/6b8206b4b3f7f72b167423b9693a15f16fc89faf))
+* **migrate:** report typos, taplo, cargo-machete, nextest and llvm-cov ([#1184](https://github.com/pantheon-org/pantheon-scaffold/issues/1184)) ([9970e7a](https://github.com/pantheon-org/pantheon-scaffold/commit/9970e7a773aeb653f21970c8a4eb0f4f7f6ebd1e))
+* **migrate:** warn when release-type simple leaves package.json's version behind ([#1182](https://github.com/pantheon-org/pantheon-scaffold/issues/1182)) ([ef47f6d](https://github.com/pantheon-org/pantheon-scaffold/commit/ef47f6dab6b6c912bf3a79fa4ea3305ce6004427))
+* **migrate:** warn when the history does not use conventional commits ([#1183](https://github.com/pantheon-org/pantheon-scaffold/issues/1183)) ([de373fc](https://github.com/pantheon-org/pantheon-scaffold/commit/de373fc7fbfedd55cfa6e47b45835c30385827ca))
+* **rust-ci:** fail on unused dependencies with cargo-shear ([#424](https://github.com/pantheon-org/pantheon-scaffold/issues/424)) ([2c56e2a](https://github.com/pantheon-org/pantheon-scaffold/commit/2c56e2adb5d2454ebd195b23a49255c30d167b33))
+* **rust-ci:** offer cargo-nextest as an opt-in test runner ([#1192](https://github.com/pantheon-org/pantheon-scaffold/issues/1192)) ([d60d8cc](https://github.com/pantheon-org/pantheon-scaffold/commit/d60d8cc241bc75689c7b00ff4f108a2cdda6c857))
+
+
+### Bug Fixes
+
+* **ci:** stop grep -q from misjudging a long list ([#1164](https://github.com/pantheon-org/pantheon-scaffold/issues/1164)) ([ee94508](https://github.com/pantheon-org/pantheon-scaffold/commit/ee945089ddbd3e11fa5e4e69fcb24e2304ad4ca8))
+* **conventional-commits:** never cancel a title check on a bot's pull request ([#1161](https://github.com/pantheon-org/pantheon-scaffold/issues/1161)) ([75f71f2](https://github.com/pantheon-org/pantheon-scaffold/commit/75f71f29793c03fbdbb35b28880f057cd5484b4b))
+* **ctxharness:** rewrite the scan log without GNU-only sed -i ([#1173](https://github.com/pantheon-org/pantheon-scaffold/issues/1173)) ([5e8c7d3](https://github.com/pantheon-org/pantheon-scaffold/commit/5e8c7d3bfeef2e9047601d6e7e3746b0e0d832d5))
+* **evaluated-projects:** refuse a dry run value the script does not know ([#1159](https://github.com/pantheon-org/pantheon-scaffold/issues/1159)) ([f3f902a](https://github.com/pantheon-org/pantheon-scaffold/commit/f3f902a97b21e363a83f5bfd14aa6af1c4a3d9aa)), refs [#1157](https://github.com/pantheon-org/pantheon-scaffold/issues/1157)
+* **hk:** keep the formatter hook steps off scaffold-owned files ([#1172](https://github.com/pantheon-org/pantheon-scaffold/issues/1172)) ([3be8de9](https://github.com/pantheon-org/pantheon-scaffold/commit/3be8de9cb2efba2d553e104e04cfea8980cb6101))
+* **issue-session:** keep the binding when an allowed archive does not happen ([#1201](https://github.com/pantheon-org/pantheon-scaffold/issues/1201)) ([6ef357a](https://github.com/pantheon-org/pantheon-scaffold/commit/6ef357ac3f4ee4274d077afaf3f7a19ddcb10329))
+* **issues:** set the native Status when a red bot pull request reopens its issue ([#1186](https://github.com/pantheon-org/pantheon-scaffold/issues/1186)) ([b0f27bf](https://github.com/pantheon-org/pantheon-scaffold/commit/b0f27bff0e5c3e16d04796fdff15ff2a87b6ed7d))
+* **migrate:** seed from the latest stable tag, not a pre-release ([#1170](https://github.com/pantheon-org/pantheon-scaffold/issues/1170)) ([b286e1d](https://github.com/pantheon-org/pantheon-scaffold/commit/b286e1de81fc3b2e5f7f12cedaaff46cbdc7b2c3))
+* **mise:** pin hk so a release mise cannot verify does not break installs ([#1188](https://github.com/pantheon-org/pantheon-scaffold/issues/1188)) ([2c56e2a](https://github.com/pantheon-org/pantheon-scaffold/commit/2c56e2adb5d2454ebd195b23a49255c30d167b33))
+* **release:** keep the local package servers inside the folder they serve ([#1203](https://github.com/pantheon-org/pantheon-scaffold/issues/1203)) ([c395c1e](https://github.com/pantheon-org/pantheon-scaffold/commit/c395c1e9884654ba7916e51f8b6045c9b54d329e))
+* **renovate:** keep the toolchain rule off a repository's own rust-version manager ([#1162](https://github.com/pantheon-org/pantheon-scaffold/issues/1162)) ([9f9dcb5](https://github.com/pantheon-org/pantheon-scaffold/commit/9f9dcb54a231d99fbd2d636634dea94646dab9d2))
+* **review-bot:** allow an expect that names a guaranteed invariant ([#1195](https://github.com/pantheon-org/pantheon-scaffold/issues/1195)) ([90d1cbb](https://github.com/pantheon-org/pantheon-scaffold/commit/90d1cbb12da482d0215ea6679ee9f07fbbf9dc4b))
+* **site:** keep a first heading that has no text ([#1177](https://github.com/pantheon-org/pantheon-scaffold/issues/1177)) ([f056271](https://github.com/pantheon-org/pantheon-scaffold/commit/f05627153f181471f758536aceeef2579363fd5d))
+* **site:** keep the text between a page's title and its first rule ([#1176](https://github.com/pantheon-org/pantheon-scaffold/issues/1176)) ([e2409ae](https://github.com/pantheon-org/pantheon-scaffold/commit/e2409ae0b73c95303ac2d4a9021a95a6fe1b2abb))
+* **tests:** build the test package without the publish check ([#1200](https://github.com/pantheon-org/pantheon-scaffold/issues/1200)) ([eb7b396](https://github.com/pantheon-org/pantheon-scaffold/commit/eb7b396e789711540a988f542e3f21ec81e22c6b))
+* **upgrade:** move options.runnerVersion with the other pins ([#1160](https://github.com/pantheon-org/pantheon-scaffold/issues/1160)) ([c2eeecc](https://github.com/pantheon-org/pantheon-scaffold/commit/c2eeecc7e63db8afdd27af4d16d540ed88676e9e))
+
 ## [0.13.6](https://github.com/pantheon-org/pantheon-scaffold/compare/v0.13.5...v0.13.6) (2026-12-31)
 
 

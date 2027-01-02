@@ -6,6 +6,8 @@ use std::path::{Path, PathBuf};
 
 use crate::guard::git;
 
+use super::error::SiteError;
+
 /// The folders the command writes. They are never read as pages.
 pub(super) const WRITTEN: [&str; 2] = ["site/src/content/docs", "site/prepared"];
 
@@ -30,21 +32,21 @@ fn is_written(path: &str) -> bool {
 
 impl Files {
     /// Lists the repository whose root is `root`.
-    pub(super) fn of(root: &Path) -> Result<Self, String> {
-        let real = root
-            .canonicalize()
-            .map_err(|e| format!("{}: {e}", root.display()))?;
+    pub(super) fn of(root: &Path) -> Result<Self, SiteError> {
+        let real = root.canonicalize().map_err(|source| SiteError::Io {
+            path: root.display().to_string(),
+            source,
+        })?;
         let top = git(&real, &["rev-parse", "--show-toplevel"]).unwrap_or_default();
         // git answers for the repository around a folder that is not one itself.
         if top.trim().is_empty() || Path::new(top.trim()).canonicalize().ok() != Some(real.clone())
         {
-            return Err(format!(
-                "{} is not the root of a git repository. Run it from there, or set --root to it",
-                root.display()
-            ));
+            return Err(SiteError::NotRepositoryRoot {
+                root: root.to_owned(),
+            });
         }
         let listing = git(&real, &["ls-files", "-z", "-co", "--exclude-standard"])
-            .ok_or("git could not list the files of the repository")?;
+            .ok_or(SiteError::NotListed)?;
         let (mut files, mut folders) = (BTreeSet::new(), BTreeSet::from([String::new()]));
         for path in paths(&listing) {
             let on_disk = real.join(path);
@@ -93,14 +95,18 @@ impl Files {
     }
 
     /// Where the content of a listed file is. A link to a file git does not list is refused, because following it would publish that file.
-    pub(super) fn content(&self, path: &str) -> Result<PathBuf, String> {
-        let refused =
-            || format!("{path} is a link to a file outside what git lists, so it is not published");
+    pub(super) fn content(&self, path: &str) -> Result<PathBuf, SiteError> {
+        let refused = || SiteError::LinkOutside {
+            path: path.to_owned(),
+        };
         let real = self
             .root
             .join(path)
             .canonicalize()
-            .map_err(|e| format!("{path}: {e}"))?;
+            .map_err(|source| SiteError::Io {
+                path: path.to_owned(),
+                source,
+            })?;
         let inside = real.strip_prefix(&self.root).map_err(|_| refused())?;
         if inside.to_str().is_some_and(|p| self.is_file(p)) {
             Ok(real)
@@ -176,12 +182,13 @@ mod tests {
     #[test]
     fn only_the_root_of_a_repository_is_accepted() {
         let repo = git_repo(&[("docs/a.md", "")]);
-        let error = Files::of(&repo.root.join("docs")).unwrap_err();
+        let error = Files::of(&repo.root.join("docs")).unwrap_err().to_string();
         assert!(error.contains("is not the root"), "{error}");
         let plain = tempfile::tempdir().unwrap();
         assert!(
             Files::of(plain.path())
                 .unwrap_err()
+                .to_string()
                 .contains("is not the root")
         );
         assert!(Files::of(&repo.root.join("none")).is_err());
@@ -204,9 +211,12 @@ mod tests {
         symlink("docs", repo.root.join("guide")).unwrap();
         run_git(&repo.root, &["add", "-A"]);
         let files = Files::of(&repo.root).unwrap();
-        assert_eq!(files.content("CLAUDE.md"), Ok(repo.root.join("AGENTS.md")));
+        assert_eq!(
+            files.content("CLAUDE.md").unwrap(),
+            repo.root.join("AGENTS.md")
+        );
         for path in ["leak.md", "away.md"] {
-            let error = files.content(path).unwrap_err();
+            let error = files.content(path).unwrap_err().to_string();
             assert!(error.starts_with(&format!("{path} is a link")), "{error}");
         }
         assert!(files.is_folder("guide") && !files.is_file("guide"));

@@ -2,6 +2,7 @@
 
 use std::path::Path;
 
+use super::error::SiteError;
 use super::files::WRITTEN;
 use crate::guard::git;
 use crate::paths::resolve_inside;
@@ -25,20 +26,23 @@ pub(super) fn refusal(root: &Path) -> Option<String> {
 }
 
 /// Replaces what an earlier run wrote with `files`, each a path from the root with its content.
-pub(super) fn write(root: &Path, files: &[(String, Vec<u8>)]) -> Result<(), String> {
-    let failed = |path: &str, e: &dyn std::fmt::Display| format!("{path}: {e}");
+pub(super) fn write(root: &Path, files: &[(String, Vec<u8>)]) -> Result<(), SiteError> {
+    let failed = |path: &str, source| SiteError::Io {
+        path: path.to_owned(),
+        source,
+    };
     for folder in WRITTEN {
-        let path = resolve_inside(root, folder).map_err(|e| e.to_string())?;
+        let path = resolve_inside(root, folder).map_err(SiteError::Path)?;
         if path.exists() {
-            std::fs::remove_dir_all(&path).map_err(|e| failed(folder, &e))?;
+            std::fs::remove_dir_all(&path).map_err(|e| failed(folder, e))?;
         }
     }
     for (rel, content) in files {
-        let path = resolve_inside(root, rel).map_err(|e| e.to_string())?;
+        let path = resolve_inside(root, rel).map_err(SiteError::Path)?;
         if let Some(folder) = path.parent() {
-            std::fs::create_dir_all(folder).map_err(|e| failed(rel, &e))?;
+            std::fs::create_dir_all(folder).map_err(|e| failed(rel, e))?;
         }
-        std::fs::write(&path, content).map_err(|e| failed(rel, &e))?;
+        std::fs::write(&path, content).map_err(|e| failed(rel, e))?;
     }
     Ok(())
 }

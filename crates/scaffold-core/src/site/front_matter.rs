@@ -5,6 +5,8 @@ use serde_json::Value;
 
 use crate::equality::parse_yaml;
 
+use super::error::SiteError;
+
 /// The block of one page, and the text below it.
 #[derive(Debug, PartialEq, Eq)]
 pub(super) struct Page<'a> {
@@ -17,7 +19,7 @@ pub(super) struct Page<'a> {
 }
 
 /// Splits a page into its front matter and its body.
-pub(super) fn split(text: &str) -> Result<Page<'_>, String> {
+pub(super) fn split(text: &str) -> Result<Page<'_>, SiteError> {
     let Some((block, body)) = block_of(text) else {
         return Ok(Page {
             title: None,
@@ -26,14 +28,14 @@ pub(super) fn split(text: &str) -> Result<Page<'_>, String> {
             above: 0,
         });
     };
-    let title = match parse_yaml(block).map_err(|e| format!("the front matter is {e}"))? {
+    let title = match parse_yaml(block).map_err(SiteError::FrontMatter)? {
         Value::Null => None,
         Value::Object(keys) => match keys.get("title") {
             Some(Value::String(title)) => Some(title.trim().to_owned()),
             Some(Value::Number(number)) => Some(number.to_string()),
             _ => None,
         },
-        _ => return Err("the front matter is not a list of keys and values".to_owned()),
+        _ => return Err(SiteError::FrontMatterNotKeys),
     };
     Ok(Page {
         title: title.filter(|t| !t.is_empty()),
@@ -134,11 +136,13 @@ mod tests {
         assert!(
             split("---\na: [\n---\n")
                 .unwrap_err()
+                .to_string()
                 .contains("invalid YAML")
         );
         assert!(
             split("---\n- a\n---\n")
                 .unwrap_err()
+                .to_string()
                 .contains("not a list of keys")
         );
     }

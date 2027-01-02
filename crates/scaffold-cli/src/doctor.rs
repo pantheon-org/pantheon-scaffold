@@ -27,16 +27,14 @@ pub(super) fn run_doctor(
     let read = |expression: &str| {
         let wrapped =
             format!("new JsonRenderer {{ omitNullProperties = false }}.renderValue({expression})");
-        eval_expression_json(&path, &flags.root, &options, &wrapped).map_err(|e| e.to_string())
+        eval_expression_json(&path, &flags.root, &options, &wrapped).map_err(Box::from)
     };
     let inputs = Inputs {
         options: read("doctor.options"),
         builtins: read("doctor.builtins"),
         contract: eval_contract_json(&path, &flags.root, &options)
-            .map_err(|e| e.to_string())
-            .and_then(|json| {
-                scaffold_core::contract::parse_contract(&json).map_err(|e| e.to_string())
-            }),
+            .and_then(|json| scaffold_core::contract::parse_contract(&json))
+            .map_err(Box::from),
     };
     let shown = path
         .strip_prefix(&flags.root)

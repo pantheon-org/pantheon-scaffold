@@ -766,3 +766,16 @@ fn a_package_that_declares_the_settings_is_pointed_at_the_check() {
     contract.security_settings = Some(ALL);
     assert!(hint(&contract).unwrap().contains("settings check"));
 }
+
+#[test]
+fn a_gh_that_could_not_be_started_is_the_source() {
+    use std::error::Error;
+    let start = GhError::Start(std::io::Error::other("boom"));
+    assert_eq!(start.source().unwrap().to_string(), "boom");
+    let refused = GhError::Refused {
+        status: 404,
+        message: "gone".into(),
+    };
+    assert!(refused.source().is_none());
+    assert_eq!(refused.to_string(), "GitHub answered 404: gone");
+}

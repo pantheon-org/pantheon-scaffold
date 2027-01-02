@@ -80,15 +80,7 @@ pub struct Report {
     pub moved: std::collections::BTreeMap<String, String>,
 }
 
-#[derive(Debug, PartialEq, Eq)]
-pub struct MigrateError(pub String);
-
-impl std::fmt::Display for MigrateError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(&self.0)
-    }
-}
-impl std::error::Error for MigrateError {}
+pub use crate::migrate_error::{ChoiceError, MigrateError};
 
 impl Report {
     pub fn count(&self, class: Class) -> usize {
@@ -127,25 +119,22 @@ impl Report {
     ///
     /// # Errors
     /// Returns an error when `--keep` or `--overwrite` names a file that has not drifted, or a file is named by both.
-    pub fn resolve(&self, choices: &Choices) -> Result<Resolved, String> {
+    pub fn resolve(&self, choices: &Choices) -> Result<Resolved, ChoiceError> {
         let drifted: BTreeSet<&str> = self.drifted_paths().into_iter().collect();
         for (flag, paths) in [
             ("--keep", &choices.keep),
             ("--overwrite", &choices.overwrite),
         ] {
             if let Some(path) = paths.iter().find(|p| !drifted.contains(p.as_str())) {
-                return Err(format!(
-                    "{flag} {path}: that file has not drifted from the Builtins, so there is nothing to choose; the drifted files are: {}",
-                    if drifted.is_empty() {
-                        "none".to_owned()
-                    } else {
-                        drifted.iter().copied().collect::<Vec<_>>().join(", ")
-                    }
-                ));
+                return Err(ChoiceError::NotDrifted {
+                    flag,
+                    path: path.clone(),
+                    drifted: drifted.iter().map(|p| (*p).to_owned()).collect(),
+                });
             }
         }
         if let Some(path) = choices.keep.iter().find(|p| choices.overwrite.contains(p)) {
-            return Err(format!("{path} is named by both --keep and --overwrite"));
+            return Err(ChoiceError::Both { path: path.clone() });
         }
         let mut out = Resolved::default();
         for path in drifted {
@@ -263,15 +252,12 @@ fn candidates(root: &Path) -> Result<Vec<String>, MigrateError> {
         deep: bool,
         out: &mut Vec<String>,
     ) -> Result<(), MigrateError> {
-        let read =
-            std::fs::read_dir(dir).map_err(|e| MigrateError(format!("{}: {e}", dir.display())))?;
+        let read = std::fs::read_dir(dir).map_err(|e| MigrateError::walk(&dir.display(), e))?;
         for item in read {
-            let item = item.map_err(|e| MigrateError(format!("{}: {e}", dir.display())))?;
+            let item = item.map_err(|e| MigrateError::walk(&dir.display(), e))?;
             let name = item.file_name().to_string_lossy().into_owned();
             let rel = format!("{prefix}{name}");
-            let kind = item
-                .file_type()
-                .map_err(|e| MigrateError(format!("{rel}: {e}")))?;
+            let kind = item.file_type().map_err(|e| MigrateError::walk(&rel, e))?;
             if kind.is_dir() {
                 if deep || name == ".github" {
                     walk(&item.path(), &format!("{rel}/"), true, out)?;
@@ -294,8 +280,7 @@ fn candidates(root: &Path) -> Result<Vec<String>, MigrateError> {
 /// Returns an error when a contract path escapes the repository, a file's content cannot be rendered, or a candidate directory or file under `root` cannot be read.
 pub fn classify(contract: &Contract, root: &Path) -> Result<Report, MigrateError> {
     let mut entries = Vec::new();
-    let pending =
-        crate::path_moves::pending(contract, root).map_err(|e| MigrateError(e.to_string()))?;
+    let pending = crate::path_moves::pending(contract, root)?;
     let moved: std::collections::BTreeMap<String, String> = pending
         .moves
         .iter()
@@ -304,7 +289,7 @@ pub fn classify(contract: &Contract, root: &Path) -> Result<Report, MigrateError
     for file in &contract.files {
         // A file at a retired path is compared as the file it is about to become.
         let at = moved.get(&file.path).unwrap_or(&file.path);
-        let abs = resolve_inside(root, at).map_err(|e| MigrateError(e.to_string()))?;
+        let abs = resolve_inside(root, at)?;
         if file.class == FileClass::External {
             entries.push(entry(Class::External, &file.path));
             continue;
@@ -321,8 +306,7 @@ pub fn classify(contract: &Contract, root: &Path) -> Result<Report, MigrateError
             (None, _) => entry(Class::New, &file.path),
             (Some(_), FileClass::Seed) => entry(Class::SeedKept, &file.path),
             (Some(bytes), _) => {
-                let rendered =
-                    final_content(file, &contract.pins).map_err(|e| MigrateError(e.to_string()))?;
+                let rendered = final_content(file, &contract.pins)?;
                 compare(&file.path, &bytes, &rendered)
             }
         });
@@ -439,25 +423,22 @@ pub fn verbatim_presets_of(
         .into_iter()
         .filter(|e| keep.contains(&e.path))
     {
-        let abs = resolve_inside(root, report.held_at(&entry.path))
-            .map_err(|e| MigrateError(e.to_string()))?;
+        let abs = resolve_inside(root, report.held_at(&entry.path))?;
         let text = std::fs::read(&abs)
-            .map_err(|e| MigrateError(format!("{} cannot be read: {e}", entry.path)))
+            .map_err(|source| MigrateError::Unreadable {
+                path: entry.path.clone(),
+                source,
+            })
             .and_then(|bytes| {
-                String::from_utf8(bytes).map_err(|_| {
-                    MigrateError(format!(
-                        "{} cannot be kept as a Preset: it is not UTF-8 text",
-                        entry.path
-                    ))
+                String::from_utf8(bytes).map_err(|_| MigrateError::NotUtf8Preset {
+                    path: entry.path.clone(),
                 })
             })?;
         let base = stem(&entry.path);
         let path = std::iter::once(format!("presets/{base}.pkl"))
             .chain((2..100).map(|n| format!("presets/{base}-{n}.pkl")))
             .find(|path| !taken.contains(path) && !root.join(".scaffold").join(path).exists())
-            .ok_or_else(|| {
-                MigrateError(format!("{base}: there are too many Presets with this name"))
-            })?;
+            .ok_or_else(|| MigrateError::TooManyPresets { base: base.clone() })?;
         taken.insert(path.clone());
         out.push(PresetFile {
             text: preset_text(genfile_import, &entry.path, &text, &entry.differences),
@@ -637,10 +618,11 @@ mod tests {
             })
             .unwrap_err();
         assert!(
-            err.starts_with("--keep same.toml: that file has not drifted"),
+            err.to_string()
+                .starts_with("--keep same.toml: that file has not drifted"),
             "{err}"
         );
-        assert!(err.contains("a.toml, b.toml, c.toml"), "{err}");
+        assert!(err.to_string().contains("a.toml, b.toml, c.toml"), "{err}");
         let err = r
             .resolve(&Choices {
                 keep: names(&["a.toml"]),
@@ -648,7 +630,10 @@ mod tests {
                 bulk: None,
             })
             .unwrap_err();
-        assert_eq!(err, "a.toml is named by both --keep and --overwrite");
+        assert_eq!(
+            err.to_string(),
+            "a.toml is named by both --keep and --overwrite"
+        );
     }
 
     #[test]

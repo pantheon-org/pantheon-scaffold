@@ -156,8 +156,8 @@ impl Migration {
         };
         let resolved = match self.report.resolve(&choices) {
             Ok(resolved) => resolved,
-            Err(message) => {
-                io.complain(&message);
+            Err(e) => {
+                io.complain(&e.to_string());
                 return Ok(Some(EXIT_USAGE));
             }
         };

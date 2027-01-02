@@ -295,4 +295,18 @@ mod tests {
         );
         assert_eq!(deps.exec(&["sh", "-c", &script], folder.path()).unwrap(), 0);
     }
+
+    #[test]
+    fn a_wrapped_error_is_the_source() {
+        use std::error::Error;
+        let copy = PreviewError::Copy {
+            path: "a".into(),
+            source: std::io::Error::other("boom"),
+        };
+        assert_eq!(copy.to_string(), "a: boom");
+        assert_eq!(copy.source().unwrap().to_string(), "boom");
+        let render = PreviewError::Render(DepsError::NoCommand);
+        assert_eq!(render.source().unwrap().to_string(), "no command to run");
+        assert!(PreviewError::NotCommitted.source().is_none());
+    }
 }

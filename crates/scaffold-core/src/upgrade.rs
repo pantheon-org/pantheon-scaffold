@@ -2653,6 +2653,16 @@ mod tests {
                 .map_err(|e| e.to_string()),
             Err("gh attestation verify exited 4".to_owned())
         );
+        let killed = SystemDeps {
+            gh: script(dir.path(), "gh3", "kill -9 $$"),
+            ..SystemDeps::default()
+        };
+        assert_eq!(
+            killed
+                .verify_attestation(Path::new("f"), &ReleaseSigner::new("o/r", "v1.2.3"))
+                .map_err(|e| e.to_string()),
+            Err("gh attestation verify exited -1".to_owned())
+        );
         let missing = SystemDeps {
             gh: dir.path().join("nope").into_os_string(),
             ..SystemDeps::default()

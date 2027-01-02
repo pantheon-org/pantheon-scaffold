@@ -29,6 +29,27 @@ fn package() -> &'static Package {
     })
 }
 
+/// #659: once a version is released, a branch that still names it must build: these tests serve the package from a folder, so what
+/// github.com holds under that version is not what they test. 0.7.0 is published, and this tree differs from it.
+#[test]
+fn the_package_builds_at_a_version_that_is_already_published() {
+    let work = temp_dir();
+    let source = work.path().join("pkl");
+    let copied = Command::new("cp")
+        .arg("-R")
+        .arg(root().join("pkl"))
+        .arg(&source)
+        .status();
+    assert!(copied.is_ok_and(|s| s.success()), "the package is copied");
+    let project = source.join("PklProject");
+    let current = format!("version = \"{}\"", pkl_project_version());
+    let text = std::fs::read_to_string(&project).unwrap();
+    assert!(text.contains(&current), "PklProject names {current}");
+    std::fs::write(&project, text.replace(&current, "version = \"0.7.0\"")).unwrap();
+
+    build_package(&source, &work.path().join("out"));
+}
+
 fn uri() -> String {
     let v = pkl_project_version();
     format!(

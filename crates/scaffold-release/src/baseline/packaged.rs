@@ -278,8 +278,9 @@ fn compare_set(tree: &Path, work: &Path, set: &Set, out: &mut dyn Write) -> Resu
 fn run(tree: &Path, work: &Path, out: &mut dyn Write, err: &mut dyn Write) -> Result<bool, String> {
     let _ = std::fs::remove_dir_all(work);
     std::fs::create_dir_all(work).map_err(io_error(work))?;
+    // No publish check (#659): the package is served from `work`, so what github.com holds under this version is not compared.
     let build = Command::new("pkl")
-        .args(["project", "package"])
+        .args(["project", "package", "--skip-publish-check"])
         .arg(tree.join("pkl"))
         .arg("--output-path")
         .arg(work.join("pkg"))

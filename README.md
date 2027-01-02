@@ -24,6 +24,7 @@ The pages for people who adopt the scaffold are also a website, with a menu and 
 |---|---|
 | Adopt, upgrade or leave the scaffold | [docs/adopting.md](docs/adopting.md) |
 | Apply the repository rulesets (branch and tag protection) | [.github/rulesets/README.md](.github/rulesets/README.md) |
+| Set up the `estate` GitHub Project, the board for the consumer census work | [docs/estate-project.md](docs/estate-project.md) |
 | Compare a repository's GitHub security settings with the ones it asks for, and turn on what is missing (`settings`) | [docs/adopting.md](docs/adopting.md#the-github-security-settings), the decision in [ADR-0096](docs/adr/0096-compare-and-turn-on-security-settings-with-the-persons-own-gh-sign-in.md) |
 | Start a new project under the scaffold (`init`) | [docs/init.md](docs/init.md) |
 | See what an existing project would change (`migrate`, in release 0.1.8 and later) | [docs/migrate.md](docs/migrate.md) |

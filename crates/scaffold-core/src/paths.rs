@@ -16,15 +16,76 @@ macro_rules! workflow_path {
     };
 }
 
-#[derive(Debug, PartialEq, Eq)]
-pub struct PathError(pub String);
+/// Why a path is not one the runner will touch.
+#[derive(Debug)]
+#[non_exhaustive]
+pub enum PathError {
+    /// The path is empty or holds a null byte.
+    Invalid { path: String },
+    /// The path is absolute or starts with `~`.
+    Absolute { path: String },
+    /// The path holds a backslash.
+    Backslash { path: String },
+    /// The path climbs out of the repository with `..`.
+    Escapes { path: String },
+    /// The repository root cannot be read.
+    Root {
+        root: PathBuf,
+        source: std::io::Error,
+    },
+    /// The path is a symlink to somewhere outside the repository.
+    SymlinkOutside { path: String },
+    /// A folder on the way is a symlink to somewhere outside the repository.
+    OutsideThroughSymlink { path: String },
+    /// Paths that differ only by case, one sentence each.
+    CaseCollisions(Vec<String>),
+    /// The root is not a directory.
+    NotADirectory { root: PathBuf },
+}
 
 impl std::fmt::Display for PathError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(&self.0)
+        match self {
+            Self::Invalid { path } => {
+                let quoted = serde_json::to_string(path).expect("a string serialises");
+                write!(f, "{quoted}: empty or invalid path")
+            }
+            Self::Absolute { path } => write!(f, "{path}: absolute paths are not allowed"),
+            Self::Backslash { path } => write!(f, "{path}: backslashes are not allowed"),
+            Self::Escapes { path } => write!(f, "{path}: escapes the repository"),
+            Self::Root { root, source } => write!(
+                f,
+                "the repository root cannot be read: {}: {source}",
+                root.display()
+            ),
+            Self::SymlinkOutside { path } => {
+                write!(f, "{path}: is a symlink that points outside the repository")
+            }
+            Self::OutsideThroughSymlink { path } => write!(
+                f,
+                "{path}: resolves outside the repository through a symlink"
+            ),
+            Self::CaseCollisions(collisions) => f.write_str(&collisions.join("; ")),
+            Self::NotADirectory { root } => write!(f, "{}: not a directory", root.display()),
+        }
     }
 }
-impl std::error::Error for PathError {}
+
+impl std::error::Error for PathError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Root { source, .. } => Some(source),
+            Self::Invalid { .. }
+            | Self::Absolute { .. }
+            | Self::Backslash { .. }
+            | Self::Escapes { .. }
+            | Self::SymlinkOutside { .. }
+            | Self::OutsideThroughSymlink { .. }
+            | Self::CaseCollisions(_)
+            | Self::NotADirectory { .. } => None,
+        }
+    }
+}
 
 /// Collapses `.`, `..` and repeated slashes without touching the file system, like Node's `path.normalize`. A `..` with
 /// nothing before it is kept.
@@ -73,32 +134,24 @@ fn real_target(path: &Path) -> PathBuf {
 ///
 /// # Errors
 /// Returns an error when the path is empty, contains a null byte or a backslash, is absolute or starts with `~`, escapes the repository, the root cannot be canonicalised, or the path resolves outside the root through a symlink.
-///
-/// # Panics
-/// Panics if the path cannot be serialised for the error message, which cannot happen for a string.
 pub fn resolve_inside(root: &Path, rel: &str) -> Result<PathBuf, PathError> {
-    let fail = |message: String| Err(PathError(message));
+    let path = || rel.to_owned();
     if rel.is_empty() || rel.contains('\0') {
-        return fail(format!(
-            "{}: empty or invalid path",
-            serde_json::to_string(rel).expect("a string serialises")
-        ));
+        return Err(PathError::Invalid { path: path() });
     }
     if rel.starts_with('/') || rel.starts_with('~') {
-        return fail(format!("{rel}: absolute paths are not allowed"));
+        return Err(PathError::Absolute { path: path() });
     }
     if rel.contains('\\') {
-        return fail(format!("{rel}: backslashes are not allowed"));
+        return Err(PathError::Backslash { path: path() });
     }
     let clean = normalise(Path::new(rel));
     if clean.iter().any(|part| part == "..") {
-        return fail(format!("{rel}: escapes the repository"));
+        return Err(PathError::Escapes { path: path() });
     }
-    let root_real = root.canonicalize().map_err(|e| {
-        PathError(format!(
-            "the repository root cannot be read: {}: {e}",
-            root.display()
-        ))
+    let root_real = root.canonicalize().map_err(|source| PathError::Root {
+        root: root.to_owned(),
+        source,
     })?;
     let mut abs = root_real.clone();
     abs.extend(&clean);
@@ -111,10 +164,10 @@ pub fn resolve_inside(root: &Path, rel: &str) -> Result<PathBuf, PathError> {
         }
     }
     if !real_target(&probe).starts_with(&root_real) {
-        return fail(if is_link(&probe) && probe == abs {
-            format!("{rel}: is a symlink that points outside the repository")
+        return Err(if is_link(&probe) && probe == abs {
+            PathError::SymlinkOutside { path: path() }
         } else {
-            format!("{rel}: resolves outside the repository through a symlink")
+            PathError::OutsideThroughSymlink { path: path() }
         });
     }
     Ok(abs)
@@ -290,5 +343,18 @@ mod tests {
     #[test]
     fn identical_paths_are_not_a_case_collision() {
         assert!(find_case_collisions(&["a", "a"]).is_empty());
+    }
+
+    #[test]
+    fn an_error_keeps_the_cause_it_has_as_its_source() {
+        use std::error::Error as _;
+        let missing = tempfile::tempdir().unwrap().path().join("gone");
+        let error = resolve_inside(&missing, "a").unwrap_err();
+        assert!(matches!(error, PathError::Root { .. }), "{error:?}");
+        assert!(error.source().unwrap().is::<std::io::Error>());
+        let escapes = PathError::Escapes {
+            path: "..".to_owned(),
+        };
+        assert!(escapes.source().is_none());
     }
 }

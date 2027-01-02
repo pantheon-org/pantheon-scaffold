@@ -234,17 +234,17 @@ pub struct UpgradeReport {
 
 impl From<PinError> for UpgradeError {
     fn from(e: PinError) -> Self {
-        Self(e.0)
+        Self(e.to_string())
     }
 }
 impl From<LockError> for UpgradeError {
     fn from(e: LockError) -> Self {
-        Self(e.0)
+        Self(e.to_string())
     }
 }
 impl From<ManifestError> for UpgradeError {
     fn from(e: ManifestError) -> Self {
-        Self(e.0)
+        Self(e.to_string())
     }
 }
 

@@ -37,15 +37,108 @@ pub struct Manifest {
     pub presets: BTreeMap<String, String>,
 }
 
-#[derive(Debug, PartialEq, Eq)]
-pub struct ManifestError(pub String);
+/// Why there is no usable manifest.
+#[derive(Debug)]
+#[non_exhaustive]
+pub enum ManifestError {
+    /// A manifest file is there and cannot be used.
+    Unusable {
+        /// The manifest file, relative to the root.
+        file: &'static str,
+        problem: ManifestProblem,
+    },
+    /// Both places hold a manifest.
+    Two,
+    /// Neither place holds a manifest, where one is needed.
+    Missing,
+}
+
+/// What is wrong with a manifest file.
+#[derive(Debug)]
+#[non_exhaustive]
+pub enum ManifestProblem {
+    /// The file could not be read.
+    Read(std::io::Error),
+    /// The text is not JSON.
+    NotJson(serde_json::Error),
+    /// A `manifestVersion` this runner does not support, or none.
+    Version(Option<serde_json::Value>),
+    /// No `files` map.
+    NoFiles,
+    /// A `packageVersion` that is not text.
+    PackageVersion,
+    /// A Preset whose hash is not text.
+    PresetHash(String),
+    /// A `presets` map that is not an object.
+    PresetsShape,
+    /// A file whose entry is not an entry.
+    Entry {
+        path: String,
+        source: serde_json::Error,
+    },
+}
 
 impl std::fmt::Display for ManifestError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(&self.0)
+        match self {
+            Self::Unusable { file, problem } => write!(f, "{file} {problem}"),
+            Self::Two => write!(
+                f,
+                "{MANIFEST_PATH} and {OLD_MANIFEST_PATH} are both manifests: keep one and delete the other"
+            ),
+            Self::Missing => write!(
+                f,
+                "no manifest found ({MANIFEST_PATH} or {OLD_MANIFEST_PATH}), there is nothing to detach"
+            ),
+        }
     }
 }
-impl std::error::Error for ManifestError {}
+
+impl std::fmt::Display for ManifestProblem {
+    /// Reads after the name of the file.
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Read(cause) => write!(f, "could not be read: {cause}"),
+            Self::NotJson(_) => {
+                f.write_str("is not valid JSON (a merge conflict? run with --repair)")
+            }
+            Self::Version(found) => {
+                let shown = found
+                    .as_ref()
+                    .map_or_else(|| "undefined".to_owned(), ToString::to_string);
+                write!(
+                    f,
+                    "has manifestVersion {shown}, this runner supports {MANIFEST_VERSION}"
+                )
+            }
+            Self::NoFiles => f.write_str("has no files map"),
+            Self::PackageVersion => f.write_str("has a packageVersion that is not text"),
+            Self::PresetHash(path) => {
+                write!(f, "has a hash for preset {path:?} that is not text")
+            }
+            Self::PresetsShape => f.write_str("has a presets map that is not an object"),
+            Self::Entry { path, .. } => write!(f, "has an invalid entry for {path:?}"),
+        }
+    }
+}
+
+impl std::error::Error for ManifestError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Unusable { problem, .. } => match problem {
+                ManifestProblem::Read(cause) => Some(cause),
+                ManifestProblem::NotJson(cause) => Some(cause),
+                ManifestProblem::Entry { source, .. } => Some(source),
+                ManifestProblem::Version(_)
+                | ManifestProblem::NoFiles
+                | ManifestProblem::PackageVersion
+                | ManifestProblem::PresetHash(_)
+                | ManifestProblem::PresetsShape => None,
+            },
+            Self::Two | Self::Missing => None,
+        }
+    }
+}
 
 impl Manifest {
     pub fn empty() -> Self {
@@ -125,11 +218,11 @@ pub fn serialise_manifest(m: &Manifest) -> String {
     text
 }
 
-fn fail<T>(message: impl AsRef<str>) -> Result<T, ManifestError> {
-    Err(ManifestError(format!(
-        "{MANIFEST_PATH} {}",
-        message.as_ref()
-    )))
+fn fail<T>(problem: ManifestProblem) -> Result<T, ManifestError> {
+    Err(ManifestError::Unusable {
+        file: MANIFEST_PATH,
+        problem,
+    })
 }
 
 /// Reads the text of a manifest. The checks run in the TypeScript runner's order, so the first problem reported is the
@@ -140,23 +233,21 @@ fn fail<T>(message: impl AsRef<str>) -> Result<T, ManifestError> {
 /// Returns an error when the text is not valid JSON, has an unsupported `manifestVersion`, has no files map, has a `packageVersion` or presets map of the wrong shape, or has an invalid entry for a file.
 pub fn parse_manifest(text: &str) -> Result<Manifest, ManifestError> {
     use serde_json::Value;
-    let Ok(parsed) = serde_json::from_str::<Value>(text) else {
-        return fail("is not valid JSON (a merge conflict? run with --repair)");
+    let parsed = match serde_json::from_str::<Value>(text) {
+        Ok(parsed) => parsed,
+        Err(e) => return fail(ManifestProblem::NotJson(e)),
     };
     let version = parsed.get("manifestVersion");
     if !version.is_some_and(|v| v.as_f64() == Some(f64::from(MANIFEST_VERSION))) {
-        let shown = version.map_or_else(|| "undefined".to_owned(), Value::to_string);
-        return fail(format!(
-            "has manifestVersion {shown}, this runner supports {MANIFEST_VERSION}"
-        ));
+        return fail(ManifestProblem::Version(version.cloned()));
     }
     let Some(Value::Object(files)) = parsed.get("files") else {
-        return fail("has no files map");
+        return fail(ManifestProblem::NoFiles);
     };
     let package_version = match parsed.get("packageVersion") {
         None => None,
         Some(Value::String(v)) => Some(v.clone()),
-        Some(_) => return fail("has a packageVersion that is not text"),
+        Some(_) => return fail(ManifestProblem::PackageVersion),
     };
     let presets = match parsed.get("presets") {
         None => BTreeMap::new(),
@@ -164,19 +255,24 @@ pub fn parse_manifest(text: &str) -> Result<Manifest, ManifestError> {
             let mut presets = BTreeMap::new();
             for (path, hash) in map {
                 let Value::String(hash) = hash else {
-                    return fail(format!("has a hash for preset {path:?} that is not text"));
+                    return fail(ManifestProblem::PresetHash(path.clone()));
                 };
                 presets.insert(path.clone(), hash.clone());
             }
             presets
         }
-        Some(_) => return fail("has a presets map that is not an object"),
+        Some(_) => return fail(ManifestProblem::PresetsShape),
     };
     let mut entries = BTreeMap::new();
     for (path, value) in files {
         match serde_json::from_value::<ManifestEntry>(value.clone()) {
             Ok(entry) => entries.insert(path.clone(), entry),
-            Err(_) => return fail(format!("has an invalid entry for {path:?}")),
+            Err(source) => {
+                return fail(ManifestProblem::Entry {
+                    path: path.clone(),
+                    source,
+                });
+            }
         };
     }
     Ok(Manifest {
@@ -195,9 +291,7 @@ pub fn find_manifest(root: &Path) -> Result<Option<&'static str>, ManifestError>
         root.join(MANIFEST_PATH).exists(),
         root.join(OLD_MANIFEST_PATH).exists(),
     ) {
-        (true, true) => Err(ManifestError(format!(
-            "{MANIFEST_PATH} and {OLD_MANIFEST_PATH} are both manifests: keep one and delete the other"
-        ))),
+        (true, true) => Err(ManifestError::Two),
         (true, false) => Ok(Some(MANIFEST_PATH)),
         (false, true) => Ok(Some(OLD_MANIFEST_PATH)),
         (false, false) => Ok(None),
@@ -214,16 +308,19 @@ pub fn read_manifest(root: &Path) -> Result<Manifest, ManifestError> {
     };
     let parsed = match std::fs::read_to_string(root.join(found)) {
         Ok(text) => parse_manifest(&text),
-        Err(e) => fail(format!("could not be read: {e}")),
+        Err(e) => fail(ManifestProblem::Read(e)),
     };
     parsed.map_err(|error| named(found, error))
 }
 
 /// An error of `parse_manifest`, which names `.scaffold/manifest.json`, named after the file it came from.
-fn named(path: &str, error: ManifestError) -> ManifestError {
-    match error.0.strip_prefix(MANIFEST_PATH) {
-        Some(rest) => ManifestError(format!("{path}{rest}")),
-        None => error,
+fn named(path: &'static str, error: ManifestError) -> ManifestError {
+    match error {
+        ManifestError::Unusable { problem, .. } => ManifestError::Unusable {
+            file: path,
+            problem,
+        },
+        other @ (ManifestError::Two | ManifestError::Missing) => other,
     }
 }
 
@@ -440,11 +537,11 @@ mod tests {
         for path in [MANIFEST_PATH, OLD_MANIFEST_PATH] {
             let dir = tempfile::tempdir().unwrap();
             write_at(dir.path(), path, &m);
-            assert_eq!(find_manifest(dir.path()), Ok(Some(path)), "{path}");
+            assert_eq!(find_manifest(dir.path()).unwrap(), Some(path), "{path}");
             assert_eq!(read_manifest(dir.path()).unwrap(), m, "{path}");
         }
         let none = tempfile::tempdir().unwrap();
-        assert_eq!(find_manifest(none.path()), Ok(None));
+        assert_eq!(find_manifest(none.path()).unwrap(), None);
     }
 
     #[test]
@@ -469,5 +566,22 @@ mod tests {
                 format!("{path} is not valid JSON (a merge conflict? run with --repair)")
             );
         }
+    }
+
+    #[test]
+    fn an_error_keeps_the_cause_it_has_as_its_source() {
+        use std::error::Error as _;
+        let not_json = parse_manifest("{").unwrap_err();
+        assert!(not_json.source().unwrap().is::<serde_json::Error>());
+        let entry = parse_manifest(r#"{"manifestVersion":1,"files":{"a":1}}"#).unwrap_err();
+        assert!(entry.source().unwrap().is::<serde_json::Error>(), "{entry}");
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(dir.path().join(MANIFEST_PATH)).unwrap();
+        let unreadable = read_manifest(dir.path()).unwrap_err();
+        assert!(
+            unreadable.source().unwrap().is::<std::io::Error>(),
+            "{unreadable}"
+        );
+        assert!(ManifestError::Two.source().is_none());
     }
 }

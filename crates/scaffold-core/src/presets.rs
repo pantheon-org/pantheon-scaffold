@@ -8,15 +8,46 @@ use std::path::Path;
 
 use crate::manifest::sha256;
 
-#[derive(Debug, PartialEq, Eq)]
-pub struct PresetError(pub String);
+/// Why the Presets of a repository could not be used.
+#[derive(Debug)]
+#[non_exhaustive]
+pub enum PresetError {
+    /// A listed Preset file is not there.
+    Missing { path: String, config: String },
+    /// A listed Preset file could not be read as text.
+    Read {
+        path: String,
+        source: std::io::Error,
+    },
+    /// The root holds both Presets directories.
+    TwoDirectories,
+}
 
 impl std::fmt::Display for PresetError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(&self.0)
+        match self {
+            Self::Missing { path, config } => write!(
+                f,
+                "preset {path} is listed by {config} but the file does not exist"
+            ),
+            Self::Read { path, source } => {
+                write!(f, "preset {path} could not be read: {source}")
+            }
+            Self::TwoDirectories => f.write_str(
+                "presets/ and .scaffold/presets/ are both Presets directories: keep the Presets in .scaffold/presets/ and delete presets/",
+            ),
+        }
     }
 }
-impl std::error::Error for PresetError {}
+
+impl std::error::Error for PresetError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Read { source, .. } => Some(source),
+            Self::Missing { .. } | Self::TwoDirectories => None,
+        }
+    }
+}
 
 /// The hash of every listed Preset, by path. A listed file that is not there, or cannot be read as text, is an error naming the
 /// config that listed it.
@@ -32,12 +63,15 @@ pub fn read_listed(
     for path in listed {
         let full = config_dir.join(path);
         if !full.is_file() {
-            return Err(PresetError(format!(
-                "preset {path} is listed by {config_name} but the file does not exist"
-            )));
+            return Err(PresetError::Missing {
+                path: path.clone(),
+                config: config_name.to_owned(),
+            });
         }
-        let text = std::fs::read_to_string(&full)
-            .map_err(|e| PresetError(format!("preset {path} could not be read: {e}")))?;
+        let text = std::fs::read_to_string(&full).map_err(|source| PresetError::Read {
+            path: path.clone(),
+            source,
+        })?;
         hashes.insert(path.clone(), sha256(&text));
     }
     Ok(hashes)
@@ -64,10 +98,7 @@ pub fn files(config_dir: &Path) -> Vec<String> {
 /// Returns an error naming both directories when both are present in `root`.
 pub fn refuse_two_directories(root: &Path) -> Result<(), PresetError> {
     if DIRECTORIES.iter().all(|d| root.join(d).is_dir()) {
-        return Err(PresetError(
-            "presets/ and .scaffold/presets/ are both Presets directories: keep the Presets in .scaffold/presets/ and delete presets/"
-                .to_owned(),
-        ));
+        return Err(PresetError::TwoDirectories);
     }
     Ok(())
 }
@@ -401,12 +432,11 @@ mod tests {
         let d = dir();
         put(d.path(), "presets/a.pkl", "x");
         std::fs::create_dir_all(d.path().join(".scaffold/presets")).unwrap();
+        let error = refuse_two_directories(d.path()).unwrap_err();
+        assert!(matches!(error, PresetError::TwoDirectories), "{error:?}");
         assert_eq!(
-            refuse_two_directories(d.path()),
-            Err(PresetError(
-                "presets/ and .scaffold/presets/ are both Presets directories: keep the Presets in .scaffold/presets/ and delete presets/"
-                    .to_owned()
-            ))
+            error.to_string(),
+            "presets/ and .scaffold/presets/ are both Presets directories: keep the Presets in .scaffold/presets/ and delete presets/"
         );
     }
 
@@ -417,7 +447,7 @@ mod tests {
             for path in present {
                 put(d.path(), path, "x");
             }
-            assert_eq!(refuse_two_directories(d.path()), Ok(()), "{present:?}");
+            assert!(refuse_two_directories(d.path()).is_ok(), "{present:?}");
         }
     }
 
@@ -426,7 +456,7 @@ mod tests {
         let d = dir();
         put(d.path(), "presets", "not a folder");
         std::fs::create_dir_all(d.path().join(".scaffold/presets")).unwrap();
-        assert_eq!(refuse_two_directories(d.path()), Ok(()));
+        assert!(refuse_two_directories(d.path()).is_ok());
     }
 
     #[test]
@@ -456,5 +486,17 @@ mod tests {
         let current = map(&[("presets/new.pkl", "2")]);
         assert!(changed(&recorded, &current).is_empty());
         assert!(changed(&BTreeMap::new(), &current).is_empty());
+    }
+
+    #[test]
+    fn an_error_keeps_the_cause_it_has_as_its_source() {
+        use std::error::Error as _;
+        let read = PresetError::Read {
+            path: "a.pkl".to_owned(),
+            source: std::io::Error::other("denied"),
+        };
+        assert_eq!(read.source().unwrap().to_string(), "denied");
+        assert_eq!(read.to_string(), "preset a.pkl could not be read: denied");
+        assert!(PresetError::TwoDirectories.source().is_none());
     }
 }

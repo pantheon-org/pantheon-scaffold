@@ -413,6 +413,25 @@ fn the_pr_agent_settings_carry_the_review_instructions_and_the_ignore_list() {
 }
 
 #[test]
+fn pr_agent_is_not_told_to_report_an_expect_that_names_an_invariant() {
+    let plain = settings(&render(&[], ""));
+    let instructions = plain["pr_reviewer"]["extra_instructions"]
+        .as_str()
+        .expect("the review instructions");
+    let words = instructions
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    assert!(
+        words.contains(
+            "An expect whose message names an invariant the code guarantees is not a finding; \
+             one that input, a file or a command can reach is."
+        ),
+        "{instructions}"
+    );
+}
+
+#[test]
 fn the_providers_are_checked() {
     let refused = |extra: String, needle: &str| {
         let message = error(&extra);

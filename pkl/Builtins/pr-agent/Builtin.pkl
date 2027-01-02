@@ -201,7 +201,7 @@ function workflow(opts: Config.Options): Workflows.Workflow = new {
 /// The files of this builtin that `parameterisedFiles()` renders: `.pr_agent.toml`, with the review instructions that `.coderabbit.yaml` carries,
 /// and the skill folder in its ignore list only when `skills` is on (audit-skill covers it).
 function parameterisedFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
-  let (rustInstructions = if (opts.ecosystem == "rust") "\n      In crates/**/*.rs, flag unwrap/expect/panic in non-test code, unchecked indexing, and\n      public API changes without matching docs or tests." else "")
+  let (rustInstructions = if (opts.ecosystem == "rust") "\n      In crates/**/*.rs, flag unwrap/expect/panic in non-test code, unchecked indexing, and\n      public API changes without matching docs or tests. An expect whose message names an invariant the\n      code guarantees is not a finding; one that input, a file or a command can reach is." else "")
   new {
   [".pr_agent.toml"] = new GenFiles.GenFile {
     content = """

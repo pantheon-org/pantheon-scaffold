@@ -134,7 +134,7 @@ entries:
       versioned, reviewed at a commit, or checked by CI, which is what every
       other record here is held to. Creating one needs the `project` token
       scope, which no job in this repository carries. The runbook that makes
-      creating it cheap when it is worth it is #318.
+      creating it cheap when it is worth it is docs/estate-project.md (#318).
     decided: "2026-12-14"
     status: active
     reopen_if: >-

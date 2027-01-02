@@ -436,7 +436,7 @@ pub fn upgrade(
         .as_ref()
         .map(|c| Undo::plan(c, root, to))
         .transpose()
-        .map_err(UpgradeError)?;
+        .map_err(|e| UpgradeError(e.to_string()))?;
     let mut changes: Vec<String> = back.iter().flat_map(Undo::lines).collect();
     changes.push(format!(
         "{config}: {from} -> {to}, checksum {}...{imports_note}",
@@ -484,7 +484,7 @@ pub fn upgrade(
     let outcome = back
         .as_ref()
         .map_or(Ok(()), |b| b.make(root))
-        .map_err(UpgradeError)
+        .map_err(|e| UpgradeError(e.to_string()))
         .and_then(|()| {
             move_pins_and_refresh_mise(root, config, to, &checksum, &moves, &unset, deps)
         });

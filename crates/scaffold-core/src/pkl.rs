@@ -7,6 +7,100 @@ use std::time::Duration;
 
 use crate::contract::ContractError;
 
+/// Why pkl gave no document.
+#[derive(Debug)]
+#[non_exhaustive]
+pub enum PklError {
+    /// The folder pkl would run in is not a directory.
+    NotADirectory { cwd: std::path::PathBuf },
+    /// There is no pkl to run.
+    NotFound { binary: String },
+    /// pkl is there and could not be started.
+    Start {
+        binary: String,
+        source: std::io::Error,
+    },
+    /// The run took too long.
+    Timeout { after: Duration },
+    /// The run could not be waited for.
+    Wait {
+        binary: String,
+        source: std::io::Error,
+    },
+    /// pkl succeeded and did not print JSON.
+    NotJson(serde_json::Error),
+    /// pkl failed.
+    Eval {
+        /// What to say first where the package needs a newer runner.
+        upgrade: Option<String>,
+        code: i32,
+        attempts: u32,
+        /// Whether the failure was one of fetching the package.
+        fetch: bool,
+        stderr: String,
+    },
+}
+
+impl std::fmt::Display for PklError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::NotADirectory { cwd } => write!(
+                f,
+                "{}: not a directory, so pkl cannot run there",
+                cwd.display()
+            ),
+            Self::NotFound { binary } => write!(
+                f,
+                "{binary} was not found: install the pinned pkl with mise"
+            ),
+            Self::Start { binary, source } => write!(f, "could not start {binary}: {source}"),
+            Self::Timeout { after } => write!(
+                f,
+                "pkl eval timed out after {} seconds",
+                after.as_secs_f64()
+            ),
+            Self::Wait { binary, source } => write!(f, "could not wait for {binary}: {source}"),
+            Self::NotJson(_) => f.write_str("pkl eval did not print JSON"),
+            Self::Eval {
+                upgrade,
+                code,
+                attempts,
+                fetch,
+                stderr,
+            } => {
+                if let Some(upgrade) = upgrade {
+                    writeln!(f, "{upgrade}")?;
+                }
+                write!(f, "pkl eval failed (exit {code})")?;
+                if *attempts > 1 {
+                    write!(f, " after {attempts} attempts")?;
+                }
+                let closed = if *fetch { ", failing closed" } else { "" };
+                write!(f, "{closed}:\n{stderr}")
+            }
+        }
+    }
+}
+
+impl std::error::Error for PklError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Start { source, .. } | Self::Wait { source, .. } => Some(source),
+            Self::NotJson(cause) => Some(cause),
+            Self::NotADirectory { .. }
+            | Self::NotFound { .. }
+            | Self::Timeout { .. }
+            | Self::Eval { .. } => None,
+        }
+    }
+}
+
+impl From<PklError> for ContractError {
+    fn from(e: PklError) -> Self {
+        Self::Pkl(e)
+    }
+}
+
 /// Flags that restrict what the consumer's scaffold.pkl may load or read.
 pub const ALLOWED_MODULES: &str = "pkl:,file:,package:,projectpackage:";
 // package: lets a package module read its own assets, https: lets pkl download the package.
@@ -164,10 +258,10 @@ fn once(
     use std::process::{Command, Stdio};
 
     if !cwd.is_dir() {
-        return Err(ContractError(format!(
-            "{}: not a directory, so pkl cannot run there",
-            cwd.display()
-        )));
+        return Err(PklError::NotADirectory {
+            cwd: cwd.to_owned(),
+        }
+        .into());
     }
     let mut command = Command::new(&opts.binary);
     command.args(["eval", "-f", "json"]);
@@ -212,12 +306,13 @@ fn once(
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
     let binary = opts.binary.to_string_lossy();
-    let mut child = spawn(&mut command).map_err(|e| {
-        ContractError(if e.kind() == std::io::ErrorKind::NotFound {
-            format!("{binary} was not found: install the pinned pkl with mise")
+    let mut child = spawn(&mut command).map_err(|source| {
+        let binary = binary.to_string();
+        if source.kind() == std::io::ErrorKind::NotFound {
+            PklError::NotFound { binary }
         } else {
-            format!("could not start {binary}: {e}")
-        })
+            PklError::Start { binary, source }
+        }
     })?;
     let read = |mut pipe: Box<dyn Read + Send>| {
         std::thread::spawn(move || {
@@ -236,13 +331,19 @@ fn once(
                 // The reader threads are left to end on their own: a grandchild can hold the pipes open.
                 let _ = child.kill();
                 let _ = child.wait();
-                return Err(ContractError(format!(
-                    "pkl eval timed out after {} seconds",
-                    opts.timeout.as_secs_f64()
-                )));
+                return Err(PklError::Timeout {
+                    after: opts.timeout,
+                }
+                .into());
             }
             Ok(None) => std::thread::sleep(Duration::from_millis(10)),
-            Err(e) => return Err(ContractError(format!("could not wait for {binary}: {e}"))),
+            Err(source) => {
+                return Err(PklError::Wait {
+                    binary: binary.to_string(),
+                    source,
+                }
+                .into());
+            }
         }
     };
     Ok(Run {
@@ -262,7 +363,7 @@ pub fn eval_contract_json(
     opts: &EvalOptions,
 ) -> Result<serde_json::Value, ContractError> {
     let out = eval_text(config, cwd, opts, None)?;
-    serde_json::from_str(&out).map_err(|_| ContractError("pkl eval did not print JSON".to_owned()))
+    serde_json::from_str(&out).map_err(|e| PklError::NotJson(e).into())
 }
 
 /// The value of one expression of the config, as JSON. The expression is the runner's own, never the consumer's: `pkl eval -x`
@@ -278,7 +379,7 @@ pub fn eval_expression_json(
     expression: &str,
 ) -> Result<serde_json::Value, ContractError> {
     let out = eval_text(config, cwd, opts, Some(expression))?;
-    serde_json::from_str(&out).map_err(|_| ContractError("pkl eval did not print JSON".to_owned()))
+    serde_json::from_str(&out).map_err(|e| PklError::NotJson(e).into())
 }
 
 /// What pkl printed for the config, or for `expression` of it, retrying only a failed fetch.
@@ -296,27 +397,24 @@ fn eval_text(
         }
         let fetch = looks_like_fetch_failure(&run.err);
         if !fetch || attempt == attempts {
-            let tries = if attempt > 1 {
-                format!(" after {attempt} attempts")
-            } else {
-                String::new()
-            };
-            let closed = if fetch { ", failing closed" } else { "" };
-            let failed = format!(
-                "pkl eval failed (exit {}){tries}{closed}:\n{}",
-                run.code,
-                run.err.trim()
-            );
             // A package that needs a newer runner can fail inside pkl (a resource this runner does not allow, say) before
             // preflight sees `requires.runner`. A fetch failure is left alone: the package itself could not be loaded.
-            if !fetch
+            let upgrade = if !fetch
                 && let Some(runner) = &opts.runner_version
                 && let Some(need) = required_runner(config, cwd, opts)
-                && let Some(upgrade) = crate::preflight::older_runner(runner, &need)
             {
-                return Err(ContractError(format!("{upgrade}\n{failed}")));
+                crate::preflight::older_runner(runner, &need)
+            } else {
+                None
+            };
+            return Err(PklError::Eval {
+                upgrade,
+                code: run.code,
+                attempts: attempt,
+                fetch,
+                stderr: run.err.trim().to_owned(),
             }
-            return Err(ContractError(failed));
+            .into());
         }
         std::thread::sleep(opts.delay);
     }
@@ -949,5 +1047,29 @@ mod tests {
             std::fs::read_to_string(log).unwrap().trim(),
             "eval -f json --cache-dir /cache --allowed-modules pkl:,file:,package:,projectpackage: --allowed-resources package:,projectpackage:,https:,^prop:(scaffold|pkl)\\. -p scaffold.coderabbitYaml=false -p scaffold.renovateConfig= -p scaffold.workflowFiles= conf.pkl"
         );
+    }
+
+    #[test]
+    fn an_error_keeps_the_cause_it_has_as_its_source() {
+        use std::error::Error as _;
+        let denied = || std::io::Error::other("denied");
+        let start = PklError::Start {
+            binary: "pkl".to_owned(),
+            source: denied(),
+        };
+        assert_eq!(start.to_string(), "could not start pkl: denied");
+        assert_eq!(start.source().unwrap().to_string(), "denied");
+        let wait = PklError::Wait {
+            binary: "pkl".to_owned(),
+            source: denied(),
+        };
+        assert_eq!(wait.to_string(), "could not wait for pkl: denied");
+        assert_eq!(wait.source().unwrap().to_string(), "denied");
+        let json = PklError::NotJson(serde_json::from_str::<u8>("x").expect_err("not a number"));
+        assert!(json.source().unwrap().is::<serde_json::Error>());
+        let timeout = PklError::Timeout {
+            after: Duration::from_secs(2),
+        };
+        assert!(timeout.source().is_none());
     }
 }

@@ -1,6 +1,9 @@
 //! The contract: the one JSON document the pkl package renders and the runner reads.
 
 use crate::paths::WORKFLOWS_PREFIX;
+use crate::pkl::PklError;
+use crate::semver::NotAVersion;
+use crate::versions::VersionCommentError;
 use serde::{Deserialize, Serialize};
 
 pub const SUPPORTED_SCHEMA_VERSION: u32 = 4;
@@ -245,15 +248,139 @@ impl Contract {
     }
 }
 
-#[derive(Debug, PartialEq, Eq)]
-pub struct ContractError(pub String);
+/// Why there is no contract to render from.
+#[derive(Debug)]
+#[non_exhaustive]
+pub enum ContractError {
+    /// The package speaks a newer `schemaVersion` than this runner.
+    SchemaTooNew { found: f64 },
+    /// A `schemaVersion` this runner does not read, or none.
+    SchemaUnsupported { found: Option<serde_json::Value> },
+    /// The document does not match the schema, one sentence for each problem.
+    Schema { problems: Vec<String> },
+    /// The document matches the schema but not the types.
+    Shape(serde_json::Error),
+    /// A file breaks a rule.
+    File { path: String, problem: FileProblem },
+    /// A file path or a Preset is listed twice.
+    ListedTwice { path: String },
+    /// A declared move breaks a rule.
+    Move {
+        from: String,
+        to: String,
+        problem: MoveProblem,
+    },
+    /// A pinned `uses:` line of a file cannot have its version comment.
+    Comment {
+        path: String,
+        source: VersionCommentError,
+    },
+    /// A file's template does not render.
+    Template {
+        path: String,
+        source: minijinja::Error,
+    },
+    /// pkl gave no document.
+    Pkl(PklError),
+}
+
+/// The rule a contract file breaks.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FileProblem {
+    ExternalWithContent,
+    OwnedWithoutContent,
+    SeedWithoutContent,
+    ContentAndTemplate,
+    ContextWithoutTemplate,
+    RemoveOnDetachNotOwned,
+}
+
+/// The rule a declared move breaks.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum MoveProblem {
+    PathOutside,
+    NewNotWritten,
+    OldStillRendered,
+    PathInTwoMoves,
+    Since(NotAVersion),
+}
+
+impl std::fmt::Display for FileProblem {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::ExternalWithContent => "an external file must not carry content",
+            Self::OwnedWithoutContent => "a owned file needs content",
+            Self::SeedWithoutContent => "a seed file needs content",
+            Self::ContentAndTemplate => "a file carries content or a template, not both",
+            Self::ContextWithoutTemplate => "a context needs a template",
+            Self::RemoveOnDetachNotOwned => "removeOnDetach is only allowed on owned files",
+        })
+    }
+}
+
+impl std::fmt::Display for MoveProblem {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::PathOutside => f.write_str("both paths are relative paths inside the repository"),
+            Self::NewNotWritten => f.write_str("the new path is not a file the runner writes"),
+            Self::OldStillRendered => f.write_str("the old path is still rendered"),
+            Self::PathInTwoMoves => f.write_str("a path is in two moves"),
+            Self::Since(cause) => cause.fmt(f),
+        }
+    }
+}
 
 impl std::fmt::Display for ContractError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(&self.0)
+        const NO_MATCH: &str = "contract does not match the schema:\n  ";
+        match self {
+            Self::SchemaTooNew { found } => write!(
+                f,
+                "contract schemaVersion {found} is newer than this runner supports ({SUPPORTED_SCHEMA_VERSION}): the package needs a newer runner"
+            ),
+            Self::SchemaUnsupported { found } => {
+                let shown = found
+                    .as_ref()
+                    .map_or_else(|| "undefined".to_owned(), ToString::to_string);
+                write!(
+                    f,
+                    "unsupported contract schemaVersion {shown}, this runner supports {SUPPORTED_SCHEMA_VERSION}"
+                )
+            }
+            Self::Schema { problems } => write!(f, "{NO_MATCH}{}", problems.join("\n  ")),
+            Self::Shape(cause) => write!(f, "{NO_MATCH}{cause}"),
+            Self::File { path, problem } => write!(f, "{path}: {problem}"),
+            Self::ListedTwice { path } => write!(f, "{path}: listed twice"),
+            Self::Move { from, to, problem } => write!(f, "move {from} -> {to}: {problem}"),
+            Self::Comment { path, source } => write!(f, "{path}: {source}"),
+            Self::Template { path, source } => {
+                write!(f, "{path}: template error: {source:#}")
+            }
+            Self::Pkl(cause) => cause.fmt(f),
+        }
     }
 }
-impl std::error::Error for ContractError {}
+
+impl std::error::Error for ContractError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Shape(cause) => Some(cause),
+            Self::Comment { source, .. } => Some(source),
+            Self::Template { source, .. } => Some(source),
+            Self::Pkl(cause) => Some(cause),
+            Self::Move {
+                problem: MoveProblem::Since(cause),
+                ..
+            } => Some(cause),
+            Self::SchemaTooNew { .. }
+            | Self::SchemaUnsupported { .. }
+            | Self::Schema { .. }
+            | Self::File { .. }
+            | Self::ListedTwice { .. }
+            | Self::Move { .. } => None,
+        }
+    }
+}
 
 /// Checks the schema version first, so an unknown version gets a clear message, then the structure and the rules the
 /// schema cannot say.
@@ -268,66 +395,47 @@ pub fn parse_contract(json: &serde_json::Value) -> Result<Contract, ContractErro
     let supported = f64::from(SUPPORTED_SCHEMA_VERSION);
     match version.and_then(serde_json::Value::as_f64) {
         Some(v) if v > supported => {
-            return Err(ContractError(format!(
-                "contract schemaVersion {v} is newer than this runner supports ({SUPPORTED_SCHEMA_VERSION}): the package needs a newer runner"
-            )));
+            return Err(ContractError::SchemaTooNew { found: v });
         }
         Some(v) if v == supported => {}
         _ => {
-            let shown = version.map_or_else(|| "undefined".to_owned(), ToString::to_string);
-            return Err(ContractError(format!(
-                "unsupported contract schemaVersion {shown}, this runner supports {SUPPORTED_SCHEMA_VERSION}"
-            )));
+            return Err(ContractError::SchemaUnsupported {
+                found: version.cloned(),
+            });
         }
     }
     let schema: serde_json::Value =
         serde_json::from_str(SCHEMA).expect("contract.schema.json is valid JSON");
     let problems = crate::schema::validate(json, &schema, "#");
     if !problems.is_empty() {
-        return Err(ContractError(format!(
-            "contract does not match the schema:\n  {}",
-            problems.join("\n  ")
-        )));
+        return Err(ContractError::Schema { problems });
     }
-    let mut contract: Contract = serde_json::from_value(json.clone())
-        .map_err(|e| ContractError(format!("contract does not match the schema:\n  {e}")))?;
+    let mut contract: Contract =
+        serde_json::from_value(json.clone()).map_err(ContractError::Shape)?;
     for f in &mut contract.files {
         let has_text = f.content.is_some() || f.template.is_some();
-        if f.class == FileClass::External && has_text {
-            return Err(ContractError(format!(
-                "{}: an external file must not carry content",
-                f.path
-            )));
-        }
-        if f.class != FileClass::External && !has_text {
-            let article = "a";
-            let class = if f.class == FileClass::Owned {
-                "owned"
+        let problem = if f.class == FileClass::External && has_text {
+            Some(FileProblem::ExternalWithContent)
+        } else if f.class != FileClass::External && !has_text {
+            Some(if f.class == FileClass::Owned {
+                FileProblem::OwnedWithoutContent
             } else {
-                "seed"
-            };
-            return Err(ContractError(format!(
-                "{}: {article} {class} file needs content",
-                f.path
-            )));
-        }
-        if f.content.is_some() && f.template.is_some() {
-            return Err(ContractError(format!(
-                "{}: a file carries content or a template, not both",
-                f.path
-            )));
-        }
-        if f.context.is_some() && f.template.is_none() {
-            return Err(ContractError(format!(
-                "{}: a context needs a template",
-                f.path
-            )));
-        }
-        if f.remove_on_detach == Some(true) && f.class != FileClass::Owned {
-            return Err(ContractError(format!(
-                "{}: removeOnDetach is only allowed on owned files",
-                f.path
-            )));
+                FileProblem::SeedWithoutContent
+            })
+        } else if f.content.is_some() && f.template.is_some() {
+            Some(FileProblem::ContentAndTemplate)
+        } else if f.context.is_some() && f.template.is_none() {
+            Some(FileProblem::ContextWithoutTemplate)
+        } else if f.remove_on_detach == Some(true) && f.class != FileClass::Owned {
+            Some(FileProblem::RemoveOnDetachNotOwned)
+        } else {
+            None
+        };
+        if let Some(problem) = problem {
+            return Err(ContractError::File {
+                path: f.path.clone(),
+                problem,
+            });
         }
     }
     for f in &mut contract.files {
@@ -342,7 +450,9 @@ pub fn parse_contract(json: &serde_json::Value) -> Result<Contract, ContractErro
         .iter()
         .find(|f| !seen.insert(f.path.as_str()))
     {
-        return Err(ContractError(format!("{}: listed twice", dup.path)));
+        return Err(ContractError::ListedTwice {
+            path: dup.path.clone(),
+        });
     }
     crate::path_moves::validate(&contract)?;
     let mut seen = std::collections::HashSet::new();
@@ -352,7 +462,7 @@ pub fn parse_contract(json: &serde_json::Value) -> Result<Contract, ContractErro
         .flatten()
         .find(|p| !seen.insert(p.as_str()))
     {
-        return Err(ContractError(format!("{dup}: listed twice")));
+        return Err(ContractError::ListedTwice { path: dup.clone() });
     }
     Ok(contract)
 }
@@ -709,5 +819,47 @@ mod tests {
             err(&j),
             "unsupported contract schemaVersion 1, this runner supports 4"
         );
+    }
+
+    #[test]
+    fn an_error_keeps_the_cause_it_has_as_its_source() {
+        use std::error::Error as _;
+        let shape =
+            ContractError::Shape(serde_json::from_str::<u8>("x").expect_err("not a number"));
+        assert!(shape.source().unwrap().is::<serde_json::Error>());
+        let since = ContractError::Move {
+            from: "a".to_owned(),
+            to: "b".to_owned(),
+            problem: MoveProblem::Since(NotAVersion {
+                text: "x".to_owned(),
+            }),
+        };
+        assert_eq!(
+            since.source().unwrap().to_string(),
+            "\"x\" is not a version"
+        );
+        assert_eq!(since.to_string(), "move a -> b: \"x\" is not a version");
+        let comment = ContractError::Comment {
+            path: "w.yml".to_owned(),
+            source: VersionCommentError::UnknownPin {
+                line: 1,
+                action: "a/b".to_owned(),
+                sha: "c".to_owned(),
+            },
+        };
+        assert_eq!(
+            comment.source().unwrap().to_string(),
+            "line 1: no version known for a/b@c"
+        );
+        let pkl = ContractError::from(PklError::NotFound {
+            binary: "pkl".to_owned(),
+        });
+        assert_eq!(pkl.source().unwrap().to_string(), pkl.to_string());
+        let template = crate::template::render("t", "{{", &serde_json::Map::new()).unwrap_err();
+        assert!(template.source().unwrap().is::<minijinja::Error>());
+        let twice = ContractError::ListedTwice {
+            path: "a".to_owned(),
+        };
+        assert!(twice.source().is_none());
     }
 }

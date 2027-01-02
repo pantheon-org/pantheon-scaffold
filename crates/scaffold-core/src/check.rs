@@ -383,8 +383,10 @@ mod tests {
             path: "..".to_owned(),
         });
         assert_eq!(path.source().unwrap().to_string(), path.to_string());
-        let content = CheckError::Content(ContractError("bad".to_owned()));
-        assert_eq!(content.source().unwrap().to_string(), "bad");
+        let content = CheckError::Content(ContractError::ListedTwice {
+            path: "bad".to_owned(),
+        });
+        assert_eq!(content.source().unwrap().to_string(), "bad: listed twice");
         let read = CheckError::Read {
             path: "a".to_owned(),
             source: std::io::Error::other("denied"),

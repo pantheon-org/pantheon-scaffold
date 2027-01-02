@@ -752,7 +752,7 @@
     },
     ".pr_agent.toml": {
       "class": "owned",
-      "hash": "e38932445687cffcf5d465bf8c86d8887d21e5c835524b340ac15ad06c14d61e",
+      "hash": "2387eefb07ea834aaeea1b5955abecd969d92080848796bca0598b1ed58c391c",
       "builtins": [
         "pr-agent"
       ]

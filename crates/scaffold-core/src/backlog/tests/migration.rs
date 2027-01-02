@@ -39,13 +39,14 @@ fn the_target_is_the_first_status_in_the_planned_category() {
     assert_eq!(statuses.len(), 3);
     assert_eq!(migrate::target(&statuses).unwrap().id, "IS_R");
     assert_eq!(
-        migrate::target(&statuses[..1]),
+        migrate::target(&statuses[..1])
+            .map_err(|e| e.to_string()),
         Err("the repository has no status in the planned category, so there is nothing to move an issue to".to_owned())
     );
     assert!(migrate::parse_statuses("not json").is_err());
     assert_eq!(
-        migrate::parse_statuses(r#"{"data":{"repository":{"planningStatuses":null}}}"#),
-        Ok(vec![]),
+        migrate::parse_statuses(r#"{"data":{"repository":{"planningStatuses":null}}}"#).unwrap(),
+        vec![],
         "statuses not enabled"
     );
 }

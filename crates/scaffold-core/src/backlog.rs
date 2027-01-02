@@ -20,6 +20,7 @@
 
 use std::collections::BTreeMap;
 
+mod error;
 pub mod migrate;
 mod page;
 mod publish;
@@ -27,11 +28,12 @@ mod readiness;
 mod shipped;
 mod tracker;
 
+pub use error::BacklogError;
 pub use page::{Section, render_page, section};
 pub use publish::{Action, MAX_BODY, Outcome, Request, TITLE, command, page_issue, publish};
 pub use readiness::{
-    BACKLOG, BACKLOG_CATEGORY, CATEGORIES, Gate, GateName, PLANNED, READINESS, READY, STARTED,
-    Status,
+    BACKLOG, BACKLOG_CATEGORY, BothGates, CATEGORIES, Gate, GateName, PLANNED, READINESS, READY,
+    STARTED, Status, UnknownGate,
 };
 pub use shipped::{SHIPPED_QUERY, Shipped, shipped, shipped_reason};
 pub use tracker::{

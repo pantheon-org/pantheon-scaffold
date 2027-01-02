@@ -412,12 +412,19 @@ fn a_payload_that_is_not_a_list_of_issues_is_refused() {
     assert!(
         parse_issues("{}")
             .unwrap_err()
+            .to_string()
             .contains("data.repository.issues")
     );
-    assert!(parse_issues("not json").unwrap_err().contains("not JSON"));
+    assert!(
+        parse_issues("not json")
+            .unwrap_err()
+            .to_string()
+            .contains("not JSON")
+    );
     assert!(
         parse_issues(r#"[{"title":"no number"}]"#)
             .unwrap_err()
+            .to_string()
             .contains("number")
     );
 }
@@ -746,7 +753,7 @@ fn a_page_too_long_for_an_issue_is_an_error_before_any_write() {
         &mut err,
     )
     .unwrap_err();
-    assert!(error.contains("65536"), "{error}");
+    assert!(error.to_string().contains("65536"), "{error}");
     assert!(gh.calls().is_empty());
 }
 

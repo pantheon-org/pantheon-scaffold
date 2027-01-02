@@ -153,7 +153,7 @@ fn a_category_key_the_gate_does_not_know_is_reported() {
 fn the_gate_flag_takes_status_only_and_not_with_readiness() {
     assert_eq!("status".parse::<GateName>(), Ok(GateName::Status));
     assert_eq!(
-        "Status".parse::<GateName>(),
+        "Status".parse::<GateName>().map_err(|e| e.to_string()),
         Err("--gate must be status, not \"Status\"".to_owned())
     );
     assert_eq!(Gate::choose(None, None), Ok(Gate::Off));
@@ -163,7 +163,8 @@ fn the_gate_flag_takes_status_only_and_not_with_readiness() {
         Ok(Gate::Field("Readiness".to_owned()))
     );
     assert_eq!(
-        Gate::choose(Some(GateName::Status), Some("Readiness".to_owned())),
+        Gate::choose(Some(GateName::Status), Some("Readiness".to_owned()))
+            .map_err(|e| e.to_string()),
         Err("give --gate or --readiness, not both".to_owned())
     );
     assert_eq!(Gate::Status.field(), None);

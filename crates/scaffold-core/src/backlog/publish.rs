@@ -3,7 +3,9 @@
 use std::io::Write;
 use std::path::Path;
 
-use super::{DASHBOARD_TYPE, Gate, Issue, from_gh, load, render_page, repository, run};
+use super::{
+    BacklogError, DASHBOARD_TYPE, Gate, Issue, from_gh, load, render_page, repository, run,
+};
 
 /// The title `publish` gives the issue it creates. A person may rename it: the marker, not the title, finds it.
 pub const TITLE: &str = "Backlog";
@@ -49,12 +51,12 @@ pub fn publish(
     issues: &[Issue],
     page: &str,
     err: &mut dyn Write,
-) -> Result<Outcome, String> {
+) -> Result<Outcome, BacklogError> {
     if page.chars().count() > MAX_BODY {
-        return Err(format!(
-            "the page is {} characters, more than the {MAX_BODY} GitHub accepts in an issue body",
-            page.chars().count()
-        ));
+        return Err(BacklogError::PageTooLong {
+            characters: page.chars().count(),
+            most: MAX_BODY,
+        });
     }
     let endpoint = format!("repos/{owner}/{name}/issues");
     let body = format!("body={page}");
@@ -70,7 +72,7 @@ pub fn publish(
                     root,
                     &["api", "-X", "PATCH", &path, "-f", &body, "--jq", ".number"],
                 )
-                .map_err(|e| format!("gh api PATCH {path}: {e}"))?;
+                .map_err(|e| e.during(format!("gh api PATCH {path}")))?;
                 Outcome::Updated(existing.number)
             };
             (outcome, existing.id.clone(), existing.pinned)
@@ -93,15 +95,14 @@ pub fn publish(
                     ".number, .node_id",
                 ],
             )
-            .map_err(|e| format!("gh api POST {endpoint}: {e}"))?;
+            .map_err(|e| e.during(format!("gh api POST {endpoint}")))?;
             let mut lines = created.lines();
             let number = lines
                 .next()
                 .and_then(|line| line.trim().parse::<u64>().ok())
-                .ok_or_else(|| {
-                    format!(
-                        "gh api POST {endpoint}: expected the new issue's number, got {created:?}"
-                    )
+                .ok_or_else(|| BacklogError::NoIssueNumber {
+                    endpoint: endpoint.clone(),
+                    answer: created.clone(),
                 })?;
             let id = lines.next().unwrap_or_default().trim().to_owned();
             (Outcome::Created(number), id, false)
@@ -244,7 +245,7 @@ pub fn command(
         gate,
     } = request;
     let (action, source, dry_run) = (*action, *source, *dry_run);
-    let result = (|| -> Result<Option<Outcome>, String> {
+    let result = (|| -> Result<Option<Outcome>, BacklogError> {
         let writes = action == Action::Publish && !dry_run;
         let repo = if source.is_none() || writes {
             Some(repository(root, program)?)

@@ -229,7 +229,7 @@ pub(super) fn reference_pages(
     program: &str,
     owner: &str,
     name: &str,
-) -> Result<Vec<Value>, String> {
+) -> Result<Vec<Value>, super::BacklogError> {
     let mut nodes = Vec::new();
     let mut after: Option<String> = None;
     for _ in 0..super::MAX_PAGES {
@@ -240,12 +240,12 @@ pub(super) fn reference_pages(
             (owner, name),
             after.as_deref(),
         )
-        .map_err(|e| format!("gh api graphql (references): {e}"))?;
-        let value: Value =
-            serde_json::from_str(&text).map_err(|e| format!("references: not JSON: {e}"))?;
+        .map_err(|e| e.during("gh api graphql (references)"))?;
+        let value: Value = serde_json::from_str(&text)
+            .map_err(|e| super::BacklogError::NotJson(e).during("references"))?;
         let page = value
             .pointer("/data/repository/issues")
-            .ok_or("references: expected a GraphQL payload with data.repository.issues")?;
+            .ok_or(super::BacklogError::NoReferencesPage)?;
         nodes.extend(
             page.get("nodes")
                 .and_then(Value::as_array)
@@ -263,8 +263,5 @@ pub(super) fn reference_pages(
             None => return Ok(nodes),
         }
     }
-    Err(format!(
-        "gh api graphql: more than {} pages of references, so the read was stopped rather than left to run on",
-        super::MAX_PAGES
-    ))
+    Err(super::BacklogError::TooManyPages { of: "references" })
 }

@@ -44,6 +44,7 @@ import "Builtins/zizmor/Builtin.pkl" as zizmorBuiltin
 import "Builtins/release-please/Builtin.pkl" as releasePleaseBuiltin
 import "Builtins/commit-types/Builtin.pkl" as commitTypesBuiltin
 import "Builtins/conflict-markers/Builtin.pkl" as conflictMarkersBuiltin
+import "Builtins/file-size/Builtin.pkl" as fileSizeBuiltin
 import "Builtins/scaffold-first/Builtin.pkl" as scaffoldFirstBuiltin
 import "Builtins/shell-scripts/Builtin.pkl" as shellScriptsBuiltin
 import "Builtins/issue-field-variables/Builtin.pkl" as issueFieldVariablesBuiltin
@@ -101,6 +102,10 @@ function noCacheFiles(): Workflows.Workflow = noCacheFilesBuiltin.workflow()
 /// Fails when a tracked file holds a merge-conflict marker (`options.conflictMarkers`, #675). `toolingFiles` renders the script it runs,
 /// which the `hk` pre-commit step runs on the staged text too.
 function conflictMarkers(): Workflows.Workflow = conflictMarkersBuiltin.workflow()
+
+/// Fails a pull request that grows a file past its limit (`options.fileSizeLimits`, #343). `toolingFiles` renders the script it runs and
+/// seeds the limits.
+function fileSize(): Workflows.Workflow = fileSizeBuiltin.workflow()
 
 /// Lints and tests the repository's own shell scripts (`options.shellScripts`, #1100). `toolingFiles` renders the script and the bats
 /// helper, and `miseFiles` the tasks it runs.
@@ -172,6 +177,7 @@ function toolingFiles(opts: Config.Options): Mapping<String, GenFiles.GenFile> =
     when (p.has("commit-types")) { ...ownedBy("commit-types", commitTypesBuiltin.toolingFiles()) }
     when (p.has("no-cache-files")) { ...ownedBy("no-cache-files", noCacheFilesBuiltin.toolingFiles(opts)) }
     when (p.has("conflict-markers")) { ...ownedBy("conflict-markers", conflictMarkersBuiltin.toolingFiles()) }
+    when (p.has("file-size")) { ...ownedBy("file-size", fileSizeBuiltin.toolingFiles()) }
     when (p.has("shell-scripts")) { ...ownedBy("shell-scripts", shellScriptsBuiltin.toolingFiles()) }
     when (p.has("evaluated-projects")) { ...ownedBy("evaluated-projects", evaluatedProjectsBuiltin.toolingFiles()) }
     when (p.has("issue-field-variables")) { ...ownedBy("issue-field-variables", issueFieldVariablesBuiltin.toolingFiles()) }
@@ -460,6 +466,7 @@ local function checkedWorkflows(opts: Config.Options): Mapping<String, Workflows
     when (!testingMerged && p.has("inline-scripts")) { ["inline-scripts"] = workflowOf(List("inline-scripts"), inlineScripts(opts)) }
     when (p.has("no-cache-files")) { ["no-cache-files"] = workflowOf(List("no-cache-files"), noCacheFiles()) }
     when (p.has("conflict-markers")) { ["conflict-markers"] = workflowOf(List("conflict-markers"), conflictMarkers()) }
+    when (p.has("file-size")) { ["file-size"] = workflowOf(List("file-size"), fileSize()) }
     when (p.has("shell-scripts")) { ["shell-scripts"] = workflowOf(List("shell-scripts"), shellScripts()) }
     when (p.has("evaluated-projects")) { ["evaluated-projects"] = workflowOf(List("evaluated-projects"), evaluatedProjects()) }
     when (p.has("agent-policy") && opts.agentPolicy) { ["agent-policy"] = workflowOf(List("agent-policy"), agentPolicy()) }

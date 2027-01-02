@@ -79,6 +79,13 @@ pub(super) fn run_doctor(
             .map(|c| scaffold_core::agent_policy::warnings(c, &flags.root))
             .unwrap_or_default(),
     );
+    warnings.extend(
+        inputs
+            .contract
+            .as_ref()
+            .map(|c| scaffold_core::file_size::warnings(c, &flags.root))
+            .unwrap_or_default(),
+    );
     warnings.extend(scaffold_core::required_checks::warnings(
         &flags.root,
         inputs.contract.as_ref().ok(),

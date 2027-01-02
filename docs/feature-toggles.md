@@ -54,6 +54,8 @@ The release options are not toggles, and they remove nothing: `releaseShape` (`c
 
 `options.conflictMarkers` (`false` by default) is the same shape: `true` renders `ci-conflict-markers.yml` and `check-conflict-markers.sh`, which fail on a committed merge-conflict marker, and a `conflict-markers` step in the `hk` pre-commit hook ([workflow-layer.md](workflow-layer.md#the-conflict-markers-builtin)).
 
+`options.fileSizeLimits` (`false` by default) is the same shape: `true` renders `ci-file-size.yml` and `check-file-sizes.sh` and seeds `.github/file-size-limits.conf` ([workflow-layer.md](workflow-layer.md#the-file-size-builtin)).
+
 `options.shellScripts` (`false` by default) is the same shape: `true` renders `ci-shell-scripts.yml`, `check-shell-scripts.sh` and `tests/shell/test_helper.bash`, which lint and test the repository's own shell scripts, and adds the `bats` pin and the `lint:shell` and `test:shell` tasks to `.mise.toml`. `options.shellScriptsExclude` names paths the lint leaves out ([workflow-layer.md](workflow-layer.md#the-shell-scripts-builtin)).
 
 `options.scaffoldFirst` (`false` by default) is the same shape: `true` renders `.agents/rules/scaffold-first.md`, an agent rule that says to look at what the scaffold offers before adding CI, tooling or scripts ([workflow-layer.md](workflow-layer.md#the-scaffold-first-builtin)).

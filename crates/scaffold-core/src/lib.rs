@@ -38,6 +38,7 @@ pub mod doctor;
 pub mod drift_summary;
 pub mod duplicates;
 pub mod equality;
+pub mod file_size;
 pub mod freshness;
 pub mod http;
 pub mod init;

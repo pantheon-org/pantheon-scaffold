@@ -38,7 +38,7 @@ fn the_registry_of_builtin_names_in_shared_pkl_is_the_list_of_folders_under_pkl_
         .collect();
     names.sort();
     assert_eq!(names, folders());
-    assert_eq!(folders().len(), 62);
+    assert_eq!(folders().len(), 63);
 }
 
 // What leaving each builtin out removes from the full render (skills and binary on), read from the render and checked against what the builtin
@@ -170,6 +170,8 @@ fn expected_a() -> Vec<Expected> {
         // Rendered only when `options.conflictMarkers` is on, like `bdd`: the full render here leaves the option off, so leaving the
         // builtin out removes nothing. `conflict_markers.rs` covers the option on and its error.
         e("conflict-markers", &[], vec![], false),
+        // Rendered only when `options.fileSizeLimits` is on: `file_size.rs` covers the option on and its error.
+        e("file-size", &[], vec![], false),
         // Rendered only when `options.shellScripts` is on, like `conflict-markers`: `shell_scripts.rs` covers the option on and its errors.
         e("shell-scripts", &[], vec![], false),
         // Rendered only when `options.evaluatedProjects` is on, like `conflict-markers`: `evaluated_projects.rs` covers the option.

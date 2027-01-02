@@ -28,6 +28,7 @@ const builtinNames: List<String> = List(
   "coderabbit",
   "commit-types",
   "conflict-markers",
+  "file-size",
   "conventional-commits",
   "ctxharness",
   "dependabot",
@@ -203,6 +204,7 @@ local function optInBuiltins(opts: Config.Options): List<String> =
     + (if (opts.issueReview == null) List("issue-review") else List())
     + (if (opts.conflictMarkers) List() else List("conflict-markers"))
     + (if (opts.shellScripts) List() else List("shell-scripts"))
+    + (if (opts.fileSizeLimits) List() else List("file-size"))
     + (if (opts.astroSite == null) List("astro-site") else List())
     + (if (opts.evaluatedProjects) List() else List("evaluated-projects"))
     + (if (opts.issueFieldVariables) List() else List("issue-field-variables"))
@@ -364,6 +366,8 @@ local function bddProblem(opts: Config.Options, without: List<String>): String? 
     "options.agentPolicyCommand is true but options.agentPolicy is not: the /approve command approves what that gate flags. Turn agentPolicy on or remove agentPolicyCommand."
   else if (opts.conflictMarkers && without.contains("conflict-markers"))
     "options.conflictMarkers is true but options.without leaves out \"conflict-markers\", which is the builtin that uses it. Remove one of the two."
+  else if (opts.fileSizeLimits && without.contains("file-size"))
+    "options.fileSizeLimits is true but options.without leaves out \"file-size\", which is the builtin that uses it. Remove one of the two."
   else if (opts.astroSite != null && without.contains("astro-site"))
     "options.astroSite is set but options.without leaves out \"astro-site\", which is the builtin that uses it. Remove one of the two."
   else if (opts.evaluatedProjects && without.contains("evaluated-projects"))

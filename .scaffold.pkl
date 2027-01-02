@@ -64,6 +64,9 @@ options {
   rustNextest = true
   // A committed merge-conflict marker fails the pre-commit hook and the `Conflict Markers` job, a required check of the ruleset (#675).
   conflictMarkers = true
+  // A pull request may not grow a file past its limit: this repository dogfoods the file-size Builtin (#343). Its limits are in
+  // .github/file-size-limits.conf.
+  fileSizeLimits = true
   // ShellCheck in CI on every shell file here, and a test for each hand-written script (#1100). The tests keep their own workflow, which
   // presets/own-shell-scripts.pkl explains.
   shellScripts = true

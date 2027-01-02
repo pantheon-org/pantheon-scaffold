@@ -54,7 +54,11 @@ pub(super) fn before_render(
             ));
             Ok(Ok(config.to_owned()))
         }
-        Err(RelocateError::Failed(message)) => Err(message),
+        Err(
+            failure @ (RelocateError::Folder(_)
+            | RelocateError::GitMove { .. }
+            | RelocateError::File { .. }),
+        ) => Err(failure.to_string()),
     }
 }
 

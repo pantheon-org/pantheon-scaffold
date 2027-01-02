@@ -6,10 +6,12 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
-use crate::contract::{Contract, ContractError, FileClass, FileMove};
+use crate::contract::{Contract, ContractError, FileClass, FileMove, MoveProblem};
 use crate::guard::{git, move_guard};
-use crate::manifest::{MANIFEST_PATH, read_manifest, serialise_manifest};
+use crate::manifest::{MANIFEST_PATH, ManifestError, read_manifest, serialise_manifest};
 use crate::paths::{PathError, resolve_inside};
+use crate::relocate::RelocateError;
+use crate::semver::NotAVersion;
 use crate::semver::compare_semver;
 
 /// What the declared moves mean for one repository.
@@ -99,18 +101,81 @@ pub fn warning(m: &FileMove) -> String {
     )
 }
 
+/// Why a file could not be moved, or a move planned.
+#[derive(Debug)]
+#[non_exhaustive]
+pub enum MoveError {
+    /// A path the runner will not touch.
+    Path(PathError),
+    /// The folder a file goes into could not be made.
+    Folder {
+        path: String,
+        source: std::io::Error,
+    },
+    /// `git mv` failed.
+    GitMove { from: String, to: String },
+    /// An import of a moved module could not be rewritten.
+    Rewrite(RelocateError),
+    /// A version is not one.
+    Version(NotAVersion),
+    /// The move guard refused: the reasons. Nothing was moved.
+    Guarded(Vec<String>),
+    /// The manifest could not be read.
+    Manifest(ManifestError),
+    /// The manifest could not be written.
+    Write {
+        path: &'static str,
+        source: std::io::Error,
+    },
+}
+
+impl std::fmt::Display for MoveError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Path(cause) => cause.fmt(f),
+            Self::Folder { path, source } => write!(f, "{path}: {source}"),
+            Self::GitMove { from, to } => write!(f, "git mv {from} {to} failed"),
+            Self::Rewrite(cause) => cause.fmt(f),
+            Self::Version(cause) => cause.fmt(f),
+            Self::Guarded(reasons) => f.write_str(&reasons.join("\n")),
+            Self::Manifest(cause) => cause.fmt(f),
+            Self::Write { path, source } => write!(f, "{path}: {source}"),
+        }
+    }
+}
+
+impl std::error::Error for MoveError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Path(cause) => Some(cause),
+            Self::Folder { source, .. } => Some(source),
+            Self::Rewrite(cause) => Some(cause),
+            Self::Version(cause) => Some(cause),
+            Self::Manifest(cause) => Some(cause),
+            Self::Write { source, .. } => Some(source),
+            Self::GitMove { .. } | Self::Guarded(_) => None,
+        }
+    }
+}
+
 /// Moves one file with `git mv`, making the folder it goes into.
 ///
 /// # Errors
-/// Returns the message when the folder cannot be made or `git mv` fails.
-pub fn git_move(root: &Path, from: &str, to: &str) -> Result<(), String> {
-    let target = resolve_inside(root, to).map_err(|e| e.to_string())?;
+/// Returns an error when the folder cannot be made or `git mv` fails.
+pub fn git_move(root: &Path, from: &str, to: &str) -> Result<(), MoveError> {
+    let target = resolve_inside(root, to).map_err(MoveError::Path)?;
     if let Some(folder) = target.parent() {
-        std::fs::create_dir_all(folder).map_err(|e| format!("{to}: {e}"))?;
+        std::fs::create_dir_all(folder).map_err(|source| MoveError::Folder {
+            path: to.to_owned(),
+            source,
+        })?;
     }
     git(root, &["mv", from, to])
         .map(|_| ())
-        .ok_or_else(|| format!("git mv {from} {to} failed"))
+        .ok_or_else(|| MoveError::GitMove {
+            from: from.to_owned(),
+            to: to.to_owned(),
+        })
 }
 
 /// Whether a file is pkl: only a moved pkl module is imported, so only its move rewrites anything.
@@ -131,14 +196,14 @@ pub(crate) fn importers(contract: &Contract) -> impl Iterator<Item = &str> {
 /// nothing else in them.
 ///
 /// # Errors
-/// Returns the message when a file cannot be read or written.
-pub fn repoint(contract: &Contract, root: &Path, from: &str, to: &str) -> Result<(), String> {
+/// Returns an error when a file cannot be read or written.
+pub fn repoint(contract: &Contract, root: &Path, from: &str, to: &str) -> Result<(), MoveError> {
     if !is_pkl(from) {
         return Ok(());
     }
     for path in importers(contract) {
-        let file = resolve_inside(root, path).map_err(|e| e.to_string())?;
-        crate::relocate::rewrite_import(&file, from, to).map_err(|e| e.to_string())?;
+        let file = resolve_inside(root, path).map_err(MoveError::Path)?;
+        crate::relocate::rewrite_import(&file, from, to).map_err(MoveError::Rewrite)?;
     }
     Ok(())
 }
@@ -155,14 +220,14 @@ impl<'a> Undo<'a> {
     ///
     /// # Errors
     /// Returns an error when a version is not one or a declared path escapes the repository.
-    pub fn plan(contract: &'a Contract, root: &Path, target: &str) -> Result<Self, String> {
+    pub fn plan(contract: &'a Contract, root: &Path, target: &str) -> Result<Self, MoveError> {
         let mut moves = Vec::new();
         for m in contract.moves.iter().flatten() {
             if compare_semver(&m.since, target)
-                .map_err(|e| e.to_string())?
+                .map_err(MoveError::Version)?
                 .is_gt()
-                && present(root, &m.to).map_err(|e| e.to_string())?
-                && !present(root, &m.from).map_err(|e| e.to_string())?
+                && present(root, &m.to).map_err(MoveError::Path)?
+                && !present(root, &m.from).map_err(MoveError::Path)?
             {
                 moves.push(m);
             }
@@ -189,17 +254,17 @@ impl<'a> Undo<'a> {
     /// [`Undo::reverse`] puts them right.
     ///
     /// # Errors
-    /// Returns the reasons when the move guard refuses, or a move, an import or the manifest cannot be written.
-    pub fn make(&self, root: &Path) -> Result<(), String> {
+    /// Returns an error when the move guard refuses, or a move, an import or the manifest cannot be written.
+    pub fn make(&self, root: &Path) -> Result<(), MoveError> {
         if self.moves.is_empty() {
             return Ok(());
         }
         let paths: Vec<&str> = self.moves.iter().map(|m| m.to.as_str()).collect();
         let refused = move_guard(root, &paths);
         if !refused.is_empty() {
-            return Err(refused.join("\n"));
+            return Err(MoveError::Guarded(refused));
         }
-        let mut manifest = read_manifest(root).map_err(|e| e.to_string())?;
+        let mut manifest = read_manifest(root).map_err(MoveError::Manifest)?;
         for m in &self.moves {
             git_move(root, &m.to, &m.from)?;
             repoint(self.contract, root, &m.to, &m.from)?;
@@ -209,7 +274,10 @@ impl<'a> Undo<'a> {
         }
         if root.join(MANIFEST_PATH).is_file() {
             crate::atomic::write(&root.join(MANIFEST_PATH), serialise_manifest(&manifest))
-                .map_err(|e| format!("{MANIFEST_PATH}: {e}"))?;
+                .map_err(|source| MoveError::Write {
+                    path: MANIFEST_PATH,
+                    source,
+                })?;
         }
         Ok(())
     }
@@ -245,30 +313,36 @@ impl<'a> Undo<'a> {
 pub(crate) fn validate(contract: &Contract) -> Result<(), ContractError> {
     let mut seen = BTreeSet::new();
     for m in contract.moves.iter().flatten() {
-        let refuse = |why: &str| Err(ContractError(format!("move {} -> {}: {why}", m.from, m.to)));
+        let refuse = |problem| {
+            Err(ContractError::Move {
+                from: m.from.clone(),
+                to: m.to.clone(),
+                problem,
+            })
+        };
         let inside = |path: &str| {
             !path.is_empty()
                 && !path.starts_with('/')
                 && path.split('/').all(|part| !matches!(part, "" | "." | ".."))
         };
         if !inside(&m.from) || !inside(&m.to) {
-            return refuse("both paths are relative paths inside the repository");
+            return refuse(MoveProblem::PathOutside);
         }
         if !contract
             .files
             .iter()
             .any(|f| f.path == m.to && f.class != FileClass::External)
         {
-            return refuse("the new path is not a file the runner writes");
+            return refuse(MoveProblem::NewNotWritten);
         }
         if contract.files.iter().any(|f| f.path == m.from) {
-            return refuse("the old path is still rendered");
+            return refuse(MoveProblem::OldStillRendered);
         }
         if !seen.insert(m.from.as_str()) || !seen.insert(m.to.as_str()) {
-            return refuse("a path is in two moves");
+            return refuse(MoveProblem::PathInTwoMoves);
         }
         if let Err(message) = compare_semver(&m.since, &m.since) {
-            return refuse(&message.to_string());
+            return refuse(MoveProblem::Since(message));
         }
     }
     Ok(())
@@ -584,7 +658,7 @@ mod tests {
         std::fs::create_dir(repo.root.join("s.json")).unwrap();
         put(&repo.root, "s.json/s.json", "taken\n");
         let error = back.make(&repo.root).unwrap_err();
-        assert_eq!(error, "git mv .scaffold/s.json s.json failed");
+        assert_eq!(error.to_string(), "git mv .scaffold/s.json s.json failed");
         assert!(has(&repo.root, "a.toml"));
         std::fs::remove_dir_all(repo.root.join("s.json")).unwrap();
         put(&repo.root, "a.toml", "a = 3\n");
@@ -682,7 +756,7 @@ mod tests {
         for (m, why) in cases {
             let (_, mut after) = contracts();
             after.moves = Some(vec![m]);
-            let error = validate(&after).unwrap_err().0;
+            let error = validate(&after).unwrap_err().to_string();
             assert!(error.contains(why), "{error}");
         }
         let (_, mut after) = contracts();
@@ -690,6 +764,41 @@ mod tests {
             moved("x", ".scaffold/a.toml"),
             moved("x", ".scaffold/s.json"),
         ]);
-        assert!(validate(&after).unwrap_err().0.contains("two moves"));
+        assert!(
+            validate(&after)
+                .unwrap_err()
+                .to_string()
+                .contains("two moves")
+        );
+    }
+
+    #[test]
+    fn an_error_keeps_the_cause_it_has_as_its_source() {
+        use std::error::Error as _;
+        let denied = || std::io::Error::other("denied");
+        let path = MoveError::Path(PathError::Escapes {
+            path: "..".to_owned(),
+        });
+        let folder = MoveError::Folder {
+            path: "a".to_owned(),
+            source: denied(),
+        };
+        assert_eq!(folder.to_string(), "a: denied");
+        let write = MoveError::Write {
+            path: "m",
+            source: denied(),
+        };
+        assert_eq!(write.to_string(), "m: denied");
+        let rewrite = MoveError::Rewrite(RelocateError::Folder(denied()));
+        let version = MoveError::Version(NotAVersion {
+            text: "x".to_owned(),
+        });
+        let manifest = MoveError::Manifest(ManifestError::Two);
+        for error in [path, rewrite, version, manifest] {
+            assert_eq!(error.source().unwrap().to_string(), error.to_string());
+        }
+        assert_eq!(folder.source().unwrap().to_string(), "denied");
+        assert_eq!(write.source().unwrap().to_string(), "denied");
+        assert!(MoveError::Guarded(vec![]).source().is_none());
     }
 }

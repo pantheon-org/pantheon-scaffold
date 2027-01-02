@@ -11,6 +11,7 @@ use crate::manifest::{
     read_manifest, serialise_manifest, sha256,
 };
 use crate::mode::{ModeSource, set_executable};
+use crate::path_moves::MoveError;
 use crate::paths::{PathError, find_case_collisions, resolve_inside};
 use crate::render::{final_content, short_diff};
 
@@ -103,7 +104,13 @@ pub enum ApplyError {
     Contract(ContractError),
     Lock(LockError),
     Manifest(ManifestError),
-    Io(String),
+    /// A file could not be read, written or removed; `what` names it.
+    Io {
+        what: String,
+        source: std::io::Error,
+    },
+    /// A retired file could not be moved.
+    Move(MoveError),
 }
 
 impl std::fmt::Display for ApplyError {
@@ -113,7 +120,8 @@ impl std::fmt::Display for ApplyError {
             Self::Contract(e) => e.fmt(f),
             Self::Lock(e) => e.fmt(f),
             Self::Manifest(e) => e.fmt(f),
-            Self::Io(message) => f.write_str(message),
+            Self::Io { what, source } => write!(f, "{what}: {source}"),
+            Self::Move(e) => e.fmt(f),
         }
     }
 }
@@ -124,7 +132,8 @@ impl std::error::Error for ApplyError {
             Self::Contract(e) => Some(e),
             Self::Lock(e) => Some(e),
             Self::Manifest(e) => Some(e),
-            Self::Io(_) => None,
+            Self::Io { source, .. } => Some(source),
+            Self::Move(e) => Some(e),
         }
     }
 }
@@ -132,6 +141,11 @@ impl std::error::Error for ApplyError {
 impl From<PathError> for ApplyError {
     fn from(e: PathError) -> Self {
         Self::Path(e)
+    }
+}
+impl From<MoveError> for ApplyError {
+    fn from(e: MoveError) -> Self {
+        Self::Move(e)
     }
 }
 impl From<ContractError> for ApplyError {
@@ -166,8 +180,11 @@ pub struct Plan {
     pub moved: Vec<(String, String)>,
 }
 
-fn io_error(what: &str, e: &std::io::Error) -> ApplyError {
-    ApplyError::Io(format!("{what}: {e}"))
+fn io_error(what: &str, source: std::io::Error) -> ApplyError {
+    ApplyError::Io {
+        what: what.to_owned(),
+        source,
+    }
 }
 
 fn wants_exec(f: &ContractFile) -> bool {
@@ -191,7 +208,7 @@ fn mode_drift(place: Place<'_>, f: &ContractFile) -> Result<bool, ApplyError> {
     let found = place
         .source
         .is_executable(place.root, &f.path, place.abs)
-        .map_err(|e| io_error(&f.path, &e))?;
+        .map_err(|e| io_error(&f.path, e))?;
     Ok(found.is_some_and(|exec| exec != wants_exec(f)))
 }
 
@@ -205,7 +222,7 @@ fn index_mode_warning(place: Place<'_>, f: &ContractFile) -> Result<Option<Strin
     let found = place
         .source
         .is_executable(place.root, &f.path, place.abs)
-        .map_err(|e| io_error(&f.path, &e))?;
+        .map_err(|e| io_error(&f.path, e))?;
     let path = &f.path;
     Ok(match found {
         Some(exec) if exec != wants => {
@@ -235,7 +252,7 @@ fn read(abs: &Path) -> Result<Option<String>, ApplyError> {
     if !abs.exists() {
         return Ok(None);
     }
-    let bytes = std::fs::read(abs).map_err(|e| io_error(&abs.display().to_string(), &e))?;
+    let bytes = std::fs::read(abs).map_err(|e| io_error(&abs.display().to_string(), e))?;
     Ok(Some(String::from_utf8_lossy(&bytes).into_owned()))
 }
 
@@ -578,15 +595,15 @@ fn write_atomic(root: &Path, f: &ContractFile) -> Result<(), ApplyError> {
     static COUNTER: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     let abs = resolve_inside(root, &f.path)?;
     if let Some(parent) = abs.parent() {
-        std::fs::create_dir_all(parent).map_err(|e| io_error(&f.path, &e))?;
+        std::fs::create_dir_all(parent).map_err(|e| io_error(&f.path, e))?;
     }
     let stage = root.join(TOOL_DIR).join("stage");
-    std::fs::create_dir_all(&stage).map_err(|e| io_error(".pkl-gen/stage", &e))?;
+    std::fs::create_dir_all(&stage).map_err(|e| io_error(".pkl-gen/stage", e))?;
     let unique = COUNTER.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let tmp = stage.join(format!("{}-{unique}", std::process::id()));
-    std::fs::write(&tmp, f.content.as_deref().unwrap_or("")).map_err(|e| io_error(&f.path, &e))?;
-    set_executable(&tmp, wants_exec(f)).map_err(|e| io_error(&f.path, &e))?;
-    std::fs::rename(&tmp, &abs).map_err(|e| io_error(&f.path, &e))
+    std::fs::write(&tmp, f.content.as_deref().unwrap_or("")).map_err(|e| io_error(&f.path, e))?;
+    set_executable(&tmp, wants_exec(f)).map_err(|e| io_error(&f.path, e))?;
+    std::fs::rename(&tmp, &abs).map_err(|e| io_error(&f.path, e))
 }
 
 /// Applies the contract to the files under `root`, taking the write lock unless `opts.dry_run`, and writes the manifest.
@@ -619,17 +636,17 @@ fn write_manifest(
     let name = MANIFEST_PATH;
     let path = root.join(name);
     if let Some(folder) = path.parent() {
-        std::fs::create_dir_all(folder).map_err(|e| io_error(name, &e))?;
+        std::fs::create_dir_all(folder).map_err(|e| io_error(name, e))?;
     }
     let text = serialise_manifest(manifest);
     let unchanged =
         only_if_changed && std::fs::read_to_string(&path).is_ok_and(|existing| existing == text);
     if !unchanged {
-        crate::atomic::write(&path, text).map_err(|e| io_error(name, &e))?;
+        crate::atomic::write(&path, text).map_err(|e| io_error(name, e))?;
     }
     let old = root.join(OLD_MANIFEST_PATH);
     if old.exists() {
-        std::fs::remove_file(&old).map_err(|e| io_error(OLD_MANIFEST_PATH, &e))?;
+        std::fs::remove_file(&old).map_err(|e| io_error(OLD_MANIFEST_PATH, e))?;
     }
     Ok(())
 }
@@ -711,25 +728,25 @@ fn run(contract: &Contract, root: &Path, opts: &Options) -> Result<Report, Apply
 
     // An interrupted render may have made a move and not pointed the imports at it yet. Doing it again changes nothing.
     for (from, to) in &moved {
-        crate::path_moves::repoint(contract, root, from, to).map_err(ApplyError::Io)?;
+        crate::path_moves::repoint(contract, root, from, to)?;
     }
     for (from, to) in &moves {
-        crate::path_moves::git_move(root, from, to).map_err(ApplyError::Io)?;
-        crate::path_moves::repoint(contract, root, from, to).map_err(ApplyError::Io)?;
+        crate::path_moves::git_move(root, from, to)?;
+        crate::path_moves::repoint(contract, root, from, to)?;
     }
     for f in &writes {
         write_atomic(root, f)?;
     }
     for f in &chmods {
         let abs = resolve_inside(root, &f.path)?;
-        set_executable(&abs, wants_exec(f)).map_err(|e| io_error(&f.path, &e))?;
+        set_executable(&abs, wants_exec(f)).map_err(|e| io_error(&f.path, e))?;
     }
     for path in &deletes {
-        std::fs::remove_file(resolve_inside(root, path)?).map_err(|e| io_error(path, &e))?;
+        std::fs::remove_file(resolve_inside(root, path)?).map_err(|e| io_error(path, e))?;
     }
     let stage = root.join(TOOL_DIR).join("stage");
     if stage.exists() {
-        std::fs::remove_dir_all(&stage).map_err(|e| io_error(".pkl-gen/stage", &e))?;
+        std::fs::remove_dir_all(&stage).map_err(|e| io_error(".pkl-gen/stage", e))?;
     }
     write_manifest(root, &next, true)?;
     Ok(Report {
@@ -2528,12 +2545,19 @@ mod tests {
         let path = ApplyError::from(PathError::Escapes {
             path: "..".to_owned(),
         });
-        let contract = ApplyError::from(crate::contract::ContractError("c".to_owned()));
+        let contract = ApplyError::from(crate::contract::ContractError::ListedTwice {
+            path: "c".to_owned(),
+        });
         let lock = ApplyError::from(crate::lock::LockError::LostRace);
         let manifest = ApplyError::from(crate::manifest::ManifestError::Two);
         for error in [path, contract, lock, manifest] {
             assert_eq!(error.source().unwrap().to_string(), error.to_string());
         }
-        assert!(ApplyError::Io("x".to_owned()).source().is_none());
+        let io = ApplyError::Io {
+            what: "a".to_owned(),
+            source: std::io::Error::other("denied"),
+        };
+        assert_eq!(io.source().unwrap().to_string(), "denied");
+        assert_eq!(io.to_string(), "a: denied");
     }
 }

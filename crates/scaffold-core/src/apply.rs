@@ -97,7 +97,7 @@ pub struct Report {
 }
 
 /// Anything that stops a run before or while it writes. Refusals are not errors: they come back in the report.
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug)]
 pub enum ApplyError {
     Path(PathError),
     Contract(ContractError),
@@ -117,7 +117,17 @@ impl std::fmt::Display for ApplyError {
         }
     }
 }
-impl std::error::Error for ApplyError {}
+impl std::error::Error for ApplyError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Path(e) => Some(e),
+            Self::Contract(e) => Some(e),
+            Self::Lock(e) => Some(e),
+            Self::Manifest(e) => Some(e),
+            Self::Io(_) => None,
+        }
+    }
+}
 
 impl From<PathError> for ApplyError {
     fn from(e: PathError) -> Self {
@@ -446,7 +456,7 @@ pub fn plan(
     let paths: Vec<&str> = contract.files.iter().map(|f| f.path.as_str()).collect();
     let collisions = find_case_collisions(&paths);
     if !collisions.is_empty() {
-        return Err(PathError(collisions.join("; ")).into());
+        return Err(PathError::CaseCollisions(collisions).into());
     }
 
     let moving = if opts.keep_retired {
@@ -585,7 +595,10 @@ fn write_atomic(root: &Path, f: &ContractFile) -> Result<(), ApplyError> {
 /// Returns an error when `root` is not a directory, the lock cannot be acquired, the manifest cannot be read or written, planning fails, or a file cannot be written, chmodded, or deleted.
 pub fn apply(contract: &Contract, root: &Path, opts: &Options) -> Result<Report, ApplyError> {
     if !root.is_dir() {
-        return Err(PathError(format!("{}: not a directory", root.display())).into());
+        return Err(PathError::NotADirectory {
+            root: root.to_owned(),
+        }
+        .into());
     }
     // The lock is released when `_lock` goes out of scope, on success and on error alike.
     let _lock = if opts.dry_run {
@@ -2507,5 +2520,20 @@ mod tests {
         );
         assert!(r.warnings.is_empty());
         assert_eq!(mode_of(&repo.root, "run.sh"), "0755");
+    }
+
+    #[test]
+    fn an_error_keeps_the_cause_it_has_as_its_source() {
+        use std::error::Error as _;
+        let path = ApplyError::from(PathError::Escapes {
+            path: "..".to_owned(),
+        });
+        let contract = ApplyError::from(crate::contract::ContractError("c".to_owned()));
+        let lock = ApplyError::from(crate::lock::LockError::LostRace);
+        let manifest = ApplyError::from(crate::manifest::ManifestError::Two);
+        for error in [path, contract, lock, manifest] {
+            assert_eq!(error.source().unwrap().to_string(), error.to_string());
+        }
+        assert!(ApplyError::Io("x".to_owned()).source().is_none());
     }
 }

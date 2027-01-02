@@ -8,9 +8,7 @@ use std::path::Path;
 use crate::apply::ApplyError;
 use crate::guard::delete_guard;
 use crate::lock::{LockOptions, acquire_lock};
-use crate::manifest::{
-    MANIFEST_PATH, ManifestError, OLD_MANIFEST_PATH, TOOL_DIR, find_manifest, read_manifest, sha256,
-};
+use crate::manifest::{ManifestError, TOOL_DIR, find_manifest, read_manifest, sha256};
 use crate::paths::resolve_inside;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -56,10 +54,7 @@ pub struct DetachOptions {
 /// Returns an error when the manifest is missing or invalid, the lock cannot be acquired, a path escapes the repository, or a file cannot be read or removed.
 pub fn detach(root: &Path, opts: &DetachOptions) -> Result<DetachReport, ApplyError> {
     let Some(manifest_path) = find_manifest(root)? else {
-        return Err(ManifestError(format!(
-            "no manifest found ({MANIFEST_PATH} or {OLD_MANIFEST_PATH}), there is nothing to detach"
-        ))
-        .into());
+        return Err(ManifestError::Missing.into());
     };
     let lock = if opts.dry_run {
         None
@@ -150,6 +145,7 @@ pub fn detach(root: &Path, opts: &DetachOptions) -> Result<DetachReport, ApplyEr
 
 #[cfg(test)]
 mod tests {
+    use crate::manifest::{MANIFEST_PATH, OLD_MANIFEST_PATH};
     use crate::workflow_path;
 
     use super::*;

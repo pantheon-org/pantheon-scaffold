@@ -16,8 +16,10 @@ pub fn final_content(f: &ContractFile, pins: &[Pin]) -> Result<String, ContractE
     if !WORKFLOW.is_match(&f.path) {
         return Ok(content.to_owned());
     }
-    crate::versions::append_versions(content, pins)
-        .map_err(|message| ContractError(format!("{}: {message}", f.path)))
+    crate::versions::append_versions(content, pins).map_err(|source| ContractError::Comment {
+        path: f.path.clone(),
+        source,
+    })
 }
 
 /// The first differing lines, enough to see what a refusal is about.

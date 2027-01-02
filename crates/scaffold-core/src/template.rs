@@ -31,7 +31,10 @@ pub fn render(
     source: &str,
     context: &serde_json::Map<String, serde_json::Value>,
 ) -> Result<String, ContractError> {
-    let fail = |e: minijinja::Error| ContractError(format!("{path}: template error: {e:#}"));
+    let fail = |source: minijinja::Error| ContractError::Template {
+        path: path.to_owned(),
+        source,
+    };
     let mut env = environment().map_err(fail)?;
     env.add_template_owned(path.to_owned(), source.to_owned())
         .map_err(fail)?;

@@ -82,7 +82,10 @@ pub fn detach(root: &Path, opts: &DetachOptions) -> Result<DetachReport, ApplyEr
             actions.push(action(DetachKind::Forget));
             continue;
         }
-        let bytes = std::fs::read(&abs).map_err(|e| ApplyError::Io(format!("{path}: {e}")))?;
+        let bytes = std::fs::read(&abs).map_err(|source| ApplyError::Io {
+            what: path.to_string(),
+            source,
+        })?;
         let edited = entry
             .hash
             .as_deref()
@@ -111,11 +114,15 @@ pub fn detach(root: &Path, opts: &DetachOptions) -> Result<DetachReport, ApplyEr
     }
 
     for path in &deletes {
-        std::fs::remove_file(resolve_inside(root, path)?)
-            .map_err(|e| ApplyError::Io(format!("{path}: {e}")))?;
+        std::fs::remove_file(resolve_inside(root, path)?).map_err(|source| ApplyError::Io {
+            what: path.to_string(),
+            source,
+        })?;
     }
-    std::fs::remove_file(root.join(manifest_path))
-        .map_err(|e| ApplyError::Io(format!("{manifest_path}: {e}")))?;
+    std::fs::remove_file(root.join(manifest_path)).map_err(|source| ApplyError::Io {
+        what: manifest_path.to_string(),
+        source,
+    })?;
     let tool = root.join(TOOL_DIR);
     for name in ["stage", "cache"] {
         let target = tool.join(name);
@@ -127,7 +134,10 @@ pub fn detach(root: &Path, opts: &DetachOptions) -> Result<DetachReport, ApplyEr
         if let Err(e) = removed
             && e.kind() != std::io::ErrorKind::NotFound
         {
-            return Err(ApplyError::Io(format!("{TOOL_DIR}/{name}: {e}")));
+            return Err(ApplyError::Io {
+                what: format!("{TOOL_DIR}/{name}"),
+                source: e,
+            });
         }
     }
     drop(lock);

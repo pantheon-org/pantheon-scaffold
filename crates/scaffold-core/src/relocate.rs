@@ -117,42 +117,60 @@ pub fn plan(root: &Path) -> Plan {
 }
 
 /// Why the moves did not happen.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug)]
 pub enum RelocateError {
     /// The move guard refused: the reasons, one per line. Nothing was moved.
     Guarded(Vec<String>),
-    /// A git or file operation failed part-way; the message names it.
-    Failed(String),
+    /// `.scaffold/` could not be made.
+    Folder(std::io::Error),
+    /// `git mv` failed part-way.
+    GitMove { from: String, to: String },
+    /// A file whose imports had to be rewritten could not be read or written.
+    File {
+        path: std::path::PathBuf,
+        source: std::io::Error,
+    },
 }
 
 impl std::fmt::Display for RelocateError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::Guarded(reasons) => f.write_str(&reasons.join("\n")),
-            Self::Failed(message) => f.write_str(message),
+            Self::Folder(cause) => write!(f, ".scaffold: {cause}"),
+            Self::GitMove { from, to } => write!(f, "git mv {from} {to} failed"),
+            Self::File { path, source } => write!(f, "{}: {source}", path.display()),
         }
     }
 }
 
-impl std::error::Error for RelocateError {}
+impl std::error::Error for RelocateError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Folder(cause) => Some(cause),
+            Self::File { source, .. } => Some(source),
+            Self::Guarded(_) | Self::GitMove { .. } => None,
+        }
+    }
+}
 
 /// Moves each path with `git mv` and rewrites the imports the move breaks. `config` is the config's path relative to the root
 /// before the move; the result is its path after.
 ///
 /// # Errors
-/// Returns [`RelocateError::Guarded`] when the move guard refuses (nothing is moved), and [`RelocateError::Failed`] when a
-/// `git mv` or a rewrite fails.
+/// Returns [`RelocateError::Guarded`] when the move guard refuses (nothing is moved), and another variant when a `git mv` or a
+/// rewrite fails.
 pub fn relocate(root: &Path, moves: &[Move], config: &str) -> Result<String, RelocateError> {
     let from: Vec<&str> = moves.iter().map(|m| m.from).collect();
     let refused = render_move_guard(root, &from);
     if !refused.is_empty() {
         return Err(RelocateError::Guarded(refused));
     }
-    std::fs::create_dir_all(root.join(".scaffold"))
-        .map_err(|e| RelocateError::Failed(format!(".scaffold: {e}")))?;
+    std::fs::create_dir_all(root.join(".scaffold")).map_err(RelocateError::Folder)?;
     for m in moves {
-        git(root, &["mv", m.from, m.to])
-            .ok_or_else(|| RelocateError::Failed(format!("git mv {} {} failed", m.from, m.to)))?;
+        git(root, &["mv", m.from, m.to]).ok_or_else(|| RelocateError::GitMove {
+            from: m.from.to_owned(),
+            to: m.to.to_owned(),
+        })?;
     }
     let moved = moves.iter().find(|m| m.from == config);
     let presets_moved = moves.iter().any(|m| m.from == RETIRED_PRESETS);
@@ -197,13 +215,14 @@ fn relative(target: &str) -> Option<&str> {
 /// Rewrites the quoted target of each `amends`, `extends`, `import` and `import*` line of the file with `change`; a target
 /// `change` returns `None` for stays.
 fn rewrite(path: &Path, change: impl Fn(&str) -> Option<String>) -> Result<(), RelocateError> {
-    let shown = path.display();
-    let text = std::fs::read_to_string(path)
-        .map_err(|e| RelocateError::Failed(format!("{shown}: {e}")))?;
+    let failed = |source| RelocateError::File {
+        path: path.to_owned(),
+        source,
+    };
+    let text = std::fs::read_to_string(path).map_err(failed)?;
     let rewritten = rewrite_text(&text, change);
     if rewritten != text {
-        crate::atomic::write(path, rewritten)
-            .map_err(|e| RelocateError::Failed(format!("{shown}: {e}")))?;
+        crate::atomic::write(path, rewritten).map_err(failed)?;
     }
     Ok(())
 }
@@ -249,15 +268,16 @@ fn rewrite_presets_paths(path: &Path) -> Result<(), RelocateError> {
 
 /// Replaces every `from` in the file with `to`, writing only when something changed.
 fn replace_in(path: &Path, from: &str, to: &str) -> Result<(), RelocateError> {
-    let shown = path.display();
-    let text = std::fs::read_to_string(path)
-        .map_err(|e| RelocateError::Failed(format!("{shown}: {e}")))?;
+    let failed = |source| RelocateError::File {
+        path: path.to_owned(),
+        source,
+    };
+    let text = std::fs::read_to_string(path).map_err(failed)?;
     let rewritten = text.replace(from, to);
     if rewritten == text {
         return Ok(());
     }
-    crate::atomic::write(path, rewritten)
-        .map_err(|e| RelocateError::Failed(format!("{shown}: {e}")))
+    crate::atomic::write(path, rewritten).map_err(failed)
 }
 
 #[cfg(test)]
@@ -484,5 +504,21 @@ mod tests {
             rewrite_text(text, one_level_deeper),
             "// import \"../x.pkl\"\nname = \"../y\"\n  import \"../../z.pkl\"\n"
         );
+    }
+
+    #[test]
+    fn an_error_keeps_the_cause_it_has_as_its_source() {
+        use std::error::Error as _;
+        let denied = || std::io::Error::other("denied");
+        let folder = RelocateError::Folder(denied());
+        assert_eq!(folder.to_string(), ".scaffold: denied");
+        assert_eq!(folder.source().unwrap().to_string(), "denied");
+        let file = RelocateError::File {
+            path: "a.pkl".into(),
+            source: denied(),
+        };
+        assert_eq!(file.to_string(), "a.pkl: denied");
+        assert_eq!(file.source().unwrap().to_string(), "denied");
+        assert!(RelocateError::Guarded(vec![]).source().is_none());
     }
 }

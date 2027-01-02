@@ -4,7 +4,6 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 
 import { readBinding } from "./read-binding"
-import { removeBinding } from "./remove-binding"
 import { writeBinding } from "./write-binding"
 
 let dir = ""
@@ -16,13 +15,11 @@ afterEach(async () => {
 })
 
 describe("the binding store", () => {
-  test("writes, reads back and removes a record", async () => {
+  test("writes and reads back a record", async () => {
     const path = join(dir, "issue-sessions", "s.json")
     await writeBinding(path, { issue: 5, source: "branch", blockers: [], titleOptOut: false })
     expect(await readBinding(path)).toEqual({ issue: 5, source: "branch", blockers: [], titleOptOut: false })
     expect(await readdir(join(dir, "issue-sessions"))).toEqual(["s.json"])
-    await removeBinding(path)
-    expect(await readBinding(path)).toBeUndefined()
   })
 
   test("reads a missing, unreadable or malformed record as none", async () => {
@@ -31,9 +28,5 @@ describe("the binding store", () => {
     expect(await readBinding(join(dir, "bad.json"))).toBeUndefined()
     await writeFile(join(dir, "wrong.json"), '{"issue":"x"}')
     expect(await readBinding(join(dir, "wrong.json"))).toBeUndefined()
-  })
-
-  test("removing a missing record is not an error", async () => {
-    await removeBinding(join(dir, "none.json"))
   })
 })

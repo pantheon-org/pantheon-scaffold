@@ -189,10 +189,14 @@ describe("run: the archive gate", () => {
       ...extra,
     })
 
-  test("lets a merged, clean session go and drops its binding", async () => {
-    await bind({ issue: 8, source: "branch", pr: 12, prState: "MERGED" })
-    expect(await run(archive("self"), { run: fakeRun(merged()), env: {} })).toEqual({ exitCode: 0 })
-    expect(readFile(bindingFile(), "utf8")).rejects.toThrow()
+  test("lets a merged, clean session go twice, leaving its binding as it was", async () => {
+    // The app can refuse an archive the gate allowed, and the next attempt must pass again (#902).
+    await bind({ issue: 8, source: "branch", pr: 12, prState: "MERGED", blockers: [9], titleOptOut: true })
+    const before = await readFile(bindingFile(), "utf8")
+    for (const _attempt of [1, 2]) {
+      expect(await run(archive("self"), { run: fakeRun(merged()), env: {} })).toEqual({ exitCode: 0 })
+      expect(await readFile(bindingFile(), "utf8")).toBe(before)
+    }
   })
 
   test("refuses with every reason, and lets the same .context list through the second time", async () => {

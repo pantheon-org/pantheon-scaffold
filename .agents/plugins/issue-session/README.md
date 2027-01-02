@@ -44,7 +44,7 @@ One JSON file per session, `<git common dir>/issue-sessions/<session id>.json`: 
 - `titleOptOut: true`: the user declined the rename, so the title is left alone.
 - `contextListed`: the `.context/` files the gate last listed.
 
-The gate deletes the file when it lets the session go. A session archived another way leaves its file behind.
+The gate leaves the file in place when it lets the session go: it runs before the archive, and an archive the app then refuses must pass the gate again (#902). So an archived session leaves its file behind, however it was archived. That is accepted: each file is a few hundred bytes under the git common directory, is read only by the session it is named after, and goes with the clone. Pruning by age or by pull request state could unbind a session that is still open. To clear them by hand, delete files in `issue-sessions/` while no session is running.
 
 ## Off switch and failure
 
@@ -69,7 +69,7 @@ The plugin is split by harness: the shared code is here, each harness's code und
   src/core/
     issue/        the issue of a branch or a title, the branch types
     command/      a shell command into branch and pull-request actions
-    binding/      the per-session record: path, guard, read, write atomically, remove
+    binding/      the per-session record: path, guard, read, write atomically
     decide/       bind, refuse, the wanted title, the archive verdict
     git/          the git reads, the process runner and its test double
     gh/           the gh reads, retried once without a stale GH_TOKEN

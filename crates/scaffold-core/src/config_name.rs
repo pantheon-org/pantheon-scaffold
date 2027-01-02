@@ -8,21 +8,29 @@ pub const CONFIG_NAME: &str = "scaffold.pkl";
 /// The name until the rename. It is kept only to refuse it with a clear message.
 const OLD_CONFIG_NAME: &str = "pantheon.pkl";
 
-/// The one error: names the new file and points at the upgrade note.
-fn renamed() -> String {
-    format!(
-        "{OLD_CONFIG_NAME} was renamed to {CONFIG_NAME}: rename the file (see docs/adopting.md, Upgrading)."
-    )
+/// The one error: the config still has its old name. It names the new file and points at the upgrade note.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RenamedConfig;
+
+impl std::fmt::Display for RenamedConfig {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "{OLD_CONFIG_NAME} was renamed to {CONFIG_NAME}: rename the file (see docs/adopting.md, Upgrading)."
+        )
+    }
 }
+
+impl std::error::Error for RenamedConfig {}
 
 /// Refuses a config path whose file name is the old one. The match is exact and case-sensitive, and a directory of that name
 /// is not a config file, so it is let through.
 ///
 /// # Errors
 /// Returns an error when `path` is a file named `pantheon.pkl`.
-pub fn refuse_old_name(path: &Path) -> Result<(), String> {
+pub fn refuse_old_name(path: &Path) -> Result<(), RenamedConfig> {
     if path.file_name().is_some_and(|n| n == OLD_CONFIG_NAME) && !path.is_dir() {
-        return Err(renamed());
+        return Err(RenamedConfig);
     }
     Ok(())
 }
@@ -32,12 +40,12 @@ pub fn refuse_old_name(path: &Path) -> Result<(), String> {
 ///
 /// # Errors
 /// Returns an error when `root` holds `pantheon.pkl` and no config.
-pub fn refuse_old_name_in_root(root: &Path) -> Result<(), String> {
+pub fn refuse_old_name_in_root(root: &Path) -> Result<(), RenamedConfig> {
     let no_config = crate::layout::CONFIG_PATHS
         .iter()
         .all(|path| !root.join(path).exists());
     if no_config && root.join(OLD_CONFIG_NAME).is_file() {
-        return Err(renamed());
+        return Err(RenamedConfig);
     }
     Ok(())
 }
@@ -52,15 +60,16 @@ mod tests {
     fn a_path_named_pantheon_pkl_is_refused_with_the_one_message() {
         assert_eq!(
             refuse_old_name(Path::new("pantheon.pkl")),
-            Err(MESSAGE.into())
+            Err(RenamedConfig)
         );
+        assert_eq!(RenamedConfig.to_string(), MESSAGE);
     }
 
     #[test]
     fn a_nested_path_with_the_old_file_name_is_refused_too() {
         assert_eq!(
             refuse_old_name(Path::new("conf/pantheon.pkl")),
-            Err(MESSAGE.into())
+            Err(RenamedConfig)
         );
     }
 
@@ -89,7 +98,7 @@ mod tests {
     fn a_root_with_only_the_old_file_is_refused() {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(dir.path().join("pantheon.pkl"), "x").unwrap();
-        assert_eq!(refuse_old_name_in_root(dir.path()), Err(MESSAGE.into()));
+        assert_eq!(refuse_old_name_in_root(dir.path()), Err(RenamedConfig));
     }
 
     #[test]

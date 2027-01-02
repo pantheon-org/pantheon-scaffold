@@ -6,19 +6,82 @@ use std::time::Duration;
 
 use time::OffsetDateTime;
 
+use crate::http::HttpError;
+
 pub const FRESHNESS_URL: &str =
     "https://raw.githubusercontent.com/pantheon-org/pantheon-scaffold/freshness/freshness.json";
 pub const MAX_AGE_DAYS: u64 = 30;
 
-#[derive(Debug, PartialEq, Eq)]
-pub struct FreshnessError(pub String);
+/// Why the freshness of the pins is not known.
+#[derive(Debug)]
+#[non_exhaustive]
+pub enum FreshnessError {
+    /// Every attempt to fetch the record failed.
+    Fetch {
+        url: String,
+        attempts: u32,
+        source: HttpError,
+    },
+    /// The record is not JSON.
+    NotJson { source: serde_json::Error },
+    /// The record has a `schemaVersion` this runner does not read, or none.
+    SchemaVersion { found: Option<serde_json::Value> },
+    /// `lastSuccessfulPinCheck` is missing or not in the accepted shape.
+    NotUtc,
+    /// The time has the right shape but does not exist.
+    NotARealTime {
+        when: String,
+        source: time::error::Parse,
+    },
+    /// The record is dated more than a day ahead.
+    InTheFuture { checked_at: String },
+}
 
 impl std::fmt::Display for FreshnessError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(&self.0)
+        match self {
+            Self::Fetch {
+                url,
+                attempts,
+                source,
+            } => write!(
+                f,
+                "could not fetch {url} after {attempts} attempts, failing closed: {source}"
+            ),
+            Self::NotJson { .. } => f.write_str("the freshness record is not valid JSON"),
+            Self::SchemaVersion { found } => {
+                let shown = found
+                    .as_ref()
+                    .map_or_else(|| "undefined".to_owned(), ToString::to_string);
+                write!(
+                    f,
+                    "the freshness record has schemaVersion {shown}, this runner reads 1"
+                )
+            }
+            Self::NotUtc => f.write_str(
+                "lastSuccessfulPinCheck must be a UTC time such as 2026-11-08T12:00:00Z",
+            ),
+            Self::NotARealTime { when, .. } => {
+                write!(f, "lastSuccessfulPinCheck {when} is not a real time")
+            }
+            Self::InTheFuture { checked_at } => write!(
+                f,
+                "the freshness record is dated in the future ({checked_at}), which is a clock or data error"
+            ),
+        }
     }
 }
-impl std::error::Error for FreshnessError {}
+
+impl std::error::Error for FreshnessError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Fetch { source, .. } => Some(source),
+            Self::NotJson { source } => Some(source),
+            Self::NotARealTime { source, .. } => Some(source),
+            Self::SchemaVersion { .. } | Self::NotUtc | Self::InTheFuture { .. } => None,
+        }
+    }
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum State {
@@ -43,29 +106,26 @@ pub fn parse_freshness(text: &str) -> Result<OffsetDateTime, FreshnessError> {
         regex::Regex::new(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$")
             .expect("valid")
     });
-    let fail = |message: String| Err(FreshnessError(message));
-    let Ok(json) = serde_json::from_str::<serde_json::Value>(text) else {
-        return fail("the freshness record is not valid JSON".to_owned());
-    };
+    let json: serde_json::Value =
+        serde_json::from_str(text).map_err(|source| FreshnessError::NotJson { source })?;
     let version = json.get("schemaVersion");
     if !version.is_some_and(|v| v.as_f64() == Some(1.0)) {
-        let shown = version.map_or_else(|| "undefined".to_owned(), ToString::to_string);
-        return fail(format!(
-            "the freshness record has schemaVersion {shown}, this runner reads 1"
-        ));
+        return Err(FreshnessError::SchemaVersion {
+            found: version.cloned(),
+        });
     }
     let Some(when) = json
         .get("lastSuccessfulPinCheck")
         .and_then(serde_json::Value::as_str)
         .filter(|w| SHAPE.is_match(w))
     else {
-        return fail(
-            "lastSuccessfulPinCheck must be a UTC time such as 2026-11-08T12:00:00Z".to_owned(),
-        );
+        return Err(FreshnessError::NotUtc);
     };
     // The parser refuses a date that does not exist (the 30th of February) and a leap second, so none is quietly moved.
-    OffsetDateTime::parse(when, &Rfc3339)
-        .or_else(|_| fail(format!("lastSuccessfulPinCheck {when} is not a real time")))
+    OffsetDateTime::parse(when, &Rfc3339).map_err(|source| FreshnessError::NotARealTime {
+        when: when.to_owned(),
+        source,
+    })
 }
 
 /// The text of `freshness.json` for a pin check that succeeded at `now`: the time in UTC to the second, in the shape `parse_freshness`
@@ -85,8 +145,8 @@ const SECONDS: &[time::format_description::BorrowedFormatItem<'static>] =
     time::macros::format_description!("[year]-[month]-[day]T[hour]:[minute]:[second]Z");
 
 pub struct CheckOptions<'a> {
-    /// Fetches a URL and returns its text; the error is the message to show.
-    pub fetcher: &'a dyn Fn(&str) -> Result<String, String>,
+    /// Fetches a URL and returns its text.
+    pub fetcher: &'a dyn Fn(&str) -> Result<String, HttpError>,
     pub url: &'a str,
     pub now: OffsetDateTime,
     pub max_age_days: u64,
@@ -126,11 +186,12 @@ pub fn check_freshness(opts: &CheckOptions) -> Result<Freshness, FreshnessError>
                 fetched = Some(text);
                 break;
             }
-            Err(message) if attempt == attempts => {
-                return Err(FreshnessError(format!(
-                    "could not fetch {} after {attempts} attempts, failing closed: {message}",
-                    opts.url
-                )));
+            Err(source) if attempt == attempts => {
+                return Err(FreshnessError::Fetch {
+                    url: opts.url.to_owned(),
+                    attempts,
+                    source,
+                });
             }
             Err(_) => (opts.sleep)(opts.delay),
         }
@@ -145,9 +206,7 @@ pub fn check_freshness(opts: &CheckOptions) -> Result<Freshness, FreshnessError>
                 "[year]-[month]-[day]T[hour]:[minute]:[second].000Z"
             ))
             .expect("a time formats");
-        return Err(FreshnessError(format!(
-            "the freshness record is dated in the future ({iso}), which is a clock or data error"
-        )));
+        return Err(FreshnessError::InTheFuture { checked_at: iso });
     }
     let limit = i128::from(opts.max_age_days) * DAY_MS;
     Ok(Freshness {
@@ -369,7 +428,7 @@ mod tests {
         let fetcher = |_: &str| {
             calls.set(calls.get() + 1);
             if calls.get() < 3 {
-                Err("HTTP 504".to_owned())
+                Err(HttpError::Status(504))
             } else {
                 Ok(aged(DAY_MS))
             }
@@ -392,7 +451,7 @@ mod tests {
         let calls = Cell::new(0);
         let fetcher = |_: &str| {
             calls.set(calls.get() + 1);
-            Err("HTTP 504".to_owned())
+            Err(HttpError::Status(504))
         };
         let r = check_freshness(&CheckOptions {
             fetcher: &fetcher,
@@ -415,7 +474,7 @@ mod tests {
         let calls = Cell::new(0);
         let fetcher = |_: &str| {
             calls.set(calls.get() + 1);
-            Err("boom".to_owned())
+            Err(HttpError::Status(500))
         };
         let r = check_freshness(&CheckOptions {
             fetcher: &fetcher,
@@ -428,7 +487,7 @@ mod tests {
         });
         assert_eq!(
             r.unwrap_err().to_string(),
-            "could not fetch u after 1 attempts, failing closed: boom"
+            "could not fetch u after 1 attempts, failing closed: HTTP 500"
         );
         assert_eq!(calls.get(), 1);
     }
@@ -438,7 +497,7 @@ mod tests {
         let delay = Duration::from_secs(2);
         let waits = RefCell::new(Vec::new());
         let result = check_freshness(&CheckOptions {
-            fetcher: &|_| Err("x".to_owned()),
+            fetcher: &|_| Err(HttpError::Status(500)),
             url: "u",
             now: NOW,
             max_age_days: 30,
@@ -471,5 +530,28 @@ mod tests {
             "the freshness record is not valid JSON"
         );
         assert_eq!(calls.get(), 1);
+    }
+
+    #[test]
+    fn an_error_keeps_the_cause_it_has_as_its_source() {
+        use std::error::Error as _;
+        let error = parse_freshness("nope").unwrap_err();
+        assert!(error.source().unwrap().is::<serde_json::Error>());
+        let error = parse_freshness(
+            r#"{"schemaVersion":1,"lastSuccessfulPinCheck":"2026-02-30T00:00:00Z"}"#,
+        )
+        .unwrap_err();
+        assert!(
+            matches!(error, FreshnessError::NotARealTime { .. }),
+            "{error:?}"
+        );
+        assert!(error.source().unwrap().is::<time::error::Parse>());
+        assert!(parse_freshness("{}").unwrap_err().source().is_none());
+        let fetch = FreshnessError::Fetch {
+            url: "u".to_owned(),
+            attempts: 1,
+            source: HttpError::Status(503),
+        };
+        assert_eq!(fetch.source().unwrap().to_string(), "HTTP 503");
     }
 }

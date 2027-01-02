@@ -237,7 +237,7 @@ pub fn assemble_checksums(dir: &Path, version: &str) -> Result<String, String> {
         sha256: zip_sum,
         name: format!("{pkg}.zip"),
     });
-    format_checksums(&entries)
+    format_checksums(&entries).map_err(|e| e.to_string())
 }
 
 fn project_text(root: &Path) -> Result<String, String> {

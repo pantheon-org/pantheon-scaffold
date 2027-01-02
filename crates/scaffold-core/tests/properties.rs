@@ -351,7 +351,7 @@ quickcheck! {
     /// The freshness record reads back as the second it was written for.
     fn freshness_round_trips(secs: u32) -> bool {
         let Ok(t) = time::OffsetDateTime::from_unix_timestamp(i64::from(secs)) else { return false };
-        parse_freshness(&render_freshness(t)) == Ok(t)
+        parse_freshness(&render_freshness(t)).ok() == Some(t)
     }
 
     /// `parse_manifest` is the inverse of `serialise_manifest`, and the text is a fixed point.

@@ -40,12 +40,26 @@ pub struct Preflight {
     pub warnings: Vec<String>,
 }
 
+/// A `package://` URI that holds no readable version.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UnreadableVersion {
+    pub uri: String,
+}
+
+impl std::fmt::Display for UnreadableVersion {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}: the package URI has no readable version", self.uri)
+    }
+}
+
+impl std::error::Error for UnreadableVersion {}
+
 /// The version the package was loaded as, read from its `package://` URI. A local package has none. A package URI whose
 /// version cannot be read is an error, never ignored.
 ///
 /// # Errors
 /// Returns an error when the URI starts with `package://` but holds no version that parses as a semantic version.
-pub fn package_version_of(uri: Option<&str>) -> Result<Option<String>, String> {
+pub fn package_version_of(uri: Option<&str>) -> Result<Option<String>, UnreadableVersion> {
     static VERSION: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
         regex::Regex::new(r"@([^@#/:]+)(?:::sha256:[0-9a-f]{64})?#").expect("valid")
     });
@@ -59,7 +73,9 @@ pub fn package_version_of(uri: Option<&str>) -> Result<Option<String>, String> {
         .filter(|v| parse_semver(v).is_some())
     {
         Some(version) => Ok(Some(version)),
-        None => Err(format!("{uri}: the package URI has no readable version")),
+        None => Err(UnreadableVersion {
+            uri: uri.to_owned(),
+        }),
     }
 }
 
@@ -81,7 +97,7 @@ pub fn preflight(contract: &Contract, manifest: &Manifest, opts: &PreflightOptio
     match package_version_of(contract.package_uri.as_deref()) {
         Ok(version) => out.package_version = version,
         Err(message) => {
-            out.errors.push(message);
+            out.errors.push(message.to_string());
             return out;
         }
     }
@@ -237,9 +253,11 @@ mod tests {
     #[test]
     fn a_package_uri_with_no_readable_version_is_an_error_never_ignored() {
         let bad = "package://github.com/x/y/releases/download/v1/y@latest#/Config.pkl";
+        let error = package_version_of(Some(bad)).unwrap_err();
+        assert_eq!(error, UnreadableVersion { uri: bad.into() });
         assert_eq!(
-            package_version_of(Some(bad)),
-            Err(format!("{bad}: the package URI has no readable version"))
+            error.to_string(),
+            format!("{bad}: the package URI has no readable version")
         );
         assert!(package_version_of(Some("package://github.com/x/y#/Config.pkl")).is_err());
     }

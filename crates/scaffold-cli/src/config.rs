@@ -15,7 +15,7 @@ pub(super) fn config_path(
 ) -> Result<String, String> {
     use scaffold_core::layout::{FindError, find_config};
     if let Some(config) = given {
-        refuse_old_name(&cwd.join(config))?;
+        refuse_old_name(&cwd.join(config)).map_err(|e| e.to_string())?;
         return Ok(config.clone());
     }
     match find_config(root) {

@@ -158,7 +158,9 @@ impl<'a> Undo<'a> {
     pub fn plan(contract: &'a Contract, root: &Path, target: &str) -> Result<Self, String> {
         let mut moves = Vec::new();
         for m in contract.moves.iter().flatten() {
-            if compare_semver(&m.since, target)?.is_gt()
+            if compare_semver(&m.since, target)
+                .map_err(|e| e.to_string())?
+                .is_gt()
                 && present(root, &m.to).map_err(|e| e.to_string())?
                 && !present(root, &m.from).map_err(|e| e.to_string())?
             {
@@ -266,7 +268,7 @@ pub(crate) fn validate(contract: &Contract) -> Result<(), ContractError> {
             return refuse("a path is in two moves");
         }
         if let Err(message) = compare_semver(&m.since, &m.since) {
-            return refuse(&message);
+            return refuse(&message.to_string());
         }
     }
     Ok(())

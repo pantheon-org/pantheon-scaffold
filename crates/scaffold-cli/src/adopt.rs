@@ -274,7 +274,7 @@ pub(super) fn prepare(
         return Ok(Err(EXIT_USAGE));
     }
     if let Err(message) = refuse_old_name_in_root(&flags.root) {
-        io.complain(&message);
+        io.complain(&message.to_string());
         return Ok(Err(EXIT_REFUSED));
     }
     if let Some(existing) = scaffold_core::layout::present(&flags.root).first() {
